@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zazzles sample reports</title>
-<meta name="description" content="Saved Zazzles Code Scan reports on intentionally vulnerable applications, with the judged outcomes and source evidence.">
+<meta name="description" content="Saved Zazzles Dependency Audit and Code Scan reports on intentionally vulnerable applications, with remediation plans, judged outcomes and source evidence.">
 <style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#182d38;--muted:#4d626d;--line:#d5dee2;--link:#165f52;--panel:#f4f7f8}
 @media (prefers-color-scheme:dark){:root{--bg:#10191e;--fg:#e2eaed;--muted:#a3b4bc;--line:#2c3b43;--link:#6fd0bc;--panel:#18242a}}
@@ -28,30 +28,71 @@ dl{display:grid;grid-template-columns:minmax(9rem,max-content) 1fr;gap:8px 20px;
 dt{font-weight:600}
 dd{margin:0}
 @media (max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}}
+.app{display:grid;grid-template-columns:1.35fr 1.4fr 1fr 1fr;gap:1rem;align-items:start;padding:1rem 1.2rem;margin:.7rem 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.app h4{font-size:1.05rem;line-height:1.3;margin:0 0 .2rem;overflow-wrap:anywhere}
+.app small{display:block;color:var(--muted);font-size:.88rem}
+.app b{display:block;font-size:.92rem;margin-bottom:.15rem}
+.app a{display:inline-block;margin-right:.45rem}
+a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (max-width:900px){.app{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.app{grid-template-columns:1fr;gap:.7rem}}
 </style>
 </head>
 <body>
 <main>
 <h1>Zazzles sample reports</h1>
-<h2>Dependency Audit</h2>
-<p>Explore known vulnerabilities, affected dependency versions, and upgrade candidates in saved reports.</p>
-<h3>Apps with matching Code Scan reports</h3>
-<ul>
-<li><a href="https://github.com/juice-shop/juice-shop">OWASP Juice Shop</a> · Node.js and Angular · <a href="dependency-audit/juice-shop/report.html">Audit</a> · <a href="juice-shop/findings.html">Code Scan</a> · Audit uses a later revision with npm lockfiles</li>
-<li><a href="https://github.com/anotherik/ThreatByte">ThreatByte</a> · Python · <a href="dependency-audit/threatbyte/report.html">Audit</a> · <a href="ThreatByte/findings.html">Code Scan</a> · Pinned requirements</li>
-<li><a href="https://github.com/Secureaks/VulnerableSymfony">VulnerableSymfony</a> · PHP · <a href="dependency-audit/vulnerable-symfony/report.html">Audit</a> · <a href="vuln-symfony/findings.html">Code Scan</a> · Composer lockfile</li>
-</ul>
-<h3>Additional Audit examples</h3>
-<ul>
-<li><a href="dependency-audit/vuln-nextjs/report.html">vuln-nextjs</a> · pnpm lockfile</li>
-<li><a href="dependency-audit/capital/report.html">Capital</a> · Python requirements</li>
-<li><a href="dependency-audit/python-lockfiles/report.html">Python lockfile fixtures</a> · uv, Poetry, Pipenv, PDM, and pylock</li>
-</ul>
-<p class="note"><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">Sample inputs and JSON findings</a></p>
-
-<h2>Code Scan</h2>
+<h2>Seven target applications</h2>
+<p>Zazzles runs Dependency Audit and Code Scan on the same seven intentionally vulnerable applications. Each app name opens its repository. Code Scan reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet.</p>
+<h3>Dependency Audit</h3>
+<p>Dependency Audit finds known vulnerabilities in the packages an application installs and proposes a remediation plan: runtime prerequisites, lockfile refreshes, package upgrades and the decisions left open. Each Audit report comes from a live audit of a pinned revision on 2026-12-20, with remediation recommendations. The <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">sample notes</a> list each revision.</p>
+<p>Start with <a href="dependency-audit/juice-shop/report.html">juice-shop</a> to follow a proposed plan across two projects. Open <a href="dependency-audit/capital/report.html#decisions">capital</a> to see why a fix might need a decision. Findings and Recommendations are the machine-readable files a remediation agent reads. Every app includes a CycloneDX inventory. The <a href="dependency-audit/python-lockfiles/report.html">Python lockfile fixtures</a> show uv, Poetry, Pipenv, PDM and pylock inputs.</p>
+<h3>Code Scan</h3>
 <p>Code Scan traces untrusted input to sensitive operations and records the controls on each path. A decision model then judges that evidence. These are saved reports on intentionally vulnerable applications. Expand an entry to see the source evidence, the outcome and the remediation.</p>
 <p class="note">Each report is standalone, and viewing one makes no model call. Outcomes are static source judgments, not runtime exploit confirmation. <a href="https://github.com/zazzcode/zazzles">Project on GitHub</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/detection-capabilities.md">Detection capabilities</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a report</a></p>
+<h3>Reports by application</h3>
+<section class="app" aria-labelledby="app-juice-shop">
+<div><h4 id="app-juice-shop"><a href="https://github.com/juice-shop/juice-shop">juice-shop</a></h4><small>npm · root and frontend</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/juice-shop/report.html" aria-label="juice-shop Dependency Audit report">Report</a> <a href="dependency-audit/juice-shop/findings.json.html" aria-label="juice-shop Dependency Audit findings">Findings</a> <a href="dependency-audit/juice-shop/remediation.json.html" aria-label="juice-shop Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/juice-shop/inventory.html" aria-label="juice-shop CycloneDX inventory">Inventory</a> <a href="dependency-audit/juice-shop/sbom.cdx.json" aria-label="juice-shop CycloneDX json">JSON</a><small>1,879 components</small></div>
+<div><b>Code Scan</b><a href="juice-shop/findings.html" aria-label="juice-shop Code Scan report">Report</a> <a href="juice-shop/findings.json" aria-label="juice-shop Code Scan json">JSON</a> <a href="juice-shop/findings.sarif" aria-label="juice-shop Code Scan sarif">SARIF</a></div>
+</section>
+<section class="app" aria-labelledby="app-vuln-nextjs">
+<div><h4 id="app-vuln-nextjs"><a href="https://github.com/zazzcode/vuln-nextjs">vuln-nextjs</a></h4><small>pnpm · workspace</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/vuln-nextjs/report.html" aria-label="vuln-nextjs Dependency Audit report">Report</a> <a href="dependency-audit/vuln-nextjs/findings.json.html" aria-label="vuln-nextjs Dependency Audit findings">Findings</a> <a href="dependency-audit/vuln-nextjs/remediation.json.html" aria-label="vuln-nextjs Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/vuln-nextjs/inventory.html" aria-label="vuln-nextjs CycloneDX inventory">Inventory</a> <a href="dependency-audit/vuln-nextjs/sbom.cdx.json" aria-label="vuln-nextjs CycloneDX json">JSON</a><small>528 components</small></div>
+<div><b>Code Scan</b><a href="vuln-nextjs/findings.html" aria-label="vuln-nextjs Code Scan report">Report</a> <a href="vuln-nextjs/findings.json" aria-label="vuln-nextjs Code Scan json">JSON</a> <a href="vuln-nextjs/findings.sarif" aria-label="vuln-nextjs Code Scan sarif">SARIF</a></div>
+</section>
+<section class="app" aria-labelledby="app-vuln-symfony">
+<div><h4 id="app-vuln-symfony"><a href="https://github.com/zazzcode/vuln-symfony">vuln-symfony</a></h4><small>Composer · production and development</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/vuln-symfony/report.html" aria-label="vuln-symfony Dependency Audit report">Report</a> <a href="dependency-audit/vuln-symfony/findings.json.html" aria-label="vuln-symfony Dependency Audit findings">Findings</a> <a href="dependency-audit/vuln-symfony/remediation.json.html" aria-label="vuln-symfony Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/vuln-symfony/inventory.html" aria-label="vuln-symfony CycloneDX inventory">Inventory</a> <a href="dependency-audit/vuln-symfony/sbom.cdx.json" aria-label="vuln-symfony CycloneDX json">JSON</a><small>131 components</small></div>
+<div><b>Code Scan</b><a href="vuln-symfony/findings.html" aria-label="vuln-symfony Code Scan report">Report</a> <a href="vuln-symfony/findings.json" aria-label="vuln-symfony Code Scan json">JSON</a> <a href="vuln-symfony/findings.sarif" aria-label="vuln-symfony Code Scan sarif">SARIF</a></div>
+</section>
+<section class="app" aria-labelledby="app-ThreatByte">
+<div><h4 id="app-ThreatByte"><a href="https://github.com/anotherik/ThreatByte">ThreatByte</a></h4><small>Python · pinned requirements</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/ThreatByte/report.html" aria-label="ThreatByte Dependency Audit report">Report</a> <a href="dependency-audit/ThreatByte/findings.json.html" aria-label="ThreatByte Dependency Audit findings">Findings</a> <a href="dependency-audit/ThreatByte/remediation.json.html" aria-label="ThreatByte Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/ThreatByte/inventory.html" aria-label="ThreatByte CycloneDX inventory">Inventory</a> <a href="dependency-audit/ThreatByte/sbom.cdx.json" aria-label="ThreatByte CycloneDX json">JSON</a><small>5 components</small></div>
+<div><b>Code Scan</b><a href="ThreatByte/findings.html" aria-label="ThreatByte Code Scan report">Report</a> <a href="ThreatByte/findings.json" aria-label="ThreatByte Code Scan json">JSON</a> <a href="ThreatByte/findings.sarif" aria-label="ThreatByte Code Scan sarif">SARIF</a></div>
+</section>
+<section class="app" aria-labelledby="app-capital">
+<div><h4 id="app-capital"><a href="https://github.com/Checkmarx/capital">capital</a></h4><small>Python · Yarn frontend not yet audited</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/capital/report.html" aria-label="capital Dependency Audit report">Report</a> <a href="dependency-audit/capital/findings.json.html" aria-label="capital Dependency Audit findings">Findings</a> <a href="dependency-audit/capital/remediation.json.html" aria-label="capital Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/capital/inventory.html" aria-label="capital CycloneDX inventory">Inventory</a> <a href="dependency-audit/capital/sbom.cdx.json" aria-label="capital CycloneDX json">JSON</a><small>16 components</small></div>
+<div><b>Code Scan</b><small>No published report</small></div>
+</section>
+<section class="app" aria-labelledby="app-DVWA">
+<div><h4 id="app-DVWA"><a href="https://github.com/digininja/DVWA">DVWA</a></h4><small>Composer · API directory only</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/DVWA/report.html" aria-label="DVWA Dependency Audit report">Report</a> <a href="dependency-audit/DVWA/findings.json.html" aria-label="DVWA Dependency Audit findings">Findings</a> <a href="dependency-audit/DVWA/remediation.json.html" aria-label="DVWA Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/DVWA/inventory.html" aria-label="DVWA CycloneDX inventory">Inventory</a> <a href="dependency-audit/DVWA/sbom.cdx.json" aria-label="DVWA CycloneDX json">JSON</a><small>6 components</small></div>
+<div><b>Code Scan · gzip data</b><a href="dvwa/findings.html" aria-label="DVWA Code Scan report">Report</a> <a href="dvwa/findings.json.gz" aria-label="DVWA Code Scan json">JSON</a> <a href="dvwa/findings.sarif.gz" aria-label="DVWA Code Scan sarif">SARIF</a></div>
+</section>
+<section class="app" aria-labelledby="app-Damn-Vulnerable-GraphQL-Application">
+<div><h4 id="app-Damn-Vulnerable-GraphQL-Application"><a href="https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application">Damn-Vulnerable-GraphQL-Application</a></h4><small>Python · 46 PyPI pins only</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit report">Report</a> <a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/findings.json.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit findings">Findings</a> <a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/remediation.json.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html" aria-label="Damn-Vulnerable-GraphQL-Application CycloneDX inventory">Inventory</a> <a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/sbom.cdx.json" aria-label="Damn-Vulnerable-GraphQL-Application CycloneDX json">JSON</a><small>46 components</small></div>
+<div><b>Code Scan</b><small>No published report</small></div>
+</section>
+<p class="note">These are saved examples. Review the <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">source revisions and coverage</a> before comparing reports. The inventories describe captured inputs. They cannot confirm a deployment.</p>
 
 <h2>Compared with other scanners</h2>
 <p>Rows of each application’s source-reviewed answer key that each scanner found. On 2026-12-03 both Code Scan decision models reran the full vuln-nextjs scan with scanner <code>b07fe54b</code> and the affected Juice Shop analyzers with <code>8034c7c1</code>. Bearer ran on 2026-11-24 and Semgrep CE on 2026-11-25.</p>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capital · Component inventory · Zazzles</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f5;color:#192d39;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:2rem 4%;overflow-wrap:anywhere}
+a{color:#105f51;font-weight:650;text-underline-offset:.18em}
+nav{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.04em;margin-bottom:.5rem}
+p{max-width:76ch}
+aside{background:#fff6e4;border-left:4px solid #a5611b;padding:1rem;margin:1.5rem 0}
+table{width:100%;border-collapse:collapse;background:white;text-align:left;table-layout:fixed}
+thead{color:white;background:#125f51}
+th,td{padding:.8rem;border-bottom:1px solid #ceddda;vertical-align:top}
+th:first-child{width:38%}
+th:last-child{width:29%}
+small{display:block;font-weight:400;color:#495f69}
+@media(max-width:650px){
+thead{position:absolute;clip-path:inset(100%)}
+tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #ceddda}
+th:first-child,td:last-child{grid-column:1/-1;width:auto}
+td,th{border:0;padding:.5rem 1rem}
+td:nth-child(2)::before{content:"Version "}
+td:last-child::before{content:"Source "}
+}
+@media print{body{background:white;font-size:10pt}nav{display:none}tr{break-inside:avoid}thead{color:inherit;background:white}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../../index.html">← All sample reports</a><a href="sbom.cdx.json">CycloneDX JSON</a></nav>
+<h1>capital</h1>
+<a href="https://github.com/Checkmarx/capital">Project home</a> · <a href="https://github.com/Checkmarx/capital/tree/70c0bfd93d83b266f8e85fb7b21509718b657ac0">Revision 70c0bfd</a>
+<aside><strong>Inventory only.</strong> These versions come from saved inputs. They do not establish what is deployed or which components are affected. <a href="report.html">Open the separate Dependency Audit report</a></aside><aside><strong>Coverage gap</strong><ul><li>. · python · requirements.txt · partial · marker_unbound. Audit could not determine whether every conditional requirement applies. Verify the Python environment and requested extras.</li></ul></aside>
+<h2 id="components">16 components</h2>
+<p>Use your browser’s Find command to locate a package. A version can appear in more than one project or scope.</p>
+<table aria-labelledby="components">
+<thead><tr><th scope="col">Package and package URL</th><th scope="col">Version</th><th scope="col">Scope</th><th scope="col">Source</th></tr></thead>
+<tbody>
+<tr><th scope="row">aiosql<small>pkg:pypi/aiosql@5.0</small></th><td>5.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">alembic<small>pkg:pypi/alembic@1.8.1</small></th><td>1.8.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">asyncpg<small>pkg:pypi/asyncpg@0.26.0</small></th><td>0.26.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">bcrypt<small>pkg:pypi/bcrypt@3.2.2</small></th><td>3.2.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">databases<small>pkg:pypi/databases@0.6.0</small></th><td>0.6.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">fastapi<small>pkg:pypi/fastapi@0.79.0</small></th><td>0.79.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">loguru<small>pkg:pypi/loguru@0.6.0</small></th><td>0.6.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">passlib<small>pkg:pypi/passlib@1.7.4</small></th><td>1.7.4</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">psycopg2-binary<small>pkg:pypi/psycopg2-binary@2.9.3</small></th><td>2.9.3</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">pydantic<small>pkg:pypi/pydantic@1.9.1</small></th><td>1.9.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">pyjwt<small>pkg:pypi/pyjwt@2.4.0</small></th><td>2.4.0</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">pypika<small>pkg:pypi/pypika@0.48.9</small></th><td>0.48.9</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">python-slugify<small>pkg:pypi/python-slugify@6.1.2</small></th><td>6.1.2</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">slugify<small>pkg:pypi/slugify@0.0.1</small></th><td>0.0.1</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">unidecode<small>pkg:pypi/unidecode@1.3.4</small></th><td>1.3.4</td><td>Production</td><td>requirements.txt</td></tr>
+<tr><th scope="row">uvicorn<small>pkg:pypi/uvicorn@0.18.2</small></th><td>0.18.2</td><td>Production</td><td>requirements.txt</td></tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

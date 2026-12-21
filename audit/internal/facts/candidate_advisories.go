@@ -14,6 +14,11 @@ func candidateOSV(project model.Project) map[string][]model.OSVAffected {
 	for _, library := range project.Libraries {
 		for _, advisory := range library.Advisories {
 			for _, entry := range osvEntries(project.Ecosystem, advisory) {
+				// Python OSV records often carry a commit range beside the version range; drop it
+				// there so the version range decides, and keep it beside only a version list.
+				if project.Ecosystem == "python" {
+					entry.affected.Ranges = besideVersionRange(entry.affected)
+				}
 				result[entry.name] = append(result[entry.name], entry.affected)
 			}
 		}
@@ -101,7 +106,8 @@ func (s *candidateSearch) loadAdvisories(name string) {
 // mergeAdvisories adds a package's published advisories to the entries classifyOSV consults.
 // An entry the installed copies' advisories already carry is not added twice. GIT ranges
 // describe commits, so they are dropped when the entry has a SEMVER or ECOSYSTEM range or
-// explicit versions; an entry with neither stays unknown.
+// explicit versions; an entry with neither stays unknown. For Python they are dropped only
+// beside a version range (see besideVersionRange).
 func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot) {
 	if s.policy == nil || len(snapshot.Advisories) == 0 || s.advisoriesLoaded[name] {
 		return
@@ -115,12 +121,26 @@ func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot)
 	}
 	for _, advisory := range snapshot.Advisories {
 		for _, entry := range advisory.Affected {
-			entry.Ranges = decidableRanges(entry)
+			if s.keepTagRanges {
+				entry.Ranges = besideVersionRange(entry)
+			} else {
+				entry.Ranges = decidableRanges(entry)
+			}
+			if s.publishedEntries == nil {
+				s.publishedEntries = make(map[string][]publishedEntry)
+			}
+			s.publishedEntries[name] = append(s.publishedEntries[name], publishedEntry{advisory.ID, entry})
 			if !slices.ContainsFunc(s.osv[name], func(have model.OSVAffected) bool { return reflect.DeepEqual(have, entry) }) {
 				s.osv[name] = append(s.osv[name], entry)
 			}
 		}
 	}
+}
+
+// publishedEntry is a published OSV entry with the ID of the advisory that carries it.
+type publishedEntry struct {
+	id    string
+	entry model.OSVAffected
 }
 
 // decidableRanges drops an entry's GIT ranges when it has a SEMVER or ECOSYSTEM range or
@@ -136,6 +156,16 @@ func decidableRanges(entry model.OSVAffected) []model.OSVRange {
 		return ranges
 	}
 	return entry.Ranges
+}
+
+// besideVersionRange drops an entry's commit ranges only when a SEMVER or ECOSYSTEM range sits
+// beside them. An entry with commit ranges and only an explicit version list keeps them, so it
+// stays undecided: a list taken from repository tags can miss a published release.
+func besideVersionRange(entry model.OSVAffected) []model.OSVRange {
+	if !slices.ContainsFunc(entry.Ranges, func(r model.OSVRange) bool { return versionRange(r.Type) }) {
+		return entry.Ranges
+	}
+	return decidableRanges(entry)
 }
 
 func versionRange(kind string) bool { return kind == "SEMVER" || kind == "ECOSYSTEM" }
@@ -155,7 +185,8 @@ type OSVRangeClass struct {
 	Affected bool
 }
 
-// ClassifyOSVRanges classifies the ranges candidate classification consults for an entry,
+// ClassifyOSVRanges classifies an entry's ranges with decidableRanges (candidate classification
+// keeps Python commit ranges beside only a version list, which stay undecided there),
 // under the same version policy and bound normalization. It separates the two outcomes that
 // leave an interval undecidable, unordered or structurally invalid events and a bound the
 // policy cannot parse, and decides nothing that classification uses.
@@ -214,8 +245,14 @@ func (s *candidateSearch) intervalState(events []model.OSVRangeEvent) string {
 }
 
 func (s *candidateSearch) classifyOSV(name, version string) (affected, known bool) {
+	return s.classifyEntries(s.osv[name], version)
+}
+
+// classifyEntries reports whether OSV affected entries name a version, and whether every
+// entry could be decided for it.
+func (s *candidateSearch) classifyEntries(entries []model.OSVAffected, version string) (affected, known bool) {
 	known = true
-	for _, entry := range s.osv[name] {
+	for _, entry := range entries {
 		if len(entry.Ranges) == 0 && len(entry.Versions) == 0 {
 			known = false
 		}
@@ -355,6 +392,34 @@ func candidateExactFixes(project model.Project) map[string]map[string][]string {
 			}
 			id := originalAdvisoryID(advisory.IDs)
 			result[library.Name][id] = append(result[library.Name][id], advisory.FixVersions...)
+		}
+	}
+	return result
+}
+
+// candidateAdvisoryOSV keeps each Python advisory's own OSV entries for its package, with
+// commit ranges dropped as for published advisories. A pip-audit record lists fixed versions
+// without an interval, so a later release clears it only through the same advisory's captured
+// interval; an advisory without one stays undecided.
+func candidateAdvisoryOSV(project model.Project) map[string]map[string][]model.OSVAffected {
+	if project.Ecosystem != "python" {
+		return nil
+	}
+	result := make(map[string]map[string][]model.OSVAffected)
+	for _, library := range project.Libraries {
+		for _, advisory := range library.Advisories {
+			entries := OSVAffectedFor(project.Ecosystem, library.Name, advisory)
+			if len(entries) == 0 {
+				continue
+			}
+			for i := range entries {
+				entries[i].Ranges = besideVersionRange(entries[i])
+			}
+			if result[library.Name] == nil {
+				result[library.Name] = make(map[string][]model.OSVAffected)
+			}
+			id := originalAdvisoryID(advisory.IDs)
+			result[library.Name][id] = append(result[library.Name][id], entries...)
 		}
 	}
 	return result

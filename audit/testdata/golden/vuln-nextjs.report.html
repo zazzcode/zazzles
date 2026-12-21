@@ -3,100 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-LdT5J/KJrRq2VKvCZX6OXIYSyE93SF4XiaHe7&#43;9K/5M='; base-uri 'none'; form-action 'none'">
-<title>audit · Dependency report</title>
-<style>
-:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
-main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
-h1{font-size:38px;letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:22px}h3{font-size:18px}
-p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
-.sub,footer{color:var(--muted)}
-.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
-th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
-.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
-.dependency-group{margin-top:24px}
-.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
-.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
-.runtime-table{min-width:48rem}
-.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
-.maintenance-table td{padding:10px 12px}
-.maintenance-table :is(th,td){overflow-wrap:normal}
-.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
-.maintenance-table tbody tr:last-child td{border-bottom:0}
-.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
-.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
-.maintenance-table .package-name{font-weight:600}
-.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
-.maintenance-disclosure{margin-top:14px}
-.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
-.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
-.maintenance-evidence p{margin:4px 0 0}
-.maintenance-evidence p:first-child{margin-top:0}
-
-.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
-.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
-.dependency-table{min-width:56rem}
-.dependency-scroll{container-type:inline-size}
-.dependency-table.row-toggle .library-row{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
-.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
-.row-toggle .library-details>summary{display:none}
-.detail-row>td{padding:0;background:#f5f9f8}
-.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
-.library-details h5{margin:0 0 8px;font-size:15px}
-.library-details ul{padding-inline-start:22px}
-.library-details .advisory-list{margin:0;padding:0;list-style:none}
-.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
-.library-details .dependency-paths{margin-top:20px}
-.advisory-severity{text-transform:capitalize}
-.fix-target{display:block;font-weight:600}
-.fix-note{display:block;color:var(--muted);font-size:13px}
-.details-toggle{color:var(--green);font-weight:600}
-.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
-.details-toggle[aria-expanded=true]::before{content:"▾"}
-.dependency-table .library-column{width:24%;min-width:13rem}
-.dependency-table .version-column{width:8rem}
-.dependency-table .scope-column{width:5.5rem}
-.dependency-table .severity-column{width:7rem}
-.dependency-table .fix-column{width:17%}
-.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
-.dependency-table .version-column{font-variant-numeric:tabular-nums}
-.dependency-kind{display:block;color:var(--muted);font-size:13px}
-summary,button{cursor:pointer}button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left}
-button:disabled{cursor:default}summary:focus-visible,button:focus-visible{outline:3px solid #268476;outline-offset:3px}
-footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 16px}h1{font-size:30px}}
-.flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
-.conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
-.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
-.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
-.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
-.more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
-.more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
-.index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
-.warning{color:#8c401d;font-weight:600}
-</style>
-<noscript><style>.action-filter{display:none}</style></noscript>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
+<title>vuln-nextjs · Dependency Audit</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
 </head>
-<body><main>
-<header>
-<div class="brand">audit / report</div>
-<h1>Dependency audit</h1>
-<p class="sub"><strong>vuln-nextjs</strong> · generated <time>2026-11-29T12:00:00Z</time> · audit dev</p>
-</header>
-<section class="scope" id="verdict" data-section="verdict"><h2>Verdict</h2>
+<body data-default-view="rows">
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vuln-nextjs <small>Dependency Audit</small></h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub"><time>2026-11-29T12:00:00Z</time> · all scope</p>
+<nav><a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<section class="scope" id="verdict">
+
+<h2>Remediation overview</h2>
+<strong>Recommendations not evaluated</strong> · Request candidate evaluation with <code>--remediation-facts</code>.
+<div class="metrics">
+<a href="#instances">Affected dependency instances<b>7</b></a>
+
+<a href="#advisories">Security advisories<b>63</b><small>Distinct advisory IDs</small></a></div>
+<div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
+<span>Production</span><b>2</b><b>4</b><b>0</b><b>0</b><b>0</b><b>6</b><span>Development</span><b>0</b><b>1</b><b>0</b><b>0</b><b>0</b><b>1</b><span>All scopes</span><b>2</b><b>5</b><b>0</b><b>0</b><b>0</b><b>7</b></div>
+<details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
+<details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
 <p>7 affected copies in 1 project: 6 production, 1 development.</p><p>Planned: 0 cleared by 0 rows. Left: 7 in 3 lines. Code change likely: 0 rows.</p><p>Decision set: rows 1, 2, 3. Open their records; every other row is complete here.</p>
 <div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>2</td><td>4</td><td>0</td><td>0</td><td>6</td></tr><tr><td>dev</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></div>
-</section>
-<section class="scope" id="run-conditions" data-section="run-conditions"><h2>Run conditions</h2>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (pnpm)</dt><dd><span class="flag">limits trust</span> tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: off. Runtime: <code>node</code> lifecycle <code>supported</code> (worst of 1 row), suggested <code>26</code> (<code>newest_maintained</code>), fallback <code>24</code> until <code>2028-04-30</code>; no runtime baseline.</dd><dt>Advisory sources</dt><dd><span class="flag">limits trust</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Usage scan</dt><dd>complete, 5 files, 7 categories.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>7 affected package versions; 63 advisories; 71 advisory ID sets; 99 occurrences.</dd><dt>Advisory detail</dt><dd><span class="flag">limits trust</span> not fetched (offline).</dd></dl>
+</section></details></section>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. </small></summary>
+<a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project root (pnpm)</dt><dd><span class="flag">Coverage gap</span> tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: off. Runtime: <code>node</code> lifecycle <code>supported</code> (worst of 1 row), suggested <code>26</code> (<code>newest_maintained</code>), fallback <code>24</code> until <code>2028-04-30</code>; no runtime baseline.</dd><dt>Advisory sources</dt><dd><span class="flag">Coverage gap</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Usage scan</dt><dd>complete, 5 files, 7 categories.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>7 affected package versions; 63 advisories; 71 advisory ID sets; 99 occurrences.</dd><dt>Advisory detail</dt><dd><span class="flag">Coverage gap</span> not fetched (offline).</dd></dl>
 <ul class="release-age"><li><code>.</code> (pnpm): Release age: declared 1440 minutes (<code>pnpm-11-default</code>); effective: not applied (candidate evaluation off).</li></ul>
-<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Affected copies by scope: all 7 (1/1 projects) · prod 6 (1/1 projects) · dev 1 (1/1 projects) · unknown 0 (1/1 projects).</li><li>Excluded member locks: none.</li><li>Sources not final: 8: <code>.</code> epss, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> kev, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> nvd, all pass: <code>missing_input</code> (<code>skipped_offline</code>); and 5 more.</li><li>Open disagreements: 0.</li><li>Inconsistent lock edges: 0.</li><li>Evidence complete: no, 6 limits.</li><li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div><div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (1 <code>supported</code> of 1 row).</li><li>Lifecycle assessed <code>2026-11-29T12:00:00Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-harness</code> <code>sha256:37d8fbb8</code>, 0 days old.</li><li>Not available: recommendations not requested; package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></section>
+<div class="evidence-block" data-block="evidence"><h3>Run evidence</h3><ul><li>Affected copies by scope: all 7 (1/1 projects) · prod 6 (1/1 projects) · dev 1 (1/1 projects) · unknown 0 (1/1 projects).</li><li>Excluded member locks: none.</li><li>Sources not final: 8: <code>.</code> epss, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> kev, all pass: <code>missing_input</code> (<code>skipped_offline</code>); <code>.</code> nvd, all pass: <code>missing_input</code> (<code>skipped_offline</code>); and 5 more.</li><li>Open disagreements: 0.</li><li>Inconsistent lock edges: 0.</li><li>Evidence complete: no, 6 limits.</li><li>Full evidence: <a href="#evidence">Run evidence</a>, <code>evidence.json</code> and <code>audit query evidence</code>.</li></ul></div><div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (1 <code>supported</code> of 1 row).</li><li>Lifecycle assessed <code>2026-11-29T12:00:00Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-harness</code> <code>sha256:37d8fbb8</code>, 0 days old.</li><li>Not available: recommendations not requested; package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<details class="ledger no-print" id="ledger"><summary>Saved dependency records · 3 rows</summary>
 <section class="scope"><h2>Workspace members of <code>.</code> (pnpm)</h2>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
 <tr><td><code>.</code></td><td>1/2/0/0/0</td><td>0/1/0/0/0</td><td>4</td></tr><tr><td><code>targets/react2shell</code></td><td>1/2/0/0/0</td><td>0/0/0/0/0</td><td>3</td></tr></tbody></table></div></section>
-<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
+<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
 <p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
 <div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
 <label>Action <select data-filter="class"><option value="">all</option><option>runtime-prerequisite</option><option>remove-unused</option><option>refresh-in-range</option><option>bump</option><option>major</option><option>parent-led</option><option>override</option><option>replace</option><option>none</option></select></label>
@@ -147,23 +87,291 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details></td></tr></tbody>
 </table></div>
 
-</section>
-<nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
-<li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
-<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
+</section></details>
+<style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line);padding:20px max(4%,(100% - 1320px)/2)}
+main{width:92%;max-width:1320px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}h2{font-size:22px}h3{font-size:17px}
+.logo,.view,.tools,.pager,.pane-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.logo{font-size:17px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+button,input,select{font:inherit;max-width:100%;padding:7px 11px;border:1px solid #abc0c2;background:white;color:var(--green);border-radius:6px}
+button,summary{cursor:pointer;font-weight:650}
+button:disabled{cursor:default;color:var(--muted);background:var(--bg)}
+button:hover:enabled,summary:hover{background:#eaf4f1;color:#10473e}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--green);color:white}
+:focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+a,summary{color:var(--green)}a:hover{color:#0d473d}
+code,pre{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--ink);color:white;border-radius:6px;padding:12px}
+.disclosure>summary{font-size:17px;padding:8px}
+.disclosure>summary small{display:block;color:var(--muted);font-weight:400;margin:5px 0 0 18px}
+.pager,.pane-nav,.tools{margin:12px 0}
+.pane-nav strong{margin-right:auto}
+.split{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);align-items:start;gap:16px}
+.choices{position:relative;max-height:65vh;overflow:auto;display:grid;gap:5px;padding:6px}
+.choices button{text-align:left;white-space:pre-line}
+.choices button[aria-current=true]{background:#e1f2ea;box-shadow:inset 4px 0 var(--green);border-color:var(--green)}
+@media(max-width:760px){.split{display:block}.choices{max-height:32vh}}
+@media print{
+ .tools,.view,.pager,.choices,.pane-nav,button,.no-print{display:none!important}
+ main{width:100%;padding:0}.split{display:block}
+ details::details-content{content-visibility:visible!important;display:block!important}
+ .scroll{overflow:visible}table{min-width:0!important;table-layout:fixed;font-size:10px}
+ td,th{white-space:normal!important;overflow-wrap:anywhere!important}
+}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.runtime-lifecycle{min-width:72rem;font-size:14px;line-height:1.45}
+.runtime-lifecycle :is(th,td,code){overflow-wrap:break-word;word-break:normal}.runtime-lifecycle :is(th,td){padding:8px 10px}
+.runtime-lifecycle th{white-space:nowrap}
+.runtime-lifecycle td:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(6)){white-space:nowrap}
+.runtime-lifecycle td:nth-child(4){min-width:16rem}.runtime-lifecycle td:nth-child(8){min-width:14rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
 
-<section class="dependency-detail" id="d-e080e050be"><h3><code>next</code> <small><code>dep:package.json:next</code></small></h3>
-<p>No package-manager command. Used at <code>package.json:7</code> and 5 more. Leaves 3 (see Left open). Notes: <code>referenced_by_tooling_only</code>.</p><p>Leaves: <a href="#l-bdc8e5400c"><code>dep:package.json:next#not_evaluated</code></a></p>
-</section><section class="dependency-detail" id="d-c1f9cb8076"><h3><code>next</code> <small><code>dep:targets/react2shell/package.json:next</code></small></h3>
-<p>No package-manager command. Used at <code>targets/react2shell/package.json:7</code> and 5 more. Leaves 3 (see Left open). Notes: <code>referenced_by_tooling_only</code>.</p><p>Leaves: <a href="#l-81a388b950"><code>dep:targets/react2shell/package.json:next#not_evaluated</code></a></p>
-</section><section class="dependency-detail" id="d-8ab1568193"><h3><code>eslint-config-next</code> <small><code>dep:package.json:eslint-config-next</code></small></h3>
-<p>No package-manager command. Usage inconclusive: <code>mention_only</code>, <code>convention_loaded</code>. Mentioned at <code>all.json:642</code>, <code>all.json:643</code>, <code>all.json:644</code>. Leaves 1 (see Left open). Notes: <code>usage_inconclusive</code>.</p><p>Leaves: <a href="#l-af4f2615be"><code>dep:package.json:eslint-config-next#not_evaluated</code></a></p>
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h5{margin:0 0 8px;font-size:15px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-severity{text-transform:capitalize}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+.flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
+.conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
+.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
+.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
+.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+.more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
+.more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
+.index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
+.warning{color:#8c401d;font-weight:600}
+body{--mint:#e5f3ed}
+header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
+header nav{grid-area:1/2;justify-content:end}
+header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
+header p,header h1{margin:0}
+header small{font-size:.62em;color:var(--muted)}
+nav,.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+a{font-weight:580;text-underline-offset:3px}
+nav a{text-decoration:none}a:hover{text-decoration:underline}
+.indexes a,.links a{padding:8px 12px;border-radius:6px;background:var(--mint)}
+.indexes a[aria-current]{background:var(--green);color:white}
+#verdict{background:none;border:0;padding:0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
+.metrics a{display:flex;flex-direction:column;padding:14px 16px;color:var(--ink);background:white;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--green);text-decoration:none}
+.metrics a:hover,.sequence a:hover{border-color:var(--green);background:#f8fffc}
+.metrics b{order:-1;font-size:30px;line-height:1.25;letter-spacing:-1px;color:var(--green)}
+.metrics a.warn{border-top-color:#993235}.metrics a.warn b{color:#993235}
+small,.status{font-size:13px;color:var(--muted);font-weight:450}
+.severity{display:grid;grid-template-columns:1.6fr repeat(6,1fr);background:white;padding:10px 15px;border-radius:8px;gap:6px;margin:10px 0;text-align:center}
+.severity>*:nth-child(7n+1){text-align:left}
+.severity>*:nth-child(7n+2){color:#993235}.severity>*:nth-child(7n+3){color:#963e14}.severity>*:nth-child(7n+4){color:#805314}.severity>*:nth-child(7n+5){color:#315d88}
+#verdict details,.ledger{display:inline-block;margin:3px 18px 0 0}
+.ledger[open],#verdict details[open]{display:block}
+.ledger{max-width:100%;margin-top:10px}
+#run-conditions{margin-top:8px;background:#e6efed;padding:6px 12px}
+.phase-zero{background:#f1f8f4;border-radius:8px;margin:16px 0}
+.phase-zero>summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:8px;background:var(--green);color:white}
+.phase-zero>summary:hover{background:#114b41;color:white}
+.phase-zero>summary strong:last-child{margin-left:auto}
+.phase-zero>summary:after{content:"⌄";font-size:20px}.phase-zero[open]>summary:after{content:"⌃"}
+.phase-zero>p,.phase-zero>a{display:block;padding:6px 16px;margin:0}
+.phase-zero strong b,.sequence li b{display:inline-block;text-align:center;width:26px;line-height:26px;border-radius:50%;background:white;color:var(--green)}
+.sequence,.sequence ol{display:grid;gap:28px;align-items:stretch}
+.sequence{grid-template-columns:3fr 1fr;gap:36px}
+.sequence ol{grid-template-columns:repeat(3,1fr);padding:0;margin:0;list-style:none}
+.sequence li{position:relative}
+.sequence li+li:before{content:"→";position:absolute;top:40%;left:-24px;color:#477869;font-size:20px}
+.sequence a{display:block;height:100%;padding:16px;border-radius:9px;background:#f4faf7;border:1px solid #b9d5cb;text-decoration:none}
+.sequence strong{display:block;font-size:20px;margin:8px 0}
+.sequence li b{background:var(--green);color:white;margin-right:6px}
+.sequence .decision{position:relative;background:#fff7e6;border-color:#e6c797;color:#774910}
+.decision:before{content:"";position:absolute;top:0;height:100%;border-left:1px solid var(--line);left:-19px}
+.badge,em,:where(.bands b){display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
+.critical,.eol{color:#993235;background:#fff0f0}.high{color:#963e14;background:#fff2e8}
+.moderate,.ending,em{color:#805314;background:#fff5e5}.low{color:#315d88;background:#eff6ff}.supported{color:#265f45;background:#e2f5ec}
+.dataset,.layout,.pane,[data-record],.tools>*{min-width:0}
+[data-record]{border:1px solid var(--line);border-radius:8px;margin:12px 0;background:white;padding:0 18px}
+[data-record][open]{padding-bottom:16px}
+[data-record]>summary{display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;margin:0 -18px;padding:13px 18px;border-radius:8px}
+[data-record]>summary strong{flex:1 1 170px}
+[data-record]>summary:after{content:"＋";margin-left:auto}
+[data-record][open]>summary:after{content:"−"}
+[data-record][open]>summary{background:#f0f7f4;margin-bottom:12px}
+[data-record] h4{margin:15px 0 4px}
+[data-record] details{margin-top:10px}
+[data-record] details>summary{padding:5px 0}
+.bands{display:flex;flex-wrap:wrap;gap:5px}
+.bands span{display:none}
+[data-view=split] .bands span{display:block;width:100%}
+[data-view=split] .bands{order:5;width:100%}
+[data-view=split] .expand{display:none}
+[data-view=split] [data-record]>summary{pointer-events:none}
+[data-view=split] [data-record]>summary:after{display:none}
+[data-view=rows] [data-record]{margin:0;border-radius:0;border-width:0 0 1px}
+[data-view=rows] [data-record]>summary{border-radius:0}
+[data-record=advisory]>summary span{flex:2 1 260px}
+.tools input{flex:1 1 230px}
+.tools button,.tools select,.tools input{font-size:13px}
+.tools button{font-weight:600}
+.linked p{padding:8px 0;border-bottom:1px solid var(--line)}
+.pane-nav{position:relative;background:var(--bg);padding:7px;border-radius:8px}
+.affected a{display:inline-block;margin-right:8px}
+.table-wrap{overflow:auto}
+@media(max-width:1000px){
+ header{display:flex;flex-direction:column;align-items:start}
+ .sequence,.sequence ol{grid-template-columns:1fr}
+ .sequence li+li:before{content:"↓";top:-30px;left:50%}
+ .decision:before{top:-19px;width:100%;border-top:1px solid var(--line);border-left:none;left:0;height:0}
+ .conditions{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+ .scope{padding:12px}
+ .severity{display:flex;flex-wrap:wrap;text-align:left;gap:8px;padding:12px}
+ .severity>*:nth-child(-n+7){display:none}
+ .severity span{width:100%;font-weight:700}
+ .severity b:nth-child(7n+2):before{content:"Critical "}.severity b:nth-child(7n+3):before{content:"High "}
+ .severity b:nth-child(7n+4):before{content:"Moderate "}.severity b:nth-child(7n+5):before{content:"Low "}
+ .severity b:nth-child(7n+6):before{content:"Unknown "}.severity b:nth-child(7n):before{content:"Total "}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metrics a{padding:10px}
+ .phase-zero>summary span{width:100%}
+ [data-record]>summary strong{flex-basis:100%}
+ .index ul{columns:1}
+}
+@media print{
+ .ledger,.more-label,.more-toggle,.indexes,header nav,.expand,.no-print{display:none!important}
+ .scroll,.table-wrap{overflow:visible}
+ .more-toggle:not(:checked)+.scroll tbody.more{display:table-row-group}
+ .scope{padding:6px;margin-top:10px}
+ .phase-zero>summary{color:var(--ink);background:white}
+ [data-record]>summary,.phase-zero>summary{break-after:avoid}
+ .badge,.bands b{border:1px solid}
+ .layout{display:block!important}
+ .sequence,.sequence ol{display:block}
+ .sequence li+li:before,.decision:before{content:none}
+ .sequence a{height:auto;padding:6px}
+}
+.phase-zero .badge,em{text-transform:none}
+#actions>p a{margin-inline-start:8px}
+[data-record=decision] summary strong,[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
+[data-record=advisory] .advisory{padding-top:0;border:0}
+#findings{margin-top:28px}
+.project-effect{border-bottom:1px solid var(--line);padding:9px 0}
+.project-effect strong{display:inline-block;min-width:6em}
+.phase-zero>summary strong:first-child{font-weight:700}
+.tools button{overflow-wrap:anywhere}
+.settings,details{max-width:100%}
+@media print{.no-print{display:none!important}.severity{break-inside:avoid}pre{color:var(--ink);background:white;border:1px solid var(--line)}}
+</style>
+
+
+<section id="actions" class="scope">
+<h2>Runtime prerequisites</h2>
+
+
+<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
+<span>Root · Node.js · 1 place checked <b class="badge supported">● Supported</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
+<strong>Check runtime</strong></summary>
+<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
+
+
+<p>1 place checked is supported.</p>
+<a href="#runtime">Runtime lifecycle and sources</a></details>
 </section>
 
 
-</section>
-<section class="scope" id="advisories" data-section="advisories" data-category="advisory"><h2>Advisories</h2>
+<h2 id="findings">All findings</h2>
+<nav class="indexes"><a href="#instances">Dependency instances (7)</a> <a href="#packages">Affected packages (7)</a> <a href="#advisories">Security advisories (63)</a></nav>
+<section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="instance" id="instance-c-45161e29af"><summary><strong>zod 3.21.4</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-zod_403.21.4_40prod">Package</a></h4><pre>zod@3.21.4</pre>
+<p>Plan coverage · Not assessed
+ · <a href="#d-e080e050be">Root step 1</a></p>
+<details class="linked"><summary>Security advisories (2)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-mrhx-c7xc-m3w5">Zod can exhaust memory while validating oversized constrained collections · GHSA-mrhx-c7xc-m3w5</a> npm-advisory:1243066</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-m95q-7qp3-xv42">Zod denial of service vulnerability · GHSA-m95q-7qp3-xv42</a> npm-advisory:1099462</p></details>
+</details><details data-record="instance" id="instance-c-4b661dd894"><summary><strong>postcss 8.4.14</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-postcss_408.4.14_40prod">Package</a></h4><pre>postcss@8.4.14</pre>
+<p>Plan coverage · Not assessed
+ · <a href="#d-e080e050be">Root step 1</a></p>
+<details class="linked"><summary>Security advisories (5)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-6g55-p6wh-862q">PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · GHSA-6g55-p6wh-862q</a> npm-advisory:1124252</p><p><b class="badge high">high</b> <a href="#adv-GHSA-r28c-9q8g-f849">PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · GHSA-r28c-9q8g-f849</a> npm-advisory:1139510</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7fh5-64p2-3v2j">PostCSS line return parsing error · GHSA-7fh5-64p2-3v2j</a> npm-advisory:1109574</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-qx2v-qp2m-jg93">PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · GHSA-qx2v-qp2m-jg93</a> npm-advisory:1117015</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-fxqj-rqcc-2cmp">PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · GHSA-fxqj-rqcc-2cmp</a> npm-advisory:1130709</p></details>
+</details><details data-record="instance" id="instance-c-7c7c9f2734"><summary><strong>sharp 0.33.5</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-sharp_400.33.5_40prod">Package</a></h4><pre>sharp@0.33.5</pre>
+<p>Plan coverage · Not assessed
+ · <a href="#d-c1f9cb8076">Root step 2</a></p>
+<details class="linked"><summary>Security advisories (3)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-f88m-g3jw-g9cj">sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591 · GHSA-f88m-g3jw-g9cj</a> npm-advisory:1124066</p><p><b class="badge high">high</b> <a href="#adv-GHSA-rgj7-g3m4-5g8c">sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545 · GHSA-rgj7-g3m4-5g8c</a> npm-advisory:1193725</p><p><b class="badge high">high</b> <a href="#adv-GHSA-wq5f-xc86-pv6w">sharp : Vulnerability in librsvg dependency CVE-2026-96889 · GHSA-wq5f-xc86-pv6w</a> npm-advisory:1241331</p></details>
+</details><details data-record="instance" id="instance-c-991778639b"><summary><strong>next 15.0.4</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge critical">critical</b></summary>
+<h4>Installed location · <a href="#lib-0-next_4015.0.4_40prod">Package</a></h4><pre>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</pre>
+<p>Plan coverage · Not assessed
+ · <a href="#d-c1f9cb8076">Root step 2</a></p>
+<details class="linked"><summary>Security advisories (42)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-9qr9-h5gf-34mp">Next.js is vulnerable to RCE in React flight protocol · GHSA-9qr9-h5gf-34mp</a> npm-advisory:1111372</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-f82v-jwr5-mffw">Authorization Bypass in Next.js Middleware · GHSA-f82v-jwr5-mffw</a> npm-advisory:1113690</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-p293-qw3h-jr36">Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · GHSA-p293-qw3h-jr36</a> npm-advisory:1193677</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2xp9-vwfh-vxw4">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · GHSA-2xp9-vwfh-vxw4</a> npm-advisory:1193733</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2464-fhr4-w9xw">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · GHSA-2464-fhr4-w9xw</a> npm-advisory:1242817</p><p><b class="badge high">high</b> <a href="#adv-GHSA-67rr-84xm-4c7r">Next.JS vulnerability can lead to DoS via cache poisoning  · GHSA-67rr-84xm-4c7r</a> npm-advisory:1105948</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mwv6-3258-q52c">Next Vulnerable to Denial of Service with Server Components · GHSA-mwv6-3258-q52c</a> npm-advisory:1111391</p><p><b class="badge high">high</b> <a href="#adv-GHSA-h25m-26qc-wcjf">Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · GHSA-h25m-26qc-wcjf</a> npm-advisory:1112653</p><p><b class="badge high">high</b> <a href="#adv-GHSA-q4gf-8mx6-v5v3">Next.js has a Denial of Service with Server Components · GHSA-q4gf-8mx6-v5v3</a> npm-advisory:1116376</p><p><b class="badge high">high</b> <a href="#adv-GHSA-8h8q-6873-q5fj">Next.js Vulnerable to Denial of Service with Server Components · GHSA-8h8q-6873-q5fj</a> npm-advisory:1117931</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mg66-mrh9-m8jx">Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components · GHSA-mg66-mrh9-m8jx</a> npm-advisory:1118950</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c4j6-fc7j-m34r">Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · GHSA-c4j6-fc7j-m34r</a> npm-advisory:1118954</p><p><b class="badge high">high</b> <a href="#adv-GHSA-36qx-fr4f-26g5">Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · GHSA-36qx-fr4f-26g5</a> npm-advisory:1118962</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m99w-x7hq-7vfj">Next.js: Denial of Service in App Router using Server Actions · GHSA-m99w-x7hq-7vfj</a> npm-advisory:1124172</p><p><b class="badge high">high</b> <a href="#adv-GHSA-89xv-2m56-2m9x">Next.js: Server-Side Request Forgery in Server Actions on custom servers · GHSA-89xv-2m56-2m9x</a> npm-advisory:1124185</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p9j2-gv94-2wf4">Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · GHSA-p9j2-gv94-2wf4</a> npm-advisory:1124193</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p3m5-59mp-jv5r">Next.js: Denial of Service in App Router using Server Actions · GHSA-p3m5-59mp-jv5r</a> npm-advisory:1242819</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7m27-7ghc-44w9">Next.js Allows a Denial of Service (DoS) with Server Actions · GHSA-7m27-7ghc-44w9</a> npm-advisory:1101439</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g5qg-72qw-gw5v">Next.js Affected by Cache Key Confusion for Image Optimization API Routes · GHSA-g5qg-72qw-gw5v</a> npm-advisory:1107226</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xv57-4mr9-wg8v">Next.js Content Injection Vulnerability for Image Optimization · GHSA-xv57-4mr9-wg8v</a> npm-advisory:1107513</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4342-x723-ch2f">Next.js Improper Middleware Redirect Handling Leads to SSRF · GHSA-4342-x723-ch2f</a> npm-advisory:1107512</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-w37m-7fhw-fmv9">Next Server Actions Source Code Exposure  · GHSA-w37m-7fhw-fmv9</a> npm-advisory:1111381</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-9g9p-9gw9-jx7f">Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · GHSA-9g9p-9gw9-jx7f</a> npm-advisory:1112593</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ggv3-7p47-pfv8">Next.js: HTTP request smuggling in rewrites · GHSA-ggv3-7p47-pfv8</a> npm-advisory:1114897</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3x4c-7xq6-9pq8">Next.js: Unbounded next/image disk cache growth can exhaust storage · GHSA-3x4c-7xq6-9pq8</a> npm-advisory:1114940</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ffhc-5mcf-pf4q">Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · GHSA-ffhc-5mcf-pf4q</a> npm-advisory:1118944</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-gx5p-jg67-6x7h">Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · GHSA-gx5p-jg67-6x7h</a> npm-advisory:1118948</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h64f-5h5j-jqjh">Next.js has a Denial of Service in the Image Optimization API · GHSA-h64f-5h5j-jqjh</a> npm-advisory:1118952</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-wfc6-r584-vfw7">Next.js vulnerable to cache poisoning in React Server Component responses · GHSA-wfc6-r584-vfw7</a> npm-advisory:1118958</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-68g3-v927-f742">Next.js: Cache confusion of response bodies for requests with bodies · GHSA-68g3-v927-f742</a> npm-advisory:1124187</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4633-3j49-mh5q">Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · GHSA-4633-3j49-mh5q</a> npm-advisory:1124189</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4c39-4ccg-62r3">Next.js: Unbounded Server Action payload in Edge runtime · GHSA-4c39-4ccg-62r3</a> npm-advisory:1124191</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-955p-x3mx-jcvp">Next.js: Unauthenticated disclosure of internal Server Function endpoints · GHSA-955p-x3mx-jcvp</a> npm-advisory:1124197</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4jqv-mc3x-m676">Next.js has cache poisoning of SSG and ISR pages in self-hosted applications · GHSA-4jqv-mc3x-m676</a> npm-advisory:1241491</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-mcj8-r9mp-w47p">Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service · GHSA-mcj8-r9mp-w47p</a> npm-advisory:1241494</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7qx7-33qx-rqx2">Next.js: SVG rejection bypass in the image optimization · GHSA-7qx7-33qx-rqx2</a> npm-advisory:1248079</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-f3mh-rxg3-f5g2">Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes · GHSA-f3mh-rxg3-f5g2</a> npm-advisory:1248081</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pc58-hwjq-p385">Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · GHSA-pc58-hwjq-p385</a> npm-advisory:1248082</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3h52-269p-cp9r">Information exposure in Next.js dev server due to lack of origin verification · GHSA-3h52-269p-cp9r</a> npm-advisory:1105461</p><p><b class="badge low">low</b> <a href="#adv-GHSA-qpjv-v59x-3qc4">Next.js Race Condition to Cache Poisoning · GHSA-qpjv-v59x-3qc4</a> npm-advisory:1108291</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3g8h-86w9-wvmq">Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · GHSA-3g8h-86w9-wvmq</a> npm-advisory:1118942</p><p><b class="badge low">low</b> <a href="#adv-GHSA-vfv6-92ff-j949">Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · GHSA-vfv6-92ff-j949</a> npm-advisory:1118946</p></details>
+</details><details data-record="instance" id="instance-c-bccdd3b123"><summary><strong>minimatch 9.0.3</strong> <span>Root · pnpm</span> <small>dev</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-minimatch_409.0.3_40dev">Package</a></h4><pre>minimatch@9.0.3</pre>
+<p>Plan coverage · Not assessed
+ · <a href="#d-8ab1568193">Root step 3</a></p>
+<details class="linked"><summary>Security advisories (4)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-3ppc-4f35-3m26">minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern · GHSA-3ppc-4f35-3m26</a> npm-advisory:1113465</p><p><b class="badge high">high</b> <a href="#adv-GHSA-7r86-cg39-jmmj">minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments · GHSA-7r86-cg39-jmmj</a> npm-advisory:1113544</p><p><b class="badge high">high</b> <a href="#adv-GHSA-23c5-xmqv-rm74">minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions · GHSA-23c5-xmqv-rm74</a> npm-advisory:1113552</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g3hv-75wg-m249">minimatch has potential denial of service via globparts amplification · GHSA-g3hv-75wg-m249</a> npm-advisory:1244623</p></details>
+</details><details data-record="instance" id="instance-c-df86a97c20"><summary><strong>postcss 8.4.31</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-postcss_408.4.31_40prod">Package</a></h4><pre>postcss@8.4.31</pre>
+<p>Plan coverage · Not assessed
+ · <a href="#d-c1f9cb8076">Root step 2</a></p>
+<details class="linked"><summary>Security advisories (4)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-6g55-p6wh-862q">PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · GHSA-6g55-p6wh-862q</a> npm-advisory:1124252</p><p><b class="badge high">high</b> <a href="#adv-GHSA-r28c-9q8g-f849">PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · GHSA-r28c-9q8g-f849</a> npm-advisory:1139510</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-qx2v-qp2m-jg93">PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · GHSA-qx2v-qp2m-jg93</a> npm-advisory:1117015</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-fxqj-rqcc-2cmp">PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · GHSA-fxqj-rqcc-2cmp</a> npm-advisory:1130709</p></details>
+</details><details data-record="instance" id="instance-c-e76d51d501"><summary><strong>next 13.4.19</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge critical">critical</b></summary>
+<h4>Installed location · <a href="#lib-0-next_4013.4.19_40prod">Package</a></h4><pre>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</pre>
+<p>Plan coverage · Not assessed
+ · <a href="#d-e080e050be">Root step 1</a></p>
+<details class="linked"><summary>Security advisories (39)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-f82v-jwr5-mffw">Authorization Bypass in Next.js Middleware · GHSA-f82v-jwr5-mffw</a> npm-advisory:1113690</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-p293-qw3h-jr36">Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · GHSA-p293-qw3h-jr36</a> npm-advisory:1193677</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2xp9-vwfh-vxw4">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · GHSA-2xp9-vwfh-vxw4</a> npm-advisory:1193733</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2464-fhr4-w9xw">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · GHSA-2464-fhr4-w9xw</a> npm-advisory:1242817</p><p><b class="badge high">high</b> <a href="#adv-GHSA-fr5h-rqp8-mj6g">Next.js Server-Side Request Forgery in Server Actions · GHSA-fr5h-rqp8-mj6g</a> npm-advisory:1097295</p><p><b class="badge high">high</b> <a href="#adv-GHSA-77r5-gw3j-2mpf">Next.js Vulnerable to HTTP Request Smuggling · GHSA-77r5-gw3j-2mpf</a> npm-advisory:1098118</p><p><b class="badge high">high</b> <a href="#adv-GHSA-fq54-2j52-jc42">Next.js Denial of Service (DoS) condition · GHSA-fq54-2j52-jc42</a> npm-advisory:1100393</p><p><b class="badge high">high</b> <a href="#adv-GHSA-7gfc-8cq8-jh5f">Next.js authorization bypass vulnerability · GHSA-7gfc-8cq8-jh5f</a> npm-advisory:1107420</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mwv6-3258-q52c">Next Vulnerable to Denial of Service with Server Components · GHSA-mwv6-3258-q52c</a> npm-advisory:1111391</p><p><b class="badge high">high</b> <a href="#adv-GHSA-5j59-xgg2-r9c4">Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up · GHSA-5j59-xgg2-r9c4</a> npm-advisory:1112182</p><p><b class="badge high">high</b> <a href="#adv-GHSA-h25m-26qc-wcjf">Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · GHSA-h25m-26qc-wcjf</a> npm-advisory:1112653</p><p><b class="badge high">high</b> <a href="#adv-GHSA-q4gf-8mx6-v5v3">Next.js has a Denial of Service with Server Components · GHSA-q4gf-8mx6-v5v3</a> npm-advisory:1116376</p><p><b class="badge high">high</b> <a href="#adv-GHSA-8h8q-6873-q5fj">Next.js Vulnerable to Denial of Service with Server Components · GHSA-8h8q-6873-q5fj</a> npm-advisory:1117931</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c4j6-fc7j-m34r">Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · GHSA-c4j6-fc7j-m34r</a> npm-advisory:1118954</p><p><b class="badge high">high</b> <a href="#adv-GHSA-36qx-fr4f-26g5">Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · GHSA-36qx-fr4f-26g5</a> npm-advisory:1118962</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m99w-x7hq-7vfj">Next.js: Denial of Service in App Router using Server Actions · GHSA-m99w-x7hq-7vfj</a> npm-advisory:1124172</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p9j2-gv94-2wf4">Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · GHSA-p9j2-gv94-2wf4</a> npm-advisory:1124193</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p3m5-59mp-jv5r">Next.js: Denial of Service in App Router using Server Actions · GHSA-p3m5-59mp-jv5r</a> npm-advisory:1242819</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g77x-44xx-532m">Denial of Service condition in Next.js image optimization · GHSA-g77x-44xx-532m</a> npm-advisory:1100421</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7m27-7ghc-44w9">Next.js Allows a Denial of Service (DoS) with Server Actions · GHSA-7m27-7ghc-44w9</a> npm-advisory:1101439</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g5qg-72qw-gw5v">Next.js Affected by Cache Key Confusion for Image Optimization API Routes · GHSA-g5qg-72qw-gw5v</a> npm-advisory:1107226</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4342-x723-ch2f">Next.js Improper Middleware Redirect Handling Leads to SSRF · GHSA-4342-x723-ch2f</a> npm-advisory:1107512</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xv57-4mr9-wg8v">Next.js Content Injection Vulnerability for Image Optimization · GHSA-xv57-4mr9-wg8v</a> npm-advisory:1107513</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-9g9p-9gw9-jx7f">Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · GHSA-9g9p-9gw9-jx7f</a> npm-advisory:1112593</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ggv3-7p47-pfv8">Next.js: HTTP request smuggling in rewrites · GHSA-ggv3-7p47-pfv8</a> npm-advisory:1114897</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3x4c-7xq6-9pq8">Next.js: Unbounded next/image disk cache growth can exhaust storage · GHSA-3x4c-7xq6-9pq8</a> npm-advisory:1114940</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ffhc-5mcf-pf4q">Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · GHSA-ffhc-5mcf-pf4q</a> npm-advisory:1118944</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-gx5p-jg67-6x7h">Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · GHSA-gx5p-jg67-6x7h</a> npm-advisory:1118948</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h64f-5h5j-jqjh">Next.js has a Denial of Service in the Image Optimization API · GHSA-h64f-5h5j-jqjh</a> npm-advisory:1118952</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-68g3-v927-f742">Next.js: Cache confusion of response bodies for requests with bodies · GHSA-68g3-v927-f742</a> npm-advisory:1124187</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4633-3j49-mh5q">Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · GHSA-4633-3j49-mh5q</a> npm-advisory:1124189</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4c39-4ccg-62r3">Next.js: Unbounded Server Action payload in Edge runtime · GHSA-4c39-4ccg-62r3</a> npm-advisory:1124191</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-955p-x3mx-jcvp">Next.js: Unauthenticated disclosure of internal Server Function endpoints · GHSA-955p-x3mx-jcvp</a> npm-advisory:1124197</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pc58-hwjq-p385">Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · GHSA-pc58-hwjq-p385</a> npm-advisory:1248082</p><p><b class="badge low">low</b> <a href="#adv-GHSA-c59h-r6p8-q9wc">Next.js missing cache-control header may lead to CDN caching empty reply · GHSA-c59h-r6p8-q9wc</a> npm-advisory:1094729</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3h52-269p-cp9r">Information exposure in Next.js dev server due to lack of origin verification · GHSA-3h52-269p-cp9r</a> npm-advisory:1105461</p><p><b class="badge low">low</b> <a href="#adv-GHSA-qpjv-v59x-3qc4">Next.js Race Condition to Cache Poisoning · GHSA-qpjv-v59x-3qc4</a> npm-advisory:1108291</p><p><b class="badge low">low</b> <a href="#adv-GHSA-3g8h-86w9-wvmq">Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · GHSA-3g8h-86w9-wvmq</a> npm-advisory:1118942</p><p><b class="badge low">low</b> <a href="#adv-GHSA-vfv6-92ff-j949">Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · GHSA-vfv6-92ff-j949</a> npm-advisory:1118946</p></details>
+</details></section>
+
+<section id="packages" class="scope dataset" data-list="package"><h2>Affected packages</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div><div class="native">
 <p>Advisory detail was not fetched (offline).</p>
 <h3>Repository overview</h3><p>Layout: workspace · Ecosystems: pnpm · Scope: all</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
@@ -191,7 +399,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="fix-column" scope="col">Lowest fix</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 <tbody>
-<tr class="library-row" id="lib-0-next_4013.4.19_40prod" data-name="next" data-severity="5">
+<tr class="library-row" data-record="package" id="lib-0-next_4013.4.19_40prod" data-name="next" data-severity="5">
 <td class="library-column"><code>next</code><span class="dependency-kind">Direct</span></td>
 <td class="version-column">13.4.19</td>
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
@@ -203,9 +411,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>39 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>39 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>39 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>39 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-2464-fhr4-w9xw">GHSA-2464-fhr4-w9xw</a> · <span class="advisory-severity">critical</span> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used</li><li><a href="#adv-GHSA-2xp9-vwfh-vxw4">GHSA-2xp9-vwfh-vxw4</a> · <span class="advisory-severity">critical</span> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used</li><li><a href="#adv-GHSA-36qx-fr4f-26g5">GHSA-36qx-fr4f-26g5</a> · <span class="advisory-severity">high</span> · Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n</li><li><a href="#adv-GHSA-3g8h-86w9-wvmq">GHSA-3g8h-86w9-wvmq</a> · <span class="advisory-severity">low</span> · Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned</li><li><a href="#adv-GHSA-3h52-269p-cp9r">GHSA-3h52-269p-cp9r</a> · <span class="advisory-severity">low</span> · Information exposure in Next.js dev server due to lack of origin verification</li><li><a href="#adv-GHSA-3x4c-7xq6-9pq8">GHSA-3x4c-7xq6-9pq8</a> · <span class="advisory-severity">moderate</span> · Next.js: Unbounded next/image disk cache growth can exhaust storage</li><li><a href="#adv-GHSA-4342-x723-ch2f">GHSA-4342-x723-ch2f</a> · <span class="advisory-severity">moderate</span> · Next.js Improper Middleware Redirect Handling Leads to SSRF</li><li><a href="#adv-GHSA-4633-3j49-mh5q">GHSA-4633-3j49-mh5q</a> · <span class="advisory-severity">moderate</span> · Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences</li><li><a href="#adv-GHSA-4c39-4ccg-62r3">GHSA-4c39-4ccg-62r3</a> · <span class="advisory-severity">moderate</span> · Next.js: Unbounded Server Action payload in Edge runtime</li><li><a href="#adv-GHSA-5j59-xgg2-r9c4">GHSA-5j59-xgg2-r9c4</a> · <span class="advisory-severity">high</span> · Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up</li><li><a href="#adv-GHSA-68g3-v927-f742">GHSA-68g3-v927-f742</a> · <span class="advisory-severity">moderate</span> · Next.js: Cache confusion of response bodies for requests with bodies</li><li><a href="#adv-GHSA-77r5-gw3j-2mpf">GHSA-77r5-gw3j-2mpf</a> · <span class="advisory-severity">high</span> · Next.js Vulnerable to HTTP Request Smuggling</li><li><a href="#adv-GHSA-7gfc-8cq8-jh5f">GHSA-7gfc-8cq8-jh5f</a> · <span class="advisory-severity">high</span> · Next.js authorization bypass vulnerability</li><li><a href="#adv-GHSA-7m27-7ghc-44w9">GHSA-7m27-7ghc-44w9</a> · <span class="advisory-severity">moderate</span> · Next.js Allows a Denial of Service (DoS) with Server Actions</li><li><a href="#adv-GHSA-8h8q-6873-q5fj">GHSA-8h8q-6873-q5fj</a> · <span class="advisory-severity">high</span> · Next.js Vulnerable to Denial of Service with Server Components</li><li><a href="#adv-GHSA-955p-x3mx-jcvp">GHSA-955p-x3mx-jcvp</a> · <span class="advisory-severity">moderate</span> · Next.js: Unauthenticated disclosure of internal Server Function endpoints</li><li><a href="#adv-GHSA-9g9p-9gw9-jx7f">GHSA-9g9p-9gw9-jx7f</a> · <span class="advisory-severity">moderate</span> · Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration</li><li><a href="#adv-GHSA-c4j6-fc7j-m34r">GHSA-c4j6-fc7j-m34r</a> · <span class="advisory-severity">high</span> · Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades</li><li><a href="#adv-GHSA-c59h-r6p8-q9wc">GHSA-c59h-r6p8-q9wc</a> · <span class="advisory-severity">low</span> · Next.js missing cache-control header may lead to CDN caching empty reply</li><li><a href="#adv-GHSA-f82v-jwr5-mffw">GHSA-f82v-jwr5-mffw</a> · <span class="advisory-severity">critical</span> · Authorization Bypass in Next.js Middleware</li><li><a href="#adv-GHSA-ffhc-5mcf-pf4q">GHSA-ffhc-5mcf-pf4q</a> · <span class="advisory-severity">moderate</span> · Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces</li><li><a href="#adv-GHSA-fq54-2j52-jc42">GHSA-fq54-2j52-jc42</a> · <span class="advisory-severity">high</span> · Next.js Denial of Service (DoS) condition</li><li><a href="#adv-GHSA-fr5h-rqp8-mj6g">GHSA-fr5h-rqp8-mj6g</a> · <span class="advisory-severity">high</span> · Next.js Server-Side Request Forgery in Server Actions</li><li><a href="#adv-GHSA-g5qg-72qw-gw5v">GHSA-g5qg-72qw-gw5v</a> · <span class="advisory-severity">moderate</span> · Next.js Affected by Cache Key Confusion for Image Optimization API Routes</li><li><a href="#adv-GHSA-g77x-44xx-532m">GHSA-g77x-44xx-532m</a> · <span class="advisory-severity">moderate</span> · Denial of Service condition in Next.js image optimization</li><li><a href="#adv-GHSA-ggv3-7p47-pfv8">GHSA-ggv3-7p47-pfv8</a> · <span class="advisory-severity">moderate</span> · Next.js: HTTP request smuggling in rewrites</li><li><a href="#adv-GHSA-gx5p-jg67-6x7h">GHSA-gx5p-jg67-6x7h</a> · <span class="advisory-severity">moderate</span> · Next.js has cross-site scripting in beforeInteractive scripts with untrusted input</li><li><a href="#adv-GHSA-h25m-26qc-wcjf">GHSA-h25m-26qc-wcjf</a> · <span class="advisory-severity">high</span> · Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components</li><li><a href="#adv-GHSA-h64f-5h5j-jqjh">GHSA-h64f-5h5j-jqjh</a> · <span class="advisory-severity">moderate</span> · Next.js has a Denial of Service in the Image Optimization API</li><li><a href="#adv-GHSA-m99w-x7hq-7vfj">GHSA-m99w-x7hq-7vfj</a> · <span class="advisory-severity">high</span> · Next.js: Denial of Service in App Router using Server Actions</li><li><a href="#adv-GHSA-mwv6-3258-q52c">GHSA-mwv6-3258-q52c</a> · <span class="advisory-severity">high</span> · Next Vulnerable to Denial of Service with Server Components</li><li><a href="#adv-GHSA-p293-qw3h-jr36">GHSA-p293-qw3h-jr36</a> · <span class="advisory-severity">critical</span> · Next.js: Unauthenticated Remote Code Execution on windows-hosted servers</li><li><a href="#adv-GHSA-p3m5-59mp-jv5r">GHSA-p3m5-59mp-jv5r</a> · <span class="advisory-severity">high</span> · Next.js: Denial of Service in App Router using Server Actions</li><li><a href="#adv-GHSA-p9j2-gv94-2wf4">GHSA-p9j2-gv94-2wf4</a> · <span class="advisory-severity">high</span> · Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname</li><li><a href="#adv-GHSA-pc58-hwjq-p385">GHSA-pc58-hwjq-p385</a> · <span class="advisory-severity">moderate</span> · Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses</li><li><a href="#adv-GHSA-q4gf-8mx6-v5v3">GHSA-q4gf-8mx6-v5v3</a> · <span class="advisory-severity">high</span> · Next.js has a Denial of Service with Server Components</li><li><a href="#adv-GHSA-qpjv-v59x-3qc4">GHSA-qpjv-v59x-3qc4</a> · <span class="advisory-severity">low</span> · Next.js Race Condition to Cache Poisoning</li><li><a href="#adv-GHSA-vfv6-92ff-j949">GHSA-vfv6-92ff-j949</a> · <span class="advisory-severity">low</span> · Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting</li><li><a href="#adv-GHSA-xv57-4mr9-wg8v">GHSA-xv57-4mr9-wg8v</a> · <span class="advisory-severity">moderate</span> · Next.js Content Injection Vulnerability for Image Optimization</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -213,7 +421,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <details><summary>All paths</summary><ul><li><code>. · next</code></li></ul></details></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" id="lib-0-next_4015.0.4_40prod" data-name="next" data-severity="5">
+<tr class="library-row" data-record="package" id="lib-0-next_4015.0.4_40prod" data-name="next" data-severity="5">
 <td class="library-column"><code>next</code><span class="dependency-kind">Direct</span></td>
 <td class="version-column">15.0.4</td>
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
@@ -225,9 +433,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>42 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>42 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>42 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>42 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-2464-fhr4-w9xw">GHSA-2464-fhr4-w9xw</a> · <span class="advisory-severity">critical</span> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used</li><li><a href="#adv-GHSA-2xp9-vwfh-vxw4">GHSA-2xp9-vwfh-vxw4</a> · <span class="advisory-severity">critical</span> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used</li><li><a href="#adv-GHSA-36qx-fr4f-26g5">GHSA-36qx-fr4f-26g5</a> · <span class="advisory-severity">high</span> · Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n</li><li><a href="#adv-GHSA-3g8h-86w9-wvmq">GHSA-3g8h-86w9-wvmq</a> · <span class="advisory-severity">low</span> · Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned</li><li><a href="#adv-GHSA-3h52-269p-cp9r">GHSA-3h52-269p-cp9r</a> · <span class="advisory-severity">low</span> · Information exposure in Next.js dev server due to lack of origin verification</li><li><a href="#adv-GHSA-3x4c-7xq6-9pq8">GHSA-3x4c-7xq6-9pq8</a> · <span class="advisory-severity">moderate</span> · Next.js: Unbounded next/image disk cache growth can exhaust storage</li><li><a href="#adv-GHSA-4342-x723-ch2f">GHSA-4342-x723-ch2f</a> · <span class="advisory-severity">moderate</span> · Next.js Improper Middleware Redirect Handling Leads to SSRF</li><li><a href="#adv-GHSA-4633-3j49-mh5q">GHSA-4633-3j49-mh5q</a> · <span class="advisory-severity">moderate</span> · Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences</li><li><a href="#adv-GHSA-4c39-4ccg-62r3">GHSA-4c39-4ccg-62r3</a> · <span class="advisory-severity">moderate</span> · Next.js: Unbounded Server Action payload in Edge runtime</li><li><a href="#adv-GHSA-4jqv-mc3x-m676">GHSA-4jqv-mc3x-m676</a> · <span class="advisory-severity">moderate</span> · Next.js has cache poisoning of SSG and ISR pages in self-hosted applications</li><li><a href="#adv-GHSA-67rr-84xm-4c7r">GHSA-67rr-84xm-4c7r</a> · <span class="advisory-severity">high</span> · Next.JS vulnerability can lead to DoS via cache poisoning </li><li><a href="#adv-GHSA-68g3-v927-f742">GHSA-68g3-v927-f742</a> · <span class="advisory-severity">moderate</span> · Next.js: Cache confusion of response bodies for requests with bodies</li><li><a href="#adv-GHSA-7m27-7ghc-44w9">GHSA-7m27-7ghc-44w9</a> · <span class="advisory-severity">moderate</span> · Next.js Allows a Denial of Service (DoS) with Server Actions</li><li><a href="#adv-GHSA-7qx7-33qx-rqx2">GHSA-7qx7-33qx-rqx2</a> · <span class="advisory-severity">moderate</span> · Next.js: SVG rejection bypass in the image optimization</li><li><a href="#adv-GHSA-89xv-2m56-2m9x">GHSA-89xv-2m56-2m9x</a> · <span class="advisory-severity">high</span> · Next.js: Server-Side Request Forgery in Server Actions on custom servers</li><li><a href="#adv-GHSA-8h8q-6873-q5fj">GHSA-8h8q-6873-q5fj</a> · <span class="advisory-severity">high</span> · Next.js Vulnerable to Denial of Service with Server Components</li><li><a href="#adv-GHSA-955p-x3mx-jcvp">GHSA-955p-x3mx-jcvp</a> · <span class="advisory-severity">moderate</span> · Next.js: Unauthenticated disclosure of internal Server Function endpoints</li><li><a href="#adv-GHSA-9g9p-9gw9-jx7f">GHSA-9g9p-9gw9-jx7f</a> · <span class="advisory-severity">moderate</span> · Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration</li><li><a href="#adv-GHSA-9qr9-h5gf-34mp">GHSA-9qr9-h5gf-34mp</a> · <span class="advisory-severity">critical</span> · Next.js is vulnerable to RCE in React flight protocol</li><li><a href="#adv-GHSA-c4j6-fc7j-m34r">GHSA-c4j6-fc7j-m34r</a> · <span class="advisory-severity">high</span> · Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades</li><li><a href="#adv-GHSA-f3mh-rxg3-f5g2">GHSA-f3mh-rxg3-f5g2</a> · <span class="advisory-severity">moderate</span> · Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes</li><li><a href="#adv-GHSA-f82v-jwr5-mffw">GHSA-f82v-jwr5-mffw</a> · <span class="advisory-severity">critical</span> · Authorization Bypass in Next.js Middleware</li><li><a href="#adv-GHSA-ffhc-5mcf-pf4q">GHSA-ffhc-5mcf-pf4q</a> · <span class="advisory-severity">moderate</span> · Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces</li><li><a href="#adv-GHSA-g5qg-72qw-gw5v">GHSA-g5qg-72qw-gw5v</a> · <span class="advisory-severity">moderate</span> · Next.js Affected by Cache Key Confusion for Image Optimization API Routes</li><li><a href="#adv-GHSA-ggv3-7p47-pfv8">GHSA-ggv3-7p47-pfv8</a> · <span class="advisory-severity">moderate</span> · Next.js: HTTP request smuggling in rewrites</li><li><a href="#adv-GHSA-gx5p-jg67-6x7h">GHSA-gx5p-jg67-6x7h</a> · <span class="advisory-severity">moderate</span> · Next.js has cross-site scripting in beforeInteractive scripts with untrusted input</li><li><a href="#adv-GHSA-h25m-26qc-wcjf">GHSA-h25m-26qc-wcjf</a> · <span class="advisory-severity">high</span> · Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components</li><li><a href="#adv-GHSA-h64f-5h5j-jqjh">GHSA-h64f-5h5j-jqjh</a> · <span class="advisory-severity">moderate</span> · Next.js has a Denial of Service in the Image Optimization API</li><li><a href="#adv-GHSA-m99w-x7hq-7vfj">GHSA-m99w-x7hq-7vfj</a> · <span class="advisory-severity">high</span> · Next.js: Denial of Service in App Router using Server Actions</li><li><a href="#adv-GHSA-mcj8-r9mp-w47p">GHSA-mcj8-r9mp-w47p</a> · <span class="advisory-severity">moderate</span> · Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service</li><li><a href="#adv-GHSA-mg66-mrh9-m8jx">GHSA-mg66-mrh9-m8jx</a> · <span class="advisory-severity">high</span> · Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components</li><li><a href="#adv-GHSA-mwv6-3258-q52c">GHSA-mwv6-3258-q52c</a> · <span class="advisory-severity">high</span> · Next Vulnerable to Denial of Service with Server Components</li><li><a href="#adv-GHSA-p293-qw3h-jr36">GHSA-p293-qw3h-jr36</a> · <span class="advisory-severity">critical</span> · Next.js: Unauthenticated Remote Code Execution on windows-hosted servers</li><li><a href="#adv-GHSA-p3m5-59mp-jv5r">GHSA-p3m5-59mp-jv5r</a> · <span class="advisory-severity">high</span> · Next.js: Denial of Service in App Router using Server Actions</li><li><a href="#adv-GHSA-p9j2-gv94-2wf4">GHSA-p9j2-gv94-2wf4</a> · <span class="advisory-severity">high</span> · Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname</li><li><a href="#adv-GHSA-pc58-hwjq-p385">GHSA-pc58-hwjq-p385</a> · <span class="advisory-severity">moderate</span> · Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses</li><li><a href="#adv-GHSA-q4gf-8mx6-v5v3">GHSA-q4gf-8mx6-v5v3</a> · <span class="advisory-severity">high</span> · Next.js has a Denial of Service with Server Components</li><li><a href="#adv-GHSA-qpjv-v59x-3qc4">GHSA-qpjv-v59x-3qc4</a> · <span class="advisory-severity">low</span> · Next.js Race Condition to Cache Poisoning</li><li><a href="#adv-GHSA-vfv6-92ff-j949">GHSA-vfv6-92ff-j949</a> · <span class="advisory-severity">low</span> · Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting</li><li><a href="#adv-GHSA-w37m-7fhw-fmv9">GHSA-w37m-7fhw-fmv9</a> · <span class="advisory-severity">moderate</span> · Next Server Actions Source Code Exposure </li><li><a href="#adv-GHSA-wfc6-r584-vfw7">GHSA-wfc6-r584-vfw7</a> · <span class="advisory-severity">moderate</span> · Next.js vulnerable to cache poisoning in React Server Component responses</li><li><a href="#adv-GHSA-xv57-4mr9-wg8v">GHSA-xv57-4mr9-wg8v</a> · <span class="advisory-severity">moderate</span> · Next.js Content Injection Vulnerability for Image Optimization</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -235,7 +443,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <details><summary>All paths</summary><ul><li><code>targets/react2shell · next</code></li></ul></details></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" id="lib-0-postcss_408.4.14_40prod" data-name="postcss" data-severity="4">
+<tr class="library-row" data-record="package" id="lib-0-postcss_408.4.14_40prod" data-name="postcss" data-severity="4">
 <td class="library-column"><code>postcss</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">8.4.14</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
@@ -247,9 +455,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>5 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>5 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>5 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>5 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q</a> · <span class="advisory-severity">high</span> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments</li><li><a href="#adv-GHSA-7fh5-64p2-3v2j">GHSA-7fh5-64p2-3v2j</a> · <span class="advisory-severity">moderate</span> · PostCSS line return parsing error</li><li><a href="#adv-GHSA-fxqj-rqcc-2cmp">GHSA-fxqj-rqcc-2cmp</a> · <span class="advisory-severity">moderate</span> · PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset</li><li><a href="#adv-GHSA-qx2v-qp2m-jg93">GHSA-qx2v-qp2m-jg93</a> · <span class="advisory-severity">moderate</span> · PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output</li><li><a href="#adv-GHSA-r28c-9q8g-f849">GHSA-r28c-9q8g-f849</a> · <span class="advisory-severity">high</span> · PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -257,7 +465,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <details><summary>All paths</summary><ul><li><code>. · next &gt; postcss</code></li></ul></details></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" id="lib-0-postcss_408.4.31_40prod" data-name="postcss" data-severity="4">
+<tr class="library-row" data-record="package" id="lib-0-postcss_408.4.31_40prod" data-name="postcss" data-severity="4">
 <td class="library-column"><code>postcss</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">8.4.31</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
@@ -269,9 +477,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>4 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>4 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>4 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>4 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q</a> · <span class="advisory-severity">high</span> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments</li><li><a href="#adv-GHSA-fxqj-rqcc-2cmp">GHSA-fxqj-rqcc-2cmp</a> · <span class="advisory-severity">moderate</span> · PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset</li><li><a href="#adv-GHSA-qx2v-qp2m-jg93">GHSA-qx2v-qp2m-jg93</a> · <span class="advisory-severity">moderate</span> · PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output</li><li><a href="#adv-GHSA-r28c-9q8g-f849">GHSA-r28c-9q8g-f849</a> · <span class="advisory-severity">high</span> · PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -279,7 +487,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <details><summary>All paths</summary><ul><li><code>targets/react2shell · next &gt; postcss</code></li></ul></details></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" id="lib-0-sharp_400.33.5_40prod" data-name="sharp" data-severity="4">
+<tr class="library-row" data-record="package" id="lib-0-sharp_400.33.5_40prod" data-name="sharp" data-severity="4">
 <td class="library-column"><code>sharp</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">0.33.5</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
@@ -291,9 +499,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>3 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>3 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-4"><summary>3 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-4"><summary>3 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-f88m-g3jw-g9cj">GHSA-f88m-g3jw-g9cj</a> · <span class="advisory-severity">high</span> · sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591</li><li><a href="#adv-GHSA-rgj7-g3m4-5g8c">GHSA-rgj7-g3m4-5g8c</a> · <span class="advisory-severity">high</span> · sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545</li><li><a href="#adv-GHSA-wq5f-xc86-pv6w">GHSA-wq5f-xc86-pv6w</a> · <span class="advisory-severity">high</span> · sharp : Vulnerability in librsvg dependency CVE-2026-96889</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -301,7 +509,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <details><summary>All paths</summary><ul><li><code>targets/react2shell · next &gt; sharp</code></li></ul></details></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" id="lib-0-zod_403.21.4_40prod" data-name="zod" data-severity="4">
+<tr class="library-row" data-record="package" id="lib-0-zod_403.21.4_40prod" data-name="zod" data-severity="4">
 <td class="library-column"><code>zod</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">3.21.4</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
@@ -313,9 +521,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-5" hidden>2 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-5" hidden>2 advisories · 1 path</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-5"><summary>2 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-5"><summary>2 advisories · 1 path</summary>
 <h5>Advisories</h5>
 <ul class="advisory-list"><li><a href="#adv-GHSA-m95q-7qp3-xv42">GHSA-m95q-7qp3-xv42</a> · <span class="advisory-severity">moderate</span> · Zod denial of service vulnerability</li><li><a href="#adv-GHSA-mrhx-c7xc-m3w5">GHSA-mrhx-c7xc-m3w5</a> · <span class="advisory-severity">high</span> · Zod can exhaust memory while validating oversized constrained collections</li></ul>
 <section class="dependency-paths"><h5>Dependency paths</h5>
@@ -342,7 +550,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="fix-column" scope="col">Lowest fix</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 <tbody>
-<tr class="library-row" id="lib-0-minimatch_409.0.3_40dev" data-name="minimatch" data-severity="4">
+<tr class="library-row" data-record="package" id="lib-0-minimatch_409.0.3_40dev" data-name="minimatch" data-severity="4">
 <td class="library-column"><code>minimatch</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">9.0.3</td>
 <td class="scope-column">dev</td><td class="severity-column">high</td>
@@ -379,8 +587,10 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
 <p class="sub">No entries without a fix in this scope.</p>
 </section>
-<h3>Advisory detail</h3>
-<article class="advisory" id="adv-GHSA-23c5-xmqv-rm74" data-advisory="GHSA-23c5-xmqv-rm74">
+</div></section>
+<section class="scope dataset" id="advisories" data-list="advisory" data-section="advisories" data-category="advisory"><h2>Security advisories</h2><div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div><h3>Advisory detail</h3>
+<article class="advisory" data-record="advisory" data-title="minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions" id="adv-GHSA-23c5-xmqv-rm74" data-advisory="GHSA-23c5-xmqv-rm74">
 <h4>GHSA-23c5-xmqv-rm74</h4>
 <p class="sub">Aliases: npm-advisory:1113552</p>
 <p><strong class="advisory-severity">high</strong> · minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions</p>
@@ -392,8 +602,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-23c5-xmqv-rm74">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-bccdd3b123">Root · c-bccdd3b123</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-23c5-xmqv-rm74</code></p></article>
-<article class="advisory" id="adv-GHSA-3ppc-4f35-3m26" data-advisory="GHSA-3ppc-4f35-3m26">
+<article class="advisory" data-record="advisory" data-title="minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern" id="adv-GHSA-3ppc-4f35-3m26" data-advisory="GHSA-3ppc-4f35-3m26">
 <h4>GHSA-3ppc-4f35-3m26</h4>
 <p class="sub">Aliases: npm-advisory:1113465</p>
 <p><strong class="advisory-severity">high</strong> · minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern</p>
@@ -405,8 +616,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3ppc-4f35-3m26">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-bccdd3b123">Root · c-bccdd3b123</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-3ppc-4f35-3m26</code></p></article>
-<article class="advisory" id="adv-GHSA-7r86-cg39-jmmj" data-advisory="GHSA-7r86-cg39-jmmj">
+<article class="advisory" data-record="advisory" data-title="minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments" id="adv-GHSA-7r86-cg39-jmmj" data-advisory="GHSA-7r86-cg39-jmmj">
 <h4>GHSA-7r86-cg39-jmmj</h4>
 <p class="sub">Aliases: npm-advisory:1113544</p>
 <p><strong class="advisory-severity">high</strong> · minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments</p>
@@ -418,8 +630,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7r86-cg39-jmmj">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-bccdd3b123">Root · c-bccdd3b123</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-7r86-cg39-jmmj</code></p></article>
-<article class="advisory" id="adv-GHSA-g3hv-75wg-m249" data-advisory="GHSA-g3hv-75wg-m249">
+<article class="advisory" data-record="advisory" data-title="minimatch has potential denial of service via globparts amplification" id="adv-GHSA-g3hv-75wg-m249" data-advisory="GHSA-g3hv-75wg-m249">
 <h4>GHSA-g3hv-75wg-m249</h4>
 <p class="sub">Aliases: npm-advisory:1244623</p>
 <p><strong class="advisory-severity">moderate</strong> · minimatch has potential denial of service via globparts amplification</p>
@@ -431,8 +644,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g3hv-75wg-m249">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-bccdd3b123">Root · c-bccdd3b123</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-g3hv-75wg-m249</code></p></article>
-<article class="advisory" id="adv-GHSA-2464-fhr4-w9xw" data-advisory="GHSA-2464-fhr4-w9xw">
+<article class="advisory" data-record="advisory" data-title="Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used" id="adv-GHSA-2464-fhr4-w9xw" data-advisory="GHSA-2464-fhr4-w9xw">
 <h4>GHSA-2464-fhr4-w9xw</h4>
 <p class="sub">Aliases: npm-advisory:1242817</p>
 <p><strong class="advisory-severity">critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used</p>
@@ -444,8 +658,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2464-fhr4-w9xw">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-2464-fhr4-w9xw</code></p></article>
-<article class="advisory" id="adv-GHSA-2xp9-vwfh-vxw4" data-advisory="GHSA-2xp9-vwfh-vxw4">
+<article class="advisory" data-record="advisory" data-title="Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used" id="adv-GHSA-2xp9-vwfh-vxw4" data-advisory="GHSA-2xp9-vwfh-vxw4">
 <h4>GHSA-2xp9-vwfh-vxw4</h4>
 <p class="sub">Aliases: npm-advisory:1193733</p>
 <p><strong class="advisory-severity">critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used</p>
@@ -457,8 +672,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2xp9-vwfh-vxw4">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-2xp9-vwfh-vxw4</code></p></article>
-<article class="advisory" id="adv-GHSA-36qx-fr4f-26g5" data-advisory="GHSA-36qx-fr4f-26g5">
+<article class="advisory" data-record="advisory" data-title="Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n" id="adv-GHSA-36qx-fr4f-26g5" data-advisory="GHSA-36qx-fr4f-26g5">
 <h4>GHSA-36qx-fr4f-26g5</h4>
 <p class="sub">Aliases: npm-advisory:1118962</p>
 <p><strong class="advisory-severity">high</strong> · Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n</p>
@@ -470,8 +686,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-36qx-fr4f-26g5">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-36qx-fr4f-26g5</code></p></article>
-<article class="advisory" id="adv-GHSA-3g8h-86w9-wvmq" data-advisory="GHSA-3g8h-86w9-wvmq">
+<article class="advisory" data-record="advisory" data-title="Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned" id="adv-GHSA-3g8h-86w9-wvmq" data-advisory="GHSA-3g8h-86w9-wvmq">
 <h4>GHSA-3g8h-86w9-wvmq</h4>
 <p class="sub">Aliases: npm-advisory:1118942</p>
 <p><strong class="advisory-severity">low</strong> · Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned</p>
@@ -483,8 +700,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3g8h-86w9-wvmq">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-3g8h-86w9-wvmq</code></p></article>
-<article class="advisory" id="adv-GHSA-3h52-269p-cp9r" data-advisory="GHSA-3h52-269p-cp9r">
+<article class="advisory" data-record="advisory" data-title="Information exposure in Next.js dev server due to lack of origin verification" id="adv-GHSA-3h52-269p-cp9r" data-advisory="GHSA-3h52-269p-cp9r">
 <h4>GHSA-3h52-269p-cp9r</h4>
 <p class="sub">Aliases: npm-advisory:1105461</p>
 <p><strong class="advisory-severity">low</strong> · Information exposure in Next.js dev server due to lack of origin verification</p>
@@ -496,8 +714,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3h52-269p-cp9r">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-3h52-269p-cp9r</code></p></article>
-<article class="advisory" id="adv-GHSA-3x4c-7xq6-9pq8" data-advisory="GHSA-3x4c-7xq6-9pq8">
+<article class="advisory" data-record="advisory" data-title="Next.js: Unbounded next/image disk cache growth can exhaust storage" id="adv-GHSA-3x4c-7xq6-9pq8" data-advisory="GHSA-3x4c-7xq6-9pq8">
 <h4>GHSA-3x4c-7xq6-9pq8</h4>
 <p class="sub">Aliases: npm-advisory:1114940</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Unbounded next/image disk cache growth can exhaust storage</p>
@@ -509,8 +728,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3x4c-7xq6-9pq8">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-3x4c-7xq6-9pq8</code></p></article>
-<article class="advisory" id="adv-GHSA-4342-x723-ch2f" data-advisory="GHSA-4342-x723-ch2f">
+<article class="advisory" data-record="advisory" data-title="Next.js Improper Middleware Redirect Handling Leads to SSRF" id="adv-GHSA-4342-x723-ch2f" data-advisory="GHSA-4342-x723-ch2f">
 <h4>GHSA-4342-x723-ch2f</h4>
 <p class="sub">Aliases: npm-advisory:1107512</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js Improper Middleware Redirect Handling Leads to SSRF</p>
@@ -522,8 +742,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-4342-x723-ch2f">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-4342-x723-ch2f</code></p></article>
-<article class="advisory" id="adv-GHSA-4633-3j49-mh5q" data-advisory="GHSA-4633-3j49-mh5q">
+<article class="advisory" data-record="advisory" data-title="Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences" id="adv-GHSA-4633-3j49-mh5q" data-advisory="GHSA-4633-3j49-mh5q">
 <h4>GHSA-4633-3j49-mh5q</h4>
 <p class="sub">Aliases: npm-advisory:1124189</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences</p>
@@ -535,8 +756,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-4633-3j49-mh5q">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-4633-3j49-mh5q</code></p></article>
-<article class="advisory" id="adv-GHSA-4c39-4ccg-62r3" data-advisory="GHSA-4c39-4ccg-62r3">
+<article class="advisory" data-record="advisory" data-title="Next.js: Unbounded Server Action payload in Edge runtime" id="adv-GHSA-4c39-4ccg-62r3" data-advisory="GHSA-4c39-4ccg-62r3">
 <h4>GHSA-4c39-4ccg-62r3</h4>
 <p class="sub">Aliases: npm-advisory:1124191</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Unbounded Server Action payload in Edge runtime</p>
@@ -548,8 +770,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-4c39-4ccg-62r3">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-4c39-4ccg-62r3</code></p></article>
-<article class="advisory" id="adv-GHSA-5j59-xgg2-r9c4" data-advisory="GHSA-5j59-xgg2-r9c4">
+<article class="advisory" data-record="advisory" data-title="Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up" id="adv-GHSA-5j59-xgg2-r9c4" data-advisory="GHSA-5j59-xgg2-r9c4">
 <h4>GHSA-5j59-xgg2-r9c4</h4>
 <p class="sub">Aliases: npm-advisory:1112182</p>
 <p><strong class="advisory-severity">high</strong> · Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up</p>
@@ -561,8 +784,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-5j59-xgg2-r9c4">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-5j59-xgg2-r9c4</code></p></article>
-<article class="advisory" id="adv-GHSA-68g3-v927-f742" data-advisory="GHSA-68g3-v927-f742">
+<article class="advisory" data-record="advisory" data-title="Next.js: Cache confusion of response bodies for requests with bodies" id="adv-GHSA-68g3-v927-f742" data-advisory="GHSA-68g3-v927-f742">
 <h4>GHSA-68g3-v927-f742</h4>
 <p class="sub">Aliases: npm-advisory:1124187</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Cache confusion of response bodies for requests with bodies</p>
@@ -574,8 +798,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-68g3-v927-f742">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-68g3-v927-f742</code></p></article>
-<article class="advisory" id="adv-GHSA-77r5-gw3j-2mpf" data-advisory="GHSA-77r5-gw3j-2mpf">
+<article class="advisory" data-record="advisory" data-title="Next.js Vulnerable to HTTP Request Smuggling" id="adv-GHSA-77r5-gw3j-2mpf" data-advisory="GHSA-77r5-gw3j-2mpf">
 <h4>GHSA-77r5-gw3j-2mpf</h4>
 <p class="sub">Aliases: npm-advisory:1098118</p>
 <p><strong class="advisory-severity">high</strong> · Next.js Vulnerable to HTTP Request Smuggling</p>
@@ -587,8 +812,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-77r5-gw3j-2mpf">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-77r5-gw3j-2mpf</code></p></article>
-<article class="advisory" id="adv-GHSA-7gfc-8cq8-jh5f" data-advisory="GHSA-7gfc-8cq8-jh5f">
+<article class="advisory" data-record="advisory" data-title="Next.js authorization bypass vulnerability" id="adv-GHSA-7gfc-8cq8-jh5f" data-advisory="GHSA-7gfc-8cq8-jh5f">
 <h4>GHSA-7gfc-8cq8-jh5f</h4>
 <p class="sub">Aliases: npm-advisory:1107420</p>
 <p><strong class="advisory-severity">high</strong> · Next.js authorization bypass vulnerability</p>
@@ -600,8 +826,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7gfc-8cq8-jh5f">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-7gfc-8cq8-jh5f</code></p></article>
-<article class="advisory" id="adv-GHSA-7m27-7ghc-44w9" data-advisory="GHSA-7m27-7ghc-44w9">
+<article class="advisory" data-record="advisory" data-title="Next.js Allows a Denial of Service (DoS) with Server Actions" id="adv-GHSA-7m27-7ghc-44w9" data-advisory="GHSA-7m27-7ghc-44w9">
 <h4>GHSA-7m27-7ghc-44w9</h4>
 <p class="sub">Aliases: npm-advisory:1101439</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js Allows a Denial of Service (DoS) with Server Actions</p>
@@ -613,8 +840,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7m27-7ghc-44w9">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-7m27-7ghc-44w9</code></p></article>
-<article class="advisory" id="adv-GHSA-8h8q-6873-q5fj" data-advisory="GHSA-8h8q-6873-q5fj">
+<article class="advisory" data-record="advisory" data-title="Next.js Vulnerable to Denial of Service with Server Components" id="adv-GHSA-8h8q-6873-q5fj" data-advisory="GHSA-8h8q-6873-q5fj">
 <h4>GHSA-8h8q-6873-q5fj</h4>
 <p class="sub">Aliases: npm-advisory:1117931</p>
 <p><strong class="advisory-severity">high</strong> · Next.js Vulnerable to Denial of Service with Server Components</p>
@@ -626,8 +854,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-8h8q-6873-q5fj">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-8h8q-6873-q5fj</code></p></article>
-<article class="advisory" id="adv-GHSA-955p-x3mx-jcvp" data-advisory="GHSA-955p-x3mx-jcvp">
+<article class="advisory" data-record="advisory" data-title="Next.js: Unauthenticated disclosure of internal Server Function endpoints" id="adv-GHSA-955p-x3mx-jcvp" data-advisory="GHSA-955p-x3mx-jcvp">
 <h4>GHSA-955p-x3mx-jcvp</h4>
 <p class="sub">Aliases: npm-advisory:1124197</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Unauthenticated disclosure of internal Server Function endpoints</p>
@@ -639,8 +868,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-955p-x3mx-jcvp">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-955p-x3mx-jcvp</code></p></article>
-<article class="advisory" id="adv-GHSA-9g9p-9gw9-jx7f" data-advisory="GHSA-9g9p-9gw9-jx7f">
+<article class="advisory" data-record="advisory" data-title="Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration" id="adv-GHSA-9g9p-9gw9-jx7f" data-advisory="GHSA-9g9p-9gw9-jx7f">
 <h4>GHSA-9g9p-9gw9-jx7f</h4>
 <p class="sub">Aliases: npm-advisory:1112593</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration</p>
@@ -652,8 +882,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9g9p-9gw9-jx7f">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-9g9p-9gw9-jx7f</code></p></article>
-<article class="advisory" id="adv-GHSA-c4j6-fc7j-m34r" data-advisory="GHSA-c4j6-fc7j-m34r">
+<article class="advisory" data-record="advisory" data-title="Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades" id="adv-GHSA-c4j6-fc7j-m34r" data-advisory="GHSA-c4j6-fc7j-m34r">
 <h4>GHSA-c4j6-fc7j-m34r</h4>
 <p class="sub">Aliases: npm-advisory:1118954</p>
 <p><strong class="advisory-severity">high</strong> · Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades</p>
@@ -665,8 +896,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-c4j6-fc7j-m34r">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-c4j6-fc7j-m34r</code></p></article>
-<article class="advisory" id="adv-GHSA-c59h-r6p8-q9wc" data-advisory="GHSA-c59h-r6p8-q9wc">
+<article class="advisory" data-record="advisory" data-title="Next.js missing cache-control header may lead to CDN caching empty reply" id="adv-GHSA-c59h-r6p8-q9wc" data-advisory="GHSA-c59h-r6p8-q9wc">
 <h4>GHSA-c59h-r6p8-q9wc</h4>
 <p class="sub">Aliases: npm-advisory:1094729</p>
 <p><strong class="advisory-severity">low</strong> · Next.js missing cache-control header may lead to CDN caching empty reply</p>
@@ -678,8 +910,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-c59h-r6p8-q9wc">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-c59h-r6p8-q9wc</code></p></article>
-<article class="advisory" id="adv-GHSA-f82v-jwr5-mffw" data-advisory="GHSA-f82v-jwr5-mffw">
+<article class="advisory" data-record="advisory" data-title="Authorization Bypass in Next.js Middleware" id="adv-GHSA-f82v-jwr5-mffw" data-advisory="GHSA-f82v-jwr5-mffw">
 <h4>GHSA-f82v-jwr5-mffw</h4>
 <p class="sub">Aliases: npm-advisory:1113690</p>
 <p><strong class="advisory-severity">critical</strong> · Authorization Bypass in Next.js Middleware</p>
@@ -691,8 +924,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-f82v-jwr5-mffw">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-f82v-jwr5-mffw</code></p></article>
-<article class="advisory" id="adv-GHSA-ffhc-5mcf-pf4q" data-advisory="GHSA-ffhc-5mcf-pf4q">
+<article class="advisory" data-record="advisory" data-title="Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces" id="adv-GHSA-ffhc-5mcf-pf4q" data-advisory="GHSA-ffhc-5mcf-pf4q">
 <h4>GHSA-ffhc-5mcf-pf4q</h4>
 <p class="sub">Aliases: npm-advisory:1118944</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces</p>
@@ -704,8 +938,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-ffhc-5mcf-pf4q">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-ffhc-5mcf-pf4q</code></p></article>
-<article class="advisory" id="adv-GHSA-fq54-2j52-jc42" data-advisory="GHSA-fq54-2j52-jc42">
+<article class="advisory" data-record="advisory" data-title="Next.js Denial of Service (DoS) condition" id="adv-GHSA-fq54-2j52-jc42" data-advisory="GHSA-fq54-2j52-jc42">
 <h4>GHSA-fq54-2j52-jc42</h4>
 <p class="sub">Aliases: npm-advisory:1100393</p>
 <p><strong class="advisory-severity">high</strong> · Next.js Denial of Service (DoS) condition</p>
@@ -717,8 +952,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fq54-2j52-jc42">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-fq54-2j52-jc42</code></p></article>
-<article class="advisory" id="adv-GHSA-fr5h-rqp8-mj6g" data-advisory="GHSA-fr5h-rqp8-mj6g">
+<article class="advisory" data-record="advisory" data-title="Next.js Server-Side Request Forgery in Server Actions" id="adv-GHSA-fr5h-rqp8-mj6g" data-advisory="GHSA-fr5h-rqp8-mj6g">
 <h4>GHSA-fr5h-rqp8-mj6g</h4>
 <p class="sub">Aliases: npm-advisory:1097295</p>
 <p><strong class="advisory-severity">high</strong> · Next.js Server-Side Request Forgery in Server Actions</p>
@@ -730,8 +966,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fr5h-rqp8-mj6g">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-fr5h-rqp8-mj6g</code></p></article>
-<article class="advisory" id="adv-GHSA-g5qg-72qw-gw5v" data-advisory="GHSA-g5qg-72qw-gw5v">
+<article class="advisory" data-record="advisory" data-title="Next.js Affected by Cache Key Confusion for Image Optimization API Routes" id="adv-GHSA-g5qg-72qw-gw5v" data-advisory="GHSA-g5qg-72qw-gw5v">
 <h4>GHSA-g5qg-72qw-gw5v</h4>
 <p class="sub">Aliases: npm-advisory:1107226</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js Affected by Cache Key Confusion for Image Optimization API Routes</p>
@@ -743,8 +980,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g5qg-72qw-gw5v">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-g5qg-72qw-gw5v</code></p></article>
-<article class="advisory" id="adv-GHSA-g77x-44xx-532m" data-advisory="GHSA-g77x-44xx-532m">
+<article class="advisory" data-record="advisory" data-title="Denial of Service condition in Next.js image optimization" id="adv-GHSA-g77x-44xx-532m" data-advisory="GHSA-g77x-44xx-532m">
 <h4>GHSA-g77x-44xx-532m</h4>
 <p class="sub">Aliases: npm-advisory:1100421</p>
 <p><strong class="advisory-severity">moderate</strong> · Denial of Service condition in Next.js image optimization</p>
@@ -756,8 +994,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g77x-44xx-532m">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-g77x-44xx-532m</code></p></article>
-<article class="advisory" id="adv-GHSA-ggv3-7p47-pfv8" data-advisory="GHSA-ggv3-7p47-pfv8">
+<article class="advisory" data-record="advisory" data-title="Next.js: HTTP request smuggling in rewrites" id="adv-GHSA-ggv3-7p47-pfv8" data-advisory="GHSA-ggv3-7p47-pfv8">
 <h4>GHSA-ggv3-7p47-pfv8</h4>
 <p class="sub">Aliases: npm-advisory:1114897</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: HTTP request smuggling in rewrites</p>
@@ -769,8 +1008,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-ggv3-7p47-pfv8">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-ggv3-7p47-pfv8</code></p></article>
-<article class="advisory" id="adv-GHSA-gx5p-jg67-6x7h" data-advisory="GHSA-gx5p-jg67-6x7h">
+<article class="advisory" data-record="advisory" data-title="Next.js has cross-site scripting in beforeInteractive scripts with untrusted input" id="adv-GHSA-gx5p-jg67-6x7h" data-advisory="GHSA-gx5p-jg67-6x7h">
 <h4>GHSA-gx5p-jg67-6x7h</h4>
 <p class="sub">Aliases: npm-advisory:1118948</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js has cross-site scripting in beforeInteractive scripts with untrusted input</p>
@@ -782,8 +1022,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gx5p-jg67-6x7h">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-gx5p-jg67-6x7h</code></p></article>
-<article class="advisory" id="adv-GHSA-h25m-26qc-wcjf" data-advisory="GHSA-h25m-26qc-wcjf">
+<article class="advisory" data-record="advisory" data-title="Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components" id="adv-GHSA-h25m-26qc-wcjf" data-advisory="GHSA-h25m-26qc-wcjf">
 <h4>GHSA-h25m-26qc-wcjf</h4>
 <p class="sub">Aliases: npm-advisory:1112653</p>
 <p><strong class="advisory-severity">high</strong> · Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components</p>
@@ -795,8 +1036,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-h25m-26qc-wcjf">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-h25m-26qc-wcjf</code></p></article>
-<article class="advisory" id="adv-GHSA-h64f-5h5j-jqjh" data-advisory="GHSA-h64f-5h5j-jqjh">
+<article class="advisory" data-record="advisory" data-title="Next.js has a Denial of Service in the Image Optimization API" id="adv-GHSA-h64f-5h5j-jqjh" data-advisory="GHSA-h64f-5h5j-jqjh">
 <h4>GHSA-h64f-5h5j-jqjh</h4>
 <p class="sub">Aliases: npm-advisory:1118952</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js has a Denial of Service in the Image Optimization API</p>
@@ -808,8 +1050,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-h64f-5h5j-jqjh">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-h64f-5h5j-jqjh</code></p></article>
-<article class="advisory" id="adv-GHSA-m99w-x7hq-7vfj" data-advisory="GHSA-m99w-x7hq-7vfj">
+<article class="advisory" data-record="advisory" data-title="Next.js: Denial of Service in App Router using Server Actions" id="adv-GHSA-m99w-x7hq-7vfj" data-advisory="GHSA-m99w-x7hq-7vfj">
 <h4>GHSA-m99w-x7hq-7vfj</h4>
 <p class="sub">Aliases: npm-advisory:1124172</p>
 <p><strong class="advisory-severity">high</strong> · Next.js: Denial of Service in App Router using Server Actions</p>
@@ -821,8 +1064,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m99w-x7hq-7vfj">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-m99w-x7hq-7vfj</code></p></article>
-<article class="advisory" id="adv-GHSA-mwv6-3258-q52c" data-advisory="GHSA-mwv6-3258-q52c">
+<article class="advisory" data-record="advisory" data-title="Next Vulnerable to Denial of Service with Server Components" id="adv-GHSA-mwv6-3258-q52c" data-advisory="GHSA-mwv6-3258-q52c">
 <h4>GHSA-mwv6-3258-q52c</h4>
 <p class="sub">Aliases: npm-advisory:1111391</p>
 <p><strong class="advisory-severity">high</strong> · Next Vulnerable to Denial of Service with Server Components</p>
@@ -834,8 +1078,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mwv6-3258-q52c">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-mwv6-3258-q52c</code></p></article>
-<article class="advisory" id="adv-GHSA-p293-qw3h-jr36" data-advisory="GHSA-p293-qw3h-jr36">
+<article class="advisory" data-record="advisory" data-title="Next.js: Unauthenticated Remote Code Execution on windows-hosted servers" id="adv-GHSA-p293-qw3h-jr36" data-advisory="GHSA-p293-qw3h-jr36">
 <h4>GHSA-p293-qw3h-jr36</h4>
 <p class="sub">Aliases: npm-advisory:1193677</p>
 <p><strong class="advisory-severity">critical</strong> · Next.js: Unauthenticated Remote Code Execution on windows-hosted servers</p>
@@ -847,8 +1092,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-p293-qw3h-jr36">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-p293-qw3h-jr36</code></p></article>
-<article class="advisory" id="adv-GHSA-p3m5-59mp-jv5r" data-advisory="GHSA-p3m5-59mp-jv5r">
+<article class="advisory" data-record="advisory" data-title="Next.js: Denial of Service in App Router using Server Actions" id="adv-GHSA-p3m5-59mp-jv5r" data-advisory="GHSA-p3m5-59mp-jv5r">
 <h4>GHSA-p3m5-59mp-jv5r</h4>
 <p class="sub">Aliases: npm-advisory:1242819</p>
 <p><strong class="advisory-severity">high</strong> · Next.js: Denial of Service in App Router using Server Actions</p>
@@ -860,8 +1106,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-p3m5-59mp-jv5r">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-p3m5-59mp-jv5r</code></p></article>
-<article class="advisory" id="adv-GHSA-p9j2-gv94-2wf4" data-advisory="GHSA-p9j2-gv94-2wf4">
+<article class="advisory" data-record="advisory" data-title="Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname" id="adv-GHSA-p9j2-gv94-2wf4" data-advisory="GHSA-p9j2-gv94-2wf4">
 <h4>GHSA-p9j2-gv94-2wf4</h4>
 <p class="sub">Aliases: npm-advisory:1124193</p>
 <p><strong class="advisory-severity">high</strong> · Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname</p>
@@ -873,8 +1120,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-p9j2-gv94-2wf4">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-p9j2-gv94-2wf4</code></p></article>
-<article class="advisory" id="adv-GHSA-pc58-hwjq-p385" data-advisory="GHSA-pc58-hwjq-p385">
+<article class="advisory" data-record="advisory" data-title="Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses" id="adv-GHSA-pc58-hwjq-p385" data-advisory="GHSA-pc58-hwjq-p385">
 <h4>GHSA-pc58-hwjq-p385</h4>
 <p class="sub">Aliases: npm-advisory:1248082</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses</p>
@@ -886,8 +1134,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pc58-hwjq-p385">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-pc58-hwjq-p385</code></p></article>
-<article class="advisory" id="adv-GHSA-q4gf-8mx6-v5v3" data-advisory="GHSA-q4gf-8mx6-v5v3">
+<article class="advisory" data-record="advisory" data-title="Next.js has a Denial of Service with Server Components" id="adv-GHSA-q4gf-8mx6-v5v3" data-advisory="GHSA-q4gf-8mx6-v5v3">
 <h4>GHSA-q4gf-8mx6-v5v3</h4>
 <p class="sub">Aliases: npm-advisory:1116376</p>
 <p><strong class="advisory-severity">high</strong> · Next.js has a Denial of Service with Server Components</p>
@@ -899,8 +1148,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q4gf-8mx6-v5v3">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-q4gf-8mx6-v5v3</code></p></article>
-<article class="advisory" id="adv-GHSA-qpjv-v59x-3qc4" data-advisory="GHSA-qpjv-v59x-3qc4">
+<article class="advisory" data-record="advisory" data-title="Next.js Race Condition to Cache Poisoning" id="adv-GHSA-qpjv-v59x-3qc4" data-advisory="GHSA-qpjv-v59x-3qc4">
 <h4>GHSA-qpjv-v59x-3qc4</h4>
 <p class="sub">Aliases: npm-advisory:1108291</p>
 <p><strong class="advisory-severity">low</strong> · Next.js Race Condition to Cache Poisoning</p>
@@ -912,8 +1162,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-qpjv-v59x-3qc4">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-qpjv-v59x-3qc4</code></p></article>
-<article class="advisory" id="adv-GHSA-vfv6-92ff-j949" data-advisory="GHSA-vfv6-92ff-j949">
+<article class="advisory" data-record="advisory" data-title="Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting" id="adv-GHSA-vfv6-92ff-j949" data-advisory="GHSA-vfv6-92ff-j949">
 <h4>GHSA-vfv6-92ff-j949</h4>
 <p class="sub">Aliases: npm-advisory:1118946</p>
 <p><strong class="advisory-severity">low</strong> · Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting</p>
@@ -925,8 +1176,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vfv6-92ff-j949">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-vfv6-92ff-j949</code></p></article>
-<article class="advisory" id="adv-GHSA-xv57-4mr9-wg8v" data-advisory="GHSA-xv57-4mr9-wg8v">
+<article class="advisory" data-record="advisory" data-title="Next.js Content Injection Vulnerability for Image Optimization" id="adv-GHSA-xv57-4mr9-wg8v" data-advisory="GHSA-xv57-4mr9-wg8v">
 <h4>GHSA-xv57-4mr9-wg8v</h4>
 <p class="sub">Aliases: npm-advisory:1107513</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js Content Injection Vulnerability for Image Optimization</p>
@@ -938,8 +1190,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4013.4.19_40prod"><code>next 13.4.19</code></a>, <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xv57-4mr9-wg8v">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> <a href="#instance-c-e76d51d501">Root · c-e76d51d501</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-xv57-4mr9-wg8v</code></p></article>
-<article class="advisory" id="adv-GHSA-4jqv-mc3x-m676" data-advisory="GHSA-4jqv-mc3x-m676">
+<article class="advisory" data-record="advisory" data-title="Next.js has cache poisoning of SSG and ISR pages in self-hosted applications" id="adv-GHSA-4jqv-mc3x-m676" data-advisory="GHSA-4jqv-mc3x-m676">
 <h4>GHSA-4jqv-mc3x-m676</h4>
 <p class="sub">Aliases: npm-advisory:1241491</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js has cache poisoning of SSG and ISR pages in self-hosted applications</p>
@@ -951,8 +1204,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-4jqv-mc3x-m676">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-4jqv-mc3x-m676</code></p></article>
-<article class="advisory" id="adv-GHSA-67rr-84xm-4c7r" data-advisory="GHSA-67rr-84xm-4c7r">
+<article class="advisory" data-record="advisory" data-title="Next.JS vulnerability can lead to DoS via cache poisoning " id="adv-GHSA-67rr-84xm-4c7r" data-advisory="GHSA-67rr-84xm-4c7r">
 <h4>GHSA-67rr-84xm-4c7r</h4>
 <p class="sub">Aliases: npm-advisory:1105948</p>
 <p><strong class="advisory-severity">high</strong> · Next.JS vulnerability can lead to DoS via cache poisoning </p>
@@ -964,8 +1218,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-67rr-84xm-4c7r">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-67rr-84xm-4c7r</code></p></article>
-<article class="advisory" id="adv-GHSA-7qx7-33qx-rqx2" data-advisory="GHSA-7qx7-33qx-rqx2">
+<article class="advisory" data-record="advisory" data-title="Next.js: SVG rejection bypass in the image optimization" id="adv-GHSA-7qx7-33qx-rqx2" data-advisory="GHSA-7qx7-33qx-rqx2">
 <h4>GHSA-7qx7-33qx-rqx2</h4>
 <p class="sub">Aliases: npm-advisory:1248079</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: SVG rejection bypass in the image optimization</p>
@@ -977,8 +1232,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7qx7-33qx-rqx2">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-7qx7-33qx-rqx2</code></p></article>
-<article class="advisory" id="adv-GHSA-89xv-2m56-2m9x" data-advisory="GHSA-89xv-2m56-2m9x">
+<article class="advisory" data-record="advisory" data-title="Next.js: Server-Side Request Forgery in Server Actions on custom servers" id="adv-GHSA-89xv-2m56-2m9x" data-advisory="GHSA-89xv-2m56-2m9x">
 <h4>GHSA-89xv-2m56-2m9x</h4>
 <p class="sub">Aliases: npm-advisory:1124185</p>
 <p><strong class="advisory-severity">high</strong> · Next.js: Server-Side Request Forgery in Server Actions on custom servers</p>
@@ -990,8 +1246,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-89xv-2m56-2m9x">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-89xv-2m56-2m9x</code></p></article>
-<article class="advisory" id="adv-GHSA-9qr9-h5gf-34mp" data-advisory="GHSA-9qr9-h5gf-34mp">
+<article class="advisory" data-record="advisory" data-title="Next.js is vulnerable to RCE in React flight protocol" id="adv-GHSA-9qr9-h5gf-34mp" data-advisory="GHSA-9qr9-h5gf-34mp">
 <h4>GHSA-9qr9-h5gf-34mp</h4>
 <p class="sub">Aliases: npm-advisory:1111372</p>
 <p><strong class="advisory-severity">critical</strong> · Next.js is vulnerable to RCE in React flight protocol</p>
@@ -1003,8 +1260,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9qr9-h5gf-34mp">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-9qr9-h5gf-34mp</code></p></article>
-<article class="advisory" id="adv-GHSA-f3mh-rxg3-f5g2" data-advisory="GHSA-f3mh-rxg3-f5g2">
+<article class="advisory" data-record="advisory" data-title="Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes" id="adv-GHSA-f3mh-rxg3-f5g2" data-advisory="GHSA-f3mh-rxg3-f5g2">
 <h4>GHSA-f3mh-rxg3-f5g2</h4>
 <p class="sub">Aliases: npm-advisory:1248081</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes</p>
@@ -1016,8 +1274,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-f3mh-rxg3-f5g2">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-f3mh-rxg3-f5g2</code></p></article>
-<article class="advisory" id="adv-GHSA-mcj8-r9mp-w47p" data-advisory="GHSA-mcj8-r9mp-w47p">
+<article class="advisory" data-record="advisory" data-title="Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service" id="adv-GHSA-mcj8-r9mp-w47p" data-advisory="GHSA-mcj8-r9mp-w47p">
 <h4>GHSA-mcj8-r9mp-w47p</h4>
 <p class="sub">Aliases: npm-advisory:1241494</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service</p>
@@ -1029,8 +1288,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mcj8-r9mp-w47p">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-mcj8-r9mp-w47p</code></p></article>
-<article class="advisory" id="adv-GHSA-mg66-mrh9-m8jx" data-advisory="GHSA-mg66-mrh9-m8jx">
+<article class="advisory" data-record="advisory" data-title="Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components" id="adv-GHSA-mg66-mrh9-m8jx" data-advisory="GHSA-mg66-mrh9-m8jx">
 <h4>GHSA-mg66-mrh9-m8jx</h4>
 <p class="sub">Aliases: npm-advisory:1118950</p>
 <p><strong class="advisory-severity">high</strong> · Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components</p>
@@ -1042,8 +1302,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mg66-mrh9-m8jx">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-mg66-mrh9-m8jx</code></p></article>
-<article class="advisory" id="adv-GHSA-w37m-7fhw-fmv9" data-advisory="GHSA-w37m-7fhw-fmv9">
+<article class="advisory" data-record="advisory" data-title="Next Server Actions Source Code Exposure " id="adv-GHSA-w37m-7fhw-fmv9" data-advisory="GHSA-w37m-7fhw-fmv9">
 <h4>GHSA-w37m-7fhw-fmv9</h4>
 <p class="sub">Aliases: npm-advisory:1111381</p>
 <p><strong class="advisory-severity">moderate</strong> · Next Server Actions Source Code Exposure </p>
@@ -1055,8 +1316,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-w37m-7fhw-fmv9">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-w37m-7fhw-fmv9</code></p></article>
-<article class="advisory" id="adv-GHSA-wfc6-r584-vfw7" data-advisory="GHSA-wfc6-r584-vfw7">
+<article class="advisory" data-record="advisory" data-title="Next.js vulnerable to cache poisoning in React Server Component responses" id="adv-GHSA-wfc6-r584-vfw7" data-advisory="GHSA-wfc6-r584-vfw7">
 <h4>GHSA-wfc6-r584-vfw7</h4>
 <p class="sub">Aliases: npm-advisory:1118958</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js vulnerable to cache poisoning in React Server Component responses</p>
@@ -1068,8 +1330,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-next_4015.0.4_40prod"><code>next 15.0.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-wfc6-r584-vfw7">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-991778639b">Root · c-991778639b</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-wfc6-r584-vfw7</code></p></article>
-<article class="advisory" id="adv-GHSA-6g55-p6wh-862q" data-advisory="GHSA-6g55-p6wh-862q">
+<article class="advisory" data-record="advisory" data-title="PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments" id="adv-GHSA-6g55-p6wh-862q" data-advisory="GHSA-6g55-p6wh-862q">
 <h4>GHSA-6g55-p6wh-862q</h4>
 <p class="sub">Aliases: npm-advisory:1124252</p>
 <p><strong class="advisory-severity">high</strong> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments</p>
@@ -1081,8 +1344,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a>, <a href="#lib-0-postcss_408.4.31_40prod"><code>postcss 8.4.31</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-4b661dd894">Root · c-4b661dd894</a> <a href="#instance-c-df86a97c20">Root · c-df86a97c20</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-6g55-p6wh-862q</code></p></article>
-<article class="advisory" id="adv-GHSA-7fh5-64p2-3v2j" data-advisory="GHSA-7fh5-64p2-3v2j">
+<article class="advisory" data-record="advisory" data-title="PostCSS line return parsing error" id="adv-GHSA-7fh5-64p2-3v2j" data-advisory="GHSA-7fh5-64p2-3v2j">
 <h4>GHSA-7fh5-64p2-3v2j</h4>
 <p class="sub">Aliases: npm-advisory:1109574</p>
 <p><strong class="advisory-severity">moderate</strong> · PostCSS line return parsing error</p>
@@ -1094,8 +1358,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7fh5-64p2-3v2j">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-4b661dd894">Root · c-4b661dd894</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-7fh5-64p2-3v2j</code></p></article>
-<article class="advisory" id="adv-GHSA-fxqj-rqcc-2cmp" data-advisory="GHSA-fxqj-rqcc-2cmp">
+<article class="advisory" data-record="advisory" data-title="PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset" id="adv-GHSA-fxqj-rqcc-2cmp" data-advisory="GHSA-fxqj-rqcc-2cmp">
 <h4>GHSA-fxqj-rqcc-2cmp</h4>
 <p class="sub">Aliases: npm-advisory:1130709</p>
 <p><strong class="advisory-severity">moderate</strong> · PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset</p>
@@ -1107,8 +1372,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a>, <a href="#lib-0-postcss_408.4.31_40prod"><code>postcss 8.4.31</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fxqj-rqcc-2cmp">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-4b661dd894">Root · c-4b661dd894</a> <a href="#instance-c-df86a97c20">Root · c-df86a97c20</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-fxqj-rqcc-2cmp</code></p></article>
-<article class="advisory" id="adv-GHSA-qx2v-qp2m-jg93" data-advisory="GHSA-qx2v-qp2m-jg93">
+<article class="advisory" data-record="advisory" data-title="PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output" id="adv-GHSA-qx2v-qp2m-jg93" data-advisory="GHSA-qx2v-qp2m-jg93">
 <h4>GHSA-qx2v-qp2m-jg93</h4>
 <p class="sub">Aliases: npm-advisory:1117015</p>
 <p><strong class="advisory-severity">moderate</strong> · PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output</p>
@@ -1120,8 +1386,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a>, <a href="#lib-0-postcss_408.4.31_40prod"><code>postcss 8.4.31</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-qx2v-qp2m-jg93">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-4b661dd894">Root · c-4b661dd894</a> <a href="#instance-c-df86a97c20">Root · c-df86a97c20</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-qx2v-qp2m-jg93</code></p></article>
-<article class="advisory" id="adv-GHSA-r28c-9q8g-f849" data-advisory="GHSA-r28c-9q8g-f849">
+<article class="advisory" data-record="advisory" data-title="PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure" id="adv-GHSA-r28c-9q8g-f849" data-advisory="GHSA-r28c-9q8g-f849">
 <h4>GHSA-r28c-9q8g-f849</h4>
 <p class="sub">Aliases: npm-advisory:1139510</p>
 <p><strong class="advisory-severity">high</strong> · PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure</p>
@@ -1133,8 +1400,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-postcss_408.4.14_40prod"><code>postcss 8.4.14</code></a>, <a href="#lib-0-postcss_408.4.31_40prod"><code>postcss 8.4.31</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-r28c-9q8g-f849">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-4b661dd894">Root · c-4b661dd894</a> <a href="#instance-c-df86a97c20">Root · c-df86a97c20</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-r28c-9q8g-f849</code></p></article>
-<article class="advisory" id="adv-GHSA-f88m-g3jw-g9cj" data-advisory="GHSA-f88m-g3jw-g9cj">
+<article class="advisory" data-record="advisory" data-title="sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591" id="adv-GHSA-f88m-g3jw-g9cj" data-advisory="GHSA-f88m-g3jw-g9cj">
 <h4>GHSA-f88m-g3jw-g9cj</h4>
 <p class="sub">Aliases: npm-advisory:1124066</p>
 <p><strong class="advisory-severity">high</strong> · sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591</p>
@@ -1146,8 +1414,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-sharp_400.33.5_40prod"><code>sharp 0.33.5</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-f88m-g3jw-g9cj">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-7c7c9f2734">Root · c-7c7c9f2734</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-f88m-g3jw-g9cj</code></p></article>
-<article class="advisory" id="adv-GHSA-rgj7-g3m4-5g8c" data-advisory="GHSA-rgj7-g3m4-5g8c">
+<article class="advisory" data-record="advisory" data-title="sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545" id="adv-GHSA-rgj7-g3m4-5g8c" data-advisory="GHSA-rgj7-g3m4-5g8c">
 <h4>GHSA-rgj7-g3m4-5g8c</h4>
 <p class="sub">Aliases: npm-advisory:1193725</p>
 <p><strong class="advisory-severity">high</strong> · sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545</p>
@@ -1159,8 +1428,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-sharp_400.33.5_40prod"><code>sharp 0.33.5</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-rgj7-g3m4-5g8c">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-7c7c9f2734">Root · c-7c7c9f2734</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-rgj7-g3m4-5g8c</code></p></article>
-<article class="advisory" id="adv-GHSA-wq5f-xc86-pv6w" data-advisory="GHSA-wq5f-xc86-pv6w">
+<article class="advisory" data-record="advisory" data-title="sharp : Vulnerability in librsvg dependency CVE-2026-96889" id="adv-GHSA-wq5f-xc86-pv6w" data-advisory="GHSA-wq5f-xc86-pv6w">
 <h4>GHSA-wq5f-xc86-pv6w</h4>
 <p class="sub">Aliases: npm-advisory:1241331</p>
 <p><strong class="advisory-severity">high</strong> · sharp : Vulnerability in librsvg dependency CVE-2026-96889</p>
@@ -1172,8 +1442,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-sharp_400.33.5_40prod"><code>sharp 0.33.5</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-wq5f-xc86-pv6w">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-7c7c9f2734">Root · c-7c7c9f2734</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-wq5f-xc86-pv6w</code></p></article>
-<article class="advisory" id="adv-GHSA-m95q-7qp3-xv42" data-advisory="GHSA-m95q-7qp3-xv42">
+<article class="advisory" data-record="advisory" data-title="Zod denial of service vulnerability" id="adv-GHSA-m95q-7qp3-xv42" data-advisory="GHSA-m95q-7qp3-xv42">
 <h4>GHSA-m95q-7qp3-xv42</h4>
 <p class="sub">Aliases: npm-advisory:1099462</p>
 <p><strong class="advisory-severity">moderate</strong> · Zod denial of service vulnerability</p>
@@ -1185,8 +1456,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-zod_403.21.4_40prod"><code>zod 3.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m95q-7qp3-xv42">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-45161e29af">Root · c-45161e29af</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-m95q-7qp3-xv42</code></p></article>
-<article class="advisory" id="adv-GHSA-mrhx-c7xc-m3w5" data-advisory="GHSA-mrhx-c7xc-m3w5">
+<article class="advisory" data-record="advisory" data-title="Zod can exhaust memory while validating oversized constrained collections" id="adv-GHSA-mrhx-c7xc-m3w5" data-advisory="GHSA-mrhx-c7xc-m3w5">
 <h4>GHSA-mrhx-c7xc-m3w5</h4>
 <p class="sub">Aliases: npm-advisory:1243066</p>
 <p><strong class="advisory-severity">high</strong> · Zod can exhaust memory while validating oversized constrained collections</p>
@@ -1198,18 +1470,18 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="advisory-libraries">Affects: <a href="#lib-0-zod_403.21.4_40prod"><code>zod 3.21.4</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-mrhx-c7xc-m3w5">Advisory database record</a></p>
 
+<p class="affected"><a href="#instance-c-45161e29af">Root · c-45161e29af</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-mrhx-c7xc-m3w5</code></p></article>
 
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
 <p>Lifecycle assessed <code>2026-11-29T12:00:00Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-harness</code> <code>sha256:37d8fbb8279ae90cc7b7c10bee947e5f2fc82bb160b08424539dbb45d68aa385</code>, 0 days old.</p><p>Not available: recommendations not requested; package freshness not requested.</p>
-<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th>Blockers</th><th>Missing evidence</th></tr></thead><tbody>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="project" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>project</td>
 <td><code>package.json:43 engines.node &gt;=24.0.0 (engines, direct)</code></td>
 <td><code>supported</code></td><td>24: 2028-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>not evaluated</td>
-<td>none</td>
-<td><code>deployment_unobserved</code></td></tr>
+<td>Gaps: <code>deployment_unobserved</code></td></tr>
 </tbody></table></div>
 
 </section>
@@ -1239,7 +1511,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </div>
 
 </section>
-<section class="scope" id="coverage" data-section="coverage"><h2>Coverage and limits</h2>
+<section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
 <h3>Project status</h3><ul></ul>
 <h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul></ul>
 
@@ -1258,7 +1530,13 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </ul>
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><ul><li data-native="."><code>.</code> (pnpm 11.25.0, all pass) · null, native_total_absent (unit advisories)</li></ul>
 </section>
-<section class="scope" id="evidence" data-section="evidence"><h2>Run evidence</h2>
+<section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-11-29T12:00:00Z · Audit dev · pnpm 11.25.0</p>
+<p>Command run · build </p>
+<p>Sources osv, nvd, kev, epss · offline · cache age 24h0m0s · timeout 5m0s</p>
+<p>Candidate evaluation Disabled · minimum release age Unrecorded · package freshness Disabled · archive inspection Disabled</p>
+</details>
+<h3>Run evidence</h3>
 <p>The values of <code>evidence.json</code> (<code>zazzles.audit.evidence/v1</code>, algorithm <code>audit-evidence-1</code>), which <code>audit query evidence</code> rebuilds from this bundle. No figure adds two units. Complete: no.</p>
 <ul><li><code>osv_ranges_absent</code></li><li><code>response_not_captured:epss</code></li><li><code>response_not_captured:kev</code></li><li><code>response_not_captured:nvd</code></li><li><code>response_not_captured:osv</code></li><li><code>single_detector</code></li></ul>
 <h3>Units and totals</h3>
@@ -1276,63 +1554,471 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>Graph gaps:</p><p class="sub">None.</p>
 <h3>Evidence needs</h3><p>Evidence Audit does not observe; the Framework owns it.</p><ul><li><code>graph_validation</code> · not_observed_by_audit · owner framework · <code>lock_only_partial:graph.inconsistent_edges,graph.unchecked_edges</code></li><li><code>hosted_checks</code> · not_observed_by_audit · owner framework · <code>audit_runs_no_hosted_checks</code></li><li><code>installation</code> · not_observed_by_audit · owner framework · <code>audit_installs_nothing</code></li><li><code>installed_inventory</code> · not_observed_by_audit · owner framework · <code>installed_inventory_not_captured</code></li><li><code>tests</code> · not_observed_by_audit · owner framework · <code>audit_runs_no_tests</code></li></ul>
 </section>
-<section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
+<details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
+<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
+
+<section class="dependency-detail" id="d-e080e050be"><h3><code>next</code> <small><code>dep:package.json:next</code></small></h3>
+<p>No package-manager command. Used at <code>package.json:7</code> and 5 more. Leaves 3 (see Left open). Notes: <code>referenced_by_tooling_only</code>.</p><p>Leaves: <a href="#l-bdc8e5400c"><code>dep:package.json:next#not_evaluated</code></a></p>
+
+</section><section class="dependency-detail" id="d-c1f9cb8076"><h3><code>next</code> <small><code>dep:targets/react2shell/package.json:next</code></small></h3>
+<p>No package-manager command. Used at <code>targets/react2shell/package.json:7</code> and 5 more. Leaves 3 (see Left open). Notes: <code>referenced_by_tooling_only</code>.</p><p>Leaves: <a href="#l-81a388b950"><code>dep:targets/react2shell/package.json:next#not_evaluated</code></a></p>
+
+</section><section class="dependency-detail" id="d-8ab1568193"><h3><code>eslint-config-next</code> <small><code>dep:package.json:eslint-config-next</code></small></h3>
+<p>No package-manager command. Usage inconclusive: <code>mention_only</code>, <code>convention_loaded</code>. Mentioned at <code>all.json:642</code>, <code>all.json:643</code>, <code>all.json:644</code>. Leaves 1 (see Left open). Notes: <code>usage_inconclusive</code>.</p><p>Leaves: <a href="#l-af4f2615be"><code>dep:package.json:eslint-config-next#not_evaluated</code></a></p>
+
+</section>
+
+
+</section>
+</details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>vuln-nextjs</strong> · <time>2026-11-29T12:00:00Z</time> · Scope: all</p>
 <p>Audit dev · pnpm 11.25.0</p>
 
-<p><a href="remediation.json">Installed copy evidence</a></p>
+<p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>
 
 </section>
 <footer>Generated by Zazzles Dependency Audit</footer>
-</main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
-(() => {
-  for (const table of document.querySelectorAll('[data-sortable]')) {
-    const rows = Array.from(table.tBodies, (group, index) => {
-      const row = group.querySelector('.library-row');
-      const detail = group.querySelector('.library-details');
-      const toggle = row.querySelector('.details-toggle');
-      const flip = () => {
-        detail.open = !detail.open;
-        toggle.setAttribute('aria-expanded', String(detail.open));
-      };
-      toggle.addEventListener('click', flip);
-      toggle.hidden = false;
-      row.addEventListener('click', (event) => {
-        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
-        const selection = window.getSelection();
-        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
-        flip();
-      });
-      return {group, element: row, index};
+</main><script>// One set of native disclosures. The product supplies filters, ordering and links.
+function reportViews() {
+  const selector = document.querySelector('.view');
+  const buttons = [...selector.querySelectorAll('button')];
+  const lists = [];
+  let view = document.body.dataset.defaultView;
+  function activate(next) {
+    document.body.dataset.view = next;
+    buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.view === next));
+    lists.forEach(list => list.switchTo(next, view));
+    view = next;
+  }
+  selector.hidden = false;
+  buttons.forEach(b => b.onclick = () => {
+    if (view !== b.dataset.view) activate(b.dataset.view);
+  });
+  activate(view);
+
+  function list(section, records, describe, draw) {
+    const choices = section.querySelector('.choices');
+    const nav = section.querySelector('.pane-nav');
+    const [previous, next, back] = nav.querySelectorAll('button');
+    const saved = {cards: new Map(), rows: new Map()};
+    let current, matches = [], mode, printing;
+    const disclosures = new Map();
+    function focusItem() {
+      const item = choices.querySelector('[aria-current]');
+      if (item) item.focus();
+    }
+    function select(item, focus = false) {
+      current = item;
+      draw(item);
+      if (focus) {
+        const target = mode === 'split' && matches.length > 1 ? nav : item;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start'});
+      }
+    }
+    previous.onclick = () => select(matches[matches.indexOf(current)-1], true);
+    next.onclick = () => select(matches[matches.indexOf(current)+1], true);
+    back.onclick = focusItem;
+    records.forEach(item => {
+      item.tabIndex = -1;
+      item.addEventListener('click', () => { current = item; });
     });
-    table.classList.add('row-toggle');
-    const buttons = Array.from(table.querySelectorAll('[data-sort]'));
-    let column = 'severity';
-    let descending = true;
-    for (const button of buttons) {
-      button.disabled = false;
-      button.addEventListener('click', () => {
-        const next = button.dataset.sort;
-        descending = next === column ? !descending : next === 'severity';
-        column = next;
-        rows.sort((a, b) => {
-          const x = a.element.dataset[column];
-          const y = b.element.dataset[column];
-          const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
-          return diff * (descending ? -1 : 1) || a.index - b.index;
+    function update(filtered, page, reveal) {
+      const changed = !page.includes(current) || (matches.length > 1 && filtered.length === 1);
+      matches = filtered;
+      current = reveal || (page.includes(current) ? current : page[0]);
+      const split = mode === 'split';
+      const multi = split && matches.length > 1;
+      section.querySelector('.layout').classList.toggle('split', multi);
+      nav.hidden = choices.hidden = !multi;
+      const keepScroll = choices.scrollTop;
+      choices.replaceChildren();
+      if (multi) {
+        const i = matches.indexOf(current);
+        nav.querySelector('strong').textContent = (i+1) + ' of ' + matches.length;
+        previous.disabled = i === 0;
+        next.disabled = i === matches.length - 1;
+        page.forEach(item => {
+          const button = document.createElement('button');
+          button.textContent = describe(item);
+          button.onclick = () => select(item, true);
+          if (current === item) button.setAttribute('aria-current','true');
+          choices.append(button);
         });
-        for (const row of rows) table.append(row.group);
-        // The collapsed remainder stays the rows beyond the cap in the new order.
-        const cap = Number(table.dataset.cap || rows.length);
-        rows.forEach((row, i) => row.group.classList.toggle('more', i >= cap));
-        for (const control of buttons) {
-          const active = control === button;
-          control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
-          control.querySelector('span').textContent = active ? (descending ? ' ↓' : ' ↑') : ' ↕';
+        choices.scrollTop = keepScroll;
+        const active = choices.querySelector('[aria-current]');
+        if (active && (active.offsetTop < choices.scrollTop ||
+            active.offsetTop + active.offsetHeight > choices.scrollTop + choices.clientHeight)) {
+          choices.scrollTop = active.offsetTop;
         }
+      }
+      const visible = new Set(split ? [current] : page);
+      records.forEach(item => {
+        item.hidden = !visible.has(item);
+        if (split || item === reveal) item.open = true;
+        item.firstElementChild.tabIndex = split ? -1 : 0;
+      });
+      if (split && current && (changed || reveal)) {
+        const group = current.querySelector('.linked');
+        if (group) group.open = true;
+      }
+    }
+    function switchTo(to, from) {
+      if (mode && from !== 'split') records.forEach(r => saved[from].set(r,r.open));
+      if (to === 'split') {
+        records.forEach(r => {
+          const group = r.querySelector('.linked');
+          if (group) disclosures.set(group,group.open);
+        });
+      } else if (from === 'split') {
+        disclosures.forEach((open,group) => group.open = open);
+        disclosures.clear();
+      }
+      mode = to;
+      records.forEach(item => {
+        if (to !== 'split') item.open = saved[to].get(item) ?? (to === 'cards');
+      });
+      draw(from === 'split' || to === 'split' ? current : null);
+    }
+    function print(start) {
+      if (start) {
+        printing = records.map(r => r.hidden);
+        const scope = new Set(matches);
+        records.forEach(item => item.hidden = !scope.has(item));
+      } else if (printing) {
+        records.forEach((item,i) => item.hidden = printing[i]);
+        printing = null;
+      }
+    }
+    lists.push({switchTo,print});
+    mode = view;
+    records.forEach(item => item.open = view === 'cards');
+    return {update, select};
+  }
+  let closed;
+  addEventListener('beforeprint', () => {
+    if (closed) return;
+    lists.forEach(list => list.print(true));
+    closed = [...document.querySelectorAll('details:not([open])')];
+    closed.forEach(d => d.open = true);
+  });
+  addEventListener('afterprint', () => {
+    closed?.forEach(d => d.open = false);
+    closed = null;
+    lists.forEach(list => list.print(false));
+  });
+  return list;
+}
+
+(() => {
+  const one = (sel, root=document) => root.querySelector(sel);
+  const all = (sel, root=document) => [...root.querySelectorAll(sel)];
+  const byID = id => document.getElementById(id);
+  function element(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function button(text, action) {
+    const b = element('button',text);
+    b.onclick = action;
+    return b;
+  }
+  const records = new Map();
+  const lists = new Map();
+  const createList = reportViews();
+  const sections = all('[data-list]');
+  const indexes = sections.filter(s => ['instance','package','advisory'].includes(s.dataset.list));
+  const related = new Map();
+  function linkTo(item) {
+    const a = element('a',item.id.replace('instance-',''));
+    a.href = '#' + item.id;
+    return a;
+  }
+  // Move existing detail nodes, retaining the native, script-free reading order
+  // in the file and keeping only one copy of each evidence body in the DOM.
+  function wrap(source, title, project, scope, band) {
+    const d = element('details'), summary = element('summary');
+    d.id = source.id;
+    source.removeAttribute('id');
+    d.dataset.record = source.dataset.record;
+    delete source.dataset.record;
+    summary.append(element('strong',title),element('span',project),element('small',scope),
+      element('b',band,'badge '+band));
+    d.append(summary);
+    return d;
+  }
+  function asPackage(row) {
+    const project = row.closest('[id^="project-"]').querySelector('h3 small').textContent.replace(/^\. ·/,'Root ·').replace(/^frontend ·/,'Frontend ·');
+    const cells = row.cells;
+    const d = wrap(row,row.dataset.name+' '+cells[1].textContent,project,cells[2].textContent,cells[3].textContent);
+    const body = row.nextElementSibling.querySelector('details');
+    const group = element('details',null,'linked');
+    group.append(element('summary','Security advisories'),one('.advisory-list',body));
+    all('.advisory-severity',group).forEach(b => b.className = 'badge '+b.textContent);
+    d.append(element('p',one('.dependency-kind',row).textContent),element('h4','Lowest fix'),...cells[4].childNodes,group);
+    one('summary',body).remove();
+    one('h5',body).remove();
+    d.append(...body.childNodes);
+    const copies = related.get(d.id) || [];
+    if (copies.length) {
+      d.append(element('h4','Installed locations'));
+      copies.forEach(item => {
+        const link = linkTo(item);
+        link.textContent = one('pre',item).textContent;
+        d.append(link,element('br'));
       });
     }
+    row.closest('table').parentElement.hidden = true;
+    return d;
   }
+  function asAdvisory(article) {
+    const severity = one('.advisory-severity',article);
+    const title = article.dataset.title;
+    severity.nextSibling.textContent = severity.nextSibling.textContent.slice((' · '+title).length).replace(/^ · /,'');
+    const d = wrap(article,article.dataset.advisory,title,'',severity.textContent);
+    severity.remove();
+    one('h4',article).remove();
+    d.append(article);
+    return d;
+  }
+  function identity(item) {
+    const summary = item.firstElementChild;
+    return [one('strong',summary).textContent,one('span',summary).textContent,
+      one('small',summary).textContent].filter(Boolean).join(' · ');
+  }
+  function prepare(section) {
+    const type = section.dataset.list;
+    const pane = one('.pane',section);
+    const rows = all('[data-record]',section).map(r => {
+      if (type === 'package') return asPackage(r);
+      if (type === 'advisory') return asAdvisory(r);
+      if (type === 'instance') {
+        const pkg = one('h4 a',r)?.hash.slice(1);
+        if (!related.has(pkg)) related.set(pkg,[]);
+        related.get(pkg).push(r);
+      }
+      return r;
+    });
+    rows.forEach(item => {
+      item.firstElementChild.addEventListener('click',e=>{
+        if (document.body.dataset.view==='split') e.preventDefault();
+      });
+      const shared = one('.shared',item);
+      if (shared) {
+        const source = byID(shared.hash.slice(1));
+        shared.parentElement.replaceWith(one('.linked',source).cloneNode(true));
+      }
+      records.set(item.id,item);
+      pane.append(item);
+    });
+    if (type === 'package') {
+      all('.native .more-label[for^=dependencies-]',section).forEach(l=>l.hidden=true);
+      const info = element('details',null,'no-print');
+      info.append(element('summary','Project and scope details'),one('.native',section));
+      section.append(info);
+    }
+    return rows;
+  }
+  const groups = sections.map(prepare);
+  function facets(item) {
+    const s = item.firstElementChild;
+    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
+  }
+  function facts(item) {
+    let refs = [];
+    if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
+    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
+    const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
+    return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
+  }
+  function init(section, rows) {
+    const type = section.dataset.list, tools = one('.tools',section), status = one('.status',section);
+    const info = new Map(rows.map(r => [r,facts(r)]));
+    const counts = new Map();
+    for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
+    function describe(item) {
+      const label = identity(item);
+      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+        return label + ' · ' + one('pre',item).textContent;
+      }
+      return label;
+    }
+    const ui = createList(section,rows,describe,draw);
+    let page=0, group, returnTo, matching;
+    const size=25;
+    tools.hidden=false;
+    const search=element('input');
+    search.placeholder='Search '+one('h2',section).textContent.split(' · ')[0].toLowerCase();
+    search.setAttribute('aria-label',search.placeholder);
+    search.type='search';
+    tools.append(search);
+    function menu(label, choices) {
+      const select=element('select');
+      select.setAttribute('aria-label',label);
+      select.add(new Option(label,''));
+      for (const [value,title] of choices) select.add(new Option(title,value));
+      tools.append(select);
+      return select;
+    }
+    const severityOrder = ['critical','high','moderate','low','info','unknown'];
+    const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
+    const project=menu('All projects',projects.map(p=>[p,p]));
+    const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
+    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
+      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
+      : menu('All severities',severityOrder.map(s=>[s,s]));
+    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
+    if (type==='change') {
+      all('[data-filter-plan]',byID('actions')).forEach(a=>{
+        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
+        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
+      });
+    }
+    const order=[['name','Name A–Z'],['reverse','Name Z–A']];
+    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    const sort=menu('Saved order',order);
+    const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
+    const back=button('Return',()=>navigate(returnTo));
+    const expand=button('Expand all',()=>matching.forEach(r=>r.open=true));
+    const collapse=button('Collapse all',()=>matching.forEach(r=>r.open=false));
+    tools.append(clear,back,expand,collapse);
+    expand.className=collapse.className='expand';
+    const pager=element('div',null,'pager');
+    const prev=button('Previous page',()=>{page--;draw()});
+    const label=element('span');
+    const next=button('Next page',()=>{page++;draw()});
+    pager.append(prev,label,next);
+    status.after(pager);
+    tools.oninput=redrawFilters;
+    function redrawFilters() {
+      page=0;
+      draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
+    }
+    function reset() {
+      search.value=project.value=scope.value=category.value='';
+      group=null;
+      page=0;
+    }
+    function matches(item) {
+      if (group && !group.ids.has(item.id)) return false;
+      const filter=category.value;
+      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
+      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
+      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      const query=search.value.trim().toLowerCase();
+      const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+      return info.get(item).some(f=>(!project.value||project.value===f.project) &&
+        (!scope.value||f.scope.split(' ').includes(scope.value)) &&
+        (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
+    }
+    function draw(reveal, keep) {
+      matching=rows.filter(matches);
+      if (sort.value) {
+        const rank=r=>severityOrder.indexOf(facets(r).band);
+        matching.sort((a,b)=>{
+          if (['name','reverse'].includes(sort.value)) {
+            return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
+          }
+          const left=rank(a), right=rank(b);
+          // A package review can lack a severity. Keep it after ranked decisions.
+          if (left<0 || right<0) return Number(left<0)-Number(right<0);
+          return (left-right)*(sort.value==='least'?-1:1);
+        });
+      }
+      const index=matching.indexOf(reveal || keep);
+      if (index>=0) page=Math.floor(index/size);
+      const total=matching.length;
+      const active=matching.slice(page*size,(page+1)*size);
+      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
+      back.hidden=!returnTo;
+      if (returnTo) back.textContent='Return to '+identity(returnTo);
+      label.textContent='Page '+(page+1)+' of '+Math.ceil(total/size);
+      pager.hidden=total<=size;
+      prev.disabled=page===0;
+      next.disabled=(page+1)*size>=total;
+      const pane=one('.pane',section);
+
+      matching.forEach(r=>pane.append(r));
+      ui.update(matching,active,reveal);
+    }
+    function open(item,origin) {
+      if (!matches(item)) reset();
+      if (origin && origin.closest('.dataset')!==section) returnTo=origin;
+      ui.select(item,true);
+    }
+    function filter(value, origin, ids) {
+      reset();
+      returnTo=origin;
+      if (ids) group={ids,label:identity(origin)};
+      else category.value=value;
+      draw();
+    }
+    lists.set(section,{open,filter});
+    draw();
+  }
+  sections.forEach((s,i)=>init(s,groups[i]));
+  function showIndex(section) {
+    indexes.forEach(s=>{
+      s.hidden=s!==section;
+      const a=all('.indexes a').find(a=>a.hash==='#'+s.id);
+      if (s===section) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  function navigate(target,origin) {
+    if (!target) return;
+    const section=target.closest('.dataset');
+    if (indexes.includes(section)) showIndex(section);
+    if (target.id==='findings') showIndex(indexes.find(s=>!s.hidden));
+    const record=target.closest('[data-record]');
+    if (record) {
+      lists.get(section).open(record,origin);
+      return;
+    }
+    for(let node=target;node;node=node.parentElement) {
+      if(node.matches('details')) node.open=true;
+    }
+    if (target.classList.contains('more')) {
+      const box=target.closest('.scroll')?.previousElementSibling;
+      if (box?.matches('.more-toggle')) box.checked=true;
+    }
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    target.scrollIntoView();
+  }
+  showIndex(groups[sections.indexOf(byID('instances'))].length ? byID('instances') : byID('packages'));
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href^="#"]');
+    if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    let target=byID(a.hash.slice(1));
+    if (!target) return;
+    e.preventDefault();
+    const origin=a.closest('[data-record]');
+    if(a.dataset.group) {
+      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
+      target=one('[data-list="'+a.dataset.group+'"]');
+      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
+    } else if(a.dataset.filterPlan) {
+      target=byID('changes');
+      lists.get(target).filter(a.dataset.filterPlan);
+    }
+    if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
+    navigate(target,origin);
+  });
+  function follow(){
+    const id=location.hash.slice(1);
+    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
+    navigate(decision||byID(id));
+  }
+  addEventListener('hashchange',follow);
+  follow();
   // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
   const filters = document.querySelector('[data-filters]');
   if (filters) {

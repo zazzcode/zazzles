@@ -38,7 +38,7 @@ func TestReportMaintenanceCategoriesDistinct(t *testing.T) {
 		labels[m[1]][strings.TrimSpace(m[2])] = true
 	}
 	want := map[string]string{"runtime-maintenance": "Runtime lifecycle", "package-deprecation": "Deprecated",
-		"abandoned-package": "Abandoned packages", "advisory": "Advisories"}
+		"abandoned-package": "Abandoned packages", "advisory": "Security advisories"}
 	seen := map[string]string{}
 	for category, label := range want {
 		if !labels[category][label] {

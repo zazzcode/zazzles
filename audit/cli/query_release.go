@@ -39,6 +39,13 @@ func (q *queryBundle) release(o queryOptions) ([]outLine, error) {
 		return nil, err
 	}
 	name, version := o.args[0], o.args[1]
+	if !slices.ContainsFunc(f.Projects, func(p model.Project) bool {
+		return (o.project == "" || p.Dir == o.project) && nodeCopies(p.Ecosystem)
+	}) {
+		// Release checks run on installed copies, which only npm and pnpm graphs give.
+		return nil, bundleFailure("copies_not_computed", entry{"message",
+			"release checks need an npm or pnpm project; read remediation.json assessments or capture with --evaluation-trace"})
+	}
 	known := false
 	var checks []outLine
 	for _, rp := range releaseProjects(b, f, o.project) {

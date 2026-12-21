@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
+<title>audit · Dependency report</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
+</head>
+<body data-default-view="cards">
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>DVWA · API Composer lockfile only · dvwa <small>Dependency Audit</small></h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="cards">Report cards</button><button data-view="rows">Expandable rows</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>2c8fc537940619081e27837647dbcbe9a119a15a</code> · <time>2026-12-12T01:35:40.546881Z</time> · all scope</p>
+<nav><a href="#actions">Proposed changes (1)</a> <a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<section class="scope" id="verdict">
+
+<h2>Remediation overview</h2>
+<a href="#actions">Proposed remediation plan</a> · Some upgrade options could not be verified. Package assessment only. Installation counts are unavailable.
+
+<div class="metrics">
+<a href="#packages">Affected packages<b>1</b><small>Package versions by project</small></a>
+
+
+<a href="#changes">Proposed changes<b>1</b></a>
+<a class="warn" href="#decisions">Needs a decision<b>1</b></a>
+<a href="#advisories">Security advisories<b>2</b><small>Distinct advisory IDs</small></a></div>
+
+<details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
+<details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
+<p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p></section></details></section>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. Deployment unverified.</small></summary>
+<a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>2c8fc537</code>.</dd><dt>Project <code>vulnerabilities/api</code> (php)</dt><dd><span class="flag">Coverage gap</span> tool <code>composer 2.11.3</code>, lockfile <code>vulnerabilities/api/composer.lock</code> <code>sha256:589993ae</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a PHP version. Recommendations assume PHP <code>8.3.x</code>. Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched</code>, <code>OSV</code> <code>fetched, unavailable (not_found)</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">Coverage gap</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>1 affected package version; 2 advisories; 2 advisory ID sets; 2 occurrences.</dd></dl>
+
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Not available: lifecycle not recorded (older bundle).</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
+<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
+<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
+
+</section>
+<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
+<p>Nothing is left open.</p></section></details>
+<style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line);padding:20px max(4%,(100% - 1320px)/2)}
+main{width:92%;max-width:1320px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}h2{font-size:22px}h3{font-size:17px}
+.logo,.view,.tools,.pager,.pane-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.logo{font-size:17px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+button,input,select{font:inherit;max-width:100%;padding:7px 11px;border:1px solid #abc0c2;background:white;color:var(--green);border-radius:6px}
+button,summary{cursor:pointer;font-weight:650}
+button:disabled{cursor:default;color:var(--muted);background:var(--bg)}
+button:hover:enabled,summary:hover{background:#eaf4f1;color:#10473e}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--green);color:white}
+:focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+a,summary{color:var(--green)}a:hover{color:#0d473d}
+code,pre{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--ink);color:white;border-radius:6px;padding:12px}
+.disclosure>summary{font-size:17px;padding:8px}
+.disclosure>summary small{display:block;color:var(--muted);font-weight:400;margin:5px 0 0 18px}
+.pager,.pane-nav,.tools{margin:12px 0}
+.pane-nav strong{margin-right:auto}
+.split{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);align-items:start;gap:16px}
+.choices{position:relative;max-height:65vh;overflow:auto;display:grid;gap:5px;padding:6px}
+.choices button{text-align:left;white-space:pre-line}
+.choices button[aria-current=true]{background:#e1f2ea;box-shadow:inset 4px 0 var(--green);border-color:var(--green)}
+@media(max-width:760px){.split{display:block}.choices{max-height:32vh}}
+@media print{
+ .tools,.view,.pager,.choices,.pane-nav,button,.no-print{display:none!important}
+ main{width:100%;padding:0}.split{display:block}
+ details::details-content{content-visibility:visible!important;display:block!important}
+ .scroll{overflow:visible}table{min-width:0!important;table-layout:fixed;font-size:10px}
+ td,th{white-space:normal!important;overflow-wrap:anywhere!important}
+}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h5{margin:0 0 8px;font-size:15px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-severity{text-transform:capitalize}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+.flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
+.conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
+.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
+.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
+.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+.more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
+.more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
+.index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
+.warning{color:#8c401d;font-weight:600}
+body{--mint:#e5f3ed}
+header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
+header nav{grid-area:1/2;justify-content:end}
+header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
+header p,header h1{margin:0}
+header small{font-size:.62em;color:var(--muted)}
+nav,.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+a{font-weight:580;text-underline-offset:3px}
+nav a{text-decoration:none}a:hover{text-decoration:underline}
+.indexes a,.links a{padding:8px 12px;border-radius:6px;background:var(--mint)}
+.indexes a[aria-current]{background:var(--green);color:white}
+#verdict{background:none;border:0;padding:0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
+.metrics a{display:flex;flex-direction:column;padding:14px 16px;color:var(--ink);background:white;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--green);text-decoration:none}
+.metrics a:hover,.sequence a:hover{border-color:var(--green);background:#f8fffc}
+.metrics b{order:-1;font-size:30px;line-height:1.25;letter-spacing:-1px;color:var(--green)}
+.metrics a.warn{border-top-color:#993235}.metrics a.warn b{color:#993235}
+small,.status{font-size:13px;color:var(--muted);font-weight:450}
+.severity{display:grid;grid-template-columns:1.6fr repeat(6,1fr);background:white;padding:10px 15px;border-radius:8px;gap:6px;margin:10px 0;text-align:center}
+.severity>*:nth-child(7n+1){text-align:left}
+.severity>*:nth-child(7n+2){color:#993235}.severity>*:nth-child(7n+3){color:#963e14}.severity>*:nth-child(7n+4){color:#805314}.severity>*:nth-child(7n+5){color:#315d88}
+#verdict details,.ledger{display:inline-block;margin:3px 18px 0 0}
+.ledger[open],#verdict details[open]{display:block}
+.ledger{max-width:100%;margin-top:10px}
+#run-conditions{margin-top:8px;background:#e6efed;padding:6px 12px}
+.phase-zero{background:#f1f8f4;border-radius:8px;margin:16px 0}
+.phase-zero>summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:8px;background:var(--green);color:white}
+.phase-zero>summary:hover{background:#114b41;color:white}
+.phase-zero>summary strong:last-child{margin-left:auto}
+.phase-zero>summary:after{content:"⌄";font-size:20px}.phase-zero[open]>summary:after{content:"⌃"}
+.phase-zero>p,.phase-zero>a{display:block;padding:6px 16px;margin:0}
+.phase-zero strong b,.sequence li b{display:inline-block;text-align:center;width:26px;line-height:26px;border-radius:50%;background:white;color:var(--green)}
+.sequence,.sequence ol{display:grid;gap:28px;align-items:stretch}
+.sequence{grid-template-columns:3fr 1fr;gap:36px}
+.sequence ol{grid-template-columns:repeat(3,1fr);padding:0;margin:0;list-style:none}
+.sequence li{position:relative}
+.sequence li+li:before{content:"→";position:absolute;top:40%;left:-24px;color:#477869;font-size:20px}
+.sequence a{display:block;height:100%;padding:16px;border-radius:9px;background:#f4faf7;border:1px solid #b9d5cb;text-decoration:none}
+.sequence strong{display:block;font-size:20px;margin:8px 0}
+.sequence li b{background:var(--green);color:white;margin-right:6px}
+.sequence .decision{position:relative;background:#fff7e6;border-color:#e6c797;color:#774910}
+.decision:before{content:"";position:absolute;top:0;height:100%;border-left:1px solid var(--line);left:-19px}
+.badge,em,:where(.bands b){display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
+.critical,.eol{color:#993235;background:#fff0f0}.high{color:#963e14;background:#fff2e8}
+.moderate,.ending,em{color:#805314;background:#fff5e5}.low{color:#315d88;background:#eff6ff}.supported{color:#265f45;background:#e2f5ec}
+.dataset,.layout,.pane,[data-record],.tools>*{min-width:0}
+[data-record]{border:1px solid var(--line);border-radius:8px;margin:12px 0;background:white;padding:0 18px}
+[data-record][open]{padding-bottom:16px}
+[data-record]>summary{display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;margin:0 -18px;padding:13px 18px;border-radius:8px}
+[data-record]>summary strong{flex:1 1 170px}
+[data-record]>summary:after{content:"＋";margin-left:auto}
+[data-record][open]>summary:after{content:"−"}
+[data-record][open]>summary{background:#f0f7f4;margin-bottom:12px}
+[data-record] h4{margin:15px 0 4px}
+[data-record] details{margin-top:10px}
+[data-record] details>summary{padding:5px 0}
+.bands{display:flex;flex-wrap:wrap;gap:5px}
+.bands span{display:none}
+[data-view=split] .bands span{display:block;width:100%}
+[data-view=split] .bands{order:5;width:100%}
+[data-view=split] .expand{display:none}
+[data-view=split] [data-record]>summary{pointer-events:none}
+[data-view=split] [data-record]>summary:after{display:none}
+[data-view=rows] [data-record]{margin:0;border-radius:0;border-width:0 0 1px}
+[data-view=rows] [data-record]>summary{border-radius:0}
+[data-record=advisory]>summary span{flex:2 1 260px}
+.tools input{flex:1 1 230px}
+.tools button,.tools select,.tools input{font-size:13px}
+.tools button{font-weight:600}
+.linked p{padding:8px 0;border-bottom:1px solid var(--line)}
+.pane-nav{position:relative;background:var(--bg);padding:7px;border-radius:8px}
+.affected a{display:inline-block;margin-right:8px}
+.table-wrap{overflow:auto}
+@media(max-width:1000px){
+ header{display:flex;flex-direction:column;align-items:start}
+ .sequence,.sequence ol{grid-template-columns:1fr}
+ .sequence li+li:before{content:"↓";top:-30px;left:50%}
+ .decision:before{top:-19px;width:100%;border-top:1px solid var(--line);border-left:none;left:0;height:0}
+ .conditions{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+ .scope{padding:12px}
+ .severity{display:flex;flex-wrap:wrap;text-align:left;gap:8px;padding:12px}
+ .severity>*:nth-child(-n+7){display:none}
+ .severity span{width:100%;font-weight:700}
+ .severity b:nth-child(7n+2):before{content:"Critical "}.severity b:nth-child(7n+3):before{content:"High "}
+ .severity b:nth-child(7n+4):before{content:"Moderate "}.severity b:nth-child(7n+5):before{content:"Low "}
+ .severity b:nth-child(7n+6):before{content:"Unknown "}.severity b:nth-child(7n):before{content:"Total "}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metrics a{padding:10px}
+ .phase-zero>summary span{width:100%}
+ [data-record]>summary strong{flex-basis:100%}
+ .index ul{columns:1}
+}
+@media print{
+ .ledger,.more-label,.more-toggle,.indexes,header nav,.expand,.no-print{display:none!important}
+ .scroll,.table-wrap{overflow:visible}
+ .more-toggle:not(:checked)+.scroll tbody.more{display:table-row-group}
+ .scope{padding:6px;margin-top:10px}
+ .phase-zero>summary{color:var(--ink);background:white}
+ [data-record]>summary,.phase-zero>summary{break-after:avoid}
+ .badge,.bands b{border:1px solid}
+ .layout{display:block!important}
+ .sequence,.sequence ol{display:block}
+ .sequence li+li:before,.decision:before{content:none}
+ .sequence a{height:auto;padding:6px}
+}
+.phase-zero .badge,em{text-transform:none}
+#actions>p a{margin-inline-start:8px}
+[data-record=decision] summary strong,[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
+[data-record=advisory] .advisory{padding-top:0;border:0}
+#findings{margin-top:28px}
+.project-effect{border-bottom:1px solid var(--line);padding:9px 0}
+.project-effect strong{display:inline-block;min-width:6em}
+.phase-zero>summary strong:first-child{font-weight:700}
+.tools button{overflow-wrap:anywhere}
+.settings,details{max-width:100%}
+@media print{.no-print{display:none!important}.severity{break-inside:avoid}pre{color:var(--ink);background:white;border:1px solid var(--line)}}
+</style>
+
+
+<section id="actions" class="scope">
+<h2>Proposed remediation plan</h2>
+
+<p class="project-effect"><strong>vulnerabilities/api</strong> · <code>vulnerabilities/api/composer.lock</code> · 1 action serving 0 recommendations · 0 covered · 1 remaining <a href="#proposal-0-1">First change</a></p>
+
+<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
+<span>PHP version <b class="badge unknown">● Verification required</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
+<span>Plan assumes PHP 8.3.x</span><strong>Check runtime</strong></summary>
+<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately.</p>
+<p id="baseline-61bdbae29a"><b>vulnerabilities/api</b> · PHP version unconfirmed · target 8.3.x · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+<a href="#runtime">Runtime lifecycle and sources</a></details>
+<h3>Suggested remediation sequence</h3>
+<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Composer lock refresh<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Package upgrades<strong>None proposed</strong>No saved action</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Constraint changes<strong>None proposed</strong>No saved action</a></li></ol>
+<a class="decision" href="#decisions">Needs a decision<strong>1 review</strong>Review before or during any phase</a></div>
+<p>Counts refer to saved package actions. Runtime upgrades are prerequisites in Phase 0. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
+<details class="no-print"><summary>Change groups and saved steps</summary>
+<p id="phase-1">Composer lock refresh · </p><p id="phase-2">Package upgrades · </p><p id="phase-3">Constraint changes · </p>
+</details></section>
+
+
+<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 1</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="proposal" id="proposal-0-1" data-phase="0">
+<summary><strong>php → 8.3.x</strong> <span>vulnerabilities/api step 1</span> <small>unknown</small> <b>runtime upgrade</b></summary>
+<h4>Proposed change</h4><p>Upgrade php  → 8.3.x (8.3.x supported until 2027-12-31)</p>
+
+<p><a href="#plan-e291859e27">Saved assessment</a></p></details></section>
+<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 1</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="review" id="review-0-1" data-reason="Still affected">
+<summary><strong>symfony/yaml v8.1.2</strong> <span>vulnerabilities/api</span> <small>prod</small> <b>Still affected</b></summary>
+<h4>Why it remains</h4><p>affected release · The proposed changes leave this package affected. Review the recorded constraints before choosing another release.</p>
+<h4>Next decision</h4><p>Can the blocking dependencies be upgraded together, or does the project need another compatible release?</p>
+<h4>Recorded options and blockers</h4><ul><li>symfony/yaml at symfony/yaml → v8.1.11 clears it but is blocked: runtime incompatible:php &gt;=8.4.1</li></ul>
+<pre>symfony/yaml</pre><p><a href="#lib-0-symfony_2fyaml_40v8.1.2_40prod">Affected package and advisories</a> · <a href="#plan-e291859e27">Saved assessment</a></p></details></section>
+<h2 id="findings">All findings</h2>
+<nav class="indexes"><a href="#instances">Dependency instances (unavailable)</a> <a href="#packages">Affected packages (1)</a> <a href="#advisories">Security advisories (2)</a></nav>
+<section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<p>No installation records available. See <a href="#packages">affected packages</a>.</p></section>
+
+<section id="packages" class="scope dataset" data-list="package"><h2>Affected packages</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div><div class="native">
+<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
+<h3>Repository overview</h3><p>Layout: single · Ecosystems: php · Scope: all</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody><tr><td><a href="#project-0-php">vulnerabilities/api</a></td><td>vulnerabilities/api</td><td>PHP</td><td>composer 2.11.3</td><td>audited</td><td>0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</td><td>1</td></tr></tbody></table></div>
+
+<section class="dependency-group" id="project-0-php">
+<h3>vulnerabilities/api <small>vulnerabilities/api · php</small></h3>
+<p>Members: . · Status: audited</p>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-0-prod">Production dependencies</a><a href="#dependencies-0-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-0-prod">
+<h4 class="dependency-heading" id="dependencies-0-prod">Production dependencies</h4>
+
+<p class="sub">Advisories by severity · 0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Lowest fix</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-record="package" id="lib-0-symfony_2fyaml_40v8.1.2_40prod" data-name="symfony/yaml" data-severity="-1" data-rank="1">
+<td class="library-column"><code>symfony/yaml</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v8.1.2</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target">Candidate <code>symfony/yaml 8.1.6</code></span>
+<span class="fix-note">patch · osv</span>
+
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>2 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>2 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-hwfg-qwvh-2wfx">GHSA-hwfg-qwvh-2wfx</a> · <span class="advisory-severity">high</span> · Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process</li><li><a href="#adv-GHSA-2v3c-qxhr-7vpv">GHSA-2v3c-qxhr-7vpv</a> · <span class="advisory-severity">high</span> · CVE-2026-109413: Unbounded Recursion in the YAML Inline Lexer Lets a Single Document Crash the Process</li></ul>
+
+<p>Unresolved: PKSA-nktx-f1n1-b4yd</p>
+</details></td></tr></tbody></table></div>
+
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
+<h4 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h4>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section>
+<h3>No fix available</h3>
+
+<section class="dependency-group prod" aria-labelledby="no-fix-prod">
+<h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+<section class="dependency-group dev" aria-labelledby="no-fix-dev">
+<h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+</div></section>
+<section class="scope dataset" id="advisories" data-list="advisory" data-section="advisories" data-category="advisory"><h2>Security advisories</h2><div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div><h3>Advisory detail</h3>
+<article class="advisory" data-record="advisory" data-title="Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process" id="adv-GHSA-hwfg-qwvh-2wfx" data-advisory="GHSA-hwfg-qwvh-2wfx">
+<h4>GHSA-hwfg-qwvh-2wfx</h4>
+<p class="sub">Aliases: PKSA-nktx-f1n1-b4yd, CVE-2026-123792, symfony/yaml/CVE-2026-123792.yaml</p>
+<p><strong class="advisory-severity">high</strong> · Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process · CVSS 8.7 (nvd cvss 4.0) · EPSS 0.74%</p>
+<p class="advisory-description">The Symfony Yaml components Inline and Parser, parse some YAML documents inefficiently, so that a small crafted document can take disproportionately long to process, keeping a PHP process busy for seconds or minutes, potentially causing a denial of service in Symfony versions prior to 5.4.56, 6.x prior to 6.4.50, 7.x prior to 7.4.23, and 8.x prior to 8.1.11.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/407.html">CWE-407</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/yaml</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v8.1.2_40prod"><code>symfony/yaml v8.1.2</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-hwfg-qwvh-2wfx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-123792">NVD CVE-2026-123792</a> · <a href="https://github.com/symfony/symfony/commit/08db22d52e5d3e6ec2f5c50db30a4d818100ffb9">Commit</a> · <a href="https://github.com/symfony/symfony/commit/487f63bf2cacebc8ed8273c5c10d92955acd2402">Commit</a> · <a href="https://github.com/symfony/symfony/commit/49e03035eda3000e978a4612db74900013255ccd">Commit</a></p>
+
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-hwfg-qwvh-2wfx</code></p></article>
+<article class="advisory" data-record="advisory" data-title="CVE-2026-109413: Unbounded Recursion in the YAML Inline Lexer Lets a Single Document Crash the Process" id="adv-GHSA-2v3c-qxhr-7vpv" data-advisory="GHSA-2v3c-qxhr-7vpv">
+<h4>GHSA-2v3c-qxhr-7vpv</h4>
+<p class="sub">Aliases: PKSA-xz3r-9gp4-4m1z, CVE-2026-109413, symfony/yaml/CVE-2026-109413.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-109413: Unbounded Recursion in the YAML Inline Lexer Lets a Single Document Crash the Process · CVSS 8.7 (nvd cvss 4.0) · EPSS 0.40%</p>
+<p class="advisory-description">Yaml\Parser::lexInlineStructure() recursed through lexInlineMapping() and lexInlineSequence() for every { and [ of an inline collection, without entering the nesting level that the rest of the parser bounds with maxNestingLevel.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;5.4.54</code>, <code>&gt;=6.0.0 &lt;6.4.45</code>, <code>&gt;=7.0.0 &lt;7.4.18</code>, <code>&gt;=8.0.0 &lt;8.1.6</code>; first fixed <code>5.4.54</code>, <code>6.4.45</code>, <code>7.4.18</code>, <code>8.1.6</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v8.1.2_40prod"><code>symfony/yaml v8.1.2</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-2v3c-qxhr-7vpv">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-109413">NVD CVE-2026-109413</a> · <a href="https://github.com/symfony/symfony/commit/116287c3b5bc057e7a0420d2e52d384e14ea9417">Commit</a> · <a href="https://github.com/symfony/symfony/commit/2a8bf9c58d862b0c76a35ce288d1ba6a27223aad">Commit</a> · <a href="https://github.com/symfony/symfony/commit/8fb436fed9658a79d220e9f2b1ba8a2095559018">Commit</a></p>
+
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-2v3c-qxhr-7vpv</code></p></article>
+
+</section>
+<section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
+<p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
+<p>Not available: lifecycle not recorded (older bundle).</p>
+<p class="sub">No runtime lifecycle was recorded for this bundle.</p>
+</section>
+<section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
+
+<h3>Runtime baseline · vulnerabilities/api (php)</h3><ul><li>Current runtime: php unbound · source unbound · unknown</li><li>Recommended runtime: php 8.3.x · support ends 2027-12-31</li><li>Recommendations evaluated on php 8.3.x (its newest release)</li><li>Excludes php 8.3.x: symfony/yaml v8.1.2 at symfony/yaml requires php &gt;=8.4.1</li><li>Release schedule: https://www.php.net/supported-versions.php</li></ul>
+
+</section>
+<section class="scope" id="services" data-section="services"><h2>Services and images</h2>
+
+<div aria-label="Database and image declarations">
+<h3>Database and image declarations</h3>
+<p>Assessment date <time>2026-12-12</time> · 3 image declarations · 0 locked driver records</p>
+
+
+
+
+<h3>Container images</h3>
+<div class="scroll"><table><thead><tr><th>Declaration</th><th>Image</th><th>Environment and role</th><th>Platform</th><th>Evidence</th></tr></thead>
+<tbody><tr id="image-760245417bd0d191"><td><code>Dockerfile:1</code><br><small>image-760245417bd0d191</small></td><td><code>docker.io/library/php:8-apache</code></td><td>build · build</td><td>Unspecified</td><td>literal · mutable image tag</td></tr><tr id="image-380da8b3b991917d"><td><code>compose.yml:12</code><br><small>image-380da8b3b991917d</small></td><td><code>ghcr.io/digininja/dvwa:latest</code></td><td>local · service</td><td>Unspecified</td><td>floating · floating image tag</td></tr><tr id="image-70554fc32a64577c"><td><code>compose.yml:29</code><br><small>image-70554fc32a64577c</small></td><td><code>docker.io/library/mariadb:10</code></td><td>local · service</td><td>Unspecified</td><td>literal · mutable image tag</td></tr></tbody></table></div>
+
+
+<h3>Image OS and packages</h3>
+<p>0 digest- and platform-bound image assessments · Lifecycle sources checked <time>2026-12-05</time></p>
+
+<div class="scroll"><table><thead><tr><th>Image declaration</th><th>Declared OS</th><th>Observed coverage</th></tr></thead>
+<tbody><tr><td><a href="#image-760245417bd0d191">image-760245417bd0d191</a></td><td>Unknown</td><td><strong>no-report</strong> · report not supplied</td></tr><tr><td><a href="#image-380da8b3b991917d">image-380da8b3b991917d</a></td><td>Unknown</td><td><strong>no-report</strong> · report not supplied</td></tr><tr><td><a href="#image-70554fc32a64577c">image-70554fc32a64577c</a></td><td>Unknown</td><td><strong>no-report</strong> · report not supplied</td></tr></tbody></table></div>
+
+
+
+
+<ul><li>platform_dockerfile_incomplete</li></ul>
+</div>
+
+</section>
+<section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
+<h3>Project status</h3><ul></ul>
+<h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li></ul>
+<details><summary>Assessment details</summary>
+<p>vulnerabilities/api (php) · Candidate coverage partial · candidate evidence incomplete, affected release, release limit, target unbound</p>
+<ul><li>candidate evidence incomplete · 1</li></ul>
+
+</details>
+<details id="candidate-edge-details"><summary>1 lock edge detail</summary>
+<p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
+<ul><li>target unbound · 1</li></ul>
+<ul><li id="candidate-gap-6079b1c985d8607aab53e65233612682500ce6811ced3263510c7797fe3c5c3f">vulnerabilities/api (php) · target unbound at <code>symfony/yaml</code> · <code>php &gt;=8.4.1</code> · prod edge · prod scope · supply-environment-binding</li></ul></details>
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
+</section>
+<section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
+<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
+<ul>
+<li><strong>2 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</li>
+<li>By tool severity · 0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</li>
+<li>1 affected package-version record (distinct package name and version with an advisory)</li>
+<li>2 advisory occurrences (advisory and package-version pairs)</li>
+
+<li>Production records: 1 · 2 distinct advisory IDs · Development-only records: 0 · 0 distinct advisory IDs</li>
+<li>Records with a fix: 1 · Records without a fix: 0</li>
+</ul>
+<p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
+</section>
+<section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-12T01:35:40.546881Z · Audit dev · composer 2.11.3</p>
+<p>Command run · build 619517b999c53fede09567b2dc80b9807f05a809</p>
+<p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
+<p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Enabled · archive inspection Disabled</p>
+</details>
+<h3>Run evidence</h3>
+<p>No run evidence was built for this bundle.</p></section>
+<details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
+<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
+<details id="plan-e291859e27"><summary>Consolidated plan · vulnerabilities/api (php)</summary><p>1 action serving 0 recommendations · 0 covered · 1 remaining</p>
+<ol><li>Upgrade php  → 8.3.x (8.3.x supported until 2027-12-31)</li></ol>
+<ul><li title="recommendation 1aa57fee5ab348cb62a6807e817044b1f901fde3cdd27bb6da0218df20cf18ad">Not in the plan: zircote/swagger-php — unknown</li><li>Remaining <code>symfony/yaml</code> · affected release<ul><li>Next step: symfony/yaml at symfony/yaml → v8.1.11 clears it but is blocked: runtime incompatible:php &gt;=8.4.1</li></ul></li></ul>
+<p>For grouped remaining instances, see the <a href="#left-open">Left open</a> table.</p></details>
+
+<h3>Other assessed controllers</h3><details class="controller"><summary><code>zircote/swagger-php</code> · vulnerabilities/api (php) · Target unverified · affected release · 1 remaining · Check symfony/yaml v8.1.2</summary>
+<p>composer.json <code>^4.10</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Actions assessed</p><ul><li>range-refresh <code>zircote/swagger-php</code> at <code>zircote/swagger-php</code> · <code>^4.10</code> · composer.json → zircote/swagger-php ^4.10 (prod)</li></ul>
+
+
+<p>1 remaining: listed once in <a href="#left-open">Left open</a>.</p>
+<p>1 linked unresolved edge · <a href="remediation.json">Recommendation evidence</a></p>
+
+</details>
+
+
+<p>0 copies without an available candidate · 1 copy with unknown candidate coverage</p>
+</section>
+</details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
+<p><strong>DVWA · API Composer lockfile only · dvwa</strong> · <a href="https://github.com/digininja/DVWA">Source repository</a> · <code>2c8fc537940619081e27837647dbcbe9a119a15a</code> · <time>2026-12-12T01:35:40.546881Z</time> · Scope: all</p>
+<p>Audit dev · composer 2.11.3</p>
+
+<p><a href="remediation.json">Installed copy evidence</a></p>
+<p>vulnerabilities/api (php) · composer audit · release source Packagist · FIRST EPSS fetched · CISA KEV fetched · NVD fetched · OSV fetched, unavailable (not_found)</p>
+</section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>// One set of native disclosures. The product supplies filters, ordering and links.
+function reportViews() {
+  const selector = document.querySelector('.view');
+  const buttons = [...selector.querySelectorAll('button')];
+  const lists = [];
+  let view = document.body.dataset.defaultView;
+  function activate(next) {
+    document.body.dataset.view = next;
+    buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.view === next));
+    lists.forEach(list => list.switchTo(next, view));
+    view = next;
+  }
+  selector.hidden = false;
+  buttons.forEach(b => b.onclick = () => {
+    if (view !== b.dataset.view) activate(b.dataset.view);
+  });
+  activate(view);
+
+  function list(section, records, describe, draw) {
+    const choices = section.querySelector('.choices');
+    const nav = section.querySelector('.pane-nav');
+    const [previous, next, back] = nav.querySelectorAll('button');
+    const saved = {cards: new Map(), rows: new Map()};
+    let current, matches = [], mode, printing;
+    const disclosures = new Map();
+    function focusItem() {
+      const item = choices.querySelector('[aria-current]');
+      if (item) item.focus();
+    }
+    function select(item, focus = false) {
+      current = item;
+      draw(item);
+      if (focus) {
+        const target = mode === 'split' && matches.length > 1 ? nav : item;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start'});
+      }
+    }
+    previous.onclick = () => select(matches[matches.indexOf(current)-1], true);
+    next.onclick = () => select(matches[matches.indexOf(current)+1], true);
+    back.onclick = focusItem;
+    records.forEach(item => {
+      item.tabIndex = -1;
+      item.addEventListener('click', () => { current = item; });
+    });
+    function update(filtered, page, reveal) {
+      const changed = !page.includes(current) || (matches.length > 1 && filtered.length === 1);
+      matches = filtered;
+      current = reveal || (page.includes(current) ? current : page[0]);
+      const split = mode === 'split';
+      const multi = split && matches.length > 1;
+      section.querySelector('.layout').classList.toggle('split', multi);
+      nav.hidden = choices.hidden = !multi;
+      const keepScroll = choices.scrollTop;
+      choices.replaceChildren();
+      if (multi) {
+        const i = matches.indexOf(current);
+        nav.querySelector('strong').textContent = (i+1) + ' of ' + matches.length;
+        previous.disabled = i === 0;
+        next.disabled = i === matches.length - 1;
+        page.forEach(item => {
+          const button = document.createElement('button');
+          button.textContent = describe(item);
+          button.onclick = () => select(item, true);
+          if (current === item) button.setAttribute('aria-current','true');
+          choices.append(button);
+        });
+        choices.scrollTop = keepScroll;
+        const active = choices.querySelector('[aria-current]');
+        if (active && (active.offsetTop < choices.scrollTop ||
+            active.offsetTop + active.offsetHeight > choices.scrollTop + choices.clientHeight)) {
+          choices.scrollTop = active.offsetTop;
+        }
+      }
+      const visible = new Set(split ? [current] : page);
+      records.forEach(item => {
+        item.hidden = !visible.has(item);
+        if (split || item === reveal) item.open = true;
+        item.firstElementChild.tabIndex = split ? -1 : 0;
+      });
+      if (split && current && (changed || reveal)) {
+        const group = current.querySelector('.linked');
+        if (group) group.open = true;
+      }
+    }
+    function switchTo(to, from) {
+      if (mode && from !== 'split') records.forEach(r => saved[from].set(r,r.open));
+      if (to === 'split') {
+        records.forEach(r => {
+          const group = r.querySelector('.linked');
+          if (group) disclosures.set(group,group.open);
+        });
+      } else if (from === 'split') {
+        disclosures.forEach((open,group) => group.open = open);
+        disclosures.clear();
+      }
+      mode = to;
+      records.forEach(item => {
+        if (to !== 'split') item.open = saved[to].get(item) ?? (to === 'cards');
+      });
+      draw(from === 'split' || to === 'split' ? current : null);
+    }
+    function print(start) {
+      if (start) {
+        printing = records.map(r => r.hidden);
+        const scope = new Set(matches);
+        records.forEach(item => item.hidden = !scope.has(item));
+      } else if (printing) {
+        records.forEach((item,i) => item.hidden = printing[i]);
+        printing = null;
+      }
+    }
+    lists.push({switchTo,print});
+    mode = view;
+    records.forEach(item => item.open = view === 'cards');
+    return {update, select};
+  }
+  let closed;
+  addEventListener('beforeprint', () => {
+    if (closed) return;
+    lists.forEach(list => list.print(true));
+    closed = [...document.querySelectorAll('details:not([open])')];
+    closed.forEach(d => d.open = true);
+  });
+  addEventListener('afterprint', () => {
+    closed?.forEach(d => d.open = false);
+    closed = null;
+    lists.forEach(list => list.print(false));
+  });
+  return list;
+}
+
+(() => {
+  const one = (sel, root=document) => root.querySelector(sel);
+  const all = (sel, root=document) => [...root.querySelectorAll(sel)];
+  const byID = id => document.getElementById(id);
+  function element(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function button(text, action) {
+    const b = element('button',text);
+    b.onclick = action;
+    return b;
+  }
+  const records = new Map();
+  const lists = new Map();
+  const createList = reportViews();
+  const sections = all('[data-list]');
+  const indexes = sections.filter(s => ['instance','package','advisory'].includes(s.dataset.list));
+  const related = new Map();
+  function linkTo(item) {
+    const a = element('a',item.id.replace('instance-',''));
+    a.href = '#' + item.id;
+    return a;
+  }
+  // Move existing detail nodes, retaining the native, script-free reading order
+  // in the file and keeping only one copy of each evidence body in the DOM.
+  function wrap(source, title, project, scope, band) {
+    const d = element('details'), summary = element('summary');
+    d.id = source.id;
+    source.removeAttribute('id');
+    d.dataset.record = source.dataset.record;
+    delete source.dataset.record;
+    summary.append(element('strong',title),element('span',project),element('small',scope),
+      element('b',band,'badge '+band));
+    d.append(summary);
+    return d;
+  }
+  function asPackage(row) {
+    const project = row.closest('[id^="project-"]').querySelector('h3 small').textContent.replace(/^\. ·/,'Root ·').replace(/^frontend ·/,'Frontend ·');
+    const cells = row.cells;
+    const d = wrap(row,row.dataset.name+' '+cells[1].textContent,project,cells[2].textContent,cells[3].textContent);
+    const body = row.nextElementSibling.querySelector('details');
+    const group = element('details',null,'linked');
+    group.append(element('summary','Security advisories'),one('.advisory-list',body));
+    all('.advisory-severity',group).forEach(b => b.className = 'badge '+b.textContent);
+    d.append(element('p',one('.dependency-kind',row).textContent),element('h4','Lowest fix'),...cells[4].childNodes,group);
+    one('summary',body).remove();
+    one('h5',body).remove();
+    d.append(...body.childNodes);
+    const copies = related.get(d.id) || [];
+    if (copies.length) {
+      d.append(element('h4','Installed locations'));
+      copies.forEach(item => {
+        const link = linkTo(item);
+        link.textContent = one('pre',item).textContent;
+        d.append(link,element('br'));
+      });
+    }
+    row.closest('table').parentElement.hidden = true;
+    return d;
+  }
+  function asAdvisory(article) {
+    const severity = one('.advisory-severity',article);
+    const title = article.dataset.title;
+    severity.nextSibling.textContent = severity.nextSibling.textContent.slice((' · '+title).length).replace(/^ · /,'');
+    const d = wrap(article,article.dataset.advisory,title,'',severity.textContent);
+    severity.remove();
+    one('h4',article).remove();
+    d.append(article);
+    return d;
+  }
+  function identity(item) {
+    const summary = item.firstElementChild;
+    return [one('strong',summary).textContent,one('span',summary).textContent,
+      one('small',summary).textContent].filter(Boolean).join(' · ');
+  }
+  function prepare(section) {
+    const type = section.dataset.list;
+    const pane = one('.pane',section);
+    const rows = all('[data-record]',section).map(r => {
+      if (type === 'package') return asPackage(r);
+      if (type === 'advisory') return asAdvisory(r);
+      if (type === 'instance') {
+        const pkg = one('h4 a',r)?.hash.slice(1);
+        if (!related.has(pkg)) related.set(pkg,[]);
+        related.get(pkg).push(r);
+      }
+      return r;
+    });
+    rows.forEach(item => {
+      item.firstElementChild.addEventListener('click',e=>{
+        if (document.body.dataset.view==='split') e.preventDefault();
+      });
+      const shared = one('.shared',item);
+      if (shared) {
+        const source = byID(shared.hash.slice(1));
+        shared.parentElement.replaceWith(one('.linked',source).cloneNode(true));
+      }
+      records.set(item.id,item);
+      pane.append(item);
+    });
+    if (type === 'package') {
+      all('.native .more-label[for^=dependencies-]',section).forEach(l=>l.hidden=true);
+      const info = element('details',null,'no-print');
+      info.append(element('summary','Project and scope details'),one('.native',section));
+      section.append(info);
+    }
+    return rows;
+  }
+  const groups = sections.map(prepare);
+  function facets(item) {
+    const s = item.firstElementChild;
+    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
+  }
+  function facts(item) {
+    let refs = [];
+    if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
+    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
+    const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
+    return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
+  }
+  function init(section, rows) {
+    const type = section.dataset.list, tools = one('.tools',section), status = one('.status',section);
+    const info = new Map(rows.map(r => [r,facts(r)]));
+    const counts = new Map();
+    for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
+    function describe(item) {
+      const label = identity(item);
+      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+        return label + ' · ' + one('pre',item).textContent;
+      }
+      return label;
+    }
+    const ui = createList(section,rows,describe,draw);
+    let page=0, group, returnTo, matching;
+    const size=25;
+    tools.hidden=false;
+    const search=element('input');
+    search.placeholder='Search '+one('h2',section).textContent.split(' · ')[0].toLowerCase();
+    search.setAttribute('aria-label',search.placeholder);
+    search.type='search';
+    tools.append(search);
+    function menu(label, choices) {
+      const select=element('select');
+      select.setAttribute('aria-label',label);
+      select.add(new Option(label,''));
+      for (const [value,title] of choices) select.add(new Option(title,value));
+      tools.append(select);
+      return select;
+    }
+    const severityOrder = ['critical','high','moderate','low','info','unknown'];
+    const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
+    const project=menu('All projects',projects.map(p=>[p,p]));
+    const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
+    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
+      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
+      : menu('All severities',severityOrder.map(s=>[s,s]));
+    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
+    if (type==='change') {
+      all('[data-filter-plan]',byID('actions')).forEach(a=>{
+        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
+        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
+      });
+    }
+    const order=[['name','Name A–Z'],['reverse','Name Z–A']];
+    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    const sort=menu('Saved order',order);
+    const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
+    const back=button('Return',()=>navigate(returnTo));
+    const expand=button('Expand all',()=>matching.forEach(r=>r.open=true));
+    const collapse=button('Collapse all',()=>matching.forEach(r=>r.open=false));
+    tools.append(clear,back,expand,collapse);
+    expand.className=collapse.className='expand';
+    const pager=element('div',null,'pager');
+    const prev=button('Previous page',()=>{page--;draw()});
+    const label=element('span');
+    const next=button('Next page',()=>{page++;draw()});
+    pager.append(prev,label,next);
+    status.after(pager);
+    tools.oninput=redrawFilters;
+    function redrawFilters() {
+      page=0;
+      draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
+    }
+    function reset() {
+      search.value=project.value=scope.value=category.value='';
+      group=null;
+      page=0;
+    }
+    function matches(item) {
+      if (group && !group.ids.has(item.id)) return false;
+      const filter=category.value;
+      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
+      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
+      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      const query=search.value.trim().toLowerCase();
+      const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+      return info.get(item).some(f=>(!project.value||project.value===f.project) &&
+        (!scope.value||f.scope.split(' ').includes(scope.value)) &&
+        (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
+    }
+    function draw(reveal, keep) {
+      matching=rows.filter(matches);
+      if (sort.value) {
+        const rank=r=>severityOrder.indexOf(facets(r).band);
+        matching.sort((a,b)=>{
+          if (['name','reverse'].includes(sort.value)) {
+            return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
+          }
+          const left=rank(a), right=rank(b);
+          // A package review can lack a severity. Keep it after ranked decisions.
+          if (left<0 || right<0) return Number(left<0)-Number(right<0);
+          return (left-right)*(sort.value==='least'?-1:1);
+        });
+      }
+      const index=matching.indexOf(reveal || keep);
+      if (index>=0) page=Math.floor(index/size);
+      const total=matching.length;
+      const active=matching.slice(page*size,(page+1)*size);
+      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
+      back.hidden=!returnTo;
+      if (returnTo) back.textContent='Return to '+identity(returnTo);
+      label.textContent='Page '+(page+1)+' of '+Math.ceil(total/size);
+      pager.hidden=total<=size;
+      prev.disabled=page===0;
+      next.disabled=(page+1)*size>=total;
+      const pane=one('.pane',section);
+
+      matching.forEach(r=>pane.append(r));
+      ui.update(matching,active,reveal);
+    }
+    function open(item,origin) {
+      if (!matches(item)) reset();
+      if (origin && origin.closest('.dataset')!==section) returnTo=origin;
+      ui.select(item,true);
+    }
+    function filter(value, origin, ids) {
+      reset();
+      returnTo=origin;
+      if (ids) group={ids,label:identity(origin)};
+      else category.value=value;
+      draw();
+    }
+    lists.set(section,{open,filter});
+    draw();
+  }
+  sections.forEach((s,i)=>init(s,groups[i]));
+  function showIndex(section) {
+    indexes.forEach(s=>{
+      s.hidden=s!==section;
+      const a=all('.indexes a').find(a=>a.hash==='#'+s.id);
+      if (s===section) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  function navigate(target,origin) {
+    if (!target) return;
+    const section=target.closest('.dataset');
+    if (indexes.includes(section)) showIndex(section);
+    if (target.id==='findings') showIndex(indexes.find(s=>!s.hidden));
+    const record=target.closest('[data-record]');
+    if (record) {
+      lists.get(section).open(record,origin);
+      return;
+    }
+    for(let node=target;node;node=node.parentElement) {
+      if(node.matches('details')) node.open=true;
+    }
+    if (target.classList.contains('more')) {
+      const box=target.closest('.scroll')?.previousElementSibling;
+      if (box?.matches('.more-toggle')) box.checked=true;
+    }
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    target.scrollIntoView();
+  }
+  showIndex(groups[sections.indexOf(byID('instances'))].length ? byID('instances') : byID('packages'));
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href^="#"]');
+    if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    let target=byID(a.hash.slice(1));
+    if (!target) return;
+    e.preventDefault();
+    const origin=a.closest('[data-record]');
+    if(a.dataset.group) {
+      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
+      target=one('[data-list="'+a.dataset.group+'"]');
+      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
+    } else if(a.dataset.filterPlan) {
+      target=byID('changes');
+      lists.get(target).filter(a.dataset.filterPlan);
+    }
+    if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
+    navigate(target,origin);
+  });
+  function follow(){
+    const id=location.hash.slice(1);
+    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
+    navigate(decision||byID(id));
+  }
+  addEventListener('hashchange',follow);
+  follow();
+  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
+  const filters = document.querySelector('[data-filters]');
+  if (filters) {
+    const scope = filters.querySelector('[data-filter="scope"]');
+    const action = filters.querySelector('[data-filter="class"]');
+    const words = filters.querySelector('[data-filter="text"]');
+    const apply = () => {
+      const needle = words.value.trim().toLowerCase();
+      // A filter shows its matches among the collapsed rows too.
+      if (scope.value || action.value || needle) {
+        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
+      }
+      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
+        const shown = (!scope.value || row.dataset.scope === scope.value) &&
+          (!action.value || row.dataset.class === action.value) &&
+          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
+        row.hidden = !shown;
+      }
+    };
+    for (const control of [scope, action, words]) control.addEventListener('input', apply);
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
+  }
+})();
+</script></body>
+</html>

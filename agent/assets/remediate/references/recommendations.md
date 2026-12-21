@@ -14,8 +14,8 @@
   For supervised Python and PHP use the matching
   [coverage diagnostics](ecosystems.md) for the saved scopes.
 - Enable `--remediation-facts` on a supported, authorized Audit run or
-  external-file ingest for npm and pnpm, Python and PHP Composer. Add
-  `--package-freshness` for npm and pnpm where authorized. Keep archive
+  external-file ingest for npm and pnpm, Yarn, Python and PHP Composer. Add
+  `--package-freshness` for npm, pnpm and Yarn where authorized. Keep archive
   inspection (`--inspect-artifacts`) optional and off unless the download is
   separately authorized. A recommendation run grants no permission for new
   network access or disclosure of private data. Limit requests to authorized
@@ -46,7 +46,10 @@ Exit 0 means the assessed projects returned recommendation evidence
 without reported gaps, other than `recommended_below_locked_minimum`, which
 is a planning decision. Exit 2 preserves the JSON and signals a planning
 hold. Read the reasons, recover within authority and rerun the check.
-Exit 1 means the command failed. Only use results from a validated capture.
+While the Yarn hold stands, a request with a Yarn project always exits 2.
+When the only rows that are not ready are Yarn rows with
+`yarn_commands_unverified`, that exit is the expected state: plan the other
+projects from their own rows. Exit 1 means the command failed. Only use results from a validated capture.
 The `recommendations_available` field answers the same question in ordinary
 diagnostic output. It cannot establish runtime support, installed clearance
 or signed qualification. A combined capture reports `capture_scope` as
@@ -71,9 +74,18 @@ source change. Record it as a capability hold and plan the other projects. No
 Yarn command has been verified; the hold lifts only when a later Dependency
 Audit specification verifies Yarn commands.
 
-Read the actual plan in `digest.md` and bound `remediation.json`. Trace the
-controller, ordered actions, target releases and alternatives, selectors, runtime
-requirements, conditional and remaining copies, advisory IDs and coverage gaps. Treat
+The hold does not shrink the signed objective. A held Yarn project's affected
+copies stay among the original associations, so `init` needs a path grant for
+each of them, `verify` can clear the other projects' targets one by one, and
+`finish` is refused while any Yarn association remains. Until the hold lifts,
+a run with an affected Yarn project cannot reach `finish` or an
+`observed_zero` outcome. The outcome lists the Yarn associations among the
+current ones; report them as open, never as cleared.
+
+Read the actual plan in `digest.md` and bound `remediation.json` for the
+projects not held. Trace the controller, ordered actions, target releases and
+alternatives, selectors, runtime requirements, conditional and remaining
+copies, advisory IDs and coverage gaps. Treat
 projected coverage as a trial hypothesis. Compare Audit actions with native and
 targeted proposals on the same pinned base. Record decisions to adopt, reject
 or defer actions, explain divergence and verify what resolved in the actual

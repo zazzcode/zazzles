@@ -98,9 +98,9 @@ blockers. A likely refactor still needs confirmation from the application's call
 
 1. Start with the highest-severity findings in each scope. Follow a library row to
    its advisories. Each advisory appears once with its title, description, weakness
-   and patch version. IDs can include registry IDs and CVEs. When the audit tool gives
-   locked versions of one package different ranges for an advisory, the patch version
-   lists each range with the versions it is for.
+   and patch version. IDs can include registry IDs and CVEs. When the advisory database
+   states no range and the audit tool gives locked versions of one package different ranges
+   for an advisory, the patch version lists each range with the versions it is for.
 2. Read **Lowest fix** for the installed version. For example, `4 unresolved` means
    four advisories have no verified fixed version. Patch, minor and major describe
    the size of the proposed change.

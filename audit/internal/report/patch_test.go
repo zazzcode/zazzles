@@ -3,8 +3,10 @@ package report
 import (
 	"html/template"
 	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -66,6 +68,36 @@ func TestPatchSourcesToolStatementPerVersion(t *testing.T) {
 			}
 			if !reflect.DeepEqual(ranges, tc.ranges) {
 				t.Errorf("affected ranges = %v, want %v", ranges, tc.ranges)
+			}
+		})
+	}
+}
+
+// Rule: a plan target is judged against every statement of its package, so a target of one
+// locked version that lands in another version's affected range is a warning, and the fixed
+// version named is the one of the target's own line.
+func TestConfirmationsToolStatementPerVersion(t *testing.T) {
+	_, v := patchSources([]occurrence{
+		toolOccurrence("pack", "1.2.0", ">=1.0.0 <1.4.0", ">=1.4.0"),
+		toolOccurrence("pack", "2.1.0", ">=2.0.0 <2.3.0", ">=2.3.0"),
+	})
+	for _, tc := range []struct {
+		version, target, want string
+		warning               bool
+	}{
+		{"1.2.0", "1.4.0", "outside every affected range; at or above the fixed version <code>1.4.0</code>", false},
+		{"1.2.0", "2.1.0", "inside the affected range <code>&gt;=2.0.0 &lt;2.3.0</code>", true},
+		{"2.1.0", "2.3.0", "outside every affected range; at or above the fixed version <code>2.3.0</code>", false},
+	} {
+		t.Run(tc.version+" to "+tc.target, func(t *testing.T) {
+			copies := []digest.CopyState{{Name: "pack", Version: tc.version, Location: "pack@" + tc.version, ClearedBy: "row", Target: tc.target}}
+			lines, warnings := confirmations(copies, v)
+			got := lines
+			if tc.warning {
+				got = warnings
+			}
+			if len(lines)+len(warnings) != 1 || len(got) != 1 || !strings.Contains(string(got[0]), tc.want) {
+				t.Fatalf("lines %q, warnings %q; want one %s containing %q", lines, warnings, map[bool]string{true: "warning", false: "line"}[tc.warning], tc.want)
 			}
 		})
 	}

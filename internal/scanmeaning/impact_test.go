@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -174,5 +175,49 @@ func TestOneRepairComparator(t *testing.T) {
 				t.Errorf("%s still holds %q", file, name)
 			}
 		}
+	}
+}
+
+var (
+	homeListSort   = regexp.MustCompile(`(?:slices\.Sort(?:Stable)?Func|sort\.Slice(?:Stable)?)\((?:(?:h\.Settings|h\.Cards|h\.Repair|h\.repair|lines)\b.*|.*func\(\w+, \w+ \*?(?:\w+\.)?(?:RankedHome|repairItem|indexLine|Card|SettingsGroup)\).*)`)
+	homeSortByRank = regexp.MustCompile(`cmp\.Compare\(a\.[Rr]ank, b\.[Rr]ank\) \}\)$|, compareIndexLines\)$`)
+)
+
+// TestHomeListsSortByRank widens T6 past the names of the old comparators.
+// In the three packages that read homes, every sort of a list of home
+// items (the settings, the cards, the ranked items, the index lines) orders
+// by the rank alone, whatever the list is called, and CompareRepairHomes is called outside this package
+// only where the saved reader checks an order that it did not make. A sort
+// of such a list under a new name, in any file of these packages, fails. It
+// reads the source and knows the types of today: the page pins hold the
+// agreement of the readers past that.
+func TestHomeListsSortByRank(t *testing.T) {
+	sorts := 0
+	for _, dir := range []string{"../../scan/internal/analysis", "../../scan/internal/report", "../../agent/internal/codescan"} {
+		files, err := filepath.Glob(filepath.Join(filepath.FromSlash(dir), "*.go"))
+		if err != nil || len(files) == 0 {
+			t.Fatalf("%s: %d files, %v", dir, len(files), err)
+		}
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			raw, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, call := range homeListSort.FindAllString(string(raw), -1) {
+				sorts++
+				if !homeSortByRank.MatchString(call) {
+					t.Errorf("%s sorts home items by something other than their rank: %s", file, call)
+				}
+			}
+			if strings.Contains(string(raw), "CompareRepairHomes(") && filepath.Base(file) != "packet_saved.go" {
+				t.Errorf("%s calls CompareRepairHomes; only RankRepairHomes ranks", file)
+			}
+		}
+	}
+	if sorts != 3 {
+		t.Errorf("%d sorts of home lists found, want the page's items, the Agent's items and the index lines", sorts)
 	}
 }

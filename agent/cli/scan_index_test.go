@@ -290,8 +290,9 @@ func TestScanIndexPages(t *testing.T) {
 // Vulnerable route before the Poor practice card and Review after them;
 // the route kind alone keeps the ranks of the whole report (T5, T7); a
 // route of 300 records lists every one; the work IDs of the route lines
-// and the card's problems are the intake, each once (T8); a cursor of other
-// kinds is refused; without cards every route is still listed.
+// and the card's problems are the intake, each once (T8); the second page
+// alone shows that a page is missing; a cursor of other kinds is refused;
+// without cards every route is still listed.
 func TestIndexRouteHomes(t *testing.T) {
 	entries := make([][]builtRecord, 257)
 	for n := range entries {
@@ -372,6 +373,13 @@ func TestIndexRouteHomes(t *testing.T) {
 	}
 	if !slices.ContainsFunc(all, func(line map[string]any) bool { return len(stringList(line["work_ids"])) == 301 }) {
 		t.Error("no route lists its 301 records")
+	}
+	// A reader that lost the first page sees it: the second page alone
+	// states the lines of the whole index and does not start at rank 1.
+	second := indexRequestOf(intakeRequest(dir), "card", "route", "setting")
+	second["cursor"] = cursor
+	if doc := runScanIndex(t, second, 0); doc["lines_total"] != 258.0 || len(tableRows(doc, "lines")) != 2 || tableRows(doc, "lines")[0]["repair_rank"] != 257.0 {
+		t.Errorf("the second page alone: %v lines in all, %d here, the first of rank %v", doc["lines_total"], len(tableRows(doc, "lines")), tableRows(doc, "lines")[0]["repair_rank"])
 	}
 	stale := indexRequestOf(intakeRequest(dir), "route")
 	stale["cursor"] = cursor

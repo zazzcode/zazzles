@@ -437,8 +437,11 @@ and an entry with problems of its own. The page, the text output and the Agent g
    recorded comes after the places of its result with a known count.
 3. Then settings, shared places and entries, then a fixed identifier.
 
-Each item shows its rank and, for a repair, the number of affected entries. The other entries
-behind a shared place are still to verify: they reach it with a lower result or none.
+On the page, "Start here" names the first item with its rank and, for a repair, the number of
+affected entries, and the settings groups and the shared places stand in this order. The page does not
+yet print a rank on each row. Text output does: each settings group, shared place and entry has
+`rank=` and `impact=`. The other entries behind a shared place are still to verify: they reach it
+with a lower result or none.
 
 <a id="settings"></a>
 

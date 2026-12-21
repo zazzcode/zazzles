@@ -427,6 +427,11 @@ the [index schema](schema/zazzles.agent.scan-index.v1.schema.json).
   or its reach is not recorded, never zero. The page shows the same rank
   and impact wherever the report records shared code. The order helps to
   plan. Every work ID is still repaired and verified alone.
+- A saved packet is checked when the review log reads it. Its
+  `repair_order` rows must stand in this order, with entry counts that are
+  possible, and no row's `worst` may be below a record that the row holds.
+  A response that fails is refused with `invalid_schema` and the reason:
+  request the packet again from the same capture.
 - A page holds 256 lines. Repeat the request with `next_cursor` as `cursor`
   until it is null. A cursor of another report is refused.
 

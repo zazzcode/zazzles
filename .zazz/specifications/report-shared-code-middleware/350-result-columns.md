@@ -228,7 +228,8 @@ tests require new scan targets. P leaves saved findings unchanged. Use the [HTML
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| N | `M/impact.go`, `M/impact_test.go` | The one owner of tier, `impact_entries`, the comparator, the rank and the bounds of an impact. Never `CompareOutcomes`: Vulnerable and Exposed tie |
+| N | `M/impact.go`, `M/impact_test.go` | The one owner of tier, `impact_entries`, the comparator, the rank and the bounds of an impact. Never `CompareOutcomes`: Vulnerable and Exposed tie. `Affects` is the rule of the count for one entry, for the reader that names the counted entries |
+| M | `M/meaning.go` | `OutcomeByKey`, the one lookup of a saved outcome key |
 | M | `A/homes.go` | Every setting group, card and entry with a problem gets its rank and impact (`Homes.Repair`). Settings and cards stand in rank order. `Homes.First` replaces `Homes.Start` |
 | M | `R/{homes,html,review,settings,text}.go`, `R/report.html` | The one-line “Start here” names the rank 1 item. Rank and impact on card, setting and entry rows and in text, the repair problems by outcome, the sort sentences |
 | M | `C/{packet_homes,packet_impact,packet_index,packet_saved,packet_tables,packet_v2}.go`, `docs/agent/schema/zazzles.agent.scan-{packet.v2,index.v1}.schema.json` | Rank from `M`, opt-in route lines, cursor `i2`, `impact_entries` on every row and line. Validate [writer and saved response](350-repair-impact.md#validation-boundary) separately |
@@ -237,6 +238,7 @@ tests require new scan targets. P leaves saved findings unchanged. Use the [HTML
 | N, tests | `C/packet_saved_test.go`, `R/start_here_test.go`, `agent/cli/scan_impact_test.go`, `agent/install/impact_inventory_test.go` | 350.26–30 on synthetic cases built in memory (page) and by the Agent's report builder, and both installed copies |
 | M, tests | Tests beside the files above, `A/homes_test.go`, `C/{packet_homes,packet_index,packet_v2}_test.go`, `R/{data_exposure,homes,html}_test.go`, `agent/cli/{scan_index,scan_packet_v2_impact}_test.go`, `agent/install/{source_navigation,shared_code_guide}_test.go`, `scan/cli/{data_exposure,shared_code,setting_scope}_test.go` | The page pin gains rank, worst, impact and the routes. 05.16 compares with the pin, not with “settings before cards” |
 | R, fixtures | Page pins of `shared-code-capture/rule3/cards` and `setting-scope`, `R/testdata/shared-code-section.html`, page hashes of `operation-function/parity-*.json` | Regenerated (section 7) |
+| N, fixtures | `scan/cli/testdata/setting-scope/{capture-php-repair,page-pin-php-repair}.json`, `scan/cli/testdata/data-exposure/judged/page-pin.json`; six added answers in `agent/cli/testdata/no-loss/pins.json` | The scanner's report of the PHP setting application with a stub that confirms every setting (`TestSettingScopeRepair`, `-update-setting-scope`): the only capture with a setting to repair, of recorded and of unrecorded reach. Its page pin and the pin of the judged exposure capture (`TestCardPagePin`, `-update-shared-code-capture`) are read by both Agent parity tests |
 
 #### P2 · the page shows it
 
@@ -473,7 +475,7 @@ Test names below are required coverage. Extend an existing equivalent test where
 | 350.27 | P1 | More distinct entries at equal priority win over more records on one entry. A broad Review never outranks a repair. Test unknown reach, a mixed group, shuffled records, overlapping selectors, omitted callers and a filtered packet retaining rank 2. | `TestRepairImpactRank`, `TestImpactPageAndIndex` and `TestInstalledImpactOrder` |
 | 350.28 | P1 | Validate `impact_entries` on packet and index rows, including null, missing, negative and inflated cases. Every work ID remains bound to one item. The installed skill plans both repairs in sequence. | `TestImpactWire`, `TestInstalledImpactOrder` and [Agent R4](../agent/result-outcomes/01-installed-workflow.md#6-acceptance-criteria) on the later workflow |
 | 350.29 | P1 rank agreement, P2 page | “Start here”, HTML, text and Agent agree on rank 1. A mixed problem retains a visible secondary status without a second count. Test empty work, investigation only and the independent table sorts and the [middleware filter round trip](350-repair-impact.md#middleware-filter-walkthrough) and [individual result disclosures](350-repair-impact.md#expand-individual-results). | `TestStartHereImpact`, [previous report tests](350-repair-impact.md#previous-report) and the 350.24 browser walkthrough repeated on P |
-| 350.30 | P1 | [Discover every home](350-repair-impact.md#installed-acceptance-for-35030) from intake and the paged index without preselection. Test route-only, full and filtered scopes, partial responses, saved validation, hold and resume. | `TestIndexRouteHomes`, `TestSavedImpactBounds`, `TestWriterImpactBounds` and `TestInstalledRepairInventory` |
+| 350.30 | P1 | [Discover every home](350-repair-impact.md#installed-acceptance-for-35030) from intake and the paged index without preselection. Test route-only, full and filtered scopes, partial responses, saved validation, hold and resume. | `TestIndexRouteHomes`, `TestSavedImpactBounds`, `TestSavedRepairRows`, `TestWriterImpactBounds` and `TestInstalledRepairInventory`; [what P1 tests where](350-repair-impact.md#what-p1-tests-where) |
 
 ## 7. Test strategy
 
@@ -672,3 +674,11 @@ status, because it did not have the selector table. Section 3 lists the pull req
 `internal/scanmeaning`, where the writer and both readers call it. Section 4 adds the rule of the basis without a practice
 rule. The strategy index is amended in 4.3 to 4.5. No saved byte, request, ID, home, fold, status or version changes. No outcome,
 key or criterion changes meaning.
+
+2026-12-20 · Fix after review pass 1 of P1 · Section 3 lists the capture with settings to repair, its page pin and the pin of
+the judged exposure capture, `scanmeaning.Affects` and `OutcomeByKey`. The saved packet reader holds a saved `repair_order` to
+the one order of repair (`CompareRepairHomes` on neighbouring rows), to possible entry counts and to the records of each row,
+each refusal with its own words. "Start here" prints the entries that the impact counts from the place that computes it. The
+impact chapter says which part of the installed acceptance of 350.30 P1 tests at the command line. For P2: "Start here" for a
+problem in an included file names the owner entry only; the entry that opens the file directly is still to verify there. No
+saved byte, request, ID, home, fold, status or version changes. No outcome, key or criterion changes meaning.

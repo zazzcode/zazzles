@@ -48,9 +48,12 @@ finding exists. It cannot add work to the scan.
    default. Use v1 when the tool refuses v2, for a tool that reads v1, or
    to compare with an earlier v1 packet.
 5. Save each response. Read `repair_order` from the files and check rank,
-   `worst` and `impact_entries` against the index. Each work ID of the
-   intake must stand in exactly one row; if one does not, the inventory is
-   incomplete: read the index again and resume.
+   `worst` and `impact_entries` against the index. Do not plan from a saved
+   packet that has no `impact_entries` or that disagrees with the index:
+   request it again from the same capture and never guess a rank. If it
+   still disagrees, read the index again. Each work ID of the intake must
+   stand in exactly one row; if one does not, the inventory is incomplete:
+   read the index again and resume.
 
 Select by work ID. Save the response and read it with `jq`; never load the
 packet of a whole card into your context. `card_ids` comes in pages: repeat

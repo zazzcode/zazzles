@@ -29,6 +29,8 @@ func TestInstallSourceNavigation(t *testing.T) {
 			"Report ranks outside the selection as skipped, never as done.",
 			"A held item stays pending while the next one proceeds.",
 			"Each work ID of the intake must stand in exactly one row",
+			"Do not plan from a saved packet that has no `impact_entries` or that disagrees with the index:",
+			"request it again from the same capture and never guess a rank.",
 			"Do not score items yourself; a new capture needs a new index."} {
 			if !strings.Contains(selection, phrase) {
 				t.Errorf("%s work selection omits %q", dir, phrase)

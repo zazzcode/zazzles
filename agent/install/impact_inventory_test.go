@@ -190,7 +190,10 @@ func TestInstalledImpactOrder(t *testing.T) {
 // TestInstalledRepairInventory is 350.30 for the installed workflow: the
 // steps find every home from the intake and the paged index, each work ID
 // in one row; a lost response leaves the inventory incomplete; reading the
-// same binding again completes it.
+// same binding again completes it; both installed copies say the steps,
+// also after a refresh. The capture has one index page: two pages of 258
+// homes, a lost page and a stale cursor are TestIndexRouteHomes, at the
+// command line that these steps call.
 func TestInstalledRepairInventory(t *testing.T) {
 	capture := impactCapture(t)
 	lines, err := repairInventory(t, capture, -1)
@@ -211,14 +214,19 @@ func TestInstalledRepairInventory(t *testing.T) {
 		t.Errorf("resuming on the same binding: %d lines, %v", len(again), err)
 	}
 
+	// Both installed copies say the steps, after the install and after a
+	// refresh, which is a second install over the first.
 	target := fixtureTarget(t)
-	invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
-	for _, dir := range []string{skillDir, guidesDir} {
-		body := strings.Join(strings.Fields(readFixture(t, target, dir+"/references/sources.md")), " ")
-		for _, phrase := range []string{"Each work ID of the intake must stand in exactly one row", "the inventory is incomplete: read the index again and resume.",
-			"in sorted batches of at most 256"} {
-			if !strings.Contains(body, phrase) {
-				t.Errorf("%s/references/sources.md omits %q", dir, phrase)
+	for _, step := range []string{"install", "refresh"} {
+		invoke(t, filepath.Join("..", ".."), target, "install", "--detected")
+		for _, dir := range []string{skillDir, guidesDir} {
+			body := strings.Join(strings.Fields(readFixture(t, target, dir+"/references/sources.md")), " ")
+			for _, phrase := range []string{"Each work ID of the intake must stand in exactly one row", "the inventory is incomplete: read the index again and resume.",
+				"in sorted batches of at most 256", "Check that you read `lines_total` lines and that the ranks run from 1 without a gap.",
+				"request it again from the same capture and never guess a rank."} {
+				if !strings.Contains(body, phrase) {
+					t.Errorf("after the %s, %s/references/sources.md omits %q", step, dir, phrase)
+				}
 			}
 		}
 	}

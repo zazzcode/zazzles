@@ -95,6 +95,11 @@ func CompareRepairHomes(a, b RepairHome) int {
 		return c
 	}
 	order := cmp.Compare(a.Worst.Priority(), b.Worst.Priority())
+	// Two terms below change no result today and are written for the
+	// reader. An unknown impact is always 0, so "known before unknown" is
+	// also what "more entries first" gives. Outside the repair tier every
+	// impact is unknown, so the tier test only says that impact is no key
+	// there. A test cannot tell either from its absence.
 	if ta == TierRepair {
 		order = cmp.Or(order, cmp.Compare(unknownImpact(a), unknownImpact(b)), cmp.Compare(b.Impact, a.Impact))
 	}

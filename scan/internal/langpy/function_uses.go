@@ -96,9 +96,15 @@ func (s *pythonSet) functionUses() *functionGraph {
 	for _, file := range s.files {
 		m := s.modules[file]
 		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
+			if s.values != nil && !testCode(file) {
+				s.values.uses.Unread(file)
+			}
 			continue
 		}
 		s.walkModule("finding the uses of functions", m, func(n *sitter.Node) {
+			if s.values != nil {
+				s.noteValue(m, n, family, names) // the collection of value uses, beside the uses
+			}
 			if fn := n; fn.Kind() == "function_definition" {
 				for _, d := range decorators(fn) {
 					if !s.plainDecorator(m, d) {
@@ -180,6 +186,9 @@ func (s *pythonSet) functionUses() *functionGraph {
 				}
 			}
 		})
+	}
+	if s.values != nil {
+		s.values.read = true
 	}
 	// The lines of calls that are not resolved go to each function that they can name.
 	for name, lines := range unresolvedLines {

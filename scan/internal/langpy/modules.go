@@ -82,6 +82,8 @@ type pythonSet struct {
 	private *privateText
 	// forms holds what the forms of constant_tables.go and templates.go read once.
 	forms pyFormFacts
+	// values is the collection of value uses, when it is asked for (value_uses.go).
+	values *pythonValues
 }
 
 // Run analyzes the inventory's Python files. A full scan of an inventory

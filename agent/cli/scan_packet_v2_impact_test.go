@@ -23,6 +23,7 @@ func outcomesOf(v any) map[string]int {
 // when its context is cut, the repair order does not depend on the order of
 // the records, and a record without a finding type counts under its check.
 func TestPacketV2Impact(t *testing.T) {
+	t.Parallel()
 	shared := builtFunction{"shared", 10, 20}
 	entries := repeatRecords(44, builtRecord{line: 12, like: likeReview}, builtRecord{line: 13, like: likeReview}, builtRecord{line: 14, like: likeReview})
 	entries[0][0].like = likeReview
@@ -101,6 +102,7 @@ func TestPacketV2Impact(t *testing.T) {
 // Review callers. The intake, the index and the packet agree by unit, also
 // when the packet cuts the list of callers.
 func TestPacketV2Exposure(t *testing.T) {
+	t.Parallel()
 	shared := builtFunction{"shared", 10, 20}
 	exposure := builtRecord{line: 12, like: likePoor, change: exposed}
 	for _, reviews := range []int{0, 298} {
@@ -172,6 +174,7 @@ func TestPacketV2Exposure(t *testing.T) {
 // records there. A vulnerability stands for an entry that also has an
 // exposure, whichever of the two comes first.
 func TestPacketV2ExposureReduction(t *testing.T) {
+	t.Parallel()
 	shared := builtFunction{"shared", 10, 20}
 	exposure := func(line int) builtRecord { return builtRecord{line: line, like: likePoor, change: exposed} }
 	confirmed := func(line int) builtRecord { return builtRecord{line: line, like: likeConfirmed} }
@@ -210,6 +213,7 @@ func TestPacketV2ExposureReduction(t *testing.T) {
 // first, then setting, card and route, then ID; Review and the rest follow
 // by outcome, kind and ID.
 func TestPacketV2RepairList(t *testing.T) {
+	t.Parallel()
 	for name, dir := range noLossCaptures(t) {
 		work := sortedValues(intakeWorkIDs(t, dir))
 		if len(work) == 0 {
@@ -299,6 +303,8 @@ func TestPacketV2RepairList(t *testing.T) {
 // TestPacketV2Limits is 05.5 at the command: 256 selected records of one
 // place and the place's other callers at and over a roster's limit.
 func TestPacketV2Limits(t *testing.T) {
+	skipUnderRace(t)
+	t.Parallel()
 	one := builtRecord{line: 12, like: likeReview}
 	for _, tc := range []struct {
 		pages             int
@@ -336,7 +342,12 @@ func TestPacketV2Limits(t *testing.T) {
 	if doc := askPacketV2(t, dir, "work_ids", sortedValues(intakeWorkIDs(t, dir))[0]); doc["context_complete"] != true {
 		t.Error("65 callers of one place are cut")
 	}
+}
 
+// TestPacketV2Held is the held capture of 05.5. It needs no large report, so it also
+// runs under the race detector.
+func TestPacketV2Held(t *testing.T) {
+	t.Parallel()
 	held := scanFixtureBinding(t, "before")
 	work := sortedValues(intakeWorkIDs(t, held["bundle_dir"].(string)))
 	held["repository_id"] = "other-repository"
@@ -349,6 +360,7 @@ func TestPacketV2Limits(t *testing.T) {
 // its own check for its own claim, read by scanmeaning, and the access line
 // of their entry stands once without an answer.
 func TestPacketV2ProtectionPerClaim(t *testing.T) {
+	t.Parallel()
 	word := func(protection string) func(use, finding map[string]any) {
 		return func(use, _ map[string]any) { use["assessment"].(map[string]any)["protection"] = protection }
 	}

@@ -136,6 +136,7 @@ func comparablePacket(packet map[string]any, ids map[string]string) any {
 // against the closed v1 packet schema: the function around an operation is
 // not part of a packet, and each packet's caller stays the dispatched handler.
 func TestScanFunctionCapture(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"ts", "py"} {
 		t.Run(name, func(t *testing.T) {
 			withTable, ids := sharedPacket(t, functionCapture(t, name, false), nil)

@@ -56,6 +56,7 @@ func editFile(t *testing.T, name string, change func([]byte) []byte) {
 // error in every command that reads the log. A linked or shared directory,
 // and a copy of the log used from another directory, are refused too.
 func TestReviewLogDamaged(t *testing.T) {
+	t.Parallel()
 	app := synthApp(t, map[string]string{"src/app.js": appSource})
 	packet := writeSynthPacket(t, app,
 		synthItem{"sc-one", "finding-one", "command_execution_candidate", "confirmed_vulnerability", "GET", "/run", "src/app.js", 3})

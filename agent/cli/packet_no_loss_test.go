@@ -53,6 +53,7 @@ func noLossCaptures(t *testing.T) map[string]string {
 // packet v1 by work and entry ID, its errors and exits, and locating,
 // comparing and verifying the reference pair.
 func TestPacketNoLoss(t *testing.T) {
+	t.Parallel()
 	got := map[string]noLossPin{}
 	ask := func(name string, args []string, request map[string]any) {
 		code, stdout, stderr := runAgentRequest(t, args, request)

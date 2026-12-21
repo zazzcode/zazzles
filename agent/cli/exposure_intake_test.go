@@ -27,6 +27,7 @@ type exposureRecord struct {
 // vulnerability in both packets, in the index and in the review log. Every
 // change of the scanner's corpus is refused by the rule it names.
 func TestExposureIntake(t *testing.T) {
+	t.Parallel()
 	const exposed = "confirmed_data_exposure"
 	want := map[string]map[string]exposureRecord{
 		"free": {

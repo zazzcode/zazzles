@@ -54,6 +54,7 @@ func settingFindings(t *testing.T, raw []byte) map[string]bool {
 // wrote it. Each packet validates against the closed v1 packet schema, so a
 // scope changes nothing the Agent hands on.
 func TestScanSettingScope(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"php", "express", "php-unknown", "php-old"} {
 		t.Run(name, func(t *testing.T) {
 			capture := name

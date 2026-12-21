@@ -12,6 +12,7 @@ import (
 )
 
 func TestScanLocate(t *testing.T) {
+	t.Parallel()
 	before := scanFixtureBinding(t, "before")
 	full := scanFixtureBinding(t, "before")
 	full["run_id"] = "fresh-inventory"

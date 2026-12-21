@@ -6,6 +6,7 @@ import (
 )
 
 func TestIntakeNativeDependencyIndices(t *testing.T) {
+	t.Parallel()
 	source := filepath.Join("..", "..", "..", "scan", "testdata", "remediation", "shared-helper", "reference", "after")
 	for _, tc := range []struct {
 		name  string

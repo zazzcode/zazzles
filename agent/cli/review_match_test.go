@@ -78,6 +78,7 @@ func commandItems(t *testing.T, doc map[string]any) []string {
 // operations in one function, check never answers new for an item with
 // earlier attempts, and start waits for the agent's decision.
 func TestReviewFindsItemAfterEdit(t *testing.T) {
+	t.Parallel()
 	for _, app := range reviewApps {
 		t.Run(app.language, func(t *testing.T) {
 			root := synthApp(t, map[string]string{app.file: app.source})
@@ -193,6 +194,7 @@ func findingIDs(t *testing.T, root string) []string {
 // inside the checkout, a real offline scan finds the same findings before and
 // after start copied the application's files.
 func TestReviewCopiesNotScanned(t *testing.T) {
+	t.Parallel()
 	for _, app := range reviewApps {
 		t.Run(app.language, func(t *testing.T) {
 			root := synthApp(t, map[string]string{app.file: app.source, "lib/" + app.file: app.source})

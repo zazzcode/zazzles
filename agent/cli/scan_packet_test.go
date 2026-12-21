@@ -768,6 +768,7 @@ func (s *schemaSet) rule(base string, rules map[string]any, key string, rule, v 
 }
 
 func TestScanPacketSchema(t *testing.T) {
+	t.Parallel()
 	schemas := &schemaSet{t: t, dir: filepath.Join("..", "..", "docs", "agent", "schema"), files: map[string]any{}}
 	const name = "zazzles.agent.scan-packet.v1.schema.json"
 	root := schemas.file(name)

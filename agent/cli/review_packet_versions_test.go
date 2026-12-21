@@ -24,6 +24,7 @@ func saveBytes(t *testing.T, raw []byte) string {
 // of both packet versions and refuses a v2 response whose items and tables
 // do not agree. Context is never an item.
 func TestReviewPacketVersions(t *testing.T) {
+	t.Parallel()
 	ask := func(capture map[string]any, version string, ids ...string) []byte {
 		request := packetRequest(capture, "work_ids", ids...)
 		request["schema"] = "zazzles.agent.scan-packet/" + version

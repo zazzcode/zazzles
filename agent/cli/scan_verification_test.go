@@ -6,6 +6,7 @@ import (
 )
 
 func TestScanRepairRescanIndependentAcceptance(t *testing.T) {
+	t.Parallel()
 	const original = "finding:candidate:v1:f074c6edfaff1ca72d07804ef9248186796414ae09a005f21aa3a8f8e55976b2"
 	const successor = "finding:candidate:v1:512da92640ff2eed1498e099a726ae018211ffb78099a708257e702df2d10b91"
 	const excluded = "finding:candidate:v1:b6bbad2d0a8a480af43f9b7554d1d799ac2601ca56ddb0b07ed1c35be127f0b8"

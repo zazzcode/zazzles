@@ -66,6 +66,7 @@ type cardPinRow struct {
 // shows the same problems on each card. The old request of two kinds gives
 // the same lines with the same ranks, which then skip the routes.
 func TestScanIndexMatchesPage(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "scan", "cli", "testdata")
 	for _, tc := range []struct{ name, findings, pin string }{
 		{"cards", "shared-code-capture/" + cardRuleFolder + "/cards/findings.json", "shared-code-capture/" + cardRuleFolder + "/cards/page-pin.json"},
@@ -177,6 +178,8 @@ func sameImpact(got any, want *int) bool {
 // whole report, a setting line before every card, and the work ID of one
 // problem selects one item with its card as context.
 func TestScanIndexPages(t *testing.T) {
+	skipUnderRace(t)
+	t.Parallel()
 	first := make([]builtRecord, 600)
 	second := make([]builtRecord, 600)
 	for n := range first {
@@ -227,34 +230,6 @@ func TestScanIndexPages(t *testing.T) {
 	}
 
 	other := writeScanPair(t, sharedCodeCaptureBytes(t, cardRuleFolder+"/cards"), nil)
-	// The Review setting group of that capture ranks after the two cards to
-	// repair (350.26), and its reach is not recorded.
-	index := runScanIndex(t, indexRequestOf(intakeRequest(other), "card", "setting"), 0)
-	setting := tableRows(index, "lines")[2]
-	if setting["kind"] != "setting" || setting["repair_rank"] != 4.0 || setting["entries_total"] != nil || setting["entries_active"] != nil || setting["impact_entries"] != nil {
-		t.Fatalf("the third line is %v, not a setting without a recorded reach", setting)
-	}
-	group := askPacketV2(t, other, "work_ids", stringList(setting["work_ids"])...)
-	if row := tableRows(group, "repair_order"); len(row) != 1 || row[0]["id"] != setting["id"] || len(tableRows(group, "packets")) != len(stringList(setting["work_ids"])) {
-		t.Errorf("the work IDs of a setting line give the items %v", row)
-	}
-	only := runScanIndex(t, indexRequestOf(intakeRequest(other), "card"), 0)
-	if rows := tableRows(only, "lines"); len(rows) != 3 || rows[0]["repair_rank"] != 1.0 || rows[2]["repair_rank"] != 5.0 {
-		t.Errorf("cards alone are %d lines and begin at rank %v", len(rows), rows[0]["repair_rank"])
-	}
-
-	plain := decodeSaved(t, sharedCodeCaptureBytes(t, cardRuleFolder+"/cards"))
-	delete(plain, "shared_code")
-	without := writeScanPair(t, scanJSON(t, plain), nil)
-	if doc := runScanIndex(t, indexRequestOf(intakeRequest(without), "card", "setting"), 0); doc["cards_recorded"] != false || len(tableRows(doc, "lines")) != 1 {
-		t.Errorf("a report without cards gives cards_recorded %v and %d lines", doc["cards_recorded"], len(tableRows(doc, "lines")))
-	}
-	held := scanFixtureBinding(t, "before")
-	held["repository_id"] = "other-repository"
-	if doc := runScanIndex(t, indexRequestOf(held, "card", "setting"), 2); doc["binding"] != "held" {
-		t.Errorf("a held capture answers %v", doc["binding"])
-	}
-
 	with := func(request map[string]any, key string, v any) map[string]any {
 		request[key] = v
 		return request
@@ -284,6 +259,41 @@ func TestScanIndexPages(t *testing.T) {
 	}
 }
 
+// TestScanIndexSmallCapture is the part of 05.14 that needs no large report, so it
+// also runs under the race detector: the setting line of the cards capture, cards
+// alone, a report without cards and a held capture.
+func TestScanIndexSmallCapture(t *testing.T) {
+	t.Parallel()
+	other := writeScanPair(t, sharedCodeCaptureBytes(t, cardRuleFolder+"/cards"), nil)
+	// The Review setting group of that capture ranks after the two cards to
+	// repair (350.26), and its reach is not recorded.
+	index := runScanIndex(t, indexRequestOf(intakeRequest(other), "card", "setting"), 0)
+	setting := tableRows(index, "lines")[2]
+	if setting["kind"] != "setting" || setting["repair_rank"] != 4.0 || setting["entries_total"] != nil || setting["entries_active"] != nil || setting["impact_entries"] != nil {
+		t.Fatalf("the third line is %v, not a setting without a recorded reach", setting)
+	}
+	group := askPacketV2(t, other, "work_ids", stringList(setting["work_ids"])...)
+	if row := tableRows(group, "repair_order"); len(row) != 1 || row[0]["id"] != setting["id"] || len(tableRows(group, "packets")) != len(stringList(setting["work_ids"])) {
+		t.Errorf("the work IDs of a setting line give the items %v", row)
+	}
+	only := runScanIndex(t, indexRequestOf(intakeRequest(other), "card"), 0)
+	if rows := tableRows(only, "lines"); len(rows) != 3 || rows[0]["repair_rank"] != 1.0 || rows[2]["repair_rank"] != 5.0 {
+		t.Errorf("cards alone are %d lines and begin at rank %v", len(rows), rows[0]["repair_rank"])
+	}
+
+	plain := decodeSaved(t, sharedCodeCaptureBytes(t, cardRuleFolder+"/cards"))
+	delete(plain, "shared_code")
+	without := writeScanPair(t, scanJSON(t, plain), nil)
+	if doc := runScanIndex(t, indexRequestOf(intakeRequest(without), "card", "setting"), 0); doc["cards_recorded"] != false || len(tableRows(doc, "lines")) != 1 {
+		t.Errorf("a report without cards gives cards_recorded %v and %d lines", doc["cards_recorded"], len(tableRows(doc, "lines")))
+	}
+	held := scanFixtureBinding(t, "before")
+	held["repository_id"] = "other-repository"
+	if doc := runScanIndex(t, indexRequestOf(held, "card", "setting"), 2); doc["binding"] != "held" {
+		t.Errorf("a held capture answers %v", doc["binding"])
+	}
+}
+
 // TestIndexRouteHomes is 350.30 for the index: every home is found from
 // the intake and the paged index without preselection. 257 pages with
 // problems of their own and one shared card give 258 lines in two pages, a
@@ -294,6 +304,8 @@ func TestScanIndexPages(t *testing.T) {
 // alone shows that a page is missing; a cursor of other kinds is refused;
 // without cards every route is still listed.
 func TestIndexRouteHomes(t *testing.T) {
+	skipUnderRace(t)
+	t.Parallel()
 	entries := make([][]builtRecord, 257)
 	for n := range entries {
 		entries[n] = []builtRecord{{line: 1000 + n, like: likeReview}}

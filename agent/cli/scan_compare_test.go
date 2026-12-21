@@ -17,6 +17,7 @@ import (
 const comparisonSchema = "zazzles.agent.scan-comparison/v1"
 
 func TestScanPartialRepair(t *testing.T) {
+	t.Parallel()
 	before := scanFixtureBinding(t, "before")
 	after := scanFixtureBinding(t, "after")
 	baseline := runScanInspect(t, before, 0)

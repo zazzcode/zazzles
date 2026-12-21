@@ -219,7 +219,7 @@ func TestSharedFindingsColumn(t *testing.T) {
 }
 
 var (
-	routeViewPattern  = regexp.MustCompile(`<a class="route-view" href="#([^"]+)" data-route-filter="(\d+)" data-filter-table="([a-z-]+)" data-filter-place="[^"]*" data-filter-detail="([^"]*)" data-filter-return="([^"]+)">View ([^<]+) ↓</a>`)
+	routeViewPattern  = regexp.MustCompile(`<a class="route-view" href="#([^"]+)" data-route-filter="(\d+)" data-filter-table="([a-z-]+)" data-filter-place="[^"]*" data-filter-detail="([^"]*)" data-filter-return="([^"]+)">View ([^<]+)&nbsp;↓</a>`)
 	affectedByPattern = regexp.MustCompile(`data-entry-id="([^"]+)"[^>]* data-affected-by="([\d ]+)"`)
 )
 
@@ -280,7 +280,7 @@ func TestRouteFilterMarkup(t *testing.T) {
 			t.Errorf("%s is not printed once on the card and once as its row", id)
 		}
 	}
-	if !strings.Contains(big, `>View 2000 routes ↓</a>`) || !strings.Contains(big, `data-filter-unit="routes"`) {
+	if !strings.Contains(big, `>View 2000 routes&nbsp;↓</a>`) || !strings.Contains(big, `data-filter-unit="routes"`) {
 		t.Error("the view of 2,000 routes")
 	}
 }

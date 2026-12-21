@@ -25,8 +25,22 @@ type ReleaseAgeValue struct {
 	Source  string `json:"source,omitempty"`
 }
 
-// Rule: release-age sources are written as these codes in every output.
-var releaseAgeSources = map[string]bool{".npmrc": true, "pnpm-workspace.yaml": true, "pnpm-11-default": true, ".yarnrc.yml": true}
+// The sources of Yarn's default release age (1,440 minutes since Yarn 4.15.0), named by the
+// evidence that the project uses Yarn 4.15 or later: the packageManager pin, the yarnPath
+// release file or a lockfile at metadata 10 or later (Audit 06 D-9, #402).
+const (
+	YarnDefaultPackageManager = "yarn-packagemanager-default"
+	YarnDefaultYarnPath       = "yarn-yarnpath-default"
+	YarnDefaultLockfile       = "yarn-lockfile-default"
+)
+
+// Rule: release-age sources are written as these codes in every output. A default (true in
+// defaultReleaseAgeSources) is never recorded as disabled.
+var (
+	releaseAgeSources = map[string]bool{".npmrc": true, "pnpm-workspace.yaml": true, "pnpm-11-default": true, ".yarnrc.yml": true,
+		YarnDefaultPackageManager: true, YarnDefaultYarnPath: true, YarnDefaultLockfile: true}
+	defaultReleaseAgeSources = map[string]bool{"pnpm-11-default": true, YarnDefaultPackageManager: true, YarnDefaultYarnPath: true, YarnDefaultLockfile: true}
+)
 
 // MaxReleaseAgeMinutes is the longest declared minimum accepted, 10 years (3,650 days) in
 // minutes.
@@ -45,7 +59,7 @@ func (p *ReleaseAgePolicy) Valid() bool {
 	case "none", "unknown":
 		declared = d.Minutes == nil && d.Source == ""
 	case "disabled":
-		declared = d.Minutes == nil && releaseAgeSources[d.Source] && d.Source != "pnpm-11-default"
+		declared = d.Minutes == nil && releaseAgeSources[d.Source] && !defaultReleaseAgeSources[d.Source]
 	}
 	if !declared {
 		return false

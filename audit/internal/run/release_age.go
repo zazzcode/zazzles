@@ -257,6 +257,32 @@ type YarnGate struct {
 	// ScopedMinutes is the longest npmScopes.<scope>.npmMinimalAgeGate when Scoped.
 	ScopedMinutes int
 	Scoped        bool
+	// YarnPath is yarnPath as written, when YarnPathSet; a value that is not text is set and
+	// empty. Yarn runs that release file in place of itself, and its name gives its version
+	// (#402).
+	YarnPath    string
+	YarnPathSet bool
+}
+
+// YarnDefaultGateMinutes is Yarn's default npmMinimalAgeGate, one day, since Yarn 4.15.0.
+const YarnDefaultGateMinutes = 1440
+
+var yarnExactVersion = regexp.MustCompile(`^([0-9]+)\.([0-9]+)\.[0-9]+$`)
+
+// YarnDefaultGate reports whether a Yarn version has the default release age (4.15.0 or later),
+// and whether the version is known. Only an exact major.minor.patch is read: a prerelease, a
+// range or a partial version is not known.
+func YarnDefaultGate(version string) (applies, known bool) {
+	match := yarnExactVersion.FindStringSubmatch(version)
+	if match == nil {
+		return false, false
+	}
+	major, errMajor := strconv.Atoi(match[1])
+	minor, errMinor := strconv.Atoi(match[2])
+	if errMajor != nil || errMinor != nil {
+		return false, false
+	}
+	return major > 4 || major == 4 && minor >= 15, true
 }
 
 var yarnDuration = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)?$`)
@@ -264,14 +290,15 @@ var yarnDuration = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)?$`)
 // yarnUnits are the minutes in one unit of a Yarn duration; a bare number is minutes.
 var yarnUnits = map[string]float64{"ms": 1.0 / 60000, "s": 1.0 / 60, "": 1, "m": 1, "h": 60, "d": 24 * 60, "w": 7 * 24 * 60}
 
-// YarnReleaseAge reads npmMinimalAgeGate and every npmScopes.<scope>.npmMinimalAgeGate from a
-// .yarnrc.yml. ok is false when the file is not one YAML mapping (a second document included,
-// which Yarn refuses too) or a gate is not a duration Yarn accepts: an invalid value is never
-// read as absent.
+// YarnReleaseAge reads npmMinimalAgeGate, every npmScopes.<scope>.npmMinimalAgeGate and yarnPath
+// from a .yarnrc.yml. ok is false when the file is not one YAML mapping (a second document
+// included, which Yarn refuses too) or a gate is not a duration Yarn accepts: an invalid value is
+// never read as absent.
 func YarnReleaseAge(data []byte) (YarnGate, bool) {
 	var doc struct {
-		Gate   yaml.Node `yaml:"npmMinimalAgeGate"`
-		Scopes map[string]struct {
+		Gate     yaml.Node `yaml:"npmMinimalAgeGate"`
+		YarnPath yaml.Node `yaml:"yarnPath"`
+		Scopes   map[string]struct {
 			Gate yaml.Node `yaml:"npmMinimalAgeGate"`
 		} `yaml:"npmScopes"`
 	}
@@ -289,6 +316,12 @@ func YarnReleaseAge(data []byte) (YarnGate, bool) {
 			return gate, false
 		}
 		gate.Minutes, gate.Found = minutes, true
+	}
+	if doc.YarnPath.Kind != 0 {
+		gate.YarnPathSet = true
+		if doc.YarnPath.Kind == yaml.ScalarNode && doc.YarnPath.Tag == "!!str" {
+			gate.YarnPath = doc.YarnPath.Value
+		}
 	}
 	for _, scope := range doc.Scopes {
 		if scope.Gate.Kind == 0 {

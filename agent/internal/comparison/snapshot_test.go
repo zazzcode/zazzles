@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -222,5 +223,47 @@ func TestSnapshotCopiesYarnDeclarations(t *testing.T) {
 	}
 	if before, after, err := Discover(bundle, bundle); err != nil || before != after {
 		t.Fatalf("Audit's check of the copied Yarn bundle: %q %q %v", before, after, err)
+	}
+}
+
+// A manager whose detector saves one pass for every scope (intake's one-pass rule, today Yarn's
+// OSV-Scanner pass with scope all) proves both scopes with that one successful pass; npm and
+// pnpm still need an all and a prod pass, and a failed or missing all pass still holds.
+func TestScopeHoldsOnePass(t *testing.T) {
+	pass := func(scope string, exit int, reason string) map[string]any {
+		return map[string]any{"scope": scope, "exit": exit, "reason": reason, "input": map[string]string{"path": "x", "sha256": "y"}}
+	}
+	for _, tc := range []struct {
+		name, ecosystem string
+		passes          []map[string]any
+		held            bool
+	}{
+		{"yarn one all pass", "yarn", []map[string]any{pass("all", 1, "")}, false},
+		{"yarn clean all pass", "yarn", []map[string]any{pass("all", 0, "")}, false},
+		{"yarn failed all pass", "yarn", []map[string]any{pass("all", 255, "")}, true},
+		{"yarn all pass with a reason", "yarn", []map[string]any{pass("all", 1, "timeout")}, true},
+		{"yarn no pass", "yarn", nil, true},
+		{"yarn prod pass only", "yarn", []map[string]any{pass("prod", 1, "")}, true},
+		{"npm all pass only", "npm", []map[string]any{pass("all", 1, "")}, true},
+		{"pnpm all pass only", "pnpm", []map[string]any{pass("all", 0, "")}, true},
+		{"npm both passes", "npm", []map[string]any{pass("all", 1, ""), pass("prod", 0, "")}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := json.Marshal(map[string]any{"projects": []any{map[string]any{
+				"project": map[string]any{"dir": ".", "ecosystem": tc.ecosystem}, "passes": tc.passes,
+			}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var s snapshot
+			if err := json.Unmarshal(raw, &s.manifest); err != nil {
+				t.Fatal(err)
+			}
+			holds := s.scopeHolds("after", []project{{Dir: ".", Ecosystem: tc.ecosystem}})
+			want := []string{"after_scope_pair_unproven:" + projectKey(".", tc.ecosystem)}
+			if tc.held != (len(holds) != 0) || tc.held && !slices.Equal(holds, want) {
+				t.Errorf("holds %v, held %t", holds, tc.held)
+			}
+		})
 	}
 }

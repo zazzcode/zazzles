@@ -50,6 +50,11 @@ var nodeManagers = map[string]nodeManager{
 	"yarn": {lock: yarnLock, tool: "osv-scanner", onePass: "all"},
 }
 
+// OnePassScope is the scope of the one detector pass Audit saves for a manager whose detector
+// has no production mode, "" for a manager with one pass per scope: "all" for Yarn. That pass
+// serves every scope, in intake and in the comparison.
+func OnePassScope(manager string) string { return nodeManagers[manager].onePass }
+
 // lockManager returns the manager whose lockfile has this name, or "" for none.
 func lockManager(lock string) string {
 	for manager, m := range nodeManagers {

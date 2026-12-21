@@ -301,7 +301,13 @@ func TestValueUsesCost(t *testing.T) {
 	inv := valueInventory(t, dir)
 	for _, r := range valueRunners {
 		runtime.GC()
-		start, uses, unread := time.Now(), 0, 0
+		start, uses, unread := time.Now(), 0, map[string]int{}
+		count := func(got parse.ValueUses) {
+			uses = len(got.Uses)
+			for _, why := range got.UnreadWhy {
+				unread[why]++
+			}
+		}
 		switch mode {
 		case "plain":
 			if _, err := r.plain(inv); err != nil {
@@ -312,13 +318,13 @@ func TestValueUsesCost(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			uses, unread = len(got.Uses), len(got.FilesUnread)
+			count(got)
 		case "equal":
 			got, different, err := valueReportsDiffer(r, inv)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if uses, unread = len(got.Uses), len(got.FilesUnread); different != "" {
+			if count(got); different != "" {
 				t.Errorf("%s: the report changed with the collection: %s", r.name, different)
 			}
 		default:
@@ -326,7 +332,7 @@ func TestValueUsesCost(t *testing.T) {
 		}
 		var mem runtime.MemStats
 		runtime.ReadMemStats(&mem)
-		t.Logf("%s %s: %.2f s, %d uses, %d files unread, heap %d MB", r.name, mode, time.Since(start).Seconds(), uses, unread, mem.HeapAlloc>>20)
+		t.Logf("%s %s: %.2f s, %d uses, files unread %v, heap %d MB", r.name, mode, time.Since(start).Seconds(), uses, unread, mem.HeapAlloc>>20)
 	}
 }
 

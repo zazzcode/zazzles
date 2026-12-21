@@ -318,6 +318,35 @@ func TestValueUsesHookFailure(t *testing.T) {
 	}
 }
 
+// TestValueUsesWithEntry checks that a scan of one entry collects the uses of every file
+// of the project, as a whole scan does.
+func TestValueUsesWithEntry(t *testing.T) {
+	inv, err := testInventory(pythonFixture(t, map[string]string{
+		"lib.py": "def helper(req):\n    pass\n",
+		"app.py": "from lib import helper\nfrom hub import bus\nbus.use(helper)\n",
+		"far.py": "from lib import helper\nfrom hub import queue\nqueue.consume('jobs', helper)\n",
+		"bad.py": "def broken(:\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, whole, err := RunWithValueUses(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, one, err := RunWithValueUses(inv, "app.py", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"function@1 value 3 to call by bus?", "function@1 value 3 to call by queue?"}
+	if got := renderValueUses(one); !slices.Equal(got, want) || !slices.Equal(renderValueUses(whole), want) {
+		t.Errorf("uses with the entry %v, whole %v, want %v", got, renderValueUses(whole), want)
+	}
+	if !slices.Equal(one.FilesUnread, []string{"bad.py"}) {
+		t.Errorf("files unread %v, want [bad.py]", one.FilesUnread)
+	}
+}
+
 // TestValueUsesExclusions checks that the three exclusions and the callbacks of the language
 // give no line.
 func TestValueUsesExclusions(t *testing.T) {

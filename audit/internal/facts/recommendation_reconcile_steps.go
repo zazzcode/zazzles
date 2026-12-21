@@ -9,7 +9,9 @@ import (
 // parent step for a package a selected change moves starts from the selected release and offers
 // only releases above it. The project has one step allowance of consolidatedStepVisits per
 // picked recommendation; a copy a selected change reaches that the allowance no longer covers
-// is held with consolidated_limit.
+// is held with consolidated_limit. The plan also has one marking allowance of
+// consolidatedStepVisits for the copies that keep their individual steps; a copy whose parent or
+// manifest step it no longer covers is held with consolidated_limit too.
 func (r *reconciler) planSteps() {
 	r.after, r.afterChanged = r.proposed, r.afterReleases()
 	defer func() { r.after, r.afterChanged = nil, nil }()
@@ -72,20 +74,27 @@ func (r *reconciler) heldEntry(location string, entry RecommendationCopy, hold s
 
 // individualEntry keeps a copy's individual entry and steps, adding the selectors a parent or
 // manifest step leaves on the locked graph.
+//
+// Rule: a copy whose parent or manifest step the marking allowance no longer covers is held with
+// consolidated_limit, as every other spent allowance holds a copy, because an unmarked step could
+// rank as clearing the copy alone. A copy with no such step, or with no release evidence or no
+// clearing release to mark against, keeps its steps as they are.
 func (r *reconciler) individualEntry(location string, entry RecommendationCopy, marks *int) RecommendationCopy {
 	if original, ok := r.original[location]; ok {
 		entry = original
 	}
-	if len(entry.NextSteps) == 0 {
+	if !slices.ContainsFunc(entry.NextSteps, chainStep) {
 		return entry
 	}
 	after, afterChanged := r.after, r.afterChanged
 	r.after, r.afterChanged = nil, nil
 	defer func() { r.after, r.afterChanged = after, afterChanged }()
-	node, clearing, _, ok := r.clearingReleases(entry, marks)
-	if !ok || len(clearing) == 0 {
-		// Known limit: once the shared marking allowance is spent, a parent or manifest step
-		// keeps no remaining_selectors and can rank as clearing the copy alone.
+	node, clearing, _, lookup := r.clearingReleases(entry, marks)
+	if lookup == lookupSpent {
+		r.held[location] = holdLimit
+		return r.heldEntry(location, entry, holdLimit)
+	}
+	if lookup != lookupDone || len(clearing) == 0 {
 		return entry
 	}
 	entry.NextSteps = slices.Clone(entry.NextSteps)
@@ -114,8 +123,8 @@ func (r *reconciler) searched(entry RecommendationCopy, local *int) Recommendati
 	if entry.Record == nil || slices.Contains(nextStepSkipped, entry.Reason) {
 		return entry
 	}
-	node, clearing, steps, ok := r.clearingReleases(entry, local)
-	if ok && len(clearing) > 0 {
+	node, clearing, steps, lookup := r.clearingReleases(entry, local)
+	if lookup == lookupDone && len(clearing) > 0 {
 		steps = r.clearingSteps(node, entry, clearing, local)
 		r.markRemaining(steps, node, entry.Location, clearing)
 	}
@@ -135,7 +144,7 @@ func (r *reconciler) markRemaining(steps []RecommendationStep, node Node, locati
 	selectors := r.stepSelecting(location)
 	for i := range steps {
 		step := &steps[i]
-		if step.Action != parentUpgrade && step.Action != "manifest-edit" {
+		if !chainStep(*step) {
 			continue
 		}
 		var rest []Edge
@@ -147,6 +156,12 @@ func (r *reconciler) markRemaining(steps []RecommendationStep, node Node, locati
 		slices.SortFunc(rest, compareEdge)
 		step.RemainingSelectors = rest
 	}
+}
+
+// chainStep reports whether a step changes the selectors of one parent chain, so markRemaining
+// lists the selectors it leaves.
+func chainStep(step RecommendationStep) bool {
+	return step.Action == parentUpgrade || step.Action == "manifest-edit"
 }
 
 // stepReplaces reports whether a step changes a selector of the copy: a manifest edit changes

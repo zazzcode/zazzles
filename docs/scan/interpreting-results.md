@@ -512,7 +512,7 @@ beside the sort line to get the repair order back.
 **Middleware is not listed yet.** A problem inside middleware that is handed to the server, such as
 `app.use(check)`, `@app.before_request` or `$app->add($check)`, is shown under its own `function`
 entry, not on the routes that it runs for. The scan summary on the terminal says so: "middleware not
-listed".
+listed". [Supported scenarios](detection-capabilities.md#supported-scenarios)
 
 A row has the columns of the entry rows. The six result columns count the problems at the
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct

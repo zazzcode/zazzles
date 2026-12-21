@@ -88,6 +88,19 @@ func TestEvidenceGraphConsistency(t *testing.T) {
 		t.Errorf("limits %v", e.Limits)
 	}
 
+	// npm keys an override on the package an alias names: an override of real covers the alias
+	// al: npm:real@^1.0.0 (unchanged by Audit 06's Yarn rule, which keys on the declared name).
+	t.Run("override of an alias target", func(t *testing.T) {
+		in := in
+		in.Overrides = func(i int) ([]string, bool) { return [][]string{{"ov", "real"}, nil}[i], true }
+		e, err := Build(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.Graph.UncheckedEdges["alias_spec"] != 0 || e.Graph.UncheckedEdges["override"] != 3 {
+			t.Errorf("unchecked %v", e.Graph.UncheckedEdges)
+		}
+	})
 	t.Run("uncaptured declarations", func(t *testing.T) {
 		in := in
 		in.Overrides = func(int) ([]string, bool) { return nil, false }
@@ -159,7 +172,9 @@ func TestEvidenceYarn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(e.Graph.InconsistentEdges) != 0 || e.Graph.UncheckedEdges["override"] == 0 {
+	// debug's ms edge is bound by the resolution; the alias my-ms: npm:ms@2.0.0 is not, because
+	// Yarn matches a resolution by the declared name.
+	if len(e.Graph.InconsistentEdges) != 0 || e.Graph.UncheckedEdges["override"] != 1 || e.Graph.UncheckedEdges["alias_spec"] != 1 {
 		t.Errorf("graph %+v", e.Graph)
 	}
 	if e.Graph.Gaps["missing_snapshot"] != 0 {

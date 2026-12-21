@@ -114,9 +114,14 @@ func (c lockCheck) check(g *Graph) {
 	}
 }
 
-// unchecked names the class of an edge the lock cannot check against its declaration.
+// unchecked names the class of an edge the lock cannot check against its declaration. An npm
+// or pnpm override names the package an edge resolves to; a Yarn resolution names the declared
+// name, so it does not bind an alias of the package it names.
 func (c lockCheck) unchecked(edge facts.Edge, spec string, target facts.Node) string {
 	name := cmp.Or(target.Name, edge.Name)
+	if c.project.Ecosystem == model.EcosystemYarn {
+		name = edge.Name
+	}
 	switch {
 	case edge.ExcludedBy != "" || edge.Marker != "" || target.ExcludedBy != "" || edge.To == "" && edge.Kind == "optional":
 		return uncheckedExcluded

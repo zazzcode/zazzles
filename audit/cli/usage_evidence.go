@@ -119,19 +119,23 @@ func affectedRoots(projects []facts.ProjectCopies, p model.Project) []string {
 
 // lockUsageFacts reads bin names, install scripts and peer declarations from the saved
 // lockfile; for pnpm and Yarn, bin names come from the installed package.json of a member,
-// else of the project root, and Yarn's declared names from its saved declarations.
+// else of the project root, and for Yarn its install script too, with the declared names from
+// its saved declarations.
 func lockUsageFacts(fsys fs.FS, p model.Project, lockData, yarnDeclarations []byte) usagescan.LockFacts {
 	var lock usagescan.LockFacts
 	var err error
-	installed := func(member, name string) ([]string, bool) {
-		if bins, ok := usagescan.InstalledBins(fsys, path.Join(p.Dir, member), name); ok {
-			return bins, true
+	installed := func(member, name string) (usagescan.Installed, bool) {
+		if found, ok := usagescan.InstalledPackage(fsys, path.Join(p.Dir, member), name); ok {
+			return found, true
 		}
-		return usagescan.InstalledBins(fsys, p.Dir, name)
+		return usagescan.InstalledPackage(fsys, p.Dir, name)
 	}
 	switch p.Ecosystem {
 	case model.EcosystemPNPM:
-		lock, err = pnpm.UsageFacts(lockData, p.Workspaces, installed)
+		lock, err = pnpm.UsageFacts(lockData, p.Workspaces, func(member, name string) ([]string, bool) {
+			found, ok := installed(member, name)
+			return found.Bins, ok
+		})
 	case model.EcosystemYarn:
 		lock, err = yarn.UsageFacts(lockData, yarnDeclarations, installed)
 	default:

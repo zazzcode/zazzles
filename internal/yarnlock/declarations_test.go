@@ -99,7 +99,8 @@ func TestResolve(t *testing.T) {
 		{"berry bound key itself", protocols, "link-pkg", "link:./local/link-pkg::locator=berry-protocols%40workspace%3A.", plainDecl, "link-pkg@0.0.0-use.local", ""},
 		{"berry resolution with protocol", protocols, "ms", "npm:2.1.2", Declarations{Members: members, Resolutions: map[string]string{"ms": "2.1.3"}}, "ms@2.1.3", ""},
 	} {
-		target, gap := test.lock.Resolve(test.dep, test.rng, test.decl)
+		// No declarer: a bound range resolves only when one parent binds it.
+		target, gap := test.lock.Resolve("", test.dep, test.rng, test.decl)
 		got := ""
 		if gap == "" {
 			got = name(test.lock, target)
@@ -111,7 +112,8 @@ func TestResolve(t *testing.T) {
 }
 
 // A relative range that two parents bind to different entries names no entry without its
-// parent, so it is not resolved by the bare range.
+// parent. With the declarer's locator the key Yarn bound to that parent is found exactly; without
+// it, the bare range is not resolved.
 func TestResolveBoundAmbiguous(t *testing.T) {
 	data := []byte(`__metadata:
   version: 10
@@ -134,13 +136,62 @@ func TestResolveBoundAmbiguous(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := Declarations{Members: []Member{{Dir: "."}}}
-	if _, gap := lock.Resolve("x", "file:./x", d); gap != MissingSnapshot {
+	if _, gap := lock.Resolve("", "x", "file:./x", d); gap != MissingSnapshot {
 		t.Fatalf("ambiguous bound range resolved: %q", gap)
 	}
-	if _, gap := lock.Resolve("x", RangeDigest("x", "file:./x"), d); gap != MissingSnapshot {
+	if _, gap := lock.Resolve("", "x", RangeDigest("x", "file:./x"), d); gap != MissingSnapshot {
 		t.Fatalf("ambiguous bound digest resolved: %q", gap)
 	}
-	if target, gap := lock.Resolve("x", "file:./x::locator=b%40workspace%3Ab", d); gap != "" || lock.Entries[target.Entry].Version != "2.0.0" {
+	if target, gap := lock.Resolve("", "x", "file:./x::locator=b%40workspace%3Ab", d); gap != "" || lock.Entries[target.Entry].Version != "2.0.0" {
 		t.Fatalf("exact key: %+v %q", target, gap)
+	}
+	for _, test := range []struct{ from, rng, want string }{
+		{"a@workspace:a", "file:./x", "1.0.0"},
+		{"b@workspace:b", "file:./x", "2.0.0"},
+		{"b@workspace:b", RangeDigest("x", "file:./x"), "2.0.0"},
+		{"c@workspace:c", "file:./x", ""},
+	} {
+		target, gap := lock.Resolve(test.from, "x", test.rng, d)
+		got := ""
+		if gap == "" {
+			got = lock.Entries[target.Entry].Version
+		}
+		if got != test.want || test.want == "" && gap != MissingSnapshot {
+			t.Errorf("from %s %s: got %q gap %q, want %q", test.from, test.rng, got, gap, test.want)
+		}
+	}
+}
+
+// Yarn 4.19.0 writes one key per parent for a link: and a relative patch: range that two
+// members declare, each bound by the member's locator, URL-escaped. Each member's declaration
+// resolves to its own key; the patch reaches its base, so neither is a gap.
+func TestResolveTwoParents(t *testing.T) {
+	lock := read(t, "berry-two-parents", "yarn.lock")
+	a := Member{Dir: "packages/a", Name: "a"}
+	b := Member{Dir: "packages/b", Name: "@scope/b"}
+	d := Declarations{Members: []Member{{Dir: ".", Name: "two-parent"}, a, b}}
+	patch := "patch:minimist@npm%3A1.2.5#../../patches/minimist.patch"
+	for _, m := range []Member{a, b} {
+		if m.Locator() != m.Name+"@workspace:"+m.Dir {
+			t.Fatalf("locator %q", m.Locator())
+		}
+		for _, dep := range []struct{ name, rng string }{{"shared", "link:../../shared"}, {"minimist", RangeDigest("minimist", patch)}, {"minimist", patch}} {
+			target, gap := lock.Resolve(m.Locator(), dep.name, dep.rng, d)
+			if gap != "" {
+				t.Fatalf("%s %s: gap %q", m.Dir, dep.name, gap)
+			}
+			e := lock.Entries[target.Entry]
+			if !strings.Contains(e.Descriptors[0], "locator="+strings.NewReplacer("@", "%40", ":", "%3A", "/", "%2F").Replace(m.Locator())) {
+				t.Errorf("%s %s resolved to %q", m.Dir, dep.name, e.Descriptors[0])
+			}
+		}
+	}
+	// A member whose name was not kept has no locator: the bare range names two keys.
+	if _, gap := lock.Resolve(Member{Dir: "packages/a"}.Locator(), "shared", "link:../../shared", d); gap != MissingSnapshot {
+		t.Fatalf("unnamed member resolved a range two parents bind: %q", gap)
+	}
+	// A package entry's locator is its resolution.
+	if i, ok := lock.Entry("minimist@npm:1.2.5"); !ok || lock.Entries[i].Resolution != "minimist@npm:1.2.5" {
+		t.Fatalf("entry resolution %+v", lock.Entries[i])
 	}
 }

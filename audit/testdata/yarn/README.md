@@ -22,6 +22,7 @@ Yarn 4.19.0 with `--mode=update-lockfile`, which skips the link step.
 | `berry-workspaces` | Yarn 4.19.0, metadata 10, with members `packages/*` and `packages/a/sub` and a `.yarnrc.yml` that turns scripts and telemetry off | None |
 | `berry-resolutions` | Yarn 4.19.0 from the `v1-resolutions` manifest, with the same `.yarnrc.yml` | The same two edits as `v1-resolutions`; the root workspace entry still lists `node-fetch` |
 | `berry-protocols` | Yarn 4.19.0, metadata 10, with the same `.yarnrc.yml`, root `resolutions` for `ms`, a `file:`, a `link:` and a `portal:` dependency on local folders, and project patches of `left-pad` and `minimist`. The local folders and patch files stayed in the scratch directory; `portal-pkg` depends on `once` | The base entry `left-pad@npm:1.3.0` removed, so its patch has no base; `debug`'s resolution given `::__archiveUrl=` on a private host; a git entry for `is-number` (`#commit=`, illustrative checksum) added to the lockfile, the root workspace entry and `package.json`, so Yarn did not clone a repository or run its scripts |
+| `berry-two-parents` | Yarn 4.19.0, metadata 10, scripts and telemetry off, with members `packages/a` (`a`) and `packages/b` (`@scope/b`) that each declare `shared: link:../../shared` and a project patch of `minimist`; Yarn wrote one key per member, bound by its locator. The `shared` folder and the patch file stayed in the scratch directory | None to `yarn.lock`; the manifests were reformatted |
 
 `berry-basic` holds an alias and a scoped alias, an optional dependency in `dependenciesMeta`, an
 optional peer, `conditions` with `libc=`, and the built-in `resolve` patch.
@@ -40,4 +41,5 @@ Each new capture was compared with the reader before it was kept: every registry
 row. The `v1-sources` output lists the git dependency as a `GIT` row named by its repository URL with its
 commit, and the non-registry tarball as an `npm` row. The `berry-protocols` output has a row for
 each registry copy, for the git entry (`GIT`) and for the `file:`, `link:` and `portal:` packages;
-its `expected.json` also holds the copy graph's edges and limits.
+its `expected.json` also holds the copy graph's edges and limits. The `berry-two-parents` output
+lists `minimist` and one row for `shared`, though `yarn.lock` holds two `shared` keys.

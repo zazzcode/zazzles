@@ -111,10 +111,10 @@ func ExactCopyAdvisories(libraries []model.Library, graph facts.Graph) map[strin
 }
 
 // UsageFacts lists each member's declared direct dependencies for the usage scan. yarn.lock
-// records neither bin names nor install scripts, so bins come from the installed package when
-// the caller can read it and are unknown otherwise; a name some entry declares as a peer is
-// marked so.
-func UsageFacts(lockData, declData []byte, bins func(member, name string) ([]string, bool)) (usagescan.LockFacts, error) {
+// records neither bin names nor install scripts, so both come from the installed package when
+// the caller can read it and are unknown otherwise (bin_unknown then holds the result); a name
+// some entry declares as a peer is marked so.
+func UsageFacts(lockData, declData []byte, installed func(member, name string) (usagescan.Installed, bool)) (usagescan.LockFacts, error) {
 	g, err := read(lockData, declData)
 	if err != nil {
 		return usagescan.LockFacts{}, err
@@ -130,9 +130,9 @@ func UsageFacts(lockData, declData []byte, bins func(member, name string) ([]str
 		for _, deps := range []map[string]string{m.Dependencies, m.Optional, m.Development} {
 			for _, name := range slices.Sorted(maps.Keys(deps)) {
 				d := usagescan.Dependency{Name: name, HasBin: true, Peer: peers[name], Members: []string{m.Dir}}
-				if bins != nil {
-					if found, ok := bins(m.Dir, name); ok {
-						d.Bins, d.BinsKnown, d.HasBin = found, true, len(found) > 0
+				if installed != nil {
+					if found, ok := installed(m.Dir, name); ok {
+						d.Bins, d.BinsKnown, d.HasBin, d.InstallScript = found.Bins, true, len(found.Bins) > 0, found.InstallScript
 					}
 				}
 				lock.Add(d)

@@ -268,7 +268,7 @@ func yarnDrift(lock yarnlock.Lock, d yarnlock.Declarations) []manifestDrift {
 			if !yarnlock.ValidName(name) {
 				continue
 			}
-			if _, gap := lock.Resolve(name, specs[name], d); gap == "" {
+			if _, gap := lock.Resolve(m.Locator(), name, specs[name], d); gap == "" {
 				continue
 			}
 			rng := specs[name]

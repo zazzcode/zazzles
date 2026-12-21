@@ -267,7 +267,10 @@ Copies are matched by their anchor and peer context, then by a unique reciprocal
 lineage; nearest-version guesses and subtracted counts are never used. A copy affected by two
 advisories with one fixed is still affected. A Yarn copy is one locked resolution, located as
 `name@version`, so a version change gives it a new location and it is matched through the
-declaration that reaches it. Yarn release age is not captured yet, so its `release_evidence`
+declaration that reaches it. A Yarn copy no declared root reaches has the fallback anchor
+`unattributed>name@version` and is never matched by anchor: it pairs with a copy of the other
+side only through a locked package that depends on both, and is otherwise reported as removed
+or newly installed. Yarn release age is not captured yet, so its `release_evidence`
 coverage is `unavailable`.
 
 ### Consumer checks

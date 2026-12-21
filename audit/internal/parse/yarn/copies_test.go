@@ -11,6 +11,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	usagescan "github.com/zazzcode/zazzles/audit/internal/usage"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
@@ -312,21 +313,64 @@ func TestYarnCopyMembers(t *testing.T) {
 
 func pnpmImporter(dir string) string { return memberPrefix + dir }
 
-// The usage scan learns each member's declared names; bins come from the caller or stay unknown.
+// Review r1: Yarn binds a relative range two members declare once per member, by the member's
+// locator. Each member's edge reaches its own key: the link is unsupported_resolution, the patch
+// reaches its base copy, and that copy is attributed to both members, with no other gap.
+func TestYarnTwoParentsGraph(t *testing.T) {
+	members := []string{".", "packages/a", "packages/b"}
+	graph := copyGraph(t, "berry-two-parents", "yarn.lock", members, nil)
+	want := []string{
+		"packages/a/package.json|minimist||prod|minimist@1.2.5|",
+		"packages/a/package.json|shared||prod||unsupported_resolution",
+		"packages/b/package.json|minimist||prod|minimist@1.2.5|",
+		"packages/b/package.json|shared||prod||unsupported_resolution",
+	}
+	if got := edgeLines(graph); !slices.Equal(got, want) {
+		t.Fatalf("edges\n%s", strings.Join(got, "\n"))
+	}
+	libraries, limits, err := Libraries(load(t, "berry-two-parents", "all.json"), load(t, "berry-two-parents", "yarn.lock"),
+		workspaceDeclarations(t, "berry-two-parents", members, nil), "all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(libraries) != 1 || libraries[0].Scope != "prod" || !libraries[0].Direct || !slices.Equal(paths(libraries[0]), []string{"packages/a>minimist", "packages/b>minimist"}) {
+		t.Fatalf("libraries %+v", libraries)
+	}
+	if slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "reached from no declared root") }) {
+		t.Fatalf("limits %q", limits)
+	}
+	a := assess(t, graph, libraries, "all")
+	if a.Status != "partial" || !slices.Equal(a.Reasons, []string{"unsupported_resolution"}) {
+		t.Fatalf("assessment %s %v", a.Status, a.Reasons)
+	}
+	c := copyAt(t, a, "minimist@1.2.5")
+	var dirs []string
+	for _, m := range c.Members {
+		dirs = append(dirs, m.Dir+":"+m.Scope)
+	}
+	if c.Status != "affected" || c.Public || !slices.Equal(dirs, []string{"packages/a:prod", "packages/b:prod"}) {
+		t.Fatalf("copy %+v, members %q", c, dirs)
+	}
+}
+
+// The usage scan learns each member's declared names; bins and the install script come from the
+// installed package the caller reads, and stay unknown otherwise.
 func TestYarnUsageFacts(t *testing.T) {
 	members := []string{".", "packages/a", "packages/a/sub", "packages/b"}
 	lock, err := UsageFacts(load(t, "berry-workspaces", "yarn.lock"), workspaceDeclarations(t, "berry-workspaces", members, nil),
-		func(member, name string) ([]string, bool) { return nil, name == "lodash" })
+		func(member, name string) (usagescan.Installed, bool) {
+			return usagescan.Installed{InstallScript: name == "lodash"}, name == "lodash"
+		})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := lock.Declared(); !slices.Equal(got, []string{"@ws/a", "@ws/b", "lodash", "minimist", "node-fetch", "once"}) {
 		t.Fatalf("declared %q", got)
 	}
-	if d := lock.Dependencies["lodash"]; d.HasBin || !d.BinsKnown {
+	if d := lock.Dependencies["lodash"]; d.HasBin || !d.BinsKnown || !d.InstallScript {
 		t.Errorf("lodash %+v", d)
 	}
-	if d := lock.Dependencies["minimist"]; !d.HasBin || d.BinsKnown || !slices.Equal(d.Members, []string{".", "packages/a", "packages/b"}) {
+	if d := lock.Dependencies["minimist"]; !d.HasBin || d.BinsKnown || d.InstallScript || !slices.Equal(d.Members, []string{".", "packages/a", "packages/b"}) {
 		t.Errorf("minimist %+v", d)
 	}
 }

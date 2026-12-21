@@ -9,6 +9,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	usagescan "github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
 // yarnCopies runs a Yarn fixture with saved remediation facts and returns its one copy
@@ -126,6 +127,53 @@ func TestYarnDriftCopies(t *testing.T) {
 				t.Fatalf("assessment %s %q", p.Status, p.Reasons)
 			}
 		})
+	}
+}
+
+// Review r1: two members declaring one link: and one relative patch: range each get their own
+// key from Yarn, bound by the member's locator. Each edge resolves to its member's key, so
+// nothing is drift, the link is unsupported_resolution and the patched copy is attributed to both
+// members.
+func TestYarnTwoParents(t *testing.T) {
+	p, out := yarnCopies(t, yarnTarget(t, "berry-two-parents"), "berry-two-parents", 0)
+	if p.Status != "partial" || !slices.Equal(p.Reasons, []string{"unsupported_resolution"}) {
+		t.Fatalf("assessment %s %q", p.Status, p.Reasons)
+	}
+	i := slices.IndexFunc(p.Copies, func(c facts.Copy) bool { return c.Location == "minimist@1.2.5" })
+	if i < 0 || p.Copies[i].Status != "affected" || len(p.Copies[i].Members) != 2 {
+		t.Fatalf("copies %+v", p.Copies)
+	}
+	if drift := runManifest(t, out).Projects[0].ManifestDrift; len(drift) != 0 {
+		t.Fatalf("manifest_drift %+v", drift)
+	}
+	f := findings(t, out)
+	if limits := projectLimits(f, yarnProject(t, f)); slices.ContainsFunc(limits, func(l string) bool {
+		return strings.Contains(l, "not in yarn.lock") || strings.Contains(l, "reached from no declared root")
+	}) {
+		t.Fatalf("limits %q", limits)
+	}
+}
+
+// Review r1: the usage scan reads a Yarn dependency's install script from the installed
+// package.json it reads bin names from, so has_install_script applies to Yarn as to npm.
+func TestYarnUsageInstallScript(t *testing.T) {
+	target := yarnTarget(t, "berry-workspaces")
+	put(t, filepath.Join(target, "node_modules", "minimist", "package.json"), []byte(`{"name":"minimist","scripts":{"postinstall":"node x.js"}}`))
+	_, out := yarnCopies(t, target, "berry-workspaces", 0)
+	ref := runManifest(t, out).Projects[0].UsageEvidence
+	if ref == nil {
+		t.Fatal("no usage evidence")
+	}
+	var result usagescan.Result
+	if err := json.Unmarshal(get(t, filepath.Join(out, filepath.FromSlash(ref.Path))), &result); err != nil {
+		t.Fatal(err)
+	}
+	if d := result.Dependencies["minimist"]; !slices.Contains(d.Guards, usagescan.GuardInstallScript) || slices.Contains(d.Guards, usagescan.GuardBinUnknown) {
+		t.Fatalf("minimist %+v", d)
+	}
+	// lodash is not installed: its bins and install script are unknown, and bin_unknown says so.
+	if d := result.Dependencies["lodash"]; d.Status == usagescan.StatusNotFound || slices.Contains(d.Guards, usagescan.GuardInstallScript) {
+		t.Fatalf("lodash %+v", d)
 	}
 }
 

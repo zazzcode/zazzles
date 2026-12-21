@@ -265,10 +265,13 @@ version, located as `name@version` in `remediation.json`, whatever the number of
 resolve to it. Two versions of one package are two copies, and only the version an advisory
 affects is `affected`. A copy is public when it comes from the public registry; a project patch
 is one copy that is not public. Each copy names the workspace members that reach it and their
-scope; a copy no declared root reaches is production, as in [Yarn scope](#yarn-scope).
+scope. A copy no declared root reaches names no member and is production, as in
+[Yarn scope](#yarn-scope).
 
 The copy graph follows each member's declarations through `yarn.lock` as Yarn resolves them,
-with the root `resolutions` that name a package. An edge Audit cannot follow is a gap and makes
+with the root `resolutions` that name a package. A `file:`, `link:`, `portal:` or relative
+`patch:` range is followed to the entry Yarn wrote for the member or package that declares it,
+so two members that declare the same relative range each reach their own entry. An edge Audit cannot follow is a gap and makes
 the assessment `partial` with its reason: `unsupported_resolution` for a git, file, link or
 portal entry, or a patch whose base entry is absent; `missing_snapshot` for a declaration
 `yarn.lock` does not resolve, such as drift or a range left unresolved by `defaultProtocol`; and
@@ -282,6 +285,12 @@ can.
 
 **Why.** A copy is what is installed and what a fix changes. An entry Audit cannot follow is
 stated, so no copy is counted as cleared or safe on a guess.
+
+`yarn.lock` records neither a package's bin names nor its install scripts. The
+[usage scan](../../guides/recommendations.md#usage-scan) reads both from the installed
+`package.json` under `node_modules`, of the member and then of the project root; a
+`preinstall`, `install` or `postinstall` script adds `has_install_script`. When no installed
+package can be read, a dependency with no reference is `inconclusive` with `bin_unknown`.
 
 ### Not evaluated for Yarn yet
 

@@ -80,8 +80,9 @@ func TestCompareYarnCopies(t *testing.T) {
 	yarnSide := func(name, version string) *Side {
 		g := graphOf([]node{{"minimist@0.0.8", "minimist", "0.0.8"}, {"minimist@" + version, "minimist", version}, {"mkdirp@0.5.1", "mkdirp", "0.5.1"}},
 			[]edge{{"", "mkdirp", "mkdirp@0.5.1"}, {"mkdirp@0.5.1", "minimist", "minimist@0.0.8"}, {"", "minimist", "minimist@" + version}})
+		// yarn.CopyGraph names no ecosystem on a node; the project carries it.
 		for loc, n := range g.Nodes {
-			n.Ecosystem = "yarn"
+			n.Ecosystem = ""
 			g.Nodes[loc] = n
 		}
 		p := npmProject(g, rec("minimist", "0.0.8", adv(advR, "high", "<1.2.6")))

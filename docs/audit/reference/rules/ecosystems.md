@@ -299,16 +299,17 @@ npm registry and only for public copies; with a private registry configured, no 
 sent and the candidates are held with `registry_ineligible`. The root `resolutions` act as
 [overrides](candidates.md#yarn-resolutions), and `npmMinimalAgeGate`, or Yarn's default when
 Yarn 4.15 or later is known to install the project, sets the project's
-[release age](candidates.md#release-age). Audit writes no command for Yarn: each action has
-`command_reason: template_not_implemented` and the target, as in
-[Yarn commands](planning.md#yarn-commands). A copy no declared root reaches stays affected and
+[release age](candidates.md#release-age). Commands are written for Yarn 1 and Yarn 4 only where
+a recorded run of real Yarn confirmed them, for the line digest.md names; any other action keeps
+its target with a `command_reason`, as in [Yarn commands](planning.md#yarn-commands). A copy no declared root reaches stays affected and
 unplanned with `selectors_unavailable`, because no change Audit can name reaches it. Runtime
 lifecycle rows have runtime `node`, locked database drivers are inventoried from `yarn.lock`, and
 `--package-freshness` checks the packages the members declare. `yarn.lock` records no `engines`,
 so a target's Node requirement is read from the registry, not from the lockfile.
 
-**What we recommend.** Apply the recommended target with Yarn in a trusted checkout, then run
-Audit again on the new lockfile.
+**What we recommend.** Check that `yarn --version` in the project gives the line digest.md
+names, run the row's commands in a trusted checkout (or apply the target by hand where there is
+none), then run Audit again on the new lockfile.
 
 **Why.** The targets and routes are the same for every Node package manager; only the command
-differs, and Audit writes a command only for a template it has verified.
+differs, and Audit writes a command only for a template a recorded run confirmed on that line.

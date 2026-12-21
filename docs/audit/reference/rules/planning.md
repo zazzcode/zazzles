@@ -255,13 +255,55 @@ and counted in the run conditions.
 
 ## Yarn commands
 
-Audit writes no command for a Yarn project. Every action keeps its class, target and
-selectors, with `command_reason: template_not_implemented` and no `commands`; a runtime
-prerequisite keeps `no_command_for_class` as in every ecosystem. The plan, credit and classes
-are the same as for npm: a refresh, a manifest edit, a parent upgrade or a change to a root
-[`resolutions` entry](candidates.md#yarn-resolutions). Why: npm and pnpm commands are checked
-against each package manager's own behavior; a Yarn command written from them could change
-more than the record covers.
+Audit writes a Yarn command only where a recorded run of real Yarn moved exactly the named
+package to the target and nothing else. The runs, with Yarn 1.22.22 and Yarn 4.19.0 against a
+local test registry with scripts off, are committed in `audit/testdata/yarn-commands/` and
+checked on every test run. The commands are for the project's Yarn line, which digest.md states
+in the project's run condition: `Commands: Yarn 1` or `Commands: Yarn 4`. The line comes from
+`yarn.lock` (the v1 format is Yarn 1; Berry metadata 8 to 10 is Yarn 4) and the `packageManager`
+pin; when they disagree, the pin has no exact version, or a Berry lockfile below metadata 8 has
+no pin, the condition is `Commands: none; the Yarn version is not known`, and a line other than
+1 or 4 gives `Commands: none; Yarn <n> is not confirmed`.
+
+| Template | Yarn 1 | Yarn 4 |
+| --- | --- | --- |
+| Install (bump, major, parent-led) | `yarn add --ignore-scripts [--dev\|--optional] [--exact] '<name>@<range>'` | `yarn add --mode=update-lockfile [-D\|-O] [-E] '<name>@<range>'` |
+| Remove (`remove-unused`) | `yarn remove --ignore-scripts '<name>'` | `yarn remove --mode=update-lockfile '<name>'` |
+| Refresh set | none | `yarn up -R --mode=update-lockfile '<name>'…`, each name once, sorted |
+| Override set | `npm pkg set 'resolutions[<name>]=<to>'` per package, then `yarn install --ignore-scripts` | the same `npm pkg set` commands, then `yarn install --mode=update-lockfile --no-immutable` |
+
+- **Scripts off.** `--ignore-scripts` (Yarn 1) and `--mode=update-lockfile` (Yarn 4, which
+  links nothing) are part of the command, so a pasted command runs no package script. Yarn 4's
+  commands change only `package.json` and `yarn.lock`; the project's own install follows.
+- **Ranges and flags.** A declared exact pin is written `'<name>@<target>'` with `--exact` or
+  `-E`; any other range `'<name>@^<target>'`. The section flag keeps the declaration where it
+  is. Every package spec is single-quoted.
+- **Workspaces.** A member's row runs `yarn --cwd <dir> add` or `yarn --cwd <dir> remove` from
+  the project directory. At the root of a Yarn 1 workspace project the install and remove add
+  `-W`, which Yarn 1 requires there and Yarn 4 refuses. Refresh and override are project-wide and
+  write the root `package.json`.
+- **Overrides.** Yarn matches a `resolutions` key against the declared range, not the installed
+  version, so an override member always gets the flat key, under the guards of
+  [override commands](#override-commands). On Yarn 1 an override group that names a package any
+  `package.json` of the project declares has no command (`template_unverified`): a Yarn 1
+  resolution leaves a declared dependency's entry where it was.
+
+No command, with the class, target and selectors kept:
+
+- `template_not_implemented`: a refresh on Yarn 1 (`yarn upgrade` of a transitive package
+  changes nothing, and of a declared one also moves its dependencies), any template with a
+  failed recorded case on the line, and a Yarn project whose lockfile is not in the input
+  (only the offline sample gallery replays so; its project has no `Commands` condition).
+- `template_unverified`: the line is not known or is not 1 or 4; the declaration uses `npm:`
+  (an alias) or `workspace:`, which the template would replace with a plain range; an install
+  subject in `peerDependencies`; a name, target or member directory that fails validation.
+- `opaque_declaration`: a `patch:`, `portal:`, `file:`, `link:`, `exec:`, Git or URL
+  declaration, as for npm.
+
+**Why.** A Yarn command written from the npm and pnpm templates, or run by the other line's
+Yarn, can change more than the record covers: in the recorded runs Yarn 1 on a Berry project
+rewrote the whole lockfile in the v1 format. Each printed form is the one measured to move only
+what the row names.
 
 ## Route preference for a left copy
 

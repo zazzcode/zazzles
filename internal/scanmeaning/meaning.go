@@ -57,12 +57,20 @@ const (
 	recordProtection = "protection"
 )
 
-// The final statuses that ask for a repair.
+// The final statuses, by name where a rule below reads one.
 const (
-	statusConfirmed    = "confirmed_vulnerability"
-	statusExposure     = "confirmed_data_exposure"
-	statusPoorPractice = "poor_practice"
+	statusConfirmed     = "confirmed_vulnerability"
+	statusExposure      = "confirmed_data_exposure"
+	statusPoorPractice  = "poor_practice"
+	statusNeedsEvidence = "needs_evidence"
+	statusPotential     = "supported_potential"
+	statusProtected     = "protected_for_claim"
+	statusNotApplicable = "not_applicable"
 )
+
+// stateCompleted is the state of an assessment or path group whose request
+// was answered.
+const stateCompleted = "completed"
 
 // finalStatuses is the closed list of final statuses, in the order a review
 // lists them, each with its outcome and the record type that belongs to it.
@@ -75,10 +83,10 @@ var finalStatuses = []struct {
 	{statusExposure, OutcomeExposed, recordFinding},
 	{statusPoorPractice, OutcomePoorPractice, recordFinding},
 	{"needs_review", OutcomeReview, recordAnalysis},
-	{"needs_evidence", OutcomeReview, recordAnalysis},
-	{"supported_potential", OutcomeReview, recordAnalysis},
-	{"protected_for_claim", OutcomeProtected, recordProtection},
-	{"not_applicable", OutcomeNotApplicable, recordAnalysis},
+	{statusNeedsEvidence, OutcomeReview, recordAnalysis},
+	{statusPotential, OutcomeReview, recordAnalysis},
+	{statusProtected, OutcomeProtected, recordProtection},
+	{statusNotApplicable, OutcomeNotApplicable, recordAnalysis},
 }
 
 // FinalStatuses lists the eight final statuses in review order.
@@ -113,6 +121,144 @@ func ValidRecord(recordType, status string) bool {
 func RepairStatus(status string) bool {
 	o, _, ok := FinalStatus(status)
 	return ok && o.Repair()
+}
+
+// AssessmentStatuses lists the seven words that a raw assessment or one of
+// its path groups may say as finding_status: the final statuses without
+// confirmed_data_exposure, in the same order. Only the scanner decides that
+// a claim is a disclosure, so no assessment says it.
+func AssessmentStatuses() []string {
+	out := make([]string, 0, len(finalStatuses)-1)
+	for _, f := range finalStatuses {
+		if f.status != statusExposure {
+			out = append(out, f.status)
+		}
+	}
+	return out
+}
+
+// AssessmentStatus reports one of the seven words of AssessmentStatuses.
+func AssessmentStatus(word string) bool {
+	_, _, ok := FinalStatus(word)
+	return ok && word != statusExposure
+}
+
+// PracticeRuleStatus reports a final status that a scanner rule may set,
+// with the strategy basis practice_rule: Poor practice, or a Confirmed data
+// exposure that a rule proved.
+func PracticeRuleStatus(final string) bool {
+	o, _, ok := FinalStatus(final)
+	return ok && (o == OutcomePoorPractice || o == OutcomeExposed)
+}
+
+// PathGroup is one path group of an assessment as a reader saved it: the
+// state of its request and the raw finding_status it answered.
+type PathGroup struct{ State, Status string }
+
+// AnsweredPathGroup is the index of the path group whose answers the scanner
+// kept on the assessment: the first completed group that says
+// confirmed_vulnerability, else the first completed group, else -1. It reads
+// the raw word, not the outcome, so a group that says poor_practice never
+// wins over the first completed one.
+func AnsweredPathGroup(groups []PathGroup) int {
+	first := -1
+	for i, g := range groups {
+		if g.State != stateCompleted {
+			continue
+		}
+		if g.Status == statusConfirmed {
+			return i
+		}
+		if first < 0 {
+			first = i
+		}
+	}
+	return first
+}
+
+// Basis is what a reader proved about the assessment of one record, each
+// fact by its own code. The rules that read it are here; the proofs stay in
+// each reader.
+type Basis struct {
+	State    string // the saved status of the assessment: not_run, failed or completed
+	Status   string // the raw finding_status of the assessment
+	Blocked  bool   // the assessment has a blocking gap
+	Practice bool   // the record carries the recorded basis of a practice rule
+	RuledOut bool   // the record carries a recorded basis for Not applicable other than the assessment's word
+}
+
+// Support says whether a final status has the assessment it needs, and if
+// not, which test failed first. Readers choose their message by it.
+type Support uint8
+
+// The answers of FinalSupport, in the order of its tests.
+const (
+	// Supported: the final status has the assessment it needs.
+	Supported Support = iota
+	// UnsupportedByAssessment: a Confirmed vulnerability or a Supported
+	// potential without a completed assessment that says it, or a Confirmed
+	// vulnerability beside a blocking gap.
+	UnsupportedByAssessment
+	// NoPracticeBasis: a Poor practice without a settled assessment that says
+	// it and without the basis of a practice rule.
+	NoPracticeBasis
+	// NoExposureBasis: a Confirmed data exposure that its assessment did not
+	// set (StatusFromAssessment) and no practice rule proved.
+	NoExposureBasis
+	// NoRuledOutBasis: Not applicable that neither the assessment says nor a
+	// recorded basis rules out.
+	NoRuledOutBasis
+	// ConflictsWithConfirmation: a settled assessment says
+	// confirmed_vulnerability and the final status is another, which only an
+	// exposure may be.
+	ConflictsWithConfirmation
+)
+
+// FinalSupport is the rule that pairs a final status with its assessment.
+// Settled means completed, saying that word, without a blocking gap. A
+// Confirmed vulnerability needs a completed assessment that says it without a
+// blocking gap, a Supported potential a completed one that says it. Poor
+// practice needs a settled one or the basis of a practice rule. A Confirmed
+// data exposure needs StatusFromAssessment or that basis. Not applicable needs
+// the assessment's own word or a recorded basis. Whatever the status, a
+// settled Confirmed vulnerability is kept, or becomes an exposure.
+func FinalSupport(final string, b Basis) Support {
+	settled := func(status string) bool { return b.State == stateCompleted && b.Status == status && !b.Blocked }
+	switch final {
+	case statusConfirmed, statusPotential:
+		if b.State != stateCompleted || b.Status != final || final == statusConfirmed && b.Blocked {
+			return UnsupportedByAssessment
+		}
+	case statusPoorPractice:
+		if !settled(final) && !b.Practice {
+			return NoPracticeBasis
+		}
+	case statusExposure:
+		if !StatusFromAssessment(final, b.State, b.Status, b.Blocked) && !b.Practice {
+			return NoExposureBasis
+		}
+	case statusNotApplicable:
+		if b.Status != final && !b.RuledOut {
+			return NoRuledOutBasis
+		}
+	}
+	if settled(statusConfirmed) && final != b.Status && final != statusExposure {
+		return ConflictsWithConfirmation
+	}
+	return Supported
+}
+
+// ProtectedClaimHolds reports whether a Protected word may stand on a record.
+// supported says that the reader proved the protection for the claim,
+// wouldPresent that a rule of the scanner would present it without a model,
+// and downgraded that an explicit missing input or blocking gap withheld it.
+// Without that proof, the final status may not be Protected; a raw Protected
+// assessment may stay only beside Needs evidence after a downgrade; and a
+// rule that would present it must have been downgraded.
+func ProtectedClaimHolds(final string, b Basis, supported, wouldPresent, downgraded bool) bool {
+	return supported || final != statusProtected &&
+		(b.Status != statusProtected || final == statusNeedsEvidence && downgraded) &&
+		(!wouldPresent || downgraded)
 }
 
 // StatusFromAssessment reports whether the completed assessment of a record

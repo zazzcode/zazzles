@@ -377,3 +377,181 @@ func TestAnswerWords(t *testing.T) {
 		}
 	}
 }
+
+// TestAssessmentStatuses: the raw words are the final statuses without the
+// exposure, which no assessment says, in the same order.
+func TestAssessmentStatuses(t *testing.T) {
+	want := slices.DeleteFunc(FinalStatuses(), func(s string) bool { return s == "confirmed_data_exposure" })
+	if got := AssessmentStatuses(); !slices.Equal(got, want) || len(got) != 7 {
+		t.Fatalf("AssessmentStatuses() = %q, want %q", got, want)
+	}
+	for _, s := range append(FinalStatuses(), "", "confirmed", "Needs_review", "protected", "completed") {
+		if got := AssessmentStatus(s); got != slices.Contains(want, s) {
+			t.Errorf("AssessmentStatus(%q) = %v", s, got)
+		}
+	}
+}
+
+// TestPracticeRuleStatus: a practice rule sets only Poor practice or a
+// Confirmed data exposure.
+func TestPracticeRuleStatus(t *testing.T) {
+	for _, s := range append(FinalStatuses(), "", "practice_rule", "Poor_practice") {
+		want := s == "poor_practice" || s == "confirmed_data_exposure"
+		if got := PracticeRuleStatus(s); got != want {
+			t.Errorf("PracticeRuleStatus(%q) = %v", s, got)
+		}
+	}
+}
+
+// TestAnsweredPathGroup: the first completed group that says
+// confirmed_vulnerability, else the first completed one, else none. The raw
+// word decides, not the outcome: a poor_practice group does not win.
+func TestAnsweredPathGroup(t *testing.T) {
+	c := func(status string) PathGroup { return PathGroup{"completed", status} }
+	for _, tc := range []struct {
+		name   string
+		groups []PathGroup
+		want   int
+	}{
+		{"no group", nil, -1},
+		{"none completed", []PathGroup{{"failed", "confirmed_vulnerability"}, {"not_run", ""}}, -1},
+		{"first completed", []PathGroup{{"failed", ""}, c("needs_review"), c("protected_for_claim")}, 1},
+		{"a later confirmed group wins", []PathGroup{c("needs_review"), c("poor_practice"), c("confirmed_vulnerability")}, 2},
+		{"two confirmed: the first", []PathGroup{c("needs_evidence"), c("confirmed_vulnerability"), c("confirmed_vulnerability")}, 1},
+		{"a failed confirmed group is skipped", []PathGroup{{"failed", "confirmed_vulnerability"}, c("needs_review")}, 1},
+		{"poor practice is no confirmation", []PathGroup{c("needs_review"), c("poor_practice")}, 0},
+	} {
+		if got := AnsweredPathGroup(tc.groups); got != tc.want {
+			t.Errorf("%s: %d, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
+// basisCases is every combination of the inputs of the pairing rules: each
+// final status and one unknown, each assessment state, each raw word and none,
+// and each fact.
+func basisCases() (finals []string, bases []Basis) {
+	finals = append(FinalStatuses(), "a_new_status")
+	for _, state := range []string{"not_run", "failed", "completed"} {
+		for _, status := range append(AssessmentStatuses(), "") {
+			for n := range 8 {
+				bases = append(bases, Basis{State: state, Status: status, Blocked: n&1 != 0, Practice: n&2 != 0, RuledOut: n&4 != 0})
+			}
+		}
+	}
+	return finals, bases
+}
+
+// TestFinalSupport holds the pairing rule against the two readers' own
+// copies as they stood before 350 C moved them here: the scanner's test
+// order with its messages (analysis.validateSavedResult) and the Agent's
+// (codescan.validSavedResult).
+func TestFinalSupport(t *testing.T) {
+	scanner := func(final string, b Basis) Support {
+		settled := func(status string) bool { return b.State == "completed" && b.Status == status && !b.Blocked }
+		switch final {
+		case "confirmed_vulnerability", "supported_potential":
+			if b.State != "completed" || b.Status != final || b.Blocked && final == "confirmed_vulnerability" {
+				return UnsupportedByAssessment
+			}
+		case "poor_practice":
+			if !settled(final) && !b.Practice {
+				return NoPracticeBasis
+			}
+		case "confirmed_data_exposure":
+			if !StatusFromAssessment(final, b.State, b.Status, b.Blocked) && !b.Practice {
+				return NoExposureBasis
+			}
+		case "not_applicable":
+			if b.Status != final && !b.RuledOut {
+				return NoRuledOutBasis
+			}
+		}
+		if settled("confirmed_vulnerability") && final != b.Status && final != "confirmed_data_exposure" {
+			return ConflictsWithConfirmation
+		}
+		return Supported
+	}
+	agent := func(final string, b Basis) bool {
+		settled := func(status string) bool { return b.State == "completed" && b.Status == status && !b.Blocked }
+		switch final {
+		case "confirmed_vulnerability", "supported_potential":
+			if b.State != "completed" || b.Status != final || final == "confirmed_vulnerability" && b.Blocked {
+				return false
+			}
+		case "poor_practice":
+			if !settled(final) && !b.Practice {
+				return false
+			}
+		case "confirmed_data_exposure":
+			if !StatusFromAssessment(final, b.State, b.Status, b.Blocked) && !b.Practice {
+				return false
+			}
+		case "not_applicable":
+			if b.Status != final && !b.RuledOut {
+				return false
+			}
+		}
+		return !settled("confirmed_vulnerability") || final == b.Status || final == "confirmed_data_exposure"
+	}
+	finals, bases := basisCases()
+	seen := map[Support]bool{}
+	for _, final := range finals {
+		for _, b := range bases {
+			got := FinalSupport(final, b)
+			seen[got] = true
+			if want := scanner(final, b); got != want {
+				t.Errorf("%q %+v: %d, scanner %d", final, b, got, want)
+			}
+			if want := agent(final, b); (got == Supported) != want {
+				t.Errorf("%q %+v: %d, Agent %v", final, b, got, want)
+			}
+		}
+	}
+	if len(seen) != 6 {
+		t.Errorf("the cases reach %d of the six answers", len(seen))
+	}
+}
+
+// TestProtectedClaimHolds holds the rule of a Protected word against the two
+// readers' own copies as they stood before 350 C moved them here.
+func TestProtectedClaimHolds(t *testing.T) {
+	const protected = "protected_for_claim"
+	scanner := func(final string, b Basis, supported, wouldPresent, downgraded bool) bool {
+		return !(!supported && (final == protected ||
+			b.Status == protected && (final != "needs_evidence" || !downgraded) ||
+			wouldPresent && !downgraded))
+	}
+	agent := func(final string, b Basis, supported, wouldPresent, downgraded bool) bool {
+		if final == protected || b.Status == protected || wouldPresent {
+			if !supported && (final == protected || b.Status == protected && final != "needs_evidence" || !downgraded) {
+				return false
+			}
+		}
+		return true
+	}
+	finals, bases := basisCases()
+	held, refused := 0, 0
+	for _, final := range finals {
+		for _, b := range bases {
+			for n := range 8 {
+				supported, wouldPresent, downgraded := n&1 != 0, n&2 != 0, n&4 != 0
+				got := ProtectedClaimHolds(final, b, supported, wouldPresent, downgraded)
+				if want := scanner(final, b, supported, wouldPresent, downgraded); got != want {
+					t.Errorf("%q %+v supported %v would present %v downgraded %v: %v, scanner %v", final, b, supported, wouldPresent, downgraded, got, want)
+				}
+				if want := agent(final, b, supported, wouldPresent, downgraded); got != want {
+					t.Errorf("%q %+v supported %v would present %v downgraded %v: %v, Agent %v", final, b, supported, wouldPresent, downgraded, got, want)
+				}
+				if got {
+					held++
+				} else {
+					refused++
+				}
+			}
+		}
+	}
+	if held == 0 || refused == 0 {
+		t.Errorf("held %d, refused %d", held, refused)
+	}
+}

@@ -1,0 +1,1214 @@
+# Dependency Audit 06: Yarn (classic and Berry) — Deliverable Specification
+
+**Worktree / branch:** `audit-reports-refined`, branch `audit-yarn`. Its base is
+`audit-samples-python` (PR 385) until that pull request merges, then `stage`
+**Feature:** Dependency Audit (`audit/`), with the Agent's Audit intake (`agent/internal/intake/`)
+**Milestone:** [Dependency Audit series](README.md), specification 06
+**Deliverable:** Yarn projects audited from `yarn.lock`, in the v1 (classic) and the Berry (v2 and
+later) format, through every output an npm or pnpm project has
+**Deliverable Owner:** zazzles owner
+**Delivery topology:** single-lane stack of five branches, one draft PR each ([§3](#3-scope))
+**Integration branch:** `stage`
+**Merge policy:** PR review required. Agents commit and push feature branches only
+**Drafted:** 2026-12-20, from the owner's request after the `capital` sample showed its `frontend`
+as `unsupported`
+**Run log:** `.zazz/ephemeral/audit-yarn-run-log.md` (local, not committed)
+**Execution tracking:** local run log and the PR evidence
+**Companion skills for implementation:** `spec-driven`, `doc-check`, `pr-builder`
+**Evaluator change:** none. npm, pnpm, Python and PHP results and goldens keep their bytes.
+
+---
+
+## 0. Capability
+
+`audit` audits a Yarn project from its `yarn.lock`. A reader of our own reads both lockfile
+formats and gives every locked package its name, version, dependency edges and source.
+OSV-Scanner, on a scratch copy of the lockfile, finds the vulnerable packages. `audit` joins the
+two: each vulnerable name and version becomes one record with a production or development scope,
+its dependency paths and whether it is declared directly, all computed from the lockfile and the
+`package.json` of each workspace member.
+
+A Yarn project then has what an npm or pnpm project has: findings, enrichment, the SBOM, installed
+copies, candidate recommendations, the digest, the HTML report, `audit query`, `audit compare`,
+`audit ingest` and the Agent's intake. Three things differ and are stated to the reader. A copy is
+one locked resolution (name and version), not a folder in `node_modules`. A recommendation has
+prose next steps and no fix command. The Agent binds a Yarn project and holds its
+recommendations until Yarn commands are verified.
+
+Yarn itself is never run and need not be installed.
+
+---
+
+## 1. Required reading
+
+### 1.a Series and standards
+
+- [Series index](README.md): the shared rules and [where OSV is used](README.md#where-osv-is-used).
+- [01 npm and pnpm](01-node.md): invariants 1 to 7, D-2 (scope), D-4 (paths from the lockfile),
+  D-6 (one project per lockfile), D-8 (strict format recognition), D-10 (exit codes),
+  D-11 (install hints are printed, never run).
+- [03 Python](03-python.md): INVARIANT 1 (the OSV-Scanner invocation and its scratch directory)
+  and D-10 (OSV-Scanner output, exit codes and `osv-scanner.toml`).
+- [08b installed copies](08b-installed-copies.md) and [08c candidate evidence](08c-candidate-evidence.md).
+- [12 release-age settings](12-npm-release-age-settings.md): invariants and location rules.
+- [14 workspace members](14-workspace-members.md) step 2, and [16 member lockfiles](16-member-lockfiles.md).
+- [17 optional peers](17-optional-peers.md).
+- [General detection: the general rule first](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first);
+  D-2 below gives its two answers.
+- [Spec hygiene](../../standards/spec-hygiene.md), [PR slices](../../standards/pr-slices.md#plan-the-slices-before-implementation),
+  [testing](../../standards/testing.md), [project preferences](../../standards/project-preferences.md)
+  and [AGENTS.md](../../../AGENTS.md).
+- [Saved results](../../architecture/saved-results.md#what-must-not-break): it is written for Code
+  Scan; this specification applies its rules to Audit's files in D-12.
+
+### 1.b Code to trace
+
+Function names are the stable reference; line numbers move.
+
+| Topic | Where |
+| --- | --- |
+| Discovery | `detectNode`, `nodeLockNames`, `LockName`, `project` in `audit/internal/run/detect.go`; `workspaceMembers` in `run/workspace.go` |
+| OSV-Scanner run | `checkPythonTool`, `AuditPython`, `pythonInvoke` in `run/python_tool.go`; `CheckTool` in `run/tools.go`; `PythonTool` in `run/python.go` |
+| OSV-Scanner JSON | `Read`, `severity`, `fixEvidence` in `audit/internal/parse/osvscanner/osvscanner.go` |
+| Run and replay | `runProject` in `audit/cli/run.go`; `normalize`, `libraries`, `parsePass` in `cli/manifest.go`; the tool and project validation in `cli/ingest.go` that calls `run.LockName(tool)` and compares `Tool.Name` with `Ecosystem` |
+| Copy graph | `facts.Graph`, `Node`, `Edge` in `audit/internal/facts/graph.go`; `CopyGraph`, `resolveRegistry`, `copySelector` in `audit/internal/parse/pnpm/copies.go` and `publicRegistry` in `parse/pnpm/inventory.go` (the model: one node per snapshot, keyed by name and version, with `Public` decided apart) |
+| Copies | `nodeCopies`, `nodeLockGraph`, `assessProjectCopies`, `captureCopyDeclarations` in `cli/copy_evidence.go`; `Assess`, `assessCopy` in `facts/copies.go` |
+| Inventory | `Inventory` in `parse/npm` and `parse/pnpm`; its callers in `sbom/cyclonedx.go`, `cli/freshness.go`, `platform/inventory.go` |
+| Recommendations | `versionPolicy`, `recommendationNodeGraph` in `cli/recommendation_inputs.go`; the `"pnpm"` branches in `facts/projection.go`, `facts/recommendation_routes.go`, `facts/candidates.go`; `cli/recommendation_node_overrides.go` |
+| Commands | `installCommand` and its siblings in `audit/internal/digest/commands.go`; the reason `template_not_implemented` is `commandNotImpl` in `digest/ids.go` |
+| Drift | `lockDrift`, `lockedNames` in `cli/lock_drift.go` |
+| Agent intake | `inventory.go`, `coverage.go`, `versions.go`, `selectors.go`, `binding.go`, `recommendations.go` in `agent/internal/intake/`; the lockfile list of `validatePlan` in `agent/internal/control/work.go` |
+| Saved-field validators | `releaseAgeSources` in `audit/internal/model/release_age.go`; the project checks of `Valid` in `audit/internal/report/json.go` |
+| Registry settings | `PublicRegistryDefaults` in `audit/internal/freshness/registry_config.go` |
+
+### 1.c Measured before drafting (2026-12-20)
+
+- **Inline checks.** `"npm"` or `"pnpm"` appears on 155 lines in 66 non-test Go files under
+  `audit/` and `agent/`. On 110 of those lines, in 50 files, it is compared (`==`, `!=` or a
+  `case`). This is the reason for D-2 and for the five slices.
+- **The `capital` lockfile** (`Checkmarx/capital` at `70c0bfd9`, `frontend/yarn.lock`): v1 format
+  as npm writes it, with every field name and value quoted and sorted and the block names
+  `dependencies:` and `optionalDependencies:` bare. 1,502 entries, 2,002 specifiers, 1,466
+  distinct name and version pairs, every `resolved` on `registry.npmjs.org`, no alias, no
+  workspaces, no `packageManager`, no `osv-scanner.toml`. All 33 declarations of its
+  `package.json` (15 production, 18 development) have a lockfile key.
+- **Scope on `capital`**, by the roots and edges of D-7: of the 1,466 copies, 75 are reached from
+  a production root, 1,370 only from development roots and 21 from no root (76, 1,405 and 21 of
+  the 1,502 entries). The 21 are peers that npm installed itself, for example `typescript`,
+  `node-notifier` and `sockjs-client`. D-7 decides their scope.
+- **OSV-Scanner on `capital`**, version `2.7.1` (OSV-SCALIBR `0.5.3`), one run on a scratch copy:
+  `osv-scanner scan source --lockfile <scratch>/yarn.lock --format json --no-resolve --all-packages`.
+  It reads the npm-written quoted file ("found 1502 packages"), exits 1, and its JSON has one
+  result with 1,466 package rows, every one `npm`. The rows are exactly the lockfile's 1,466 name
+  and version pairs, with none missing and none extra. 95 rows carry `vulnerabilities` (272
+  records in 271 groups); the other rows have only `package`. `--all-packages` is listed by
+  `scan source --help`. AC1 repeats this with the reader.
+- **Yarn settings**, on Yarn `4.19.0`, offline, with `yarn config get` in an empty project:
+  - `npmMinimalAgeGate` exists and its default is 1,440 minutes (source `<default>`).
+  - A bare number is minutes, whole or decimal, quoted or not (`4320`, `"4320"`, `1.5`).
+  - A number with a unit is a duration. The units are `ms`, `s`, `m`, `h`, `d` and `w`, in lower
+    case, with a decimal allowed and no space: `3d` is 4,320, `1.5d` is 2,160, `1w` is 10,080,
+    `45s` is 0.75.
+  - Yarn refuses `-1`, `3D`, `3days`, `"3 days"`, `"1d 2h"`, `abc`, `true` and `null`
+    ("Couldn't parse … as a duration").
+  - `YARN_NPM_MINIMAL_AGE_GATE` applies and wins over `.yarnrc.yml`. `YARN_NPM_REGISTRY_SERVER`
+    applies the same way.
+  - `npmScopes.<scope>.npmMinimalAgeGate` is accepted and parsed with the same forms.
+  - `npmPreapprovedPackages` is a list of descriptors or name globs; a single string becomes a
+    list of one; the default is empty.
+  - Measured in phase 0 and stated in [D-9](#d-9--registry-and-release-age-settings): the first
+    Yarn release that has the key, the default and the per-scope value, and what an install does
+    with the per-scope value.
+- **Berry lockfile versions**, measured in phase 0 from `LOCKFILE_VERSION` at each Yarn release
+  tag: 4.0.0 to 4.13.x write `__metadata.version: 8`, 4.14.0 writes 9 and 4.15.0 and later,
+  4.19.0 included, write 10. The two bumps mark changed defaults (scripts off by default, a
+  one-day release-age gate by default), not a grammar change: a metadata 8 file that Yarn
+  4.19.0 writes with `YARN_LOCKFILE_VERSION_OVERRIDE=8` has the same body as its metadata 10 file.
+
+---
+
+## 2. Invariants
+
+1. **Nothing of the target runs or changes.** `audit` executes only `osv-scanner --version`,
+   `osv-scanner scan source --help` and
+   `osv-scanner scan source --lockfile <scratch>/yarn.lock --format json --no-resolve --all-packages`,
+   on a run-owned copy outside the target, with the environment of
+   [03 INVARIANT 1](03-python.md#invariant-1--the-target-is-never-changed-and-nothing-is-built).
+   No `yarn` command, no `.pnp.cjs`, no plugin and no script of the project is run or loaded.
+2. **A failure is never a clean result.** A lockfile the reader cannot read, a lockfile that
+   changed during the run, an OSV-Scanner failure and a registry copy the reader found that
+   OSV-Scanner did not examine each end with the project not `audited`, and the run exits 3. A
+   registry copy is every entry that names a registry package and version, on a public or a
+   private registry or with no source written (D-5). None is dropped before the cross-check.
+3. **Advisory facts come from OSV-Scanner.** `audit` computes only what the lockfile and the
+   manifests state exactly: scope, paths, directness, copies and hashes.
+4. **One Node code path.** Yarn joins npm and pnpm through the shared helpers of D-2. No function
+   is copied for Yarn where a predicate lets the existing one serve it.
+5. **Existing output keeps its bytes.** Every golden of an npm, pnpm, Python or PHP project and
+   every saved bundle replays unchanged.
+6. **No fix command for Yarn.** Until D-10's verification exists, a Yarn action has
+   `command_reason: template_not_implemented` and no `commands`.
+7. Deterministic output, third-party text as data and no absolute path in any output, as
+   [01 §2](01-node.md#2-invariants).
+
+---
+
+## 3. Scope
+
+### Review shape
+
+Five stacked draft PRs, split by review concern. The owner asked for pull requests under
+`warn_files_per_pr` counted files; one PR would hold about 135. Each count below is the sum of
+its slice's file table, tests and this specification's change-log edit included.
+
+| Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
+| --- | --- | --- | ---: | --- | --- |
+| 1. Readers and helpers | `audit-yarn` | `audit-samples-python` (PR 385) until it merges, then `stage` | 20 | none | Reader and record tests pass on the fixtures; no command's output changes; a Yarn project is still `unsupported` |
+| 2. Detect, run, replay and render | `audit-yarn-run` | `audit-yarn` | 42 | The reader, the helpers and the record builder of slice 1 | A Yarn fixture is `audited` with scoped records; its whole bundle validates and renders with stated limits; npm and pnpm goldens unchanged |
+| 3. Copies and compare | `audit-yarn-copies` | `audit-yarn-run` | 26 | The declarations input of slice 2 | Copies are `computed`; `audit compare` decides Yarn copies |
+| 4. Candidates, settings and runtime | `audit-yarn-candidates` | `audit-yarn-copies` | 32 | The copy graph of slice 3 | Candidate coverage is not `unsupported (ecosystem)`; no Yarn action has a command; release age, runtime rows and drivers are reported |
+| 5. Agent intake | `audit-yarn-agent` | `audit-yarn-candidates` | 14 | The saved bundle of slice 4 | The intake binds a Yarn project and holds its recommendations |
+
+Fixtures under `audit/testdata/` are counted apart (about 50 files, under `warn_fixtures_per_pr`),
+and the copies in `docs/audit/schema/` are mirrors. Slice 1 owns the reader's public types and
+the helpers. Slice 2 owns every published contract change: the `yarn` ecosystem as an audited
+value, the `yarn_declarations` input and all schema edits of D-12, those for values that slices
+3 and 4 start to write included. The later slices only read them.
+
+**While only part of the stack is on `stage`:**
+
+| Merged through | A Yarn project on `stage` |
+| --- | --- |
+| Slice 1 | `unsupported`, as today. Nothing a user sees has changed |
+| Slice 2 | `audited`, enriched and in the SBOM, with drift reported. Its copies say `unsupported: ecosystem` and its candidate coverage `unsupported (ecosystem)`, as today. Two project limits say that runtime lifecycle and database drivers are not evaluated for Yarn yet. The Agent's intake refuses it, as today |
+| Slice 3 | Copies are `computed` and `audit compare` decides them. Candidates, runtime and drivers as after slice 2 |
+| Slice 4 | Candidates, release age, runtime rows and drivers are reported; the two limits of slice 2 are gone. The intake still refuses it |
+| Slice 5 | The intake binds it and holds its recommendations (D-11) |
+
+Each state is consistent, says what it does not cover, and reports no less than `stage` does now.
+
+Each branch gets one independent review and its fixes before the next branch is opened
+([PR process](../../standards/pr-process.md#review-before-stacking)).
+
+### Strict scope constraint
+
+Code under `internal/yarnlock/`, `audit/`, `agent/internal/intake/` and
+`agent/internal/control/`; documentation in the files below. Nothing under `scan/`.
+
+### In scope
+
+**Slice 1 — readers and helpers (20 counted)**
+
+| Path | New / Modified | Counted | Reason |
+| --- | --- | ---: | --- |
+| `internal/yarnlock/` (`yarnlock.go`, `v1.go`, `berry.go`, `declarations.go`, a test file for each) | New | 8 | The one reader of both formats, shared by `audit` and the Agent (D-4) |
+| `audit/internal/model/ecosystems.go`, test | New | 2 | The Node helpers (D-2). Nothing calls them yet |
+| `audit/internal/parse/osvscanner/` (`osvscanner.go`, `npm.go`, both tests) | Modified / New | 4 | OSV-Scanner JSON for the npm ecosystem, sharing the record decoding with Python (D-6) |
+| `audit/internal/parse/yarn/` (`yarn.go`, test) | New | 2 | Records with scope, paths and directness; the cross-check; `Inventory` |
+| This specification, the series index, `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md` | New / Modified | 4 | State. `spec-index.md` stops saying 06 is not written |
+| `audit/testdata/yarn/`, `audit/testdata/osv-scanner/README.md` | New / Modified | fixtures | [§7](#7-test-strategy) |
+
+**Slice 2 — detect, run, replay and render (42 counted)**
+
+| Path | New / Modified | Counted | Reason |
+| --- | --- | ---: | --- |
+| `audit/internal/run/` (`detect.go`, `workspace.go`, `tools.go`, `python_tool.go`, new `yarn.go`; `detect_test.go`, `python_test.go`, new `yarn_test.go`) | Modified / New | 8 | Discovery, members, the OSV-Scanner check keyed by ecosystem and the Yarn run (D-3) |
+| `audit/cli/` (`run.go`, `manifest.go`, `ingest.go`, `replay.go`, `sbom.go`, `lock_drift.go`, new `yarn.go`; new `yarn_test.go` and `yarn_replay_test.go`, `python_test.go`) | Modified / New | 10 | Run, the declarations input, `--osv-yarn`, replay, the path chosen by ecosystem (D-3), the drift limit (D-8) |
+| `audit/internal/sbom/cyclonedx.go`, `audit/internal/report/json.go`, `audit/internal/enrich/enrich.go`, a test for each | Modified | 6 | Package URL type, the `failed` project that keeps records, OSV ecosystem (D-2, D-12) |
+| `audit/internal/freshness/registry_config.go`, test | Modified | 2 | Yarn registry settings, saved as `registry_public` (D-9, AC18) |
+| `audit/internal/digest/header.go`, one report rendering test | Modified | 2 | The bundle renders for a Yarn project (AC23) |
+| `audit/schema/zazzles.audit.v1.schema.json`, `zazzles.audit.run.v1.schema.json`, `zazzles.audit.runtime-lifecycle.v1.schema.json` | Modified | 3 | Every schema edit of D-12. Their copies in `docs/audit/schema/` are mirrors |
+| `docs/audit/rules.md`, `reference/rules/discovery.md`, `reference/rules/ecosystems.md`, `how-it-works.md`, `install-tools.md`, `findings-schema.md`, `reference/manifest.md`, `reference/commands.md`, `guides/running.md` | Modified | 9 | D-13 |
+| `.zazz/architecture/sca-design.md`, this specification's change log | Modified | 2 | State |
+
+**Slice 3 — copies and compare (26 counted)**
+
+| Path | New / Modified | Counted | Reason |
+| --- | --- | ---: | --- |
+| `audit/internal/parse/yarn/copies.go`, test | New | 2 | `CopyGraph` (D-5, D-7) |
+| `audit/cli/` (`copy_evidence.go`, `query_copies.go`, `member_selection.go`, `usage_evidence.go`, `compare_capture.go`; two tests) | Modified | 7 | Yarn joins through the helpers; drift makes the assessment `partial` |
+| `audit/internal/evidence/` (`exposure.go`, `consistency.go`, `declared.go`, `members.go`, `comparison_delta.go`, `comparison_lookup.go`; one test) | Modified | 7 | Exposure, consistency and comparison for a Node project of any manager |
+| `audit/internal/compare/` (`bind.go`, `decide.go`, `coverage.go`; one test) | Modified | 4 | Yarn units are installed copies |
+| `docs/audit/reference/records.md`, `query.md`, `reference/rules/evidence.md`, `reference/compare.md`, `reference/rules/ecosystems.md` | Modified | 5 | D-13 |
+| This specification's change log | Modified | 1 | State |
+
+**Slice 4 — candidates, settings and runtime (32 counted)**
+
+| Path | New / Modified | Counted | Reason |
+| --- | --- | ---: | --- |
+| `audit/cli/` (`recommendation_inputs.go`, `recommendation_node_overrides.go`, `recommendation_release_age.go`, `recommendation_runtime.go`, `recommendation_report.go`, `freshness.go`, `query_release.go`, `digest_output.go`, `candidate_evidence.go`; three tests) | Modified | 12 | Candidates, `resolutions` as overrides, release age |
+| `audit/internal/facts/` (`projection.go`, `recommendation_routes.go`, `candidates.go`; one test) | Modified | 4 | The keyed-layout predicate replaces the `"pnpm"` checks that mean it |
+| `audit/internal/run/release_age.go`, `audit/internal/model/release_age.go`, `audit/internal/model/runtimes.go`, two tests | Modified | 5 | `npmMinimalAgeGate`, the source `.yarnrc.yml`, the Node runtime (D-9, D-12) |
+| `audit/internal/platform/` (`inventory.go`, `compatibility.go`), `audit/internal/digest/header.go`, `audit/internal/report/` (`release_age.go`, `json.go`), two tests | Modified | 7 | Drivers, headers and the release-age policy check; the two limits of slice 2 are removed |
+| `docs/audit/reference/rules/candidates.md`, `reference/rules/planning.md`, `rules.md` | Modified | 3 | D-13 |
+| This specification's change log | Modified | 1 | State |
+
+**Slice 5 — Agent intake (14 counted)**
+
+| Path | New / Modified | Counted | Reason |
+| --- | --- | ---: | --- |
+| `agent/internal/intake/` (`inventory.go`, `coverage.go`, `versions.go`, `selectors.go`, `binding.go`, `recommendations.go`; three tests) | Modified | 9 | The intake reads and binds a Yarn project and holds its recommendations (D-11) |
+| `agent/internal/control/work.go`, `work_test.go` | Modified | 2 | The lockfile list stays as it is; a comment and a test row say why `yarn.lock` is not on it (D-11) |
+| `agent/assets/remediate/references/recommendations.md`, `docs/agent/running-a-remediation.md` | Modified | 2 | The hold and its reason, for the agent and the user |
+| This specification's change log | Modified | 1 | State |
+
+A file that an inline `"npm"`/`"pnpm"` check forces into a slice and that is not listed MAY be
+added when the change is only the helper substitution of D-2; the run log names it. A slice that
+such additions bring to `warn_files_per_pr` is re-planned (halt condition 6).
+
+### Out of scope
+
+- **Bun.** `bun.lock` stays `unsupported`; it is a later row of the [series index](README.md).
+- **Native `yarn audit` and `yarn npm audit`**, as a detector or as a cross-check.
+- **Fix commands for Yarn**, the verification they need (D-10), and with them any Yarn work by
+  the Agent: its recommendations are held (D-11).
+- **Generating a missing `yarn.lock`.** The D-11 prompt of 01 is not offered; the hint is printed.
+- **Simulating `node_modules` placement** for v1 or for Berry's `node-modules` linker.
+- **Reading inside `link:`, `portal:`, `file:`, `exec:`, git and URL dependencies.** They are named
+  as gaps (D-5).
+- **Peer resolution.** Which copy satisfies a peer is not in either lockfile (D-5).
+- **`npmPreapprovedPackages`**, Yarn's own default release age, and Yarn constraints, plugins and
+  `packageExtensions` (D-9).
+- **`resolutions` in a workspace member's manifest.** Yarn reads them from the root only (D-8).
+- **Republishing the `capital` sample** and the user-page sentences that say its run excludes the
+  Yarn frontend, in `docs/audit/README.md`, `docs/audit/guides/sbom.md` and
+  `docs/samples/dependency-audit/README.md`. The change that reruns `capital` after this stack
+  carries them.
+- The sweep of all 50 files as a goal. A check is replaced only where Yarn must join (D-2).
+
+---
+
+## 4. Decisions
+
+Decisions the owner made on 2026-12-20 are marked **(owner)**. The others are lead defaults by the
+documented rules, open to the owner's revision.
+
+### D-1 — One specification, both formats (owner)
+
+**Decision.** v1 and Berry are both delivered by this specification. All five slices are in
+scope for the next implementation.
+**Why.** The formats differ only inside the reader; everything after it is one path. Two
+specifications would review the shared path twice.
+
+### D-2 — Yarn is its own ecosystem and shares the Node path through helpers (owner)
+
+**Decision.** A Yarn project has `ecosystem: "yarn"` and `tool.name: "osv-scanner"`.
+`audit/internal/model/ecosystems.go` owns these helpers, and they are the only place that lists
+the Node managers:
+
+| Helper | True or value for | Replaces |
+| --- | --- | --- |
+| `NodeEcosystem(e)` | npm, pnpm, yarn | `e == "npm" \|\| e == "pnpm"` where the meaning is "a Node project" |
+| `KeyedLayout(e)` | pnpm, yarn | `e == "pnpm"` where the meaning is "a location is a name and version, not a folder" |
+| `NodeLockName(e)` | `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` | lockfile names keyed by tool name |
+| `OSVEcosystem(e)`, `PackageURLType(e)` | `npm` for all three | the pnpm-to-npm mappings |
+
+A check is replaced only where Yarn must join. A check that means "the `npm` command" or "a
+pnpm lockfile detail" (the configuration gate, `npm audit` output, `unavailable_range` recovery,
+the pnpm boot document, importer settings) stays as it is.
+
+The two answers [general detection](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first)
+asks for:
+
+- **Which pattern, and which rule finds it without the name?** A Node project whose lockfile maps
+  each requested name and range to one resolution. pnpm and both Yarn formats share it. The rule
+  is the keyed copy graph: one node per name and version, edges by resolved key. It is tested on
+  three lockfile grammars (pnpm 9, Yarn v1, Yarn Berry).
+- **What does the name add?** Only the grammar of the lockfile and the names of the settings
+  files, both inside the reader and the capture. No status, scope or recommendation rule reads
+  the manager's name to decide.
+
+**Why.** A parallel Yarn path would copy the copy assessment, the evaluator branches and the
+readers of every output, and each copy would drift.
+**Rejected alternative.** Reporting Yarn as `npm` with another lockfile: lost because the
+ecosystem value names the manager in every output, and a reader must see that Yarn locked the
+project.
+
+### D-3 — The path is chosen by ecosystem first, and so is every tool-name key
+
+**Decision.** `normalize`, `runProject`, the ingest validation and replay choose a project's path
+by `Ecosystem` before they look at `Tool.Name`. A Yarn project never enters the Python path,
+although both use OSV-Scanner. The rule `Tool.Name == Ecosystem` holds for npm and pnpm only; a
+Yarn project is valid with `osv-scanner`.
+
+Four keys are tool names today and each gets an ecosystem:
+
+| Today | Why it fails for Yarn | Change |
+| --- | --- | --- |
+| `run.LockName(tool)` gives the lockfile name; `cli/ingest.go` uses it for the tool versions, the supplied inputs, the lockfile path and the passes | It returns `""` for `osv-scanner`, so a Yarn project has no lockfile name and is invalid | The lockfile name of a Node project comes from `NodeLockName(ecosystem)`. `LockName` keeps its meaning for a manager's name |
+| `CheckTool` sends a tool to `checkPythonTool` when `PythonTool(name)` | It cannot tell a Yarn project's `osv-scanner` from a Python one | The check takes the ecosystem. One OSV-Scanner check serves both and differs only in the required flags |
+| The required flags are one list per tool in `checkPythonTool` | Adding `--all-packages` there would fail every Python project on an OSV-Scanner that lacks it | The list is per tool and ecosystem: Python keeps `--lockfile`, `--format`, `--no-resolve`; Yarn adds `--all-packages`. A run with both checks each once |
+| `AuditPython` refuses a lockfile that is not a Python lock | `yarn.lock` is refused | `run/yarn.go` has the Yarn invocation, which shares `pythonInvoke`'s scratch directory and environment and takes only a validated `yarn.lock` snapshot |
+
+**Why.** Today `run.PythonTool(tool)` selects the Python path by tool name, so a Yarn project with
+`osv-scanner` would be read as Python inputs and fail.
+
+### D-4 — Our own reader: standard library for v1, `yaml.v3` for Berry (owner)
+
+**Decision.** `internal/yarnlock` reads both formats. It is a top-level internal package, so
+`audit` and the Agent's intake use the same reader. It imports the standard library and
+`gopkg.in/yaml.v3`, which `audit` already uses.
+
+Format recognition is strict ([01 D-8](01-node.md#d-8--strict-format-recognition)):
+
+| Input | Result |
+| --- | --- |
+| The comment line `# yarn lockfile v1` | v1 |
+| A YAML mapping with `__metadata.version` an integer from 4 to 10 | Berry. Versions 6, 8 and 10 are tested by fixtures; another one adds the limit `yarn.lock metadata version N is untested` |
+| Anything else, a merge-conflict marker, a duplicate key, a tab, an indentation other than 0, 2 or 4 spaces in v1, an unknown block in v1, an entry without a version | The project is `failed` with `yarn.lock could not be read: <reason>`. OSV-Scanner is not run |
+
+**Specifiers.** A v1 specifier and a Berry descriptor split at the first `@` after index 0. The
+name is before it and the range is everything after it, further `@` included.
+
+| Specifier | Name | Range |
+| --- | --- | --- |
+| `left@^1.0.0` | `left` | `^1.0.0` |
+| `@scope/left@^1.0.0` | `@scope/left` | `^1.0.0` |
+| `foo@npm:bar@^1.0.0` | `foo` | `npm:bar@^1.0.0` |
+| `@a/b@npm:@c/d@1` | `@a/b` | `npm:@c/d@1` |
+| `x@git+ssh://git@host/owner/x.git#v1` | `x` | `git+ssh://git@host/owner/x.git#v1` |
+
+**v1.** An entry header is a comma-separated list of specifiers ending in `:`. A field is
+`name value` at two spaces; `dependencies:` and `optionalDependencies:` open a block of
+`name range` pairs at four spaces. A field name, a value, a block's package name and a specifier
+may each be double-quoted or bare; a quoted string is decoded as a JSON string. The form Yarn
+writes and the form npm writes, with every field name and value quoted and sorted and the block
+names bare, are the same data. `version`, `resolved` and `integrity` are read; any other scalar
+field is ignored.
+
+**Berry.** Each key is a comma-separated list of descriptors. `version`, `resolution`,
+`dependencies`, `peerDependencies`, `dependenciesMeta`, `peerDependenciesMeta`, `conditions`,
+`checksum` and `linkType` are read; `bin` and `languageName` are ignored.
+
+- A dependency with `dependenciesMeta.<name>.optional: true` is an optional edge.
+- A `resolution` may end in parameters after `::`, for example
+  `name@npm:1.0.0::__archiveUrl=https%3A%2F%2Fhost%2Fname-1.0.0.tgz`. The version is the part
+  before `::`. An `__archiveUrl` is the entry's tarball URL and is classed as a v1 `resolved` is
+  (D-5).
+- `conditions` are terms joined by `&`. `os=` fills the node's platforms and `cpu=` its
+  architectures; `libc=` is accepted and not kept, because the copy graph has no field for it.
+  A condition with any other term or operator fills nothing.
+
+**OSV-SCALIBR was considered and not chosen**, which closes the series index's measurement
+question for Yarn. Its Yarn extractor gives a list of names and versions with no dependency edge
+and no specifier key, as OSV-Scanner's own output shows
+([03 D-10](03-python.md#d-10--osv-scanner-output-versions-scope-and-config) and
+[§1.c](#1c-measured-before-drafting-2026-12-20)). Scope, paths, copies and the Agent's selector
+check all need the edges, so a second reader would be written anyway, and the library would bring
+a large module tree into `audit` for nothing it would use. The module count and build size were
+therefore not measured.
+
+### D-5 — Entries, edges and gaps
+
+**Decision.** The reader classes each entry by where it resolves, and `CopyGraph` treats them so:
+
+| Entry | v1 evidence | Berry evidence | In the graph |
+| --- | --- | --- | --- |
+| Registry copy, public | `resolved` is a registry tarball on `registry.npmjs.org` or `registry.yarnpkg.com` | `resolution` is `name@npm:version`, and the registry settings name no other registry (D-9) | A node `name@version`, `Public` true |
+| Registry copy, private | `resolved` is a registry tarball on any other host | `resolution` is `name@npm:version`, and the settings name another registry or an `__archiveUrl` names another host | A node `name@version`, `Public` false |
+| Registry copy, source not written | No `resolved` (an offline mirror), with an `integrity` or a plain version | does not occur | A node `name@version`, `Public` false, and the limit `N locked packages have no resolved URL; their registry is not known` |
+| Workspace member | none (v1 writes no entry) | `resolution` is `name@workspace:path` | A member node, as pnpm's importer node |
+| Patch | none | `resolution` is `name@patch:…` | The same copy as its base entry (below) |
+| Anything else | `resolved` is a git, file or link URL, or a URL that is not a registry tarball | `portal:`, `link:`, `file:`, `exec:`, git, URL | No node. Each edge to it has the reason `unsupported_resolution`. The project has the limit `N locked packages are not registry copies (git, file, link, a patch without its base or an unrecognized URL); they are not in the inventory` |
+
+- **A registry tarball** is an `http` or `https` URL whose path ends
+  `/<name>/-/<unscoped name>-<version>.tgz`, whatever the host. The host decides only `Public`:
+  `https`, one of the two public hosts, no user and no query. The `#<hash>` fragment Yarn writes
+  is allowed. The reader has its own check, because `internal/yarnlock` cannot import
+  `audit/internal/model`, whose `IsPublicNPMTarball` allows one host and no fragment. pnpm
+  separates the two questions the same way: `CopyGraph` in `parse/pnpm/copies.go` makes a node of
+  every snapshot and sets `Public` from `publicRegistry` apart. A private or unsourced copy is
+  examined, matched for advisories and counted like any other; only the candidate lookup, which
+  would send its name to the public registry, is withheld.
+- **`Public` in Berry.** A Berry `resolution` names no registry, so the entry cannot show where it
+  came from. The capture records `registry_public` in the declarations input (D-8, D-9), and
+  `CopyGraph` sets `Public` from it.
+- **Name.** A copy's name is the real package name: from the `npm:` alias range, the `resolved`
+  path or the Berry `resolution`, not from the alias.
+- **Edge lookup.** A dependency `(name, range)` resolves, in this order: by the lockfile key
+  `name@range`; in Berry also `name@npm:range` when the range has no protocol and
+  `defaultProtocol` is unchanged (D-8); by a `resolutions` entry of an understood form (D-8), as
+  the key of its value; in v1, to the member whose package name it is, when no key exists. If
+  none applies, the edge is a gap: `overrides_incompletely_captured` when the manifest has a
+  resolution that was not understood, else `missing_snapshot`.
+- **Ranges.** A leading `npm:` is removed from a plain range so the existing matchers read it. An
+  alias, a `workspace:` range and anything else pass through `copySelector`'s rule: kept when
+  safe, otherwise empty.
+- **Patches.** A Berry `patch:` entry is the same installed copy as the entry it patches. Lookups
+  that reach the patch entry reach the base node, and the patch adds no node. A built-in patch
+  (`builtin<…>`), which Yarn applies to every project, changes nothing else. A project patch marks
+  the copy not public, so no candidate is proposed for it, and adds the limit
+  `N patched copies: advisories are matched on the unpatched version`. A patch whose base entry is
+  absent adds no node, and each edge to it is `unsupported_resolution`.
+- **Peers are not edges.** v1 lists no peer and Berry lists the request without the copy that
+  satisfies it. A peer that some package also depends on is reached through that edge. A peer
+  that the package manager installed itself is reached by no edge: `capital` has 21 such copies
+  ([§1.c](#1c-measured-before-drafting-2026-12-20)). D-7 gives their scope. `peerDependenciesMeta`
+  is read only to keep an optional peer from being reported as a gap
+  ([Audit 17](17-optional-peers.md)).
+
+**Why.** These are the reasons and node kinds pnpm already uses, so `facts.Assess` and every
+reader of its output need no Yarn case. Dropping a private or unsourced copy would let a
+vulnerable package of a private registry end as a clean result, against invariant 2.
+
+### D-6 — Detection by OSV-Scanner, cross-checked against the reader (owner: OSV-Scanner)
+
+**Decision.** One OSV-Scanner run per Yarn project, on a scratch copy named `yarn.lock`, with the
+tested version of 03 (`TestedOSVScanner`); [OSV-Scanner setup](../../../docs/audit/install-tools.md#osv-scanner)
+is the user's page for it. The saved evidence is one pass with scope `all`, whatever `--scope`
+is: OSV-Scanner has no production mode, and scope is computed (D-7).
+
+- **Flags.** `--all-packages` is required for a Yarn project and is part of its flag check, not of
+  Python's (D-3). It makes the JSON list every package OSV-Scanner extracted, one row per name
+  and version ([§1.c](#1c-measured-before-drafting-2026-12-20)).
+- **Cross-check.** Two sets are checked against OSV-Scanner's rows, by name and version:
+  1. every registry copy the reader found, public, private or unsourced, must have a row;
+  2. every row with `vulnerabilities` must be a registry copy of the reader, or it is handled as
+     the bullet on other vulnerable packages says.
+
+  A row without vulnerabilities that the reader classes otherwise (a workspace member, a `link:`
+  or git entry) is not compared: OSV-Scanner may list such rows and the reader gives them no
+  node. If a registry copy has no row, the project is `failed` with
+  `OSV-Scanner did not examine N locked packages`, and the records that were found are kept.
+- **`osv-scanner.toml`.** A file beside the lockfile is copied and named in `limits`, as
+  [03 D-10](03-python.md#d-10--osv-scanner-output-versions-scope-and-config). `audit` does not
+  read it. If it makes OSV-Scanner leave a package out of its rows, the cross-check fails as for
+  any missing copy, and the reason ends `; osv-scanner.toml may exclude them`. An ignored
+  advisory on a listed package changes no row and passes. Phase 0 measures on a fixture whether
+  a package ignore removes the row at all.
+- **Records.** A vulnerable row must have ecosystem `npm`, a valid npm name (legacy names with
+  capitals included) and a semantic version, or be a git dependency (below); anything else fails
+  the project. A row without vulnerabilities is only compared, so it is not checked. Each
+  vulnerable package gives one library record with `source: "osv-scanner"`. IDs, aliases and
+  severity follow the Python reader, and vulnerabilities of one OSV group are one advisory.
+  `affected` is the npm range built from the record's `SEMVER` events for that package
+  (`>=introduced <fixed`, `<=last_affected`, an `introduced` of `0` left out, joined with `||`),
+  empty when an event cannot be written so (another range type, a `limit`, a version that is not
+  semantic). `patched` is `>=fixed` of the interval that holds the locked version, empty when that
+  interval has no `fixed` event or `affected` is empty. `title` is the record's `summary`.
+- **Git dependencies.** OSV-Scanner `2.7.1` reports a git dependency as a row of ecosystem `GIT`,
+  named by its repository URL and carrying its commit (measured in phase 0). A vulnerable `GIT`
+  row must carry a 40-hex commit; it is matched by that commit to the lockfile entry, whose name
+  and version name the record, and the URL is not kept.
+- **A vulnerable row the reader did not class as a registry copy** (for example a git dependency
+  OSV-Scanner matched by commit) is recorded with scope `prod`, no path, `directness_unknown` and
+  the limit `N vulnerable packages are not registry copies; their scope and paths are not known`.
+- **Exit codes** as 03: 0 and 1 are complete scans; 128 is `audited` with no record only when the
+  reader also found no registry copy, else `failed`; anything else is `failed`.
+
+**Why.** OSV-Scanner without the cross-check can skip an entry it does not parse and still exit
+0. The reader knows what the lockfile holds, so the skipped part is caught instead of shown clean.
+**Rejected alternative.** Dropping the cross-check when the flag is missing: lost because a
+detector that cannot say what it examined cannot support a clean result.
+
+**If OSV-Scanner cannot read a lockfile the reader can** (halt conditions 1 and 2), the lead stops
+and puts these two options to the owner; neither is built without the owner's word:
+
+- (a) Write the scratch copy in canonical v1 from the reader's entries, so OSV-Scanner sees a
+  form it reads. The saved lockfile stays the project's own bytes. It works only for what v1 can
+  express.
+- (b) Ask OSV directly for each name and version, extending the OSV client `enrich` already has,
+  and drop OSV-Scanner for Yarn. It needs no cross-check and changes `tool.name`.
+
+### D-7 — Scope, paths and copies come from the lockfile and the manifests (owner: copies)
+
+**Decision.**
+
+- **Roots.** For each workspace member, its `package.json`: `dependencies` are production roots,
+  `optionalDependencies` optional, `devDependencies` development. A member's own
+  `peerDependencies` are not roots.
+- **Scope of a record** is `prod` when a production or optional root reaches the copy, `dev` when
+  only development roots do. The project records `scope_rule: "manifest roots and lockfile graph"`.
+- **A copy no declared root reaches** keeps scope `prod` (recall first), with the limit
+  `N locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production`.
+  Such a copy is an installed peer (D-5), a stale entry or the result of drift (D-8), and the
+  lockfile does not say which. npm and pnpm never meet this case: their scope comes from the
+  paired audits and the lockfile's development flags, not from a walk.
+- **`direct`** is true when a root resolves to the copy. **Paths** are the shortest routes from
+  the roots, per member, with the existing cap. An unreached copy has no path.
+- **A copy is one locked resolution** (owner). Its location is `name@version`. v1 hoisting and
+  Berry's `node-modules` linker can place one resolution in several folders; `audit` counts it
+  once and does not read `nodeLinker`, because the count does not depend on it. The user pages
+  state this limit.
+- **Affected copies.** `facts.Assess` gets the exact map from D-6 (location to advisory IDs) and
+  the npm range matcher, so another version of the same package is decided by the range and is
+  not left unknown.
+- **Members.** v1: the `workspaces` patterns of the root `package.json`, in the array form or the
+  `packages` form, matched as npm's. Berry: the `@workspace:` entries of the lockfile, which name
+  every member, as pnpm's importers do. Membership that cannot be established fails the project
+  as today. A claimed member that keeps a lockfile of its own follows
+  [Audit 16](16-member-lockfiles.md). Member attribution and `--member` follow
+  [Audit 14](14-workspace-members.md) step 2 with no Yarn rule.
+
+**Why.** Neither lockfile marks development packages, and v1 does not hold the root declarations
+at all, so the manifests are the only source of the split. A lockfile-only reader would report
+every package as production. An unreached copy stays production because calling it development
+would hide it from `--scope prod` on no evidence.
+
+### D-8 — Declarations are captured; drift is reported; `resolutions` are overrides (owner: resolutions)
+
+**Decision.** Every run of a Yarn project saves `raw/projects/<n>/yarn-declarations.json`,
+referenced by the run manifest's `yarn_declarations`. It is canonical JSON: for each member its
+directory, package name and the four dependency maps; the understood `resolutions`; whether any
+resolution was not understood; `default_protocol_changed`; and `registry_public` (D-9). Replay
+and `audit ingest --raw` read only this file and the saved lockfile.
+
+- **No raw text that can hold a secret.** A range is saved as written when `copySelector` admits
+  it. Any other range (a URL, a git reference, a path, a patch descriptor) is saved as the
+  SHA-256 of `name@range`, and the reader matches it against the digest of each lockfile key.
+- **Drift (slice 2).** A declaration with no lockfile key is listed in `manifest_drift`, as for
+  npm and pnpm, and adds the limit `N package.json declarations are not in yarn.lock`. Its root
+  is lost, and the limit says so; nothing it would have reached is silently rescoped, because an
+  unreached copy stays `prod` (D-7). The project stays audited from the lockfile. From slice 3
+  its copy assessment is `partial` through the `missing_snapshot` edge. `audit` never resolves
+  the missing declaration.
+- **`resolutions`** are read from the root `package.json` only, as Yarn reads them; a member's
+  `resolutions` field is ignored and adds the limit `resolutions in a workspace member are not applied by Yarn`.
+  Understood forms: a bare package name, and v1's `**/name`, whose value is a plain version or
+  range, with or without `npm:`. Each becomes an override on the copies of that name, as an npm
+  override does. Any other form (a parent path, a descriptor with a range, a `patch:`, alias or
+  URL value) holds the project's candidates with the existing reason
+  `overrides_incompletely_captured`.
+- **`defaultProtocol`.** When `.yarnrc.yml` sets a `defaultProtocol` other than `npm:`,
+  `default_protocol_changed` is true. The Berry lookup `name@npm:range` for a range without a
+  protocol is then not tried, an edge it would have resolved is `missing_snapshot`, and the
+  project has the limit `.yarnrc.yml changes defaultProtocol; ranges without a protocol are not resolved`.
+- **`packageManager`.** A `yarn@1` pin with a Berry lockfile, or a pin of 2 or later with a v1
+  lockfile, adds the limit `packageManager names Yarn N and yarn.lock is in the <format> format`.
+  It does not fail the project: the lockfile is what is audited.
+
+**Why.** Scope needs the declarations in every run, replay must not read the target, and a
+manifest can carry a tokened URL that must not reach a saved file.
+
+### D-9 — Registry and release-age settings
+
+**Decision.**
+
+- **Public registry.** `PublicRegistryDefaults`, which already decides for npm and pnpm whether a
+  package name may be sent to the public registry, also reads Yarn's settings: `.yarnrc`
+  (`registry`, `@scope:registry`) and `.yarnrc.yml` (`npmRegistryServer`, `npmScopes`), in the
+  project, its ancestors and the user's home; any `YARN_*` variable that names a registry, such
+  as `YARN_NPM_REGISTRY_SERVER`; and the `.npmrc` rules that exist. A setting that names another
+  host, or anything unreadable, means not public. The result is saved as `registry_public`
+  (D-8), without the URL. A v1 copy is public only when its own `resolved` says so and
+  `registry_public` is true; a Berry copy is public only when `registry_public` is true and no
+  `__archiveUrl` or project patch says otherwise (D-5).
+- **Release age.** Berry's `npmMinimalAgeGate` in `.yarnrc.yml` is the project's declared minimum,
+  with the source `.yarnrc.yml` and the location and invalid-value rules of
+  [Audit 12](12-npm-release-age-settings.md). The accepted forms are the ones Yarn `4.19.0`
+  accepts ([§1.c](#1c-measured-before-drafting-2026-12-20)): a non-negative number of minutes, or
+  a non-negative number with one of the units `ms`, `s`, `m`, `h`, `d`, `w`, quoted or not,
+  decimals allowed. The value is converted to minutes and rounded up to a whole minute, so it is
+  never laxer than Yarn's. Zero is `disabled`. A form Yarn refuses is invalid and is not treated
+  as absent. v1 has no such setting and records `none`.
+- **Per-scope gates.** When `npmScopes.<scope>.npmMinimalAgeGate` is set, the declared minimum is
+  the largest of the top-level value and every per-scope value, with the limit
+  `.yarnrc.yml sets a release age per scope; the longest is applied to every package`.
+- **Not read, and why it is safe or stated:**
+  - `YARN_NPM_MINIMAL_AGE_GATE`, as Audit 12 does not read `npm_config_min_release_age`. The
+    user page says that a gate set only in the environment is not seen.
+  - Yarn's own default (1,440 minutes on `4.19.0`). The lockfile does not say which Yarn installs
+    it, so a Berry project without the key records `none` and has the limit
+    `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`.
+    Audit's floor still applies.
+  - `npmPreapprovedPackages`. Ignoring an exemption can only make Audit stricter than Yarn for
+    those packages, never propose a release Yarn refuses.
+- **Measured in phase 0** (Yarn's releases and one install on 4.19.0): `npmMinimalAgeGate` first
+  shipped in 4.10.0 with no default; the default became `1d` in 4.15.0; the per-scope value first
+  shipped in 4.17.0. On install, a scope's own gate replaces the top-level gate for that scope's
+  packages, in both directions. Taking the longest of all values stays at least as strict.
+  A metadata 10 lockfile shows that Yarn 4.15 or later wrote it; whether that lets Audit apply
+  Yarn's default is open ([§10](#10-open-questions)).
+- **Linker:** `nodeLinker` and Plug'n'Play are not read (D-7).
+
+**Why.** Each rule keeps Audit at least as strict as the Yarn that will install the project, with
+what Audit can read from files it may open.
+
+### D-10 — No fix commands; prose next steps (owner)
+
+**Decision.** A Yarn recommendation has its target, its change size and its prose next step, and
+no `commands`. The command templates stay keyed on the `npm` and `pnpm` tools, so a Yarn project
+gets `template_not_implemented` (`commandNotImpl` in `digest/ids.go`) with no new code; a test
+holds it. `audit query release` and the candidate evaluation work for Yarn.
+**Verification a later specification needs before any Yarn command is written:** for Yarn 1.22
+and one Yarn 4 release, each template (install a declared dependency, refresh in range, remove,
+`resolutions` entry) run on a fixture project in a scratch directory with scripts off, showing
+that the lockfile moves exactly the named package to the target, that no other resolution
+changes, and how each behaves in a workspace member. The result is recorded as confirmations in
+the table `digest/commands.go` already reads.
+**Why.** A wrong command changes a project. The two Yarn lines differ in almost every command,
+and none of them has been run against these templates.
+
+### D-11 — Agent intake binds a Yarn project and holds its recommendations
+
+**Decision.** The intake accepts a project with exactly one `yarn.lock`: its inventory entry has
+the ecosystem `yarn` and the members of D-7; `lockVersions` and the selector reconciliation use
+`internal/yarnlock`; the binding roles add `.yarnrc.yml` and `.yarnrc` as registry policy; and
+coverage knows the lockfile name. `bun.lock` and competing lockfiles are refused as today.
+
+The Agent does no Yarn work until a later specification verifies Yarn commands (D-10):
+
+- **The recommendation gate** in `recommendations` (`intake/recommendations.go`) does not admit
+  `yarn`. A Yarn project's recommendation evidence has status `unsupported`, recovery
+  `review_capability` and the reasons `yarn_commands_unverified` followed by the assessment's
+  own. Its recommendations are not passed on as work.
+- **`validatePlan`** in `agent/internal/control/work.go` keeps its list of `package.json`,
+  `package-lock.json` and `pnpm-lock.yaml`. A plan that changes `yarn.lock` without a design is
+  refused as a source change, as today. A comment and a test row hold that on purpose.
+- The agent's reference page and the user's page name the hold and what lifts it.
+
+**Why.** One unreadable project fails the whole intake today, so a repository with a Yarn
+frontend cannot be remediated at all. Binding it lets the npm, pnpm, Python and PHP projects of
+that repository proceed. Admitting Yarn at the gate would hand the Agent recommendations that
+have no verified command and a lockfile it is not allowed to change.
+
+### D-12 — Saved fields, schemas and their validators
+
+**Decision.** No schema version changes, and nothing is converted. Slice 2 makes every schema
+edit; the Go validator of a value changes in the slice that first writes it.
+
+| File | Change | Slice |
+| --- | --- | ---: |
+| `findings.json` | No new field. `ecosystem: "yarn"` becomes an audited value; `tool.name` is `osv-scanner`; `lockfile.path` ends in `yarn.lock`; `scope_rule` is used as it is | 2 |
+| `zazzles.audit.v1.schema.json` | The descriptions that list the ecosystems (project `ecosystem`, runtime row `ecosystem`). The runtime row's `ecosystem` enumeration gains `yarn`. The release-age `source` enumeration, which is closed, gains `.yarnrc.yml`, and its description names it | 2 |
+| `zazzles.audit.runtime-lifecycle.v1.schema.json` | The same `ecosystem` enumeration gains `yarn`. It is a second copy of the enumeration in the main schema, and both change together | 2 |
+| `zazzles.audit.run.v1.schema.json`, `raw/run.json` | One optional key per project, `yarn_declarations`; the ecosystem description. A project of another ecosystem that carries the key is invalid | 2 |
+| `Valid` in `report/json.go` | A `failed` project may keep libraries when it is a Yarn project, as Python and PHP may (the cross-check of D-6) | 2 |
+| `Valid` in `report/json.go` | A release-age policy is accepted for `NodeEcosystem`, not only for npm and pnpm | 4 |
+| `releaseAgeSources` in `model/release_age.go` | Gains `.yarnrc.yml` | 4 |
+| `findings.runtimes` | A Yarn project's rows have `ecosystem: "yarn"` and runtime `node` | 4 |
+| `remediation.json`, `dependencies.jsonl`, `evidence.json`, comparison files | No new field; `yarn` appears where an ecosystem is named; `comparison_lookup` accepts it | 3, 4 |
+| `sbom.cdx.json` | Yarn components with package URL type `npm` | 2 |
+| The Agent's recommendation evidence | One new reason, `yarn_commands_unverified`, with the existing status `unsupported` and recovery `review_capability` | 5 |
+
+Published schemas change only in descriptions, the one optional key and the three enumeration
+values. Both readers accept what the writer writes: a saved Yarn bundle is tested through
+`audit ingest --raw` and through the Agent's intake. A bundle saved before this change has no
+audited Yarn project, so no older bundle changes meaning. A schema that accepts a value one or
+two slices before any writer writes it rejects nothing that was valid.
+
+### D-13 — User pages
+
+**Decision.** Each slice documents what it makes true, as what `audit` does, what we recommend
+and why ([01 D-13](01-node.md#d-13--the-rules-are-documented-for-users-what-is-recommended-and-why)).
+
+- **Slice 1:** none; nothing a user sees changes.
+- **Slice 2** moves Yarn from planned to supported in `docs/audit/rules.md`,
+  `reference/rules/discovery.md` (the tool table and the lockfile rules), `how-it-works.md` and
+  `guides/running.md`; adds a Yarn section to `reference/rules/ecosystems.md` (formats, scope from
+  manifests, unreached copies, private registries, patches, the cross-check, drift, and what is
+  not evaluated yet); extends the [OSV-Scanner section](../../../docs/audit/install-tools.md#osv-scanner)
+  of `install-tools.md` (OSV-Scanner is the only tool for Yarn, `--all-packages` is needed, Yarn
+  need not be installed, how to create a lockfile); and documents `--osv-yarn` and
+  `yarn_declarations`.
+- **Slice 3** adds one copy per resolution, gaps and compare to the records, query, evidence and
+  compare pages.
+- **Slice 4** adds resolutions, release age and "no command" to the candidate and planning pages
+  and removes the "not evaluated yet" lines.
+- **Slice 5** updates the Agent pages with the hold.
+
+Bun stays "planned" on every page.
+
+---
+
+## 5. Agent implementation rules
+
+As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
+
+- **Branches.** `audit-yarn`, `audit-yarn-run`, `audit-yarn-copies`, `audit-yarn-candidates`,
+  `audit-yarn-agent`, in the assigned checkout. No other worktree. Draft PRs. The bottom one
+  targets `audit-samples-python` while PR 385 is open and `stage` once it has merged; the lead
+  checks which before opening the draft.
+- **Scope check.** `go run ./tools/prsize -base <parent-tip>` before each draft is opened and
+  after each push. A slice at or over `warn_files_per_pr` is re-planned before it is opened.
+- **Coordination.** An Opus lead. Sonnet contributors MAY write the v1 reader, the Berry reader
+  and the OSV-Scanner npm reader after phase 0, each owning its files. The lead writes the shared
+  helpers and every file two slices touch. Every agent's model is shown.
+- **Review.** One independent review per branch, on Fable, its findings and fixes posted on the
+  PR, before the next branch is opened.
+- **Fixtures.** Lockfiles are written by real Yarn (1.22 and one Yarn 4 release) from synthetic
+  manifests, outside the repository, and the fixture README names the versions. An entry real
+  Yarn cannot write offline (a private host, an offline mirror, a `git+ssh` source) is a
+  hand-edited copy of a written one, and the README says which. No name from a sample application
+  enters a fixture or the code.
+- **Hard constraints:** the invariants, D-2's helper rule, D-3, the saved-field table and the
+  acceptance criteria. **Adaptive:** type and helper names, file splits inside a package, the
+  skeleton bodies.
+
+**Halt conditions**, beyond those of 01:
+
+1. OSV-Scanner `2.7.1` lacks `--all-packages`, or its JSON for a `yarn.lock` differs from D-6.
+2. OSV-Scanner does not list every registry copy the reader finds, in AC1 or in any fixture
+   capture of phase 0: the Yarn-written v1, the npm-written v1, an alias, a private host, a
+   patch, or Berry at metadata 6 or 8. The lead reports which entries are missing and the two
+   options of D-6; the cross-check is not loosened to pass.
+3. OSV-Scanner is not installed. Halt only phase 0 and the real-target run; fixture work continues.
+4. A scan would contact a service other than OSV.
+5. A golden of an npm, pnpm, Python or PHP project changes.
+6. A slice cannot stay under `warn_files_per_pr` without cutting a cohesive change.
+
+---
+
+## 6. Acceptance criteria
+
+Numbers are identifiers and stay with their criterion; AC23 and later were added by the first
+review and sit in the slice they belong to.
+
+**Phase 0**
+
+- **AC1 — OSV-Scanner reads the npm-written v1 lockfile (measurement, first).** On the `capital`
+  frontend lockfile, OSV-Scanner `2.7.1` with the D-6 flags lists all 1,466 name and version
+  pairs the reader finds, and contacts only OSV. [§1.c](#1c-measured-before-drafting-2026-12-20)
+  has the drafting measurement; this one uses the reader and is recorded in the run log with the
+  command and both counts. A failure is halt condition 2.
+
+**Slice 1**
+
+- **AC2 — v1 reader.** For `v1-basic` and `v1-npm-written`, which lock the same packages, the
+  reader returns equal entries: specifiers, name, version, source class, `dependencies` and
+  `optionalDependencies`. An entry with several specifiers is one entry. The five specifier rows
+  of D-4 split as its table says, and the alias rows give the real package name. Each rejected
+  input of D-4 returns its error. (`TestReadV1`, `TestSplitSpecifier`, `TestReadRejects`)
+- **AC3 — Berry reader.** For `berry-basic` (metadata 10, as Yarn 4.19.0 writes it) and its
+  metadata 8 and metadata 6 copies: registry
+  entries, `@workspace:` entries, an optional dependency from `dependenciesMeta`, an optional
+  peer, an alias, a `resolution` with `::__archiveUrl=`, whose version has no suffix, and
+  `conditions` `os=linux & cpu=x64 & libc=glibc`, which give the platform and the architecture.
+  A lockfile with metadata 4, 7 or 9 is read and returns the limit
+  `yarn.lock metadata version N is untested`; metadata 3 and 11 are rejected. (`TestReadBerry`)
+- **AC24 — Sources.** `v1-sources`: an entry resolved on a private host is a registry copy with
+  `Public` false; an entry with no `resolved` is a registry copy with `Public` false and the
+  "no resolved URL" limit; a public tarball with Yarn's `#<hash>` fragment is public; a git URL
+  and a tarball URL that is not of registry shape are `other`. (`TestSourceClass`)
+- **AC6 — Scope, directness and paths.** In `v1-basic` and `berry-basic` a package reached only
+  from `devDependencies` is `dev`, one reached from both is `prod`, an optional root counts as
+  production, and `--scope prod` omits `dev` records. A copy no root reaches, which the fixture
+  has as an installed peer, is `prod`, has no path, and gives the D-7 limit with its count.
+  `direct` and the shortest path per member match the fixture's expected table. (`TestYarnScope`)
+- **AC7 — Cross-check.** An OSV-Scanner output that omits one locked package gives the D-6
+  failure and keeps the records found. Omitting a private-host copy or an unsourced copy fails
+  the same way. An output with an extra row for a workspace member or a `link:` entry passes.
+  (`TestYarnCrossCheck`)
+- **AC8 — Records.** From a captured output: IDs and aliases, severity, `affected` built from
+  events, `patched`, `title`, an event that cannot be written leaves `affected` empty, and a
+  non-`npm` ecosystem or invalid version fails. (`TestReadNPM`)
+- **AC27 — A vulnerable package that is not a registry copy.** An output whose vulnerable row is
+  a git dependency of the lockfile gives one record with scope `prod`, no path,
+  `directness_unknown` and the D-6 limit; the project is not failed for it. (`TestYarnOtherVulnerable`)
+
+**Slice 2**
+
+- **AC4 — Discovery.** A directory with `yarn.lock` is a `yarn` project with `tool.name`
+  `osv-scanner` and its lockfile path. `.yarnrc.yml` or a `yarn@` pin without a lockfile is
+  `no_lockfile` with the hint. Competing lockfiles and a pin that names another manager fail as
+  today. `bun.lock` stays `unsupported`. (`TestDetectProjects`, `TestDetectYarn`)
+- **AC5 — Run.** With a fake `osv-scanner`, each fixture is `audited`; the invocation is exactly
+  INVARIANT 1's; the lockfile is saved; one pass with scope `all` is saved for `--scope all` and
+  for `--scope prod`. A lockfile changed during the run, exit 127 and unparseable JSON each give
+  `failed`; exit 128 with an empty lockfile is `audited`; exit 128 with packages is `failed`.
+  (`TestYarnRun`)
+- **AC9 — Declarations and replay.** `yarn-declarations.json` is canonical, holds no URL, path or
+  git reference (a fixture declares one of each), and `audit ingest --raw` reproduces
+  `findings.json` byte for byte with the target removed. `audit ingest --osv-yarn dir=file`
+  builds the same findings from a supplied output. (`TestYarnReplay`, `TestYarnIngest`)
+- **AC10 — Not Python, and keyed by ecosystem.** A Yarn project and a Python lockfile project in
+  one run are each read by their own path, and the run manifest validates with `tool.name`
+  `osv-scanner` on both. With a fake `osv-scanner` whose help lacks `--all-packages`, the Python
+  project is `audited` and the Yarn project is `failed` with the unverified-flags reason.
+  (`TestYarnBesidePython`)
+- **AC11 — Workspaces.** `v1-workspaces` and `berry-workspaces`: members listed, a dependency on
+  another member is a member link, a member's development root does not make a shared copy `dev`
+  when another member needs it in production, and a member lockfile gives the Audit 16 limit.
+  (`TestYarnWorkspaces`)
+- **AC12 — SBOM and enrichment.** `sbom.cdx.json` lists every registry copy once with a
+  `pkg:npm/` URL, a non-affected one and a private one included; enrichment queries OSV with the
+  ecosystem `npm`. (`TestSBOMYarn`, `TestEnrichYarn`)
+- **AC23 — The whole bundle validates and renders.** `audit run --remediation-facts` on
+  `v1-basic` and `berry-basic` writes every file of the bundle, each validates against its
+  schema, and `report.html`, `summary.md` and the digest render without an npm or pnpm word for
+  the Yarn project. Its copies say `unsupported: ecosystem`, its candidate coverage
+  `unsupported (ecosystem)`, and its limits include `runtime lifecycle is not evaluated for Yarn projects yet`
+  and `database drivers are not inventoried for Yarn projects yet`. No section is empty without
+  one of these statements. (`TestYarnBundleRenders`)
+- **AC30 — Drift is stated.** `v1-resolutions`, whose manifest declares one package the lockfile
+  lacks: the declaration is in `manifest_drift`, the project has the limit
+  `1 package.json declarations are not in yarn.lock`, it stays `audited`, and a stale entry
+  that no remaining root reaches is `prod` with the unreached limit. The same for Berry.
+  (`TestYarnDrift`)
+- **AC18 — Registry settings.** The saved `registry_public` is false for each of: `.yarnrc.yml`
+  with `npmRegistryServer` on another host; `npmScopes` with another host; a `.yarnrc` with
+  `registry` on another host; `YARN_NPM_REGISTRY_SERVER` set to another host; an unreadable
+  `.yarnrc.yml`. It is true with none of them. The declarations file holds no registry URL.
+  (`TestYarnRegistry`)
+- **AC25 — `packageManager` and `osv-scanner.toml`.** A `yarn@1.22.22` pin beside a Berry
+  lockfile, and a `yarn@4.19.0` pin beside a v1 lockfile, each give the D-8 limit and an `audited`
+  project. An `osv-scanner.toml` beside the lockfile is copied into the scratch directory beside
+  the lockfile copy and named in `limits`; with an output that omits a package, the failure
+  reason ends `; osv-scanner.toml may exclude them`. (`TestYarnPackageManager`, `TestYarnScannerConfig`)
+- **AC13 — Nothing else moved.** `go test ./audit/... ./agent/... ./internal/...` passes with no
+  golden of another ecosystem changed. It holds on every slice.
+
+**Slice 3**
+
+- **AC14 — Copies.** `remediation.json` has `copies: computed` for each fixture; locations are
+  `name@version`; two versions of one package are two copies and only the affected one is
+  `affected`; a private copy is a copy with `Public` false; with `registry_public` false no Berry copy is
+  public, and with it true a Berry `npm:` copy is; members are attributed.
+  (`TestYarnCopies`)
+- **AC15 — Gaps.** `berry-protocols`: a `portal:`, a `link:`, a git and a `file:` dependency each
+  give `unsupported_resolution` and a `partial` assessment; a built-in patch changes nothing; a
+  project patch is one copy, not public, with its limit; a patch whose base entry is absent adds
+  no node and its edge is `unsupported_resolution`. (`TestYarnProtocols`)
+- **AC28 — `defaultProtocol`.** A Berry fixture whose `.yarnrc.yml` sets `defaultProtocol: "workspace:"`
+  saves `default_protocol_changed: true`, does not resolve a range without a protocol through
+  `name@npm:range`, reports that edge as `missing_snapshot` and has the D-8 limit. Without the
+  setting the same lockfile resolves it. (`TestYarnDefaultProtocol`)
+- **AC31 — Drift in the assessment.** For the fixture of AC30 the copy assessment is `partial`
+  with a `missing_snapshot` edge. (`TestYarnDrift`)
+- **AC20 — Compare.** Two saved runs of a Yarn fixture, before and after one version change,
+  compare with copy precision: the cleared copy is `cleared`, an untouched one `left`.
+  (`TestCompareYarn`)
+
+**Slice 4**
+
+- **AC16 — Resolutions.** `v1-resolutions`: a bare-name resolution is an override on its copies;
+  a parent-path resolution holds candidates with `overrides_incompletely_captured`. The same two
+  cases pass for Berry. A `resolutions` field in a member's manifest changes no copy and gives
+  the D-8 limit. (`TestYarnResolutions`)
+- **AC17 — Candidates and no command.** With saved candidate inputs, a Yarn fixture has candidate
+  coverage other than `unsupported`, a recommendation with a target, `command_reason:
+  template_not_implemented` and no `commands` on every action; `audit query release` answers for
+  it; the digest, summary and HTML report render it. With `registry_public` false no package name
+  is sent to the registry and candidates are held as for npm. (`TestYarnRecommendations`)
+- **AC26 — Release age.** `npmMinimalAgeGate` of `3d`, `"4320"` and `4320` each give 4,320
+  declared minutes with the source `.yarnrc.yml`; `1.5d` gives 2,160; `45s` gives 1; `0` gives
+  `disabled`; `-1`, `3D`, `"3 days"` and `abc` are invalid and not treated as absent. A per-scope
+  gate longer than the top-level one becomes the declared minimum with its limit. A Berry project
+  without the key records `none` with the default limit, and `YARN_NPM_MINIMAL_AGE_GATE` in the
+  environment changes nothing. A v1 project records `none` with no limit. (`TestYarnReleaseAge`)
+- **AC19 — Runtime and drivers.** A Yarn project has Node lifecycle rows with `ecosystem: "yarn"`,
+  its locked database drivers are inventoried, and the two limits of AC23 are gone.
+  (`TestYarnRuntime`)
+
+**Slice 5**
+
+- **AC21 — Agent intake.** The intake binds a v1 and a Berry project from a saved bundle, reads
+  their locked versions, reconciles selectors and reports no `unsupported` reason for the
+  ecosystem in coverage; a repository with `bun.lock` is still refused. (`TestIntakeYarn`)
+- **AC29 — Recommendations are held.** For a bound Yarn project whose bundle has recommendations,
+  the recommendation evidence has status `unsupported`, recovery `review_capability` and first
+  reason `yarn_commands_unverified`, and carries no recommendation or plan; an npm project of the
+  same bundle keeps its own. A plan that names `yarn.lock` without a design is refused by
+  `validatePlan` with `source changes require design`. (`TestIntakeYarnHeld`, `TestValidatePlan`)
+
+**Real target, after slice 5**
+
+- **AC22 — `capital`.** `audit run --remediation-facts` on the sample at `70c0bfd9`:
+  `frontend (yarn)` is `audited` with tool `osv-scanner 2.7.1`; copies are `computed` with 1,466
+  locked copies; its limits include the unreached limit of D-7 with the count 21; candidate
+  coverage for `frontend` is not `unsupported (ecosystem)`; the SBOM holds the frontend's
+  packages; no action of `frontend` has a command; the Agent's intake binds the project and holds
+  its recommendations. The run exits 0 without `--fail-on` (it exits 3 today, because `frontend`
+  is not audited), and 1 with `--fail-on high` when an advisory meets it. Any other limit that
+  leaves a project not `audited` is recorded with its cause, not worked around. A second run with
+  `audit ingest --raw` gives the same `findings.json`.
+
+---
+
+## 7. Test strategy
+
+**Fixtures**, one folder each under `audit/testdata/yarn/`: `package.json` (and member manifests),
+`yarn.lock`, the trimmed OSV-Scanner output `all.json`, and an `expected.json` table of scope,
+directness and paths. Outputs are captured with OSV-Scanner `2.7.1` and trimmed as
+`audit/testdata/osv-scanner/README.md` describes.
+
+| Fixture | Holds |
+| --- | --- |
+| `v1-basic` | Written by Yarn 1.22: several specifiers per entry, bare and quoted fields, an optional dependency, a plain alias and a scoped alias to a scoped package, two versions of one package, a development-only package, an installed peer no root reaches |
+| `v1-npm-written` | The same packages, every field quoted and sorted, block names bare |
+| `v1-sources` | Hand-edited from `v1-basic`: a private-host tarball, an entry with no `resolved`, a `git+ssh` entry whose specifier has a second `@`, a tarball URL that is not of registry shape |
+| `v1-resolutions` | A bare-name and a parent-path resolution; one declaration not in the lockfile |
+| `v1-workspaces` | Two members, one depending on the other; a member lockfile; `resolutions` in a member |
+| `berry-basic` | Metadata 10 as Yarn 4.19.0 writes it: `npm:` ranges, `dependenciesMeta`, optional peer, `conditions` with `libc=`, a built-in patch, an archive URL on a private host, an installed peer no root reaches; plus metadata 8 and metadata 6 copies |
+| `berry-workspaces` | `@workspace:` entries, a `workspace:` range, a nested member |
+| `berry-protocols` | A project patch, a patch with no base entry, `portal:`, `link:`, `file:`, a git dependency, an alias, an `__archiveUrl` resolution, resolutions and `.yarnrc.yml` |
+
+**Fake tool.** The inline `osv-scanner` script of `audit/cli/python_test.go`, generalized to take
+the lockfile name and the help text; it records its arguments and returns a fixture's output and
+exit code.
+
+**Shape.** Reader tests are table-driven over the fixtures, the specifier table and a table of
+rejected inputs. Scope, copies and gaps assert against `expected.json`, so a new case is a row.
+Release-age forms, registry settings and the two `packageManager` mismatches are each one table.
+One CLI test per behavior runs the whole command. Not tested apart: each replaced
+`"npm"`/`"pnpm"` check; the helper's own table test and the end-to-end Yarn tests cover them, and
+AC13 proves the others did not move. Commands for Yarn have one negative test (AC17). Metadata 4,
+5, 7 and 9 share the one "untested" row of AC3.
+
+---
+
+## 8. TDD entry point and execution sequence
+
+**First failing test:** `TestReadV1` on `v1-npm-written`, expecting the entries of `v1-basic`.
+
+**Phase 0 — measure, before code.** Install nothing into the target. Write the results to the run
+log and correct this specification through its change log if a fact differs.
+
+1. Confirm the D-6 flags on OSV-Scanner `2.7.1` and run AC1.
+2. Capture one output per fixture and compare its rows with the fixture's lockfile by hand:
+   halt condition 2 covers every one.
+3. Measure whether a package ignore in `osv-scanner.toml` removes the package's row under
+   `--all-packages` (D-6).
+4. Confirm the open Yarn facts of D-9: the first release with `npmMinimalAgeGate` and its
+   default, and the per-scope gate on install.
+
+| Phase | Slice | Work | Green when |
+| --- | --- | --- | --- |
+| 1 | 1 | Fixtures; `internal/yarnlock` | AC2, AC3, AC24 |
+| 2 | 1 | Helpers of D-2; OSV-Scanner npm reader; records with scope and paths; the cross-check | AC6 to AC8, AC27, AC13; review; draft PR |
+| 3 | 2 | Discovery; members; the tool check by ecosystem; run | AC4, AC5, AC10 |
+| 4 | 2 | Declarations input, replay, ingest, drift, registry capture | AC9, AC11, AC18, AC25, AC30 |
+| 5 | 2 | SBOM, enrichment, schemas, rendering, user pages | AC12, AC23, AC13; review; draft PR |
+| 6 | 3 | `CopyGraph`; copies; gaps; `defaultProtocol` | AC14, AC15, AC28, AC31 |
+| 7 | 3 | Compare; user pages | AC20, AC13; review; draft PR |
+| 8 | 4 | Resolutions, release age | AC16, AC26 |
+| 9 | 4 | Recommendations, digest, report, query, runtime, drivers, user pages | AC17, AC19, AC13; review; draft PR |
+| 10 | 5 | Agent intake and the hold; pages | AC21, AC29, AC13; review; draft PR |
+| 11 | — | Real target | AC22 |
+
+```mermaid
+sequenceDiagram
+    participant A as audit run
+    participant R as internal/yarnlock
+    participant O as osv-scanner (scratch copy)
+    A->>R: yarn.lock and member package.json files
+    R-->>A: entries, edges, declarations (or a read error: failed)
+    A->>O: scan source --lockfile yarn.lock --all-packages
+    O-->>A: packages and vulnerabilities
+    A->>A: cross-check, then scope, paths, records
+    A->>A: save lockfile, declarations and the one pass; publish
+```
+
+### Skeleton: `internal/yarnlock/yarnlock.go`
+
+```go
+// Package yarnlock reads yarn.lock in the v1 and the Berry format.
+package yarnlock
+
+type Lock struct {
+	Format  string   // "v1" or "berry"
+	Version int      // 1, or Berry's __metadata.version
+	Entries []Entry  // sorted by first descriptor
+	Limits  []string // an untested metadata version, entries with no resolved URL
+}
+
+type Entry struct {
+	Descriptors   []string          // every specifier of the entry, as written
+	Name, Version string            // the real package name and its locked version
+	Kind          string            // "registry", "workspace", "patch" or "other"
+	Member        string            // directory, for a workspace entry
+	Base          string            // the descriptor a patch entry patches
+	BuiltinPatch  bool
+	Source        string            // "public", "private" or "unknown", from the entry alone;
+	                                // a Berry npm: entry is "unknown" (D-5, D-9)
+	Dependencies  map[string]string // name to range
+	Optional      map[string]string
+	Peers         map[string]string
+	OptionalPeers []string
+	Platforms, Architectures []string
+}
+
+// Read recognizes the format strictly and returns an error for anything else.
+func Read(data []byte) (Lock, error)
+
+// SplitSpecifier splits at the first "@" after index 0.
+func SplitSpecifier(spec string) (name, selector string)
+
+// Declarations is the canonical content of yarn-declarations.json.
+type Declarations struct {
+	Members                []Member          `json:"members"`
+	Resolutions            map[string]string `json:"resolutions,omitempty"`
+	ResolutionsIncomplete  bool              `json:"resolutions_incomplete,omitempty"`
+	DefaultProtocolChanged bool              `json:"default_protocol_changed,omitempty"`
+	RegistryPublic         bool              `json:"registry_public"`
+}
+
+// Resolve returns the entry a dependency resolves to, or the reason it is a gap.
+func (l Lock) Resolve(name, selector string, d Declarations) (entry int, reason string)
+```
+
+### Skeleton: `audit/internal/parse/yarn/`
+
+```go
+// Libraries joins OSV-Scanner's records with the lockfile graph and cross-checks them.
+func Libraries(raw, lock, declarations []byte, scope string) ([]model.Library, []string, error)
+
+// Inventory lists every registry copy with its scope, for the SBOM, freshness and drivers.
+func Inventory(lock, declarations []byte, scope string) ([]model.LockedPackage, error)
+
+// CopyGraph builds the keyed copy graph (slice 3).
+func CopyGraph(lock, declarations []byte) (facts.Graph, error)
+```
+
+---
+
+## 9. Definition of done
+
+- [ ] Phase 0 results are in the run log, and any corrected fact is in the change log.
+- [ ] AC1 to AC31 each have their test or command and its result in the acceptance record.
+- [ ] `go vet`, `CGO_ENABLED=0 go build ./audit/...` and `go test -race ./audit/... ./agent/... ./internal/...` pass on each branch.
+- [ ] Only changed Go files are formatted; `doc-check` passes on changed pages.
+- [ ] `tools/prsize` reports each slice under `warn_files_per_pr`, against its pinned base.
+- [ ] Each draft PR has its independent review and the fixes as comments.
+- [ ] The series index row, the implementation plan and `sca-design.md` state what merged.
+- [ ] Each limit this specification names and does not fix (fix commands and the Agent's hold,
+      Bun, peers, local protocols, `npmPreapprovedPackages`, Yarn's default release age, the
+      environment gate) has a Feature issue linked from its PR.
+
+## 10. Open questions
+
+None blocks implementation. The lead defaults of §4 stand unless the owner revises them. The
+three most likely to be revised: the fail-closed cross-check when `osv-scanner.toml` excludes a
+package (D-6); taking the longest per-scope release age for every package (D-9); and not applying
+Yarn's own default release age (D-9).
+
+Raised by phase 0, for slice 4: a Berry lockfile at metadata 10 was written by Yarn 4.15 or later,
+whose default gate is 1,440 minutes. Should a metadata 10 lockfile without `npmMinimalAgeGate`
+record Yarn's default instead of `none`? It is stricter and matches the Yarn that wrote the file,
+but a later install may use another Yarn. The current decision (record `none` with the limit)
+stands until the owner decides.
+
+## 11. Run log protocol
+
+`.zazz/ephemeral/audit-yarn-run-log.md`, local and append-only: phase 0 measurements with their
+commands, phase completions with commit and test result, deviations, files added under the D-2
+substitution rule, and the model of each agent. Evidence of the real-target run stays with the
+session's test findings, outside the repository.
+
+## 12. Agent implementation prompt
+
+```text
+You are the Opus lead for Dependency Audit 06 (Yarn).
+Checkout: the assigned audit-reports-refined worktree. Verify pwd, branch, status and
+`git worktree list` first. Branch for slice 1: audit-yarn. Its base is audit-samples-python while
+PR 385 is open, and stage once it has merged; check which.
+
+Read .zazz/specifications/audit/06-yarn.md end to end, then its §1 reading for the phase at hand.
+Load the skill spec-driven. Keep the run log named in §11.
+
+Order: phase 0 measurements (halt conditions 1 to 4 apply), then the phases of §8 test-first.
+Each slice ends with the scope count, an independent Fable review with fixes, and a draft PR.
+Only then cut the next branch: audit-yarn-run, audit-yarn-copies, audit-yarn-candidates,
+audit-yarn-agent. Run AC22 last.
+
+Rules that do not bend: the invariants of §2; Yarn joins through the helpers of D-2 and no Yarn
+copy of an existing function; paths and tool checks are chosen by ecosystem (D-3); no registry
+copy is dropped before the cross-check; no fix command for Yarn and no Yarn work by the Agent; no
+golden of another ecosystem changes; no absolute path and no sample name in code, fixtures or
+tracked documents; no merge, no push to stage.
+
+You MAY give the v1 reader, the Berry reader and the OSV-Scanner npm reader to Sonnet contributors
+with disjoint files. Pass an explicit model to every agent, begin its description with the model,
+and show an agent, role and model table when you start agents and in every report.
+
+Verifier (fresh context, Fable): "Check branch <name> against
+.zazz/specifications/audit/06-yarn.md. For each acceptance criterion of its slice, run the named
+test and say pass or fail with the output. Then look for: a Yarn-only copy of an existing
+function, an npm/pnpm check that Yarn should have joined and did not, a saved field, enumeration
+value or reason code not in D-12, a path where a Yarn project reaches Python code or a Python
+project needs --all-packages, a locked package that is in neither a record, the SBOM nor a limit,
+and any way a lockfile the reader misreads ends as a clean result. Report findings with file and
+line."
+
+Deliver: five draft PRs with passing tests, the acceptance record in this specification's change
+log, and the run log.
+```
+
+## 13. Implementation and review change log
+
+2026-12-20 — Drafted.
+
+2026-12-20 — Review r1 of the draft, before any code. Changed:
+
+- **Reader.** Specifiers split at the first `@` after index 0 (D-4). Berry: `::__archiveUrl=`,
+  `libc=` conditions, `resolutions` from the root only.
+- **Sources.** A v1 copy on a private registry or with no `resolved` is a node with `Public`
+  false, not dropped (D-5, invariant 2). Berry's `Public` comes from the saved registry settings.
+- **Unreached copies.** The claim that peers are always reached was wrong: `capital` has 21
+  unreached copies. They stay `prod` with a named limit (D-7).
+- **Keys by ecosystem.** The lockfile name, the tool check, the required flags and the invocation
+  (D-3).
+- **Cross-check.** Compares reader copies and vulnerable rows only; states the
+  `osv-scanner.toml` rule; the halt covers every fixture capture and names two options (D-6).
+- **Agent.** The intake binds a Yarn project and holds its recommendations (D-11).
+- **Schemas.** Every enumeration and validator that changes is listed with its slice (D-12).
+- **Slices.** Five, each recounted from its file table. The first changes nothing a user sees;
+  the second ships detection with a bundle that validates, renders and states its limits.
+- **Settings.** `npmMinimalAgeGate` forms measured on Yarn `4.19.0` (§1.c, D-9).
+- **Measured.** OSV-Scanner `2.7.1` on the `capital` lockfile (§1.c).
+- **Criteria.** AC23 to AC31 added; AC3, AC6, AC7, AC10, AC15, AC16, AC18 and AC22 extended.
+
+2026-12-20 — Phase 0 and slice 1 (readers and helpers), on `audit-yarn`. Facts measured in phase 0
+that differ from the draft, corrected in place:
+
+- **Berry metadata versions** ([§1.c](#1c-measured-before-drafting-2026-12-20), D-4, AC3, §7).
+  Yarn 4.19.0 writes `__metadata.version: 10`; 4.14 writes 9 and 4.0 to 4.13 write 8, with one
+  grammar. The reader accepts 4 to 10 and tests 6, 8 and 10; 3 and 11 are rejected.
+- **Git rows** (D-6). OSV-Scanner reports a git dependency as a `GIT` row named by its URL with
+  its commit. Only vulnerable rows are checked as records; a vulnerable `GIT` row is matched to
+  its lockfile entry by commit, which names the record (AC27).
+- **Ranges** (D-6). `affected` also writes `last_affected` as `<=`; `patched` is `>=fixed` of the
+  interval that holds the locked version; one OSV group is one advisory.
+- **Release age** (D-9). Key since Yarn 4.10.0, default `1d` since 4.15.0, per-scope value since
+  4.17.0; a scope's gate replaces the top-level one on install. The metadata 10 question is in
+  §10.
+- **`osv-scanner.toml`.** A package ignore removes the row under `--all-packages`; an ignored
+  vulnerability keeps it. D-6 stands.
+
+Slice 1 adds `internal/yarnlock`, the D-2 helpers (`audit/internal/model/ecosystems.go`, called by
+nothing yet), the OSV-Scanner npm reader `ReadNPM` (sharing the envelope and advisory decoding with
+the Python reader) and `audit/internal/parse/yarn` (`Libraries`, `Inventory` and the cross-check
+error `NotExamined`). One file outside the slice table: `audit/cli/safety_test.go`, whose list of
+shared packages Audit may import gains `internal/yarnlock` (D-4). `osvscanner_test.go` needed no
+change. A record's `fix` is not set yet: pnpm's `fixFor` moves to a shared helper in slice 2, where
+records first reach `findings.json`, rather than being copied. Counted files: 20 for the slice,
+plus `docs/audit/install-tools.md` from an earlier commit on the branch.
+
+Acceptance record, slice 1 (2026-12-20):
+
+| AC | Evidence | Result |
+| --- | --- | --- |
+| AC1 | OSV-Scanner 2.7.1 on a scratch copy of the AC1 lockfile: 1,466 rows, exit 1, one peer address (OSV's front end). The reader: 1,502 entries, all public registry copies, 1,466 name and version pairs; none missing, none extra. With its manifest: 75 copies production, 1,370 development, 21 unreached, 95 records, no cross-check failure | pass |
+| AC2 | `TestReadV1`, `TestReadV1Forms`, `TestSplitSpecifier`, `TestReadRejects` | pass |
+| AC3 | `TestReadBerry`, `TestReadBerryMetadata`, `TestConditions`, `TestBerryKinds` | pass |
+| AC24 | `TestSourceClass` | pass |
+| AC6 | `TestYarnScope`: v1-basic, v1-npm-written and berry-basic at metadata 10, 8 and 6 against `expected.json` | pass |
+| AC7 | `TestYarnCrossCheck` | pass |
+| AC8 | `TestReadNPM`, `TestReadNPMRanges`, `TestReadNPMRejects`, `TestReadNPMGroups` | pass |
+| AC27 | `TestYarnOtherVulnerable` | pass |
+| AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`; no golden changed | pass |
+| — | `TestDeclarations`, `TestResolve`, `TestNodeEcosystems`, `TestYarnReadFailure` | pass |
+
+2026-12-20 — Slice 1 review r1 (Fable verifier, fresh context). Every slice 1 criterion passed; no
+blocker. Four should-fix findings and six nits, all addressed:
+
+- **Path count.** A package declared twice by one member (in `dependencies` and
+  `devDependencies`) counted two routes. Roots are now one per name and copy
+  (`TestYarnPathCountDeclaredTwice`).
+- **Entries that are no copy.** A git, file, link or unrecognized-URL entry, and a patch without
+  its base, was in no record, inventory row or limit. It now adds the D-5 limit above
+  (`TestYarnUnlisted`).
+- **Versions.** Every registry entry must lock a semantic version, or the lockfile cannot be read
+  (D-4; `TestReadRejects`).
+- **Berry strictness.** A second YAML document and a second `__metadata` are rejected, and so is
+  a key whose descriptors are joined by a comma with no space (`TestReadRejects`).
+- **v1 strictness.** One entry whose specifiers name two packages, a specifier with no range, a
+  scalar `dependencies` field and a field after a blank line are rejected (`TestReadRejects`).
+- **Key and tarball name differ.** Still fails closed by the cross-check; the reason now ends
+  `; N of them resolve to a package other than the name in yarn.lock` (`TestYarnRenamedKey`).
+- **OSV events.** SEMVER events are ordered by version before they are read, as OSV evaluates
+  them (`TestReadNPMRanges`). `patched` is documented as D-6's lower bound, not the safe set: the
+  shared fix helper of slice 2 chooses against `affected`.
+- **One commit check.** `yarnlock.ValidCommit` serves the reader and the npm reader.
+- **Not changed:** `Inventory` marks a copy direct only from the requested scope's roots, as
+  pnpm's `Inventory` does.

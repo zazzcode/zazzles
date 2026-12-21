@@ -1424,7 +1424,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		}
 		mixed := len(kinds) > 1
 		for _, id := range c.Entries {
-			line := &htmlCardCaller{Anchor: callerAnchor(c.ID, id), Label: w.label(id), EntryAnchor: reviewAnchor("entry", id), worst: analysis.OutcomeNotApplicable}
+			line := &htmlCardCaller{Anchor: callerAnchor(c.ID, id), Label: w.label(id), EntryAnchor: reviewAnchor("entry", id), worst: analysis.OutcomeNotApplicable, id: id}
 			if row := b.rows[id]; row != nil {
 				line.EntryAnchor = row.Anchor
 			}
@@ -1446,13 +1446,43 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		slices.SortStableFunc(card.Callers, func(a, b *htmlCardCaller) int {
 			return cmp.Or(cmp.Compare(a.worst.Priority(), b.worst.Priority()), strings.Compare(a.Label, b.Label))
 		})
-		if len(card.Callers) > cardCallerLimit {
-			card.CallersMore = len(card.Callers) - cardCallerLimit
+		card.Lists = callerLists(card, w)
+		for _, l := range card.Lists {
+			card.CallersMore += max(len(l.Callers)-cardCallerLimit, 0)
 		}
 		out = append(out, card)
 	}
 	return out
 }
+
+// callerLists splits a card's callers in two lists when its impact is
+// known: Affected, the entries its repair affects (RankedHome.Affected),
+// and Additional entries to verify (RankedHome.Others); no entry stands in
+// both. Without an impact one list holds every caller. Each list keeps the
+// order of the callers.
+func callerLists(card *htmlCard, w *homeWords) []htmlCallerList {
+	it := card.Repair
+	if it == nil || it.Impact == nil {
+		return []htmlCallerList{{Callers: card.Callers}}
+	}
+	affected := htmlCallerList{Anchor: affectedAnchor(card.ID), Head: "Affected · " + w.entriesWords(it.Affected)}
+	verify := htmlCallerList{Anchor: reviewAnchor("verify", card.ID), Head: "Additional entries to verify · " + w.entriesWords(it.Others)}
+	for _, c := range card.Callers {
+		if slices.Contains(it.Affected, c.id) {
+			affected.Callers = append(affected.Callers, c)
+		} else {
+			verify.Callers = append(verify.Callers, c)
+		}
+	}
+	if len(verify.Callers) == 0 {
+		return []htmlCallerList{affected}
+	}
+	return []htmlCallerList{affected, verify}
+}
+
+// affectedAnchor is the anchor of a card's Affected list: "View N routes"
+// leads there without a script.
+func affectedAnchor(card string) string { return reviewAnchor("affected", card) }
 
 // problem builds one problem line of a card: worst outcome, type, the
 // entries it affects, one chip for each outcome, and its evidence groups.
@@ -1496,6 +1526,10 @@ func (b *reviewBuilder) entryLinks() {
 		row := ensureReviewEntry(b.rows, id, b.labels)
 		row.OutcomeCounts = e.Counts
 		row.Elsewhere = e.ElsewhereCount
+		// Shared findings are the problems elsewhere where this entry's own
+		// result asks for a repair, each once (a problem has one home, so it
+		// is one item of one line); the other links keep their own result
+		// apart, outside that count.
 		for _, l := range e.Elsewhere {
 			line := htmlElsewhere{Head: w.elsewhereHead(l)}
 			switch l.Home.Kind {
@@ -1518,9 +1552,19 @@ func (b *reviewBuilder) entryLinks() {
 				case analysis.HomeCard:
 					item.Anchor = problemAnchor(pr, p)
 				}
-				line.Items = append(line.Items, item)
+				if o.Repair() {
+					line.Items = append(line.Items, item)
+					row.Shared++
+				} else {
+					line.Others = append(line.Others, item)
+				}
 			}
-			row.ElsewhereLinks = append(row.ElsewhereLinks, line)
+			if len(line.Items) > 0 {
+				row.ElsewhereLinks = append(row.ElsewhereLinks, htmlElsewhere{Anchor: line.Anchor, Head: line.Head, Items: line.Items})
+			}
+			if len(line.Others) > 0 {
+				row.OtherLinks = append(row.OtherLinks, htmlElsewhere{Anchor: line.Anchor, Head: line.Head, Items: line.Others})
+			}
 		}
 	}
 	// A page's row says which of its included files another entry opens
@@ -1567,7 +1611,11 @@ type htmlCard struct {
 	Operations    []*htmlCardOperation
 	Callers       []*htmlCardCaller
 	CallerHeading string
-	CallersMore   int
+	// Lists are the callers in one list, or split into Affected and
+	// Additional entries to verify (callerLists); CallersMore counts the
+	// lines each list hides until "Show more".
+	Lists       []htmlCallerList
+	CallersMore int
 	// Repair is the card's repair rank and impact, and RankLabel its rank
 	// label (homeWords.rankLabel).
 	Repair    *analysis.RankedHome
@@ -1742,6 +1790,14 @@ type htmlCardCaller struct {
 	Anchor, Label, Kind, EntryAnchor string
 	Results                          []htmlCallerResult
 	worst                            analysis.Outcome
+	id                               string
+}
+
+// htmlCallerList is one list of a card's callers, with its anchor and head
+// when the card's callers stand in two lists.
+type htmlCallerList struct {
+	Anchor, Head string
+	Callers      []*htmlCardCaller
 }
 
 type htmlCallerResult struct {
@@ -1752,6 +1808,9 @@ type htmlCallerResult struct {
 type htmlElsewhere struct {
 	Anchor, Head string
 	Items        []htmlElsewhereItem
+	// Others are, while a line is built, its items whose result asks for
+	// no repair; they move to a line of their own.
+	Others []htmlElsewhereItem
 }
 
 type htmlElsewhereItem struct {

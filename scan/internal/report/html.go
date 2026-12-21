@@ -64,9 +64,13 @@ type htmlRow struct {
 	// entry carries without being a member; the entry is not their cause.
 	SettingLinks []reviewLink
 	// ElsewhereLinks lead to the problems this entry reaches whose home is a
-	// card, a page or a setting group; Elsewhere counts them, each once.
-	ElsewhereLinks []htmlElsewhere
-	Elsewhere      int
+	// card, a page or a setting group and where its own result asks for a
+	// repair: its shared findings, which Shared counts, each once.
+	// OtherLinks lead to the other problems elsewhere, with their own
+	// result. Elsewhere counts both, each problem once: a row with either
+	// stays in sight.
+	ElsewhereLinks, OtherLinks []htmlElsewhere
+	Elsewhere, Shared          int
 	// Pages are, on a page's row, the included files that another entry
 	// opens directly.
 	Pages []*htmlPageNote

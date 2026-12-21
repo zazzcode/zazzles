@@ -139,7 +139,7 @@
       label: () => `Sorted by place ${direction === 'asc' ? 'A–Z' : 'Z–A'}.`,
     };
     const names = { vulnerable: 'Vulnerable', exposed: 'Exposed', poorPractice: 'Poor practice', review: 'Review', protected: 'Protected',
-      notApplicable: 'Not applicable', elsewhere: 'Shown elsewhere', behind: 'Entries behind it' };
+      notApplicable: 'Not applicable', shared: 'Shared findings', behind: 'Entries behind it' };
     // place puts the sorted rows in the table and marks the pressed control.
     const place = (text) => {
       for (const row of rows) container.appendChild(row.element);

@@ -108,7 +108,8 @@ func TestHTMLSharedCode(t *testing.T) {
 		"This run did not judge these analyzer families: <code>xss</code>.",
 		`<span class="signature">db.query(text)<small class="rank-label">Repair 1 · 1 Vulnerable · 30 affected routes · 2 additional routes to verify</small></span><span class="location">lib/db.js:2</span>`,
 		`<p class="repair-line">Repair 1 · 1 Vulnerable · 30 affected routes · 2 additional routes to verify</p>`,
-		"<h4>All 32 routes behind this place</h4>", `<label for="more-`, ">Show 22 more</label>",
+		"<h4>All 32 routes behind this place</h4>", `<label for="more-`, ">Show 20 more</label>", `tabindex="-1">Affected · 30 routes</h5>`,
+		`tabindex="-1">Additional entries to verify · 2 routes</h5>`,
 		"<summary>Functions an input passes through, wrappers and other shared lines · 7</summary>",
 		`<span class="role">Function the input passes through</span> at <code>lib/steps.js:10</code>: <code>function step0(value) {</code>`,
 	} {

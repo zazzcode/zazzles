@@ -139,7 +139,7 @@ func TestHomeTotalsAddUpPage(t *testing.T) {
 			t.Errorf("header with %d cells: %s", len(cells), head[1])
 		}
 	}
-	if strings.Count(page, `<div class="grid-head"`) != 4 || strings.Count(page, ">Shown elsewhere<") != 2 || strings.Count(page, ">Entries behind it<") != 2 {
+	if strings.Count(page, `<div class="grid-head"`) != 4 || strings.Count(page, `aria-label="Sort by shared findings" disabled>Shared findings<`) != 2 || strings.Count(page, ">Entries behind it<") != 2 {
 		t.Fatal("the four tables do not share one header pattern")
 	}
 }

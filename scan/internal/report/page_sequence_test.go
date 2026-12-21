@@ -164,3 +164,53 @@ func TestStartHerePanel(t *testing.T) {
 		t.Errorf("investigation only: %+v", rows)
 	}
 }
+
+// entryRow is the opening tag and body of an entry row with an ID.
+func entryRow(t *testing.T, page, id string) string {
+	t.Helper()
+	at := strings.Index(page, `data-entry-id="`+id+`"`)
+	if at < 0 {
+		t.Fatalf("no row of %s", id)
+	}
+	end := strings.Index(page[at:], `<details class="entry" id=`)
+	if end < 0 {
+		end = strings.Index(page[at:], "</section>")
+	}
+	return page[at : at+end]
+}
+
+// TestSharedFindingsColumn is G7 and G6: an entry's Shared findings count
+// the problems elsewhere where its own result asks for a repair, each once;
+// its other results there stay listed apart, outside the count, and keep
+// the row in sight. The card splits its callers into Affected and
+// Additional entries to verify, each caller in exactly one list.
+func TestSharedFindingsColumn(t *testing.T) {
+	r := impactCases()[6].r // lib/one.js: r00 Exposed, r01..r10 Protected
+	page, p := renderPrepared(t, r)
+	exposed := entryRow(t, page, "r00")
+	if !strings.Contains(exposed, ` data-elsewhere="1" data-shared="1"`) || !strings.Contains(exposed, `1<small>shared finding</small>`) ||
+		!strings.Contains(exposed, "<h4>Shared findings, reached by this entry</h4>") || strings.Contains(exposed, "Other shared results") {
+		t.Errorf("r00: %s", exposed)
+	}
+	protected := entryRow(t, page, "r01")
+	if !strings.Contains(protected, ` data-elsewhere="1" data-shared="0"`) || !strings.Contains(protected, `0<small>shared findings</small>`) ||
+		strings.Contains(protected, "<h4>Shared findings") || !strings.Contains(protected, "<h4>Other shared results, not counted as findings here</h4>") ||
+		!strings.Contains(protected, `<span class="pill s-protected_for_claim">Protected here</span>`) {
+		t.Errorf("r01: %s", protected)
+	}
+	// The card of lib/one.js: one affected route, ten to verify.
+	card := p.Homes.RankOf("card", cardAt(t, p.Homes, "lib/one.js").ID)
+	at := strings.Index(page, `id="`+affectedAnchor(card.ID)+`"`)
+	end := strings.Index(page[at:], "</div></div>")
+	roster := page[at : at+end]
+	verify := strings.Index(roster, `id="`+reviewAnchor("verify", card.ID)+`"`)
+	if at < 0 || verify < 0 || !strings.Contains(roster, ">Affected · 1 route</h5>") || !strings.Contains(roster, ">Additional entries to verify · 10 routes</h5>") {
+		t.Fatalf("roster: %s", roster)
+	}
+	for _, id := range routeIDs(0, 11) {
+		line := `<li id="` + callerAnchor(card.ID, id) + `"`
+		if strings.Count(roster, line) != 1 || (strings.Index(roster, line) < verify) != (id == "r00") {
+			t.Errorf("%s stands %d times, in the wrong list or none", id, strings.Count(roster, line))
+		}
+	}
+}

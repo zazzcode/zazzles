@@ -354,7 +354,7 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 		row.RankLabel = review.words.rankLabel(row.Repair)
 	}
 	for i := range r.Findings {
-		if r.Findings[i].Status == "not_applicable" {
+		if analysis.OutcomeOf(r.Findings[i]) == analysis.OutcomeNotApplicable {
 			v.HasNotApplicable = true
 			break
 		}
@@ -438,14 +438,12 @@ func displayLabel(value string) string {
 	return value
 }
 
-// itemRank orders a route's records: repairs by urgency, then Review and Not
-// applicable together, then Protected.
-func itemRank(f analysis.Finding) int {
-	switch o := analysis.OutcomeOf(f); {
-	case o.Repair():
-		return o.Priority()
-	case o == analysis.OutcomeProtected:
-		return analysis.OutcomeProtected.Priority()
+// itemPlace is the outcome whose place a record takes in a route's order,
+// which sorts by its priority: a repair or Protected keeps its own, and Not
+// applicable stands with Review.
+func itemPlace(f analysis.Finding) analysis.Outcome {
+	if o := analysis.OutcomeOf(f); o.Repair() || o == analysis.OutcomeProtected {
+		return o
 	}
-	return analysis.OutcomeReview.Priority()
+	return analysis.OutcomeReview
 }

@@ -265,6 +265,36 @@ func TestConfirmedInjectionKeepsValidationAsReviewCategory(t *testing.T) {
 	}
 }
 
+// TestValidationPillReadsItsOwnAnswer: the validation pill of a record counts
+// by its status only when the settled answer of its own validation claim set
+// that status (scanmeaning.ValidationSetsStatus); every other record is an
+// open validation, a Review.
+func TestValidationPillReadsItsOwnAnswer(t *testing.T) {
+	validation := &analysis.Completeness{ClaimKind: "validation"}
+	for _, tc := range []struct {
+		name, status, state, answer string
+		claim                       *analysis.Completeness
+		gaps                        []analysis.Gap
+		want                        string
+	}{
+		{"sufficient sets Protected", "protected_for_claim", "completed", "sufficient", validation, nil, "protected (1)"},
+		{"insufficient sets Poor practice", "poor_practice", "completed", "insufficient", validation, nil, "poor practice (1)"},
+		{"another claim", "poor_practice", "completed", "insufficient", &analysis.Completeness{ClaimKind: "injection"}, nil, "review (1)"},
+		{"no claim", "protected_for_claim", "completed", "sufficient", nil, nil, "review (1)"},
+		{"a blocking gap", "poor_practice", "completed", "insufficient", validation, []analysis.Gap{{Kind: "unknown_value"}}, "review (1)"},
+		{"not answered", "protected_for_claim", "not_run", "sufficient", validation, nil, "review (1)"},
+		{"the answer of another status", "poor_practice", "completed", "sufficient", validation, nil, "review (1)"},
+		{"a potential issue", "supported_potential", "completed", "insufficient", validation, nil, "review (1)"},
+	} {
+		u := analysis.CandidateUse{Completeness: tc.claim, Assessment: analysis.Assessment{Status: tc.state, BlockingGaps: tc.gaps,
+			Answers: map[string]string{"validation": tc.answer}}}
+		pills := rowTypePills([]htmlItem{{Finding: analysis.Finding{TypeIDs: []string{"input-validation"}, Status: tc.status}, Use: u}})
+		if len(pills) != 1 || pills[0].Named != tc.want || pills[0].Potential != 0 {
+			t.Errorf("%s: %+v, want %s", tc.name, pills, tc.want)
+		}
+	}
+}
+
 func TestInconclusiveRenderingNeverUsesProtectedBadge(t *testing.T) {
 	u := analysis.CandidateUse{ID: "x", Kind: "xss_candidate", XSS: &analysis.XSSFacts{Type: "stored", OutputContext: "html_text", Protection: "encoded", OriginResolved: true}, Assessment: analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", Protection: "uncertain", Answers: map[string]string{"xss_exposure": "unknown"}}}
 	r := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}

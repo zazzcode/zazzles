@@ -209,6 +209,35 @@ func TestStatusFromAssessment(t *testing.T) {
 	}
 }
 
+// TestValidationSetsStatus: the settled answer of a validation question sets
+// Protected (sufficient) or Poor practice (insufficient), and nothing else. A
+// request that was not answered, a blocking gap, another answer or another
+// final status leaves the validation open.
+func TestValidationSetsStatus(t *testing.T) {
+	for _, tc := range []struct {
+		final, state, answer string
+		blocked, want        bool
+	}{
+		{"protected_for_claim", "completed", "sufficient", false, true},
+		{"poor_practice", "completed", "insufficient", false, true},
+		{"protected_for_claim", "completed", "insufficient", false, false},
+		{"poor_practice", "completed", "sufficient", false, false},
+		{"protected_for_claim", "completed", "sufficient", true, false},
+		{"poor_practice", "completed", "insufficient", true, false},
+		{"protected_for_claim", "not_run", "sufficient", false, false},
+		{"poor_practice", "failed", "insufficient", false, false},
+		{"confirmed_vulnerability", "completed", "insufficient", false, false},
+		{"confirmed_data_exposure", "completed", "insufficient", false, false},
+		{"needs_evidence", "completed", "sufficient", false, false},
+		{"protected_for_claim", "completed", "uncertain", false, false},
+		{"protected_for_claim", "completed", "", false, false},
+	} {
+		if got := ValidationSetsStatus(tc.final, tc.state, tc.answer, tc.blocked); got != tc.want {
+			t.Errorf("%q beside a %q validation answer %q, blocked %v: %v", tc.final, tc.state, tc.answer, tc.blocked, got)
+		}
+	}
+}
+
 func TestPrimaryType(t *testing.T) {
 	for _, tc := range []struct {
 		types      []string

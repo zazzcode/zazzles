@@ -189,12 +189,19 @@ func TestExposureOnPage(t *testing.T) {
 			t.Errorf("the page lacks %q", want)
 		}
 	}
-	for status, want := range map[string]int{"confirmed_vulnerability": 0, "confirmed_data_exposure": 0, "poor_practice": 1, "needs_review": 2,
-		"needs_evidence": 2, "supported_potential": 2, "not_applicable": 2, "protected_for_claim": 3, "a_new_status": 2} {
+	// A route's records sort by the priority of the outcome whose place they
+	// take: Vulnerable and Exposed share the first.
+	for status, want := range map[string]analysis.Outcome{"confirmed_vulnerability": analysis.OutcomeConfirmed,
+		"confirmed_data_exposure": analysis.OutcomeExposed, "poor_practice": analysis.OutcomePoorPractice, "needs_review": analysis.OutcomeReview,
+		"needs_evidence": analysis.OutcomeReview, "supported_potential": analysis.OutcomeReview, "not_applicable": analysis.OutcomeReview,
+		"protected_for_claim": analysis.OutcomeProtected, "a_new_status": analysis.OutcomeReview} {
 		_, kind, _ := scanmeaning.FinalStatus(status)
-		if got := itemRank(analysis.Finding{Status: status, RecordType: kind}); got != want {
-			t.Errorf("%s has the rank %d, not %d", status, got, want)
+		if got := itemPlace(analysis.Finding{Status: status, RecordType: kind}); got != want {
+			t.Errorf("%s takes the place of %s, not %s", status, got.Words(), want.Words())
 		}
+	}
+	if analysis.OutcomeConfirmed.Priority() != analysis.OutcomeExposed.Priority() {
+		t.Error("Vulnerable and Exposed records of a route do not share a place")
 	}
 	var pills []string
 	records := make([]int, 0, 8)

@@ -295,6 +295,20 @@ func StatusFromAssessment(status, assessmentState, assessmentStatus string, bloc
 	return status == statusExposure && !blocked && (assessmentStatus == statusConfirmed || assessmentStatus == statusPoorPractice)
 }
 
+// ValidationSetsStatus reports whether the answer of a record's validation
+// question set its final status, so its validation is decided: sufficient
+// sets Protected, insufficient sets Poor practice, each only from a completed
+// assessment without a blocking gap. Otherwise the validation stays open, as
+// Review, whatever the record's own status. The reader proves that the
+// question is the record's own validation claim. assessmentState is the saved
+// status of the assessment, answer its saved validation answer.
+func ValidationSetsStatus(final, assessmentState, answer string, blocked bool) bool {
+	if assessmentState != stateCompleted || blocked {
+		return false
+	}
+	return answer == "sufficient" && final == statusProtected || answer == "insufficient" && final == statusPoorPractice
+}
+
 // OutcomeOf is the outcome of a record by its saved record_type and status.
 // Not applicable holds beside any record type. Any other status outside the
 // list, or beside a record type that is not its own, is Review: it is never a

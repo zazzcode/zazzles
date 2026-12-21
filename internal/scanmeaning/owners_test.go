@@ -85,6 +85,7 @@ var owners = map[string]struct {
 	"FinalStatus":          {true, true, ""},
 	"ValidRecord":          {true, true, ""},
 	"StatusFromAssessment": {true, true, ""},
+	"ValidationSetsStatus": {false, true, "only the scanner's type pills count the validation of a record apart; the Agent's reader shows no pill"},
 	"AssessmentStatus":     {true, true, ""},
 	"FinalSupport":         {true, true, ""},
 	"ProtectedClaimHolds":  {true, true, ""},
@@ -126,10 +127,7 @@ type priorityPlace struct{ file, fn, why string }
 
 // priorityPlaces is every such function, each with the reason. Each entry is
 // used, or the test fails.
-var priorityPlaces = []priorityPlace{
-	{"scan/internal/report/html.go", "itemRank",
-		"the sort rank of a route's records: it returns the priority of the record's outcome, or of the outcome whose place a group of outcomes takes; its callers only order by it"},
-}
+var priorityPlaces = []priorityPlace{}
 
 // notMeanings is every other exported function of this package, with the
 // reason it owns no meaning of its own. An exported function is in owners,

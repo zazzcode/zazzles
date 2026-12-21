@@ -1,7 +1,7 @@
 # Dependency Audit 06: Yarn (classic and Berry) — Deliverable Specification
 
-**Worktree / branch:** `audit-reports-refined`, branch `audit-yarn`. Its base is
-`audit-samples-python` (PR 385) until that pull request merges, then `stage`
+**Worktree / branch:** `audit-reports-refined`; slices 1 to 5 on the stacked branches `audit-yarn`
+to `audit-yarn-agent`, based on `stage`, and AC22 on `audit-yarn-capital-sample`
 **Feature:** Dependency Audit (`audit/`), with the Agent's Audit intake (`agent/internal/intake/`)
 **Milestone:** [Dependency Audit series](README.md), specification 06
 **Deliverable:** Yarn projects audited from `yarn.lock`, in the v1 (classic) and the Berry (v2 and
@@ -650,7 +650,7 @@ manifest can carry a tokened URL that must not reach a saved file.
   shipped in 4.17.0. On install, a scope's own gate replaces the top-level gate for that scope's
   packages, in both directions. Taking the longest of all values stays at least as strict.
   A metadata 10 lockfile shows that Yarn 4.15 or later wrote it; whether that lets Audit apply
-  Yarn's default is open ([§10](#10-open-questions)).
+  Yarn's default was decided later: yes, built by #402 ([§10](#10-open-questions)).
 - **Linker:** `nodeLinker` and Plug'n'Play are not read (D-7).
 
 **Why.** Each rule keeps Audit at least as strict as the Yarn that will install the project, with
@@ -1107,13 +1107,19 @@ func CopyGraph(lock, declarations []byte) (facts.Graph, error)
 None blocks implementation. The lead defaults of §4 stand unless the owner revises them. The
 three most likely to be revised: the fail-closed cross-check when `osv-scanner.toml` excludes a
 package (D-6); taking the longest per-scope release age for every package (D-9); and not applying
-Yarn's own default release age (D-9).
+Yarn's own default release age (D-9, decided below).
 
 Raised by phase 0, for slice 4: a Berry lockfile at metadata 10 was written by Yarn 4.15 or later,
 whose default gate is 1,440 minutes. Should a metadata 10 lockfile without `npmMinimalAgeGate`
 record Yarn's default instead of `none`? It is stricter and matches the Yarn that wrote the file,
-but a later install may use another Yarn. The current decision (record `none` with the limit)
-stands until the owner decides.
+but a later install may use another Yarn.
+
+**Owner decision (2026-12-21): apply Yarn's default** when the project pins Yarn 4.15 or later
+(`packageManager` in the root `package.json`, or `yarnPath` in `.yarnrc.yml`) or the lockfile is
+metadata 10 or later; a pin to an earlier Yarn keeps `none`. The recorded source says which
+evidence applied it. It is never laxer than the Yarn that wrote the file, and an older Yarn at
+install only makes Audit stricter. This specification ships `none` with the limit; issue #402
+builds the change.
 
 Raised by slice 5 review r1 (2026-12-21): **a held Yarn project's affected copies stay in the
 signed objective.** The intake puts every project's associations in `Keys`, so `init` needs a
@@ -1132,7 +1138,10 @@ not for finishing. Two answers:
   record and the outcome that names held targets (a new saved field or outcome value), which D-12
   does not list, so it is not built until the owner decides.
 
-The current decision, keeping them, stands until the owner decides.
+**Owner decision (2026-12-21): keep the targets in the objective.** `finish` keeps its meaning:
+nothing in the objective is still affected, and a capital-style frontend keeps critical and
+high copies. No saved field is added. The hold is lifted by verifying Yarn commands and admitting
+Yarn at the gate (issue #397), not by narrowing the objective.
 
 ## 11. Run log protocol
 
@@ -1700,3 +1709,40 @@ Also: `TestIntakeYarnProductionCapture` (a `--scope prod` capture serves the pro
 its one OSV-Scanner pass has scope `all`, the row qualifies with `capture_scope` `prod`, and the
 hold is intact). No golden or saved-bundle replay of npm, pnpm, Python or PHP changed; no new
 saved field, enumeration value or reason code.
+
+2026-12-21 — AC22, `capital`, on `audit-yarn-capital-sample` (stacked on `audit-yarn-agent`).
+`audit run --scope all --remediation-facts --inspect-artifacts --no-input` with a comparison
+context, Audit build `ccab346`, OSV-Scanner `2.7.1`, pip-audit `2.10.1`, target `70c0bfd9`:
+
+| Check | Result | pass |
+| --- | --- | --- |
+| `frontend (yarn)` | `audited`, tool `osv-scanner 2.7.1`, lockfile `frontend/yarn.lock`, 95 libraries (7 production) | pass |
+| Copies | `computed`; `yarn.lock` has 1,502 entries and 1,466 distinct registry copies, which the SBOM lists as 1,466 `pkg:npm` components beside the 16 Python ones; `remediation.json` saves the 102 copies with an advisory record (95 affected, 7 clear) | pass |
+| Limits | `frontend (yarn): 21 locked packages are reached from no declared root, likely installed peers; …` | pass |
+| Candidate coverage | `frontend` is `partial`, not `unsupported (ecosystem)`; 95 assessments (38 candidate found, 54 unknown, 3 none available), 18 recommendations | pass |
+| Commands | No recommendation of `frontend` has a `commands` field | pass |
+| Exit codes | 0 without `--fail-on`; 1 with `--fail-on high` (a second all-scope run: 165 advisories meet it, in `frontend` first `axios 0.21.4`) | pass |
+| Replay | `audit ingest --raw` gives the same `findings.json` apart from `generated_at`, and a byte-identical `remediation.json` | pass |
+| Agent intake | `inspect` on the run binds `yarn:frontend` (271 associations, 95 strategy libraries) and holds it: `unsupported`, `review_capability`, `yarn_commands_unverified` first, no recommendation | pass |
+
+The Agent result is not `qualified`, for two causes outside this specification, recorded and not
+worked around: the bundle holds the Python project `.`, which the Node inventory does not expect
+(`inventory` refuses `requirements.txt` as outside automatic npm, pnpm and Yarn discovery), and
+there is no production bundle, since only the `all` scope was run. Python remediation stays
+`unsupported (ecosystem)`, as before. Both projects are `audited`, so no limit leaves one
+otherwise. The intake and exit-code results are in the local run log; the run folders hold the
+`--fail-on` stderr and the replay.
+
+The sample is refreshed from this run: `findings.json` and `remediation.json` unchanged, the
+report, inventory and JSON views regenerated. `TestSBOMGallery` builds capital's Yarn input
+from the pinned `frontend/package.json` as a run on the public registry saves it, and its 1,482
+components equal the run's SBOM. `TestAuditPlanningGallery` counts change to 98 records, 236
+advisory sets and 287 occurrences. capital leaves `TestAuditRecommendationsWithoutInstallationDigest`,
+since its frontend's installations are now counted, for `TestAuditPythonBesideYarnSample`,
+which keeps its Python explanations and adds the Yarn plan. The Python recommendation's runtime
+target is now `3.15.x` (the run's date), and `results.md` says so. The pages that said capital's
+Yarn frontend is not audited (`docs/audit/README.md`, `guides/sbom.md`, the sample README) now
+describe it, as does the hosted index `docs/samples/index.html`. Review r1 (independent,
+fable): the landing page, this record's exit-code row and the moved test's assertions fixed;
+`galleryYarnDeclarations` keeps its single-member, public-registry shape, stated in its comment,
+until a second Yarn sample needs more.

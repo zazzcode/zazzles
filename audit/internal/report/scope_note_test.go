@@ -10,7 +10,11 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 )
 
-const scopeNote = `<span class="flag">Note</span> Yarn’s lockfile does not mark development packages.`
+// noteChip is the Note flag; scopeNote is the scope note's callout block, which opens with it.
+const (
+	noteChip  = `<span class="flag">Note</span>`
+	scopeNote = `<p class="note-callout">` + noteChip + ` Yarn’s lockfile does not mark development packages.`
+)
 
 // scopeNoteProject is one project of the note fixture and whether its sections carry the note.
 type scopeNoteProject struct {
@@ -72,18 +76,24 @@ func scopeNoteDigest() *Digest {
 	return d
 }
 
-// between is the text from start up to the next end after it; the test fails when either is absent.
-func between(t *testing.T, doc, start, end string) string {
+// between is the text from start up to the nearest of ends after it; the test fails when start
+// or every end is absent.
+func between(t *testing.T, doc, start string, ends ...string) string {
 	t.Helper()
 	_, rest, ok := strings.Cut(doc, start)
 	if !ok {
 		t.Fatalf("no text %q", start)
 	}
-	part, _, ok := strings.Cut(rest, end)
-	if !ok {
-		t.Fatalf("no text %q after %q", end, start)
+	cut := -1
+	for _, end := range ends {
+		if i := strings.Index(rest, end); i >= 0 && (cut < 0 || i < cut) {
+			cut = i
+		}
 	}
-	return part
+	if cut < 0 {
+		t.Fatalf("none of %q after %q", ends, start)
+	}
+	return rest[:cut]
 }
 
 // A Yarn project's sections carry the scope note once each; the other projects in the same
@@ -103,17 +113,17 @@ func TestYarnScopeNoteInYarnProjectSectionsOnly(t *testing.T) {
 		name   string
 		f      model.Findings
 		d      *Digest
-		places map[string][2]string
+		places map[string][]string
 	}{
-		{"planned", scopeNoteFindings(), scopeNoteDigest(), map[string][2]string{
-			"plan line":         {`<p class="project-effect"><strong>{dir}</strong>`, `</p>`},
+		{"planned", scopeNoteFindings(), scopeNoteDigest(), map[string][]string{
+			"plan line":         {`<p class="project-effect"><strong>{dir}</strong>`, `<p class="project-effect">`, `</section>`},
 			"workspace members": {`Workspace members of <code>{dir}</code> ({eco})</h2>`, `<table>`},
 			"selected copies":   {`Selected copies of <code>{dir}</code> ({eco})</h2>`, `<table>`},
 			"saved actions":     {`Actions in order: <code>{dir}</code> ({eco}, `, `<table`},
 			packages:            {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
 		}},
-		{"package plan", packagePlan, nil, map[string][2]string{
-			"plan line": {`<p class="project-effect"><strong>{dir}</strong>`, `</p>`},
+		{"package plan", packagePlan, nil, map[string][]string{
+			"plan line": {`<p class="project-effect"><strong>{dir}</strong>`, `<p class="project-effect">`, `</section>`},
 			packages:    {`id="project-{i}-{eco}">`, `<section class="dependency-group`},
 		}},
 	} {
@@ -125,14 +135,29 @@ func TestYarnScopeNoteInYarnProjectSectionsOnly(t *testing.T) {
 					if !sp.audited && place != packages {
 						continue
 					}
-					part := between(t, doc, r.Replace(bounds[0]), bounds[1])
+					part := between(t, doc, r.Replace(bounds[0]), bounds[1:]...)
 					if got, want := strings.Count(part, scopeNote), map[bool]int{true: 1}[sp.note]; got != want {
 						t.Errorf("%s (%s) %s: %d scope notes, want %d", sp.dir, sp.eco, place, got, want)
 					}
 				}
 			}
-			if got := strings.Count(doc, `<span class="flag">Note</span>`); got != len(tc.places) {
+			if got := strings.Count(doc, noteChip); got != len(tc.places) {
 				t.Errorf("%d notes in the report, want one in each of the Yarn project's %d sections", got, len(tc.places))
+			}
+			// Every note is a callout block of its own, directly under the line or heading it
+			// explains, never inline after a line break.
+			if got, want := strings.Count(doc, `<p class="note-callout">`+noteChip), strings.Count(doc, noteChip); got != want {
+				t.Errorf("%d of %d notes are callout blocks", got, want)
+			}
+			for rest := doc; ; {
+				before, after, ok := strings.Cut(rest, `<p class="note-callout">`)
+				if !ok {
+					break
+				}
+				if before = strings.TrimSpace(before); !strings.HasSuffix(before, "</p>") && !strings.HasSuffix(before, "</h2>") && !strings.HasSuffix(before, "</h3>") {
+					t.Errorf("a note callout does not follow a line or heading: …%s", before[max(0, len(before)-80):])
+				}
+				rest = after
 			}
 			header, _, _ := strings.Cut(doc, "<main>")
 			verdict := between(t, doc, `id="verdict"`, `id="run-conditions"`)

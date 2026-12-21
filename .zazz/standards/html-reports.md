@@ -97,9 +97,30 @@ carry the meaning.
 | **Note** | How the tool read the project | Changes no count |
 
 A flag never replaces or recolours a severity band or an outcome badge; those keep their own
-colours. A note MUST sit in the sections it explains, once per project in each section, and
-never in the report header or verdict. For example, a Yarn project's sections note that Audit,
-not the lockfile, separated its production and development packages.
+colours.
+
+### Note callout
+
+A note says how the tool read the project and changes no count. A limit uses the **Coverage
+gap** flag instead, and severity keeps its own colours. Each note MUST be a block of its own
+directly under the line or heading it explains, never inline after a line break, and MUST open
+with the **Note** chip. Above a table, it sits under the table's heading.
+
+| Property | Value |
+| --- | --- |
+| Margin | `8px 0 6px` |
+| Padding | `7px 12px` |
+| Left border | `3px solid #d9a47e` |
+| Background | `#fffaf5` |
+| Corner radius | `0 6px 6px 0` |
+| Line height | `1.5` |
+
+Every note MUST use the one shared class, Audit's `.note-callout`, and never an inline style.
+`--ink` text on `#fffaf5` has a contrast of 13.8 to 1. A note appears once per project in each
+section and never in the report header or verdict. For example, a Yarn project's sections note
+that Audit, not the lockfile, separated its production and development packages. The rule binds
+Code Scan and Dependency Audit. Scan has its own stylesheet and no notes today; a Scan note
+uses these same values.
 
 ## Detail views and evidence
 

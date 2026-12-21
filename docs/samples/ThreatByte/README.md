@@ -1,6 +1,6 @@
 # ThreatByte Python sample
 
-[Project home](https://github.com/anotherik/ThreatByte) · [Dependency Audit report for this revision](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html)
+[Project home](https://github.com/anotherik/ThreatByte) · [Dependency Audit report for this revision](https://zazzcode.github.io/zazzles/dependency-audit/ThreatByte/report.html)
 
 [Samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [JSON](findings.json) · [SARIF](findings.sarif)
 

@@ -40,6 +40,10 @@ const (
 // StrategyMaxAlso is the most strategies a choice lists beside the primary.
 const StrategyMaxAlso = scanmeaning.StrategyMaxAlso
 
+// strategyOtherTable ends each refusal of a choice that this build's selector
+// table does not give for the record: it names the cause and the remedy.
+const strategyOtherTable = "; a build with another selector table, or an edit, wrote this choice: scan the project again"
+
 var strategyKeys = []string{"also", "basis", "established", "matched", "primary", "reason"}
 
 // UnmarshalJSON requires every member, so a missing one is never read as
@@ -95,15 +99,17 @@ func ValidStrategyID(id string) bool {
 func StrategyCodes(u CandidateUse) []string {
 	interpolated := slices.ContainsFunc(u.Gaps, func(g Gap) bool { return g.Kind == "query_text_interpolated" })
 	f := u.Authorization
-	return scanmeaning.StrategyCodes(interpolated, f != nil && len(f.ResponseFields) > 0, f != nil && slices.Contains(f.Facets, FacetDataExposure))
+	return scanmeaning.StrategyCodesFrom(interpolated, f != nil && len(f.ResponseFields) > 0, f != nil && slices.Contains(f.Facets, FacetDataExposure))
 }
 
 // ValidateStrategy checks a saved choice against its finding's final status
 // and its use: the kind, the closed codes and the saved assessment, whose
 // answers count only when it completed. The basis and the matched answers
 // must be the ones that the selector table of scanmeaning selects for the
-// use. IDs are checked for form only, so it needs no catalog. The Agent
-// reader applies the same rules with its own wire types.
+// use, and so must each saved strategy that the table names: the primary as
+// primary, another as one of also. A well-formed ID that the table does not
+// name is accepted, so it needs no catalog. The Agent reader applies the
+// same rules with its own wire types.
 func ValidateStrategy(s *StrategyChoice, u CandidateUse, status string) error {
 	if s == nil {
 		return nil
@@ -129,7 +135,7 @@ func ValidateStrategy(s *StrategyChoice, u CandidateUse, status string) error {
 			return errors.New("strategy.reason: a choice without a primary needs its reason and nothing else")
 		}
 		if reason == StrategyNoStrategyForKind && hasStrategy {
-			return errors.New("strategy.reason: this kind has a strategy")
+			return errors.New("strategy.reason: this kind has a strategy" + strategyOtherTable)
 		}
 		return nil
 	}
@@ -148,12 +154,22 @@ func ValidateStrategy(s *StrategyChoice, u CandidateUse, status string) error {
 		}
 	}
 	if !hasStrategy {
-		return errors.New("strategy.primary: this kind has no strategy")
+		return errors.New("strategy.primary: this kind has no strategy" + strategyOtherTable)
+	}
+	// A strategy that this build's table names is the one the selection
+	// gives. An ID the table does not name is another build's.
+	if scanmeaning.StrategyNamed(*s.Primary) && *s.Primary != selected.Primary {
+		return errors.New("strategy.primary: not the strategy that the answers, codes and kind select" + strategyOtherTable)
+	}
+	for _, id := range s.Also {
+		if scanmeaning.StrategyNamed(id) && !slices.Contains(selected.Also, id) {
+			return errors.New("strategy.also: a strategy that the answers and codes do not select beside the primary" + strategyOtherTable)
+		}
 	}
 	// The matched answers are the saved answers that the primary's selector
 	// names, under every basis.
 	if !maps.Equal(s.Matched, selected.Matched) {
-		return errors.New("strategy.matched: not the answers that select the strategy")
+		return errors.New("strategy.matched: not the answers that select the strategy" + strategyOtherTable)
 	}
 	if s.Basis == nil {
 		return errors.New("strategy.basis: required with a primary")
@@ -169,7 +185,7 @@ func ValidateStrategy(s *StrategyChoice, u CandidateUse, status string) error {
 	case *s.Basis != StrategyBasisPracticeRule && byRule:
 		return errors.New("strategy.basis: a scanner rule, not the assessment, set the status")
 	case *s.Basis != StrategyBasisPracticeRule && *s.Basis != selected.Basis:
-		return errors.New("strategy.basis: not the basis of the selecting answers, code or kind")
+		return errors.New("strategy.basis: not the basis of the selecting answers, code or kind" + strategyOtherTable)
 	}
 	return nil
 }

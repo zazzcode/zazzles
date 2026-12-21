@@ -134,11 +134,29 @@ func KindDefaultStrategy(kind string) string {
 	return ""
 }
 
-// StrategyCodes lists, sorted, the closed codes of a record from the three
-// saved facts that set them: the gap of interpolated query text, response
-// fields on the authorization record, and its data-exposure facet. Each
-// caller reads the facts from its own records.
-func StrategyCodes(interpolatedQueryText, responseFields, dataExposureFacet bool) []string {
+// StrategyNamed reports a strategy that the table names: the strategy of a
+// selector or a kind default. A saved-report reader holds such an ID to the
+// selection, and accepts a well-formed ID that the table does not name,
+// which a build with another table wrote.
+func StrategyNamed(id string) bool {
+	for _, s := range selectors {
+		if s.Strategy == id {
+			return true
+		}
+	}
+	for _, named := range kindDefaults {
+		if named == id {
+			return true
+		}
+	}
+	return false
+}
+
+// StrategyCodesFrom lists, sorted, the closed codes of a record from the
+// three saved facts that set them: the gap of interpolated query text,
+// response fields on the authorization record, and its data-exposure facet.
+// Each caller reads the facts from its own records.
+func StrategyCodesFrom(interpolatedQueryText, responseFields, dataExposureFacet bool) []string {
 	codes := []string{}
 	if dataExposureFacet {
 		codes = append(codes, StrategyCodeDataExposure)
@@ -151,6 +169,9 @@ func StrategyCodes(interpolatedQueryText, responseFields, dataExposureFacet bool
 	}
 	return codes
 }
+
+// ClosedStrategyCodes is the closed list of the codes, sorted.
+func ClosedStrategyCodes() []string { return StrategyCodesFrom(true, true, true) }
 
 func (s StrategySelector) matches(kind string, answers map[string]string, codes []string) bool {
 	if s.Kind != kind || s.Code != "" && !slices.Contains(codes, s.Code) {

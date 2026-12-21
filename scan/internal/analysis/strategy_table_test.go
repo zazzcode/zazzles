@@ -18,7 +18,8 @@ const strategyVerdictTable = "../../../internal/scanmeaning/testdata/strategy-ve
 // TestStrategyBasisFitsTheTable: the scanner's reader accepts a saved
 // strategy only when its basis and matched answers are the ones that the
 // selector table selects for the use, in both directions, and a practice rule
-// stands in for the basis only. An ID it does not know is still accepted.
+// stands in for the basis only. A strategy that the table names is the one
+// the selection gives; an ID the table does not name is still accepted.
 func TestStrategyBasisFitsTheTable(t *testing.T) {
 	raw, err := os.ReadFile(filepath.FromSlash(strategyVerdictTable))
 	if err != nil {
@@ -39,8 +40,8 @@ func TestStrategyBasisFitsTheTable(t *testing.T) {
 	if err := json.Unmarshal(raw, &table); err != nil {
 		t.Fatal(err)
 	}
-	if len(table.Rows) != 13 {
-		t.Fatalf("%d rows, want 13", len(table.Rows))
+	if len(table.Rows) != 17 {
+		t.Fatalf("%d rows, want 17", len(table.Rows))
 	}
 	choices := 0
 	for _, r := range table.Rows {
@@ -62,10 +63,15 @@ func TestStrategyBasisFitsTheTable(t *testing.T) {
 			if err != nil && !strings.HasPrefix(err.Error(), "strategy.") {
 				t.Errorf("row %d (%s): the refusal %q names no member", r.Row, r.Name, err)
 			}
+			// Each refusal of the table is a choice that this build's selector
+			// table does not give: it names the cause and the remedy.
+			if err != nil && !strings.HasSuffix(err.Error(), "; a build with another selector table, or an edit, wrote this choice: scan the project again") {
+				t.Errorf("row %d (%s): the refusal %q does not say to scan again", r.Row, r.Name, err)
+			}
 		}
 	}
-	if choices != 19 {
-		t.Errorf("%d saved choices, want 19", choices)
+	if choices != 28 {
+		t.Errorf("%d saved choices, want 28", choices)
 	}
 }
 

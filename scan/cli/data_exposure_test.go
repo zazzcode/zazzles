@@ -38,9 +38,15 @@ var exposureRuns = map[string][]string{
 // origin protocols as a finding would.
 func exposureStubClient(t *testing.T) func(string, string, string) (*judge.Client, error) {
 	t.Helper()
-	values := map[string]string{"data_class": "credential", "content_exposure": "yes", "redaction": "no", "log_exposure": "vulnerable",
+	return exposureStubAnswers(t, map[string]string{"data_class": "credential", "content_exposure": "yes", "redaction": "no", "log_exposure": "vulnerable",
 		"exposure_output": "internal_state", "exposure_reach": "reachable", analysis.FunctionOriginQuestion: "outside",
-		"injection_protection": "vulnerable", "operation": "runs_sql", "request_control": "statement_text"}
+		"injection_protection": "vulnerable", "operation": "runs_sql", "request_control": "statement_text"})
+}
+
+// exposureStubAnswers is a local stub model that gives each question its
+// value of values.
+func exposureStubAnswers(t *testing.T, values map[string]string) func(string, string, string) (*judge.Client, error) {
+	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Questions []struct {
@@ -70,15 +76,21 @@ func exposureStubClient(t *testing.T) func(string, string, string) (*judge.Clien
 // every build writes the same bytes.
 func scanExposureFixture(t *testing.T, run string) (findings, manifest []byte) {
 	t.Helper()
+	return scanExposureApp(t, exposureRoot, exposureStubClient(t), exposureRuns[run]...)
+}
+
+// scanExposureApp scans the application app of a folder with a stub model.
+func scanExposureApp(t *testing.T, folder string, stub func(string, string, string) (*judge.Client, error), args ...string) (findings, manifest []byte) {
+	t.Helper()
 	for _, name := range []string{"SCAN_FINDINGS_DIR", "JUDGE_SKIP_FAMILY", "JUDGE_ONLY_FAMILY"} {
 		t.Setenv(name, "")
 	}
 	t.Setenv("OPENAI_API_KEY", "synthetic-key")
-	t.Chdir(exposureRoot)
+	t.Chdir(folder)
 	old := newJudgeClient
-	newJudgeClient = exposureStubClient(t)
+	newJudgeClient = stub
 	defer func() { newJudgeClient = old }()
-	raw, findings, _ := buildCoverageTestRun(t, "app", exposureRuns[run]...)
+	raw, findings, _ := buildCoverageTestRun(t, "app", args...)
 	var m analysis.RunManifest
 	decodeCoverageFixture(t, raw, &m)
 	m.Producer = analysis.RunProducer{}

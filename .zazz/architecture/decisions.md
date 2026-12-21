@@ -252,7 +252,7 @@ restates it. The package imports neither tool.
 | The outcome of a status, its words and its count key | `OutcomeOf`, `Words`, `Key` |
 | The primary type of a record and the key of its problem | `PrimaryType`, `ProblemKey`, `Located` |
 | How far a setting reaches, its group and the name of one without a range | `SettingHomeOf`, `SettingGroupKey`, `SettingRecordName` |
-| Which repair strategy a kind, its answers and its codes select, on what basis and with which matched answers | `SelectStrategy`, with the selector table (`StrategySelectors`, `KindDefaultStrategy`, `StrategyCodes`) |
+| Which repair strategy a kind, its answers and its codes select, on what basis and with which matched answers | `SelectStrategy`, with the selector table (`StrategySelectors`, `KindDefaultStrategy`, `StrategyNamed`, `StrategyCodesFrom`, `ClosedStrategyCodes`) |
 
 - `ProtectionAnswer` reads the assessment status first, then the saved word. It never refuses a word: one that it does not know
   reads as not judged.
@@ -266,7 +266,8 @@ A finding names the pattern that repairs it, in `findings[].strategy`.
 
 - **Choice.** `SelectStrategy` (`analysispacks/strategies.go`) is a pure function. It reads the kind, the final status, the
   answers of a completed assessment and three closed codes: `interpolated_query_text`, `response_fields` and `data_exposure`. It
-  reads no language, package, file, contract, source text or confidence. The status says whether there is a strategy. Which
+  reads no language, package, file, contract, source text or confidence. The status says whether there is a strategy
+  (`scanmeaning.FinalStatus`: every status that still asks for work; the writer has no list of its own). Which
   one, with which basis and matched answers, is `scanmeaning.SelectStrategy` on the kind, the answers and the codes.
 - **One table.** The selector table and that selection live in `internal/scanmeaning/strategy.go`. The writer and both
   saved-report readers call it; there is no copy. Titles and patterns stay in `analysispacks`.
@@ -277,8 +278,9 @@ A finding names the pattern that repairs it, in `findings[].strategy`.
   set it (`scanmeaning.StatusFromAssessment`). Both readers check that in both directions.
 - **Readers select again.** `analysis.ValidateStrategy` and the Agent's `validSavedStrategy` select from their own record and
   refuse a saved choice whose `matched` answers, or whose basis other than `practice_rule`, are not the selected ones. They
-  also refuse a primary for a kind without a strategy and `no_strategy_for_kind` for a kind that has one. Primary and `also` are
-  checked for form only. `internal/scanmeaning/testdata/strategy-verdicts.json` holds 13 records with the verdict of both.
+  also refuse a primary for a kind without a strategy and `no_strategy_for_kind` for a kind that has one. A primary or an `also`
+  that the table names (`scanmeaning.StrategyNamed`) must be the one the selection gives; an ID that the table does not name is
+  checked for form only. `internal/scanmeaning/testdata/strategy-verdicts.json` holds 17 records with the verdict of both.
 - **Established.** True for Confirmed vulnerability, Confirmed data exposure and Poor practice (`scanmeaning.RepairStatus`). For a Review record the strategy
   is the pattern to check. Protected, Not applicable and observations get no strategy, and `reason` says why.
 - **It changes nothing.** The strategy is chosen last. It sets no status, ID, order or request. The recommendation text is built

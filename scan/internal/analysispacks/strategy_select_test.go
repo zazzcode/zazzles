@@ -162,7 +162,7 @@ func TestWriterUsesTheSharedSelection(t *testing.T) {
 		inputs = append(inputs, in)
 		if !kinds[row.Kind] {
 			kinds[row.Kind] = true
-			inputs = append(inputs, input{kind: row.Kind}, input{kind: row.Kind, answers: in.answers, codes: analysispacks.StrategyCodes()})
+			inputs = append(inputs, input{kind: row.Kind}, input{kind: row.Kind, answers: in.answers, codes: scanmeaning.ClosedStrategyCodes()})
 		}
 	}
 	if len(kinds) != 21 || len(inputs) != 35+2*21 {
@@ -293,4 +293,28 @@ func selectorCondition(sel analysispacks.Selector) string {
 		parts = append(parts, "code `"+sel.Code+"`")
 	}
 	return strings.Join(parts, ", ")
+}
+
+// TestWriterAsksTheStatusOwner: the writer gives a record a strategy exactly
+// when its final status still asks for work, as scanmeaning says and as both
+// readers check. It has no list of statuses of its own, so a new active
+// status is never written as no_repair_for_status. A status outside the list
+// gets no strategy.
+func TestWriterAsksTheStatusOwner(t *testing.T) {
+	statuses := scanmeaning.FinalStatuses()
+	if len(statuses) < 8 {
+		t.Fatalf("%d final statuses", len(statuses))
+	}
+	for _, status := range append(statuses, "a_status_of_no_build", "") {
+		outcome, _, known := scanmeaning.FinalStatus(status)
+		active := known && outcome.Active()
+		c := analysispacks.SelectStrategy(analysispacks.StrategyInput{Kind: "log_sink_candidate", Status: status})
+		noRepair := c.Reason != nil && *c.Reason == analysis.StrategyNoRepairForStatus
+		if (c.Primary != nil) != active || noRepair == active {
+			t.Errorf("%s: primary %v, reason %v, but the status is active: %v", status, deref(c.Primary), deref(c.Reason), active)
+		}
+		if known && analysis.StrategyNoRepair(status) != noRepair {
+			t.Errorf("%s: the writer says no repair: %v, the reader: %v", status, noRepair, !noRepair)
+		}
+	}
 }

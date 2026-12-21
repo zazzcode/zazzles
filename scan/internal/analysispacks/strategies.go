@@ -37,9 +37,6 @@ const (
 	CodeDataExposure          = scanmeaning.StrategyCodeDataExposure
 )
 
-// StrategyCodes lists the closed codes in order.
-func StrategyCodes() []string { return scanmeaning.StrategyCodes(true, true, true) }
-
 // Each title and pattern covers everything that each selecting answer, code,
 // practice rule and kind default of the strategy describes, and no more.
 var strategies = []Strategy{
@@ -94,7 +91,9 @@ func SelectStrategy(in StrategyInput) analysis.StrategyChoice {
 		c.Reason = &r
 		return c
 	}
-	if !analysis.StrategyEstablished(in.Status) && !strategyReviewStatus(in.Status) {
+	// scanmeaning says which final statuses still ask for work, as both
+	// saved-report readers ask it. A status outside its list gets no strategy.
+	if outcome, _, known := scanmeaning.FinalStatus(in.Status); !known || !outcome.Active() {
 		return reason(analysis.StrategyNoRepairForStatus)
 	}
 	selected, ok := scanmeaning.SelectStrategy(in.Kind, in.Answers, in.Codes)
@@ -106,13 +105,4 @@ func SelectStrategy(in StrategyInput) analysis.StrategyChoice {
 	}
 	c.Primary, c.Basis, c.Also, c.Matched = &selected.Primary, &selected.Basis, selected.Also, selected.Matched
 	return c
-}
-
-// strategyReviewStatus lists the Review statuses that get the pattern to check.
-func strategyReviewStatus(status string) bool {
-	switch status {
-	case "needs_review", "needs_evidence", "supported_potential":
-		return true
-	}
-	return false
 }

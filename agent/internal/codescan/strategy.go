@@ -93,7 +93,8 @@ func strategyEstablished(status string) bool {
 // validSavedStrategy checks a finding's saved strategy against its final
 // status and its use: the kind, the closed codes and the saved assessment,
 // whose answers count only when it completed. An absent strategy is an older
-// report. A well-formed ID this build does not know is accepted.
+// report. A well-formed ID that this build's selector table does not name is
+// accepted; one that it names must be the one the selection gives.
 func validSavedStrategy(s *savedStrategy, u scanUse, status string) bool {
 	if s == nil {
 		return true
@@ -129,6 +130,16 @@ func validSavedStrategy(s *savedStrategy, u scanUse, status string) bool {
 	if !hasStrategy || !maps.Equal(s.Matched, selected.Matched) {
 		return false
 	}
+	// A strategy that this build's table names is the one the selection
+	// gives: the primary as primary, another as one of also.
+	if scanmeaning.StrategyNamed(*s.Primary) && *s.Primary != selected.Primary {
+		return false
+	}
+	for _, id := range s.Also {
+		if scanmeaning.StrategyNamed(id) && !slices.Contains(selected.Also, id) {
+			return false
+		}
+	}
 	// The writer names a practice rule exactly when the status asks for a
 	// repair and the assessment did not set it. Both directions are checked.
 	// Otherwise the basis is the selected one.
@@ -143,7 +154,7 @@ func validSavedStrategy(s *savedStrategy, u scanUse, status string) bool {
 // it, as the Agent's own wire types read them.
 func strategyCodes(u scanUse) []string {
 	f := u.Authorization
-	return scanmeaning.StrategyCodes(hasGap(u, "query_text_interpolated"), f != nil && len(f.ResponseFields) > 0, f != nil && slices.Contains(f.Facets, "data_exposure"))
+	return scanmeaning.StrategyCodesFrom(hasGap(u, "query_text_interpolated"), f != nil && len(f.ResponseFields) > 0, f != nil && slices.Contains(f.Facets, "data_exposure"))
 }
 
 // packetStrategy is the saved strategy with the installed card of the

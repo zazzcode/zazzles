@@ -6,14 +6,7 @@ import "testing"
 // model was asked about it (analysis.FormRoute); older records were never asked.
 func TestFormRouteResult(t *testing.T) {
 	route := entry{Kind: "http", Gaps: []gap{{Kind: "framework_unknown"}}}
-	route.HTTP = &struct {
-		Method     string   `json:"method"`
-		Path       string   `json:"path"`
-		SourcePath string   `json:"source_path"`
-		Surface    string   `json:"surface"`
-		Framework  string   `json:"framework"`
-		Aliases    []string `json:"aliases"`
-	}{Framework: "unknown"}
+	route.HTTP = &savedHTTP{Framework: "unknown"}
 	if !formRoute(route) {
 		t.Error("a route known by its form")
 	}

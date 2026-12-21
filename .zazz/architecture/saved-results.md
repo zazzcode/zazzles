@@ -285,6 +285,22 @@ entry of `function_entries.go`; no rule ties the two.
 
 Members are in [function around an operation](../../docs/scan/findings-schema.md#function-around-an-operation).
 
+## A path that can lack a prefix
+
+`entries[].http.prefix_unread` (`analysis.HTTPEntryMetadata.PrefixUnread`) is one `router_handover` evidence: the call that
+hands a route's router to code that was not read, when no way to the router is read. `langjs/router_mounts.go`
+(`findHandovers`) sets it for a router with routes; a read mount of the router, a call that registers a route and a
+function that the scanner follows with the router (`passReceivers`) do not count. Python and PHP do not write it yet.
+
+- It changes no ID, status or request. The judge builds the request from a copy of `http` without it
+  (`judge/entry_context.go`); `judge/entry_prefix_unread_test.go` holds the bytes.
+- The saved reader refuses `null` and anything but source evidence of that kind (`saved.go`, `saved_wire.go`); the Agent's
+  reader does the same (`wire_evidence.go`, `wire_native.go`). Both apply one corpus, `scan/cli/testdata/prefix-unread/mutations.json`.
+- The HTML and text views show `analysis.PrefixUnreadText` beside the entry (`report/entries.go`); packet v2 shows it in the
+  entry's `prefix_unread`, with the call in `locations`.
+
+Members are in [a route whose path can lack a prefix](../../docs/scan/findings-schema.md#a-route-whose-path-can-lack-a-prefix).
+
 ## List of sensitive field names
 
 `sensitive_fields` says which list of names the scan used: the project's file or the foundation list, with path, SHA-256,

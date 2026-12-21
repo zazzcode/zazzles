@@ -738,6 +738,24 @@ The entry claims no path and no method. `entries[].function` describes the entry
   closed it, both readers check it as above. A record of such a route that carries the closing reason is refused, whatever answer is saved with it: the record does
   not show the other uses of the handler. A record of such a route saved without an answer and not closed by one stays valid. The answer has the question version `function-origin-v4`; one saved with `function-origin-v3` stays valid.
 
+### A route whose path can lack a prefix
+
+`entries[].http.prefix_unread` is present on a JavaScript or TypeScript route whose router is handed
+to code that the scanner did not read, while no way to the router is read: `mount(app, router)` with
+`mount` from a package, `console.log(router)` or `new http.Server(app)`. The route keeps its own path,
+which can lack a prefix. The value is one source evidence of the kind `router_handover`: the first such
+call, in file order and then source order. A call that mounts the router in a way the scanner reads, and
+a function of the project that the scanner follows with the router, do not count, so a route with a read
+mount never has the field.
+
+- The reports show “The path can lack a prefix: the router is handed to code that was not read.” beside
+  the entry, with the place of the call. The Agent's packet v2 shows the same sentence in the entry's
+  `prefix_unread`, with the call in `locations`. Check that call and compare the path with your application.
+- The field is never sent to the decision model. It changes no ID, status or request, and it is no gap:
+  a record below the entry is judged as without it.
+- Both readers refuse a report whose `prefix_unread` is `null`, is not source evidence of the kind
+  `router_handover`, or has a place outside the file that the report holds.
+
 ### Review by ingress and invocation
 
 Start with an ingress label to find candidate records. For HTTP, use method

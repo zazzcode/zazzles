@@ -182,3 +182,28 @@ func TestEntrySpecificReportsParsedPipeline(t *testing.T) {
 		})
 	}
 }
+
+// TestEntryShowsPrefixUnread: the HTML and text reports say beside a route that its path can
+// lack a prefix, and point at the call that hands its router over.
+func TestEntryShowsPrefixUnread(t *testing.T) {
+	r := mixedEntries()
+	r.Entries[0].HTTP.PrefixUnread = &analysis.Evidence{Kind: analysis.RouterHandoverEvidence, Text: "mount(app, accounts)", Span: analysis.Span{File: "server.js", StartLine: 12, EndLine: 12}}
+	var html, text bytes.Buffer
+	if err := HTML(&html, r); err != nil {
+		t.Fatal(err)
+	}
+	Text(&text, r)
+	for name, out := range map[string]string{"HTML": html.String(), "text": text.String()} {
+		if strings.Count(out, analysis.PrefixUnreadText) != 1 {
+			t.Errorf("%s: the sentence is shown %d times", name, strings.Count(out, analysis.PrefixUnreadText))
+		}
+	}
+	if !strings.Contains(html.String(), "server.js") {
+		t.Error("HTML: the call that hands the router over is not shown")
+	}
+	r.Entries[0].HTTP.PrefixUnread = nil
+	text.Reset()
+	if Text(&text, r); strings.Contains(text.String(), "lack a prefix") {
+		t.Error("a route without the fact shows it")
+	}
+}

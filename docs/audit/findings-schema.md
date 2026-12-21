@@ -128,7 +128,7 @@ appear in maintenance reporting.
 
 ### Installed copy evidence
 
-For supported npm and pnpm lockfiles, the `remediation.json` companion can enumerate all
+For supported npm, pnpm and Yarn lockfiles, the `remediation.json` companion can enumerate all
 locked instances of flagged package names. The findings `remediation` record uses a fixed
 `path`, `sha256` and `schema` when the companion exists. Each entry under `projects` records
 the `dir`, `ecosystem`, copy coverage in `copies` and, when applicable, `reasons`.
@@ -286,7 +286,7 @@ in the target.
   `unknown` severity. The `libraries` count is the number of package-version records.
 - The `libraries` array holds those records in package name and version order. Python uses PEP 440.
 - `release_age_policy` (`declared`, `floor_minutes`, `effective`) is the captured minimum
-  release age of an npm or pnpm project, written from the saved declaration and the saved
+  release age of an npm, pnpm or Yarn project, written from the saved declaration and the saved
   floor, so raw replay and `audit report` reproduce it. It is omitted when the declaration was
   not captured, as in a bundle written before this field whose saved declaration records no
   release age; replay never infers one. The run conditions then name the companion's
@@ -295,7 +295,7 @@ in the target.
 
 | Field | Meaning |
 |---|---|
-| `release_age_policy.declared` | The project's own setting: `minutes` and `source` (`.npmrc`, `pnpm-workspace.yaml` or `pnpm-11-default`); or `state` `none` when no supported file sets it and no pnpm 11 default applies; `state` `disabled` with `source` for an explicit zero; `state` `unknown` when the pnpm version that supplies the default could not be determined and nothing is set |
+| `release_age_policy.declared` | The project's own setting: `minutes` and `source` (`.npmrc`, `pnpm-workspace.yaml`, `pnpm-11-default` or `.yarnrc.yml`); or `state` `none` when no supported file sets it and no pnpm 11 default applies; `state` `disabled` with `source` for an explicit zero; `state` `unknown` when the pnpm version that supplies the default could not be determined and nothing is set, or when Yarn's `npmMinimalAgeGate` could not be read |
 | `release_age_policy.floor_minutes` | Audit's floor in minutes (`options.min_release_age`), `0` when turned off. Present only with candidate evaluation |
 | `release_age_policy.effective` | `minutes` and `source` of the minimum candidate evaluation applies, the larger of the floor and the declaration (sources above plus `zazzles-floor`; `0` minutes with `zazzles-floor` when the floor is off and nothing is declared); or `state` `not_applied` when candidate evaluation is off |
 
@@ -325,6 +325,17 @@ uses PEP 440 and, for OSV-Scanner, checks known affected intervals.
 The `php` ecosystem uses the `composer` tool. The `lockfile` identifies `composer.lock`, and
 the lockfile supplies each package's exact installed version and scope. A failed project can
 retain supported findings from either pass. Exit 3 indicates incomplete coverage.
+
+### Yarn inputs
+
+The `yarn` ecosystem uses the `osv-scanner` tool, and the `lockfile` identifies `yarn.lock`.
+`scope_rule` is `manifest roots and lockfile graph`: each record's scope comes from the members'
+`package.json` declarations and the lockfile, and `inputs` holds one pass with scope `all`. Advisory
+`source` is `osv-scanner`, and each advisory's `affected` and `patched` are npm ranges built from
+the OSV record. A failed Yarn project keeps the records found, as Python and PHP do. Records with
+no path (a package no declared root reaches, or a vulnerable entry that is not a registry copy)
+are production. The SBOM lists every registry package of `yarn.lock` once with a `pkg:npm/`
+package URL. [Yarn rules](reference/rules/ecosystems.md#yarn)
 
 ### Libraries and paths
 
@@ -406,8 +417,8 @@ ordering bands and `--fail-on` uses the CVSS band when a score exists. See
 ### Runtime and package maintenance
 
 With `--package-freshness`, the project's optional `maintenance` records the reference date
-(`as_of`), `packages`, `runtime` and any inventory `notice`. npm and pnpm projects get package
-and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
+(`as_of`), `packages`, `runtime` and any inventory `notice`. npm, pnpm and Yarn projects get
+package and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
 notice `Package freshness covers npm and pnpm.`; they send no registry request.
 
 Package rows include direct dependencies and any explicitly selected transitive dependencies.

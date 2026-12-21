@@ -100,7 +100,10 @@ Check coverage and limits before treating counts as complete.
 - **Lock consistency.** An edge whose resolved version is outside its declared range is
   `range_unsatisfied`; a root declaration the lock lacks is `declared_not_locked`. Overrides,
   aliases, local, Git and tarball specs, bundled and excluded edges and unparseable ranges are
-  counted as unchecked, never as inconsistent. This is lock-only evidence.
+  counted as unchecked, never as inconsistent. For a Yarn project the declared range is the one
+  `yarn.lock` records, and a package named in the root `resolutions` is an override. An edge the
+  copy graph cannot resolve is counted under its gap reason (`unsupported_resolution`,
+  `missing_snapshot`, `overrides_incompletely_captured`). This is lock-only evidence.
 - **Excluded member locks.** A member lock audit did not audit is listed with its owner, member,
   path, size and digest, never changes the owner's counts, makes the evidence incomplete and
   adds the `deployment_context` need. `audit query evidence --link` relates it to a separate

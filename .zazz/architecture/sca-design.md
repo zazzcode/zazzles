@@ -83,7 +83,16 @@ mapping:
 | Python requirements files | `pip-audit` with `--no-deps --disable-pip` | The PyPA tool; audits pinned files without resolving |
 | Python lockfiles | OSV-Scanner | No native audit reads `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock` or `pylock.toml` |
 | PHP | `composer audit --locked --no-plugins` | Exact development split, abandoned packages |
-| Yarn, Bun | OSV-Scanner | No safe native audit in the series |
+| Yarn (v1 and Berry) | OSV-Scanner with `--all-packages`, cross-checked against Audit's own `yarn.lock` reader | No safe native audit in the series; the reader supplies scope, paths and the packages OSV-Scanner must have examined ([Audit 06](../specifications/audit/06-yarn.md)) |
+| Bun (planned) | OSV-Scanner | No safe native audit in the series |
+
+Yarn is its own ecosystem (`yarn`) and shares the Node path through the helpers of
+`audit/internal/model/ecosystems.go`. The path is chosen by ecosystem before tool name, so a Yarn
+project never reaches the Python OSV-Scanner path. The run saves the lockfile, one pass with
+scope `all` and `yarn-declarations.json` (members' declarations with unsafe ranges as digests,
+root `resolutions`, `registry_public`), from which replay recomputes scope, drift and the
+cross-check. Affected copies, candidates, runtime lifecycle and drivers are stated as not
+computed for Yarn until Audit 06 slices 3 and 4.
 
 Every adapter MUST:
 

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 	"gopkg.in/yaml.v3"
 )
 
@@ -23,7 +24,9 @@ type pnpmSelector struct {
 	Version   string `yaml:"version"`
 }
 
-func verifyLockedSelectors(ecosystem string, lock []byte, manifests map[string][]byte) error {
+// verifySelectors reconciles every member manifest's declared selectors with the committed lock.
+// yarnSettings is the project's committed .yarnrc.yml, nil when it has none; only Yarn reads it.
+func verifySelectors(ecosystem string, lock []byte, manifests map[string][]byte, yarnSettings []byte) error {
 	declared := make(map[string]dependencySelectors[string], len(manifests))
 	for _, member := range slices.Sorted(maps.Keys(manifests)) {
 		var selectors *dependencySelectors[string]
@@ -37,6 +40,8 @@ func verifyLockedSelectors(ecosystem string, lock []byte, manifests map[string][
 		return verifyNpmSelectors(lock, declared)
 	case "pnpm":
 		return verifyPnpmSelectors(lock, declared)
+	case "yarn":
+		return verifyYarnSelectors(lock, declared, manifests, yarnSettings)
 	}
 	return fmt.Errorf("dependency selector reconciliation is unsupported for %q", ecosystem)
 }
@@ -86,6 +91,93 @@ func verifyPnpmSelectors(data []byte, declared map[string]dependencySelectors[st
 		}
 		if err := compareDependencySelectors(member, declared[member], locked); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// verifyYarnSelectors reconciles through internal/yarnlock, as Audit resolves (Audit 06 D-5):
+// every declared selector of every member resolves to a lockfile key, by the member's locator
+// for a range Yarn bound to it, or in v1 to the member whose package name it is. The root
+// manifest's resolutions are applied as Audit's capture reads them: Berry keys a package a
+// resolution pins by the resolution's value. Berry also records each member's declarations in
+// its workspace entry; that entry must declare the same names with the same ranges, Yarn's
+// default npm: protocol aside, so a declaration a resolution hides is still caught there. v1
+// records none, so it gives no reverse check. A .yarnrc.yml that changes defaultProtocol, or
+// whose setting cannot be read, stops a bare range from reading as npm:, as in Audit, and a
+// failure names it.
+func verifyYarnSelectors(data []byte, declared map[string]dependencySelectors[string], manifests map[string][]byte, settings []byte) error {
+	lock, err := yarnlock.Read(data)
+	if err != nil {
+		return fmt.Errorf("yarn.lock could not be read: %v", err)
+	}
+	var d yarnlock.Declarations
+	d.Resolutions, d.ResolutionsIncomplete, _ = yarnlock.ReadResolutions(manifests["."], nil)
+	cause := ""
+	if settings != nil {
+		changed, _, err := yarnlock.DefaultProtocol(settings)
+		switch {
+		case err != nil:
+			d.DefaultProtocolChanged, cause = true, "; .yarnrc.yml could not be read for defaultProtocol, so a range without a protocol is not read as npm:"
+		case changed:
+			d.DefaultProtocolChanged, cause = true, "; .yarnrc.yml sets defaultProtocol to another protocol than npm:"
+		}
+	}
+	if lock.Format != yarnlock.Berry {
+		cause = ""
+	}
+	fail := func(format string, args ...any) error { return fmt.Errorf(format+"%s", append(args, cause)...) }
+	for _, member := range slices.Sorted(maps.Keys(manifests)) {
+		var named struct{ Name string }
+		_ = json.Unmarshal(manifests[member], &named)
+		m := yarnlock.Member{Dir: member}
+		if yarnlock.ValidName(named.Name) {
+			m.Name = named.Name
+		}
+		d.Members = append(d.Members, m)
+	}
+	workspaces := map[string]yarnlock.Entry{}
+	for _, e := range lock.Entries {
+		if e.Kind == yarnlock.Workspace {
+			workspaces[e.Member] = e
+		}
+	}
+	for _, m := range d.Members {
+		selectors := declared[m.Dir]
+		ranges := map[string]string{}
+		for _, group := range []struct {
+			name     string
+			selected map[string]string
+		}{{"dependencies", selectors.Dependencies}, {"devDependencies", selectors.Dev}, {"optionalDependencies", selectors.Optional}} {
+			for _, name := range slices.Sorted(maps.Keys(group.selected)) {
+				rng := group.selected[name]
+				if _, gap := lock.Resolve(m.Locator(), name, rng, d); strings.TrimSpace(rng) == "" || gap != "" {
+					return fail("workspace %q %s selector for %q is missing or differs in the lockfile", m.Dir, group.name, name)
+				}
+				ranges[name] = rng
+			}
+		}
+		if lock.Format != yarnlock.Berry {
+			continue
+		}
+		entry, ok := workspaces[m.Dir]
+		if !ok {
+			return fail("workspace %q is missing from yarn.lock workspace entries", m.Dir)
+		}
+		recorded := maps.Clone(entry.Dependencies)
+		if recorded == nil {
+			recorded = map[string]string{}
+		}
+		maps.Copy(recorded, entry.Optional)
+		for _, name := range slices.Sorted(maps.Keys(ranges)) {
+			if got, want := recorded[name], ranges[name]; got != want && got != "npm:"+want {
+				return fail("workspace %q selector for %q is missing or differs in the lockfile", m.Dir, name)
+			}
+		}
+		for _, name := range slices.Sorted(maps.Keys(recorded)) {
+			if _, exists := ranges[name]; !exists {
+				return fail("workspace %q selector for %q has no matching manifest declaration", m.Dir, name)
+			}
 		}
 	}
 	return nil

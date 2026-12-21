@@ -34,6 +34,9 @@ func (s *State) validatePlan(id string, p *Plan) error {
 		if !safe(file) || !slices.Contains(s.Genesis.Paths[id], file) {
 			return fmt.Errorf("path outside grant for %s: %s", id, file)
 		}
+		// yarn.lock is not on the list on purpose (Audit 06 D-11): no Yarn command is verified,
+		// so a plan that changes it without a design is a source change. A later specification
+		// that verifies Yarn commands adds it.
 		if w.Design == nil && !slices.Contains([]string{"package.json", "package-lock.json", "pnpm-lock.yaml"}, path.Base(file)) {
 			return errors.New("source changes require design")
 		}

@@ -157,6 +157,11 @@ func (s *candidateSearch) checkSelector(node Node, version string, edge Edge, al
 	if name != node.Name || selector == "" {
 		return unknown, "selector_unavailable"
 	}
+	// Rule: an override that binds a declared name (a Yarn resolution) replaces the range of
+	// each edge of that name and of no other, so an alias keeps its own range.
+	if override := node.Override; node.OverridesByEdgeName && override != nil && override.Verified && edge.Name == override.Selector {
+		selector = override.Range
+	}
 	admitted, supported := s.match(version, selector)
 	// Rule: a verified root override replaces the ranges the dependents declare for its package,
 	// so a release the override admits is admitted for every dependent.
@@ -177,8 +182,10 @@ func (s *candidateSearch) checkSelector(node Node, version string, edge Edge, al
 
 // overrideRange returns the range of the verified root override that selects the node's
 // version, or "": npm applies it in place of every dependent's declared range for the package.
+// An override that binds a declared name replaces only its own edges' ranges (checkSelector),
+// so it has no range for the whole package.
 func overrideRange(node Node) string {
-	if override := node.Override; override != nil && override.Verified {
+	if override := node.Override; override != nil && override.Verified && !node.OverridesByEdgeName {
 		return override.Range
 	}
 	return ""

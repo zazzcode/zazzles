@@ -6,18 +6,23 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 var errWorkspaceMembership = errors.New("workspace membership could not be established")
 
-func workspaceMembers(root string, d *directory, order []string, manager string) ([]string, error) {
+func workspaceMembers(root string, d *directory, order []string, ecosystem string) ([]string, error) {
 	var members []string
 	var valid bool
-	switch manager {
+	switch ecosystem {
+	case model.EcosystemYarn:
+		return yarnMembers(root, d, order)
 	case "npm":
 		patterns, ok := npmPatterns(d.manifest.Workspaces)
 		if !ok {
@@ -50,6 +55,56 @@ func workspaceMembers(root string, d *directory, order []string, manager string)
 		return nil, errWorkspaceMembership
 	}
 	return members, nil
+}
+
+// yarnMembers lists a Yarn project's members (D-7). Berry names every member in a
+// `@workspace:` entry of the lockfile, as pnpm's importers do; v1 writes none, so the root
+// manifest's `workspaces` patterns are matched as npm's. A lockfile the reader cannot read
+// leaves the root alone: the run then fails the project with the reader's error and does not
+// start OSV-Scanner.
+func yarnMembers(root string, d *directory, order []string) ([]string, error) {
+	if !d.regular("yarn.lock") {
+		return []string{"."}, nil
+	}
+	data, err := ReadRegular(filepath.Join(root, d.relative, "yarn.lock"))
+	if err != nil {
+		return []string{"."}, nil
+	}
+	lock, err := yarnlock.Read(data)
+	if err != nil {
+		return []string{"."}, nil
+	}
+	if lock.Format == yarnlock.V1 {
+		patterns, ok := npmPatterns(d.manifest.Workspaces)
+		if !ok {
+			return nil, errWorkspaceMembership
+		}
+		members, valid := matchMembers(d.relative, patterns, order)
+		if !valid {
+			return nil, errWorkspaceMembership
+		}
+		return members, nil
+	}
+	members := []string{"."}
+	hasRoot := false
+	for _, e := range lock.Entries {
+		if e.Kind != yarnlock.Workspace {
+			continue
+		}
+		switch {
+		case e.Member == ".":
+			hasRoot = true
+		case !safeMember(e.Member):
+			return nil, errWorkspaceMembership
+		default:
+			members = append(members, e.Member)
+		}
+	}
+	if !hasRoot {
+		return nil, errWorkspaceMembership
+	}
+	slices.Sort(members[1:])
+	return slices.Compact(members), nil
 }
 
 func npmPatterns(raw json.RawMessage) ([]string, bool) {

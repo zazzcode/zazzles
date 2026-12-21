@@ -68,8 +68,9 @@ the same definitions.
 - **Result columns:** Vulnerable, Exposed, Poor practice, Review, Protected and Not applicable. They
   count problems. A single result in Vulnerable reads Confirmed vulnerability, and one in Exposed
   reads Confirmed data exposure. [The six results](interpreting-results.md#result-statuses)
-- **Shown elsewhere:** the column of an entry row that counts, each once, the problems the entry
-  reaches whose home is elsewhere: a shared place, an including page or a settings group.
+- **Shared findings:** the column of an entry row that counts, each once, the problems the entry
+  reaches whose home is elsewhere, a shared place, an including page or a settings group, where its
+  own result there asks for a repair. The entry's own problems are its entry-specific findings.
 - **Source, transfer, sink:** where a value comes from, how it is carried, and the operation that uses
   it. They are relations in the source, not a trace of a running program.
 - **True positive:** the named finding is right about its own claim. A poor practice that is right does

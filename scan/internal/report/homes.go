@@ -1337,7 +1337,7 @@ func (b *reviewBuilder) settings(entryScoped bool) *htmlSettings {
 					set.Carriers = append(set.Carriers, link)
 				}
 				// A carrier that is not a member links to the setting; a member
-				// reaches it through "Shown elsewhere".
+				// reaches it through its links to problems elsewhere.
 				if row := b.rows[c.Use.EntryID]; row != nil && !members[c.Use.EntryID] && !slices.ContainsFunc(row.SettingLinks, func(l reviewLink) bool { return l.Anchor == set.Anchor }) {
 					row.SettingLinks = append(row.SettingLinks, reviewLink{Anchor: set.Anchor, Label: boundedReviewText(fmt.Sprintf("%s at %s:%d", set.Check, first.Sink.Span.File, first.Sink.Span.StartLine))})
 				}

@@ -405,18 +405,23 @@ The report saves these homes as [`shared_code.cards` and `included_pages`](findi
 and [SARIF](#why-sarif-has-fewer-results) has one result for each problem.
 
 The figures at the top and the six result columns count each problem once, in its home, by its worst
-result. A problem with a vulnerability and an exposure counts as Vulnerable; open it to see both. An entry row counts only the problems whose home it is. Its **Shown
-elsewhere** column counts, each once, the problems it reaches whose home is a row of shared code, an
-including page or a settings group that holds it: an entry of an application with four application
-settings shows 4 for them. Open the row to follow the links, with the entry's own result for each.
+result. A problem with a vulnerability and an exposure counts as Vulnerable and says "also Exposed"
+beside that count and on its head, without a second number; open it to see both. An entry row counts
+only the problems whose home it is: its entry-specific findings. Its **Shared findings** column
+counts, each once, the problems it reaches whose home is a row of shared code, an including page or a
+settings group, where its own result there asks for a repair: an entry of an application with four
+application settings to repair shows 4 for them. Open the row to follow the links, with the entry's
+own result for each; its other results there are listed apart, under "Other shared results", and are
+not counted as its findings.
 
 **Example: `notify()` in juice-shop.** The function in `lib/webhook.ts` sends a request at line 18
 and writes a log line at line 40. A free scan finds 43 routes and one function entry that reach it,
 so it is one row of shared code with 44 entries behind it and three problems: at line 18 Outbound
 Request Safety, reached by the 43 routes, and Server-Side Request Forgery, reached by the function
 entry; at line 40 Sensitive Data Logging, reached by the 43 routes. Each problem is shown once, on
-that row. Each route shows 2 under Shown elsewhere and the function entry 1; each links to the row
-and has its own line, with its own result, in the list of callers below it.
+that row. Each route links to 2 problems there and the function entry to 1, counted under Shared
+findings where the entry's own result asks for a repair; each has its own line, with its own result,
+in the list of callers below the row.
 
 **Example: `dvwaHtmlEcho()` in dvwa.** The function at line 388 of
 `dvwa/includes/dvwaPage.inc.php` writes a page for 25 routes and one function entry. Reflected and
@@ -437,11 +442,12 @@ and an entry with problems of its own. The page, the text output and the Agent g
    recorded comes after the places of its result with a known count.
 3. Then settings, shared places and entries, then a fixed identifier.
 
-On the page, "Start here" names the first item with its rank and, for a repair, the number of
-affected entries, and the settings groups and the shared places stand in this order. The page does not
-yet print a rank on each row. Text output does: each settings group, shared place and entry has
-`rank=` and `impact=`. The other entries behind a shared place are still to verify: they reach it
-with a lower result or none.
+On the page, **Start here** names the first two repairs, and the settings groups and the shared places
+stand in this order. Each ranked row prints its rank label, and its body repeats it: "Repair 2 · 1
+Exposed · 10 affected routes · 3 additional routes to verify". Text output has `rank=` and `impact=`
+on each settings group, shared place and entry. The additional entries behind a shared place are
+still to verify: they reach it with a lower result or none. An open shared place lists its callers in
+two parts, **Affected** and **Additional entries to verify**.
 
 <a id="settings"></a>
 
@@ -590,19 +596,35 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
   included.
 - The record line counts every record by its own result: "54 evidence records · 5 Vulnerable, 7
   Exposed, 3 Poor practice, 32 Review, 5 Protected, 2 Not applicable".
-- The figures at the top count the problems to check, each once (Vulnerable, Exposed, Poor practice and Review): in settings, in
-  shared code and middleware with the number of places, and at single entries. The line below says
-  how many records they stand for and counts the Protected and Not applicable problems apart.
-  **Start here** leads to the item of rank 1 in the [repair order](#the-order-of-repair): a setting group,
-  a shared place or an entry. It names the rank, the item's problems by result, the entries its repair
-  affects and those still to verify, and its place: "Repair 1 · 1 Exposed · 10 affected routes ·
-  logRequest() at lib/log.js:12". With only Review left it says "Investigate · rank 1"; with nothing to
-  repair or investigate there is no link. Text output starts with the same line.
+- Five tiles stand at the top. **Findings** counts the problems to repair (Vulnerable, Exposed and Poor
+  practice), each once, and splits them into entry-specific, shared and in settings. **Review**,
+  **Protected** and **Not applicable** count the other problems, and **Entry points** the server and
+  browser entries, with links to their tables. The chips below split the findings by result, zero
+  included: "Findings 2 Vulnerable 1 Exposed 0 Poor practice". The entries part opens with the same
+  count: "Entry-specific findings · 3 across 40 entry points".
+- **Start here** lists the first two items of the [repair order](#the-order-of-repair): a setting group,
+  a shared place or an entry. Each names its rank, the item's problems by result, the entries its
+  repair affects and those still to verify, and its place: "Repair 1 · 1 Exposed · 10 affected routes ·
+  logRequest() at lib/log.js:12". A line below counts the rest: "3 more findings · 2 Vulnerable and 1
+  Poor practice". With only Review left it shows the first item to investigate; with nothing to repair
+  or investigate there is no panel. Text output starts with the first line. For a problem in an
+  included file, the item names the page that owns it; the entry that opens the file directly is to
+  verify there.
+- A shared place whose repair affects known entries offers **View 10 routes** (and **View 1 browser
+  entry** for browser entries, counted apart). Without JavaScript it leads to the place's Affected list.
+  With it, it filters the table of entries to those routes and shows a bar above it: the place, its
+  problem types and result, how many rows show of all and how many are linked. **Hide protected
+  results** narrows the set further, in either order, and a sort keeps it. **Return to shared code**
+  goes back to the place, **Clear filter** shows every row again, and a link to an entry outside the
+  set clears the filter. "No entry matches" says when the filters together hide every linked row.
+- **Previous report ↗** opens the report of the run before this one in a new tab, when the report was
+  published with its history. A report without history, such as a standalone export, has no link.
 - In the entries part each row is one entry. Server entries and browser entries have separate
   tables. A browser row names a component or source file instead of a route.
 - Entry rows with the most Vulnerable and Exposed problems together come first, then Poor practice,
-  Review and Protected, then the most problems shown elsewhere. Select **Entry**, one of the six
-  result columns or **Shown elsewhere** to sort by that column alone, and again to reverse. Equal rows
+  Review and Protected, then the most problems reached elsewhere. Select **Entry**, one of the six
+  result columns or **Shared findings** to sort by that column alone, and again to reverse. Under
+  **Exposed** a row whose mixed problem says "also Exposed" comes before the other rows of its count. Equal rows
   keep the order of the report, and each table sorts its own rows. Select **Report order** beside the
   sort line of a table to get its first order back; the filters stay as they are. The Settings part
   has no sort. On a narrow screen each number stands above its label.
@@ -615,7 +637,7 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
   gives a category one of the two: a record of the three disclosure categories is never Vulnerable,
   and no other record is Exposed.
 - **Hide protected results** leaves Vulnerable, Exposed, Poor practice and Review. It also hides rows that have only protected
-  results, no coverage gap and nothing shown elsewhere. **Show Not applicable results** adds those.
+  results, no coverage gap and nothing reached elsewhere. **Show Not applicable results** adds those.
   Neither changes the totals or the saved files.
 - A filter that hides every record of a group line, a reason or a problem hides that line or block
   too; a group line then says "1 of 2 records shown". A group stays one shown group while one of its
@@ -624,7 +646,8 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
 - A record that stays at its entry although its place is shared says why in one line: its place has
   no byte range or file digest, its file was read in two versions, or its entry is not in the report.
 - The page needs no server and no network. Without JavaScript you see every row, the most urgent first, and
-  can open rows and follow links, but cannot sort or filter. A printed page shows every caller.
+  can open rows and follow links, but cannot sort or filter. A printed page shows every caller and
+  leaves out the filter controls.
 
 The report contains excerpts of your source. Protect it like the source.
 
@@ -635,8 +658,9 @@ The report contains excerpts of your source. Protect it like the source.
 - **The columns count problems**, each once, in its home, by its worst result: a problem with one
   caller that is a Confirmed vulnerability and one that is Protected counts once in Vulnerable and not
   in Protected. A problem whose every
-  caller is Protected counts in Protected only. The Vulnerable, Exposed, Poor practice and Review columns of a part sum to its
-  figure at the top, and the three figures to the total.
+  caller is Protected counts in Protected only. The Vulnerable, Exposed and Poor practice columns of a part sum to its
+  share of **Findings** (in settings, shared or entry-specific), and the three shares to Findings; the
+  Review columns sum to **Review**.
 - **Records keep their own lines.** Inside a problem the records form groups by raw status, check and
   value origin. HTML still groups records of one kind at the same operation with the same status in
   one row of an entry; such a saved group is shown only where its records have their home. Text

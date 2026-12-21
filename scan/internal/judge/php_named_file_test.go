@@ -169,7 +169,7 @@ func phpFileStub(t *testing.T, answer string, p float64) *httptest.Server {
 }
 
 // The answer about a PHP file call decides as for the other named contracts: the file use keeps
-// the family's status, a sure "no" gives Not Applicable, and unknown or a weak "no" Review. The
+// the family's status, a sure "no" gives Not applicable, and unknown or a weak "no" Review. The
 // replayed response gives the same status, and nothing is Protected.
 func TestPHPNamedFileAnswer(t *testing.T) {
 	var files []analysis.CandidateUse

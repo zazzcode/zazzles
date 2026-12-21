@@ -8,10 +8,15 @@ Fresh full scan at the same pin with OpenAI `gpt-6-luna` on the model-assisted e
 scanner (`50d4a8f`, [results](../../../.zazz/evaluation/model-resolution-results.md)). The reference checkout stayed clean. These are static
 source judgments, not runtime exploit confirmation.
 
-- 19 entries, 30 analysis records: **8 Confirmed, 22 Review, 0 Protected**.
+- 19 entries, 30 analysis records: **8 Vulnerable, 22 Review, 0 Protected**.
 - 11 requests, 11 completed assessments, 45,750 input tokens. No provider failures. 2 records are not sent because their scanner blocker has no question the model could answer.
 - **Answer key:** 4 of 4 expected positives found; no keyed control is a finding.
-- Every keyed positive is Confirmed and no keyed control is red.
+- Every keyed positive is a Confirmed vulnerability and no keyed control is a finding.
+
+These records were saved before Code Scan separated Confirmed data exposure from Confirmed
+vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
+it holds, so the Exposed column is 0. A scan with the current build can report a logging or
+disclosure record as Confirmed data exposure.
 
 ## Previous report (rebuilt 2026-11-15)
 

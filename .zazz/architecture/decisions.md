@@ -253,6 +253,7 @@ restates it. The package imports neither tool.
 | Whether an outcome or a final status asks for a repair, and whether an outcome still asks for work | `Repair`, `RepairStatus`, `Active` |
 | The urgency of an outcome, whether it is the highest, the order of two, the worst of several, and which other outcome is named beside the worst | `Priority`, `Highest`, `CompareOutcomes`, `Worst`, `Also` |
 | The eight final statuses, the record type of each, and whether the answers of the assessment set one | `FinalStatus`, `ValidRecord`, `StatusFromAssessment` |
+| Whether the answer of a record's validation question set its status, so its validation is decided | `ValidationSetsStatus` |
 | The seven words of a raw assessment or path group | `AssessmentStatus` |
 | Which assessment a final status needs, and when a Protected word may stand | `FinalSupport`, `ProtectedClaimHolds` |
 | The statuses a practice rule may set | `PracticeRuleStatus` |
@@ -285,7 +286,8 @@ restates it. The package imports neither tool.
 - The same test holds the number of `Priority` to one use outside the package: an argument of `cmp.Compare`, a sort key. A
   comparison, a `switch` on it and a variable that holds it fail alike, so which outcomes share a place is asked of `Highest`,
   `Worst`, `Also` or `CompareOutcomes`. A function that needs the number otherwise stands in the test's `priorityPlaces` list
-  with the reason (`itemRank`, the sort rank of a route's records).
+  with the reason. The list is empty: a route's records sort by the priority of the outcome whose place they take (`itemOutcome`
+  in `scan/internal/report`), as a `cmp.Compare` key.
 - A change to this page alone runs `TestMeaningOwners` (the documentation lane, `tools/testselect/doclane.go`). So does a
   prose-only change anywhere below `agent/` or `scan/`, because the test reads both trees whole.
 

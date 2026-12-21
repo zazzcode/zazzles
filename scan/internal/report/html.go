@@ -28,6 +28,7 @@ var sortSource string
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"label":              displayLabel,
 	"assess":             assessmentLabel,
+	"applies":            claimApplies,
 	"score":              score,
 	"strategy":           strategyTitle,
 	"answerMeaningsNote": func() string { return analysispacks.AnswerMeaningsNote },
@@ -354,7 +355,7 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 		row.RankLabel = review.words.rankLabel(row.Repair)
 	}
 	for i := range r.Findings {
-		if r.Findings[i].Status == "not_applicable" {
+		if analysis.OutcomeOf(r.Findings[i]) == analysis.OutcomeNotApplicable {
 			v.HasNotApplicable = true
 			break
 		}
@@ -438,14 +439,21 @@ func displayLabel(value string) string {
 	return value
 }
 
-// itemRank orders a route's records: repairs by urgency, then Review and Not
-// applicable together, then Protected.
-func itemRank(f analysis.Finding) int {
-	switch o := analysis.OutcomeOf(f); {
-	case o.Repair():
-		return o.Priority()
-	case o == analysis.OutcomeProtected:
-		return analysis.OutcomeProtected.Priority()
+// claimApplies reports whether the claim of a record applies to its code:
+// its outcome is not Not applicable. Where it does not apply, nothing remains
+// to resolve and nothing is repaired, so the page prints no "what remains"
+// for the record and its guidance proposes no remediation. The template
+// reads it as "applies".
+func claimApplies(f analysis.Finding) bool {
+	return analysis.OutcomeOf(f) != analysis.OutcomeNotApplicable
+}
+
+// itemOutcome is the outcome whose place a record takes in a route's order,
+// which sorts by its priority: a repair or Protected keeps its own, and Not
+// applicable stands with Review.
+func itemOutcome(f analysis.Finding) analysis.Outcome {
+	if o := analysis.OutcomeOf(f); o.Repair() || o == analysis.OutcomeProtected {
+		return o
 	}
-	return analysis.OutcomeReview.Priority()
+	return analysis.OutcomeReview
 }

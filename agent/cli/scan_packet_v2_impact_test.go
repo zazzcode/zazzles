@@ -376,7 +376,7 @@ func TestPacketV2ProtectionPerClaim(t *testing.T) {
 	}{
 		{"judged sufficient, Protected", builtRecord{like: likeProtected}, want{"protects", "model", false, "sufficient"}},
 		{"judged sufficient, Poor practice by a rule", builtRecord{like: likePoor}, want{"protects", "model", true, "sufficient"}},
-		{"judged insufficient, Confirmed", builtRecord{like: likeConfirmed}, want{"does_not_protect", "model", false, "insufficient"}},
+		{"judged insufficient, Confirmed vulnerability", builtRecord{like: likeConfirmed}, want{"does_not_protect", "model", false, "insufficient"}},
 		{"not judged", builtRecord{like: likeReview}, want{"not_judged", "", false, "uncertain"}},
 		{"unknown word", builtRecord{like: likeConfirmed, change: word("partly")}, want{"not_judged", "model", false, "partly"}},
 		{"saved as vulnerable", builtRecord{like: likeConfirmed, change: word("vulnerable")}, want{"does_not_protect", "model", false, "vulnerable"}},

@@ -273,7 +273,7 @@ func TestHomePartition(t *testing.T) {
 
 // TestRankedEntryOutcome: an entry listed behind a card that is no caller of
 // its problems has no outcome there. It is an error, never counted as
-// affected by the zero outcome, which is Confirmed.
+// affected by the zero outcome, which is Vulnerable.
 func TestRankedEntryOutcome(t *testing.T) {
 	h := &Homes{Cards: []Card{{ID: "card", Entries: []string{"ghost"}, Worst: OutcomeConfirmed}}}
 	if err := rankHomes(h); err == nil || err.Error() != "an entry behind a card has no outcome there" {
@@ -303,7 +303,7 @@ func TestHomeStart(t *testing.T) {
 		h := buildHomes(t, r)
 		if f := h.First(); f == nil || f.Kind != scanmeaning.HomeRoute || f.ID != "r03" || f.Rank != 1 || f.Worst != OutcomeConfirmed || *f.Impact != 1 ||
 			!slices.Equal(f.Affected, []string{"r03"}) || len(f.Others) != 0 {
-			t.Fatalf("seed %d: the Confirmed entry does not lead before a broader Poor practice setting: %+v", seed, f)
+			t.Fatalf("seed %d: the Confirmed vulnerability entry does not lead before a broader Poor practice setting: %+v", seed, f)
 		}
 	}
 	// Equal outcomes: the setting reaches four entries, the card two, the
@@ -349,7 +349,7 @@ func TestHomeStart(t *testing.T) {
 }
 
 // TestHomeMixedStatuses (example 1): one method that twelve routes reach, at
-// one line: eleven Confirmed and one Review with its own status are one
+// one line: eleven Confirmed vulnerability and one Review with its own status are one
 // problem in two evidence groups, counted once as a finding.
 func TestHomeMixedStatuses(t *testing.T) {
 	x := newHomeFixture()
@@ -855,7 +855,7 @@ func TestHomeTotalsAddUp(t *testing.T) {
 	}
 }
 
-// TestHomeProtectedCaller: one problem with a Confirmed and a Protected
+// TestHomeProtectedCaller: one problem with a Confirmed vulnerability and a Protected
 // caller counts once in Findings and not in Protected, each caller keeping
 // its own result; a place whose every caller is Protected counts in
 // Protected only.

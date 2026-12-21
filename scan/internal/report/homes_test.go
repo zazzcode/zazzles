@@ -23,7 +23,7 @@ var homeTestDigest = strings.Repeat("c", 64)
 // homePageReport is a saved report with every kind of home: 12 routes, a
 // function entry and two browser entries with one label; notify() reached
 // by 11 routes and the function entry at two lines; a query with a
-// Confirmed and a Protected caller; a place every caller of which is
+// Confirmed vulnerability and a Protected caller; a place every caller of which is
 // Protected; places a route and a browser entry, and two browser entries,
 // reach; four application settings; a record at one route; a hostile path.
 func homePageReport() *analysis.AnalysisReport {
@@ -189,12 +189,19 @@ func TestExposureOnPage(t *testing.T) {
 			t.Errorf("the page lacks %q", want)
 		}
 	}
-	for status, want := range map[string]int{"confirmed_vulnerability": 0, "confirmed_data_exposure": 0, "poor_practice": 1, "needs_review": 2,
-		"needs_evidence": 2, "supported_potential": 2, "not_applicable": 2, "protected_for_claim": 3, "a_new_status": 2} {
+	// A route's records sort by the priority of the outcome whose place they
+	// take: Vulnerable and Exposed share the first.
+	for status, want := range map[string]analysis.Outcome{"confirmed_vulnerability": analysis.OutcomeConfirmed,
+		"confirmed_data_exposure": analysis.OutcomeExposed, "poor_practice": analysis.OutcomePoorPractice, "needs_review": analysis.OutcomeReview,
+		"needs_evidence": analysis.OutcomeReview, "supported_potential": analysis.OutcomeReview, "not_applicable": analysis.OutcomeReview,
+		"protected_for_claim": analysis.OutcomeProtected, "a_new_status": analysis.OutcomeReview} {
 		_, kind, _ := scanmeaning.FinalStatus(status)
-		if got := itemRank(analysis.Finding{Status: status, RecordType: kind}); got != want {
-			t.Errorf("%s has the rank %d, not %d", status, got, want)
+		if got := itemOutcome(analysis.Finding{Status: status, RecordType: kind}); got != want {
+			t.Errorf("%s takes the place of %s, not %s", status, got.Words(), want.Words())
 		}
+	}
+	if analysis.OutcomeConfirmed.Priority() != analysis.OutcomeExposed.Priority() {
+		t.Error("Vulnerable and Exposed records of a route do not share a place")
 	}
 	var pills []string
 	records := make([]int, 0, 8)
@@ -479,7 +486,7 @@ func TestHomeOutputParity(t *testing.T) {
 	}
 }
 
-// TestHomeProtectedCallerPage (03.18): the query with a Confirmed and a
+// TestHomeProtectedCallerPage (03.18): the query with a Confirmed vulnerability and a
 // Protected caller counts once in Vulnerable, its problem line names both
 // outcomes, each caller keeps its own result; the place whose callers are
 // all Protected counts in Protected only, so the filter can hide it.
@@ -578,7 +585,7 @@ const state = (label) => out.push(label + ' ' + JSON.stringify({ g1: byId(body, 
 // whose test jobs set node up. A filter that hides every record of an origin
 // group line or of a problem block hides that line or block too, the line's
 // count says how many of its records are shown, a problem whose every record
-// is Not Applicable is hidden by default, a group whose records stand on two
+// is Not applicable is hidden by default, a group whose records stand on two
 // lines counts once, shown while one line is, and a link to a hidden record
 // turns its filter off and shows it.
 func TestReportScriptFilters(t *testing.T) {
@@ -1295,5 +1302,41 @@ func TestMixedExposureCounts(t *testing.T) {
 			t.Error("the columns follow the order of the records")
 		}
 		first = strings.Join(columns, "\n")
+	}
+}
+
+// TestRouteRecordsOrder pins the order of a route's own records on the page:
+// by the priority of the outcome whose place each takes, then by ID. The IDs
+// run against the priorities, so a reversed comparison and an order by ID
+// alone both fail. Vulnerable and Exposed share the first place, and Not
+// applicable stands with Review.
+func TestRouteRecordsOrder(t *testing.T) {
+	r := homePageReport()
+	for i, status := range []string{"protected_for_claim", "needs_review", "poor_practice", "confirmed_data_exposure", "confirmed_vulnerability", "not_applicable"} {
+		line := 101 + i
+		u := analysis.CandidateUse{ID: fmt.Sprintf("order-%c", 'a'+i), EntryID: "r10", InvocationContextID: "ctx-r10", Kind: "sql_query_candidate",
+			Sink: analysis.Evidence{Kind: "operation", Text: "own()", SHA256: homeTestDigest,
+				Span: analysis.Span{File: "routes/r10.js", StartLine: line, EndLine: line, StartByte: 10 * line, EndByte: 10*line + 5}}}
+		_, kind, _ := scanmeaning.FinalStatus(status)
+		r.Uses = append(r.Uses, u)
+		r.Findings = append(r.Findings, analysis.Finding{ID: "finding-" + u.ID, UseID: u.ID, EntryID: "r10", Status: status, RecordType: kind,
+			TypeIDs: []string{"sql-injection"}, Title: "Record " + u.ID, AssessmentState: "completed"})
+	}
+	r.SharedCode = analysis.SharedCode(r)
+	v, err := BuildReview(r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	for _, row := range v.Rows {
+		for _, it := range row.Items {
+			if id, ok := strings.CutPrefix(it.Finding.ID, "finding-order-"); ok {
+				order = append(order, id+" "+it.Finding.Status)
+			}
+		}
+	}
+	want := []string{"d confirmed_data_exposure", "e confirmed_vulnerability", "c poor_practice", "b needs_review", "f not_applicable", "a protected_for_claim"}
+	if !slices.Equal(order, want) {
+		t.Errorf("the records of the route stand in the order %v, want %v", order, want)
 	}
 }

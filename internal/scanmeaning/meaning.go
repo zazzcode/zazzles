@@ -20,7 +20,7 @@ import (
 // Outcome is the result of one record as people read it. It is a struct, so
 // the compiler refuses to order, convert or index one: Priority orders
 // outcomes, Worst reduces them, CompareOutcomes sorts them, and two outcomes
-// are only ever compared for equality. The zero value is Confirmed.
+// are only ever compared for equality. The zero value is Vulnerable.
 type Outcome struct{ n uint8 }
 
 // The six outcomes, in the order of the report's columns, which is no
@@ -295,6 +295,20 @@ func StatusFromAssessment(status, assessmentState, assessmentStatus string, bloc
 	return status == statusExposure && !blocked && (assessmentStatus == statusConfirmed || assessmentStatus == statusPoorPractice)
 }
 
+// ValidationSetsStatus reports whether the answer of a record's validation
+// question set its final status, so its validation is decided: sufficient
+// sets Protected, insufficient sets Poor practice, each only from a completed
+// assessment without a blocking gap. Otherwise the validation stays open, as
+// Review, whatever the record's own status. The reader proves that the
+// question is the record's own validation claim. assessmentState is the saved
+// status of the assessment, answer its saved validation answer.
+func ValidationSetsStatus(final, assessmentState, answer string, blocked bool) bool {
+	if assessmentState != stateCompleted || blocked {
+		return false
+	}
+	return answer == "sufficient" && final == statusProtected || answer == "insufficient" && final == statusPoorPractice
+}
+
 // OutcomeOf is the outcome of a record by its saved record_type and status.
 // Not applicable holds beside any record type. Any other status outside the
 // list, or beside a record type that is not its own, is Review: it is never a
@@ -307,7 +321,7 @@ func OutcomeOf(recordType, status string) Outcome {
 	return OutcomeReview
 }
 
-// Repair reports an outcome that asks for a repair: Confirmed, Exposed or
+// Repair reports an outcome that asks for a repair: Vulnerable, Exposed or
 // Poor practice.
 func (o Outcome) Repair() bool {
 	return o == OutcomeConfirmed || o == OutcomeExposed || o == OutcomePoorPractice
@@ -316,7 +330,7 @@ func (o Outcome) Repair() bool {
 // Active reports an outcome that still asks for work: a repair or Review.
 func (o Outcome) Active() bool { return o.Repair() || o == OutcomeReview }
 
-// Priority is the urgency of an outcome, 0 first: Confirmed and Exposed
+// Priority is the urgency of an outcome, 0 first: Vulnerable and Exposed
 // alike, then Poor practice, Review, Protected and Not applicable. A value
 // outside the six comes last.
 func (o Outcome) Priority() int {
@@ -335,7 +349,7 @@ func (o Outcome) Priority() int {
 	return 5
 }
 
-// Highest reports an outcome of the first priority: Confirmed or Exposed.
+// Highest reports an outcome of the first priority: Vulnerable or Exposed.
 func (o Outcome) Highest() bool { return o.Priority() == 0 }
 
 // Worst is the outcome of the two that comes first by CompareOutcomes, so a
@@ -348,8 +362,8 @@ func Worst(a, b Outcome) Outcome {
 	return a
 }
 
-// CompareOutcomes orders outcomes by Priority. Confirmed and Exposed share a
-// priority; where one of the two must stand first, it is Confirmed, the
+// CompareOutcomes orders outcomes by Priority. Vulnerable and Exposed share a
+// priority; where one of the two must stand first, it is Vulnerable, the
 // first column.
 func CompareOutcomes(a, b Outcome) int {
 	return cmp.Or(cmp.Compare(a.Priority(), b.Priority()), cmp.Compare(a.n, b.n))

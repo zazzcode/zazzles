@@ -45,7 +45,7 @@ func groupedUse(t *testing.T) analysis.CandidateUse {
 }
 
 // TestPathGroupCombination (close-findings-gaps AC5, D-14): one Confirmed
-// group is Confirmed; Protected needs every group Protected; anything else
+// vulnerability group makes the record a Confirmed vulnerability; Protected needs every group Protected; anything else
 // is Review.
 func TestPathGroupCombination(t *testing.T) {
 	g := func(status string) analysis.PathGroupResult {
@@ -61,7 +61,7 @@ func TestPathGroupCombination(t *testing.T) {
 		groups []analysis.PathGroupResult
 		want   string
 	}{
-		{"one Confirmed group is Confirmed", []analysis.PathGroupResult{g("needs_evidence"), g("confirmed_vulnerability")}, "confirmed_vulnerability"},
+		{"one Confirmed vulnerability group is a Confirmed vulnerability", []analysis.PathGroupResult{g("needs_evidence"), g("confirmed_vulnerability")}, "confirmed_vulnerability"},
 		{"every group Protected is Protected", []analysis.PathGroupResult{g("protected_for_claim"), g("protected_for_claim")}, "protected_for_claim"},
 		{"Protected beside unknown is Review", []analysis.PathGroupResult{g("protected_for_claim"), g("needs_evidence")}, "needs_evidence"},
 		{"Protected beside an unjudged group is Review", []analysis.PathGroupResult{g("protected_for_claim"), g("")}, "needs_evidence"},
@@ -77,7 +77,7 @@ func TestPathGroupCombination(t *testing.T) {
 }
 
 // TestPathGroupReasonCountsEveryGroup: the reason counts every completed
-// group, wherever the Confirmed group sits, and leaves a failed group out.
+// group, wherever the Confirmed vulnerability group sits, and leaves a failed group out.
 func TestPathGroupReasonCountsEveryGroup(t *testing.T) {
 	group := func(key, status, finding string) analysis.PathGroupResult {
 		return analysis.PathGroupResult{Key: key, Status: status, FindingStatus: finding}
@@ -118,7 +118,7 @@ func TestPathGroupReasonNamesResult(t *testing.T) {
 
 // TestPathGroupRequests (AC5): an over-limit XSS record is sent as one
 // ordinary request per path group, each under the limit and naming the
-// withheld paths; a raw witness in one group is Confirmed for the record.
+// withheld paths; a raw witness in one group is a Confirmed vulnerability for the record.
 func TestPathGroupRequests(t *testing.T) {
 	u := groupedUse(t)
 	c, err := New("openai", "fixture-model", "synthetic-test-key")
@@ -240,8 +240,8 @@ func manyGroupXSS() map[string]string {
 }
 
 // TestPathGroupsBeyondFive (owner, 2026-12-15): every path group of a record
-// is judged. With seven groups and only the last answered Confirmed, the
-// record is Confirmed, the scheduler spends one slot per group, and the
+// is judged. With seven groups and only the last answered Confirmed vulnerability,
+// the record is a Confirmed vulnerability, the scheduler spends one slot per group, and the
 // ledger validates.
 func TestPathGroupsBeyondFive(t *testing.T) {
 	r, u := parsedXSS(t, manyGroupXSS())

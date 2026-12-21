@@ -171,7 +171,7 @@ func TestSARIFHomeCoverage(t *testing.T) {
 	homes := map[string]int{}
 	for _, res := range results {
 		homes[res.Properties.Home]++
-		// The query with a Confirmed and a Protected caller is one result,
+		// The query with a Confirmed vulnerability and a Protected caller is one result,
 		// failing, and each member keeps its own status and rule.
 		if len(res.Properties.Members) == 2 && res.Properties.Members[0].Status != res.Properties.Members[1].Status {
 			if res.Kind != "fail" || res.Level != "error" || res.Properties.Home != "shared" || h.CardOf(res.Properties.CardID) == nil ||
@@ -194,7 +194,7 @@ func TestSARIFHomeCoverage(t *testing.T) {
 		t.Fatalf("homes %v, settings %d, shared %d", homes, settings, shared)
 	}
 
-	// The cards capture: Confirmed, Poor practice and Review of three
+	// The cards capture: Confirmed vulnerability, Poor practice and Review of three
 	// callers at one line are one result of the worst kind; the included
 	// page's result names its owner and direct entry as the page does.
 	r = readCardsCapture(t)
@@ -429,7 +429,7 @@ func TestSARIFProblemMigration(t *testing.T) {
 		t.Fatalf("no result at %s", file)
 		return ""
 	}
-	// Records 23 and 24 are the query of lib/q.js, Confirmed at r00 and
+	// Records 23 and 24 are the query of lib/q.js, Confirmed vulnerability at r00 and
 	// Protected at r01.
 	base := keyOf(homePageReport(), "lib/q.js")
 	edits := map[string]func(r *analysis.AnalysisReport){

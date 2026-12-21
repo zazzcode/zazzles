@@ -280,10 +280,18 @@ steps: a completed step gets a pointer in its opening note, and a dated note kee
 
 ### PR D2 · samples, comments, final grep
 
-`docs/samples/README.md`, `docs/samples/index.html`, each application's `README.md`, `reference.md` and
-`metadata.json` where they hold "Confirmed", "Practice", "Findings" as a column or "Not Applicable". The views
-`findings.html` and `findings.sarif(.gz)` of 11 applications and `vuln-nextjs/reports/prototype-pollution`,
-re-exported. Comments and test names in Go that say short "Confirmed" (about 16 files).
+The `README.md` of each of the 11 code-scan applications, where its current-report section holds "Confirmed",
+"Practice", "Findings" as a column or "Not Applicable". The views `findings.html` and `findings.sarif(.gz)` of nine
+applications and `vuln-nextjs/reports/prototype-pollution`, re-exported. The views of vulnpy (page size) and
+oss-oopssec-store (this build refuses its saved report) stay as published, and their notes say so. Comments and test names
+in Go that say short "Confirmed" (about 30 files). The status literals that C1 left in the report views (`R/html_types.go`,
+`R/html.go`, `R/homes.go`, `R/review.go`, `R/scoped_guidance.go`, `R/report.html`) ask `M` where they decide a meaning, with
+`M/meaning.go`, `M/meaning_test.go`, `M/owners_test.go` and `.zazz/architecture/decisions.md` for the one new owner.
+
+D2 does not change `docs/samples/README.md`, `reference.md`, `metadata.json` or `docs/samples/index.html`. The first three
+hold no obsolete label outside dated records. `docs/samples/index.html` belongs to the Audit work and keeps 17 code-scan
+lines with "Confirmed" and "Practice" as headers and "Not Applicable". So 350.17 stays open on that one file, for the owner
+and the Audit team member to decide; the checkpoint lists it.
 
 ### Excluded
 
@@ -763,3 +771,21 @@ in the command-injection and path-traversal guides become outcome words, and "ca
 pages names the Confirmed vulnerability. The sketch of a registered function in step 07 shows the six count words. The
 logging outcomes table names every accepted source and every reason that stops the rule. The merge of C2's review fixes
 sets C2's counted files to 36. No saved byte, output or request changes. No outcome, key or criterion changes meaning.
+
+2026-12-21 · D2, samples, comments, final grep · The views of nine applications and the scoped prototype-pollution report are
+exported again from their saved JSON, which stays byte-identical; each shows the statuses its run saved and Exposed 0. This
+build refuses the saved report of oss-oopssec-store (`findings[13].grouped_use_ids`, a fold check of 2026-12-13), so its
+view is not exported again and stays as published. The vulnpy page would grow from 39 MB to 63 MB, so its view also stays
+as published until the owner decides. The current-report sections of the sample notes use the outcome words
+and say that their records predate Confirmed data exposure. Section 3 adds the report views and `scanmeaning` files: the
+validation pill asks `ValidationSetsStatus`, and a route's records sort by the priority of `itemOutcome` as a `cmp.Compare`
+key, so no priority exception remains. Three test names and the Go comments use the final words. No saved byte, output or
+request changes. No outcome, key or criterion changes meaning.
+
+2026-12-21 · D2, review pass 1 · Section 3 "PR D2" now names what D2 did: nine applications and the scoped report exported
+again, and no change to `docs/samples/README.md`, `reference.md`, `metadata.json` or `docs/samples/index.html`.
+`docs/samples/index.html`, a file of the Audit work, keeps 17 code-scan lines with the old words, so 350.17 is open on that
+one file for the owner and the Audit team member; the checkpoint lists it. Whether a record's claim applies is one answer in
+`R` (`claimApplies`, which asks `OutcomeOf`): the page template, the reason parts and the guidance heading read it, and the
+template compares no status with a word of its own. `itemPlace` is renamed `itemOutcome`. The oss-oopssec-store note says
+that its page keeps the earlier words. No rendered byte changes.

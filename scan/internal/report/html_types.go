@@ -32,21 +32,21 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 			}
 			p := &pills[i]
 			p.Count++
-			status := item.Finding.Status
-			if id == "input-validation" {
-				status = "needs_evidence"
-				c, a := item.Use.Completeness, item.Use.Assessment
-				if c != nil && c.ClaimKind == "validation" && a.Status == "completed" && a.Answers["validation"] == "sufficient" && len(a.BlockingGaps) == 0 && item.Finding.Status == "protected_for_claim" {
-					status = "protected_for_claim"
-				} else if c != nil && c.ClaimKind == "validation" && a.Status == "completed" && a.Answers["validation"] == "insufficient" && len(a.BlockingGaps) == 0 && item.Finding.Status == "poor_practice" {
-					status = "poor_practice"
-				}
-			}
 			// A potential issue is a Review that the pill counts apart. A status
 			// outside the list reads as Review.
-			outcome, _, _ := scanmeaning.FinalStatus(status)
+			outcome, _, _ := scanmeaning.FinalStatus(item.Finding.Status)
+			potential := item.Finding.Status == "supported_potential"
+			// The validation of a record counts by its status only when the
+			// answer of its own validation claim set that status; otherwise
+			// it is open, a Review.
+			if id == "input-validation" {
+				c, a := item.Use.Completeness, item.Use.Assessment
+				if c == nil || c.ClaimKind != "validation" || !scanmeaning.ValidationSetsStatus(item.Finding.Status, a.Status, a.Answers["validation"], len(a.BlockingGaps) > 0) {
+					outcome, potential = analysis.OutcomeReview, false
+				}
+			}
 			switch {
-			case status == "supported_potential":
+			case potential:
 				p.Potential++
 			case outcome == analysis.OutcomeConfirmed:
 				p.Confirmed++

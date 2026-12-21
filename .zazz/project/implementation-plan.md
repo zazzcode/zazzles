@@ -38,7 +38,7 @@ Each item starts when the owner assigns it.
 | Order | Work | State |
 |---|---|---|
 | 1 | **Detection plan:** one level of detection in JavaScript, TypeScript, Python and PHP | **Planned.** The [specifications](../specifications/scan/detection-parity/README.md) are merged ([#244](https://github.com/zazzcode/zazzles/pull/244)), no package is built. See [below](#detection-plan) |
-| 2 | **Dependency Audit** | Yarn and Bun, services and base images. [Series](../specifications/audit/README.md) |
+| 2 | **Dependency Audit** | Yarn ([specified](../specifications/audit/06-yarn.md), v1 and Berry), then Bun, services and base images. [Series](../specifications/audit/README.md) |
 | 2, at the same time | **First release** of `scan` and `audit` for macOS and Linux | No specification yet. The owner merges to `main` and tags |
 | 3 | **Remediation Framework** | [Contracts](../specifications/agent/README.md): Python, PHP and the qualifications that the signed workflow still lacks |
 | 4 | **npm library scanning** | [Waypoints](#before-library-scanning) |

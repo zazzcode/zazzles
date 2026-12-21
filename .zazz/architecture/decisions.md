@@ -287,7 +287,7 @@ restates it. The package imports neither tool.
   `Worst`, `Also` or `CompareOutcomes`. A function that needs the number otherwise stands in the test's `priorityPlaces` list
   with the reason (`itemRank`, the sort rank of a route's records).
 - A change to this page alone runs `TestMeaningOwners` (the documentation lane, `tools/testselect/doclane.go`). So does a
-  prose-only change below `scan/` or in the Agent's reader, because the test reads both trees.
+  prose-only change anywhere below `agent/` or `scan/`, because the test reads both trees whole.
 
 ## Repair strategies
 

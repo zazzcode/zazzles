@@ -70,6 +70,8 @@ type mountPlace struct {
 	mounts []*routerMount // outermost first
 	open   bool           // a part of the prefix is not read
 	cut    *routerMount   // a mount that a limit left out of the ways to the router, nil when there is none
+	// unread is the call that hands a router without a read way to code that was not read.
+	unread *analysis.Evidence
 }
 
 // routerWays is what is kept of a router: its ways, and a mount that a limit left out of
@@ -96,6 +98,8 @@ type routerMounts struct {
 	onlyBy     map[string]bool // mountedOnlyBy, for each file and router
 	last       *routerMount    // the mount that was left out last
 	cut, steps int             // ways that ended at a limit, and all that were followed
+	walked     []*sourceModule // the files whose calls were read, in that order
+	unread     map[routerID]analysis.Evidence
 }
 
 // mountCandidate is a mount when one of its routers has routes.
@@ -140,6 +144,7 @@ func (s *moduleSet) findMounts(selected []string) {
 			files = s.loadsOf(m)
 		}
 		if loaded[m.file] || len(files) > 0 || s.holdsRouters(m) {
+			s.mounts.walked = append(s.mounts.walked, m)
 			walkCalls(m.tree.RootNode(), func(call *sitter.Node) { s.readMount(m, call) })
 		}
 	}
@@ -171,6 +176,86 @@ func (s *moduleSet) findMounts(selected []string) {
 		}
 		left = next
 	}
+	s.findHandovers()
+}
+
+// findHandovers notes, for each router with routes, the first call or new expression of a
+// read file that has a name of the router among its arguments and is not read as a mount of
+// it: a call of a package, of a function that the scanner does not follow with the router,
+// or any other. The routes of a router without a read way then can lack a prefix. A call
+// that registers a route hands over handlers, and the route reader reads them.
+func (s *moduleSet) findHandovers() {
+	s.mounts.unread = map[routerID]analysis.Evidence{}
+	for _, m := range s.mounts.walked {
+		walkHandovers(m.tree.RootNode(), func(call *sitter.Node) {
+			args := call.ChildByFieldName("arguments")
+			if args == nil || routeCall(m, call) {
+				return
+			}
+			for i := uint(0); i < args.NamedChildCount(); i++ {
+				arg := unwrapTS(args.NamedChild(i))
+				if arg == nil || arg.Kind() != "identifier" && arg.Kind() != "member_expression" {
+					continue
+				}
+				for _, o := range s.routersAt(routeValue{m: m, n: arg}, 0) {
+					id := o.id()
+					if _, known := s.mounts.unread[id]; known || !s.mounts.routes[id] || s.mountedBy(id, m, call) || s.followed(m, call, int(i)) {
+						continue
+					}
+					s.mounts.unread[id] = m.evidence(analysis.RouterHandoverEvidence, call)
+				}
+			}
+		})
+	}
+}
+
+// walkHandovers visits each call and new expression, in source order.
+func walkHandovers(node *sitter.Node, visit func(*sitter.Node)) {
+	if node == nil {
+		return
+	}
+	if node.Kind() == "call_expression" || node.Kind() == "new_expression" {
+		visit(node)
+	}
+	for i := uint(0); i < node.NamedChildCount(); i++ {
+		walkHandovers(node.NamedChild(i), visit)
+	}
+}
+
+// routeCall reports a call that registers a route on an object, as readMount reads it.
+func routeCall(m *sourceModule, call *sitter.Node) bool {
+	fn := unwrapTS(call.ChildByFieldName("function"))
+	if call.Kind() != "call_expression" || fn == nil || fn.ChildByFieldName("object") == nil {
+		return false
+	}
+	method := textNode(fn.ChildByFieldName("property"), m.src)
+	return httpMethod(method) != "" || method == "all" || method == "route" || fn.Kind() == "subscript_expression"
+}
+
+// mountedBy reports that a call of module m is a read mount of the router.
+func (s *moduleSet) mountedBy(id routerID, m *sourceModule, call *sitter.Node) bool {
+	return slices.ContainsFunc(s.mounts.of[id], func(mount *routerMount) bool { return mount.m == m && sameNode(mount.call, call) })
+}
+
+// followed reports that the scanner reads the function that a call hands its argument i to,
+// with that argument: the parameter stands for what the call passes (passReceivers).
+func (s *moduleSet) followed(m *sourceModule, call *sitter.Node, i int) bool {
+	fn := unwrapTS(call.ChildByFieldName("function"))
+	if call.Kind() != "call_expression" || fn == nil {
+		return false
+	}
+	for _, t := range s.functionsOf(m, fn) {
+		params := parameterPatterns(t.n)
+		if i >= len(params) || params[i] == nil || params[i].Kind() != "identifier" {
+			continue
+		}
+		for _, p := range t.m.passedReceivers[t.n.Id()][params[i].Utf8Text(t.m.src)] {
+			if p.in == m && sameNode(p.at, call) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // holdsRouters reports a file that registers routes. Such a file can mount a router, and so
@@ -404,9 +489,14 @@ func (s *moduleSet) placesOf(m *sourceModule, receiver *sitter.Node) []mountPlac
 			}
 			lost = lost || len(places) == 0
 			for _, p := range places {
+				if handed, ok := s.mounts.unread[o.id()]; ok && len(p.mounts) == 0 && !p.open {
+					p.unread = &handed
+				}
 				// A function that gets two applications registers its route once.
-				if !slices.ContainsFunc(out, func(q mountPlace) bool { return p.suffix() == q.suffix() }) {
+				if i := slices.IndexFunc(out, func(q mountPlace) bool { return p.suffix() == q.suffix() }); i < 0 {
 					out = append(out, p)
+				} else if out[i].unread == nil {
+					out[i].unread = p.unread
 				}
 			}
 		}
@@ -617,6 +707,16 @@ func (p mountPlace) owner(m *sourceModule) *sourceModule {
 		return p.mounts[0].m
 	}
 	return m
+}
+
+// noteUnread gives the newest entries the fact that their path can lack a prefix: their
+// router is handed to code that was not read, and no way to it is read.
+func (p mountPlace) noteUnread(out *analysis.AnalysisReport, before int) {
+	for i := before; p.unread != nil && i < len(out.Entries); i++ {
+		if handed := *p.unread; out.Entries[i].HTTP != nil {
+			out.Entries[i].HTTP.PrefixUnread = &handed
+		}
+	}
 }
 
 // noteOpen says that the path of the newest entries lacks a prefix that is not read, and

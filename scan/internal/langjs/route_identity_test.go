@@ -128,3 +128,61 @@ func TestRouteIdentityIDs(t *testing.T) {
 		}
 	}
 }
+
+// TestRouteIdentityPrefixUnread: a router that is handed to code that was not read keeps its
+// own path, and its entries say so with the saved fact http.prefix_unread at the first such
+// call. A router with a read way, a router that nothing mounts and a router that the scanner
+// follows into the function it is handed to have no such fact.
+func TestRouteIdentityPrefixUnread(t *testing.T) {
+	const http = "import http from 'node:http';\nimport mount from 'mounting';\n"
+	for _, tt := range []struct {
+		name, source string
+		files        map[string]string
+		want         string // entries with the text of the call that the fact cites
+	}{
+		{"a function of a package that mounts it", "a.get('/b', show); mount(app, a);", nil, "GET /b at mount(app, a)"},
+		{"the first of two calls", "a.get('/b', show); console.log(a); mount(app, a);", nil, "GET /b at console.log(a)"},
+		{"a call that stands in another call", "a.get('/b', show); export const all = [mount(app, a)];", nil, "GET /b at mount(app, a)"},
+		{"a function of the project that is not followed", "const add = (s, r) => { s.use('/a', r); }; a.get('/b', show); add(app, a);", nil, "GET /b at add(app, a)"},
+		{"the application handed to a web server", "app.get('/d', show); const server = new http.Server(app); server.listen(80);", nil, "GET /d at new http.Server(app)"},
+		{"the application handed to a function of the web server", "app.get('/d', show); http.createServer(app).listen(80);", nil, "GET /d at http.createServer(app)"},
+
+		{"NO: a read mount", "a.get('/b', show); app.use('/a', a);", nil, "GET /a/b"},
+		{"NO: a read mount and a call that is not read", "a.get('/b', show); app.use('/a', a); mount(app, a);", nil, "GET /a/b"},
+		{"NO: mounted nowhere", "a.get('/b', show);", nil, "GET /b"},
+		{"NO: a function of another file that the scanner follows", "const add = require('./add.js'); a.get('/b', show); add(app, a);",
+			map[string]string{"add.js": "module.exports = (server, r) => { server.use('/a', r); };"}, "GET /a/b"},
+		{"NO: routes that a function of another file writes on the application", "const routes = require('./routes.js'); routes(app);",
+			map[string]string{"routes.js": "const { exec } = require('child_process');\nmodule.exports = (server) => { server.get('/d', (req, res) => { exec(req.query.f); }); };"}, "GET /d"},
+		{"NO: a router mounted on one that is handed over", "c.get('/c', show); b.use('/b', c); mount(app, b);", nil, "GET /b/c"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			files := map[string]string{"server.js": http + mountServers + tt.source + "\n"}
+			for name, text := range tt.files {
+				files[name] = text
+			}
+			report := scanSources(t, files)
+			var got []string
+			for _, e := range report.Entries {
+				if e.HTTP == nil || e.HTTP.Method != "GET" {
+					continue
+				}
+				name := e.Name
+				if f := e.HTTP.PrefixUnread; f != nil {
+					name += " at " + f.Text
+					if f.Kind != analysis.RouterHandoverEvidence || f.Span.File != "server.js" || f.SHA256 == "" {
+						t.Errorf("%s: the fact %+v", e.Name, f)
+					}
+				}
+				got = append(got, name)
+			}
+			sort.Strings(got)
+			if text := strings.Join(got, ", "); text != tt.want {
+				t.Errorf("entries %q, want %q", text, tt.want)
+			}
+			if err := report.Catalog().Validate(); err != nil {
+				t.Errorf("the report is not valid: %v", err)
+			}
+		})
+	}
+}

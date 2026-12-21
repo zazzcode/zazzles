@@ -12,6 +12,7 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
+	"github.com/zazzcode/zazzles/audit/internal/sbom"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
@@ -56,7 +57,7 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 	checkCompanionForReport(out, &f)
 	plan := planReportDigest(out, f)
 	f.RuntimeContext = plan.context
-	names := []string{evidenceName, "report.html", "summary.md"}
+	names := []string{evidenceName, sbom.Filename, "report.html", "summary.md"}
 	names = append(names, plan.names...)
 	if err := publish(out, names, true, func(stage string) error {
 		if err := plan.write(stage); err != nil {
@@ -65,6 +66,11 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 		e, err := writeEvidence(out, stage)
 		if err != nil {
 			return err
+		}
+		if e != nil && plan.inventory != nil {
+			if err := plan.inventory.writeSBOM(stage, f); err != nil {
+				return err
+			}
 		}
 		return renderAt(stage, f, *sourceURL, plan.view, e, view)
 	}); err != nil {
@@ -81,11 +87,12 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 // reportDigest is what report writes for the digest: digest.md re-rendered from the stored
 // records, or, for a bundle without records, both files built from the companion and raw/.
 type reportDigest struct {
-	names    []string
-	markdown []byte
-	built    *digestOutput
-	manifest *manifest
-	summary  digestSummary
+	inventory *bundle
+	names     []string
+	markdown  []byte
+	built     *digestOutput
+	manifest  *manifest
+	summary   digestSummary
 	// view is what the report renders: the records and the in-memory placement's copy states.
 	view *report.Digest
 	// context is the lifecycle replay marker and candidate time run.json records; nil without a
@@ -119,6 +126,11 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 	notice.context = runtimeContext(m)
 	companion := reportCompanion(out, f)
 	b, rawErr := readBundle(filepath.Join(out, "raw"))
+	var inventory *bundle
+	if rawErr == nil && m.GeneratedAt == f.GeneratedAt && m.Target == f.Target && m.Scope == f.Scope && m.TargetRevision == f.TargetRevision {
+		inventory = &b
+		notice.inventory = inventory
+	}
 	if records, _, err := storedRecords(out, m); err == nil {
 		source := b
 		if rawErr != nil {
@@ -135,7 +147,7 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 		// differ from the stored records, the report falls back to the records' capped lists.
 		view := &report.Digest{Header: result.Header, Records: records, Copies: result.Copies,
 			Mismatch: result.Unbalanced != "" || report.Mismatched(records, result.Records)}
-		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m, view: view, context: notice.context,
+		return reportDigest{inventory: inventory, names: []string{digestName}, markdown: markdown, manifest: &m, view: view, context: notice.context,
 			summary: digestSummary{verdict: result.Header.ConsoleLine(records, filepath.Join(out, digestName))}}
 	}
 	if rawErr != nil {
@@ -143,10 +155,10 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 	}
 	built := b.buildDigest(f, companion, out)
 	if built.unbalanced {
-		return reportDigest{summary: built.summary, context: notice.context}
+		return reportDigest{inventory: inventory, summary: built.summary, context: notice.context}
 	}
 	built.record(&b.Manifest)
-	return reportDigest{names: []string{digestName, dependenciesName}, built: &built, manifest: &b.Manifest, summary: built.summary,
+	return reportDigest{inventory: inventory, names: []string{digestName, dependenciesName}, built: &built, manifest: &b.Manifest, summary: built.summary,
 		view: built.view(), context: notice.context}
 }
 

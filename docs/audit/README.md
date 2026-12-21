@@ -56,6 +56,7 @@ This command sets no severity
 threshold, so **exit 0 can include vulnerabilities**. If the report is missing or
 coverage is incomplete, [troubleshoot the run](guides/troubleshooting.md).
 
+Use [the CycloneDX SBOM](guides/sbom.md) in `sbom.cdx.json` to exchange component versions.
 Keep the full folder for [queries](query.md) and [replay](guides/saved-audits.md).
 Review [sharing guidance](guides/ci.md#sharing-results) before publishing results.
 

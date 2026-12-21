@@ -94,11 +94,9 @@ func (s *capture) decodeCompanion(data []byte) error {
 		case s.outdated != 0 || s.newer != 0:
 			// Keep the project identity so intake can surface the evaluator recovery.
 			s.assessments[id] = candidateAssessment{}
-		case heldEcosystem(p.Ecosystem):
-			// The assessment's reasons follow the hold's; its candidates are withheld from the
-			// strategy as an evaluator recovery withholds them.
-			s.assessments[id] = p.candidateAssessment
 		default:
+			// A held Yarn project's candidates are withheld from the strategy when the request
+			// is inspected (Audit 22 D-11); an admitted one's join it.
 			s.candidates[id] = raw
 			s.assessments[id] = p.candidateAssessment
 		}

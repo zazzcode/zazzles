@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -284,57 +285,167 @@ func TestIntakeYarn(t *testing.T) {
 	})
 }
 
-// AC29: a bound Yarn project whose bundle has recommendations is held. Its evidence is
-// unsupported with recovery review_capability, its first reason is yarn_commands_unverified
-// and the rest are the assessment's own, and it carries no recommendation or plan. The npm
-// project of the same bundle keeps its own.
-func TestIntakeYarnHeld(t *testing.T) {
-	_, request := yarnRequest(t, map[string]string{"v1": "v1-basic", "berry": "berry-basic"}, "--remediation-facts")
+// checkYarnHeld checks a held Yarn project's evidence in both scopes: unsupported with recovery
+// review_capability, the reasons yarn_commands_unverified and second, then the assessment's own,
+// no recommendation, plan or group passed on, and no candidates in the strategy.
+func checkYarnHeld(t *testing.T, got Result, saved *capture, id, second string) {
+	t.Helper()
+	for _, scope := range []string{"all", "production"} {
+		r := coverageOf(t, got, id, scope).RecommendationEvidence
+		want := append([]string{"yarn_commands_unverified", second}, saved.assessments[id].Reasons...)
+		if r.Status != "unsupported" || r.Recovery != "review_capability" || !slices.Equal(r.Reasons, want) {
+			t.Errorf("%s %s: %s %s %v, want unsupported review_capability %v", scope, id, r.Status, r.Recovery, r.Reasons, want)
+		}
+		if len(r.Recommendations) != 0 || r.Plan != nil || len(r.Groups) != 0 {
+			t.Errorf("%s %s: held evidence passes on work: %+v", scope, id, r)
+		}
+	}
+	i := slices.IndexFunc(got.Strategy, func(s Strategy) bool { return s.ProjectID == id })
+	if i < 0 || got.Strategy[i].Candidates != nil {
+		t.Errorf("strategy of held %s passes on candidates", id)
+	}
+}
+
+// AC12 of Audit 22: a v1 and a Berry metadata 10 project on a confirmed line, with no yarnPath
+// and no zero-install layout, are admitted when intake reads the committed revision. Their
+// evidence is read as an npm project's: available or partial for the assessment's own reasons,
+// with the bundle's recommendations and plan, and the strategy has their candidates. The npm
+// project of the same bundle is unchanged. Without the repository intake cannot read the
+// committed Yarn settings, so the same projects stay held with yarn_line_unconfirmed. A pin, a
+// yarnPath or a Yarn 1 yarn-path naming a release of the same major admits the project too.
+func TestIntakeYarnAdmitted(t *testing.T) {
+	same := func(manifest string) string { return manifest }
+	pinned := func(manifest string) string {
+		return strings.Replace(manifest, `"private": true,`, `"private": true, "packageManager": "yarn@4.19.0+sha512.0123abcd",`, 1)
+	}
+	repo, request, _ := yarnRequestWith(t, map[string]string{"v1": "v1-basic", "berry": "berry-basic"}, map[string]yarnInline{
+		"berry-release": yarnVariant(t, "berry-basic", "", pinned, map[string]string{".yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n"}),
+		"v1-release":    yarnVariant(t, "v1-basic", "", same, map[string]string{".yarnrc": "# Yarn 1\nyarn-path \".yarn/releases/yarn-1.22.22.js\"\n"}),
+	}, "--remediation-facts")
+	admitted := []string{"yarn:v1", "yarn:berry", "yarn:berry-release", "yarn:v1-release"}
 	saved, err := loadCapture(request.Bundles[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Inspect(request)
+	got, err := InspectCommitted(repo, request)
+	if err != nil || !got.Qualified {
+		t.Fatalf("qualified=%t reasons=%v error=%v", got.Qualified, got.Reasons, err)
+	}
+	for _, id := range admitted {
+		assessment := saved.assessments[id]
+		if len(assessment.Recommendations) == 0 || assessment.Plan == nil {
+			t.Fatalf("%s: the bundle has no recommendations or plan to admit: %+v", id, assessment)
+		}
+		for _, scope := range []string{"all", "production"} {
+			r := coverageOf(t, got, id, scope).RecommendationEvidence
+			if r.Status != "available" && r.Status != "partial" || slices.ContainsFunc(r.Reasons, func(reason string) bool { return strings.HasPrefix(reason, "yarn_") }) {
+				t.Errorf("%s %s: %s %s %v, want the assessment's own reasons", scope, id, r.Status, r.Recovery, r.Reasons)
+			}
+			own := append(slices.Clone(assessment.Reasons), assessment.Limits...)
+			if !slices.Equal(r.Reasons[:min(len(own), len(r.Reasons))], own) {
+				t.Errorf("%s %s: reasons %v, want the assessment's %v first", scope, id, r.Reasons, own)
+			}
+			if len(r.Recommendations) != len(assessment.Recommendations) || r.Plan == nil || len(r.Plan.Actions) != len(assessment.Plan.Actions) {
+				t.Errorf("%s %s: admitted evidence lost work: %d of %d recommendations, plan %+v", scope, id, len(r.Recommendations), len(assessment.Recommendations), r.Plan)
+			}
+		}
+		i := slices.IndexFunc(got.Strategy, func(s Strategy) bool { return s.ProjectID == id })
+		if i < 0 || got.Strategy[i].Candidates == nil || string(got.Strategy[i].Candidates) != string(saved.candidates[id]) {
+			t.Errorf("strategy of admitted %s lacks its candidates", id)
+		}
+	}
+	unbound, err := Inspect(request)
+	if err != nil || !unbound.Qualified {
+		t.Fatalf("qualified=%t reasons=%v error=%v", unbound.Qualified, unbound.Reasons, err)
+	}
+	for _, scope := range []string{"all", "production"} {
+		npm, before := coverageOf(t, got, "npm:npm-app", scope), coverageOf(t, unbound, "npm:npm-app", scope)
+		if !reflect.DeepEqual(npm, before) || npm.RecommendationEvidence.Status == "unsupported" || len(npm.RecommendationEvidence.Recommendations) == 0 {
+			t.Errorf("%s npm coverage changed with the repository: %+v, without %+v", scope, npm, before)
+		}
+	}
+	for _, id := range admitted {
+		checkYarnHeld(t, unbound, saved, id, "yarn_line_unconfirmed")
+	}
+	if unbound.RecommendationsAvailable {
+		t.Error("Yarn read without its committed settings left recommendations_available")
+	}
+}
+
+// yarnVariant is a Yarn fixture written inline: its manifest edited by edit, its lockfile
+// replaced by the fixture file named lock when set, and the extra committed files added.
+func yarnVariant(t *testing.T, fixture, lock string, edit func(string) string, extra map[string]string) yarnInline {
+	t.Helper()
+	dir := filepath.Join(yarnFixtures, fixture)
+	if lock == "" {
+		lock = "yarn.lock"
+	}
+	files := map[string]string{
+		"package.json": edit(string(fixtureFile(t, filepath.Join(dir, "package.json")))),
+		"yarn.lock":    string(fixtureFile(t, filepath.Join(dir, lock))),
+	}
+	maps.Copy(files, extra)
+	return yarnInline{files: files, exit: 1, output: string(fixtureFile(t, filepath.Join(dir, "all.json")))}
+}
+
+// AC13 of Audit 22: a Yarn project stays held when the Yarn that runs is not known or not
+// confirmed (yarn_line_unconfirmed), or when it installs from committed archives or generated
+// Plug'n'Play code (yarn_zero_installs). Each row is unsupported with review_capability, the
+// reasons yarn_commands_unverified and its own, then the assessment's, and passes no
+// recommendation or candidate on.
+func TestIntakeYarnHeld(t *testing.T) {
+	same := func(manifest string) string { return manifest }
+	pin := func(version string) func(string) string {
+		return func(manifest string) string {
+			return strings.Replace(manifest, `"private": true,`, `"private": true, "packageManager": "yarn@`+version+`",`, 1)
+		}
+	}
+	rows := []struct {
+		dir, fixture, lock string
+		edit               func(string) string
+		extra              map[string]string
+		want               string
+	}{
+		{"metadata-6", "berry-basic", "yarn-metadata-6.lock", same, nil, "yarn_line_unconfirmed"},
+		{"pin-disagrees", "v1-basic", "", pin("4.19.0"), nil, "yarn_line_unconfirmed"},
+		{"yarnpath-yarn-3", "berry-basic", "", same, map[string]string{".yarnrc.yml": "yarnPath: .yarn/releases/yarn-3.6.4.cjs\n"}, "yarn_line_unconfirmed"},
+		{"yarnpath-no-version", "berry-basic", "", same, map[string]string{".yarnrc.yml": "yarnPath: .yarn/releases/yarn.cjs\n"}, "yarn_line_unconfirmed"},
+		{"yarn-path-yarn-4", "v1-basic", "", same, map[string]string{".yarnrc": "yarn-path \".yarn/releases/yarn-4.19.0.cjs\"\n"}, "yarn_line_unconfirmed"},
+		{"pnp", "berry-basic", "", same, map[string]string{".pnp.cjs": "module.exports = {};\n"}, "yarn_zero_installs"},
+		{"cache", "berry-basic", "", same, map[string]string{".yarn/cache/zz-child-npm-1.0.1-0.zip": "archive\n"}, "yarn_zero_installs"},
+		{"offline-mirror", "v1-basic", "", same, map[string]string{".yarnrc": "yarn-offline-mirror \"./npm-packages-offline-cache\"\n"}, "yarn_zero_installs"},
+	}
+	inline := map[string]yarnInline{}
+	for _, row := range rows {
+		inline[row.dir] = yarnVariant(t, row.fixture, row.lock, row.edit, row.extra)
+	}
+	repo, request, _ := yarnRequestWith(t, nil, inline, "--remediation-facts")
+	saved, err := loadCapture(request.Bundles[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := InspectCommitted(repo, request)
 	if err != nil || !got.Qualified {
 		t.Fatalf("qualified=%t reasons=%v error=%v", got.Qualified, got.Reasons, err)
 	}
 	if got.RecommendationsAvailable {
 		t.Error("held Yarn recommendations left recommendations_available")
 	}
-	for _, id := range []string{"yarn:v1", "yarn:berry"} {
-		assessment := saved.assessments[id]
-		if len(assessment.Recommendations) == 0 {
-			t.Fatalf("%s: the bundle has no recommendations to hold: %+v", id, assessment)
-		}
-		for _, scope := range []string{"all", "production"} {
-			r := coverageOf(t, got, id, scope).RecommendationEvidence
-			want := append([]string{"yarn_commands_unverified"}, assessment.Reasons...)
-			if r.Status != "unsupported" || r.Recovery != "review_capability" || !slices.Equal(r.Reasons, want) {
-				t.Errorf("%s %s: %s %s %v, want unsupported review_capability %v", scope, id, r.Status, r.Recovery, r.Reasons, want)
+	for _, row := range rows {
+		t.Run(row.dir, func(t *testing.T) {
+			id := "yarn:" + row.dir
+			if len(saved.assessments[id].Recommendations) == 0 {
+				t.Fatalf("the bundle has no recommendations to hold: %+v", saved.assessments[id])
 			}
-			if len(r.Recommendations) != 0 || r.Plan != nil || len(r.Groups) != 0 {
-				t.Errorf("%s %s: held evidence passes on work: %+v", scope, id, r)
-			}
-		}
-	}
-	npm := coverageOf(t, got, "npm:npm-app", "all").RecommendationEvidence
-	own := saved.assessments["npm:npm-app"].Recommendations
-	if npm.Status == "unsupported" || slices.Contains(npm.Reasons, "yarn_commands_unverified") || len(own) == 0 || len(npm.Recommendations) != len(own) {
-		t.Errorf("npm evidence %s %v with %d of %d recommendations", npm.Status, npm.Reasons, len(npm.Recommendations), len(own))
-	}
-	// The strategy withholds a held project's candidates, as for an evaluator mismatch; the npm
-	// project keeps its own.
-	for _, s := range got.Strategy {
-		if held := strings.HasPrefix(s.ProjectID, "yarn:"); held != (s.Candidates == nil) {
-			t.Errorf("strategy %s: candidates present %t", s.ProjectID, s.Candidates != nil)
-		}
+			checkYarnHeld(t, got, saved, id, row.want)
+		})
 	}
 }
 
 // A capture with --scope prod serves the intake's production scope for a Yarn project: Audit
-// saves its one OSV-Scanner pass with scope all, the row qualifies and the hold is intact.
+// saves its one OSV-Scanner pass with scope all, the row qualifies and the project is admitted.
 func TestIntakeYarnProductionCapture(t *testing.T) {
-	_, request, capture := yarnRequestWith(t, map[string]string{"berry": "berry-basic"}, nil, "--remediation-facts")
+	repo, request, capture := yarnRequestWith(t, map[string]string{"berry": "berry-basic"}, nil, "--remediation-facts")
 	prod := capture("saved-prod", "--scope", "prod")
 	prod.Scope = "production"
 	request.Bundles[1] = prod
@@ -348,14 +459,14 @@ func TestIntakeYarnProductionCapture(t *testing.T) {
 	if passes := saved.projects["yarn:berry"].Passes; len(passes) != 1 || passes[0].Scope != "all" {
 		t.Fatalf("yarn passes %+v", passes)
 	}
-	got, err := Inspect(request)
+	got, err := InspectCommitted(repo, request)
 	if err != nil || !got.Qualified {
 		t.Fatalf("qualified=%t reasons=%v error=%v", got.Qualified, got.Reasons, err)
 	}
 	c := coverageOf(t, got, "yarn:berry", "production")
 	r := c.RecommendationEvidence
-	if !c.Qualified || r.CaptureScope != "prod" || r.Status != "unsupported" || r.Recovery != "review_capability" ||
-		len(r.Reasons) == 0 || r.Reasons[0] != "yarn_commands_unverified" || len(r.Recommendations) != 0 || r.Plan != nil {
+	if !c.Qualified || r.CaptureScope != "prod" || r.Status == "unsupported" || r.Status == "missing" ||
+		slices.Contains(r.Reasons, "yarn_commands_unverified") || len(r.Recommendations) == 0 {
 		t.Fatalf("production coverage %+v", c)
 	}
 }
@@ -387,5 +498,62 @@ func TestIntakeYarnEmptyLock(t *testing.T) {
 	}
 	if err := Bind(repo, request, request.Revision); err != nil {
 		t.Fatalf("Bind: %v", err)
+	}
+}
+
+// The gate reads Yarn's settings as Yarn does, upward from the project directory with the nearest
+// file deciding, fails closed on a settings file it cannot read, and refuses a request whose tree
+// or pinned lock is not the committed revision's.
+func TestYarnGateSettings(t *testing.T) {
+	berry := filepath.Join(yarnFixtures, "berry-basic")
+	v1 := filepath.Join(yarnFixtures, "v1-basic")
+	project := func(fixture string) map[string]string {
+		return map[string]string{
+			"outer/app/package.json": string(fixtureFile(t, filepath.Join(fixture, "package.json"))),
+			"outer/app/yarn.lock":    string(fixtureFile(t, filepath.Join(fixture, "yarn.lock"))),
+		}
+	}
+	for _, tc := range []struct {
+		name, fixture string
+		files         map[string]string
+		want          string
+	}{
+		{"ancestor yarnPath of another major", berry, map[string]string{"outer/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-3.6.4.cjs\n"}, yarnLineUnconfirmed},
+		{"nearest yarnPath decides", berry, map[string]string{".yarnrc.yml": "yarnPath: .yarn/releases/yarn-3.6.4.cjs\n", "outer/app/.yarnrc.yml": "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n"}, ""},
+		{"unreadable settings", berry, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: [\n"}, yarnLineUnconfirmed},
+		{"yarnPath not text", berry, map[string]string{"outer/app/.yarnrc.yml": "yarnPath: [a, b]\n"}, yarnLineUnconfirmed},
+		{"quoted yarn-path of the same major", v1, map[string]string{"outer/.yarnrc": "\"yarn-path\" \".yarn/releases/yarn-1.22.22.js\"\n"}, ""},
+		{"empty yarn-path", v1, map[string]string{"outer/app/.yarnrc": "yarn-path\n"}, yarnLineUnconfirmed},
+		{"ancestor offline mirror", v1, map[string]string{".yarnrc": "yarn-offline-mirror ./mirror\n"}, yarnZeroInstalls},
+		{"cache of another project", berry, map[string]string{"outer/.yarn/cache/zz-child-npm-1.0.1-0.zip": "archive\n"}, ""},
+		{"commented offline mirror", v1, map[string]string{"outer/app/.yarnrc": "# yarn-offline-mirror ./mirror\n"}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := t.TempDir()
+			files := project(tc.fixture)
+			maps.Copy(files, tc.files)
+			for name, body := range files {
+				writeFixture(t, filepath.Join(repo, filepath.FromSlash(name)), body)
+			}
+			fixtureGit(t, repo, "init", "-q")
+			fixtureGit(t, repo, "add", ".")
+			fixtureGit(t, repo, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "gate")
+			revision := fixtureGit(t, repo, "rev-parse", "HEAD")
+			tree := fixtureGit(t, repo, "rev-parse", "HEAD^{tree}")
+			p := Project{ID: "yarn:outer/app", Dir: "outer/app", Ecosystem: "yarn", Members: []string{"."}, ExpectedLockSHA256: digest([]byte(files["outer/app/yarn.lock"]))}
+			request := Request{Tree: tree, Revision: revision, Projects: []Project{p}}
+			gates, err := newSnapshot(repo).yarnGates(request)
+			if err != nil || gates[p.ID] != tc.want {
+				t.Fatalf("gate %q, %v; want %q", gates[p.ID], err, tc.want)
+			}
+			request.Tree = revision
+			if _, err := newSnapshot(repo).yarnGates(request); err == nil || !strings.Contains(err.Error(), "tree") {
+				t.Errorf("another tree: %v", err)
+			}
+			request.Tree, request.Projects[0].ExpectedLockSHA256 = tree, strings.Repeat("0", 64)
+			if _, err := newSnapshot(repo).yarnGates(request); err == nil || !strings.Contains(err.Error(), "pinned lock") {
+				t.Errorf("another lock: %v", err)
+			}
+		})
 	}
 }

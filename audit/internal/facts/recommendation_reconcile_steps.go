@@ -29,9 +29,11 @@ func (r *reconciler) planSteps() {
 			had && original.Reason == "becomes_locked_copy":
 			continue
 		case r.unjudged[location] || len(r.picked) == 0 || exhausted && !r.reached[location]:
-			// Rule: a copy no selected change reaches is not held: its individual entry and steps
-			// are already on the right graph, which for it is the locked graph. With nothing
-			// picked, that is every copy, and the plan has no step allowance of its own.
+			// Rule: a copy no selected change reaches is not held by the step allowance: its
+			// individual entry and steps are already on the right graph, which for it is the
+			// locked graph. With nothing picked, that is every copy, and the plan has no step
+			// allowance of its own. individualEntry holds it only when the marking allowance
+			// cannot cover its parent or manifest step.
 			entry = r.individualEntry(location, entry, &marks)
 		case exhausted:
 			entry = r.heldEntry(location, entry, holdLimit)

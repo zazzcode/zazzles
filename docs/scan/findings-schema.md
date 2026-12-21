@@ -409,6 +409,9 @@ every assessment of a new report. It changes no status. The key is optional
 until the next schema step: a report without it is read the same way. When
 present it must equal the answer that both readers derive, and `null` or an
 empty string is refused; a report where it differs asks for a new scan.
+In SARIF, the `scan.assessment` property of each result is a copy of the
+saved assessment of the result's record, so it carries the same key with the
+same word when the report saves it.
 
 `assessment.deduplicated_from` identifies a direct origin by Use ID. Both
 assessments must be completed with matching request digest, use kind, question

@@ -281,6 +281,10 @@ restates it. The package imports neither tool.
   its entry says. A name in a comment, or a method of the same name on another type, is no use. Every exported function of the
   package has a row here, or stands in the test's `notMeanings` list with the reason: the lists of the closed sets (`Outcomes`,
   `FinalStatuses`, `AssessmentStatuses`) and `OutcomeByKey`, the inverse of `Key`.
+- The same test holds the number of `Priority` to one use outside the package: an argument of `cmp.Compare`, a sort key. A
+  comparison, a `switch` on it and a variable that holds it fail alike, so which outcomes share a place is asked of `Highest`,
+  `Worst`, `Also` or `CompareOutcomes`. A function that needs the number otherwise stands in the test's `priorityPlaces` list
+  with the reason (`itemRank`, the sort rank of a route's records).
 - A change to this page alone runs `TestMeaningOwners` (the documentation lane, `tools/testselect/doclane.go`).
 
 ## Repair strategies

@@ -429,7 +429,7 @@ each run (phase one, below) and runs the cases on that fresh file.
 | --- | --- | --- |
 | `app` | One package declaring `zz-parent@^1.0.0` (needs `zz-child@^1.0.0`), `zz-other@^1.0.0` (needs `zz-child@~1.0.0`, `zz-leaf@^1.0.0`, `zz-dot.js@^1.0.0`), `@zz-scope/pkg@1.0.0` (exact), `zz-second@1.0.0` (needs `zz-child@0.9.0`), `zz-opt@^1.0.0` optional and `zz-tool@^1.0.0` for development | Every root case |
 | `workspaces` | Root `zz-root` with `packages/*`, declaring `zz-leaf@^1.0.0` and `zz-tool@^1.0.0` for development; members `zz-a` and `zz-b` both declare `zz-parent@^1.0.0`; `zz-b` also `zz-tool@^1.0.0` for development | Every member and root-of-workspace case |
-| `journey` | One package with one vulnerable transitive copy (`zz-child@1.0.0` through `zz-parent@^1.0.0`) that a refresh clears and one vulnerable direct copy (`zz-tool@1.0.0`) that an install clears | AC15 |
+| `journey` | One package with one vulnerable transitive copy (`zz-child@1.0.0` through `zz-parent@^1.0.0`) that a refresh clears and one vulnerable direct copy (`zz-tool@1.0.0`, declared `~1.0.0` so its fix 1.1.0 is outside the range) that an install clears | AC10, AC15 |
 
 So `zz-child` has two locked versions in `app` (0.9.0 and 1.0.0), and `zz-leaf` and `zz-dot.js`
 one each. Two registry phases, as measured: in phase one the stub serves the 1.0.0 releases (and
@@ -613,6 +613,11 @@ every package name in a Yarn command is single-quoted, as the existing `pkg set`
 | remove, root | `yarn remove --ignore-scripts [-W] '<name>'` (`-W` at the root of a workspace project, to confirm in the harness) | `yarn remove --mode=update-lockfile '<name>'` |
 | remove, member | `yarn --cwd <dir> remove --ignore-scripts '<name>'` | `yarn --cwd <dir> remove --mode=update-lockfile '<name>'` |
 | override | `npm pkg set 'resolutions[<name>]=<to>'` for each package in the override group, written to the root `package.json`, then `yarn install --ignore-scripts` | the same `npm pkg set` commands, then `yarn install --mode=update-lockfile --no-immutable` (to confirm in the harness) |
+
+A row that needs two flags (`--dev --exact`, `-D -E`, a section flag with `-W` or `--cwd`)
+joins forms each confirmed in its own record, in the order of the table; the composed bytes are
+pinned by `TestYarnCommandReasons`, and no record runs the combination (accepted in review r1 of
+slice 2).
 
 Yarn 4 uses `yarn add` for an install, not `yarn up`: `yarn up` changes every workspace that
 declares the package ([§1.c](#1c-measured-before-drafting-2026-12-21)), while a digest row names
@@ -803,6 +808,12 @@ and the documented defaults (lead, 2026-12-21):
   decision 1); and holding each recommendation would put the template table inside the Agent,
   which cannot import `audit/internal`.
 
+**Owner decision, 2026-12-21 (halt condition 10).** The `journey` fixture first declared
+`zz-tool` `^1.0.0`, which admits its fix 1.1.0, so Audit planned it as a refresh in range and the
+digest had no install row. The owner chose to re-record the journey: `zz-tool` is declared
+`~1.0.0`, so 1.1.0 is outside the range and the row is an install, written as the ordinary
+caret range `'zz-tool@^1.1.0'`. The journey keeps one install and one refresh.
+
 ---
 
 ## 5. Agent implementation rules
@@ -894,8 +905,9 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   `yarn@3.6.4` with metadata 6 gives 3; `yarn@4.19.0` with v1, `yarn@1.22.22` with Berry and
   `yarn@4.19.0` with metadata 6 give 0; `yarn@4`, `yarn@^4.0.0` and a URL give 0; an npm or empty
   pin is ignored. A second column gives `LineConflict`: true (with the pin's major) only for
-  `yarn@4.19.0` with v1 and `yarn@1.22.22` with Berry; false for every metadata-6 row,
-  `yarn@4.19.0` with metadata 6 included. The existing `yarnPackageManager` tests keep their
+  `yarn@4.19.0` with v1 and `yarn@1.22.22` with Berry, a Berry metadata-6 lockfile included (the
+  format test `yarnPackageManager` makes today); false for every metadata-6 row with a pin of 2
+  or later, `yarn@4.19.0` with metadata 6 included. The existing `yarnPackageManager` tests keep their
   limit texts, and `PinVersion` and `ReleaseVersion` keep the `yarnDefaultSource` tests green.
 - **AC7 — Printed exactly as confirmed.** `TestYarnCommandsMatchConfirmations`: for every
   `template` record that is `confirmed`, the digest's template function, given the case's
@@ -916,9 +928,11 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   single-quoted.
 - **AC10 — End to end.** `TestYarnDigestCommands` in `audit/cli`: `audit run --remediation-facts`
   (offline, with a fake OSV-Scanner output of its own that flags both `zz-child` and `zz-tool`,
-  so the digest has a refresh row and an install row) on the `journey` fixture in both lines
-  writes a digest whose header says `Commands: Yarn 1` or `Commands: Yarn 4`, whose rows carry the
-  D-6 commands (except the Yarn 1 refresh row, which has `template_not_implemented`), and whose
+  so the digest has a refresh row and an install row: `zz-tool` is declared `~1.0.0`, which
+  excludes its fix 1.1.0) on the `journey` fixture in both lines writes a digest whose header
+  says `Commands: Yarn 1` or `Commands: Yarn 4`, whose rows carry the commands of the
+  `journey-install` and `journey-refresh` records byte for byte (except the Yarn 1 refresh row,
+  which has `template_not_implemented`), and whose
   `dependencies.jsonl` validates against its schema; the same bundle replayed with
   `audit ingest --raw` gives the same bytes; a Berry metadata 6 project gets
   `Commands: none; the Yarn version is not known` and no command.
@@ -946,7 +960,8 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   `.yarn/install-state.gz` give `source changes require design`.
 - **AC15 — The journey (#397).** `TestSignedYarnJourney` in `agent/cli`, a table on the `journey`
   fixture: Yarn 4 refresh (`journey-refresh`), Yarn 1 refresh by the procedure
-  (`journey-refresh-entry-delete`), and the install on both lines (`journey-install`). Each row's
+  (`journey-refresh-entry-delete`), and the install on both lines (`journey-install`: `zz-tool`
+  from `~1.0.0` to `'zz-tool@^1.1.0'`). Each row's
   fake OSV-Scanner output flags only that row's package (`zz-child` for a refresh, `zz-tool` for
   the install), unlike AC10's, so one plan clears the objective. In each row the baseline capture
   has an affected copy; inspect admits the project; a plan with the
@@ -1001,7 +1016,7 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
 | `wrong-line-4-on-v1` | install | Kind `wrong-line`, `line` 4: Yarn 4 runs the Yarn 1 install text, unchanged, on the v1 `app` built in the same run, with the stub as registry |
 | `journey-refresh` | refresh | Yarn 4 only: `journey`, `zz-child` |
 | `journey-refresh-entry-delete` | refresh | Yarn 1 only, kind `procedure`: `journey`, `zz-child` |
-| `journey-install` | install | `journey`, `zz-tool` to 1.1.0 |
+| `journey-install` | install | `journey`, `zz-tool` (`~1.0.0`) to 1.1.0, written `'zz-tool@^1.1.0'` |
 
 A `wrong-line` case runs the other line's recorded text unchanged, flags included, because that
 is what a user pasting a command into the wrong project does. Whatever follows is the
@@ -1291,3 +1306,57 @@ from the Corepack cache, Node 24.21.0, npm 12.2.0, on macOS under `sandbox-exec`
 - **Wrong line.** Every `wrong-line` record starts with its command's exit status, 0 included,
   and `TestYarnConfirmations` checks it; `wrong-line-1-on-berry` was re-recorded with
   `run: command 1 exited with status 0`. A compare run then reproduced every record and lockfile.
+
+2026-12-21 — Slice 2 implemented on `audit-yarn-commands-audit`; halt condition 10 stopped
+AC10's install row until the owner's decision to re-record the journey (below):
+
+- **Done.** D-5 in `internal/yarnlock/line.go` (`Line`, `LineConflict`, `PinVersion`,
+  `ReleaseVersion`, `CommandLines`); `yarnPackageManager` and `yarnDefaultSource` read through
+  them with their limit texts and sources unchanged. D-6 to D-9 in `digest/commands_yarn.go`,
+  keyed on the tool `yarn` and the line, which `commandContext` sets only when the saved lockfile
+  is in the input; the `yarn` row of the template table is checked against the records in both
+  directions by `TestYarnConfirmations`. D-10's `Commands:` sentence in the project's run
+  condition; the schema descriptions; the D-14 slice 2 pages. AC6 to AC9 and AC11 pass; the
+  `capital` gallery and every npm, pnpm, Python and PHP golden keep their bytes, and no Yarn
+  golden under `audit/testdata/` holds a digest. `TestYarnRecommendations` now expects the
+  `yarn add` command, and `TestYarnNoCommand`, whose premise is gone, is removed.
+- **Interpretations.** Remove follows the D-7 rows in order too: an opaque declaration gives
+  `opaque_declaration` and an `npm:` or `workspace:` declaration `template_unverified`, because
+  no remove case ran on them (invariant 1); npm's remove is unchanged. The peer row is checked for
+  install only, as D-7 states it. `-W` is written after the section and exact flags; only the
+  bare `-W` form is recorded, so that combination is not confirmed. A member directory that a
+  shell would split or that starts with `-` gives `template_unverified`. The Yarn 1 override
+  guard applies to the whole override group, every member included. AC6's wording now states that
+  a Yarn 1 pin conflicts with a metadata-6 lockfile, as `yarnPackageManager` always reported.
+  `TestYarnBundleRenders` allows the recorded `npm pkg set 'resolutions[…]'` text in Yarn pages.
+- **Halt condition 10, resolved.** On the first `journey` fixture Audit planned zz-tool as
+  refresh-in-range, not an install: its declared `^1.0.0` admitted the fixing 1.1.0. The owner
+  decided on 2026-12-21 to re-record the journey with `zz-tool` declared `~1.0.0`
+  ([D-15](#d-15--decided-in-review-r1)).
+- **Journey re-recorded** with the sandboxed harness (Yarn 1.22.22 and Yarn 4.19.0 from the
+  Corepack cache, on macOS under `sandbox-exec`): one update run, then one compare run, both
+  passing; every canary was refused at the stub as a `CONNECT` to `registry.example.invalid`, no
+  case asked for another host, the Corepack cache listing (1,198 entries) was the same before and
+  after, and no process was left. Every record keeps its result. Changed: the `journey-install`
+  records' `manifest_delta` now moves `zz-tool` from `~1.0.0` (was `^1.0.0`) to `^1.1.0`, with the
+  same commands, lockfile delta and after lockfile; the journey's before lockfiles and the
+  `journey-refresh` and `journey-refresh-entry-delete` after lockfiles key `zz-tool` by `~1.0.0`.
+  No other record or file changed.
+- **AC10 passes.** `TestYarnDigestCommands` finds `zz-tool` as a `bump` to 1.1.0 whose commands
+  equal the `journey-install` record on both lines, the `journey-refresh` command on Yarn 4, and
+  `template_unverified` for both rows on a metadata-6 lockfile. Slice 2 is complete.
+
+2026-12-21 — Slice 2 review r1 (Fable), no blocker; fixed:
+
+- **The line (D-5).** `lockLine` gives 4 only for Berry metadata 8 to 10, so a metadata a later
+  Yarn writes gives line 0; `TestLine` has metadata-11 rows.
+- **Run condition (D-10).** The `Commands:` sentence is written only for a project whose copies
+  were computed; a project without copies has no rows and states none.
+- **Flag combinations (D-6, D-8).** Rows needing two flags join separately confirmed forms;
+  accepted and stated in D-6 and the Yarn commands page.
+- **Known limit (D-9).** `-W` follows the members Audit found (`workspaces` of the project): a
+  Yarn 1 root whose `workspaces` field matches no member gets no `-W`, and Yarn 1 refuses the
+  command without changing anything (not measured). Stated in the Yarn commands page.
+- **Pages and tests.** The Yarn commands page says `opaque_declaration` applies to install and
+  remove for Yarn; `TestYarnRecommendations` checks the whole command and that an action without
+  a target has a reason and no command.

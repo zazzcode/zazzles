@@ -32,10 +32,6 @@ const runFailure = "run: "
 // yarnLines are the Yarn majors the harness runs.
 var yarnLines = []int{1, 4}
 
-// yarnCommandLines are the Yarn majors with confirmed command templates. Slice 2 of the
-// specification replaces it with yarnlock.CommandLines; until then no line has commands.
-var yarnCommandLines []int
-
 // yarnPackage is one release the stub publishes.
 type yarnPackage struct {
 	name, version string

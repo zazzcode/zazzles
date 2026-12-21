@@ -261,7 +261,7 @@
           "file": "package.json",
           "section": "dependencies",
           "name": "zz-tool",
-          "from": "^1.0.0",
+          "from": "~1.0.0",
           "to": "^1.1.0"
         }
       ],
@@ -978,7 +978,7 @@
           "file": "package.json",
           "section": "dependencies",
           "name": "zz-tool",
-          "from": "^1.0.0",
+          "from": "~1.0.0",
           "to": "^1.1.0"
         }
       ],

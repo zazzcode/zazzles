@@ -236,6 +236,9 @@ func TestYarnDrift(t *testing.T) {
 	}
 }
 
+// yarnResolutionSet is the recorded Yarn override command, as text or escaped in HTML.
+var yarnResolutionSet = regexp.MustCompile(`npm pkg set (?:'|&#39;|&#x27;)resolutions\[`)
+
 // AC23: `audit run --remediation-facts` writes every bundle file, each validates, and the
 // rendered pages say what is not computed for a Yarn project in Yarn's words. The affected-copy
 // unit definition names the ecosystems that have copies for the whole bundle, not the project;
@@ -276,8 +279,11 @@ func TestYarnBundleRenders(t *testing.T) {
 				if strings.Contains(text, "for Yarn projects yet") || strings.Contains(text, "unsupported (ecosystem)") {
 					t.Errorf("%s states a slice 2 or 3 stand-in", file)
 				}
-				// The release source is the npm registry, which Yarn reads too (slice 4).
-				if m := word.FindString(strings.ReplaceAll(strings.ReplaceAll(text, unit, ""), "npm registry", "")); m != "" {
+				// The release source is the npm registry, which Yarn reads too (slice 4). A Yarn
+				// override writes its resolutions keys with `npm pkg set`, the recorded command
+				// (Audit 22, D-6): Yarn has no command that writes a package.json field.
+				allowed := strings.NewReplacer(unit, "", "npm registry", "").Replace(text)
+				if m := word.FindString(yarnResolutionSet.ReplaceAllString(allowed, "")); m != "" {
 					t.Errorf("%s names another package manager: %q", file, m)
 				}
 			}

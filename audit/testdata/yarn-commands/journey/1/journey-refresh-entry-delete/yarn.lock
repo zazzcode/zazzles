@@ -14,7 +14,7 @@ zz-parent@^1.0.0:
   dependencies:
     zz-child "^1.0.0"
 
-zz-tool@^1.0.0:
+zz-tool@~1.0.0:
   version "1.0.0"
   resolved "https://registry.yarnpkg.com/zz-tool/-/zz-tool-1.0.0.tgz#156b0b18a12f7e3ba4eda5ef7a62d8bdc435e902"
   integrity sha512-4AVOJMdJvNbwh89c/jrtrWi+dPj3O8FqursA8+cbQYFX0yIZ/DUr8YYGZPuuJ539eNaLmravaJ6vFUW78NbfDA==

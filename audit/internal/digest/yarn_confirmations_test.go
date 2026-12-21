@@ -226,7 +226,7 @@ func checkYarnConfirmations(t *testing.T, root string, data []byte) {
 			}
 		}
 	}
-	for _, line := range yarnCommandLines {
+	for _, line := range yarnlock.CommandLines {
 		if !yarnTemplateConfirmed(records, line, TemplateInstall) {
 			t.Errorf("Yarn %d has commands but no confirmed install", line)
 		}
@@ -237,6 +237,21 @@ func checkYarnConfirmations(t *testing.T, root string, data []byte) {
 				t.Errorf("the digest writes the %s template for Yarn %d, which has a failed case there", template, line)
 			}
 		}
+	}
+	// The digest's yarn row is exactly what the records confirm on the lines with commands.
+	for _, template := range []Template{TemplateInstall, TemplateRemove, TemplateRefresh, TemplateOverride} {
+		var lines []int
+		for _, line := range yarnlock.CommandLines {
+			if yarnTemplateConfirmed(records, line, template) {
+				lines = append(lines, line)
+			}
+		}
+		if !slices.Equal(confirmed["yarn"][template], lines) {
+			t.Errorf("the digest confirms the Yarn %s template for lines %v; the records confirm %v", template, confirmed["yarn"][template], lines)
+		}
+	}
+	if _, scoped := confirmed["yarn"][TemplateOverrideScoped]; scoped {
+		t.Error("Yarn has no version-scoped resolutions key")
 	}
 	checkYarnLockfiles(t, root, records)
 }

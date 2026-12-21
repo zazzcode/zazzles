@@ -97,7 +97,7 @@ func (s *pythonSet) functionUses() *functionGraph {
 		m := s.modules[file]
 		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
 			if s.values != nil {
-				s.valuesOfSkipped(file, m) // the collection reads a test too, or says why not
+				s.valuesOfSkipped(file, m) // the collection reads a test with an entry, or says why not
 			}
 			continue
 		}
@@ -579,7 +579,7 @@ func (s *pythonSet) methodFamily() (map[string][]*pythonOwner, *nameIndex) {
 		s.indexNames(m, family, names, func(visit func(*sitter.Node)) { s.walkModule("finding the classes", m, visit) })
 	}
 	if s.values != nil {
-		s.indexValueNames(family, names) // the collection reads the files of tests too
+		s.indexValueNames(family, names) // with the files of tests that the collection reads
 	}
 	return family, names
 }

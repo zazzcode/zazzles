@@ -460,14 +460,14 @@ func TestValueUsesHookFailure(t *testing.T) {
 }
 
 // TestValueUsesWithEntry checks that a scan of one entry collects the uses of every file
-// of the project, as a whole scan does.
+// of the application, as a whole scan does. A file of tests in which the report has no
+// entry is not read in either: it is listed with its own reason and hides no use.
 func TestValueUsesWithEntry(t *testing.T) {
 	inv, err := testInventory(pythonFixture(t, map[string]string{
-		"lib.py": "def helper(req):\n    pass\n",
-		"app.py": "from lib import helper\nfrom hub import bus\nbus.use(helper)\n",
-		"far.py": "from lib import helper\nfrom hub import queue\nqueue.consume('jobs', helper)\n",
-		"bad.py": "def broken(:\n",
-		// A test is read as any file is, in both modes: the report can have an entry in it.
+		"lib.py":            "def helper(req):\n    pass\n",
+		"app.py":            "from lib import helper\nfrom hub import bus\nbus.use(helper)\n",
+		"far.py":            "from lib import helper\nfrom hub import queue\nqueue.consume('jobs', helper)\n",
+		"bad.py":            "def broken(:\n",
 		"tests/test_bus.py": "from lib import helper\nfrom hub import bus\n\n\nbus.use(helper)\n",
 	}))
 	if err != nil {
@@ -481,13 +481,13 @@ func TestValueUsesWithEntry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"function@1 value 3 to call by bus?", "function@1 value 3 to call by queue?", "function@1 value 5 to call by bus?"}
+	want := []string{"function@1 value 3 to call by bus?", "function@1 value 3 to call by queue?"}
 	if got := renderValueUses(one); !slices.Equal(got, want) || !slices.Equal(renderValueUses(whole), want) {
 		t.Errorf("uses with the entry %v, whole %v, want %v", got, renderValueUses(whole), want)
 	}
 	for mode, uses := range map[string]parse.ValueUses{"entry": one, "whole": whole} {
-		if !slices.Equal(uses.FilesUnread, []string{"bad.py"}) || uses.UnreadWhy["bad.py"] != parse.UnreadSyntax {
-			t.Errorf("%s: files unread %v %v, want bad.py with a syntax error only", mode, uses.FilesUnread, uses.UnreadWhy)
+		if !slices.Equal(uses.FilesUnread, []string{"bad.py", "tests/test_bus.py"}) || uses.UnreadWhy["bad.py"] != parse.UnreadSyntax || uses.UnreadWhy["tests/test_bus.py"] != parse.UnreadTestWithoutEntry {
+			t.Errorf("%s: files unread %v %v, want bad.py with a syntax error and the test without an entry", mode, uses.FilesUnread, uses.UnreadWhy)
 		}
 		if got := uses.FilesHidingUses(); !slices.Equal(got, []string{"bad.py"}) {
 			t.Errorf("%s: files hiding uses %v, want [bad.py]", mode, got)
@@ -592,16 +592,23 @@ func TestValueUsesFollowReport(t *testing.T) {
 }
 
 // TestValueUsesTestDefinitions checks that the collection has its own index of names for
-// the files of tests, and that the uses keep theirs: a method that only a test defines
-// can be the one behind an object that is not known, for the collection alone.
+// the files of tests that it reads, and that the uses keep theirs: a method that only a
+// test with an entry defines can be the one behind an object that is not known, for the
+// collection alone. A definition in a test without an entry is no candidate.
 func TestValueUsesTestDefinitions(t *testing.T) {
+	fakes := "from hub import bus\nclass Fake:\n    def check(self, req):\n        pass\ndef local(req):\n    pass\nbus.before(local)\n"
 	files := map[string]string{
 		"app.py":         "from hub import bus\ndef wire(g):\n    bus.before(g.check)\n",
-		"tests/fakes.py": "from hub import bus\nclass Fake:\n    def check(self, req):\n        pass\ndef local(req):\n    pass\nbus.before(local)\n",
+		"tests/fakes.py": fakes + "from flask import Flask\napp = Flask(__name__)\n@app.route('/x')\ndef show():\n    return 'x'\n",
+		"tests/other.py": "class Other:\n    def check(self, req):\n        pass\n",
 	}
-	want := []string{"function@5 value 7 to call by bus?", "method@3 value 3 to call by bus? unclear"}
-	if got := renderValueUses(valueUsesOf(t, files)); !slices.Equal(got, want) {
+	want := []string{"function@11 mark 10 to mark by app", "function@5 value 7 to call by bus?", "method@3 value 3 to call by bus? unclear"}
+	got := valueUsesOf(t, files)
+	if got := renderValueUses(got); !slices.Equal(got, want) {
 		t.Errorf("uses %v, want %v", got, want)
+	}
+	if !slices.Equal(got.FilesUnread, []string{"tests/other.py"}) || got.UnreadWhy["tests/other.py"] != parse.UnreadTestWithoutEntry {
+		t.Errorf("files unread %v %v, want tests/other.py as %s", got.FilesUnread, got.UnreadWhy, parse.UnreadTestWithoutEntry)
 	}
 	inv, err := testInventory(pythonFixture(t, files))
 	if err != nil {
@@ -624,12 +631,61 @@ func TestValueUsesTestDefinitions(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer py.close()
-	py.values = &pythonValues{resolved: map[uintptr]bool{}, local: map[localKey]*sitter.Node{}}
+	py.values = &pythonValues{resolved: map[uintptr]bool{}, local: map[localKey]*sitter.Node{}, scope: parse.ScopeOfReport(with, "")}
 	family, names := py.methodFamily()
 	if len(family["check"]) != 0 || len(names.top["local"]) != 0 {
 		t.Errorf("the uses got the definitions of a test: %d methods, %d functions", len(family["check"]), len(names.top["local"]))
 	}
 	if len(py.values.family["check"]) != 1 || len(py.values.names.top["local"]) != 1 {
-		t.Errorf("the collection has %d methods and %d functions of the test, want 1 and 1", len(py.values.family["check"]), len(py.values.names.top["local"]))
+		t.Errorf("the collection has %d methods and %d functions of the test with an entry, want 1 and 1", len(py.values.family["check"]), len(py.values.names.top["local"]))
+	}
+}
+
+// TestValueUsesTestWithoutEntry checks the limit of the scope: a route in a file of tests
+// makes that file a part of the application for the report, and no other file of tests.
+// A registration for that route in a second file of tests without an entry is not read,
+// in a whole scan and in a scan of the first file alike. The file is listed with its
+// reason, and it is not a file that hides a use.
+func TestValueUsesTestWithoutEntry(t *testing.T) {
+	inv, err := testInventory(pythonFixture(t, map[string]string{
+		"tests/app.py":   "from flask import Flask\napp = Flask(__name__)\ndef helper():\n    pass\n@app.route('/x')\ndef show():\n    return 'x'\n",
+		"tests/setup.py": "from tests.app import app, helper\napp.before_request(helper)\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"function@6 mark 5 to mark by app"}
+	for _, entry := range []string{"", "tests/app.py"} {
+		report, uses, err := RunWithValueUses(inv, entry, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(report.Entries) != 1 || report.Entries[0].Location.Span.File != "tests/app.py" {
+			t.Fatalf("entry %q: entries %+v, want the route of tests/app.py", entry, report.Entries)
+		}
+		if got := renderValueUses(uses); !slices.Equal(got, want) {
+			t.Errorf("entry %q: uses %v, want %v: the registration of helper is in a test without an entry", entry, got, want)
+		}
+		if !slices.Equal(uses.FilesUnread, []string{"tests/setup.py"}) || uses.UnreadWhy["tests/setup.py"] != parse.UnreadTestWithoutEntry {
+			t.Errorf("entry %q: files unread %v %v, want tests/setup.py as %s", entry, uses.FilesUnread, uses.UnreadWhy, parse.UnreadTestWithoutEntry)
+		}
+		if got := uses.FilesHidingUses(); len(got) != 0 {
+			t.Errorf("entry %q: files hiding uses %v, want none", entry, got)
+		}
+	}
+}
+
+// TestValueUsesEntryAfterWalk checks that a file of tests which gets an entry after the
+// walk has run is never left out silently: it is a file in which a use is hidden.
+func TestValueUsesEntryAfterWalk(t *testing.T) {
+	entry := func(file string) analysis.EntryPoint {
+		return analysis.EntryPoint{Location: analysis.Evidence{Span: analysis.Span{File: file}}}
+	}
+	early := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{entry("app.py"), entry("tests/app.py")}}
+	v := &pythonValues{scope: parse.ScopeOfReport(early, "")}
+	v.uses.Unread("tests/late.py", parse.UnreadTestWithoutEntry) // as the walk left it
+	v.entriesAfterWalk(&analysis.AnalysisReport{Entries: append(early.Entries, entry("tests/late.py"), entry("late.py"))})
+	if got := v.uses.FilesHidingUses(); !slices.Equal(got, []string{"tests/late.py"}) || v.uses.UnreadWhy["tests/late.py"] != parse.UnreadFailed {
+		t.Errorf("files hiding uses %v %v, want tests/late.py as %s", got, v.uses.UnreadWhy, parse.UnreadFailed)
 	}
 }

@@ -29,6 +29,17 @@ func (s *pythonSet) generalEntries(out *analysis.AnalysisReport, known []pythonR
 	for _, r := range g.routes {
 		s.analyzeEntry(out, r)
 	}
+	if s.values != nil {
+		// The files in which the report has an entry are known here, before the walk of the
+		// uses: the routes above have their records, the routes of g.unread get theirs
+		// below, and a function entry never lies in a file of tests (dangerousFunctions).
+		s.values.scope = parse.ScopeOfReport(out, entry)
+		for _, r := range g.unread {
+			if r.module != nil {
+				s.values.scope.Entry(r.module.file)
+			}
+		}
+	}
 	used := s.functionRoots(out, g.classes, append(slices.Clone(known), g.routes...), entry)
 	for _, r := range g.unread {
 		if !used[r.route.ID] {

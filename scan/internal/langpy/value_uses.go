@@ -40,19 +40,36 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 		return nil, parse.ValueUses{}, err
 	}
 	if !py.values.read {
+		py.values.scope = parse.ScopeOfReport(r, entry)
 		py.functionUses() // the scan had no dangerous call, so the walk did not run
 	}
+	py.values.entriesAfterWalk(r)
 	py.values.uses.Sort()
 	return r, py.values.uses, nil
 }
 
+// entriesAfterWalk checks the scope against the finished report. The walk ran inside the
+// report, with the entries that the report had then (generalEntries). A file of tests
+// that got an entry after it was not read: it is a file in which a use is hidden
+// (parse.UnreadFailed), never a silent one.
+func (v *pythonValues) entriesAfterWalk(r *analysis.AnalysisReport) {
+	for _, e := range r.Entries {
+		if file := e.Location.Span.File; testCode(file) && !v.scope.HasEntry(file) {
+			v.uses.Unread(file, parse.UnreadFailed)
+			v.uses.UnreadWhy[file] = parse.UnreadFailed
+		}
+	}
+}
+
 // valuesOfSkipped is called for a file that the walk of the uses skips. The collection
-// follows the report, not the path: a file of tests can hold an entry of the report, so
-// it is read here, for the collection alone. A file that did not load, or that has syntax
-// errors, is listed with that reason. No file of this language is out of the scan's scope
-// (parse.UnreadOutOfScope): the readers of entries read each of them.
+// follows the report (parse.ValueScope): a file of tests in which the report has an entry
+// is read here, for the collection alone, and one without an entry is listed as such. A
+// file that did not load, or that has syntax errors, is listed with that reason. No file
+// of this language is out of the scan's scope (parse.UnreadOutOfScope).
 func (s *pythonSet) valuesOfSkipped(file string, m *pythonModule) {
 	switch {
+	case !s.values.scope.Reads(file, testCode(file)):
+		s.values.uses.Unread(file, parse.UnreadTestWithoutEntry)
 	case m == nil:
 		s.values.uses.Unread(file, parse.UnreadLoad)
 	case m.tree.RootNode().HasError():
@@ -63,14 +80,15 @@ func (s *pythonSet) valuesOfSkipped(file string, m *pythonModule) {
 }
 
 // indexValueNames gives the collection its family of methods and its index of names:
-// those of the uses, and with them the definitions in the files of tests, which the walk
-// of the uses leaves out and the collection reads. The uses keep their own.
+// those of the uses, and with them the definitions in the files of tests that the
+// collection reads (parse.ValueScope), which the walk of the uses leaves out. The uses
+// keep their own.
 func (s *pythonSet) indexValueNames(family map[string][]*pythonOwner, names *nameIndex) {
 	v := s.values
 	v.family, v.names = family, names
 	for _, file := range s.files {
 		m := s.modules[file]
-		if m == nil || !testCode(file) || m.tree.RootNode().HasError() {
+		if m == nil || !testCode(file) || !v.scope.HasEntry(file) || m.tree.RootNode().HasError() {
 			continue
 		}
 		if v.names == names {
@@ -97,6 +115,8 @@ func (s *pythonSet) indexValueNames(family map[string][]*pythonOwner, names *nam
 // pythonValues is the collection while the walk fills it.
 type pythonValues struct {
 	uses parse.ValueUses
+	// scope says which files of tests the collection reads. It is set before the walk.
+	scope parse.ValueScope
 	// read is set once the walk has run.
 	read bool
 	// resolved are the dotted names that name a definition: their first part is no use of

@@ -161,8 +161,9 @@ type savedPacketV2 struct {
 			Name     *string `json:"name"`
 			Location *int    `json:"location"`
 		} `json:"operation"`
-		// Holds and Triggers are pointers, so a missing or null list stays
-		// apart from an empty one: the writer always writes both.
+		// Holds and Triggers are pointers, so a missing or null list (both
+		// leave the pointer nil) stays apart from an empty one: the writer
+		// always writes both.
 		Holds *[]struct {
 			Triggers *[]json.RawMessage `json:"triggers"`
 		} `json:"holds"`
@@ -217,9 +218,9 @@ var errSavedImpact = errors.New("invalid_schema: a saved repair row has an inval
 // (checkRepairOrder: the rows against the one order of repair, their own
 // counts and impacts, and the records they hold): no rank or impact is
 // guessed. A response of an older build is refused before that, for its
-// missing hold_triggers (checkHoldTriggers). Omitted members and the exact rank over the whole report need the bound
-// capture. No command calls it yet; the review log applies the same row
-// checks through ReadSavedPacket.
+// missing hold_triggers (checkHoldTriggers). Omitted members and the exact
+// rank over the whole report need the bound capture. No command calls it
+// yet; the review log applies the same row checks through ReadSavedPacket.
 func ReadSavedRepairOrder(path string) ([]SavedRepair, error) {
 	raw, err := readBoundedRequest(path, maxResponse)
 	if err != nil {
@@ -273,7 +274,7 @@ var (
 // without impact_entries are refused: the writer always writes both, and
 // an older build's response never comes this far (checkHoldTriggers).
 func (doc *savedPacketV2) checkRepairOrder() ([]SavedRepair, error) {
-	if doc.RepairOrder == nil || *doc.RepairOrder == nil {
+	if doc.RepairOrder == nil {
 		return nil, errSavedNoRepairOrder
 	}
 	rows := []SavedRepair{}
@@ -481,7 +482,8 @@ func (doc *savedPacketV2) items() (savedPacketV1, error) {
 
 var errSavedAnswer = errors.New("invalid_schema: a saved check answer differs from its saved word")
 
-// The refusals of a saved hold_triggers table, each with its own words.
+// The refusals of a saved hold_triggers table and of a response without
+// repair_order, each with its own words.
 var (
 	errSavedNoRepairOrder  = errors.New("invalid_schema: a saved packet has no repair_order")
 	errSavedNoHoldTriggers = errors.New("invalid_schema: this saved packet has no hold_triggers; request scan-packet again from its bound capture")
@@ -500,17 +502,17 @@ var (
 // once. Rows are equal when their values are, whatever the order of keys.
 // The review log copies no hold field, so nothing else is read.
 func (doc *savedPacketV2) checkHoldTriggers() error {
-	if doc.HoldTriggers == nil || *doc.HoldTriggers == nil {
+	if doc.HoldTriggers == nil {
 		return errSavedNoHoldTriggers
 	}
 	rows := *doc.HoldTriggers
 	named := make([]bool, len(rows))
 	for _, p := range doc.Packets {
-		if p.Holds == nil || *p.Holds == nil {
+		if p.Holds == nil {
 			return errSavedHoldList
 		}
 		for _, h := range *p.Holds {
-			if h.Triggers == nil || *h.Triggers == nil {
+			if h.Triggers == nil {
 				return errSavedHoldList
 			}
 			for _, raw := range *h.Triggers {

@@ -51,7 +51,8 @@ func TestHoldTriggerExpand(t *testing.T) {
 // TestHoldTriggerSchema is 363.5: the schema takes a response with the
 // table and rejects one in the older form (trigger objects on the item and
 // no table), one without hold_triggers, an item with a trigger object beside
-// the table, and a position that is negative, a fraction or a string.
+// the table, a position that is negative, a fraction or a string, and a
+// hold whose reason is none of packet v1's.
 func TestHoldTriggerSchema(t *testing.T) {
 	t.Parallel()
 	dir := exposurePair(t, "free", exposureCase{})
@@ -87,6 +88,7 @@ func TestHoldTriggerSchema(t *testing.T) {
 		{"a fractional position", func(doc map[string]any) { firstHold(doc)["triggers"] = []any{0.5} }},
 		{"a position as a string", func(doc map[string]any) { firstHold(doc)["triggers"] = []any{"0"} }},
 		{"a table row that is no trigger", func(doc map[string]any) { doc["hold_triggers"].([]any)[0] = 0.0 }},
+		{"a hold with an unknown reason", func(doc map[string]any) { firstHold(doc)["reason"] = "no_such_reason" }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc := decodeSaved(t, scanJSON(t, fresh))

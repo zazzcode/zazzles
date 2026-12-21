@@ -170,6 +170,7 @@ func TestSavedImpactBounds(t *testing.T) {
 		want string
 	}{
 		{"absent on one row", func(doc map[string]any) { delete(repairRows(doc)[repair], "impact_entries") }, errSavedImpact.Error()},
+		{"absent on a row without repair work", func(doc map[string]any) { delete(repairRows(doc)[other], "impact_entries") }, errSavedImpact.Error()},
 		{"absent on every row", func(doc map[string]any) {
 			for _, r := range repairRows(doc) {
 				delete(r, "impact_entries")

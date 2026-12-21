@@ -1,7 +1,8 @@
 # 02 · Verify Go navigation separately in Claude Code, Codex and Antigravity
 
 **Branch** `token-tools-gopls` · **Deliverable** Reproducible local navigation and an A/B
-comparison for each client with a valid [live baseline](01b-live-baselines.md).
+comparison for each client with a valid [live baseline](01b-live-baselines.md)
+([PR #438](https://github.com/zazzcode/zazzles/pull/438), pending integration).
 
 The owner selected six GPT-6.2 Sol medium sessions on Codex CLI for this comparison.
 Do not spend Claude or Antigravity model quota. Installation, verified agent navigation
@@ -69,7 +70,12 @@ and diagnostics returned an unrelated style hint. Direct definitions and the bou
 text fallback agreed. The stage Markdown linter already covered this branch.
 
 All six answers passed in both conditions. No explicit gopls MCP event was recorded
-in the six replays. Generic tool events were not classified. The two Go questions
+in the six replays. Complete tool counts are unavailable. The baseline did not record
+calls and the replay excluded generic tool events. Paired warm task timings are also
+unavailable. Session times include startup, and the separate repeated reference
+lookup measured only that operation. Both checks need a separate trial.
+
+The two Go questions
 fell short of the proposed 15% median input saving and used more uncached input
 in aggregate. Keep navigation optional. This screen measures availability and does
 not establish a benefit from using the server. A separate targeted trial should

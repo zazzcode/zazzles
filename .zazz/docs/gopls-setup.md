@@ -81,8 +81,9 @@ The allowlist excludes workspace renames and network vulnerability checks. Save 
 before asking the detached server to inspect them. Do not import `gopls mcp -instructions`
 as startup policy. The repository's [agent instructions](../../AGENTS.md) apply.
 
-Confirm the entry with `codex mcp get gopls`, start a fresh session at the worktree
-root, and check `/mcp`. Verify the actual tool results as follows.
+Use the server name from `codex mcp list` when checking the entry with
+`codex mcp get NAME`. For the new table above, run `codex mcp get gopls`.
+Start a fresh session at the worktree root and check `/mcp`. Verify the tool results.
 
 1. Call `go_workspace` without a directory override. Require this checkout's physical
    module root before relying on other calls.

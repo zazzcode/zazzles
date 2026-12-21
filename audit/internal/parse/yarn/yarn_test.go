@@ -241,3 +241,60 @@ func TestYarnReadFailure(t *testing.T) {
 		t.Fatal("invalid declarations are accepted")
 	}
 }
+
+func TestYarnUnlisted(t *testing.T) {
+	lock, decl, raw := load(t, "v1-sources", "yarn.lock"), declarations(t, "v1-sources", true), load(t, "v1-sources", "all.json")
+	_, limits, err := Libraries(raw, lock, decl, "all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "2 locked packages are not registry copies (git, file, link, a patch without its base or an unrecognized URL); they are not in the inventory"
+	if !slices.Contains(limits, want) {
+		t.Fatalf("limits %q, want %q", limits, want)
+	}
+	_, limits, err = Libraries(load(t, "v1-basic", "all.json"), load(t, "v1-basic", "yarn.lock"), declarations(t, "v1-basic", true), "all")
+	if err != nil || slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "not registry copies (git") }) {
+		t.Fatalf("v1-basic: %v %q", err, limits)
+	}
+}
+
+func TestYarnPathCountDeclaredTwice(t *testing.T) {
+	lock := []byte("# yarn lockfile v1\n\n\na@^1.0.0:\n  version \"1.0.0\"\n  resolved \"https://registry.yarnpkg.com/a/-/a-1.0.0.tgz\"\n  dependencies:\n    c \"^1.0.0\"\n\n" +
+		"c@^1.0.0:\n  version \"1.0.0\"\n  resolved \"https://registry.yarnpkg.com/c/-/c-1.0.0.tgz\"\n")
+	decl, err := yarnlock.Declarations{RegistryPublic: true, Members: []yarnlock.Member{{Dir: ".", Name: "app",
+		Dependencies: map[string]string{"a": "^1.0.0"}, Optional: map[string]string{"a": "^1.0.0"}, Development: map[string]string{"a": "^1.0.0"}}}}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := func(name string) string {
+		return `{"package":{"name":"` + name + `","version":"1.0.0","ecosystem":"npm"},"groups":[{"ids":["GHSA-x"],"aliases":["GHSA-x"],"max_severity":"5.0"}],"vulnerabilities":[{"id":"GHSA-x","summary":"t","affected":[]}]}`
+	}
+	raw := []byte(`{"results":[{"source":{"path":"yarn.lock","type":"lockfile"},"packages":[` + row("a") + "," + row("c") + `]}]}`)
+	for _, scope := range []string{"all", "prod"} {
+		libraries, _, err := Libraries(raw, lock, decl, scope)
+		if err != nil || len(libraries) != 2 {
+			t.Fatalf("%s: %v %+v", scope, err, libraries)
+		}
+		for _, l := range libraries {
+			if l.PathCount != 1 || len(l.Paths) != 1 {
+				t.Errorf("%s: %s has %d paths, path count %d; want 1 and 1", scope, l.Name, len(l.Paths), l.PathCount)
+			}
+		}
+	}
+}
+
+func TestYarnRenamedKey(t *testing.T) {
+	// The key names left-pad and the tarball a fork: OSV-Scanner names the row by the key, the
+	// reader by the tarball, so the copy is not examined and the reason says why.
+	lock := []byte("# yarn lockfile v1\n\n\nleft-pad@^1.0.0:\n  version \"1.3.0\"\n  resolved \"https://registry.yarnpkg.com/@fork/left-pad/-/left-pad-1.3.0.tgz\"\n")
+	decl, err := yarnlock.Declarations{RegistryPublic: true, Members: []yarnlock.Member{{Dir: ".", Name: "app",
+		Dependencies: map[string]string{"left-pad": "^1.0.0"}}}}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := []byte(`{"results":[{"source":{"path":"yarn.lock","type":"lockfile"},"packages":[{"package":{"name":"left-pad","version":"1.3.0","ecosystem":"npm"}}]}]}`)
+	_, _, err = Libraries(raw, lock, decl, "all")
+	if err == nil || err.Error() != "OSV-Scanner did not examine 1 locked packages; 1 of them resolve to a package other than the name in yarn.lock" {
+		t.Fatalf("error %v", err)
+	}
+}

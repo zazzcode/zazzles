@@ -409,7 +409,7 @@ therefore not measured.
 | Registry copy, source not written | No `resolved` (an offline mirror), with an `integrity` or a plain version | does not occur | A node `name@version`, `Public` false, and the limit `N locked packages have no resolved URL; their registry is not known` |
 | Workspace member | none (v1 writes no entry) | `resolution` is `name@workspace:path` | A member node, as pnpm's importer node |
 | Patch | none | `resolution` is `name@patch:…` | The same copy as its base entry (below) |
-| Anything else | `resolved` is a git, file or link URL, or a URL that is not a registry tarball | `portal:`, `link:`, `file:`, `exec:`, git, URL | No node. Each edge to it has the reason `unsupported_resolution` |
+| Anything else | `resolved` is a git, file or link URL, or a URL that is not a registry tarball | `portal:`, `link:`, `file:`, `exec:`, git, URL | No node. Each edge to it has the reason `unsupported_resolution`. The project has the limit `N locked packages are not registry copies (git, file, link, a patch without its base or an unrecognized URL); they are not in the inventory` |
 
 - **A registry tarball** is an `http` or `https` URL whose path ends
   `/<name>/-/<unscoped name>-<version>.tgz`, whatever the host. The host decides only `Public`:
@@ -1188,3 +1188,27 @@ Acceptance record, slice 1 (2026-12-20):
 | AC27 | `TestYarnOtherVulnerable` | pass |
 | AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`; no golden changed | pass |
 | — | `TestDeclarations`, `TestResolve`, `TestNodeEcosystems`, `TestYarnReadFailure` | pass |
+
+2026-12-20 — Slice 1 review r1 (Fable verifier, fresh context). Every slice 1 criterion passed; no
+blocker. Four should-fix findings and six nits, all addressed:
+
+- **Path count.** A package declared twice by one member (in `dependencies` and
+  `devDependencies`) counted two routes. Roots are now one per name and copy
+  (`TestYarnPathCountDeclaredTwice`).
+- **Entries that are no copy.** A git, file, link or unrecognized-URL entry, and a patch without
+  its base, was in no record, inventory row or limit. It now adds the D-5 limit above
+  (`TestYarnUnlisted`).
+- **Versions.** Every registry entry must lock a semantic version, or the lockfile cannot be read
+  (D-4; `TestReadRejects`).
+- **Berry strictness.** A second YAML document and a second `__metadata` are rejected, and so is
+  a key whose descriptors are joined by a comma with no space (`TestReadRejects`).
+- **v1 strictness.** One entry whose specifiers name two packages, a specifier with no range, a
+  scalar `dependencies` field and a field after a blank line are rejected (`TestReadRejects`).
+- **Key and tarball name differ.** Still fails closed by the cross-check; the reason now ends
+  `; N of them resolve to a package other than the name in yarn.lock` (`TestYarnRenamedKey`).
+- **OSV events.** SEMVER events are ordered by version before they are read, as OSV evaluates
+  them (`TestReadNPMRanges`). `patched` is documented as D-6's lower bound, not the safe set: the
+  shared fix helper of slice 2 chooses against `affected`.
+- **One commit check.** `yarnlock.ValidCommit` serves the reader and the npm reader.
+- **Not changed:** `Inventory` marks a copy direct only from the requested scope's roots, as
+  pnpm's `Inventory` does.

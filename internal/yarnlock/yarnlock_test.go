@@ -82,6 +82,16 @@ func TestReadRejects(t *testing.T) {
 		{"berry metadata 11", strings.Replace(berry, "version: 8", "version: 11", 1) + entryBerry, "metadata version 11"},
 		{"berry metadata string", strings.Replace(berry, "version: 8", "version: \"8\"", 1) + entryBerry, "metadata version"},
 		{"berry no metadata", entryBerry, "not a v1 or Berry lockfile"},
+		{"v1 registry version not semantic", v1 + "left@^1.0.0:\n  version \"../../x\"\n", "not a semantic version"},
+		{"v1 tarball version not semantic", v1 + "left@^1.0:\n  version \"1.0\"\n  resolved \"https://registry.yarnpkg.com/left/-/left-1.0.tgz\"\n", "not a semantic version"},
+		{"berry version not semantic", berry + "\"left@npm:^1.0.0\":\n  version: 1.10\n  resolution: \"left@npm:1.10\"\n", "not a semantic version"},
+		{"berry second document", berry + entryBerry + "---\n\"right@npm:^1.0.0\":\n  version: 1.0.0\n  resolution: \"right@npm:1.0.0\"\n", "more than one YAML document"},
+		{"berry duplicate metadata", berry + entryBerry + "\n__metadata:\n  version: 6\n", "duplicate __metadata"},
+		{"berry descriptors joined without a space", berry + "\"left@npm:^1.0.0,left@npm:^1.0.1\":\n  version: 1.0.0\n  resolution: \"left@npm:1.0.0\"\n", "invalid descriptor list"},
+		{"v1 entry names two packages", v1 + "bar@^1.0.0, zed@^1.0.0:\n  version \"1.0.0\"\n", "names both"},
+		{"v1 specifier without range", v1 + "left:\n  version \"1.0.0\"\n", "has no range"},
+		{"v1 scalar dependencies", v1 + entryV1 + "  dependencies \"right\"\n", "not a block"},
+		{"v1 field after a blank line", v1 + entryV1 + "\n  integrity \"sha512-x\"\n", "outside an entry"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			_, err := Read([]byte(test.input))

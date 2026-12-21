@@ -68,6 +68,7 @@ func TestReadNPMRanges(t *testing.T) {
 		{"not SEMVER", "1.0.0", `{"type":"ECOSYSTEM","events":[{"introduced":"1.0.0"},{"fixed":"1.0.4"}]}`, "", ""},
 		{"bad version", "1.0.0", `{"type":"SEMVER","events":[{"introduced":"1.0"},{"fixed":"1.0.4"}]}`, "", ""},
 		{"no events", "1.0.0", `{"type":"SEMVER","events":[]}`, "", ""},
+		{"events out of order", "1.1.0", `{"type":"SEMVER","events":[{"fixed":"1.2.0"},{"introduced":"2.0.0"},{"introduced":"0"},{"fixed":"2.3.1"}]}`, "<1.2.0 || >=2.0.0 <2.3.1", ">=1.2.0"},
 	} {
 		rows, err := ReadNPM([]byte(npmOutput("npm", "left", test.version, test.ranges)))
 		if err != nil || len(rows) != 1 || len(rows[0].Advisories) != 1 {

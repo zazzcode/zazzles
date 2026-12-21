@@ -99,6 +99,12 @@ func Read(data []byte) (Lock, error) {
 	if err != nil {
 		return Lock{}, err
 	}
+	for _, e := range lock.Entries {
+		// A registry publishes semantic versions only; anything else is a misread, not a copy.
+		if e.Kind == Registry && !validVersion(e.Version) {
+			return Lock{}, fmt.Errorf("entry %q has version %q, which is not a semantic version", e.Descriptors[0], e.Version)
+		}
+	}
 	if err := lock.index(); err != nil {
 		return Lock{}, err
 	}
@@ -230,6 +236,16 @@ func untested(version int) bool { return !slices.Contains(testedBerryVersions, v
 
 var commitPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
+// ValidCommit reports whether a reference is a full 40-hex git commit.
+func ValidCommit(s string) bool { return commitPattern.MatchString(s) }
+
+// versionPattern is a semantic version, the form a registry publishes. It is the grammar of the
+// Audit's own version check, kept here because this package cannot import it.
+var versionPattern = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][a-zA-Z0-9-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][a-zA-Z0-9-]*))*)?(?:\+[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?$`)
+
+// validVersion reports whether a registry copy's locked version is a semantic version.
+func validVersion(s string) bool { return versionPattern.MatchString(s) }
+
 // commit returns the 40-hex commit a git reference names after "#" or "#commit=", or "".
 func commit(reference string) string {
 	_, fragment, ok := strings.Cut(reference, "#")
@@ -238,7 +254,7 @@ func commit(reference string) string {
 	}
 	for part := range strings.SplitSeq(fragment, "&") {
 		part = strings.TrimPrefix(part, "commit=")
-		if commitPattern.MatchString(part) {
+		if ValidCommit(part) {
 			return part
 		}
 	}

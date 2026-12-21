@@ -25,9 +25,8 @@ func readV1(lines []string) (Lock, error) {
 	for n, line := range lines {
 		at := n + 1
 		if line == "" {
-			if current != nil {
-				current.open = nil
-			}
+			// A blank line ends an entry: a field after it belongs to no entry.
+			current = nil
 			continue
 		}
 		indent := len(line) - len(strings.TrimLeft(line, " "))
@@ -64,6 +63,9 @@ func readV1(lines []string) (Lock, error) {
 				current.openName = name
 				current.blocks[name] = current.open
 				continue
+			}
+			if key == "dependencies" || key == "optionalDependencies" {
+				return Lock{}, fmt.Errorf("line %d: %s is not a block", at, key)
 			}
 			value, err := pairValue(rest)
 			if err != nil {
@@ -137,10 +139,19 @@ func (raw *v1Entry) entry() (Entry, error) {
 	if len(e.Optional) == 0 {
 		e.Optional = nil
 	}
-	first, selector := SplitSpecifier(raw.specs[0])
-	e.Name = first
-	if alias, ok := aliasName(selector); ok {
-		e.Name = alias
+	// Every specifier of one entry names the same package, through an alias or not.
+	for _, spec := range raw.specs {
+		name, selector := SplitSpecifier(spec)
+		if selector == "" {
+			return Entry{}, fmt.Errorf("specifier %q has no range", spec)
+		}
+		if alias, ok := aliasName(selector); ok {
+			name = alias
+		}
+		if e.Name != "" && name != e.Name {
+			return Entry{}, fmt.Errorf("one entry names both %q and %q", e.Name, name)
+		}
+		e.Name = name
 	}
 	resolved, hasResolved := raw.fields["resolved"]
 	switch {
@@ -159,7 +170,7 @@ func (raw *v1Entry) entry() (Entry, error) {
 		// specifier can only name a registry package.
 		e.Kind, e.Source = Registry, Unknown
 		for _, spec := range raw.specs {
-			if _, r := SplitSpecifier(spec); r == "" || !registryRange(r) {
+			if _, r := SplitSpecifier(spec); !registryRange(r) {
 				e.Kind, e.Source = Other, ""
 			}
 		}

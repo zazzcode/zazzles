@@ -19,10 +19,19 @@ const ScopeRule = "manifest roots and lockfile graph"
 
 // NotExamined is the cross-check failure: registry copies the reader found that OSV-Scanner did
 // not list. The records that were found are returned with it.
-type NotExamined struct{ Count int }
+type NotExamined struct {
+	Count int
+	// Renamed counts the missing copies whose lockfile key names another package than the one
+	// they resolve to: OSV-Scanner names a row by the key, the reader by the resolved package.
+	Renamed int
+}
 
 func (e NotExamined) Error() string {
-	return fmt.Sprintf("OSV-Scanner did not examine %d locked packages", e.Count)
+	msg := fmt.Sprintf("OSV-Scanner did not examine %d locked packages", e.Count)
+	if e.Renamed > 0 {
+		msg += fmt.Sprintf("; %d of them resolve to a package other than the name in yarn.lock", e.Renamed)
+	}
+	return msg
 }
 
 const memberPrefix = "member:"
@@ -44,11 +53,15 @@ type root struct {
 }
 
 type graph struct {
-	lock   yarnlock.Lock
-	decl   yarnlock.Declarations
-	nodes  map[string]*node
-	copies []string // registry copy keys, sorted
-	roots  []root
+	lock    yarnlock.Lock
+	decl    yarnlock.Declarations
+	nodes   map[string]*node
+	copies  []string        // registry copy keys, sorted
+	renamed map[string]bool // copies whose lockfile key names another package
+	roots   []root
+	// unlisted counts entries that are no copy: git, file, link or URL entries and patches
+	// whose base entry is absent. They are in no record, the inventory or the SBOM.
+	unlisted int
 }
 
 func read(lockData, declData []byte) (*graph, error) {
@@ -60,13 +73,16 @@ func read(lockData, declData []byte) (*graph, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &graph{lock: lock, decl: decl, nodes: map[string]*node{}}
+	g := &graph{lock: lock, decl: decl, nodes: map[string]*node{}, renamed: map[string]bool{}}
 	nodeOf := make([]string, len(lock.Entries))
 	for i, e := range lock.Entries {
 		if e.Kind != yarnlock.Registry {
 			continue
 		}
 		key := e.Name + "@" + e.Version
+		if name, _ := yarnlock.SplitSpecifier(e.Descriptors[0]); lock.Format == yarnlock.V1 && name != e.Name && !aliased(e.Descriptors[0]) {
+			g.renamed[key] = true
+		}
 		public := decl.RegistryPublic && (e.Source == yarnlock.Public || lock.Format == yarnlock.Berry && e.Source == yarnlock.Unknown)
 		n := g.nodes[key]
 		if n == nil {
@@ -89,6 +105,11 @@ func read(lockData, declData []byte) (*graph, error) {
 			if !e.BuiltinPatch {
 				n.patched, n.public = true, false
 			}
+		}
+	}
+	for i, e := range lock.Entries {
+		if e.Kind == yarnlock.Other || e.Kind == yarnlock.Patch && nodeOf[i] == "" {
+			g.unlisted++
 		}
 	}
 	for _, m := range decl.Members {
@@ -146,6 +167,13 @@ func read(lockData, declData []byte) (*graph, error) {
 	})
 	slices.Sort(g.copies)
 	return g, nil
+}
+
+// aliased reports whether a v1 specifier is an npm: alias, whose key names the alias.
+func aliased(spec string) bool {
+	_, selector := yarnlock.SplitSpecifier(spec)
+	rest, ok := strings.CutPrefix(selector, "npm:")
+	return ok && len(rest) > 1 && strings.Contains(rest[1:], "@")
 }
 
 func boolInt(b bool) int {
@@ -249,6 +277,8 @@ func (g *graph) memberPaths(roots []root, target string) ([]model.Path, int) {
 	dist := map[string]int{}
 	count := map[string]int{}
 	var queue []string
+	// A name declared twice by one member (in dependencies and devDependencies, say) is one route.
+	roots = slices.CompactFunc(slices.Clone(roots), func(a, b root) bool { return a.name == b.name && a.to == b.to })
 	for _, r := range roots {
 		if _, ok := dist[r.to]; !ok {
 			dist[r.to] = 1
@@ -329,10 +359,13 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 			examined[row.Name+"@"+row.Version] = true
 		}
 	}
-	missing := 0
+	missing := NotExamined{}
 	for _, key := range g.copies {
 		if !examined[key] {
-			missing++
+			missing.Count++
+			if g.renamed[key] {
+				missing.Renamed++
+			}
 		}
 	}
 	scopes, unreached := g.scopes()
@@ -344,6 +377,9 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 	limits := slices.Clone(g.lock.Limits)
 	if unreached > 0 {
 		limits = append(limits, fmt.Sprintf("%d locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production", unreached))
+	}
+	if g.unlisted > 0 {
+		limits = append(limits, fmt.Sprintf("%d locked packages are not registry copies (git, file, link, a patch without its base or an unrecognized URL); they are not in the inventory", g.unlisted))
 	}
 	if patched := len(slices.DeleteFunc(slices.Clone(g.copies), func(k string) bool { return !g.nodes[k].patched })); patched > 0 {
 		limits = append(limits, fmt.Sprintf("%d patched copies: advisories are matched on the unpatched version", patched))
@@ -377,8 +413,8 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 	libraries = slices.DeleteFunc(libraries, func(l model.Library) bool { return scope != "all" && l.Scope != scope })
 	model.SortLibraries(libraries)
 	slices.Sort(limits)
-	if missing > 0 {
-		return libraries, limits, NotExamined{Count: missing}
+	if missing.Count > 0 {
+		return libraries, limits, missing
 	}
 	return libraries, limits, nil
 }

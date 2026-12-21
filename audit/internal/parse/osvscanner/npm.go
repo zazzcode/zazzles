@@ -3,7 +3,6 @@ package osvscanner
 import (
 	"cmp"
 	"errors"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -18,8 +17,6 @@ type NPMPackage struct {
 	Commit                   string
 	Advisories               []model.Advisory // empty for a row without vulnerabilities
 }
-
-var commitPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 // ReadNPM reads OSV-Scanner JSON for one Node lockfile: every row, for the cross-check against
 // the lockfile, and the advisories of each vulnerable row. Only a vulnerable row becomes a
@@ -41,7 +38,7 @@ func ReadNPM(raw []byte) ([]NPMPackage, error) {
 			if len(f.Vulnerabilities) > 0 {
 				switch {
 				case p.Ecosystem == "npm" && yarnlock.ValidName(p.Name) && model.IsVersion(p.Version):
-				case p.Ecosystem == "GIT" && commitPattern.MatchString(p.Commit):
+				case p.Ecosystem == "GIT" && yarnlock.ValidCommit(p.Commit):
 				default:
 					return nil, errors.New("invalid OSV-Scanner npm package record")
 				}
@@ -116,8 +113,9 @@ func npmAdvisories(f finding) ([]model.Advisory, error) {
 	return out, nil
 }
 
-// semverIntervals reads the SEMVER events of the record for this package. Any other range type,
-// a limit event, a version that is not semantic or an event out of order cannot be written.
+// semverIntervals reads the SEMVER events of the record for this package, in version order as
+// OSV evaluates them. Any other range type, a limit event, a version that is not semantic or
+// events that do not pair cannot be written.
 func semverIntervals(v vulnerability, name string) ([]interval, bool) {
 	var out []interval
 	for _, a := range v.Affected {
@@ -129,7 +127,7 @@ func semverIntervals(v vulnerability, name string) ([]interval, bool) {
 				return nil, true
 			}
 			var open *interval
-			for _, e := range r.Events {
+			for _, e := range sortedEvents(r.Events) {
 				switch {
 				case e.Introduced != "" && e.Fixed == "" && e.LastAffected == "" && e.Limit == "" && open == nil:
 					if e.Introduced != "0" && !model.IsVersion(e.Introduced) {
@@ -158,6 +156,31 @@ func semverIntervals(v vulnerability, name string) ([]interval, bool) {
 		}
 	}
 	return out, false
+}
+
+// sortedEvents orders SEMVER events by version, an introduced "0" first. OSV does not require
+// a record to list them in order; events at one version keep their written order.
+func sortedEvents(events []event) []event {
+	at := func(e event) string {
+		if e.Introduced == "0" {
+			return ""
+		}
+		return cmp.Or(e.Introduced, e.Fixed, e.LastAffected, e.Limit)
+	}
+	out := slices.Clone(events)
+	slices.SortStableFunc(out, func(a, b event) int {
+		x, y := at(a), at(b)
+		switch {
+		case x == y:
+			return 0
+		case x == "":
+			return -1
+		case y == "":
+			return 1
+		}
+		return model.CompareVersions(x, y)
+	})
+	return out
 }
 
 // npmRange writes intervals as an npm range, ">=introduced <fixed" joined with " || ".
@@ -193,7 +216,9 @@ func npmRange(intervals []interval) string {
 }
 
 // patched is ">=fixed" for the intervals that contain the locked version, the highest when
-// several do, and empty when one of them has no fixed event.
+// several do, and empty when one of them has no fixed event. It is the lower bound D-6 defines,
+// not the set of safe versions: a later interval may still be affected, so a fix is chosen
+// against affected, never against patched alone.
 func patched(intervals []interval, version string) string {
 	target := ""
 	for _, i := range intervals {

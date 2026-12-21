@@ -67,6 +67,9 @@ Function names are the stable reference; line numbers move.
 | npm and pnpm check | `commands_integration_test.go` (build tag `pmintegration`): `stubRegistry`, `isolated`, `runIn`, `TestTemplatesIntegration` |
 | Opt-in pattern | `TestSBOMGallery` in `audit/internal/sbom/gallery_test.go`: an input variable runs the expensive part, `ZAZZLES_UPDATE_SBOMS=1` rewrites the saved file, and the cheap check of the saved file always runs |
 | Yarn line evidence | `project.tool.pinned` (the `packageManager` value, `detect.go`); the saved `yarn.lock` (`yarnlock.Read`: `Format`, `Version`); `yarnPackageManager` in `audit/cli/yarn.go` |
+| Yarn version order of #410 | `yarnDefaultSource` in `audit/cli/recommendation_release_age.go`: `yarnPath` first, then the `packageManager` pin, then lockfile metadata 10 (PR #410, not merged) |
+| Protocol declarations | `CopySelector` in `audit/internal/parse/pnpm/copies.go` keeps `npm:` and `workspace:` selectors and empties every other protocol; `subjectFor` in `digest/project.go` makes a subject with an empty range opaque (`opaqueAt`, line 329) |
+| Committed Yarn settings | The `registry_policy` roles for `.yarnrc.yml` and `.yarnrc` in `intake/binding.go` (line 278) |
 | Agent gate | `heldEcosystem` (`intake/recommendations.go:129`), its case at line 150 and the admitted list at line 166; the strategy hold in `intake/associations.go:97` |
 | Plan paths | `validatePlan` in `agent/internal/control/work.go` (the list at line 40) and `TestValidatePlan` |
 | Agent journey | `TestSignedAuditJourney` and `frozenFixture` in `agent/cli/journey_test.go`; `yarnRequestWith` and `fakeYarnScanner` in `agent/internal/intake/yarn_test.go` |
@@ -148,29 +151,42 @@ refused `CONNECT`):
   scratch `.yarnrc`, the canary reached the stub as a refused `CONNECT`.
 - With the stub as the registry, no run of either line asked for another host.
 
+During drafting Corepack ran from the user's own cache, read-only, with network off. **Not
+measured, and confirmed by the harness before any template relies on it:** that Yarn 1 reads
+`registry`, `https-proxy` and `proxy` from a `.yarnrc` in `HOME`; that Yarn 1 honors
+non-interactivity from the environment alone; that Yarn 4's `add`, `up -R` and `remove` succeed
+under `CI=true`, which turns on immutable installs; that `yarn install --mode=update-lockfile
+--no-immutable` applies a new `resolutions` entry under `CI=true`; the remove of a root
+dependency in a Yarn 1 workspace project; the override in a workspace project; what a Yarn 4 run
+does to a v1 lockfile when it reaches the registry.
+
 ---
 
 ## 2. Invariants
 
 1. **A command is written only from a confirmation.** A Yarn template has a command only for a
-   Yarn line whose committed record says real Yarn moved exactly the named package to the target
-   ([D-4](#d-4--the-confirmation-record-and-the-delta-rule)). A template without one gives
-   `template_not_implemented`; a template whose line Audit cannot tell, or whose Yarn major was
-   not run, gives `template_unverified` ([D-7](#d-7--what-stays-without-a-command)).
-2. **Yarn never runs by default.** No test, CI job or Audit command starts Yarn unless
-   `ZAZZLES_YARN_HARNESS=1` is set. Audit itself never runs Yarn ([06 invariant 1](06-yarn.md#2-invariants)).
-3. **The harness reaches only its stub.** Every request goes to a local `httptest` registry; any
-   other host fails the run; scripts never run; no file outside the test's temporary directories
-   is written ([D-2](#d-2--isolation)).
+   Yarn line whose committed records say real Yarn moved exactly the named package to the target
+   ([D-4](#d-4--the-confirmation-record-and-the-delta-rule)). A template with a failed case on a
+   line gives `template_not_implemented` there; a template Audit has, on a Yarn major that was
+   not run or a line Audit cannot tell, gives `template_unverified` ([D-7](#d-7--what-stays-without-a-command)).
+2. **Yarn never runs by default.** No test, CI job or Audit command starts Yarn, Corepack or npm
+   unless `ZAZZLES_YARN_HARNESS=1` is set. Audit itself never runs Yarn
+   ([06 invariant 1](06-yarn.md#2-invariants)).
+3. **The harness reaches only its stub.** Every request of every process goes to a local
+   `httptest` registry; any other host fails the line; scripts never run; no file is written
+   outside the test's temporary directories, except `audit/testdata/yarn-commands/` when
+   `ZAZZLES_UPDATE_YARN_CONFIRMATIONS=1` is set; the user's Corepack cache is not changed
+   ([D-2](#d-2--isolation)).
 4. **Committed results, not binaries.** The repository holds the records and the fixture files,
    never Yarn, Corepack's cache or a tarball.
 5. **Existing output keeps its bytes.** Every npm, pnpm, Python and PHP golden and sample stays
-   as it is. No saved field is added; no schema version changes.
+   as it is, and so does every published sample, `capital` included. No saved field is added; no
+   schema version changes.
 6. **The signed objective is not narrowed** (owner decision 1, 2026-12-21). A held Yarn project's
    affected copies stay in it, and `finish` keeps meaning that nothing in the objective is still
    affected.
-7. Invented package names only (`zz-` and `@zz-scope/`), no sample-application name and no
-   absolute path in code, fixtures or tracked documents.
+7. **Invented names, no machine paths.** Code, fixtures, tests and the rules pages use invented
+   package names only (`zz-` and `@zz-scope/`), no sample-application name and no absolute path.
 
 ---
 
@@ -184,19 +200,22 @@ later slice has one review concern: what Yarn does (data), what Audit prints, wh
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
 | 0. Specification | `audit-yarn-commands-spec` | `audit-yarn-default-age` (PR #410) until it merges, then `stage` | 2 | none | `mdlint` and the docguard tests pass; reviewed before slice 1 starts |
-| 1. Harness and recorded confirmations | `audit-yarn-commands-harness` | `audit-yarn-commands-spec` | 5 | Slice 0 reviewed | `TestYarnConfirmations` passes offline without Yarn; the recorded file covers every case of D-6 for both lines; no Audit output changes |
-| 2. Audit templates | `audit-yarn-commands-audit` | `audit-yarn-commands-harness` | 18 | The records of slice 1 | Every confirmed record's command is printed exactly; every other Yarn case has its reason; npm and pnpm goldens unchanged |
-| 3. Agent gate, plans and journey | `audit-yarn-commands-agent` | `audit-yarn-commands-audit` | 14 | The commands of slice 2 | A Yarn project on a confirmed line is admitted; `TestSignedYarnJourney` reaches `finish`; held cases keep `yarn_commands_unverified` |
+| 1. Harness and recorded confirmations | `audit-yarn-commands-harness` | `audit-yarn-commands-spec` | 5 | Slice 0 reviewed | `TestYarnConfirmations` passes offline without Yarn; the records cover every case of the [case table](#7-test-strategy) for both lines; no Audit output changes |
+| 2. Audit templates | `audit-yarn-commands-audit` | `audit-yarn-commands-harness` | 18 | The records of slice 1 | Every confirmed case's command is printed byte for byte; every other Yarn case has its reason; npm, pnpm and sample outputs unchanged |
+| 3. Agent gate, plans and journey | `audit-yarn-commands-agent` | `audit-yarn-commands-audit` | 15 | The commands of slice 2 | A Yarn project on a confirmed line is admitted; `TestSignedYarnJourney` reaches `finish` on both lines; held cases keep `yarn_commands_unverified` |
 
-Fixtures under `audit/testdata/yarn-commands/` are counted apart (about 25 files, all written in
-slice 1). Slice 1 owns the record format and the fixtures; slices 2 and 3 only read them. Slice 2
-owns the one shared function both modules use, `yarnlock.Line` ([D-5](#d-5--the-yarn-line-from-saved-evidence)).
+Counts follow `tools/prsize` and `.zazz/settings.yaml`: files under a `testdata` directory are
+fixtures, counted apart (slice 1 writes about 40: manifests, before and after lockfiles, the
+records and a README; slice 2 may change Yarn goldens under `audit/testdata/`), and the copy of a
+schema in `docs/audit/schema/` is a mirror of `audit/schema/`, not counted while identical.
+Slice 1 owns the record format and the fixtures; slices 2 and 3 only read them. Slice 2 owns the
+one shared function both modules use, `yarnlock.Line` ([D-5](#d-5--the-yarn-line-from-saved-evidence)).
 
 **While only part of the stack is on `stage`:**
 
 | Merged through | A Yarn project on `stage` |
 | --- | --- |
-| Slice 0 or 1 | As today: no command (`template_not_implemented`); the Agent holds it. Slice 1 adds data and a test only |
+| Slice 0 or 1 | As today: no command (`template_not_implemented`); the Agent holds it. Slice 1 adds data and tests only |
 | Slice 2 | Audit prints the confirmed commands and the line they are for. The Agent still holds the project, so no Agent work follows from them yet |
 | Slice 3 | The Agent admits a project on a confirmed line, plans and applies Yarn work, and can reach `finish` |
 
@@ -208,7 +227,7 @@ independent review and its fixes before the next branch is opened
 
 Code under `internal/yarnlock/`, `audit/internal/digest/`, `audit/cli/`,
 `agent/internal/intake/`, `agent/internal/control/` and `agent/cli/` (tests only); data under
-`audit/testdata/yarn-commands/`; documentation in the files below. Nothing under `scan/`.
+`audit/testdata/`; documentation in the files below. Nothing under `scan/`.
 
 ### In scope
 
@@ -223,9 +242,9 @@ Code under `internal/yarnlock/`, `audit/internal/digest/`, `audit/cli/`,
 
 | Path | New / Modified | Counted | Reason |
 | --- | --- | ---: | --- |
-| `audit/internal/digest/registry_stub_test.go` | New | 1 | `stubRegistry`, the tarball packer and the canary, moved out of the tagged file so both checks use them (no build tag) |
+| `audit/internal/digest/registry_stub_test.go` | New | 1 | `stubRegistry` with reproducible archives, `isolated`, the canary and the environment builder, moved out of the tagged file so both checks use them (no build tag) |
 | `audit/internal/digest/commands_integration_test.go` | Modified | 1 | Uses the moved helpers; its behavior and tag stay as they are |
-| `audit/internal/digest/yarn_harness_test.go` | New | 1 | `TestYarnHarness` (opt-in), `TestYarnConfirmations` (always), the delta rule, `TestYarnLockDelta` |
+| `audit/internal/digest/yarn_harness_test.go` | New | 1 | `TestYarnHarness` (opt-in), `TestYarnConfirmations` and `TestYarnLockDelta` (always), the delta rule and the entry-delete rule |
 | This specification's change log; the series index state | Modified | 2 | State |
 | `audit/testdata/yarn-commands/` (`README.md`, `confirmations.json`, one folder per fixture of D-3) | New | fixtures | The recorded data |
 
@@ -233,20 +252,19 @@ Code under `internal/yarnlock/`, `audit/internal/digest/`, `audit/cli/`,
 
 | Path | New / Modified | Counted | Reason |
 | --- | --- | ---: | --- |
-| `internal/yarnlock/line.go`, test | New | 2 | `Line` and `CommandLines` (D-5), shared by Audit and the Agent |
+| `internal/yarnlock/line.go`, test | New | 2 | `Line`, `LineConflict` and `CommandLines` (D-5), shared by Audit and the Agent |
 | `audit/internal/digest/commands.go`, `commands_plan.go`, `input.go`, `header.go` | Modified | 4 | The Yarn templates, keyed on the tool `yarn` and the line (D-6 to D-10) |
 | `audit/internal/digest/commands_yarn_test.go` | New | 1 | `TestYarnCommandsMatchConfirmations`, `TestYarnCommandReasons` |
-| `audit/cli/digest_output.go`, `audit/cli/yarn_test.go` | Modified | 2 | `ProjectInput.YarnLine` from the saved lockfile and pin; `TestYarnDigestCommands` |
-| `audit/schema/zazzles.audit.dependency.v1.schema.json` | Modified | 1 | Descriptions of `commands` and `command_reason` name Yarn. Its copy in `docs/audit/schema/` is a mirror |
+| `audit/cli/digest_output.go`, `audit/cli/yarn.go`, `audit/cli/yarn_test.go` | Modified | 3 | `ProjectInput.YarnLine` from the saved lockfile and pin; `yarnPackageManager` uses `LineConflict`; `TestYarnDigestCommands` |
+| `audit/schema/zazzles.audit.dependency.v1.schema.json` | Modified | 1 | Descriptions of `commands` and `command_reason` name Yarn; its `docs/audit/schema/` copy is a mirror |
 | `docs/audit/reference/rules/planning.md`, `reference/rules/reasons.md`, `reference/records.md`, `reference/rules/ecosystems.md`, `rules.md` | Modified | 5 | [D-14](#d-14--user-and-agent-pages) |
-| `docs/samples/dependency-audit/capital/report.html` | Modified, if it changes | 1 | The gallery replays without the raw lockfile, so the Yarn reason there may change (D-10) |
 | This specification's change log; the series index state | Modified | 2 | State |
 
-**Slice 3 — Agent gate, plans and journey (14 counted)**
+**Slice 3 — Agent gate, plans and journey (15 counted)**
 
 | Path | New / Modified | Counted | Reason |
 | --- | --- | ---: | --- |
-| `agent/internal/intake/recommendations.go`, `associations.go`, `yarn_test.go` | Modified | 3 | The gate by line and the two held reasons (D-11) |
+| `agent/internal/intake/recommendations.go`, `associations.go`, `binding.go`, `yarn_test.go` | Modified | 4 | The gate by line, `yarnPath`, zero-install and offline-mirror checks, the two held reasons (D-11) |
 | `agent/internal/control/work.go`, `work_test.go` | Modified | 2 | `yarn.lock` joins the plan list (D-12) |
 | `agent/cli/yarn_journey_test.go` | New | 1 | `TestSignedYarnJourney` (AC15) |
 | `agent/assets/remediate/references/recommendations.md`, `dependencies.md` | Modified | 2 | How the Agent applies and verifies Yarn work (D-13) |
@@ -254,8 +272,9 @@ Code under `internal/yarnlock/`, `audit/internal/digest/`, `audit/cli/`,
 | `.zazz/specifications/audit/06-yarn.md` (D-10, D-11 status), this change log, the series index, `.zazz/project/implementation-plan.md` | Modified | 4 | State |
 
 A file the slice needs and that is not listed MAY be added when it serves the slice's own
-concern; the run log names it. A slice that such additions bring to `warn_files_per_pr` is
-re-planned (halt condition 7).
+concern (in slice 3, for example, `selectors.go` or `versions.go` of the intake if the
+committed-file reads of D-11 need them); the run log names it. A slice that such additions bring
+to `warn_files_per_pr` is re-planned (halt condition 9).
 
 ### Out of scope
 
@@ -265,10 +284,10 @@ re-planned (halt condition 7).
 - **A version-scoped `resolutions` key.** Yarn matches a key against the declared range, not the
   installed version, so npm's `overrides[<name>@<from>]` has no Yarn equivalent (D-7).
 - **Plug'n'Play and zero-install files in a plan** (`.pnp.cjs`, `.pnp.loader.mjs`, `.yarn/cache/`,
-  `.yarn/install-state.gz`, `.yarn/unplugged/`) and `.yarnrc.yml` changes (D-12).
+  `.yarn/install-state.gz`, `.yarn/unplugged/`) and `.yarnrc.yml` or `.yarnrc` changes (D-12).
 - **Republishing the `capital` sample** and the sentence in `docs/audit/README.md` that its Yarn
-  frontend has no fix commands. The Yarn samples of #407 and the evaluator raise to 12 regenerate
-  the samples.
+  frontend has no fix commands. The gallery keeps its bytes (D-10); the Yarn samples of #407 and
+  the evaluator raise to 12 regenerate the samples.
 - **The Yarn samples of #407.** They follow this stack.
 - **Running Yarn in CI**, and any download of a Yarn release.
 
@@ -277,8 +296,8 @@ re-planned (halt condition 7).
 ## 4. Decisions
 
 Decisions are lead defaults by the documented rules unless marked **(owner)**, open to the
-owner's revision. [§10](#10-open-questions-for-the-owner) lists the three most likely to be
-revised.
+owner's revision. The three the first draft left as questions were decided in review r1
+([§10](#10-open-questions)).
 
 ### D-1 — An opt-in harness, committed results, and a check that always runs (owner: opt-in)
 
@@ -290,13 +309,20 @@ ZAZZLES_YARN_HARNESS=1 go test -count=1 -run TestYarnHarness -v ./audit/internal
 ZAZZLES_YARN_HARNESS=1 ZAZZLES_UPDATE_YARN_CONFIRMATIONS=1 go test -count=1 -run TestYarnHarness ./audit/internal/digest/
 ```
 
-With the first variable it runs every case of D-6 on both lines and compares its outcome with
-the committed record, ignoring only the date; a difference fails the test. With the second it
-rewrites `audit/testdata/yarn-commands/confirmations.json` and the recorded lockfiles. Both Yarn
-lines must be present: a missing line fails the test with its name, so a record is never written
-from half a run. Yarn 1 is the `yarn` on the path; Yarn 4 is
-`corepack yarn@4` with `COREPACK_ENABLE_NETWORK=0`, so a Yarn not already in Corepack's cache is
-reported missing, never downloaded.
+With the first variable it runs every case of the [case table](#7-test-strategy) on both lines
+and compares each outcome with the committed record. The comparison ignores `date`,
+`yarn_version`, `node_version` and `npm_version`, and logs any version that differs from the
+record so a run on another release is visible; any other difference fails the test. With the
+second variable it rewrites `audit/testdata/yarn-commands/confirmations.json` and the recorded
+lockfiles. Both Yarn lines must be present: a missing line fails the test with its name, so a
+record is never written from half a run.
+
+**The record's text is what runs.** Each case's `commands` are run verbatim through `sh -c`, one
+line at a time, with stdin closed. The only substitution is the executable: a `bin/` directory
+first on `PATH` holds `yarn` and `npm` shims that start the line's Yarn and the found npm. A
+command the digest would print is therefore exactly the command that was confirmed. Flags that
+exist only to make the harness run unattended do not appear in a recorded command; they come from
+the environment (D-2).
 
 `TestYarnConfirmations` always runs, needs no Yarn and no network, and checks the committed data
 (AC3). This mirrors `TestSBOMGallery`: one variable runs the costly part, one rewrites the file,
@@ -310,30 +336,52 @@ then never run in CI.
 
 ### D-2 — Isolation
 
-**Decision.** Each case runs in a fresh copy of its fixture in `t.TempDir()`, with an environment
-built from nothing but `PATH`:
+**Decision.** One function, `yarnEnv(t, line, registry)`, builds the whole environment and the
+temporary `HOME` for every Yarn, Corepack and npm process of a line: the canaries and every case.
+Nothing is inherited but `PATH`, and the shim directory comes first on it. Each case runs in a
+fresh copy of its fixture in `t.TempDir()`.
 
-| Setting | Yarn 1 | Yarn 4 |
-| --- | --- | --- |
-| Home, caches, global folder | `HOME`, `XDG_*`, `YARN_CACHE_FOLDER` in the temporary home | `HOME`, `YARN_GLOBAL_FOLDER`, `YARN_CACHE_FOLDER`, `YARN_ENABLE_GLOBAL_CACHE=0` in the temporary home |
-| Registry | `registry` in a scratch `.yarnrc`, and `npm_config_registry` | `YARN_NPM_REGISTRY_SERVER` (it wins over any file) and `YARN_UNSAFE_HTTP_WHITELIST=127.0.0.1` |
-| Proxy (the guard) | `https-proxy` and `proxy` in the scratch `.yarnrc` | `YARN_HTTPS_PROXY`, `YARN_HTTP_PROXY` |
-| Scripts | `--ignore-scripts` on every command | `YARN_ENABLE_SCRIPTS=0`, and `--mode=update-lockfile`, which links nothing |
-| Other | `disable-self-update-check true`, `--non-interactive`, `CI=true` | `YARN_ENABLE_TELEMETRY=0`, `COREPACK_ENABLE_NETWORK=0`, `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`, `COREPACK_ENABLE_AUTO_PIN=0`, `COREPACK_HOME` read-only from the user's cache |
+| Setting | Yarn 1 | Yarn 4 | npm |
+| --- | --- | --- | --- |
+| Home, caches, global folder | `HOME`, `XDG_*`, `YARN_CACHE_FOLDER` in the temporary home | `HOME`, `YARN_GLOBAL_FOLDER`, `YARN_CACHE_FOLDER`, `YARN_ENABLE_GLOBAL_CACHE=0` in the temporary home | As `isolated` in `commands_integration_test.go`: empty user and global configs, scratch cache |
+| Registry | `registry` in `$HOME/.yarnrc`, and `npm_config_registry` | `YARN_NPM_REGISTRY_SERVER` (it wins over any file) and `YARN_UNSAFE_HTTP_WHITELIST=127.0.0.1` | `npm_config_registry` |
+| Proxy (the guard) | `https-proxy` and `proxy` in `$HOME/.yarnrc` | `YARN_HTTPS_PROXY`, `YARN_HTTP_PROXY` | `npm_config_https_proxy`, `HTTPS_PROXY` |
+| npm configuration | `npm_config_userconfig` and `npm_config_globalconfig` set to empty files | The same | The same |
+| Scripts | `--ignore-scripts` in the command | `YARN_ENABLE_SCRIPTS=0`; `--mode=update-lockfile` in the command, which links nothing | `pkg set` runs none |
+| Unattended | `CI=true`, stdin closed (to confirm in the harness that Yarn 1 then never prompts); `disable-self-update-check true` in `$HOME/.yarnrc` | `CI=true`, `YARN_ENABLE_TELEMETRY=0`, stdin closed | `npm_config_update_notifier=false`, stdin closed |
+| Corepack | `COREPACK_ENABLE_NETWORK=0`, `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`, `COREPACK_ENABLE_AUTO_PIN=0`, `COREPACK_ENABLE_STRICT=0`, `COREPACK_DEFAULT_TO_LATEST=0` | The same, and `COREPACK_HOME` inside the temporary home | The same |
 
-The `.yarnrc` is written into the scratch copy only, never into a recorded fixture. The registry is
-`httptest.NewServer` on `127.0.0.1`, serving packuments with publish times in 2020 and tarballs
-packed in the test, as `stubRegistry` does now. Any request for another host, a `CONNECT`
-included, is refused and recorded, and a recorded one fails the run.
+**Yarn 4 from a private Corepack home.** The harness copies the newest cached `4.x` release from
+the user's Corepack cache (`COREPACK_HOME` when set, else Corepack's default folder) into a
+`COREPACK_HOME` inside the temporary home and runs `corepack yarn@<that version>`. The user's
+cache is only read: AC2 lists it before and after. No release is ever downloaded.
 
-Before any case, each line runs one **canary**: a command whose registry is
-`https://registry.example.invalid/`. It must show up at the stub as a refused `CONNECT`. If it
-does not, the proxy guard is not in force and the harness stops (halt condition 1). Yarn's own
-release-age gate stays at its default, so the runs show the commands work under it.
+**Preconditions, in order, before the first canary of a line:**
+
+1. No ancestor of the scratch directory holds `.yarnrc`, `.yarnrc.yml`, `.npmrc`,
+   `package.json` or `yarn.lock`; one that does fails the run, because Yarn and npm read upward.
+2. `yarn --version` through the shim starts with `1.` for Yarn 1, and with `4.` for Yarn 4;
+   otherwise the harness halts (halt condition 3).
+
+**Canaries.** Each line runs a canary first and last: in its own scratch project with its own
+`package.json` and `yarn.lock`, built by `yarnEnv` with the registry
+`https://registry.example.invalid/` instead of the stub, one `yarn add 'zz-canary@^1.0.0'`. It
+must reach the stub as a refused `CONNECT` to `registry.example.invalid`. If the first canary is
+not recorded, no case of that line runs; if the last is not, every record of that line is
+discarded and the line fails (halt condition 1).
+
+**The stub.** `httptest.NewServer` on `127.0.0.1`, serving packuments with publish times in 2020
+and tarballs packed in the test. Archives are reproducible: entries in a fixed order with a fixed
+modification time, mode and owner, and a gzip header with no name, a zero time and a fixed
+operating-system byte, so integrity hashes and Yarn 4 checksums are the same on every run. Any
+request for another host, a `CONNECT` included, is refused and recorded; a recorded one other
+than a canary fails the line. Yarn's own release-age gate stays at its default, so the runs show
+the commands work under it.
 
 **Why.** Yarn 4 ignores `HTTPS_PROXY`, and a run without a registry of its own reached the public
-registry during drafting ([§1.c](#1c-measured-before-drafting-2026-12-21)). Setting the registry
-alone protects only what is configured; the canary proves the second guard before it is relied on.
+registry during drafting ([§1.c](#1c-measured-before-drafting-2026-12-21)). Putting the Yarn 1
+settings in `$HOME/.yarnrc`, built by the same function for every process, means a case cannot run
+with a guard the canary did not prove; the last canary proves the guard still held at the end.
 
 ### D-3 — Fixtures
 
@@ -342,17 +390,22 @@ before lockfile of each line, and per case the after lockfile, all written by re
 
 | Fixture | Holds | Used by |
 | --- | --- | --- |
-| `app` | One package: `zz-parent@^1.0.0` (which needs `zz-child@^1.0.0`), `zz-other@^1.0.0` (`zz-child@~1.0.0`, `zz-leaf@^1.0.0`), `@zz-scope/pkg@^1.0.0`, `zz-dot.js@1.0.0` (exact), `zz-opt@^1.0.0` optional, `zz-tool@^1.0.0` development; `zz-second@1.0.0` (declared), which pins `zz-child@0.9.0`, so two `zz-child` versions are locked | Every root case |
-| `workspaces` | Root `zz-root` with `packages/*`: `zz-a` and `zz-b` both declare `zz-parent@^1.0.0`; `zz-b` declares `zz-tool` for development; the root declares `zz-leaf` | Every member and root-of-workspace case |
-| `journey` | One package with one vulnerable transitive copy that a refresh clears, and one direct copy an install clears | AC15 |
+| `app` | One package declaring `zz-parent@^1.0.0` (needs `zz-child@^1.0.0`), `zz-other@^1.0.0` (needs `zz-child@~1.0.0`, `zz-leaf@^1.0.0`, `zz-dot.js@^1.0.0`), `@zz-scope/pkg@1.0.0` (exact), `zz-second@1.0.0` (needs `zz-child@0.9.0`), `zz-opt@^1.0.0` optional and `zz-tool@^1.0.0` for development | Every root case |
+| `workspaces` | Root `zz-root` with `packages/*`, declaring `zz-leaf@^1.0.0` and `zz-tool@^1.0.0` for development; members `zz-a` and `zz-b` both declare `zz-parent@^1.0.0`; `zz-b` also `zz-tool@^1.0.0` for development | Every member and root-of-workspace case |
+| `journey` | One package with one vulnerable transitive copy (`zz-child@1.0.0` through `zz-parent@^1.0.0`) that a refresh clears and one vulnerable direct copy (`zz-tool@1.0.0`) that an install clears | AC15 |
 
-Two registry phases, as measured: the 1.0.0 releases (and `zz-child` 0.9.0) for the before
-lockfile, then 1.0.1, 1.1.0 and 2.0.0 releases for the cases. Manifests are written indented,
-two spaces, so a manifest check compares parsed JSON and an unchanged file stays byte-equal. In a
-recorded v1 lockfile the stub's origin (`http://127.0.0.1:<port>`) is replaced with
-`https://registry.yarnpkg.com`, so the journey's copies are public to Audit; the README says so,
-as the [06 fixtures rule](06-yarn.md#5-agent-implementation-rules) asks for any hand edit. A Berry
-lockfile names no registry and is recorded as written.
+So `zz-child` has two locked versions in `app` (0.9.0 and 1.0.0), and `zz-leaf` and `zz-dot.js`
+one each. Two registry phases, as measured: the 1.0.0 releases (and `zz-child` 0.9.0) for the
+before lockfile, then 1.0.1, 1.1.0 and 2.0.0 releases for the cases. Manifests are written
+indented, two spaces, so a manifest check compares parsed JSON and an unchanged file stays
+byte-equal.
+
+In a recorded v1 lockfile the stub's origin (`http://127.0.0.1:<port>`) is replaced with
+`https://registry.yarnpkg.com`, so the journey's copies are public to Audit. The README says so,
+as the [06 fixtures rule](06-yarn.md#5-agent-implementation-rules) asks for any hand edit, and
+warns that these lockfiles must never be installed: their integrity hashes belong to the stub's
+archives, not to anything that registry serves. A Berry lockfile names no registry and is
+recorded as written.
 
 **Why.** Three small projects cover every template, scope and member form. Invented names keep
 the stub the only place they exist.
@@ -370,14 +423,15 @@ the stub the only place they exist.
       "line": 4,
       "yarn_version": "4.19.0",
       "node_version": "24.21.0",
-      "npm_version": "12.2.0",
+      "npm_version": "",
+      "kind": "template",
       "template": "refresh",
       "case": "refresh-transitive",
       "fixture": "app",
       "member": "",
-      "commands": ["yarn up -R --mode=update-lockfile zz-child"],
-      "named": "zz-child",
-      "target": "1.0.1",
+      "commands": ["yarn up -R --mode=update-lockfile 'zz-child'"],
+      "named": ["zz-child"],
+      "target": "",
       "result": "confirmed",
       "failures": [],
       "lockfile_delta": [{"name": "zz-child", "from": "1.0.0", "to": "1.0.1"}],
@@ -388,14 +442,19 @@ the stub the only place they exist.
 }
 ```
 
-`npm_version` is present only on a case that runs npm. `member` is the member directory, empty at
-the root. `result` is `confirmed` or `failed`; `failures` lists each broken rule in words. A case
-that tests a subject the digest refuses a command for carries `"guard": "<reason>"` (only
-`override-declared` on Yarn 1, D-7); it is expected to fail and does not count against its
-template. A procedure the Agent follows and the digest never prints carries `"procedure": true`
-(only `refresh-entry-delete`, D-13). A template is confirmed for a line when every case of it on
-that line, guard and procedure cases aside, is `confirmed`. A
-recorded after lockfile sits at `<fixture>/<line>/<case>/yarn.lock` beside it.
+- `kind` is `template` (a digest template case), `guard` (a subject the digest refuses a command
+  for; expected to fail, so the guard is justified), `procedure` (a method the Agent follows and
+  the digest never prints: `refresh-entry-delete`) or `wrong-line` (an observation of the other
+  line's Yarn on a project; never a confirmation).
+- `npm_version` is set only on a case that runs npm. `member` is the member directory, empty at
+  the root. `target` is empty for a refresh, whose target is each range's highest release.
+- `manifest_delta` lists each changed declaration by file, section, name, from and to, and a
+  `{"file": …, "reformatted": true}` entry when Yarn rewrote the file's layout beyond the
+  declaration (measured for `yarn add -W` in Yarn 1, which reformatted the `workspaces` array).
+- A recorded after lockfile sits at `<fixture>/<line>/<case>/yarn.lock`.
+
+A template is **confirmed for a line** when every `template` case of it on that line is
+`confirmed`. Guard, procedure and wrong-line records do not count for or against a template.
 
 **The delta** is computed by reading both lockfiles with `internal/yarnlock`: for every
 dependency edge (a member's declaration or an entry's dependency), the locked `name@version` it
@@ -404,14 +463,14 @@ when every command exits 0, no foreign request was seen, and:
 
 - **install**: the named package's edge from the subject manifest moves to the target; no other
   edge changes; the manifest changes only in that declaration, in its own section, to the range
-  the template wrote;
+  the template wrote (a recorded reformat is allowed and stated);
 - **refresh**: every edge of the named packages moves to the highest published version inside its
   own range; no other edge changes; no manifest changes;
 - **remove**: the declaration is gone from the subject manifest (an empty section left behind is
   allowed); the locked pairs removed are the package and pairs reachable only through it; no
   other edge changes;
-- **override**: every edge of the named package resolves to the target; no other edge changes;
-  the root manifest gains exactly that `resolutions` key.
+- **override**: every edge of the named packages resolves to its target; no other edge changes;
+  the root manifest gains exactly those `resolutions` keys.
 
 A refresh that also moves a dependency of the named package fails the rule, as measured for
 `yarn upgrade zz-parent` in Yarn 1.
@@ -431,6 +490,10 @@ date.
 // and its lockfile, or 0 when they disagree or neither tells it.
 func Line(l Lock, packageManager string) int
 
+// LineConflict reports a packageManager pin of Yarn whose major the lockfile's format rules out,
+// and the pin's major; yarnPackageManager in audit/cli writes its limit from it.
+func LineConflict(l Lock, packageManager string) (major int, conflict bool)
+
 // CommandLines are the Yarn majors with confirmed command templates.
 var CommandLines = []int{1, 4}
 ```
@@ -438,11 +501,19 @@ var CommandLines = []int{1, 4}
 The lockfile gives 1 for the v1 format and 4 for Berry at metadata 8 to 10, which only Yarn 4
 writes ([06 §1.c](06-yarn.md#1c-measured-before-drafting-2026-12-20)); Berry below 8 gives
 nothing (Yarn 2 or 3). A `packageManager` of the form `yarn@X.Y.Z`, with or without Corepack's
-`+<hash>`, gives X. When both give a major and they differ, or the pin names Yarn without an exact
-version, `Line` is 0. A pin alone (Berry below 8) gives its own major, which is then 2 or 3 and
-has no command. Audit reads the saved `yarn.lock` and `project.tool.pinned`; the Agent reads the
-committed `yarn.lock` and `package.json` it already binds. `yarnPath` is not read: it is not
-saved, and the lockfile already fixes the line in every case a command is confirmed for.
+`+<hash>` and read by the same pattern as `yarnDefaultSource` of #410, gives X. When both give a
+major and they differ, or the pin names Yarn without an exact version, `Line` is 0. A pin alone
+(Berry below 8) gives its own major, which is then 2 or 3 and has no command.
+`yarnPackageManager` keeps its limit texts byte for byte and takes the disagreement test from
+`LineConflict`, so there is one rule.
+
+**`yarnPath` and #410.** `yarnDefaultSource` ranks `yarnPath` first because Yarn runs that file.
+Audit reads `yarnPath` at capture time only and does not save its version, so the digest's line
+comes from the pin and the lockfile. The Agent reads the committed `.yarnrc.yml` it already binds:
+a readable `yarnPath` whose release file names a major other than `Line` holds the project
+(D-11). The two rules agree whenever `yarnPath`, the pin and the lockfile agree; where they do
+not, Audit may print commands for `Line` and the Agent holds. That gap is a known limit with a
+Feature issue (§9).
 
 **Why.** A Yarn project's tool is `osv-scanner` (06 D-2), so the table cannot key on the tool's
 version as npm's does. The two pieces of saved evidence decide the line without a new saved
@@ -451,77 +522,87 @@ field, and one function keeps Audit and the Agent agreeing.
 ### D-6 — The templates
 
 **Decision.** For a Yarn project `commandContext` sets the tool to `yarn` and the version to
-`Line`. The table gains:
+`Line`. The table gains
 
 ```go
 "yarn": {TemplateInstall: {1, 4}, TemplateRemove: {1, 4}, TemplateOverride: {1, 4}, TemplateRefresh: {4}},
 ```
 
-— or what the slice 1 records support, whichever is smaller. The command text, with `<dir>` the
-member directory and `<range>` the target written as D-8 says:
+or less, as the slice 1 records decide. `<spec>` is the quoted package and range of D-8, and
+every package name in a Yarn command is single-quoted, as the existing `pkg set` commands are
+(`commands.go`, the override templates):
 
 | Template | Yarn 1 | Yarn 4 |
 | --- | --- | --- |
-| install, root | `yarn add --ignore-scripts [--dev\|--optional] [--exact] <name>@<range>` | `yarn add --mode=update-lockfile [-D\|-O] [-E] <name>@<range>` |
+| install, root | `yarn add --ignore-scripts [--dev\|--optional] [--exact] <spec>` | `yarn add --mode=update-lockfile [-D\|-O] [-E] <spec>` |
 | install, root of a workspace project | the same with `-W` | the same (Yarn 4 refuses `-W`) |
-| install, member | `yarn --cwd <dir> add --ignore-scripts …` | `yarn --cwd <dir> add --mode=update-lockfile …` |
-| refresh | none (D-7) | `yarn up -R --mode=update-lockfile <names…>`, sorted, once each |
-| remove, root | `yarn remove --ignore-scripts [-W] <name>` | `yarn remove --mode=update-lockfile <name>` |
-| remove, member | `yarn --cwd <dir> remove --ignore-scripts <name>` | `yarn --cwd <dir> remove --mode=update-lockfile <name>` |
-| override | `npm pkg set 'resolutions[<name>]=<to>'` per member, then `yarn install --ignore-scripts` | the same `npm pkg set`, then `yarn install --mode=update-lockfile` |
+| install, member | `yarn --cwd <dir> add --ignore-scripts … <spec>` | `yarn --cwd <dir> add --mode=update-lockfile … <spec>` |
+| refresh | none (D-7) | `yarn up -R --mode=update-lockfile '<name>'…`, names sorted, once each |
+| remove, root | `yarn remove --ignore-scripts [-W] '<name>'` (`-W` at the root of a workspace project, to confirm in the harness) | `yarn remove --mode=update-lockfile '<name>'` |
+| remove, member | `yarn --cwd <dir> remove --ignore-scripts '<name>'` | `yarn --cwd <dir> remove --mode=update-lockfile '<name>'` |
+| override | `npm pkg set 'resolutions[<name>]=<to>'` for each package in the override group, written to the root `package.json`, then `yarn install --ignore-scripts` | the same `npm pkg set` commands, then `yarn install --mode=update-lockfile --no-immutable` (to confirm in the harness) |
 
 Yarn 4 uses `yarn add` for an install, not `yarn up`: `yarn up` changes every workspace that
 declares the package ([§1.c](#1c-measured-before-drafting-2026-12-21)), while a digest row names
-one manifest. Refresh in Yarn 4 is project-wide, as npm's `update` and pnpm's `update -r` are.
-Every template runs from the project directory (`cwd` as today).
+one manifest. Refresh and override run at the project root and are project-wide, as npm's
+`update` and pnpm's `update -r` are. Every template runs from the project directory (`cwd` as
+today). Yarn 4 cases run with `CI=true`, which turns on immutable installs; `--no-immutable` on
+the override's closing install is the measured need to confirm, and a command that fails only for
+immutability fails its case (to confirm in the harness for `add`, `up -R` and `remove`).
 
 **Why.** Each form is the one measured to move only what the row names. The flags that keep
 scripts off are part of the command, so a pasted command never runs a package's script, and Yarn
 4's commands change only the manifest and the lockfile; the project's own install follows under
 its own rules. `--no-time-gate` is never written: Audit's targets already respect the project's
-release age ([06 D-9](06-yarn.md#d-9--registry-and-release-age-settings)).
+release age ([06 D-9](06-yarn.md#d-9--registry-and-release-age-settings)). The override uses
+`npm pkg set` because Yarn has no command that writes a `package.json` field
+([D-15](#d-15--decided-in-review-r1)).
 
 ### D-7 — What stays without a command
 
-**Decision.**
+**Decision.** Checked in this order; the first that applies decides:
 
 | Case | Reason | Why |
 | --- | --- | --- |
-| Refresh on Yarn 1 | `template_not_implemented` | Measured: `yarn upgrade` of a transitive package changes nothing, and of a declared one also moves its dependencies; no Yarn 1 command refreshes one package in range |
-| Version-scoped override on either line | Not offered; the override member falls back to the flat key under its existing guards | Yarn matches a `resolutions` key against the declared range, not the installed version |
-| Any template with a `failed` case on a line, guard cases aside (D-4) | `template_not_implemented` | Invariant 1; the issue's acceptance |
-| A template Audit has for the line, on a Yarn major not in `CommandLines` (2, 3, 5 or later) | `template_unverified` | As npm: confirmed for a major only when that major was run |
-| `Line` is 0 (pin and lockfile disagree, a pin without an exact version, Berry below metadata 8 without a pin, or no lockfile in the input) | `template_unverified` | The Yarn that will run is not known |
-| Override on Yarn 1 when any member copy is a dependency a workspace member declares | `template_unverified` | Measured: a Yarn 1 resolution leaves a declared dependency's entry where it was |
+| No lockfile in the digest input (only the offline sample gallery replays so) | `template_not_implemented`, and no `Commands:` header line | The gallery keeps its bytes; nothing is known about the line, and the reason it had stays |
+| An opaque declaration: a range emptied by `CopySelector` (`patch:`, `portal:`, `file:`, `link:`, `exec:`, git and URL forms) | `opaque_declaration`, as npm | Unchanged: `subjectFor` already marks it |
+| A declared range with a protocol that `CopySelector` keeps (`npm:` with or without an alias name, `workspace:`) | `template_unverified` | The template writes a plain range and would replace an alias or a workspace link; neither line was measured on them |
 | An install subject in `peerDependencies` | `template_unverified` | Neither line was measured adding to a peer section |
-| An opaque declaration | `opaque_declaration`, as npm | Unchanged |
+| `Line` is 0 (pin and lockfile disagree, a pin without an exact version, Berry below metadata 8 without a pin) | `template_unverified` | The Yarn that will run is not known |
+| A template Audit has for the line, on a Yarn major not in `CommandLines` (2, 3, 5 or later) | `template_unverified` | As npm: confirmed for a major only when that major was run |
+| Refresh on Yarn 1 | `template_not_implemented` | Measured: `yarn upgrade` of a transitive package changes nothing, and of a declared one also moves its dependencies; no Yarn 1 command refreshes one package in range |
+| Any template with a failed `template` case on the line | `template_not_implemented` | Invariant 1; the issue's acceptance. `reasons.md` says so (D-14) |
+| Override on Yarn 1 when any package of the group is a dependency the root or a member declares | `template_unverified` | Measured: a Yarn 1 resolution leaves a declared dependency's entry where it was; the guard case `override-declared` records it |
+| Version-scoped override on either line | Not offered; the override member falls back to the flat key under its existing guards | Yarn matches a `resolutions` key against the declared range, not the installed version |
 
 The rows that keep no command keep their class, target, selectors and prose next step, as today.
 
 **Why.** `template_not_implemented` keeps the meaning it has: Audit has no command for this action
 in this package manager line. `template_unverified` keeps its npm meaning: Audit has the command
-but not for this version.
+but not for this version or this declaration.
 
 ### D-8 — Scopes, flags and ranges
 
 **Decision.** `dependencies` gets no section flag; `devDependencies` gets `--dev` (1) or `-D` (4);
 `optionalDependencies` gets `--optional` (1) or `-O` (4); `peerDependencies` gets no command
-(D-7). A declared exact pin (as `exactPin` decides) is written `<name>@<target>` with `--exact`
-(1) or `-E` (4); any other declared range is written `<name>@^<target>`, the range npm's install
-template writes.
+(D-7). A declared exact pin (as `exactPin` decides) is written `'<name>@<target>'` with
+`--exact` (1) or `-E` (4); any other declared range is written `'<name>@^<target>'`, the range
+npm ends up saving for `npm install <name>@<target>` with its default save prefix.
 
 **Why.** Both lines write the given range verbatim ([§1.c](#1c-measured-before-drafting-2026-12-21));
-the flags state the section and the pin so the outcome does not depend on Yarn's defaults. The
-harness confirms each form (D-6 cases `install-dev`, `install-optional`, `install-exact-scoped`).
+the flags state the section and the pin so the outcome does not depend on Yarn's defaults, and the
+quotes keep `^` from any shell's pattern rules. The harness confirms each form (cases
+`install-dev`, `install-optional`, `install-exact-scoped`); AC7 compares the quoted bytes.
 
 ### D-9 — Workspace members
 
 **Decision.** A row's manifest decides the target, through `memberDir` as for pnpm: a member gets
 `yarn --cwd <dir>`; the root of a Yarn 1 workspace project gets `-W`; refresh and override are
-project-wide and run at the root. The harness records, for each line, `install-member`,
-`install-workspace-root`, `remove-member` and `refresh-workspaces`, and the record's `member`
-field names the directory. The digest prints the commands as for any row; the row's own manifest
-already says which member it changes.
+project-wide and run at the root. The harness records `install-member`,
+`install-workspace-root`, `remove-member`, `remove-workspace-root`, `refresh-workspaces` and
+`override-workspaces` for each line, and the record's `member` field names the directory. The
+digest prints the commands as for any row; the row's own manifest already says which member it
+changes.
 
 **Why.** `--cwd` works on both lines and needs only the directory the digest already has, where
 `yarn workspace <name>` would need each member's package name. The measured `-W` rule of Yarn 1
@@ -530,50 +611,50 @@ and its refusal in Yarn 4 make the root a separate case.
 ### D-10 — Digest output
 
 **Decision.** No new saved field and no new reason value. `dependencies.jsonl` rows of a Yarn
-project gain `commands` where D-6 applies and keep `command_reason` otherwise. The project header
-of `digest.md` gains one line for a Yarn project: `Commands: Yarn <n>` when `Line` is in
-`CommandLines`, else `Commands: none; the Yarn version is not known` or
-`Commands: none; Yarn <n> is not confirmed`. `ProjectInput` gains `YarnLine int`, set by the CLI
-from the saved lockfile and pin; it is not saved. The published description of `commands` and
-`command_reason` in `zazzles.audit.dependency.v1.schema.json` names Yarn.
+project gain `commands` where D-6 applies and keep `command_reason` otherwise. When the input has
+the project's lockfile, the project header of `digest.md` gains one line for a Yarn project:
+`Commands: Yarn <n>` when `Line` is in `CommandLines`, else
+`Commands: none; the Yarn version is not known` or `Commands: none; Yarn <n> is not confirmed`.
+`ProjectInput` gains `YarnLine int` and `YarnLock bool`, set by the CLI from the saved lockfile
+and pin; neither is saved. The published description of `commands` and `command_reason` in
+`zazzles.audit.dependency.v1.schema.json` names Yarn.
 
-A replay without the raw lockfile, which only the offline sample gallery does, has `YarnLine` 0
-and so `template_unverified`. If the `capital` gallery page changes for that reason, slice 2
-regenerates it and the PR lists the changed reasons.
+The offline sample gallery replays without the raw lockfile, so its Yarn rows keep
+`template_not_implemented` and no header line: the `capital` page keeps its bytes. Yarn goldens
+under `audit/testdata/` that hold a digest of a Yarn fixture change in slice 2; they are fixtures.
 
 **Why.** A user pasting a command, and the Agent applying one, must know which Yarn it was
-confirmed for ([§1.c](#1c-measured-before-drafting-2026-12-21): the wrong line fails or migrates
-the lockfile). One header line says it without a field.
+confirmed for ([§1.c](#1c-measured-before-drafting-2026-12-21): the wrong line fails or reaches
+another registry). One header line says it without a field.
 
 ### D-11 — The Agent's recommendation gate
 
 **Decision.** `heldEcosystem` becomes a per-project decision. A Yarn project is admitted, and its
-recommendations are read as an npm project's are, when `yarnlock.Line` of its committed lockfile
-and `package.json` is in `CommandLines` and it is not a zero-install project. Otherwise it stays
-held as today (status `unsupported`, recovery `review_capability`, first reason
-`yarn_commands_unverified`), with a second reason that says why:
+recommendations are read as an npm project's are, when all of these hold for its committed files:
+`yarnlock.Line` of `yarn.lock` and `package.json` is in `CommandLines`; a readable `yarnPath` in
+the project's `.yarnrc.yml` names a release of the same major, or there is none; and it is not a
+zero-install or offline-mirror project. Otherwise it stays held as today (status `unsupported`,
+recovery `review_capability`, first reason `yarn_commands_unverified`), with a second reason:
 
 | Second reason | When |
 | --- | --- |
-| `yarn_line_unconfirmed` | `Line` is 0 or not in `CommandLines` |
-| `yarn_zero_installs` | The committed tree has `.pnp.cjs` or any file under `.yarn/cache/` in the project directory |
+| `yarn_line_unconfirmed` | `Line` is 0 or not in `CommandLines`, or a readable `yarnPath` names another major |
+| `yarn_zero_installs` | The committed tree has `.pnp.cjs` or any file under `.yarn/cache/` in the project directory, or the committed `.yarnrc` sets `yarn-offline-mirror` |
 
 The assessment's own reasons follow, as today. An admitted project's recommendations whose rows
-have no command (a Yarn 1 refresh) are admitted with the rest, as pnpm's refresh rows are today;
-the Agent applies them by the procedure of D-13 and proves them by trial and verification.
-The strategy withholds a held project's candidates as today (`associations.go`); an admitted
-project's candidates join the strategy.
+have no command (a Yarn 1 refresh) are admitted with the rest; the Agent applies them by the
+procedure of D-13 and proves them by trial and verification. The strategy withholds a held
+project's candidates as today (`associations.go`); an admitted project's candidates join the
+strategy.
 
 Held or admitted, every Yarn project's affected copies stay in the signed objective (owner
 decision 1). A held project still blocks `finish` until its copies are cleared.
 
 **Why.** The Agent's safety comes from its trials, verification and comparison, not from the
-command text: pnpm's refresh has no confirmed template and its rows are admitted. The line and
-the install layout are what make Yarn work unsafe, so they are what the gate checks.
-**Rejected alternative.** Holding each recommendation whose template has no command: it would
-need the template table inside the Agent, which cannot import `audit/internal`, and it would hold
-most fixes of a Yarn 1 project, whose transitive fixes are refreshes. [§10](#10-open-questions-for-the-owner)
-Q3 keeps this open for the owner.
+command text: pnpm's refresh has no confirmed template and its rows are admitted. The line, the
+Yarn that will really run and the install layout are what make Yarn work unsafe, so they are what
+the gate checks. An offline mirror, like a committed cache, holds package archives a plan would
+have to change ([D-15](#d-15--decided-in-review-r1)).
 
 ### D-12 — What a plan may change
 
@@ -582,49 +663,71 @@ design: `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, matc
 as now. `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs`, anything under `.yarn/` (cache,
 releases, plugins, `install-state.gz`) still need a design.
 
-**Why.** The commands of D-6 change only the manifest and the lockfile. `.yarnrc.yml` is the
-project's registry and release-age policy (06 D-9; 06 D-11 binds it as `registry_policy`), so a change to
-it is a policy change. Plug'n'Play's `.pnp.cjs` is generated code and `.yarn/cache` holds package
-archives: admitting them without a design would let a plan commit code nobody reviewed, which is
-why zero-install projects are held (D-11) rather than admitted with those paths.
+**Why.** The commands of D-6 change only the manifest and the lockfile. `.yarnrc.yml` and
+`.yarnrc` are the project's registry and release-age policy (06 D-9; 06 D-11 binds them as
+`registry_policy`), so a change to them is a policy change. Plug'n'Play's `.pnp.cjs` is generated
+code and `.yarn/cache` holds package archives: admitting them without a design would let a plan
+commit code nobody reviewed, which is why zero-install projects are held (D-11).
 
 ### D-13 — How the Agent applies and verifies Yarn work
 
 **Decision.** The Agent's reference pages state, for an admitted Yarn project:
 
 1. In the trial checkout, run `yarn --version` in the project directory; its major must equal the
-   line in the digest's `Commands: Yarn <n>` line. If it does not, do not run the commands;
-   record the mismatch and hold the row.
-2. Run the row's commands as printed, from the row's `cwd`, with `YARN_ENABLE_SCRIPTS=0` in the
-   environment as well. The commands themselves keep scripts off.
-3. For a Yarn 1 refresh row (no command): delete the `yarn.lock` entry blocks whose descriptors
-   name the package, then run `yarn install --ignore-scripts`. The harness confirms this
-   procedure on Yarn 1 as the record `refresh-entry-delete` (a procedure record: it gives no
-   digest command).
+   line in the digest's `Commands: Yarn <n>` line. If it does not, run nothing; record the
+   mismatch and hold the row.
+2. Run the row's commands as printed, from the row's `cwd`, with `YARN_ENABLE_SCRIPTS=0` and
+   `YARN_ENABLE_IMMUTABLE_INSTALLS=false` in the environment, stdin closed, and, for any Yarn 1
+   command the Agent runs itself, `--non-interactive`. The printed commands keep scripts off on
+   their own.
+3. For a Yarn 1 refresh row (no command): delete from `yarn.lock` each entry block whose key
+   descriptors all name the package (every descriptor's name, the text before its last `@`,
+   equals it); a block with any alias descriptor is never deleted. Then run
+   `yarn install --ignore-scripts --non-interactive`. The harness deletes blocks by the same rule
+   and records the procedure as `refresh-entry-delete`.
 4. Commit only `package.json` and `yarn.lock` files; any other changed file (for example
    `.yarn/install-state.gz`) is left out of the trial commit.
 5. Verify as for npm: capture Audit on the trial commit, run `outcome` on both inventory
-   requests, reconcile with `audit compare`, and check that only the row's package moved.
-   Then `verify` and, when every association is cleared, `finish`.
+   requests, reconcile with `audit compare`, and check that only the row's package moved. Check
+   the landed version against the row's target and the project's release-age policy, as for an
+   npm refresh row. Then `verify` and, when every association is cleared, `finish`.
 
-**Why.** Steps 1 and 2 carry the harness's two conditions (the confirmed line, scripts off) into
-the Agent's own run. Step 3 gives Yarn 1 refreshes a measured method instead of a guess. Step 5
-is unchanged: the Agent's evidence, not the command, proves the fix.
+**Why.** Steps 1 and 2 carry the harness's conditions (the confirmed line, scripts off, no prompt)
+into the Agent's own run. Step 3 gives Yarn 1 refreshes a measured method with one precise rule.
+Step 5 is unchanged: the Agent's evidence, not the command, proves the fix.
 
 ### D-14 — User and Agent pages
 
 **Decision.**
 
 - **Slice 2** rewrites [Yarn commands](../../../docs/audit/reference/rules/planning.md#yarn-commands)
-  (which commands are written, for which lines, scripts off, the header line, what has none and
-  why), the `template_not_implemented` and `template_unverified` rows of
-  `reference/rules/reasons.md`, the Yarn sentence of `reference/records.md`, the
-  "no command" cell of `rules.md` and the Yarn candidates section of
-  `reference/rules/ecosystems.md`.
+  (which commands are written, for which lines, scripts off, the quoting, the header line, the
+  `-W` reformat of Yarn 1, what has none and why), the `template_not_implemented` and
+  `template_unverified` rows of `reference/rules/reasons.md` (a failed Yarn case keeps
+  `template_not_implemented`), the Yarn sentence of `reference/records.md`, the "no command" cell
+  of `rules.md` and the Yarn candidates section of `reference/rules/ecosystems.md`.
 - **Slice 3** rewrites the hold paragraphs of the Agent's `recommendations.md` and of
   `docs/agent/running-a-remediation.md` and `docs/agent/how-it-works.md` into the admission rule,
   the two held reasons and D-13, and adds the Yarn steps to `dependencies.md`. It marks 06 D-10
   and D-11 as superseded by this specification for commands and the gate.
+
+### D-15 — Decided in review r1
+
+The first draft left three choices open. Review r1 found each decided by #397, owner decision 1
+and the documented defaults (lead, 2026-12-21):
+
+- **The `resolutions` template runs `npm pkg set`.** #397 asks for a `resolutions` entry
+  template; Yarn has no command that writes a `package.json` field; `npm pkg set` only edits the
+  manifest, its bracket form is already confirmed for npm 12, npm ships with every Node.js that
+  runs Yarn, and the record names the npm version. A failed case would make it
+  `template_not_implemented` like any other.
+- **Zero-install and offline-mirror projects are held.** 06 D-11 and `validatePlan` let a plan
+  without a design change only manifests and lockfiles; committing generated `.pnp.cjs` code or
+  package archives is a source change by that rule.
+- **The gate admits a project, not each recommendation.** That is how pnpm's rows without a
+  confirmed refresh are admitted today; held targets stay in the objective either way (owner
+  decision 1); and holding each recommendation would put the template table inside the Agent,
+  which cannot import `audit/internal`.
 
 ---
 
@@ -640,24 +743,32 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   each push.
 - **Coordination.** An Opus lead implements; a Fable verifier reviews each branch; every agent's
   model is shown. The harness run (slice 1) is done by the lead on a machine with both Yarn lines;
-  its log stays in the run log.
+  its log stays in the run log. Anything the run starts (the stub, Yarn) ends with the test; the
+  lead checks that no process is left behind.
 - **Hard constraints:** the invariants, the isolation of D-2, the delta rule of D-4, the reasons of
   D-7, the paths of D-12 and the acceptance criteria. **Adaptive:** helper and type names, file
   splits inside a package, the record's field order, the skeleton bodies.
 
 **Halt conditions**, beyond those of 06:
 
-1. A line's canary does not reach the stub (D-2). Stop the harness; run no case on that line.
+1. A line's first or last canary does not reach the stub (D-2). Run no further case on that line
+   and keep none of its records.
 2. Any request for a host other than the stub during a case.
-3. Yarn 4 is not in Corepack's cache, or Yarn 1 is not on the path. Report it; download nothing.
-4. The install template fails its record on either line. Every other decision depends on it;
-   report the failure and the measured behavior.
-5. An npm, pnpm, Python or PHP golden or sample changes.
-6. `finish` cannot succeed in `TestSignedYarnJourney` for a reason other than the gate and
+3. Yarn 4 is not in the user's Corepack cache, Yarn 1 is not on the path, or a `--version` does
+   not start with the line's major. Report it; download nothing.
+4. An ancestor of the scratch directory holds a Yarn or npm settings file, a `package.json` or a
+   `yarn.lock` (D-2).
+5. The install template fails a `template` case on either line. Every other decision depends on
+   it; report the failure and the measured behavior.
+6. A Yarn 4 case fails only because `CI=true` made the install immutable, and no flag or setting
+   inside the recorded command fixes it. Report it before changing a template's text.
+7. An npm, pnpm, Python or PHP golden or any published sample changes.
+8. `finish` cannot succeed in `TestSignedYarnJourney` for a reason other than the gate and
    `validatePlan` (for example the qualification of an OSV-Scanner capture). Report the reason;
    do not loosen the control check.
-7. A slice cannot stay under `warn_files_per_pr` without cutting a cohesive change.
-8. The `journey` fixture gives no refresh row offline; report the class Audit chose.
+9. A slice cannot stay under `warn_files_per_pr` without cutting a cohesive change.
+10. The `journey` fixture gives no refresh row or no install row offline; report the classes Audit
+    chose.
 
 ---
 
@@ -669,25 +780,34 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   Yarn, npm or Corepack process and passes with a `PATH` that has none of them. With it, a
   missing line fails the test with the line's name. (`TestYarnHarness`, run both ways; the
   always-on part also runs in CI.)
-- **AC2 — Isolation.** With the variable set, each line's canary is recorded at the stub as a
-  refused `CONNECT` to `registry.example.invalid` before the first case; a forced request for
-  another host in a case fails that case; no file outside the test's temporary directories
-  changes. (`TestYarnHarness/canary`, and a run log entry with `git status` before and after.)
+- **AC2 — Isolation.** With the variable set: the ancestor check and both `--version` checks run
+  before the first canary; each line's first and last canary are recorded at the stub as refused
+  `CONNECT`s to `registry.example.invalid`; a forced request for another host in a case fails the
+  line; the listing of the user's Corepack cache (names, sizes, modification times) is the same
+  before and after; and `git status --short` before and after shows changes only under
+  `audit/testdata/yarn-commands/`, and only in update mode. (`TestYarnHarness/canary`, and the run
+  log entry with both listings.)
 - **AC3 — Recorded data checked offline.** `TestYarnConfirmations` reads `confirmations.json` and
-  fails when: a case of the D-6 case table is missing for a line; a field of D-4 is missing; a
-  name is not invented (`zz-` or `@zz-scope/`); a path is absolute or a URL names the stub's port;
-  a date is not `YYYY-MM-DD`; or a record's `result` disagrees with the delta rule recomputed from
-  its fixture's before lockfile and its recorded after lockfile.
-- **AC4 — The delta rule.** `TestYarnLockDelta`, a table over small hand-written lockfile pairs
-  of both formats: a correct install, refresh, remove and override pass; each of these fails —
-  another package moved, the refresh moved a dependency of the named package (the measured
-  `yarn upgrade` shape), the target missed, a manifest changed beyond the declaration, a remove
-  left an orphan or dropped a shared entry.
+  fails when: a case of the case table is missing for a line; a field of D-4 is missing; a name is
+  not invented (`zz-` or `@zz-scope/`); a path is absolute or a URL names the stub's port; a date
+  is not `YYYY-MM-DD`; a record's `result` disagrees with the delta rule recomputed from its
+  fixture's before lockfile and its recorded after lockfile; a line in `yarnlock.CommandLines`
+  (slice 2 on) lacks a confirmed install; or a template the digest implements for a line has a
+  failed `template` case there.
+- **AC4 — The delta and entry-delete rules.** `TestYarnLockDelta`, a table over small
+  hand-written lockfile pairs of both formats: a correct install, refresh, remove and override
+  pass; each of these fails — another package moved, the refresh moved a dependency of the named
+  package (the measured `yarn upgrade` shape), the target missed, a manifest changed beyond the
+  declaration without a recorded reformat, a remove left an orphan or dropped a shared entry.
+  The entry-delete rule deletes a block whose descriptors all name the package and keeps a block
+  with an alias descriptor.
 - **AC5 — The measured outcomes stand.** The records reproduce [§1.c](#1c-measured-before-drafting-2026-12-21):
   install, remove and override confirmed on both lines, refresh confirmed on Yarn 4 and failed on
-  Yarn 1 (`yarn upgrade <name>` recorded with its failures), `refresh-entry-delete` confirmed on
-  Yarn 1, and the Yarn 1 override of a declared dependency failed. A different outcome is recorded
-  as measured, the change log says so, and D-6 and D-7 follow the record.
+  Yarn 1 (`yarn upgrade` recorded with its failures), `refresh-entry-delete` confirmed on Yarn 1,
+  the guard `override-declared` failed on Yarn 1 and confirmed on Yarn 4, and the two
+  `wrong-line` cases recorded as observed. A different outcome, or an item of §1.c marked to
+  confirm that turns out otherwise, is recorded as measured; the change log says so, and D-6 and
+  D-7 follow the record.
 
 **Slice 2**
 
@@ -696,20 +816,25 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   `yarn@1.22.22` with v1 gives 1; `yarn@4.19.0+sha512.<hex>` with metadata 10 gives 4;
   `yarn@3.6.4` with metadata 6 gives 3; `yarn@4.19.0` with v1, `yarn@1.22.22` with Berry and
   `yarn@4.19.0` with metadata 6 give 0; `yarn@4`, `yarn@^4.0.0` and a URL give 0; an npm or empty
-  pin is ignored.
+  pin is ignored. `LineConflict` agrees with every row, and the existing `yarnPackageManager`
+  tests keep their limit texts.
 - **AC7 — Printed exactly as confirmed.** `TestYarnCommandsMatchConfirmations`: for every
-  `confirmed` record of a template (not a procedure), the digest's template function, given the
-  case's subject, target, member and line, returns the record's `commands` byte for byte; for
-  every template with a `failed` case on a line it returns no command and
-  `template_not_implemented`, and for a guard case the guard's reason.
-- **AC8 — Reasons.** `TestYarnCommandReasons`, one table over D-7: Yarn 1 refresh,
-  `template_not_implemented`; an override member on either line, the flat key and never the
-  version-scoped one; Yarn 3 and Yarn 5, `template_unverified`; `YarnLine` 0,
-  `template_unverified`; Yarn 1 override with a declared member copy, `template_unverified`; a
-  peer subject, `template_unverified`; an opaque declaration, `opaque_declaration`.
+  `template` record that is `confirmed`, the digest's template function, given the case's
+  subject, target, member and line, returns the record's `commands` byte for byte, quotes
+  included; for every template with a failed `template` case on a line it returns no command and
+  `template_not_implemented`; for each guard case it returns the guard's reason.
+- **AC8 — Reasons.** `TestYarnCommandReasons`, one table over D-7 in its order: no lockfile in the
+  input, `template_not_implemented` and no header line; a `patch:` declaration,
+  `opaque_declaration`; an alias declaration (`'zz-alias': 'npm:zz-child@^1.0.0'`) and a
+  `workspace:^` declaration, `template_unverified`; a peer subject, `template_unverified`;
+  `YarnLine` 0, `template_unverified`; Yarn 3 and Yarn 5, `template_unverified`; Yarn 1 refresh,
+  `template_not_implemented`; a template with a failed case, `template_not_implemented`; Yarn 1
+  override of a group with a declared package, `template_unverified`; an override member on either
+  line, the flat key and never the version-scoped one.
 - **AC9 — Members and flags.** In the same table: a member row gets `--cwd <dir>`; the root of a
   Yarn 1 workspace project gets `-W` and of a Yarn 4 one does not; development, optional and
-  exact subjects get their flags; refresh lists each name once, sorted.
+  exact subjects get their flags; refresh lists each name once, sorted; every package spec is
+  single-quoted.
 - **AC10 — End to end.** `TestYarnDigestCommands` in `audit/cli`: `audit run --remediation-facts`
   (offline, fake OSV-Scanner) on the `journey` fixture in both lines writes a digest whose header
   says `Commands: Yarn 1` or `Commands: Yarn 4`, whose rows carry the D-6 commands, and whose
@@ -717,8 +842,10 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   `audit ingest --raw` gives the same bytes; a Berry metadata 6 project gets
   `Commands: none; the Yarn version is not known` and no command.
 - **AC11 — Nothing else moves.** `nice -n 15 go test -p 2 -count=1 ./audit/... ./internal/...`
-  passes with every npm, pnpm, Python and PHP golden and sample unchanged; only the `capital`
-  gallery page may change, and only in Yarn rows.
+  passes with every npm, pnpm, Python and PHP golden and every published sample unchanged, the
+  `capital` gallery page included (`TestAuditPlanningGallery` without `-update`). Only Yarn goldens
+  under `audit/testdata/` may change; the PR lists them, and `tools/prsize` counts them as
+  fixtures.
 
 **Slice 3**
 
@@ -726,20 +853,23 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   recommendation evidence is `available` or `partial` for the assessment's own reasons, has no
   `yarn_commands_unverified`, carries the bundle's recommendations and plan, and the strategy has
   the project's candidates; the npm project of the same bundle is unchanged.
-- **AC13 — Still held.** `TestIntakeYarnHeld` becomes a table: Berry metadata 6 with no pin, a
-  pin that disagrees with the lockfile, and a committed `.pnp.cjs` or `.yarn/cache/` file each
-  give `unsupported`, `review_capability` and the reasons `yarn_commands_unverified`, then
-  `yarn_line_unconfirmed` or `yarn_zero_installs`, then the assessment's own; no recommendation
-  is passed on.
+- **AC13 — Still held.** `TestIntakeYarnHeld` becomes a table: Berry metadata 6 with no pin, a pin
+  that disagrees with the lockfile, and a `yarnPath` naming a Yarn 3 release each give
+  `yarn_line_unconfirmed`; a committed `.pnp.cjs`, a committed `.yarn/cache/` file and a committed
+  `.yarnrc` with `yarn-offline-mirror` each give `yarn_zero_installs`. Every row has `unsupported`,
+  `review_capability`, first reason `yarn_commands_unverified`, the second reason, then the
+  assessment's own, and passes no recommendation on.
 - **AC14 — Plan paths.** `TestValidatePlan` rows: `yarn.lock` and `web/yarn.lock` pass;
-  `.yarnrc.yml`, `.pnp.cjs`, `.yarn/cache/zz-child-npm-1.0.1-0.zip` and
+  `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.yarn/cache/zz-child-npm-1.0.1-0.zip` and
   `.yarn/install-state.gz` give `source changes require design`.
-- **AC15 — The journey (#397).** `TestSignedYarnJourney` in `agent/cli`, one case per line on the
-  `journey` fixture: the baseline capture has an affected copy; inspect admits the project; a
-  plan with route `refresh` (Yarn 4) or `minor` (Yarn 1 install) and paths `yarn.lock` (and
-  `package.json` for the install) is proposed, reviewed, dispatched and observed; the trial
-  commit holds the after lockfile the harness recorded for that case; `verify` accepts the fresh
-  capture; `finish` succeeds with `Final.Cleared` equal to the original keys.
+- **AC15 — The journey (#397).** `TestSignedYarnJourney` in `agent/cli`, a table on the `journey`
+  fixture: Yarn 4 refresh (`journey-refresh`), Yarn 1 refresh by the procedure
+  (`journey-refresh-entry-delete`), and the install on both lines (`journey-install`). In each
+  row the baseline capture has an affected copy; inspect admits the project; a plan with the
+  row's route and the paths `yarn.lock` (and `package.json` for the install) is proposed,
+  reviewed, dispatched and observed; the trial commit holds the after lockfile the harness
+  recorded for that case; `verify` accepts the fresh capture; `finish` succeeds with
+  `Final.Cleared` equal to the original keys.
 - **AC16 — Pages.** `doc-check` passes on the pages of D-14; `grep -rn "yarn_commands_unverified" docs agent/assets`
   finds only the held-case text.
 - **AC17 — Nothing else moves.** `nice -n 15 go test -p 2 -count=1 ./audit/... ./agent/... ./internal/... ./tools/...`
@@ -754,37 +884,44 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
   journey uses the exact lockfile Yarn wrote (AC15).
 - **CI recomputes the delta** from committed lockfiles (AC3), so a record cannot claim a
   confirmation its own files contradict, even though CI never runs Yarn.
-- **Tables, not copies.** The line (AC6), the delta rule (AC4), the reasons and flags (AC8, AC9),
-  the held cases (AC13) and the plan paths (AC14) are one table each; a new case is a row.
+- **Tables, not copies.** The line (AC6), the delta and entry-delete rules (AC4), the reasons and
+  flags (AC8, AC9), the held cases (AC13), the plan paths (AC14) and the journey (AC15) are one
+  table each; a new case is a row.
 - **One end-to-end test per module**: `TestYarnDigestCommands` for Audit and
   `TestSignedYarnJourney` for the Agent, with fake OSV-Scanner outputs as 06's tests use.
 - **Not tested apart:** each flag inside the harness (the record covers it), the npm and pnpm
   templates (the full test run and their goldens cover them, AC11), and `yarn --version` in the
-  Agent's procedure (it is a reference-page instruction, checked by review).
+  Agent's procedure (a reference-page instruction, checked by review).
 
-**Case table** (the harness runs each on both lines unless the line is named):
+**Case table** (both lines unless a line is named; kind `template` unless named):
 
 | Case | Template | Fixture and subject |
 | --- | --- | --- |
 | `install` | install | `app`, `zz-parent` to 1.1.0 |
 | `install-dev` | install | `app`, `zz-tool` to 1.1.0 |
 | `install-optional` | install | `app`, `zz-opt` to 1.0.1 |
-| `install-exact-scoped` | install | `app`, `@zz-scope/pkg` 1.0.0 pinned exactly, to 1.0.1; and `zz-dot.js` to 1.0.1 |
+| `install-exact-scoped` | install | `app`, `@zz-scope/pkg` 1.0.0, pinned exactly, to 1.0.1 |
 | `install-member` | install | `workspaces`, `zz-a`'s `zz-parent` to 1.1.0; `zz-b` must keep 1.0.0 |
 | `install-workspace-root` | install | `workspaces`, the root's `zz-leaf` to 1.0.1 |
-| `refresh-transitive` | refresh | `app`, `zz-child` (both descriptors) |
+| `refresh-transitive` | refresh | `app`, `zz-child`: the `^1.0.0` and `~1.0.0` copies move to 1.0.1, the `0.9.0` copy stays |
 | `refresh-declared` | refresh | `app`, `zz-parent` within `^1.0.0`; its `zz-child` must not move |
-| `refresh-two-majors` | refresh | `app`, `zz-child` where 0.9.0 and 1.0.0 are both locked; each stays in its range |
 | `refresh-workspaces` | refresh | `workspaces`, `zz-child` |
-| `refresh-entry-delete` (Yarn 1 only, procedure) | refresh | `app`, `zz-child` |
+| `refresh-entry-delete` | refresh | Yarn 1 only, kind `procedure`: `app`, `zz-child` |
 | `remove` | remove | `app`, `zz-tool` |
 | `remove-member` | remove | `workspaces`, `zz-b`'s `zz-tool` |
-| `override` | override | `app`, `zz-child` to 1.0.1 and `zz-dot.js` to 1.0.1 |
-| `override-declared` | override | `app`, `@zz-scope/pkg` (declared) to 1.0.1; a guard case on Yarn 1 |
+| `remove-workspace-root` | remove | `workspaces`, the root's `zz-tool`; `zz-b` keeps its own |
+| `override` | override | `app`, `zz-leaf` and the dotted `zz-dot.js` to 1.0.1, each with one locked version |
+| `override-workspaces` | override | `workspaces`, `zz-child` to 1.0.1, written to the root manifest |
+| `override-declared` | override | `app`, `@zz-scope/pkg` (declared) to 1.0.1; kind `guard` on Yarn 1, `template` on Yarn 4 |
+| `wrong-line-1-on-berry` | install | Kind `wrong-line`: Yarn 1 runs the Yarn 4 install text on the Berry `app`; the record keeps exit code and lockfile delta |
+| `wrong-line-4-on-v1` | install | Kind `wrong-line`: Yarn 4 runs the Yarn 1 install text (without `-W`) on the v1 `app`, with the stub as registry; the record keeps what Yarn did to the lockfile format |
+| `journey-refresh` | refresh | Yarn 4 only: `journey`, `zz-child` |
+| `journey-refresh-entry-delete` | refresh | Yarn 1 only, kind `procedure`: `journey`, `zz-child` |
+| `journey-install` | install | `journey`, `zz-tool` to 1.1.0 |
 
-On Yarn 1 the refresh cases run `yarn upgrade --ignore-scripts <names…>`, the nearest Yarn 1
-command, and are expected to fail ([§1.c](#1c-measured-before-drafting-2026-12-21)); the record
-keeps what it did.
+On Yarn 1 the refresh `template` cases run `yarn upgrade --ignore-scripts '<name>'…`, the nearest
+Yarn 1 command, and are expected to fail ([§1.c](#1c-measured-before-drafting-2026-12-21)); the
+record keeps what it did.
 
 ---
 
@@ -796,11 +933,11 @@ keeps what it did.
 
 | Phase | Slice | Work | Green when |
 | --- | --- | --- | --- |
-| 1 | 1 | Move the stub helpers; the delta rule | AC4; `pmintegration` still builds (`go vet -tags pmintegration ./audit/internal/digest/`) |
-| 2 | 1 | Harness, canary, fixtures; one run with both variables | AC1, AC2, AC3, AC5; review; draft PR |
-| 3 | 2 | `yarnlock.Line`; `YarnLine` in the input; templates and reasons | AC6 to AC9 |
+| 1 | 1 | Move the stub helpers; reproducible archives; the delta and entry-delete rules | AC4; `pmintegration` still builds (`go vet -tags pmintegration ./audit/internal/digest/`) |
+| 2 | 1 | `yarnEnv`, preconditions, canaries, fixtures; one run with both variables | AC1, AC2, AC3, AC5; review; draft PR |
+| 3 | 2 | `yarnlock.Line` and `LineConflict`; `YarnLine` in the input; templates and reasons | AC6 to AC9 |
 | 4 | 2 | Header line, CLI test, schema descriptions, pages | AC10, AC11; review; draft PR |
-| 5 | 3 | Gate, held reasons, strategy, `validatePlan` | AC12 to AC14 |
+| 5 | 3 | Gate, `yarnPath` and layout checks, held reasons, strategy, `validatePlan` | AC12 to AC14 |
 | 6 | 3 | Journey; reference and user pages; 06 status | AC15 to AC17; review; draft PR |
 
 ```mermaid
@@ -811,10 +948,13 @@ sequenceDiagram
     participant D as confirmations.json
     participant A as audit digest
     participant G as Agent (intake, control)
-    H->>Y: canary with registry.example.invalid
+    H->>H: ancestor check, yarn --version
+    H->>Y: first canary (registry.example.invalid)
     Y->>S: CONNECT (refused, recorded)
-    H->>Y: case commands, scripts off
+    H->>Y: each case's recorded text through sh, scripts off
     Y->>S: packuments and tarballs
+    H->>Y: last canary
+    Y->>S: CONNECT (refused, recorded)
     H->>D: delta from yarnlock, before and after
     A->>D: AC7: commands equal the confirmed text
     G->>A: inspect admits a confirmed line
@@ -828,17 +968,23 @@ sequenceDiagram
 type yarnRecord struct {
 	Tool, YarnVersion, NodeVersion, NPMVersion string
 	Line                                       int
-	Template, Case, Fixture, Member            string
-	Commands                                   []string
-	Named, Target, Result                      string
+	Kind, Template, Case, Fixture, Member      string
+	Commands, Named                            []string
+	Target, Result                             string
 	Failures                                   []string
 	LockfileDelta                              []versionMove
 	ManifestDelta                              []manifestMove
 	Date                                       string
 }
 
+// yarnEnv builds the environment and temporary HOME of every process of a line (D-2).
+func yarnEnv(t *testing.T, line int, registry string) (env []string, home string)
+
 // yarnDelta compares two lockfiles of one line by resolved edges and locked pairs (D-4).
-func yarnDelta(before, after []byte, manifests map[string][]byte) (edges []edgeMove, pairs pairDiff, err error)
+func yarnDelta(before, after []byte, manifests map[string][]byte) (delta, error)
+
+// deleteEntries removes the v1 blocks whose descriptors all name the package (D-13).
+func deleteEntries(lock []byte, name string) []byte
 
 // judge applies the rule of the case's template and returns the broken rules.
 func judge(c yarnCase, d delta, manifestBefore, manifestAfter map[string][]byte) []string
@@ -854,9 +1000,10 @@ func TestYarnLockDelta(t *testing.T)     // always
 func (b *projectBuilder) commandContext() commandContext {
 	// ... as today, then for a Yarn project:
 	if b.project.Ecosystem == model.EcosystemYarn {
-		cc.tool, cc.version = "yarn", ""
-		if line := b.in.Projects[b.index].YarnLine; line > 0 {
-			cc.version = strconv.Itoa(line)
+		in := b.in.Projects[b.index]
+		cc.tool, cc.version, cc.yarnLock = "yarn", "", in.YarnLock
+		if in.YarnLine > 0 {
+			cc.version = strconv.Itoa(in.YarnLine)
 		}
 	}
 	return cc
@@ -867,8 +1014,8 @@ func (b *projectBuilder) commandContext() commandContext {
 
 ## 9. Definition of done
 
-- [ ] Slice 1's harness run is in the run log with both Yarn versions, the canary result and
-      `git status` before and after.
+- [ ] Slice 1's harness run is in the run log with both Yarn versions, the canary results, the
+      Corepack cache listings and `git status` before and after.
 - [ ] AC1 to AC17 each have their test or command and its result in the acceptance record.
 - [ ] `go vet`, `CGO_ENABLED=0 go build ./audit/...` and the test runs of AC11 and AC17 pass on
       each branch; `go vet -tags pmintegration ./audit/internal/digest/` builds.
@@ -876,35 +1023,18 @@ func (b *projectBuilder) commandContext() commandContext {
 - [ ] `tools/prsize` reports each slice under `warn_files_per_pr` against its pinned base.
 - [ ] Each draft PR has its independent review and the fixes as comments.
 - [ ] Every limit named here and not fixed (Yarn 2, 3 and 5; version-scoped resolutions;
-      zero-install projects) has a Feature issue linked from its PR.
+      zero-install and offline-mirror projects; Audit not seeing `yarnPath` at replay) has a
+      Feature issue linked from its PR.
 
-## 10. Open questions for the owner
+## 10. Open questions
 
-None blocks slice 1. The lead defaults below stand unless the owner revises them; each is a
-policy choice with two valid answers.
-
-- **Q1 — The `resolutions` template runs `npm pkg set`** (D-6). Yarn has no command that writes
-  `package.json` fields. **Default:** use `npm pkg set 'resolutions[<name>]=<to>'`: npm comes with
-  every Node.js install Yarn runs on, `pkg set` only edits the manifest, its bracket form is
-  already confirmed for npm 12, and the record names the npm version it ran with.
-  **Alternative:** no command for a Yarn override (`template_not_implemented`) and a prose step
-  to edit `resolutions` by hand.
-- **Q2 — Zero-install projects are held** (D-11, D-12). **Default:** hold a project that commits
-  `.pnp.cjs` or `.yarn/cache/` with `yarn_zero_installs`, because a plan would have to commit
-  generated code and package archives nobody reviews. **Alternative:** admit those paths in a plan
-  without a design and have the Agent run a full `yarn install` with scripts off to regenerate
-  them.
-- **Q3 — The gate admits a project, not each recommendation** (D-11). **Default:** a project on a
-  confirmed line is admitted whole, as pnpm's is, and a Yarn 1 refresh row without a command is
-  applied by the confirmed `refresh-entry-delete` procedure (D-13). **Alternative:** hold each
-  recommendation whose row has no command with a reason of its own; its targets stay in the
-  objective, so a Yarn 1 project with refresh fixes still cannot reach `finish`.
+None. The three choices the first draft left open are decided in [D-15](#d-15--decided-in-review-r1).
 
 ## 11. Run log protocol
 
 `.zazz/ephemeral/audit-yarn-run-log.md`, local and append-only: the harness runs with the exact
-Yarn, Node and npm versions, the canary results, deviations from §1.c, phase completions with
-commit and test result, and the model of each agent.
+Yarn, Node and npm versions, the canary results and Corepack cache listings, deviations from
+§1.c, phase completions with commit and test result, and the model of each agent.
 
 ## 12. Agent implementation prompt
 
@@ -918,13 +1048,15 @@ Read .zazz/specifications/audit/22-yarn-commands.md end to end, then its §1 rea
 at hand. Load the skill spec-driven. Keep the run log named in §11.
 
 Order: the phases of §8, test-first. Slice 1 ends with one harness run on both Yarn lines
-(halt conditions 1 to 4 apply), then the scope count, an independent Fable review with fixes, and
-a draft PR. Only then cut audit-yarn-commands-audit, then audit-yarn-commands-agent.
+(halt conditions 1 to 6 apply), then the scope count, an independent Fable review with fixes, and
+a draft PR. Only then cut audit-yarn-commands-audit, then audit-yarn-commands-agent. Leave no
+process running after a harness run.
 
 Rules that do not bend: the invariants of §2; the harness reaches only its stub and runs only with
-ZAZZLES_YARN_HARNESS=1; no command without a confirmed record; no new saved field and no schema
-version change; held targets stay in the objective; candidate_evaluation_version stays 11; no
-golden of another ecosystem changes; invented names only; no merge, no push to stage.
+ZAZZLES_YARN_HARNESS=1; the recorded text is the text that runs; no command without a confirmed
+record; no new saved field and no schema version change; held targets stay in the objective;
+candidate_evaluation_version stays 11; no golden of another ecosystem and no published sample
+changes; invented names only; no merge, no push to stage.
 
 Pass an explicit model to every agent, begin its description with the model, and show an agent,
 role and model table when you start agents and in every report.
@@ -932,10 +1064,11 @@ role and model table when you start agents and in every report.
 Verifier (fresh context, Fable): "Check branch <name> against
 .zazz/specifications/audit/22-yarn-commands.md. For each acceptance criterion of its slice, run
 the named test and say pass or fail with the output. Then look for: a Yarn command the records do
-not confirm, a record whose result its own lockfiles contradict, a harness setting that lets a
-request leave the stub or a script run, a Yarn reason that differs from D-7, a path a plan may now
-change beyond yarn.lock, a held project whose copies left the objective, and any npm or pnpm
-output that changed. Report findings with file and line."
+not confirm, a record whose result its own lockfiles contradict, a process of the harness built
+outside yarnEnv, a setting that lets a request leave the stub or a script run, a Yarn reason that
+differs from D-7, a path a plan may now change beyond yarn.lock, a held project whose copies left
+the objective, and any npm, pnpm or sample output that changed. Report findings with file and
+line."
 
 Deliver: three draft PRs with passing tests, the acceptance record in this specification's change
 log, and the run log.
@@ -944,4 +1077,36 @@ log, and the run log.
 ## 13. Implementation and review change log
 
 2026-12-21 — Drafted, with the measurements of [§1.c](#1c-measured-before-drafting-2026-12-21).
-No changes recorded yet.
+
+2026-12-21 — Review r1 (Fable), no blocker. Changed, with no Yarn, npm or network run for the
+revision; behavior not measured in the first pass is marked to confirm in the harness (§1.c) and
+has its case or halt condition:
+
+- **Isolation (D-2).** One `yarnEnv` builds every process of a line, the Yarn 1 settings in
+  `$HOME/.yarnrc`; a canary first and last in its own scratch project; ancestor-file and
+  `--version` checks before it; all Corepack switches on every process; Yarn 4 from a private
+  `COREPACK_HOME` copy; npm under the `isolated` environment; reproducible archives. Halt
+  conditions 1, 3, 4 and 6 and AC2 follow.
+- **The record's text runs (D-1).** Executables replaced through shims only, non-interactivity
+  from the environment and closed stdin; the comparison ignores the date and the three version
+  fields and logs a version difference.
+- **Cases (§7).** `refresh-two-majors` folded into `refresh-transitive`, which asserts that the
+  0.9.0 copy stays; `@zz-scope/pkg` is the exact pin and `zz-dot.js` a transitive copy, so the
+  override names have one locked version and are declared by nobody. Journey cases for both lines, the Yarn 1 journey refreshing by the procedure;
+  `remove-workspace-root`, `override-workspaces`, two `wrong-line` cases; the override on names
+  with one locked version; record kinds `template`, `guard`, `procedure`, `wrong-line` (D-4).
+- **Templates (D-6, D-8).** Package specs single-quoted; the override row names the override
+  group and the root manifest; Yarn 4's override closes with `--no-immutable`; Yarn 4 cases run
+  with `CI=true`.
+- **Reasons (D-7).** No lockfile in the input keeps `template_not_implemented` and no header, so
+  the `capital` gallery keeps its bytes and leaves slice 2; protocol declarations ruled
+  (`opaque_declaration` for an emptied range, `template_unverified` for `npm:` and `workspace:`);
+  the override guard covers root and member declarations.
+- **The line (D-5).** `LineConflict` replaces `yarnPackageManager`'s own test; the `yarnPath`
+  order of #410 reconciled: the Agent holds a project whose `yarnPath` names another major.
+- **The Agent (D-11, D-13).** Offline mirrors held as zero-install; the entry-delete rule made
+  precise; immutable installs off and `--non-interactive`; the landed version checked against the
+  target and release age.
+- **Decided (D-15).** Q1 to Q3 recorded as decided; §10 has no open question.
+- **Counts (§3).** The schema copy is a mirror under `.zazz/settings.yaml`; slice 2 is 18 with
+  `audit/cli/yarn.go` and without the gallery page; slice 3 is 15 with `intake/binding.go`.

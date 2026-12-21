@@ -766,10 +766,11 @@ pages names the Confirmed vulnerability. The sketch of a registered function in 
 logging outcomes table names every accepted source and every reason that stops the rule. The merge of C2's review fixes
 sets C2's counted files to 36. No saved byte, output or request changes. No outcome, key or criterion changes meaning.
 
-2026-12-21 · D2, samples, comments, final grep · The views of ten applications and the scoped prototype-pollution report are
+2026-12-21 · D2, samples, comments, final grep · The views of nine applications and the scoped prototype-pollution report are
 exported again from their saved JSON, which stays byte-identical; each shows the statuses its run saved and Exposed 0. This
 build refuses the saved report of oss-oopssec-store (`findings[13].grouped_use_ids`, a fold check of 2026-12-13), so its
-view is not exported again and stays as published. The current-report sections of the sample notes use the outcome words
+view is not exported again and stays as published. The vulnpy page would grow from 39 MB to 63 MB, so its view also stays
+as published until the owner decides. The current-report sections of the sample notes use the outcome words
 and say that their records predate Confirmed data exposure. Section 3 adds the report views and `scanmeaning` files: the
 validation pill asks `ValidationSetsStatus`, and a route's records sort by the priority of `itemPlace` as a `cmp.Compare`
 key, so no priority exception remains. Three test names and the Go comments use the final words. No saved byte, output or

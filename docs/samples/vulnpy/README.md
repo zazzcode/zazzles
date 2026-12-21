@@ -22,9 +22,9 @@ not executed exploits. [Run record](../../../.zazz/evaluation/gemini-sample-runs
   input tokens, zero failures.
 
 These records were saved before Code Scan separated Confirmed data exposure from Confirmed
-vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
-it holds, so the Exposed column is 0. A scan with the current build can report a logging or
-disclosure record as Confirmed data exposure.
+vulnerability, and they keep the statuses the run saved. The HTML and SARIF views are from the
+build that wrote the report; exported with the current build the page would grow from 39 MB to
+63 MB, so it is not exported again.
 
 ## Previous report (rebuilt 2026-11-19, gpt-6-luna)
 

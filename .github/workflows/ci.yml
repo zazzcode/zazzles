@@ -134,6 +134,7 @@ jobs:
     needs: [check, build]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.check.outputs.areas != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
@@ -153,8 +154,8 @@ jobs:
         with:
           node-version: 22
 
-      # Under the race detector audit/cli runs its tests one after another for about six
-      # minutes on a runner, close to go test's default ten-minute limit per package.
+      # Under the race detector audit/cli runs its tests one after another for six to ten
+      # minutes on a runner, at or past go test's default ten-minute limit per package.
       # The explicit limit keeps a slow runner from failing a correct change.
       - name: Test with the race detector
         if: matrix.packages != ''

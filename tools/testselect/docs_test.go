@@ -301,6 +301,8 @@ func TestTestJobRunsReadingTestsUnderRace(t *testing.T) {
 		"Test with the race detector": {"if: matrix.packages != ''", "PACKAGES: ${{ matrix.packages }}", "run: go test -race -timeout 20m $PACKAGES"},
 		"Test only the tests that read changed files, with the race detector": {"if: matrix.run_packages != ''",
 			"PACKAGES: ${{ matrix.run_packages }}", "RUN: ${{ matrix.run }}", `run: go test -race -timeout 20m -run "$RUN" $PACKAGES`},
+		"Test race-skipped tests without the race detector": {"if: matrix.norace_packages != ''",
+			"PACKAGES: ${{ matrix.norace_packages }}", "RUN: ${{ matrix.norace_run }}", `run: go test -timeout 20m -run "$RUN" $PACKAGES`},
 	} {
 		_, step, ok := strings.Cut(job, "- name: "+name+"\n")
 		step, _, _ = strings.Cut(step, "- name:")

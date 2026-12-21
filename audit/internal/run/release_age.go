@@ -1,6 +1,9 @@
 package run
 
 import (
+	"bytes"
+	"errors"
+	"io"
 	"io/fs"
 	"math"
 	"path"
@@ -262,8 +265,9 @@ var yarnDuration = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)?$`)
 var yarnUnits = map[string]float64{"ms": 1.0 / 60000, "s": 1.0 / 60, "": 1, "m": 1, "h": 60, "d": 24 * 60, "w": 7 * 24 * 60}
 
 // YarnReleaseAge reads npmMinimalAgeGate and every npmScopes.<scope>.npmMinimalAgeGate from a
-// .yarnrc.yml. ok is false when the file is not one YAML mapping or a gate is not a duration
-// Yarn accepts: an invalid value is never read as absent.
+// .yarnrc.yml. ok is false when the file is not one YAML mapping (a second document included,
+// which Yarn refuses too) or a gate is not a duration Yarn accepts: an invalid value is never
+// read as absent.
 func YarnReleaseAge(data []byte) (YarnGate, bool) {
 	var doc struct {
 		Gate   yaml.Node `yaml:"npmMinimalAgeGate"`
@@ -272,7 +276,11 @@ func YarnReleaseAge(data []byte) (YarnGate, bool) {
 		} `yaml:"npmScopes"`
 	}
 	var gate YarnGate
-	if yaml.Unmarshal(data, &doc) != nil {
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	if err := decoder.Decode(&doc); err != nil && !errors.Is(err, io.EOF) {
+		return gate, false
+	}
+	if err := decoder.Decode(new(yaml.Node)); !errors.Is(err, io.EOF) {
 		return gate, false
 	}
 	if doc.Gate.Kind != 0 {

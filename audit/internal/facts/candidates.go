@@ -167,6 +167,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		affected, uncertain := splitCopies(locked)
 		plans := &planSearch{search: &search, affected: affected, uncertain: uncertain, gaps: *result.EdgeGaps, severity: severities(project)}
 		result.Plan = consolidatePlan(*result.Recommendations, plans)
+		search.unreachedRemaining(result.Plan)
 		if result.Plan != nil && slices.ContainsFunc(result.Plan.Remaining, func(c RecommendationCopy) bool { return c.Hold == holdLimit }) {
 			reasons[holdLimit] = true
 		}
@@ -362,7 +363,28 @@ func (s *candidateSearch) planActions(copy Copy) ([]actionPlan, bool) {
 // selector leaves it affected and unplanned.
 func (s *candidateSearch) publishedFix(location string) bool {
 	node := s.graph.nodes[location]
-	return node.InventoryOnly && !model.KeyedLayout(node.Ecosystem)
+	return node.InventoryOnly && !Unreached(node, node.Ecosystem)
+}
+
+// Unreached reports whether a copy of a project in the given ecosystem is one no declared root
+// reaches in a keyed layout: nothing selects it, so no release is looked up for it and no
+// controller owns it.
+func Unreached(node Node, ecosystem string) bool {
+	return node.InventoryOnly && model.KeyedLayout(ecosystem)
+}
+
+// unreachedRemaining gives each plan remaining entry for an unreached copy the reason
+// selectors_unavailable: it is left because nothing selects it, not because another
+// controller owns it.
+func (s *candidateSearch) unreachedRemaining(plan *ConsolidatedPlan) {
+	if plan == nil {
+		return
+	}
+	for i, copy := range plan.Remaining {
+		if node := s.graph.nodes[copy.Location]; copy.Reason == separateControllerReason && Unreached(node, node.Ecosystem) {
+			plan.Remaining[i].Reason = "selectors_unavailable"
+		}
+	}
 }
 
 func (s *candidateSearch) selecting(location string) []Edge {

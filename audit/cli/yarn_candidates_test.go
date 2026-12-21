@@ -53,7 +53,13 @@ func yarnRegistry(asked *[]string, mu *sync.Mutex) func(*http.Request) (*http.Re
 // registry and returns the output directory and the package names the registry was asked for.
 func yarnCandidateRun(t *testing.T, target, name string, args ...string) (string, []string) {
 	t.Helper()
-	yarnScanner(t, fixture(t, filepath.Join("yarn", name), "all.json"), 1, "")
+	return yarnCandidateRunRaw(t, target, fixture(t, filepath.Join("yarn", name), "all.json"), args...)
+}
+
+// yarnCandidateRunRaw is yarnCandidateRun with the OSV-Scanner answer given.
+func yarnCandidateRunRaw(t *testing.T, target string, raw []byte, args ...string) (string, []string) {
+	t.Helper()
+	yarnScanner(t, raw, 1, "")
 	var asked []string
 	var mu sync.Mutex
 	env := testEnv()
@@ -79,6 +85,55 @@ func digestRecords(t *testing.T, out string) []depdigest.Record {
 	}
 	return records
 }
+
+// editText replaces the first old in a target file with new, failing when old is absent.
+func editText(t *testing.T, file, old, new string) {
+	t.Helper()
+	data := string(get(t, file))
+	if !strings.Contains(data, old) {
+		t.Fatalf("%s has no %q", file, old)
+	}
+	put(t, file, []byte(strings.Replace(data, old, new, 1)))
+}
+
+// osvWithout is an OSV-Scanner answer without the package version given.
+func osvWithout(t *testing.T, raw []byte, name, version string) []byte {
+	t.Helper()
+	var answer struct {
+		Results []map[string]any `json:"results"`
+	}
+	if err := json.Unmarshal(raw, &answer); err != nil {
+		t.Fatal(err)
+	}
+	for _, result := range answer.Results {
+		result["packages"] = slices.DeleteFunc(result["packages"].([]any), func(p any) bool {
+			pkg := p.(map[string]any)["package"].(map[string]any)
+			return pkg["name"] == name && pkg["version"] == version
+		})
+	}
+	data, err := json.Marshal(answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// planLine reads the digest's Planned and Left counts.
+func planLine(t *testing.T, out string) string {
+	t.Helper()
+	m := plannedLine.FindStringSubmatch(string(get(t, filepath.Join(out, "digest.md"))))
+	if m == nil {
+		t.Fatal("digest has no Planned line")
+	}
+	return "planned " + m[1] + " left " + m[2]
+}
+
+// v1 lockfile entries the resolution scenarios edit.
+const (
+	yarnMinimist008 = "minimist@0.0.8:\n  version \"0.0.8\"\n  resolved \"https://registry.yarnpkg.com/minimist/-/minimist-0.0.8.tgz#857fcabfc3397d2625b8228262e86aa7a011b05d\"\n  integrity sha512-miQKw5Hv4NS1Psg2517mV4e4dYNaO3++hjAvLOAzKqZ61rH8NS1SK+vbfBWZ5PY/Me/bEWhUwqMghEW5Fb9T7Q==\n\n"
+	yarnMinimist125 = "  version \"1.2.5\"\n  resolved \"https://registry.yarnpkg.com/minimist/-/minimist-1.2.5.tgz#67d66014b66a6a8aaa0c083c5fd58df4e4e97602\"\n  integrity sha512-FM9nNUYrRBAELZQT3xeZQ7fmMOBg6nWNmJKTcgsJeaLstP/UODVpGsr5OhXhhXg6f+qtJ8uiZ+PUxkDWcgIXLw==\n\n"
+	yarnMkdirpDeps  = "  dependencies:\n    minimist \"0.0.8\"\n"
+)
 
 // AC17: with saved candidate inputs a Yarn project's candidate coverage is not unsupported, it
 // has a recommendation with a target, every action has command_reason template_not_implemented
@@ -223,6 +278,53 @@ func TestYarnResolutions(t *testing.T) {
 			t.Errorf("copy %s override %+v", copy.Location, copy.Override)
 		}
 	}
+	// Review r1 (A): a resolution on minimist does not bind the alias mini2: npm:minimist@1.2.5, so
+	// the alias pins minimist@1.2.5 and only an edit of mini2 moves it; no refresh is planned.
+	target = yarnTarget(t, "v1-basic")
+	editText(t, filepath.Join(target, "package.json"), `"private": true,`, `"private": true, "resolutions": {"minimist": "^1.2.5"},`)
+	editText(t, filepath.Join(target, "package.json"), `"minimist": "1.2.5",`, `"minimist": "^1.2.5", "mini2": "npm:minimist@1.2.5",`)
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMinimist008, "")
+	editText(t, filepath.Join(target, "yarn.lock"), "minimist@1.2.5:\n", "\"mini2@npm:minimist@1.2.5\":\n"+yarnMinimist125+"minimist@0.0.8, minimist@^1.2.5:\n")
+	raw := osvWithout(t, fixture(t, "yarn/v1-basic", "all.json"), "minimist", "0.0.8")
+	out, _ = yarnCandidateRunRaw(t, target, raw)
+	plan := readRecommendationCompanion(t, out).Candidates[0].Plan
+	for _, a := range plan.Actions {
+		if a.Location == "minimist@1.2.5" && !slices.ContainsFunc(a.ManifestEdits, func(e facts.Edge) bool { return e.Name == "mini2" }) {
+			t.Errorf("an action that leaves the alias pin is planned: %+v", a)
+		}
+	}
+	if !slices.Contains(plan.Covered, "minimist@1.2.5") || planLine(t, out) != "planned 1 left 0" {
+		t.Errorf("alias pin: covered %q, %s", plan.Covered, planLine(t, out))
+	}
+	// Review r1 (B): a copy reached only by aliases has no override step, as no resolution on
+	// minimist reaches it; the transitive alias with no admitting parent release holds it.
+	target = yarnTarget(t, "v1-basic")
+	editText(t, filepath.Join(target, "package.json"), `"private": true,`, `"private": true, "resolutions": {"minimist": "^1.2.5"},`)
+	editText(t, filepath.Join(target, "package.json"), `"minimist": "1.2.5",`, `"mini2": "npm:minimist@1.2.5",`)
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMinimist008, "")
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMkdirpDeps, "")
+	editText(t, filepath.Join(target, "yarn.lock"), "minimist@1.2.5:\n", "\"mini2@npm:minimist@1.2.5\", \"mini3@npm:minimist@1.2.5\":\n")
+	editText(t, filepath.Join(target, "yarn.lock"), "    ms \"2.1.2\"\n", "    ms \"2.1.2\"\n    mini3 \"npm:minimist@1.2.5\"\n")
+	out, _ = yarnCandidateRunRaw(t, target, raw)
+	plan = readRecommendationCompanion(t, out).Candidates[0].Plan
+	i := slices.IndexFunc(plan.Remaining, func(c facts.RecommendationCopy) bool { return c.Location == "minimist@1.2.5" })
+	if i < 0 || len(plan.Remaining[i].NextSteps) != 1 || plan.Remaining[i].NextSteps[0].Action != "upgrade-blocked" ||
+		plan.Remaining[i].NextSteps[0].Reason != "parent_selector_excludes:debug npm:minimist@1.2.5" || planLine(t, out) != "planned 0 left 1" {
+		t.Errorf("aliases only: remaining %+v, %s", plan.Remaining, planLine(t, out))
+	}
+	// Review r1 (C): a direct dependency its own resolution pins to the affected release is not
+	// bumped: the resolution must change first.
+	target = yarnTarget(t, "v1-basic")
+	editText(t, filepath.Join(target, "package.json"), `"private": true,`, `"private": true, "resolutions": {"minimist": "1.2.5"},`)
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMinimist008, "")
+	editText(t, filepath.Join(target, "yarn.lock"), "minimist@1.2.5:\n", "minimist@0.0.8, minimist@1.2.5:\n")
+	out, _ = yarnCandidateRunRaw(t, target, raw)
+	plan = readRecommendationCompanion(t, out).Candidates[0].Plan
+	i = slices.IndexFunc(plan.Remaining, func(c facts.RecommendationCopy) bool { return c.Location == "minimist@1.2.5" })
+	if i < 0 || len(plan.Remaining[i].NextSteps) != 1 || plan.Remaining[i].NextSteps[0].Action != "upgrade-blocked" ||
+		plan.Remaining[i].NextSteps[0].Reason != "override_removal_requires_resolution" || planLine(t, out) != "planned 0 left 1" {
+		t.Errorf("pinned by its resolution: remaining %+v, %s", plan.Remaining, planLine(t, out))
+	}
 	// A member's resolutions are not Yarn's: no copy carries an override, and the limit says so.
 	target = yarnTarget(t, "v1-workspaces")
 	yarnScanner(t, fixture(t, "yarn/v1-workspaces", "all.json"), 1, "")
@@ -270,7 +372,37 @@ func TestYarnUnreachedCopy(t *testing.T) {
 				c.Assessments[j].Results[0].Action != "range-refresh" || c.Assessments[j].Results[0].Reason != "selectors_unavailable" {
 				t.Fatalf("unreached copy assessment %+v", c.Assessments)
 			}
+			// Review r1: it is left because nothing selects it, not because another controller owns it.
+			k := slices.IndexFunc(c.Plan.Remaining, func(r facts.RecommendationCopy) bool { return r.Location == "minimist@1.2.5" })
+			if k < 0 || c.Plan.Remaining[k].Reason != "selectors_unavailable" {
+				t.Errorf("plan remaining %+v", c.Plan.Remaining)
+			}
+			grouped := false
+			for _, r := range digestRecords(t, out) {
+				if r.Group != nil && r.Group.ByReason["selectors_unavailable"] == 1 && r.Group.ByReason["separate_controller"] == 0 {
+					grouped = true
+				}
+			}
+			if !grouped {
+				t.Error("no digest group leaves the unreached copy with selectors_unavailable")
+			}
+			if html := string(get(t, filepath.Join(out, "report.html"))); strings.Contains(html, "separate_controller") || !strings.Contains(html, "selectors_unavailable") {
+				t.Error("report.html does not give the unreached copy selectors_unavailable")
+			}
 		})
+	}
+	// No release is looked up for it: with no other copy of its name, the registry is not asked
+	// for minimist at all.
+	target := yarnTarget(t, "v1-basic")
+	editText(t, filepath.Join(target, "package.json"), `"minimist": "1.2.5",`, "")
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMinimist008, "")
+	editText(t, filepath.Join(target, "yarn.lock"), yarnMkdirpDeps, "")
+	out, asked := yarnCandidateRunRaw(t, target, osvWithout(t, fixture(t, "yarn/v1-basic", "all.json"), "minimist", "0.0.8"))
+	if slices.Contains(asked, "minimist") {
+		t.Errorf("registry asked for %q", asked)
+	}
+	if line := planLine(t, out); line != "planned 0 left 1" {
+		t.Errorf("unreached copy alone: %s", line)
 	}
 }
 
@@ -284,21 +416,25 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 		name, fixture, settings string
 		state                   string
 		minutes                 int
-		limit                   string
+		limits                  []string
 	}{
-		{"3d", "berry-basic", "npmMinimalAgeGate: 3d\n", "", 4320, ""},
-		{"quoted", "berry-basic", "npmMinimalAgeGate: \"4320\"\n", "", 4320, ""},
-		{"number", "berry-basic", "npmMinimalAgeGate: 4320\n", "", 4320, ""},
-		{"decimal days", "berry-basic", "npmMinimalAgeGate: 1.5d\n", "", 2160, ""},
-		{"seconds", "berry-basic", "npmMinimalAgeGate: 45s\n", "", 1, ""},
-		{"zero", "berry-basic", "npmMinimalAgeGate: 0\n", "disabled", 0, ""},
-		{"negative", "berry-basic", "npmMinimalAgeGate: -1\n", "unknown", 0, yarnReleaseAgeInvalidLimit},
-		{"upper unit", "berry-basic", "npmMinimalAgeGate: 3D\n", "unknown", 0, yarnReleaseAgeInvalidLimit},
-		{"words", "berry-basic", "npmMinimalAgeGate: \"3 days\"\n", "unknown", 0, yarnReleaseAgeInvalidLimit},
-		{"text", "berry-basic", "npmMinimalAgeGate: abc\n", "unknown", 0, yarnReleaseAgeInvalidLimit},
-		{"per scope", "berry-basic", "npmMinimalAgeGate: 1d\nnpmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n", "", 4320, scoped},
-		{"absent", "berry-basic", "", "none", 0, yarnReleaseAgeDefaultLimit},
-		{"v1", "v1-basic", "npmMinimalAgeGate: 3d\n", "none", 0, ""},
+		{"3d", "berry-basic", "npmMinimalAgeGate: 3d\n", "", 4320, nil},
+		{"quoted", "berry-basic", "npmMinimalAgeGate: \"4320\"\n", "", 4320, nil},
+		{"number", "berry-basic", "npmMinimalAgeGate: 4320\n", "", 4320, nil},
+		{"decimal days", "berry-basic", "npmMinimalAgeGate: 1.5d\n", "", 2160, nil},
+		{"seconds", "berry-basic", "npmMinimalAgeGate: 45s\n", "", 1, nil},
+		{"zero", "berry-basic", "npmMinimalAgeGate: 0\n", "disabled", 0, nil},
+		{"negative", "berry-basic", "npmMinimalAgeGate: -1\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"upper unit", "berry-basic", "npmMinimalAgeGate: 3D\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"words", "berry-basic", "npmMinimalAgeGate: \"3 days\"\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"text", "berry-basic", "npmMinimalAgeGate: abc\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"per scope", "berry-basic", "npmMinimalAgeGate: 1d\nnpmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n", "", 4320, []string{scoped}},
+		{"absent", "berry-basic", "", "none", 0, []string{yarnReleaseAgeDefaultLimit}},
+		// Review r1: a per-scope gate of zero with no top-level gate sets nothing.
+		{"scope zero", "berry-basic", "npmScopes:\n  acme:\n    npmMinimalAgeGate: 0\n", "none", 0, []string{yarnReleaseAgeDefaultLimit, scoped}},
+		{"scope only", "berry-basic", "npmScopes:\n  acme:\n    npmMinimalAgeGate: 2h\n", "", 120, []string{yarnReleaseAgeDefaultLimit, scoped}},
+		{"two documents", "berry-basic", "npmMinimalAgeGate: 1d\n---\nnpmMinimalAgeGate: 2d\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
+		{"v1", "v1-basic", "npmMinimalAgeGate: 3d\n", "none", 0, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			target := yarnTarget(t, tc.fixture)
@@ -321,9 +457,9 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 				t.Fatalf("declared %+v", d)
 			}
 			limits := projectLimits(f, p)
-			for _, limit := range []string{yarnReleaseAgeInvalidLimit, yarnReleaseAgeDefaultLimit, scoped} {
-				if slices.Contains(limits, limit) != (limit == tc.limit) {
-					t.Errorf("limits %q, want %q", limits, tc.limit)
+			for _, limit := range []string{yarnReleaseAgeInvalidLimit, yarnReleaseAgeDefaultLimit, scoped, yarnReleaseAgeOutsideLimit, yarnReleaseAgeOutsideUnknownLimit} {
+				if slices.Contains(limits, limit) != slices.Contains(tc.limits, limit) {
+					t.Errorf("limits %q, want %q", limits, tc.limits)
 				}
 			}
 			if condition := model.ReleaseAgeCondition(policy, nil, depdigest.CodeSpan); !strings.Contains(string(get(t, filepath.Join(out, "summary.md"))), condition) {
@@ -333,6 +469,48 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 			expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
 			if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
 				t.Fatal("replay changed findings.json")
+			}
+		})
+	}
+}
+
+// Review r1: a .yarnrc.yml outside the repository is never read for the policy. One that sets a
+// gate is stated; one that cannot be read (invalid, a value Yarn refuses, too large, not a
+// regular file) is stated apart, as a gate there that is not known.
+func TestYarnReleaseAgeOutside(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		write func(file string)
+		limit string
+	}{
+		{"set", func(file string) { put(t, file, []byte("npmMinimalAgeGate: 3d\n")) }, yarnReleaseAgeOutsideLimit},
+		{"scope set", func(file string) { put(t, file, []byte("npmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n")) }, yarnReleaseAgeOutsideLimit},
+		{"no gate", func(file string) { put(t, file, []byte("enableTelemetry: false\n")) }, ""},
+		{"invalid", func(file string) { put(t, file, []byte("npmMinimalAgeGate: [\n")) }, yarnReleaseAgeOutsideUnknownLimit},
+		{"refused value", func(file string) { put(t, file, []byte("npmMinimalAgeGate: 3D\n")) }, yarnReleaseAgeOutsideUnknownLimit},
+		{"too large", func(file string) { put(t, file, bytes.Repeat([]byte("#"), copyFileLimit+1)) }, yarnReleaseAgeOutsideUnknownLimit},
+		{"not a file", func(file string) {
+			if err := os.Mkdir(file, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}, yarnReleaseAgeOutsideUnknownLimit},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target := yarnTarget(t, "berry-basic")
+			yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
+			tc.write(filepath.Join(os.Getenv("HOME"), ".yarnrc.yml"))
+			out := filepath.Join(t.TempDir(), "out")
+			expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache", "--min-release-age=0")
+			f := findings(t, out)
+			p := yarnProject(t, f)
+			if d := p.ReleaseAgePolicy.Declared; d.State != "none" {
+				t.Fatalf("declared %+v", d)
+			}
+			limits := projectLimits(f, p)
+			for _, limit := range []string{yarnReleaseAgeOutsideLimit, yarnReleaseAgeOutsideUnknownLimit} {
+				if slices.Contains(limits, limit) != (limit == tc.limit) {
+					t.Errorf("limits %q, want %q", limits, tc.limit)
+				}
 			}
 		})
 	}

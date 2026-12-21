@@ -153,14 +153,16 @@ func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, proj
 			scoped, longest = true, max(longest, gate.ScopedMinutes)
 		}
 	}
-	if yarnGateOutside(target, project.Dir) {
-		limits = append(limits, yarnReleaseAgeOutsideLimit)
-	}
+	limits = append(limits, yarnGateOutside(target, project.Dir)...)
 	if !found {
 		limits = append(limits, yarnReleaseAgeDefaultLimit)
 	}
 	if scoped {
 		limits = append(limits, yarnReleaseAgeScopeLimit)
+	}
+	if longest > 0 {
+		// A per-scope gate of zero disables nothing beyond its scope, so only a positive one
+		// sets the project's minimum.
 		minutes, found = max(minutes, longest), true
 	}
 	if found {
@@ -169,13 +171,16 @@ func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, proj
 	return limits
 }
 
-// yarnGateOutside reports whether a .yarnrc.yml Yarn reads outside the repository (in the home
-// directory or above the target) sets a release age, so the user is told it was not read.
-func yarnGateOutside(target, dir string) bool {
+// yarnGateOutside returns the limits for the .yarnrc.yml files Yarn reads outside the
+// repository (in the home directory or above the target): a gate set there is stated and not
+// read, and a file there that cannot be read (not a regular file, too large, not valid YAML or a
+// gate Yarn refuses) leaves the gate there unknown.
+func yarnGateOutside(target, dir string) []string {
 	home, err := os.UserHomeDir()
 	if err != nil || !filepath.IsAbs(home) {
-		return false
+		return nil
 	}
+	set, unreadable := false, false
 	for _, file := range freshness.YarnSettingsFiles(home, filepath.Join(target, dir)) {
 		if filepath.Base(file) != yarnSettings {
 			continue
@@ -184,15 +189,26 @@ func yarnGateOutside(target, dir string) bool {
 			continue
 		}
 		stat, err := os.Lstat(file)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
 		if err != nil || !stat.Mode().IsRegular() || stat.Size() > copyFileLimit {
+			unreadable = true
 			continue
 		}
 		data, err := os.ReadFile(file)
-		if gate, ok := run.YarnReleaseAge(data); err == nil && (!ok || gate.Found || gate.Scoped) {
-			return true
-		}
+		gate, ok := run.YarnReleaseAge(data)
+		unreadable = unreadable || err != nil || !ok
+		set = set || err == nil && ok && (gate.Found || gate.Scoped)
 	}
-	return false
+	var limits []string
+	if set {
+		limits = append(limits, yarnReleaseAgeOutsideLimit)
+	}
+	if unreadable {
+		limits = append(limits, yarnReleaseAgeOutsideUnknownLimit)
+	}
+	return limits
 }
 
 func (d *copyDeclarations) setReleaseAge(minutes int, source string, exclude []string) {

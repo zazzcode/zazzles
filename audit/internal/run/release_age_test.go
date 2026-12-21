@@ -228,7 +228,12 @@ func TestYarnReleaseAge(t *testing.T) {
 	if !ok || gate.Found || !gate.Scoped || gate.ScopedMinutes != 120 {
 		t.Errorf("scoped gate alone: %+v %v", gate, ok)
 	}
-	for _, data := range []string{"npmScopes:\n  acme:\n    npmMinimalAgeGate: 3D\n", "npmMinimalAgeGate: [\n", "npmMinimalAgeGate: 1d\nnpmMinimalAgeGate: 2d\n"} {
+	// An empty file sets nothing; a second document makes the file invalid, as Yarn refuses it.
+	if gate, ok := YarnReleaseAge(nil); !ok || gate.Found || gate.Scoped {
+		t.Errorf("empty file: %+v %v", gate, ok)
+	}
+	for _, data := range []string{"npmScopes:\n  acme:\n    npmMinimalAgeGate: 3D\n", "npmMinimalAgeGate: [\n", "npmMinimalAgeGate: 1d\nnpmMinimalAgeGate: 2d\n",
+		"npmMinimalAgeGate: 1d\n---\nnpmMinimalAgeGate: 2d\n", "enableTelemetry: false\n---\n"} {
 		if _, ok := YarnReleaseAge([]byte(data)); ok {
 			t.Errorf("%q was read", data)
 		}

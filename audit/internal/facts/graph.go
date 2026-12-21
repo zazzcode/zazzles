@@ -30,6 +30,10 @@ type Node struct {
 	Bundled                  *bool
 	BundleOwner              string
 	Override                 *Override
+	// OverridesByEdgeName is set when the project's overrides bind the name a dependency is
+	// declared under, not the package a copy is (a Yarn resolution): an override reaches the
+	// copy only through the edges of its selector's name, and none reaches an alias.
+	OverridesByEdgeName bool
 	// Conflicts maps a package name to the version constraint this locked copy refuses to
 	// coexist with (Composer `conflict`). Nil when the lock evidences none.
 	Conflicts map[string]string

@@ -323,6 +323,7 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		names := []string{node.Name}
 		if p.Ecosystem == model.EcosystemYarn {
 			names = slices.Compact(slices.Sorted(slices.Values(selectors[location])))
+			node.OverridesByEdgeName = true
 		}
 		for _, name := range names {
 			if selector := overrides[name]; selector != "" {
@@ -416,7 +417,12 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 			status.Candidates = assessment.Status
 			switch {
 			case graph != nil:
-				b.candidates.prefetch(assessment, *graph)
+				// No release is looked up for a copy no declared root reaches (facts.Unreached).
+				reached := assessment
+				reached.Copies = slices.DeleteFunc(slices.Clone(assessment.Copies), func(c facts.Copy) bool {
+					return facts.Unreached(graph.Nodes[c.Location], p.Ecosystem)
+				})
+				b.candidates.prefetch(reached, *graph)
 				var candidates facts.ProjectCandidates
 				if b.candidates.evaluator == recommendationEvaluator {
 					graphV2 := b.recommendationNodeGraph(i, p, *graph)

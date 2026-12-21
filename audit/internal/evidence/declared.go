@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 )
@@ -19,9 +20,12 @@ type declared struct {
 }
 
 // readDeclared reads the declared specs of a saved npm or pnpm lockfile; an unreadable lock
-// declares nothing.
+// declares nothing, and so does a yarn.lock, whose copy graph keeps each declared range.
 func readDeclared(ecosystem string, data []byte) declared {
 	d := declared{specs: map[string]map[string]string{}, links: map[string]bool{}}
+	if ecosystem == model.EcosystemYarn {
+		return d
+	}
 	if ecosystem == "pnpm" {
 		lock, err := pnpm.LockDeclarations(data)
 		if err != nil {

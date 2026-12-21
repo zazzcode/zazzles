@@ -1,6 +1,6 @@
 # vuln-nextjs JavaScript and TypeScript lab
 
-[All samples](../README.md) · [Lab source](https://github.com/zazzcode/vuln-nextjs) ·
+[All samples](../README.md) · [Project home](https://github.com/zazzcode/vuln-nextjs) ·
 [Detection guide](../../../.zazz/evaluation/vuln-nextjs-detection-guide.md)
 
 vuln-nextjs is the project’s maintained Next.js sample for JavaScript and TypeScript. The lab

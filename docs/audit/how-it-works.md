@@ -7,7 +7,7 @@
 ## Capability
 
 Audit checks exact dependency versions from supported lockfiles or pinned requirements. It labels
-scope, reports coverage and records possible fix targets. Optional npm and pnpm maintenance uses
+scope, reports coverage and records possible fix targets. Optional npm, pnpm and Yarn maintenance uses
 direct declarations and resolved versions to report publication dates and upgrade evidence. [Audit limits](reference/rules/evidence.md#limits)
 
 ## Pipeline
@@ -32,7 +32,7 @@ use the selection recorded in `raw/run.json`.
 
 ## Tools and advisory data
 
-Audit supports npm, pnpm, Python, and Composer-based PHP projects. Yarn and Bun are planned.
+Audit supports npm, pnpm, Yarn, Python, and Composer-based PHP projects. Bun is planned.
 
 See [detection tools by input](reference/rules/discovery.md#where-findings-come-from) for the tool,
 advisory source and role of OSV in each ecosystem.
@@ -62,6 +62,20 @@ input leaves coverage incomplete. A project with only Python metadata appears as
 `no_lockfile`. Audit keeps findings from completed inputs when another input fails.
 [Python setup](install-tools.md#python) · [Python rules](reference/rules/ecosystems.md#python)
 
+## Yarn audits
+
+Audit discovers each directory with `yarn.lock` as a Yarn project, Yarn 1 or Yarn 2 and later.
+It never runs Yarn. It reads the lockfile and every member's `package.json` itself, and passes a
+private copy of the lockfile to OSV-Scanner with resolution off and `--all-packages`, one pass
+whatever the scope. Scope comes from the members' declarations and the lockfile graph. Audit
+checks that OSV-Scanner examined every registry package the lockfile holds; a skipped one fails
+the project. The run saves the lockfile, the output and the declarations it needs, with ranges
+that could hold a URL or path saved as digests, so a replay reads no checkout file. Drift between
+the manifests and the lockfile is reported. Affected copies are computed from the lockfile, one
+per locked resolution. Candidates, runtime lifecycle, database drivers and package freshness work
+as for npm, and the root `resolutions` act as overrides; Audit writes no Yarn command.
+[Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn)
+
 ## PHP audits
 
 Audit discovers each directory with `composer.json` or `composer.lock` and skips `vendor/`
@@ -87,7 +101,8 @@ Packagist range with an explicit fixed event can supply a fix for the affected r
 ## What leaves the machine
 
 During a live audit, npm and pnpm can send dependency information to their configured registry.
-pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions. Advisory enrichment sends validated identifiers to public advisory sources.
+pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions, for Python
+lockfiles and Yarn projects. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
 A manually approved Node lockfile operation can also resolve dependencies using the configured
@@ -102,6 +117,7 @@ Keep the full folder for replay. Start with the file that answers your question.
 
 | File | What it tells you |
 |---|---|
+| [`sbom.cdx.json`](guides/sbom.md) | CycloneDX 1.7 package inventory, input scope and coverage limits. |
 | [`report.html`](guides/results.md) | Standalone decision and drill-down views. Works with scripts off. |
 | [`summary.md`](guides/ci.md#reading-the-job-summary) | Bounded Markdown view for CI. Rows may be omitted. |
 | [`digest.md` and `dependencies.jsonl`](reference/records.md#digest-and-dependency-records) | Ordered actions and records. Check [publication limits](reference/manifest.md#digest-availability) if absent. |
@@ -216,6 +232,12 @@ The audit retains that declaration separately from native extension evidence.
 [Database and image declaration fields](findings-schema.md#database-and-image-declarations)
 
 ## Runtime lifecycle
+
+In **Phase 0**, open **Check runtime** to see each project's saved baseline, source and
+plan target when available. A declared minimum can be near its support deadline while
+production already uses a newer line. Check the measured versions in development, CI and
+production before using the plan. **Verification required** means the evidence cannot
+establish support. Review the declaration separately if the deployed version meets the target.
 
 Every run also reads each recognized project's Node, Python and PHP declarations, without
 executing anything: `engines.node`, `.nvmrc`, `.node-version`, `requires-python`, Python

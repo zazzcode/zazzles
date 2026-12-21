@@ -41,7 +41,7 @@ Dependency Audit and Code Scan also run independently.
 
 ## Dependency Audit
 
-Audit a repository with npm, pnpm, pinned Python inputs or Composer lockfiles.
+Audit a repository with npm, pnpm, Yarn, pinned Python inputs or Composer lockfiles.
 Dependency Audit reports affected versions, advisory sources, dependency paths,
 production and development scope, and possible fix targets. It also reports
 Node.js, Python and PHP runtime lifecycle evidence from repository declarations
@@ -77,19 +77,20 @@ limit the audit to one ecosystem.
 With `--remediation-facts`, Audit explains the newest compatible maintained runtime target
 and the fallback with at least twelve months of support when one qualifies.
 
-#### Audit a Node.js app with npm or pnpm
+#### Audit a Node.js app with npm, pnpm or Yarn
 
 Install the package manager your app uses. Audit runs npm for `package-lock.json` and pnpm for
-`pnpm-lock.yaml`. Set `TARGET` to the app or repository directory.
-[Node.js setup](docs/audit/install-tools.md#nodejs-npm-and-pnpm)
+`pnpm-lock.yaml`. For `yarn.lock`, Yarn 1 or later, it runs OSV-Scanner and Yarn need not be
+installed. Set `TARGET` to the app or repository directory.
+[Node.js setup](docs/audit/install-tools.md#nodejs-npm-and-pnpm) · [Yarn](docs/audit/install-tools.md#yarn)
 
 ```bash
-audit run --target "$TARGET" --ecosystems npm,pnpm --no-input --out ./audit-results
+audit run --target "$TARGET" --ecosystems npm,pnpm,yarn --no-input --out ./audit-results
 ```
 
 Open `audit-results/report.html` to review advisories for direct and transitive dependencies.
 Add `--remediation-facts` for candidate recommendations and `--package-freshness` for
-npm and pnpm publication and update evidence.
+npm, pnpm and Yarn publication and update evidence.
 [Read candidate recommendations](docs/audit/README.md#read-candidate-recommendations)
 
 #### Audit a Python app
@@ -123,8 +124,11 @@ lifecycle separately from its assessment of locked packages.
 
 ### Dependency Audit sample reports
 
-Compare Dependency Audit and Code Scan on the same sample application revisions.
-[Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
+[Browse the seven examples](docs/samples/README.md) or open the [hosted reports](https://zazzcode.github.io/zazzles/).
+[Juice Shop](https://github.com/juice-shop/juice-shop), [Vulnerable Next.js](https://github.com/zazzcode/vuln-nextjs), [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony), [ThreatByte](https://github.com/anotherik/ThreatByte), [Capital](https://github.com/Checkmarx/capital), [DVWA](https://github.com/digininja/DVWA) and
+[Damn Vulnerable GraphQL Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application)
+include [Audit reports, findings and recommendation evidence](docs/samples/dependency-audit/README.md)
+and a separate [CycloneDX SBOM](docs/audit/guides/sbom.md). Check revision and scope before comparing products.
 
 <a id="zazzles-agent"></a>
 <a id="remediation-skills"></a>
@@ -149,8 +153,10 @@ in an authorized environment, run clean installs and behavior tests, and verify
 both production and all-dependency outcomes with fresh Audit evidence for the
 exact revision. The quick-start bundle above supports planning. Signed
 promotion for locked npm and pnpm requires qualified evidence for both scopes,
-a comparison context and a pinned frozen advisory source. Python and Composer
-evidence can inform planning and requires separate qualification.
+a comparison context and a pinned frozen advisory source. A Yarn project is
+qualified with them, but its recommendations are held until Yarn commands are
+verified. Python and Composer evidence can inform planning and requires
+separate qualification.
 [Runtime prerequisites](docs/agent/running-a-remediation.md#check-runtime-support-before-selecting-packages) ·
 [Qualify the baseline](docs/agent/running-a-remediation.md#capture-and-inspect-the-baseline) ·
 [Coverage limits](docs/agent/how-it-works.md#coverage-limits)

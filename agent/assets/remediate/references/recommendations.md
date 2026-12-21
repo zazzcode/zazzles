@@ -14,8 +14,8 @@
   For supervised Python and PHP use the matching
   [coverage diagnostics](ecosystems.md) for the saved scopes.
 - Enable `--remediation-facts` on a supported, authorized Audit run or
-  external-file ingest for npm and pnpm, Python and PHP Composer. Add
-  `--package-freshness` for npm and pnpm where authorized. Keep archive
+  external-file ingest for npm and pnpm, Yarn, Python and PHP Composer. Add
+  `--package-freshness` for npm, pnpm and Yarn where authorized. Keep archive
   inspection (`--inspect-artifacts`) optional and off unless the download is
   separately authorized. A recommendation run grants no permission for new
   network access or disclosure of private data. Limit requests to authorized
@@ -33,7 +33,7 @@
 
 ## Read the results before choosing changes
 
-Use the strict check at each required checkpoint. For npm and pnpm use
+Use the strict check at each required checkpoint. For npm, pnpm and Yarn use
 the request from `inventory`. For Python and Composer check each scope
 separately against the same full Git revision.
 
@@ -46,7 +46,10 @@ Exit 0 means the assessed projects returned recommendation evidence
 without reported gaps, other than `recommended_below_locked_minimum`, which
 is a planning decision. Exit 2 preserves the JSON and signals a planning
 hold. Read the reasons, recover within authority and rerun the check.
-Exit 1 means the command failed. Only use results from a validated capture.
+While the Yarn hold stands, a request with a Yarn project always exits 2.
+When the only rows that are not ready are Yarn rows with
+`yarn_commands_unverified`, that exit is the expected state: plan the other
+projects from their own rows. Exit 1 means the command failed. Only use results from a validated capture.
 The `recommendations_available` field answers the same question in ordinary
 diagnostic output. It cannot establish runtime support, installed clearance
 or signed qualification. A combined capture reports `capture_scope` as
@@ -54,7 +57,7 @@ or signed qualification. A combined capture reports `capture_scope` as
 A computed list can be empty.
 
 Read `recommendation_evidence.status`, `recommendation_evidence.reasons` and
-`recommendation_evidence.recovery` in each npm or pnpm `inspect.coverage[]`
+`recommendation_evidence.recovery` in each npm, pnpm or Yarn `inspect.coverage[]`
 row and each Python or Composer `coverage.projects[]` row. Distinguish
 `available`, `partial`, `missing` and `unsupported`. Use available actions in
 planning. Use evidence from a partial result for the paths it covers and keep
@@ -63,13 +66,40 @@ unsupported paths as coverage gaps. Absent evidence cannot establish a zero
 result. Record an empty assessed result only when replay confirms the evaluator
 ran for the expected project and scope.
 
-Read the actual plan in `digest.md` and bound `remediation.json`. Trace the
-controller, ordered actions, target releases and alternatives, selectors, runtime
-requirements, conditional and remaining copies, advisory IDs and coverage gaps. Treat
+A Yarn project is bound and held. Its evidence is `unsupported` with recovery
+`review_capability` and the first reason `yarn_commands_unverified`, followed
+by the assessment's own reasons. It carries no recommendation and no plan, and
+a plan that changes `yarn.lock` without a reviewed design is refused as a
+source change. Record it as a capability hold and plan the other projects. No
+Yarn command has been verified; the hold lifts only when a later Dependency
+Audit specification verifies Yarn commands.
+
+The hold does not shrink the signed objective. A held Yarn project's affected
+copies stay among the original associations, so `init` needs a path grant for
+each of them, `verify` can clear the other projects' targets one by one, and
+`finish` is refused while any Yarn association remains. Until the hold lifts,
+a run with an affected Yarn project cannot reach `finish` or an
+`observed_zero` outcome. The outcome lists the Yarn associations among the
+current ones; report them as open, never as cleared.
+
+Read the actual plan in `digest.md` and bound `remediation.json` for the
+projects not held. Trace the controller, ordered actions, target releases and
+alternatives, selectors, runtime requirements, conditional and remaining
+copies, advisory IDs and coverage gaps. Treat
 projected coverage as a trial hypothesis. Compare Audit actions with native and
 targeted proposals on the same pinned base. Record decisions to adopt, reject
 or defer actions, explain divergence and verify what resolved in the actual
 locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-review-checklist).
+
+A project with no controller to recommend from, such as flat Python requirements, has an
+empty `recommendations` list and no plan. Its row then carries `groups` from the companion:
+each names the `package`, `current` and `target` release, `change_size`, `basis` and the
+`covered` and `uncovered` locations. Treat each as an independent exact pin change with unknown
+directness. Composer and Python projects have no dependency records or digest decision set, so
+`remediation.json` is the plan source. A package with an `unknown` assessment, such as
+`inconclusive_search`, gets no group; read its `fix.target` and `fix.unresolved` in
+`findings.json` and keep the unresolved advisories open. The Dependency Audit reason-code
+reference says what each code means and what to check next.
 
 ### Read plan layers and runtime fields
 

@@ -3,6 +3,7 @@ package facts
 import (
 	"cmp"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -45,6 +46,15 @@ type candidateSearch struct {
 	policy     *VersionPolicy
 	osv        map[string][]model.OSVAffected
 	exactFixes map[string]map[string][]string
+	// advisoryOSV holds each Python advisory's own captured OSV entries for its package, keyed
+	// like exactFixes, so a pip-audit record without a range is decided by its own interval.
+	advisoryOSV map[string]map[string][]model.OSVAffected
+	// keepTagRanges keeps a published entry's commit ranges unless a version range sits beside
+	// them (Python), so a version list taken from repository tags does not decide a release.
+	keepTagRanges bool
+	// publishedEntries keeps each merged published entry with its advisory ID, so an advisory
+	// settled by the audit tool's exact fix can find its published copy.
+	publishedEntries map[string][]publishedEntry
 	// advisoriesLoaded marks the package names whose published advisories were merged into osv.
 	advisoriesLoaded map[string]bool
 	declarationHold  string
@@ -118,6 +128,8 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		}
 		search.osv = candidateOSV(project)
 		search.exactFixes = candidateExactFixes(project)
+		search.advisoryOSV = candidateAdvisoryOSV(project)
+		search.keepTagRanges = project.Ecosystem == "python"
 		*result.EdgeGaps = search.edgeGaps(project)
 		for _, gap := range *result.EdgeGaps {
 			if !gap.Excluded && candidateScope(gap.Scope)&search.scope != 0 {
@@ -126,7 +138,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		}
 		// Reserve the evidence request budget for known direct copies first.
 		for _, copy := range locked {
-			if copy.Status == "affected" && (search.declared(copy.Location) || search.graph.nodes[copy.Location].InventoryOnly) && source != nil {
+			if copy.Status == "affected" && (search.declared(copy.Location) || search.publishedFix(copy.Location)) && source != nil {
 				search.snapshot(search.graph.nodes[copy.Location])
 			}
 		}
@@ -155,6 +167,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		affected, uncertain := splitCopies(locked)
 		plans := &planSearch{search: &search, affected: affected, uncertain: uncertain, gaps: *result.EdgeGaps, severity: severities(project)}
 		result.Plan = consolidatePlan(*result.Recommendations, plans)
+		search.unreachedRemaining(result.Plan)
 		if result.Plan != nil && slices.ContainsFunc(result.Plan.Remaining, func(c RecommendationCopy) bool { return c.Hold == holdLimit }) {
 			reasons[holdLimit] = true
 		}
@@ -306,7 +319,7 @@ func (s *candidateSearch) planActions(copy Copy) ([]actionPlan, bool) {
 			return nil, true
 		}
 		plans = append(plans, actionPlan{bundleUpgrade, copy.BundleOwner, s.declared(copy.BundleOwner)})
-	} else if s.policy != nil && s.graph.nodes[copy.Location].InventoryOnly {
+	} else if s.policy != nil && s.publishedFix(copy.Location) {
 		return []actionPlan{{"published-fix", copy.Location, false}}, true
 	} else {
 		direct := s.declared(copy.Location)
@@ -341,6 +354,37 @@ func (s *candidateSearch) planActions(copy Copy) ([]actionPlan, bool) {
 		}
 	}
 	return plans, true
+}
+
+// publishedFix reports whether an inventory-only copy is fixed by installing a published
+// release of it: a lock entry with no requirement graph (a Python pin) is its own declaration.
+// In a keyed Node layout an inventory-only copy is one no declared root reaches (an installed
+// peer or a stale entry): nothing selects it, so it keeps the range-refresh plan, whose missing
+// selector leaves it affected and unplanned.
+func (s *candidateSearch) publishedFix(location string) bool {
+	node := s.graph.nodes[location]
+	return node.InventoryOnly && !Unreached(node, node.Ecosystem)
+}
+
+// Unreached reports whether a copy of a project in the given ecosystem is one no declared root
+// reaches in a keyed layout: nothing selects it, so no release is looked up for it and no
+// controller owns it.
+func Unreached(node Node, ecosystem string) bool {
+	return node.InventoryOnly && model.KeyedLayout(ecosystem)
+}
+
+// unreachedRemaining gives each plan remaining entry for an unreached copy the reason
+// selectors_unavailable: it is left because nothing selects it, not because another
+// controller owns it.
+func (s *candidateSearch) unreachedRemaining(plan *ConsolidatedPlan) {
+	if plan == nil {
+		return
+	}
+	for i, copy := range plan.Remaining {
+		if node := s.graph.nodes[copy.Location]; copy.Reason == separateControllerReason && Unreached(node, node.Ecosystem) {
+			plan.Remaining[i].Reason = "selectors_unavailable"
+		}
+	}
 }
 
 func (s *candidateSearch) selecting(location string) []Edge {
@@ -397,6 +441,11 @@ func (s *candidateSearch) evaluate(copy Copy, plan actionPlan) CandidateResult {
 	}
 	if copy.Override != nil || node.Override != nil {
 		result.Reason = "override_unverified"
+		return result
+	}
+	if s.policy != nil && node.InventoryOnly && !s.publishedFix(plan.location) {
+		// Nothing selects a copy no declared root reaches, so no release is looked up for it.
+		result.Reason = "selectors_unavailable"
 		return result
 	}
 	if plan.location != copy.Location {
@@ -458,12 +507,29 @@ func (s *candidateSearch) classifyVersion(copy Copy, version string) (string, st
 		return unknown, "advisory_range_unknown"
 	}
 	missing := false
+	// The audit tool's exact fix settles its own advisory: that advisory's captured OSV entries
+	// are not consulted again for the release.
+	var settled []model.OSVAffected
 	for id, advisory := range pkg.advisory {
 		for selector := range advisory.ranges {
 			if selector == "" {
 				if s.policy != nil && slices.ContainsFunc(s.exactFixes[copy.Name][id], func(exact string) bool {
 					return s.validVersion(exact) && s.policy.Compare(version, exact) == 0
 				}) {
+					settled = append(settled, s.advisoryOSV[copy.Name][id]...)
+					for _, published := range s.publishedEntries[copy.Name] {
+						if published.id == id || advisory.ids[published.id] {
+							settled = append(settled, published.entry)
+						}
+					}
+					continue
+				}
+				if entries := s.advisoryOSV[copy.Name][id]; s.policy != nil && len(entries) > 0 {
+					affected, known := s.classifyEntries(entries, version)
+					if affected {
+						return rejected, "affected_release"
+					}
+					missing = missing || !known
 					continue
 				}
 				missing = true
@@ -478,7 +544,15 @@ func (s *candidateSearch) classifyVersion(copy Copy, version string) (string, st
 		}
 	}
 	if s.policy != nil {
-		affected, known := s.classifyOSV(copy.Name, version)
+		// A settled advisory's own entries still reject a release they name as affected; only
+		// their undecided ranges give way to the exact fix.
+		if affected, _ := s.classifyEntries(settled, version); affected {
+			return rejected, "affected_release"
+		}
+		entries := slices.DeleteFunc(slices.Clone(s.osv[copy.Name]), func(entry model.OSVAffected) bool {
+			return slices.ContainsFunc(settled, func(own model.OSVAffected) bool { return reflect.DeepEqual(own, entry) })
+		})
+		affected, known := s.classifyEntries(entries, version)
 		if affected {
 			return rejected, "affected_release"
 		}

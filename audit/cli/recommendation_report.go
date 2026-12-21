@@ -18,12 +18,12 @@ func recordCandidateSources(record *facts.ProjectCandidates, project model.Proje
 	case "npm", "pnpm", "composer":
 		record.Tool += " audit"
 	}
-	switch project.Ecosystem {
-	case "npm", "pnpm":
+	switch {
+	case model.NodeEcosystem(project.Ecosystem):
 		record.Registry = "npm registry"
-	case "python":
+	case project.Ecosystem == "python":
 		record.Registry = "PyPI"
-	case "php":
+	case project.Ecosystem == "php":
 		record.Registry = "Packagist"
 	}
 	if run == nil {
@@ -289,7 +289,13 @@ func selectorView(edges []facts.Edge) []string {
 func locationView(copies []facts.RecommendationCopy) []model.CandidateLocationSummary {
 	var out []model.CandidateLocationSummary
 	for _, copy := range copies {
-		out = append(out, model.CandidateLocationSummary{
+		var targets []string
+		for _, step := range copy.NextSteps {
+			if step.RefactorRequired && step.Action == "override" && step.Location == copy.Location && step.Package == copy.Name && step.Target != "" {
+				targets = append(targets, step.Target)
+			}
+		}
+		out = append(out, model.CandidateLocationSummary{RefactorTargets: targets,
 			Location: copy.Location, Package: copy.Name, Version: copy.Version,
 			Target: copy.Target, Reason: copy.Reason, AdvisoryIDs: copy.AdvisoryIDs, Selectors: selectorView(copy.Selectors),
 			NextSteps: stepTexts(copy.NextSteps), Becomes: copy.Becomes,

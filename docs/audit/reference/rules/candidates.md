@@ -4,7 +4,7 @@
 
 Start with the [recommendations guide](../../guides/recommendations.md) for the report workflow.
 
-[Candidate recommendations](#candidate-recommendations) · [How targets are chosen on real graphs](#how-targets-are-chosen-on-real-graphs) · [Default registry](#default-registry) · [Evidenced routes first](#evidenced-routes-first) · [Projected trees](#projected-trees) · [Peers](#peers) · [Overrides](#overrides) · [pnpm overrides](#pnpm-overrides) · [Every published advisory](#every-published-advisory) · [Advisory bounds](#advisory-bounds) · [Composer relations](#composer-relations) · [Release age](#release-age) · [Deprecated releases](#deprecated-releases) · [Registry evidence and replay](#registry-evidence-and-replay)
+[Candidate recommendations](#candidate-recommendations) · [How targets are chosen on real graphs](#how-targets-are-chosen-on-real-graphs) · [Default registry](#default-registry) · [Evidenced routes first](#evidenced-routes-first) · [Projected trees](#projected-trees) · [Peers](#peers) · [Overrides](#overrides) · [pnpm overrides](#pnpm-overrides) · [Yarn resolutions](#yarn-resolutions) · [Every published advisory](#every-published-advisory) · [Advisory bounds](#advisory-bounds) · [Composer relations](#composer-relations) · [Release age](#release-age) · [Deprecated releases](#deprecated-releases) · [Registry evidence and replay](#registry-evidence-and-replay)
 
 ## Candidate recommendations
 
@@ -34,8 +34,12 @@ values the saved inputs establish. Unknown extras, groups, platform variants, an
 unbound markers hold the affected path. Yanked files are ineligible. Audit can use a
 public portable artifact to establish release availability. Clearance through new
 dependencies needs release metadata tied to the applicable artifact. A pip-audit
-fix list supplies its exact fixed versions. Captured OSV intervals can supply additional
-affected-version evidence.
+fix list supplies its exact fixed versions, unless that advisory's own OSV interval covers the
+listed fix. Any other release clears a pip-audit advisory only through that advisory's own
+captured OSV interval; an advisory without a decidable interval leaves the release unknown. For
+Python, an OSV commit range is dropped only beside a version range: commit ranges with only an
+explicit version list leave the release unknown, because a list taken from repository tags can
+miss a published release. Captured OSV intervals can also supply additional affected-version evidence.
 
 ## How targets are chosen on real graphs
 
@@ -155,13 +159,30 @@ is held as an unverified override (`override_unverified`; Audit names no route f
 and the rest of the project is assessed. A key of another shape, or an unreadable declaration,
 holds the project (`overrides_incompletely_captured`, `declarations_unavailable`).
 
+## Yarn resolutions
+
+Yarn applies `resolutions` only from the root `package.json`. A key that is a
+package name, or `**/name`, is a plain override of that name exactly as an npm one is (above).
+It binds the dependencies declared under that name, so `ms: 2.1.3` does not change an alias such
+as `my-ms: npm:ms@2.0.0`: the alias keeps its own range, and a refresh the alias excludes is not
+planned. A next step never proposes an override for an alias; an alias that no parent release
+admits a fix for holds the copy as `upgrade-blocked` (`parent_selector_excludes`). A resolution
+that pins the affected release, on a direct dependency too, holds the copy as `upgrade-blocked`
+with `override_removal_requires_resolution` until the resolution changes. Any other key
+(`parent/child`, `name@range`) is not modelled: the project's candidates are held with
+`overrides_incompletely_captured`, and the copies it may resolve make the assessment `partial`.
+A member's `resolutions` change nothing, as in Yarn, and add a
+[limit](ecosystems.md#yarn-drift-and-resolutions).
+
 ## Every published advisory
 
 When OSV is a selected source, Audit also asks OSV for every
 advisory published for each package whose releases it looks up, and saves the answer with
 the release evidence for replay. Every target, next step and resolved release is checked
 against those advisories as well as the ones found on installed copies, so Audit never names
-a release that a known advisory covers. Withdrawn advisories are ignored. When the lookup
+a release that a known advisory covers. Withdrawn advisories are ignored. A published Python
+advisory with commit ranges and only an explicit version list leaves a release it does not list
+unknown. When the lookup
 is offline or fails, Audit checks only the advisories found on installed copies.
 
 ## Advisory bounds
@@ -177,7 +198,7 @@ release that changes the packages its installed release provides or replaces sta
 
 ## Release age
 
-By default, Audit waits one day before recommending a new npm or pnpm release,
+By default, Audit waits one day before recommending a new npm, pnpm or Yarn release,
 including a security fix. This waiting period, sometimes called a dependency
 cooldown, gives registries time to withdraw compromised releases. It cannot
 guarantee that a release is safe. Audit measures age from registry publication
@@ -194,11 +215,24 @@ have no floor.
 | pnpm `minimum-release-age` in `.npmrc` before pnpm 11 | Minutes |
 | pnpm 11 default | 1,440 minutes |
 | npm `min-release-age` in `.npmrc` | Days |
+| Yarn 4.10 or later `npmMinimalAgeGate` in `.yarnrc.yml` | Minutes, or a number with `ms`, `s`, `m`, `h`, `d` or `w` |
 
 See the [supported configuration locations](execution.md#pinned-package-manager).
 The project's `minimumReleaseAgeExclude` entries can relax its own minimum,
 including the pnpm 11 default. Audit's floor still applies. In an exclusion
 pattern, `*` matches any characters.
+
+Audit reads `npmMinimalAgeGate` from the nearest `.yarnrc.yml` that sets it in
+the project or a parent directory inside the repository, and rounds it up to whole minutes. A
+value Yarn refuses, such as `3D` or `-1`, or a file that cannot be read or holds more than one
+YAML document, is `declared unknown` with a limit, never `none`. A positive gate in `npmScopes`
+raises the minimum to the longest gate for every package; any per-scope gate adds a limit. A
+Yarn 2 or later project without a top-level key is `declared none`, unless a per-scope gate sets
+it, with the limit `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`;
+Audit's floor still applies. A gate in a `.yarnrc.yml` outside the repository, such as in the
+home directory, is not read and is named in a limit; such a file that cannot be read gets the
+limit `a .yarnrc.yml outside the repository could not be read; a release-age gate there is not known`.
+A gate set only in `YARN_NPM_MINIMAL_AGE_GATE` is not seen. Yarn 1 has no such setting.
 
 If the lowest release that fixes a finding is too new, Audit marks the step
 `upgrade-blocked` with `release_too_new` and the publish time. Rerun after
@@ -210,7 +244,7 @@ Every run saves the project declaration in
 With `--remediation-facts`, it also records the floor and effective minimum.
 
 The run conditions of the report, `summary.md` and `digest.md`
-state it for each npm and pnpm project before any finding, in the same words: `Release age:
+state it for each npm, pnpm and Yarn project before any finding, in the same words: `Release age:
 declared 60 minutes (pnpm-workspace.yaml); effective 1440 minutes (zazzles-floor).`, with
 `declared none`, `declared disabled (.npmrc)` for an explicit zero, `declared unknown` when the
 pnpm version is unknown, or `effective: not applied (candidate evaluation off)`. A bundle saved
@@ -220,7 +254,8 @@ captured; effective 1440 minutes (zazzles-floor).` from that record, and otherwi
 not captured.` Replay never infers a policy that was not captured.
 
 For pnpm's own settings and defaults, see [pnpm supply-chain security ↗](https://pnpm.io/supply-chain-security)
-and the [pnpm 11 release notes ↗](https://pnpm.io/blog/releases/11.0).
+and the [pnpm 11 release notes ↗](https://pnpm.io/blog/releases/11.0); for Yarn's, see
+[Yarn settings ↗](https://yarnpkg.com/configuration/yarnrc#npmMinimalAgeGate).
 
 ## Deprecated releases
 

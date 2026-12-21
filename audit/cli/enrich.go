@@ -14,6 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
+	"github.com/zazzcode/zazzles/audit/internal/sbom"
 )
 
 type enrichmentFlags struct {
@@ -41,7 +42,7 @@ func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
 	fs.StringVar(&o.cacheDir, "cache-dir", "", "shared advisory and registry cache (default "+cachedir.EnvVar+" or the user cache directory)")
 	fs.BoolVar(&o.noCache, "no-cache", false, "neither read nor write the shared cache")
 	fs.BoolVar(&o.remediationFacts, "remediation-facts", false, "check eligible npm, PyPI and Packagist releases for remediation candidates")
-	fs.DurationVar(&o.minReleaseAge, "min-release-age", 24*time.Hour, "never recommend an npm or pnpm release younger than this (0 disables the floor)")
+	fs.DurationVar(&o.minReleaseAge, "min-release-age", 24*time.Hour, "never recommend an npm, pnpm or Yarn release younger than this (0 disables the floor)")
 	fs.BoolVar(&o.inspectArtifacts, "inspect-artifacts", false, "download and inspect published archives to verify vendored dependency versions")
 	fs.BoolVar(&o.pretty, "pretty", false, "indent findings.json and remediation.json")
 	fs.BoolVar(&o.evaluationTrace, "evaluation-trace", false, "write each candidate release outcome to raw/evaluation-trace.jsonl.gz (requires --remediation-facts)")
@@ -193,7 +194,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		f.Remediation = nil
 		stripCopyCounts(&f)
 		computeTotals(&f)
-		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, "report.html", "summary.md", "findings.json")
+		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, sbom.Filename, "report.html", "summary.md", "findings.json")
 		if err := publish(out, names, true, func(stage string) error {
 			return writeFindingsBundle(stage, f)
 		}); err != nil {
@@ -215,5 +216,5 @@ func writeFindingsBundle(stage string, f model.Findings) error {
 	if err != nil {
 		return err
 	}
-	return renderAt(stage, f, "", nil, e)
+	return renderAt(stage, f, "", nil, e, "")
 }

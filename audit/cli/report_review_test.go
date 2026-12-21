@@ -20,7 +20,7 @@ func TestReportMarksSourcesNotFetched(t *testing.T) {
 	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
 	doc := reportDoc(t, out)
 	m := regexp.MustCompile(`(?s)<dt>Advisory sources</dt><dd>(.*?)</dd>`).FindStringSubmatch(doc)
-	if m == nil || !strings.Contains(m[1], "not fetched") || !strings.Contains(m[1], "limits trust") {
+	if m == nil || !strings.Contains(m[1], "not fetched") || !strings.Contains(m[1], "Coverage gap") {
 		t.Fatalf("advisory sources condition: %v", m)
 	}
 }

@@ -75,7 +75,7 @@ onward and checks every target against every published advisory:
 |---|---|
 | `alternatives[].kind` | `minimum` names the lowest candidate release that covers the controller's own copy when the chosen target is higher; patch alternatives omit it |
 | `runtime_option` | The lowest controller release that clears the controller's own affected copy but needs a newer runtime, with its `engines`; only when the controller is itself affected |
-| `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override` (npm and pnpm only), `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
+| `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override` (npm and pnpm, or a Yarn `resolutions` entry), `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
 | `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` naming a recommendation left out because it wants a different target for a package an earlier pick changes, `covered` locations, `covered_copies` (the copy ID of each covered location, in the same order) and `remaining` copies |
 | `next_steps[].resolves_to`, `resolves_status` | On a `refresh` step and a `range-refresh` action: the release the package manager selects today, the highest stable release every selector admits, and whether it `clears`, is `affected` or is `unknown` against every captured advisory |
 | `plan.excluded` | Each recommendation the plan leaves out, with `conflict`, `no_added_coverage` or the recommendation's own status |
@@ -117,9 +117,10 @@ stays on its recorded environment. See the
 
 A step names the highest compatible clearing release. A `refresh` keeps its target within what
 the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
-project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no release
-clears the copy; its reason ends in `_deprecated`
-when the newest release is deprecated. A `parent-upgrade` step names the lowest parent release
+project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no installable release
+clears the copy: none clears, or only deprecated releases do, since a deprecated release is never
+named. Its reason ends in `_deprecated` when only deprecated releases clear or the newest release
+is deprecated. See [reason codes](rules/reasons.md). A `parent-upgrade` step names the lowest parent release
 whose declaration admits a clearing version, and its reason names that version. When the bound
 runtime is end-of-life, ending or unbound, a forward Node.js or PHP move evaluates
 recommendations on the target line and starts the plan with a `runtime-upgrade` action.
@@ -141,7 +142,7 @@ adds these fields. [Real-target rules](rules/planning.md#steps-on-the-planned-gr
 
 | Field | Meaning |
 |---|---|
-| `candidates[].release_age` | The effective minimum release age for an npm or pnpm project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc` or `pnpm-11-default`. Absent when no minimum applies. When present it equals the project's [`release_age_policy.effective`](../findings-schema.md#projects) |
+| `candidates[].release_age` | The effective minimum release age for an npm, pnpm or Yarn project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc`, `pnpm-11-default` or `.yarnrc.yml`. Absent when no minimum applies. When present it equals the project's [`release_age_policy.effective`](../findings-schema.md#projects) |
 | `actions[].change_size`, `refactor_required` | `change_size` is the version difference on every action with a current and target release. `refactor_required` is `true` on the controller's own action, unless it is a range refresh, when the change crosses a major or a minor below 1.0 |
 | `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
 | `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied) and the difference to `target`, on every step with a target. The refactor flag is set on a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step that crosses a major or a minor below 1.0 |

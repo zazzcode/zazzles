@@ -22,9 +22,9 @@ the original evidence must stay unchanged.
 ## Select inputs and outputs
 
 - `run` — [`--ecosystems`, `--scope` and repeatable `--member`](../guides/running.md), [`--timeout`](rules/execution.md#timeouts-and-cancellation), [`--no-input` and `--fail-on`](../guides/ci.md). Use [`--comparison-context`](compare.md#capture-context) on **both** runs when verifying changes.
-- External `ingest` — [Tool files and `--tool-version`](../guides/saved-audits.md#import-tool-output). For a saved bundle use `--raw` instead. See [`--reevaluate`](../guides/saved-audits.md#evaluator-migration) for evaluator changes.
+- External `ingest` — [Tool files and `--tool-version`](../guides/saved-audits.md#import-tool-output). For a Yarn project, `--osv-yarn [dir=]file` supplies saved output of `osv-scanner scan source --lockfile yarn.lock --format json --no-resolve --all-packages`; the lockfile and manifests are read from `--target`. For a saved bundle use `--raw` instead. See [`--reevaluate`](../guides/saved-audits.md#evaluator-migration) for evaluator changes.
 - `run` and `ingest` — [`--out` and `--replace`](rules/evidence.md#run-folders). With `run`, `ingest` and `enrich`, [`--pretty`](../findings-schema.md#schemas-and-encoding) indents findings and remediation JSON. Replay preserves the recorded encoding.
-- `report` — [`--source-url`](../guides/saved-audits.md#replay-or-render-without-a-network) credits an upstream project.
+- `report` — [`--source-url`](../guides/saved-audits.md#replay-or-render-without-a-network) credits an upstream project. Use `--report-project DIR` to read that project’s opening layout for a saved HTML report.
 
 ## Choose evidence
 
@@ -32,8 +32,8 @@ the original evidence must stay unchanged.
 |---|---|
 | Advisory lookups | [`--sources`, `--offline`, `--max-age`, `--cache-dir`, `--no-cache`](../advisory-sources.md). Native tools can still contact registries during a live run. |
 | Candidates | [`--remediation-facts`, `--min-release-age` and `--evaluation-trace`](../guides/recommendations.md). [`--inspect-artifacts`](rules/planning.md#archive-inspection) requires remediation facts. |
-| Usage | [`--usage-scan=off`](../guides/recommendations.md#usage-scan) skips the npm and pnpm reference scan. |
-| Maintenance | [`--package-freshness` and `--package-freshness-include`](../guides/maintenance.md) for npm and pnpm in a live run or external ingest. |
+| Usage | [`--usage-scan=off`](../guides/recommendations.md#usage-scan) skips the npm, pnpm and Yarn reference scan. |
+| Maintenance | [`--package-freshness` and `--package-freshness-include`](../guides/maintenance.md) for npm, pnpm and Yarn in a live run or external ingest. |
 | Observed runtimes | [`--runtime-evidence` and `--php-runtime-evidence`](../how-it-works.md#runtime-lifecycle) for measured releases. |
 | Container OS packages | [`run --image-report`](../image-os-evidence.md) for each binding. |
 

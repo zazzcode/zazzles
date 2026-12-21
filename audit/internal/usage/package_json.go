@@ -206,28 +206,65 @@ func underLoader(keys []string) bool {
 	return false
 }
 
-// InstalledBins reads the bin names of a package installed at dir/node_modules/<name> from
-// its package.json, for a lockfile that records only that the package has a bin. fsys must
-// not follow links out of the repository (an os.Root's file system does not). It reports
-// false when the file cannot be read or decoded.
-func InstalledBins(fsys fs.FS, dir, name string) ([]string, bool) {
+// Installed is what the usage scan reads from an installed package's package.json.
+type Installed struct {
+	Bins []string
+	// InstallScript is true when scripts has a preinstall, install or postinstall entry, as npm
+	// records hasInstallScript, or when scripts is not an object and cannot be checked.
+	InstallScript bool
+}
+
+// InstalledPackage reads the bin names and install script of a package installed at
+// dir/node_modules/<name> from its package.json, for a lockfile that records neither. fsys must
+// not follow links out of the repository (an os.Root's file system does not). It reports false
+// when the file cannot be read or decoded, or its bin field cannot be read.
+func InstalledPackage(fsys fs.FS, dir, name string) (Installed, bool) {
 	file := path.Join(dir, "node_modules", name, "package.json")
 	info, err := fs.Stat(fsys, file)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > 1<<20 {
-		return nil, false
+		return Installed{}, false
 	}
 	data, err := fs.ReadFile(fsys, file)
 	if err != nil {
-		return nil, false
+		return Installed{}, false
 	}
 	var manifest struct {
-		Name string          `json:"name"`
-		Bin  json.RawMessage `json:"bin"`
+		Name    string          `json:"name"`
+		Bin     json.RawMessage `json:"bin"`
+		Scripts json.RawMessage `json:"scripts"`
 	}
 	if json.Unmarshal(data, &manifest) != nil {
-		return nil, false
+		return Installed{}, false
 	}
-	return BinNames(name, manifest.Bin)
+	bins, ok := BinNames(name, manifest.Bin)
+	if !ok {
+		return Installed{}, false
+	}
+	return Installed{Bins: bins, InstallScript: installScript(manifest.Scripts)}, true
+}
+
+// InstalledBins reads the bin names of an installed package; see InstalledPackage.
+func InstalledBins(fsys fs.FS, dir, name string) ([]string, bool) {
+	p, ok := InstalledPackage(fsys, dir, name)
+	return p.Bins, ok
+}
+
+// installScript reports a preinstall, install or postinstall script with a value npm treats as
+// set. A scripts field that is not an object cannot be checked and counts as one.
+func installScript(raw json.RawMessage) bool {
+	if len(raw) == 0 || string(raw) == "null" {
+		return false
+	}
+	var scripts map[string]any
+	if json.Unmarshal(raw, &scripts) != nil {
+		return true
+	}
+	for _, key := range []string{"preinstall", "install", "postinstall"} {
+		if v := scripts[key]; v != nil && v != "" && v != false {
+			return true
+		}
+	}
+	return false
 }
 
 // BinNames reads a package's bin field: an object of command names, or one string, which

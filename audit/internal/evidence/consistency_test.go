@@ -9,6 +9,8 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 func npmPolicy(string) facts.VersionPolicy {
@@ -86,6 +88,19 @@ func TestEvidenceGraphConsistency(t *testing.T) {
 		t.Errorf("limits %v", e.Limits)
 	}
 
+	// npm keys an override on the package an alias names: an override of real covers the alias
+	// al: npm:real@^1.0.0 (unchanged by Audit 06's Yarn rule, which keys on the declared name).
+	t.Run("override of an alias target", func(t *testing.T) {
+		in := in
+		in.Overrides = func(i int) ([]string, bool) { return [][]string{{"ov", "real"}, nil}[i], true }
+		e, err := Build(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e.Graph.UncheckedEdges["alias_spec"] != 0 || e.Graph.UncheckedEdges["override"] != 3 {
+			t.Errorf("unchecked %v", e.Graph.UncheckedEdges)
+		}
+	})
 	t.Run("uncaptured declarations", func(t *testing.T) {
 		in := in
 		in.Overrides = func(int) ([]string, bool) { return nil, false }
@@ -127,5 +142,48 @@ func checkNeeds(t *testing.T, e Evidence, deployment bool) {
 	}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("needs %v, want %v", got, want)
+	}
+}
+
+// A Yarn project is a Node project of another manager: its lock is checked from the copy graph's
+// own ranges, a resolution is an override, its gaps are counted, and the affected-copy unit names
+// Yarn only when the bundle has a Yarn project.
+func TestEvidenceYarn(t *testing.T) {
+	lock := readFixture(t, "../yarn/berry-protocols/yarn.lock")
+	declarations := yarnlock.Declarations{Members: []yarnlock.Member{{Dir: ".", Name: "berry-protocols",
+		Dependencies: map[string]string{"debug": "4.3.4", "minimist": yarnlock.RangeDigest("minimist", "patch:minimist@npm%3A1.2.5#./patches/minimist.patch"),
+			"my-ms": "npm:ms@2.0.0"}}}, Resolutions: map[string]string{"ms": "2.1.3"}, RegistryPublic: true}
+	encoded, err := declarations.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	graph, err := yarn.CopyGraph(lock, encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := npmProject("audited", "")
+	p.Ecosystem, p.Tool = model.EcosystemYarn, model.Tool{Name: "osv-scanner", Version: "2.7.1"}
+	in := runInput([]model.Project{p})
+	in.Graph = func(int) *facts.Graph { return &graph }
+	in.RawLock = func(int) ([]byte, error) { return lock, nil }
+	in.Overrides = func(int) ([]string, bool) { return []string{"ms"}, true }
+	in.Policy = npmPolicy
+	e, err := Build(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// debug's ms edge is bound by the resolution; the alias my-ms: npm:ms@2.0.0 is not, because
+	// Yarn matches a resolution by the declared name.
+	if len(e.Graph.InconsistentEdges) != 0 || e.Graph.UncheckedEdges["override"] != 1 || e.Graph.UncheckedEdges["alias_spec"] != 1 {
+		t.Errorf("graph %+v", e.Graph)
+	}
+	if e.Graph.Gaps["missing_snapshot"] != 0 {
+		t.Errorf("gaps %v", e.Graph.Gaps)
+	}
+	if e.Exposure.Units[0].Unit != unitCopies || !strings.HasSuffix(e.Exposure.Units[0].Definition, "(npm, pnpm, yarn)") {
+		t.Errorf("units %+v", e.Exposure.Units)
+	}
+	if u := units([]model.Project{npmProject("audited", "")}); u[0].Definition != copiesDefinition || !strings.HasSuffix(u[0].Definition, "(npm, pnpm)") {
+		t.Errorf("an npm bundle's unit changed: %+v", u)
 	}
 }

@@ -185,8 +185,8 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	for _, p := range h.Projects {
 		if p.Selection != nil && p.Selection.Counts != nil {
 			selected, scopes, _ := p.decisionCounts()
-			w("Selection for %s (%s): **%d affected copies** (%d production, %d development). Whole project: **%d affected copies** (%d production, %d development), %d outside selection.\n",
-				span(p.Dir), codeText(p.Ecosystem), selected, scopes["prod"], scopes["dev"], p.Affected, p.ByScope["prod"], p.ByScope["dev"], p.Selection.Outside)
+			w("Selection for %s (%s): **%s** (%d production, %d development). Whole project: **%s** (%d production, %d development), %d outside selection.\n",
+				span(p.Dir), codeText(p.Ecosystem), quantity(selected, "affected copy"), scopes["prod"], scopes["dev"], quantity(p.Affected, "affected copy"), p.ByScope["prod"], p.ByScope["dev"], p.Selection.Outside)
 		}
 	}
 	split := fmt.Sprintf("%d production, %d development", scopes["prod"], scopes["dev"])
@@ -194,9 +194,9 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 		split += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
 	}
 	if clauses := h.notComputed(); clauses != "" {
-		w("%d affected copies in computed projects (%s); %s.\n", total, split, clauses)
+		w("%s in computed projects (%s); %s.\n", quantity(total, "affected copy"), split, clauses)
 	} else {
-		w("%d affected copies in %s: %s.\n", total, quantity(computed, "project"), split)
+		w("%s in %s: %s.\n", quantity(total, "affected copy"), quantity(computed, "project"), split)
 	}
 	planned, rows, likely, lines := 0, 0, 0, 0
 	var decision []string
@@ -267,6 +267,14 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 		w(" %d |\n", scopes[scope])
 	}
 	w("\n")
+}
+
+// pluralWas is n with the singular or plural phrase.
+func pluralWas(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return strconv.Itoa(n) + " " + many
 }
 
 func quantity(n int, noun string) string {

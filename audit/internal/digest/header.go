@@ -97,7 +97,7 @@ func newHeader(in Input) Header {
 		if v := p.Tool.Version; v != "" && v != "unknown" {
 			ph.Tool += " " + v
 		}
-		if p.Ecosystem == "npm" || p.Ecosystem == "pnpm" {
+		if model.NodeEcosystem(p.Ecosystem) {
 			// Rule: the release-age condition comes from projects[].release_age_policy, in the
 			// words the report and the summary use.
 			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, appliedReleaseAge(in.Candidates, p), digestCode)

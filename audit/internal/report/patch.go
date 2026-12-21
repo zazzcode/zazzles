@@ -197,28 +197,63 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 		}
 		lines = append(lines, m.html())
 	}
+	// The audit tool's statement, where the advisory database states none, is one line per
+	// package. When a package's locked versions carry different statements for the advisory, as
+	// one npm, pnpm or Yarn lock's versions can (OSV-Scanner's patched range is per locked version),
+	// each statement gets its line naming the versions it is for.
+	statements := map[string][]*toolStatement{}
+	var toolPackages []string
 	for _, o := range occurrences {
 		a, name := o.advisory, o.library.Name
-		if len(v.database[name]) > 0 || len(ranges[name]) > 0 || v.tool[name] != nil || a.Affected == "" && a.Patched == "" {
+		if len(v.database[name]) > 0 || len(ranges[name]) > 0 || a.Affected == "" && a.Patched == "" {
 			continue
 		}
-		fixed := slices.Clone(a.FixVersions)
-		for _, m := range patchedVersion.FindAllStringSubmatch(a.Patched, -1) {
-			fixed = append(fixed, m[1])
+		if _, seen := statements[name]; !seen {
+			toolPackages = append(toolPackages, name)
 		}
-		v.tool[name] = append([]string{}, fixed...)
-		if a.Affected != "" {
-			v.ranges[name] = append(v.ranges[name], affectedRange{text: model.CleanText(a.Affected), tool: a.Affected})
+		i := slices.IndexFunc(statements[name], func(s *toolStatement) bool {
+			return s.affected == a.Affected && s.patched == a.Patched && slices.Equal(s.fixVersions, a.FixVersions)
+		})
+		if i < 0 {
+			statements[name] = append(statements[name], &toolStatement{affected: a.Affected, patched: a.Patched, fixVersions: a.FixVersions})
+			i = len(statements[name]) - 1
 		}
-		var m markup
-		m.text("Audit tool (").code(name).text(")")
-		if a.Affected != "" {
-			m.text(": affected ").code(model.CleanText(a.Affected))
+		if s := statements[name][i]; !slices.Contains(s.versions, o.library.Version) {
+			s.versions = append(s.versions, o.library.Version)
 		}
-		if a.Patched != "" {
-			m.text("; patched ").code(model.CleanText(a.Patched))
+	}
+	for _, name := range toolPackages {
+		each := len(statements[name]) > 1
+		v.tool[name] = []string{}
+		for _, s := range statements[name] {
+			for _, fixed := range s.fixed() {
+				if !slices.Contains(v.tool[name], fixed) {
+					v.tool[name] = append(v.tool[name], fixed)
+				}
+			}
+			if s.affected != "" && !slices.ContainsFunc(v.ranges[name], func(r affectedRange) bool { return r.tool == s.affected }) {
+				v.ranges[name] = append(v.ranges[name], affectedRange{text: model.CleanText(s.affected), tool: s.affected})
+			}
+			var m markup
+			m.text("Audit tool (")
+			if each {
+				versions := make([]string, len(s.versions))
+				for i, version := range s.versions {
+					versions[i] = name + " " + version
+				}
+				codes(&m, versions)
+			} else {
+				m.code(name)
+			}
+			m.text(")")
+			if s.affected != "" {
+				m.text(": affected ").code(model.CleanText(s.affected))
+			}
+			if s.patched != "" {
+				m.text("; patched ").code(model.CleanText(s.patched))
+			}
+			lines = append(lines, m.html())
 		}
-		lines = append(lines, m.html())
 	}
 	for _, cve := range cves {
 		var m markup
@@ -229,6 +264,24 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 		}
 	}
 	return lines, v
+}
+
+// toolStatement is one audit tool statement of an advisory for a package, and the locked
+// versions of the package it was made for.
+type toolStatement struct {
+	affected, patched string
+	fixVersions       []string
+	versions          []string
+}
+
+// fixed lists the statement's fixed versions: the record's, then each lower bound its patched
+// range states.
+func (s toolStatement) fixed() []string {
+	out := slices.Clone(s.fixVersions)
+	for _, m := range patchedVersion.FindAllStringSubmatch(s.patched, -1) {
+		out = append(out, m[1])
+	}
+	return out
 }
 
 func codes(m *markup, values []string) {

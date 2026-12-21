@@ -39,3 +39,12 @@ func TestRuntimeStatusRank(t *testing.T) {
 		}
 	}
 }
+
+// AC19: a Yarn project's runtime is Node, as npm's and pnpm's are.
+func TestRuntimeOfEcosystem(t *testing.T) {
+	for ecosystem, want := range map[string]string{"npm": "node", "pnpm": "node", "yarn": "node", "python": "python", "php": "php", "bun": ""} {
+		if got := RuntimeOfEcosystem(ecosystem); got != want {
+			t.Errorf("RuntimeOfEcosystem(%q) = %q, want %q", ecosystem, got, want)
+		}
+	}
+}

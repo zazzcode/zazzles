@@ -37,7 +37,7 @@ type Bundle struct {
 type Result struct {
 	RecommendationsAvailable bool `json:"recommendations_available"`
 
-	AssessedAt     time.Time     `json:"assessed_at"`
+	AssessedAt     time.Time     `json:"assessed_at,omitzero"`
 	Tree           string        `json:"tree"`
 	Revision       string        `json:"revision"`
 	ManifestSHA256 string        `json:"manifest_sha256,omitempty"`

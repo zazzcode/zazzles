@@ -7,10 +7,10 @@ import (
 
 // RuntimeOfEcosystem is the runtime of a recognized ecosystem, "" for any other.
 func RuntimeOfEcosystem(ecosystem string) string {
-	switch ecosystem {
-	case "npm", "pnpm":
+	switch {
+	case NodeEcosystem(ecosystem):
 		return "node"
-	case "python", "php":
+	case ecosystem == "python" || ecosystem == "php":
 		return ecosystem
 	}
 	return ""

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
 
 type report struct {
@@ -97,7 +98,7 @@ func Read(data []byte) ([]model.Library, []string, error) {
 	var limits []string
 	unknownChange := false
 	for i := range libraries {
-		libraries[i].Fix = fixFor(libraries[i])
+		libraries[i].Fix = model.NodeFix(libraries[i], npm.MatchRange)
 		unknownChange = unknownChange || libraries[i].Fix.Target != "" && libraries[i].Fix.Change == "unknown"
 	}
 	if unknownChange {
@@ -171,23 +172,4 @@ func readPath(raw string) (model.Path, error) {
 		}
 	}
 	return model.Path{Workspace: workspace, Chain: parts[1:]}, nil
-}
-
-func fixFor(l model.Library) model.Fix {
-	fix := model.Fix{Source: "tool", Change: "unknown", Unresolved: []string{}}
-	for _, advisory := range l.Advisories {
-		candidate := model.ExactMinimum(advisory.Patched)
-		switch {
-		case candidate == "":
-			fix.Unresolved = append(fix.Unresolved, advisory.IDs[0])
-		case model.CompareVersions(candidate, fix.Target) > 0:
-			fix.Target = candidate
-		}
-	}
-	if fix.Target != "" {
-		fix.Package = l.Name
-		fix.Available = true
-		fix.Change = model.VersionChange(l.Version, fix.Target)
-	}
-	return fix
 }

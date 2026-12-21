@@ -16,6 +16,14 @@ A record has a 4,096-byte budget for fields other than the workspace member list
 whole line to 64 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
 records by ID, then `residual-group` records by ID.
 
+Records describe installed copies, which npm, pnpm and Yarn graphs give. A Yarn copy is one
+locked resolution, located as `name@version`. A Yarn record has its action, as an npm or pnpm
+record does, with `command_reason: template_not_implemented` and no `commands`: no Yarn command
+has been verified yet, so the next step is prose.
+A Composer or Python project has no copy rows: the digest marks its copies not computed, and its plan is in
+`remediation.json`, as `candidates[].plan` when recommendations were computed and as
+`candidates[].groups` for flat Python requirements.
+
 | Kind | ID | Kind-specific object |
 | --- | --- | --- |
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
@@ -125,7 +133,8 @@ bind it; [`audit query validate`](../query.md#validate) rebuilds it to check it.
 | `graph` | `inconsistent_edges`, `unchecked_edges` and `gaps` counts by reason, and `cut` |
 | `evidence_needs` | What Audit does not observe: `installation`, `graph_validation`, `tests`, `hosted_checks`, `installed_inventory`, and `deployment_context` when a member lock was excluded; `status` `not_observed_by_audit`, `owner` `framework` |
 
-**Units.** `affected_copies` (affected installed locations, npm and pnpm),
+**Units.** `affected_copies` (affected installed locations, npm and pnpm, and Yarn in a bundle
+with a Yarn project, whose unit definition then names it),
 `advisory_associations` (advisory and affected copy pairs, or record pairs at record precision),
 `affected_records` (package name and version with an advisory), `distinct_advisories` (primary
 IDs) and `native_records` (the native tool's own total). `scopes.all`, `prod`, `dev` and
@@ -220,7 +229,7 @@ claims are never cut, and a lookup reads the uncut tracking.
 
 ## Usage evidence
 
-`run` scans the files of each npm and pnpm project with affected copies (`--usage-scan=auto`,
+`run` scans the files of each npm, pnpm and Yarn project with affected copies (`--usage-scan=auto`,
 the default) and captures the result as `raw/projects/<n>/usage.json`, referenced by the
 project's `usage_evidence` entry in `raw/run.json` and described by
 [`zazzles.audit.usage.v1.schema.json`](../schema/zazzles.audit.usage.v1.schema.json). It holds

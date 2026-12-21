@@ -1,0 +1,360 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "yarn.lock",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "@types/ms",
+            "version": "0.7.31",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/%40types/ms@0.7.31"
+          }
+        },
+        {
+          "package": {
+            "name": "debug",
+            "version": "4.3.4",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/debug@4.3.4"
+          }
+        },
+        {
+          "package": {
+            "name": "https://example.com/owner/gitdep",
+            "version": "1.0.0",
+            "ecosystem": "GIT",
+            "purl": "pkg:git/gitdep@1.0.0",
+            "commit": "0123456789abcdef0123456789abcdef01234567"
+          }
+        },
+        {
+          "package": {
+            "name": "graceful-fs",
+            "version": "4.2.12",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/graceful-fs@4.2.12"
+          }
+        },
+        {
+          "package": {
+            "name": "has-flag",
+            "version": "4.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/has-flag@4.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "inherits",
+            "version": "2.0.3",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/inherits@2.0.3"
+          }
+        },
+        {
+          "package": {
+            "name": "is-number",
+            "version": "7.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/is-number@7.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "jsonfile",
+            "version": "6.1.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/jsonfile@6.1.0"
+          }
+        },
+        {
+          "package": {
+            "name": "minimist",
+            "version": "0.0.8",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/minimist@0.0.8"
+          },
+          "groups": [
+            {
+              "ids": [
+                "GHSA-vh95-rmgr-6w4m"
+              ],
+              "aliases": [
+                "CVE-2020-7598",
+                "GHSA-vh95-rmgr-6w4m"
+              ],
+              "max_severity": "5.6"
+            },
+            {
+              "ids": [
+                "GHSA-xvch-5gv4-984h"
+              ],
+              "aliases": [
+                "CVE-2021-44906",
+                "GHSA-xvch-5gv4-984h"
+              ],
+              "max_severity": "9.8"
+            }
+          ],
+          "vulnerabilities": [
+            {
+              "affected": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "minimist",
+                    "purl": "pkg:npm/minimist"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "0.2.1"
+                        }
+                      ],
+                      "type": "SEMVER"
+                    }
+                  ]
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "minimist",
+                    "purl": "pkg:npm/minimist"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "1.0.0"
+                        },
+                        {
+                          "fixed": "1.2.3"
+                        }
+                      ],
+                      "type": "SEMVER"
+                    }
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2020-7598"
+              ],
+              "id": "GHSA-vh95-rmgr-6w4m",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Prototype Pollution in minimist"
+            },
+            {
+              "affected": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "minimist",
+                    "purl": "pkg:npm/minimist"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "1.0.0"
+                        },
+                        {
+                          "fixed": "1.2.6"
+                        }
+                      ],
+                      "type": "SEMVER"
+                    }
+                  ]
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "minimist",
+                    "purl": "pkg:npm/minimist"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "0.2.4"
+                        }
+                      ],
+                      "type": "SEMVER"
+                    }
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2021-44906"
+              ],
+              "id": "GHSA-xvch-5gv4-984h",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Prototype Pollution in minimist"
+            }
+          ]
+        },
+        {
+          "package": {
+            "name": "minimist",
+            "version": "1.2.5",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/minimist@1.2.5"
+          },
+          "groups": [
+            {
+              "ids": [
+                "GHSA-xvch-5gv4-984h"
+              ],
+              "aliases": [
+                "CVE-2021-44906",
+                "GHSA-xvch-5gv4-984h"
+              ],
+              "max_severity": "9.8"
+            }
+          ],
+          "vulnerabilities": [
+            {
+              "affected": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "minimist",
+                    "purl": "pkg:npm/minimist"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "1.0.0"
+                        },
+                        {
+                          "fixed": "1.2.6"
+                        }
+                      ],
+                      "type": "SEMVER"
+                    }
+                  ]
+                },
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "minimist",
+                    "purl": "pkg:npm/minimist"
+                  },
+                  "ranges": [
+                    {
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "0.2.4"
+                        }
+                      ],
+                      "type": "SEMVER"
+                    }
+                  ]
+                }
+              ],
+              "aliases": [
+                "CVE-2021-44906"
+              ],
+              "id": "GHSA-xvch-5gv4-984h",
+              "severity": [
+                {
+                  "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                  "type": "CVSS_V3"
+                }
+              ],
+              "summary": "Prototype Pollution in minimist"
+            }
+          ]
+        },
+        {
+          "package": {
+            "name": "mkdirp",
+            "version": "0.5.1",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/mkdirp@0.5.1"
+          }
+        },
+        {
+          "package": {
+            "name": "ms",
+            "version": "2.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/ms@2.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "ms",
+            "version": "2.1.2",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/ms@2.1.2"
+          }
+        },
+        {
+          "package": {
+            "name": "once",
+            "version": "1.4.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/once@1.4.0"
+          }
+        },
+        {
+          "package": {
+            "name": "supports-color",
+            "version": "7.2.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/supports-color@7.2.0"
+          }
+        },
+        {
+          "package": {
+            "name": "tarball-dep",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/tarball-dep@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "universalify",
+            "version": "2.0.1",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/universalify@2.0.1"
+          }
+        },
+        {
+          "package": {
+            "name": "wrappy",
+            "version": "1.0.2",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/wrappy@1.0.2"
+          }
+        }
+      ]
+    }
+  ]
+}

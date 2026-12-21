@@ -254,6 +254,15 @@ func TestNoForbiddenImports(t *testing.T) {
 		t.Fatalf("go list -deps: %s: %v", data, err)
 	}
 	for _, line := range strings.Fields(string(data)) {
+		// Shared presentation, the bounded YAML decoder and the yarn.lock reader the Agent also
+		// uses have no Scan dependency.
+		switch line {
+		case "github.com/zazzcode/zazzles/internal/projectsettings",
+			"github.com/zazzcode/zazzles/internal/reportview",
+			"github.com/zazzcode/zazzles/internal/sensitivefields",
+			"github.com/zazzcode/zazzles/internal/yarnlock":
+			continue
+		}
 		if strings.Contains(line, "tree-sitter") || strings.HasPrefix(line, "github.com/zazzcode/zazzles/") &&
 			!strings.HasPrefix(line, "github.com/zazzcode/zazzles/audit/") {
 			t.Errorf("unexpected dependency %s", line)

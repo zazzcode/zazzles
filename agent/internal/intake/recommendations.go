@@ -19,6 +19,10 @@ type RecommendationEvidence struct {
 	Runtime         json.RawMessage  `json:"runtime,omitempty"`
 	Recommendations []recommendation `json:"recommendations"`
 	Plan            *recommendedPlan `json:"plan,omitempty"`
+	// Groups preserves the companion's exact-release groups, as written, for a project with no
+	// controller to recommend from, such as flat Python requirements. Each names a package,
+	// its current and target release and the locations it covers.
+	Groups []json.RawMessage `json:"groups,omitempty"`
 	// Lifecycle holds the project's findings.runtimes summary rows as saved, in summary order.
 	Lifecycle    []json.RawMessage `json:"lifecycle,omitempty"`
 	RuntimeLayer *runtimeLayer     `json:"runtime_layer,omitempty"`
@@ -110,13 +114,19 @@ func layered(plan *recommendedPlan) (out *recommendedPlan, valid bool) {
 }
 
 type candidateAssessment struct {
-	Status          string           `json:"status"`
-	Reasons         []string         `json:"reasons"`
-	Limits          []string         `json:"limits"`
-	Runtime         json.RawMessage  `json:"runtime"`
-	Recommendations []recommendation `json:"recommendations"`
-	Plan            *recommendedPlan `json:"plan"`
+	Status          string            `json:"status"`
+	Reasons         []string          `json:"reasons"`
+	Limits          []string          `json:"limits"`
+	Runtime         json.RawMessage   `json:"runtime"`
+	Recommendations []recommendation  `json:"recommendations"`
+	Plan            *recommendedPlan  `json:"plan"`
+	Groups          []json.RawMessage `json:"groups"`
 }
+
+// heldEcosystem reports an ecosystem the intake binds but whose recommendations it holds: Yarn,
+// until a later specification verifies Yarn commands (Audit 06 D-10, D-11). Its evidence is
+// unsupported and its candidates are withheld from the strategy.
+func heldEcosystem(ecosystem string) bool { return ecosystem == "yarn" }
 
 func missingRecommendations(reason string) RecommendationEvidence {
 	return RecommendationEvidence{Status: "missing", Reasons: []string{reason}, Recovery: "recapture"}
@@ -137,6 +147,12 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 	// base is the companion's runtime baseline, read only from an assessment intake uses.
 	var base *runtimeBaseline
 	switch {
+	case heldEcosystem(p.Ecosystem):
+		// The Agent does no Yarn work until a later specification verifies Yarn commands
+		// (Audit 06 D-10, D-11): the project is bound and its recommendations are held,
+		// whichever evaluator wrote them.
+		r.Status, r.Recovery = "unsupported", "review_capability"
+		r.Reasons = append([]string{"yarn_commands_unverified"}, c.Reasons...)
 	case assessed && s.outdated != 0:
 		// The companion's evaluator is older than this build's. Its assessment is never read as
 		// recommendation evidence; an offline reevaluation of a private copy replaces it.
@@ -156,6 +172,9 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 	default:
 		plan, valid := layered(c.Plan)
 		r.Runtime, r.Recommendations, r.Plan = c.Runtime, c.Recommendations, plan
+		if len(c.Recommendations) == 0 {
+			r.Groups = c.Groups
+		}
 		r.Reasons = append(slices.Clone(c.Reasons), c.Limits...)
 		if !valid {
 			r.Reasons = append(r.Reasons, "plan_prerequisite_invalid")

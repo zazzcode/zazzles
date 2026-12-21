@@ -71,7 +71,7 @@ Treat every command below as planned until its phase passes.
 | Owner | Stable boundary used by later phases |
 | --- | --- |
 | 01 | `doctor --json` returns version 1 with `root`, `key`, `branch`, `head`, `module`. A private workspace key survives branch changes. The usage record is separate. |
-| 02 | Go queries go through Claude LSP or Codex MCP. Nany client needs to run the other client's server. |
+| 02 | Claude Code uses LSP, Codex uses gopls MCP, and Antigravity uses verified agent navigation or local gopls MCP. Each client runs independently. |
 | 03 | `docs COLLECTION QUERY` returns bounded relative paths, headings, line ranges and excerpts. The refresh lock and verified snapshot belong to this phase. |
 | 04 | `active` returns the current layer's parent, contracts, headings and applicable standards. Direct required reading precedes optional search. |
 | 05 | Aggregate comparisons consume the 01 ledger and 03 refresh counters. Raw prompts and returned text stay out of exported summaries. |

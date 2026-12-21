@@ -1334,3 +1334,61 @@ one deferred. Each fix has a regression test written first:
 - **15. Members not cross-checked on replay.** A declarations file whose members are not the
   project's `workspaces` fails the replay as other tampering does (`TestYarnReplayMembers`).
 - **16. `.yarnrc.yml` presence.** Only a regular file marks a Yarn project (`TestDetectYarn`).
+
+2026-12-20 — Slice 3 (copies and compare) implemented on `audit-yarn-copies`, stacked on slice 2.
+
+- **Copy graph.** `parse/yarn.CopyGraph` builds one node per `name@version`, member nodes with
+  pnpm's `importer:` prefix (so the evidence and member readers need no Yarn case), root and
+  entry edges from the declarations, and the D-5 gap reasons. A copy no declared root reaches is
+  an inventory node with production scope (D-7), so the assessment stays `computed` when nothing
+  else is missing. The exact map comes from the OSV-Scanner records by name and version; the
+  npm range matcher decides the rest. `yarn.go` now records each resolved link once and derives
+  scope, roots and edges from it, so the scope reader and the copy graph cannot disagree.
+- **Bound Berry descriptors (departure, outside the slice table).** Yarn 4.19.0 writes a
+  `file:`, `link:`, `portal:` or relative `patch:` key with `::locator=<parent>`, which the parent's
+  bare range does not name. `internal/yarnlock` now also indexes such a key by its bare
+  descriptor when exactly one parent binds it; two parents binding one bare range resolve
+  neither (`TestResolve`, `TestResolveBoundAmbiguous`). Without it AC15's local and patch edges
+  were `missing_snapshot`.
+- **Joining through D-2.** `readNodeGraph` is the one reader by manager; `copy_evidence.go`,
+  `query_copies.go`, `query_evidence.go`, `member_selection.go`, `usage_evidence.go`,
+  `compare.go`, `digest_output.go`, the evidence package and the comparator use
+  `model.NodeEcosystem` where Yarn must join. `nodeCopies` keeps its npm and pnpm meaning for copy
+  declarations, release age and the release query (slice 4). `compare_capture.go` captures
+  `yarn.lock`, `.yarnrc.yml` and `.yarnrc`. `query_bundle.go` reads the saved
+  `yarn-declarations.json` with the other raw inputs (outside the table: without it `compare`
+  and the queries had no Yarn graph).
+- **Candidates stay `unsupported (ecosystem)`.** With copies computed, the companion's candidate
+  entry for a Yarn project says so, and the digest's run conditions read
+  `Candidate evaluation: unsupported (ecosystem)` instead of `limited: legacy_evaluator`
+  (`digest/header.go`, a slice 4 file, one case). Slice 4 removes both.
+- **Evidence.** The affected-copies unit reads `(npm, pnpm, yarn)` only in a bundle with a Yarn
+  project; every other bundle's text is unchanged (review r1 finding 14). A Yarn lock is
+  checked against the ranges the copy graph keeps (`declared.go` reads no Yarn lock), and a root
+  `resolutions` name is an override, so a resolved edge is unchecked rather than
+  `range_unsatisfied` (`query_evidence.go`). `comparison_lookup.go` accepts `@yarn`.
+- **Usage scan.** A Yarn project with affected copies is scanned like npm and pnpm; the
+  description of `usage.json` and of `usage_evidence` names Yarn (schemas and mirrors, wording
+  only).
+- **AC31 (departure).** The AC30 fixtures also hold the parent-path resolution
+  `mkdirp/minimist`, which Audit does not apply, so by D-5 the drifted declaration's edge is
+  `overrides_incompletely_captured`, not `missing_snapshot`. `TestYarnDriftGraph` proves both:
+  `missing_snapshot` when the resolutions are complete, `overrides_incompletely_captured` with
+  the fixture as written; the run's assessment is `partial` with that reason.
+- **AC20 wording (departure).** The comparator's outcome for an untouched copy is `remaining`;
+  the criterion's `left` is the digest's word. Yarn release age is not captured until slice 4,
+  so `release_evidence` coverage is `unavailable`, which is true.
+- **Fixture.** `berry-protocols` (Yarn 4.19.0; hand edits in `audit/testdata/yarn/README.md`):
+  OSV-Scanner 2.7.1 listed every registry copy (11 rows), so halt 2 did not apply.
+
+Acceptance record, slice 3 (2026-12-20):
+
+| AC | Evidence | Result |
+| --- | --- | --- |
+| AC14 | `parse/yarn.TestYarnCopies`, `TestYarnCopyMembers`; `cli.TestYarnCopies` (seven fixtures, queries), `TestYarnMemberSelection`, `TestYarnBundleRenders` | pass |
+| AC15 | `parse/yarn.TestYarnProtocols`, `cli.TestYarnProtocolCopies`, `yarnlock.TestResolve` | pass |
+| AC28 | `parse/yarn.TestYarnDefaultProtocolGraph`, `cli.TestYarnDefaultProtocol` | pass |
+| AC31 | `parse/yarn.TestYarnDriftGraph`, `cli.TestYarnDriftCopies` | pass (reason per the departure above) |
+| AC20 | `cli.TestCompareYarn` (two saved runs), `compare.TestCompareYarnCopies` | pass |
+| AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`, `go test ./tools/docguard ./tools/mdlint`; no golden changed | pass |
+| — | `evidence.TestEvidenceYarn`, `parse/yarn.TestYarnUsageFacts`, `yarnlock.TestResolveBoundAmbiguous` | pass |

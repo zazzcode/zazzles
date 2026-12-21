@@ -213,51 +213,20 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 	}{
 		{"vuln-symfony", "Proposed remediation plan", "symfony/doctrine-bridge", 23, 7},
 		{"ThreatByte", "Package recommendations", "flask 2.2.5 → 3.1.3", 3, 1},
-		{"capital", "Package recommendations", "fastapi 0.79.0 → 0.109.1", 2, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dir := filepath.Join("../../docs/samples/dependency-audit", tc.name)
-			f, err := loadFindings(dir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if f.Run == nil || f.Run.Options == nil || f.Run.Options.RemediationFacts == nil || !*f.Run.Options.RemediationFacts {
-				t.Fatal("recommendations were not enabled")
-			}
-			companion := reportCompanion(dir, f)
-			if companion == nil {
-				t.Fatal("unverified sample")
-			}
-			in := bundle{}.digestInputWithoutTrials(f, companion)
-			built := depdigest.Build(in)
-			displayCandidates(&f, in.Candidates)
-			var page strings.Builder
-			if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {
-				t.Fatal(err)
-			}
-			if tc.name == "capital" {
-				for _, want := range []string{"Dependency instances (unavailable)", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.15.x", "Verify the deployed version"} {
-					if !strings.Contains(page.String(), want) {
-						t.Errorf("missing explanation %q", want)
-					}
-				}
-				for _, old := range []string{"limits trust", "Partial candidate coverage", "target unrecorded", "not bound by the project"} {
-					if strings.Contains(page.String(), old) {
-						t.Errorf("ambiguous condition %q", old)
-					}
-				}
-			}
+			f, page := samplePage(t, tc.name)
 			// Publication activity follows the run's own freshness option.
 			activity := "Publication activity · Not assessed"
 			if f.Run.Options.PackageFreshness {
 				activity = `Publication activity · <a href="#maintenance">Recorded package checks</a>`
 			}
-			if section := strings.Contains(page.String(), "<summary>Package maintenance · "); section && !strings.Contains(page.String(), activity) {
+			if section := strings.Contains(page, "<summary>Package maintenance · "); section && !strings.Contains(page, activity) {
 				t.Errorf("missing %q", activity)
 			} else if !section && tc.name == "vuln-symfony" {
 				t.Error("missing package maintenance section")
 			}
-			doc, _, ok := strings.Cut(page.String(), `id="findings"`)
+			doc, _, ok := strings.Cut(page, `id="findings"`)
 			if !ok || !strings.Contains(doc, `href="#actions"`) || !strings.Contains(doc, `class="phase-zero"`) || !strings.Contains(doc, `class="sequence"`) || strings.Count(doc, `data-filter-plan="`) != 3 || !strings.Contains(doc, tc.title) || !strings.Contains(doc, tc.example) ||
 				strings.Count(doc, `data-record="proposal"`) != tc.actions || strings.Count(doc, `data-record="review"`) != tc.unresolved ||
 				strings.Contains(doc, "Covered by proposed plan") || strings.Contains(doc, "0 affected copies in computed projects") {
@@ -265,6 +234,51 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 			}
 		})
 	}
+}
+
+// capital pairs a Python project with package recommendations and a Yarn frontend whose
+// installations are counted, so one page carries both explanations.
+func TestAuditPythonBesideYarnSample(t *testing.T) {
+	_, page := samplePage(t, "capital")
+	for _, want := range []string{"Package recommendations", "fastapi 0.79.0 → 0.109.1", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.15.x", "Verify the deployed version", "Proposed remediation plan", "95 affected copies in computed projects", "frontend (yarn)"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("missing explanation %q", want)
+		}
+	}
+	for _, old := range []string{"limits trust", "Partial candidate coverage", "target unrecorded", "not bound by the project", "Dependency instances (unavailable)"} {
+		if strings.Contains(page, old) {
+			t.Errorf("ambiguous condition %q", old)
+		}
+	}
+	doc, _, _ := strings.Cut(page, `id="findings"`)
+	if strings.Count(doc, `data-record="proposal"`) != 2 || strings.Count(doc, `data-record="review"`) != 1 || strings.Count(doc, `data-record="change"`) != 4 || strings.Count(doc, `data-record="decision"`) != 4 {
+		t.Fatal("expected two Python recommendations, one review, and four Yarn changes and decisions")
+	}
+}
+
+// samplePage renders a curated gallery sample's report as the gallery test does.
+func samplePage(t *testing.T, name string) (model.Findings, string) {
+	t.Helper()
+	dir := filepath.Join("../../docs/samples/dependency-audit", name)
+	f, err := loadFindings(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Run == nil || f.Run.Options == nil || f.Run.Options.RemediationFacts == nil || !*f.Run.Options.RemediationFacts {
+		t.Fatal("recommendations were not enabled")
+	}
+	companion := reportCompanion(dir, f)
+	if companion == nil {
+		t.Fatal("unverified sample")
+	}
+	in := bundle{}.digestInputWithoutTrials(f, companion)
+	built := depdigest.Build(in)
+	displayCandidates(&f, in.Candidates)
+	var page strings.Builder
+	if err := report.WriteHTMLEvidence(&page, f, "", &report.Digest{Header: built.Header, Records: built.Records, Copies: built.Copies}, nil); err != nil {
+		t.Fatal(err)
+	}
+	return f, page.String()
 }
 
 // Exercise the run and replay paths independently of the curated gallery. The

@@ -328,7 +328,7 @@ Each is a decision of the owner. The plan above is the first answer in each case
    that then sends the three SSRF questions for that place and lets the SSRF policy decide, so
    that a call through a client that the scanner could not verify can become Vulnerable, never
    Protected. That slice adds the strategy `restrict-destination` for the kind and its own paid check.
-2. **The fixed-text rule.** As planned, a scanner rule that also changes offline scans. Or every
+2. **The fixed-text rule: decided** (owner, 2026-12-21): the scanner rule, as planned, only when the whole address is one literal text in the call. As first offered: a scanner rule that also changes offline scans. Or every
    candidate goes to the model, and an offline scan changes nothing.
 3. **The SSRF record under the function's own entry.** It stays Review, as planned. Or a clear
    `no_input` for the place also closes an SSRF record at the same operand that was not judged.

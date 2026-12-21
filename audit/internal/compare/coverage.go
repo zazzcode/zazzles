@@ -5,6 +5,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // policyRows reports target-wide differences in the settings that shape the evidence.
@@ -192,7 +194,7 @@ func releaseDim(pp *ProjectPair) coverageDim {
 	switch {
 	case bp.ReleaseAge != ap.ReleaseAge:
 		release.status, release.reasons = "changed", []string{ReasonReleaseAgeChanged}
-	case bp.ReleaseAge == "" && (pp.Ecosystem == "npm" || pp.Ecosystem == "pnpm"):
+	case bp.ReleaseAge == "" && model.NodeEcosystem(pp.Ecosystem):
 		release.status, release.reasons = "unavailable", []string{ReasonReleaseAgeNotCaptured}
 	}
 	return release

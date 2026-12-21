@@ -63,15 +63,18 @@ Read [the evidence checklist](../../agent/assets/remediate/references/recommenda
 at baseline intake, after a runtime change and on the final candidate,
 published and integrated heads. Inspect the actual assessment even if Audit
 reported no advisories. For eligible, authorized captures include
-`--remediation-facts` and, for npm or pnpm, `--package-freshness` when
+`--remediation-facts` and, for npm, pnpm and Yarn, `--package-freshness` when
 permitted. Use only authorized registries and advisory sources. The
 offline walkthrough can return a partial plan without registry data.
 
-Use `inspect --require-recommendations REQUEST` for the combined npm or
-pnpm inventory. For Python and Composer run
+Use `inspect --require-recommendations REQUEST` for the combined npm, pnpm
+and Yarn inventory. For Python and Composer run
 `coverage --require-recommendations REPO REVISION BUNDLE` on each scope.
 Exit 2 returns diagnostic JSON with a planning hold. Preserve this evidence
-and follow each project's recovery step within the grant. An offline hold can
+and follow each project's recovery step within the grant. While the Yarn hold
+stands, a request with a Yarn project always exits 2; when the only rows that
+are not ready are Yarn rows with `yarn_commands_unverified`, that is the
+expected state, and the other projects are planned from their own rows. An offline hold can
 leave affected work unresolved while independent supervised work continues.
 Exit 1 reports a command error. Correct it and rerun before using the output.
 Exit 0 means the assessment is available, or partial only because the
@@ -87,6 +90,23 @@ an older candidate evaluator), run
 works offline, leaves the original unchanged and needs a re-pin of `NEW`.
 Recapture on the pinned revision when inputs are absent. Never infer
 clearance from missing recommendations.
+
+A Yarn project is bound and held. The intake reads its `yarn.lock` and
+checks its inputs, so the other projects of the repository can proceed, but
+its recommendation evidence is `unsupported` with recovery
+`review_capability` and the first reason `yarn_commands_unverified`. It
+carries no recommendation and no plan, and a change to `yarn.lock` needs a
+reviewed design. No Yarn command has been verified yet; the hold lifts when a
+later Dependency Audit specification verifies them. Until then, record the
+project as a capability hold and use Audit's prose next steps in `digest.md`
+by hand.
+
+The hold does not remove a Yarn project's affected copies from the signed
+objective. Each needs a path grant at `init`, the other projects' targets can
+still be verified, and `finish` is refused while a Yarn association remains.
+A run with an affected Yarn project therefore cannot reach `finish` or an
+`observed_zero` outcome until the hold lifts; its outcome lists the open Yarn
+associations.
 
 ## Capture and inspect the baseline
 

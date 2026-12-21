@@ -75,7 +75,7 @@ func (g *copyGraph) addSnapshotEdges(from, kind string, dependencies, peers map[
 	for _, name := range slices.Sorted(maps.Keys(dependencies)) {
 		edge := facts.Edge{From: from, Name: name, Kind: kind}
 		if selector, ok := peers[name]; ok {
-			edge.Kind, edge.Range = "peer", copySelector(selector)
+			edge.Kind, edge.Range = "peer", CopySelector(selector)
 		}
 		g.Edges = append(g.Edges, g.resolveRegistry(edge, dependencies[name]))
 	}
@@ -123,7 +123,7 @@ func (g *copyGraph) importerEdges(importers map[string]inventoryImporter, member
 		}
 		for _, name := range slices.Sorted(maps.Keys(dependencyGroup.deps)) {
 			dep := dependencyGroup.deps[name]
-			edge := facts.Edge{From: from, Manifest: manifest, Name: name, Range: copySelector(dep.Specifier), Kind: dependencyGroup.kind}
+			edge := facts.Edge{From: from, Manifest: manifest, Name: name, Range: CopySelector(dep.Specifier), Kind: dependencyGroup.kind}
 			if reference, ok := strings.CutPrefix(dep.Version, "link:"); ok && model.IsNPMPackageName(name) {
 				if target, ok := workspaceLink(importers, member, reference); ok {
 					edge.To = ImporterPrefix + target
@@ -168,8 +168,8 @@ func safeImporterPath(p string) bool {
 		!strings.ContainsAny(p, "\\:\x00") && model.CleanText(p) == p
 }
 
-// copySelector saves semver constraints and safe local-protocol selector forms without retaining URLs.
-func copySelector(raw string) string {
+// CopySelector saves semver constraints and safe local-protocol selector forms without retaining URLs.
+func CopySelector(raw string) string {
 	if len(raw) > 256 {
 		return ""
 	}

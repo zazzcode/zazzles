@@ -8,3 +8,9 @@ func LockedMinimumRequest(t *testing.T) Request {
 	t.Helper()
 	return lockedMinimumRequest(t)
 }
+
+// verifyLockedSelectors checks selectors with no Yarn settings file, as the pnpm and Yarn
+// selector tests call it.
+func verifyLockedSelectors(ecosystem string, lock []byte, manifests map[string][]byte) error {
+	return verifySelectors(ecosystem, lock, manifests, nil)
+}

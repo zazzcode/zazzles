@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 	"gopkg.in/yaml.v3"
 )
 
@@ -31,7 +32,33 @@ type nodeManifest struct {
 const (
 	npmLock  = "package-lock.json"
 	pnpmLock = "pnpm-lock.yaml"
+	yarnLock = "yarn.lock"
 )
+
+// nodeManager is what the intake knows of a Node package manager it binds: its lockfile, the
+// detector Audit runs for it and the scope of the one pass that detector saves when it has no
+// production mode ("" when it saves one pass per scope). Audit keeps the same table in its own
+// helpers (Audit 06 D-2), which this module cannot import.
+type nodeManager struct {
+	lock, tool, onePass string
+}
+
+var nodeManagers = map[string]nodeManager{
+	"npm":  {lock: npmLock, tool: "npm"},
+	"pnpm": {lock: pnpmLock, tool: "pnpm"},
+	// Audit runs OSV-Scanner for Yarn and computes scope from the manifests (Audit 06 D-6).
+	"yarn": {lock: yarnLock, tool: "osv-scanner", onePass: "all"},
+}
+
+// lockManager returns the manager whose lockfile has this name, or "" for none.
+func lockManager(lock string) string {
+	for manager, m := range nodeManagers {
+		if m.lock == lock {
+			return manager
+		}
+	}
+	return ""
+}
 
 var errMultiplePnpmLockDocuments = errors.New("multiple pnpm lock documents are unsupported by automatic inventory")
 
@@ -40,7 +67,8 @@ func (n nodeManifest) isProject() bool {
 }
 
 // Inventory reads the committed Git tree at revision, including lock contents and workspace
-// membership, using no files from the current checkout. Its automatic scope is npm and pnpm.
+// membership, using no files from the current checkout. Its automatic scope is npm, pnpm and
+// Yarn.
 func Inventory(repository, revision string) (string, []Project, error) {
 	return newSnapshot(repository).inventory(revision)
 }
@@ -126,7 +154,7 @@ func (s *committedSnapshot) inventory(revision string) (string, []Project, error
 		return "", nil, err
 	}
 	if len(projects) == 0 {
-		return "", nil, fmt.Errorf("Git revision has no supported locked npm or pnpm project")
+		return "", nil, fmt.Errorf("Git revision has no supported locked npm, pnpm or Yarn project")
 	}
 	return treeID, projects, nil
 }
@@ -166,9 +194,9 @@ func (s *committedSnapshot) inventoryFiles(list []byte) (map[string]map[string]g
 		}
 		if file == "composer.json" || file == "composer.lock" || file == "uv.lock" || file == "Pipfile.lock" ||
 			file == "poetry.lock" || file == "pyproject.toml" || file == "requirements.txt" || strings.HasPrefix(file, "requirements-") && strings.HasSuffix(file, ".txt") {
-			return nil, fmt.Errorf("%q requires an ecosystem inventory outside automatic npm/pnpm discovery", name)
+			return nil, fmt.Errorf("%q requires an ecosystem inventory outside automatic npm, pnpm and Yarn discovery", name)
 		}
-		if !slices.Contains([]string{"package.json", npmLock, pnpmLock, "pnpm-workspace.yaml", "yarn.lock", "bun.lock", "npm-shrinkwrap.json"}, file) {
+		if !slices.Contains([]string{"package.json", npmLock, pnpmLock, "pnpm-workspace.yaml", yarnLock, "bun.lock", "npm-shrinkwrap.json"}, file) {
 			continue
 		}
 		if !relativePath(name) || (object.mode != "100644" && object.mode != "100755") || object.kind != "blob" {
@@ -226,14 +254,11 @@ func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([
 		if len(locks) == 0 && !m.isProject() && input["pnpm-workspace.yaml"].id == "" {
 			continue
 		}
-		if len(locks) != 1 || (locks[0] != npmLock && locks[0] != pnpmLock) {
+		if len(locks) != 1 || lockManager(locks[0]) == "" {
 			return nil, fmt.Errorf("project %q requires one supported lockfile; found %v", dir, locks)
 		}
 		lockName := locks[0]
-		manager := "npm"
-		if lockName == pnpmLock {
-			manager = "pnpm"
-		}
+		manager := lockManager(lockName)
 		if pinned, _, _ := strings.Cut(m.Manager, "@"); pinned != "" && pinned != manager {
 			return nil, fmt.Errorf("project %q packageManager conflicts with %s", dir, lockName)
 		}
@@ -267,7 +292,7 @@ func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([
 
 func nodeLocks(files map[string]gitFile) []string {
 	var names []string
-	for _, name := range []string{npmLock, pnpmLock, "yarn.lock", "bun.lock", "npm-shrinkwrap.json"} {
+	for _, name := range []string{npmLock, pnpmLock, yarnLock, "bun.lock", "npm-shrinkwrap.json"} {
 		if files[name].id != "" {
 			names = append(names, name)
 		}
@@ -276,6 +301,9 @@ func nodeLocks(files map[string]gitFile) []string {
 }
 
 func projectMembers(dir, manager string, workspace json.RawMessage, lock, workspaceConfig []byte, candidates []string) ([]string, error) {
+	if manager == "yarn" {
+		return yarnMembers(dir, workspace, lock, candidates)
+	}
 	if manager == "npm" {
 		patterns, err := npmWorkspacePatterns(workspace)
 		if err != nil {
@@ -305,6 +333,40 @@ func projectMembers(dir, manager string, workspace json.RawMessage, lock, worksp
 		return nil, fmt.Errorf("pnpm committed workspace members %v differ from lock importers %v", members, importers)
 	}
 	return members, nil
+}
+
+// yarnMembers lists a Yarn project's members as Audit does (Audit 06 D-7). Berry names every
+// member in a workspace entry of the lockfile, as pnpm's importers do; v1 writes none, so the
+// root manifest's workspaces patterns are matched as npm's.
+func yarnMembers(dir string, workspace json.RawMessage, data []byte, candidates []string) ([]string, error) {
+	lock, err := yarnlock.Read(data)
+	if err != nil {
+		return nil, fmt.Errorf("yarn.lock could not be read: %v", err)
+	}
+	if lock.Format == yarnlock.V1 {
+		patterns, err := npmWorkspacePatterns(workspace)
+		if err != nil {
+			return nil, err
+		}
+		return projectWorkspaceMembers(dir, patterns, candidates), nil
+	}
+	members, root := []string{"."}, false
+	for _, e := range lock.Entries {
+		switch {
+		case e.Kind != yarnlock.Workspace:
+		case e.Member == ".":
+			root = true
+		case !relativePath(e.Member):
+			return nil, fmt.Errorf("yarn.lock workspace %q is not a safe relative path", e.Member)
+		default:
+			members = append(members, e.Member)
+		}
+	}
+	if !root {
+		return nil, fmt.Errorf("yarn.lock has no root workspace")
+	}
+	slices.Sort(members[1:])
+	return slices.Compact(members), nil
 }
 
 func projectWorkspaceMembers(dir string, patterns []workspacePattern, candidates []string) []string {

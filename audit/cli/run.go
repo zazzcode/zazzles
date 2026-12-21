@@ -141,7 +141,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
 	enrichFindings(&f, detail, env, rc, stderr)
-	walk := assessPlatform(&f, target, phpRuntimes, now)
+	walk := b.assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
 	if err := b.captureRuntimes(f, target, walk, observed, now, "run"); err != nil {
 		return operational(stderr, err)
@@ -185,6 +185,13 @@ func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, 
 	if p.Project.Ecosystem == "python" {
 		if p.Project.Status == "" {
 			b.runPython(i, target, env, stderr, timeout)
+		}
+		return
+	}
+	if p.Project.Ecosystem == model.EcosystemYarn {
+		// Yarn is never run, so a missing yarn.lock is not offered for generation (D-11 of 01).
+		if p.Project.Status == "" {
+			b.runYarn(i, target, env, stderr, timeout)
 		}
 		return
 	}

@@ -57,6 +57,7 @@ var sharedCodeRules = map[string]string{
 	"callers outside":          "`selected: false` marks a caller outside your selection.",
 	"input recorded":           "It is not where the code reads it, and it decides nothing.",
 	"older report":             "`shared_code_recorded: false` means the build that wrote the report records no list",
+	"350 affected first":       "`impact_entries` counts the affected entries, not the caller list: start with those.",
 }
 
 // sharedCodeGuideProblems checks a guide body against the rules, the limit of

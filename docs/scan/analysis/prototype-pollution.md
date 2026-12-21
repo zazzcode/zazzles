@@ -114,7 +114,8 @@ conditional expression. The record carries the test as key-guard evidence and st
 with `key_guard_coverage_unknown` when the call's effect is unresolved. Plain object existence
 checks allow inherited keys.
 
-A consistent assessment can Confirm a complete raw request path to a verified write. Protected
+A consistent assessment can give a Confirmed vulnerability for a complete raw request path to a
+verified write. Protected
 requires source-backed controls covering all recorded paths and consistent answers about coverage
 and guards. An incomplete guard keeps excluded and remaining key names visible. Unverified
 versions, controls, or input shape stay in Review.

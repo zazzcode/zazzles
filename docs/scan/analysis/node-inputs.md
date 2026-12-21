@@ -184,7 +184,7 @@ x.route({ method: 'GET', url: '/files', handler: show })
 The framework of the entry is `unknown`, and the entry has the gap `framework_unknown`:
 
 - **Each parameter of the handler counts as request data,** also what its methods return.
-- **The result is never Protected,** because logins, hooks and validation before the handler are not read. An unsafe call can be Confirmed.
+- **The result is never Protected,** because logins, hooks and validation before the handler are not read. An unsafe call can be a Confirmed vulnerability.
 - **The decision model is asked who can set the values** of each record, as for a function that the project does not call: the same form can hand a
   function to something that is no web server. It sees the handler's whole function and the name by which the code knows it (`show`, `ctrl.show`,
   `Ctl.run`, `exports.ping`; none for a function written in the call), the registration as the line that hands it over, and

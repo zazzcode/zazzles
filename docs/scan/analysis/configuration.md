@@ -21,7 +21,7 @@ the question.
 | `weakness` | `weakens`, `benign`, `unknown` |
 | `mitigation` | `none`, `adequate`, `inadequate`, `unknown` |
 
-Confirmed when the setting is in effect, the joined facts make it a weakness, and
+Confirmed vulnerability when the setting is in effect, the joined facts make it a weakness, and
 mitigation is `none` or `inadequate`. Protected when the setting is not in effect, the
 facts are benign, or an adequate mitigation is recorded.
 
@@ -80,7 +80,7 @@ listed directory.
 - `listed_publication_artifact` records the structure of intentionally published artifacts
   such as security advisories and publication manifests.
 
-A Confirmed Express listing requires a supported sensitive artifact or writer.
+A Confirmed vulnerability for an Express listing requires a supported sensitive artifact or writer.
 A runtime log writer can supply that evidence even if the directory is absent in the scanned
 tree. An inventory whose runtime contents are unknown stays in Review when no supported
 sensitive artifact or access control resolves the claim. Artifact evidence describes structure

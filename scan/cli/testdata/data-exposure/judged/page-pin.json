@@ -1,0 +1,58 @@
+{
+  "schema": "zazzles.test.page-pin/v1",
+  "findings_sha256": "704772cfc55469c5d7275da2061686101ae170bb1262c40e517a0797b6c54ccf",
+  "settings": [],
+  "cards": [
+    {
+      "id": "card:v1:d7673641f316a5fd4614ac9adf3527ea106a64c58be0d8f3fa576398abbc081b",
+      "row": 1,
+      "rank": 1,
+      "worst": "exposed",
+      "impact_entries": 2,
+      "vulnerable": 0,
+      "exposed": 1,
+      "poor_practice": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "problems": [
+        "5a4939a07f50d8b190e997ff3a5d8a685a716a6702a31139af205842cd3dfbd3",
+        "8cdb94889727aa62b593def0c1cac8057b9d6f3d4616f947fb8ac07ea715417b"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "entry:v1:5e847f667f9849bc6d7aec192d3e02a4b032289764d54c68fac71edfa1729a2d",
+      "rank": 2,
+      "worst": "exposed",
+      "impact_entries": 1
+    },
+    {
+      "id": "entry:v1:690be664c574686d4e5405a12db52c20600535d5fbf45e251593ef5f663bef57",
+      "rank": 3,
+      "worst": "vulnerable",
+      "impact_entries": 1
+    },
+    {
+      "id": "entry:v1:aafb33cdc5a8550315c2a3dfa0104e0e7e4a730935eb22d7f2ef2f6cece3dd0e",
+      "rank": 4,
+      "worst": "exposed",
+      "impact_entries": 1
+    },
+    {
+      "id": "entry:v1:c1c245c19991e8ca1c5664915ce8c6ea9de6ba6e778e8ee46cbf6eecc8671a8d",
+      "rank": 5,
+      "worst": "exposed",
+      "impact_entries": 1
+    },
+    {
+      "id": "entry:v1:6c498e079657dc9c40082ae707cb0c5d21347c3d7922ea215a227515a0ef8872",
+      "rank": 6,
+      "worst": "review",
+      "impact_entries": null
+    }
+  ]
+}

@@ -31,7 +31,7 @@ var otherForms = []ProtectionForm{
 	{ID: "sql.js.bound-parameters", Kinds: []string{"sql_query_candidate"}, Languages: []string{javascript}, Basis: ProtectionJudged,
 		Form:        "A SQL statement-text record (contract sql-text-v1) whose request values reach only the sql_parameters slot, the arguments passed apart from the statement text, with no interpolation in that text.",
 		Environment: "any", Contexts: []string{SQLTextParametersSlot}, Effect: "bound_parameter", NeedsModel: true,
-		Limit:      "Bound values keep the record from being Confirmed on an injection answer alone, and Protected needs the model's runs_sql and data_only answers.",
+		Limit:      "Bound values keep the record from being a Confirmed vulnerability on an injection answer alone, and Protected needs the model's runs_sql and data_only answers.",
 		Recognizer: "judge.applySQLTextPolicy"},
 	{ID: "nosql.js.mongodb-data-only", Kinds: []string{"nosql_query_candidate"}, Languages: []string{javascript}, Basis: ProtectionJudged,
 		Form:        "A native MongoDB driver operation (receiver derived from the mongodb package) where each request value arrives only as a compared primitive, an operand of $eq, $in or $literal, a number, one complete literal or one of the alternatives the code lists.",

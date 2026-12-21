@@ -63,8 +63,8 @@ func statusUse(kind string, a analysis.Assessment) analysis.CandidateUse {
 
 // TestRecommendationFollowsStatusForEveryKind builds a record of every family
 // kind under every judged status and question version, and checks that the
-// saved recommendation agrees with the record's final status: a confirmed or
-// poor-practice record never carries the Review text, and a Review record
+// saved recommendation agrees with the record's final status: a confirmed, an
+// exposed or a poor-practice record never carries the Review text, and a Review record
 // never carries advice that says a defect is established.
 func TestRecommendationFollowsStatusForEveryKind(t *testing.T) {
 	statuses := []string{"confirmed_vulnerability", "poor_practice", "supported_potential", "needs_evidence", "protected_for_claim", "not_applicable"}
@@ -88,7 +88,7 @@ func TestRecommendationFollowsStatusForEveryKind(t *testing.T) {
 				g := f.Recommendations
 				text := g.Title + " " + strings.Join(g.Actions, " ")
 				switch f.Status {
-				case "confirmed_vulnerability", "poor_practice":
+				case "confirmed_vulnerability", "confirmed_data_exposure", "poor_practice":
 					findingKinds[kind] = true
 					if f.RecordType != "finding" || g.Title == reviewAdviceTitle || strings.Contains(text, "current Review status") {
 						t.Errorf("%s %s/%s (%s): %s record carries Review advice: %+v", kind, a.Status, a.FindingStatus, a.QuestionVersion, f.Status, g)

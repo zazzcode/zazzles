@@ -27,6 +27,7 @@ type settingMutation struct {
 // scanner's corpus: the valid ones are read, the others refused, as the
 // scanner's reader does.
 func TestSettingScopeReaders(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "..", "scan", "cli", "testdata", "setting-scope")
 	var corpus struct{ Valid, Invalid []settingMutation }
 	raw, err := os.ReadFile(filepath.Join(root, "mutations.json"))

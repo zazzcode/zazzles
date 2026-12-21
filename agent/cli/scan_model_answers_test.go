@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	scancli "github.com/zazzcode/zazzles/scan/cli"
 )
 
@@ -150,11 +151,13 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 		{"scanner rule", func(a, f []map[string]any) {
 			for n := range f {
 				a[n]["finding_status"], f[n]["status"], f[n]["record_type"] = "needs_evidence", "poor_practice", "finding"
+				f[n]["strategy"].(map[string]any)["basis"] = "practice_rule"
 			}
 		}, func(l modelAnswerLine) bool { return len(l.rows) == 3 && l.statusFromAssessment == "false" }},
 		// 350: the saved confirmation is the basis of a judged exposure, so
 		// its answers set the status; a rule-proven exposure reads as the
-		// poor practice of a scanner rule does.
+		// poor practice of a scanner rule does. Both readers hold the basis of
+		// the strategy to the same rule, so a rule's record names it.
 		{"judged exposure", func(_, f []map[string]any) {
 			for n := range f {
 				f[n]["status"] = "confirmed_data_exposure"
@@ -163,6 +166,7 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 		{"exposure by a scanner rule", func(a, f []map[string]any) {
 			for n := range f {
 				a[n]["finding_status"], f[n]["status"], f[n]["record_type"] = "needs_evidence", "confirmed_data_exposure", "finding"
+				f[n]["strategy"].(map[string]any)["basis"] = "practice_rule"
 			}
 		}, func(l modelAnswerLine) bool { return len(l.rows) == 3 && l.statusFromAssessment == "false" }},
 		{"operation protocols", func(a, _ []map[string]any) {
@@ -182,6 +186,13 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 				findings = append(findings, v.(map[string]any))
 			}
 			tc.edit(assessments(report), findings)
+			for _, u := range report["uses"].([]any) {
+				for _, f := range findings {
+					if f["use_id"] == u.(map[string]any)["id"] {
+						restateProtectionAnswer(u.(map[string]any), f)
+					}
+				}
+			}
 			restateSharedPlaces(report)
 			raw := scanJSON(t, report)
 			dir := writeScanPair(t, raw, nil)
@@ -214,6 +225,16 @@ func TestModelAnswersAgreeWithHTML(t *testing.T) {
 			}
 		})
 	}
+}
+
+// restateProtectionAnswer writes the answer of a record's check after a test
+// changed its assessment or status, as the scanner's writer does
+// (analysis.SetProtectionAnswers).
+func restateProtectionAnswer(use, finding map[string]any) {
+	a := use["assessment"].(map[string]any)
+	status, _ := a["status"].(string)
+	protection, _ := a["protection"].(string)
+	a["protection_answer"], _ = scanmeaning.ProtectionAnswer(status, protection, scanmeaning.OutcomeOf(finding["record_type"].(string), finding["status"].(string)))
 }
 
 // restateSharedPlaces gives each saved shared place the final statuses and

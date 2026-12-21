@@ -139,8 +139,59 @@ func TestExposureStatusTables(t *testing.T) {
 		}
 		primary, basis := "keep-secrets-out-of-output", "practice_rule"
 		choice := &savedStrategy{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: repair, Basis: &basis}
-		if want := status == "poor_practice" || status == "confirmed_data_exposure"; validSavedStrategy(choice, status, assessment{}) != want {
+		if want := status == "poor_practice" || status == "confirmed_data_exposure"; validSavedStrategy(choice, scanUse{Kind: "log_sink_candidate"}, status) != want {
 			t.Errorf("a practice rule beside %s: accepted %v", status, !want)
+		}
+		// When the assessment set the status, no rule did.
+		for _, said := range []string{"confirmed_vulnerability", "poor_practice", "needs_evidence"} {
+			want := (status == "poor_practice" || status == "confirmed_data_exposure") && !scanmeaning.StatusFromAssessment(status, "completed", said, false)
+			if validSavedStrategy(choice, scanUse{Kind: "log_sink_candidate", Assessment: assessment{Status: "completed", FindingStatus: said}}, status) != want {
+				t.Errorf("a practice rule beside %s, judged %s: accepted %v", status, said, !want)
+			}
+		}
+	}
+	// The writer names a practice rule exactly when the status asks for a
+	// repair and the assessment did not set it. The reader holds both
+	// directions for each basis, and a blocking gap counts as it does there.
+	// Without a practice rule the basis is the one the selector table selects
+	// for a log record: its answer when the assessment completed, else its
+	// kind. The matched answers are the selected ones under every basis.
+	primary := "keep-secrets-out-of-output"
+	blocker := []gap{{Kind: "evidence_missing"}}
+	answers := map[string]string{"log_exposure": "vulnerable"}
+	for _, tc := range []struct {
+		name, status string
+		a            assessment
+		rule         bool
+	}{
+		{"an exposure, not judged", "confirmed_data_exposure", assessment{Status: "not_run"}, true},
+		{"an exposure, failed", "confirmed_data_exposure", assessment{Status: "failed", FindingStatus: "confirmed_vulnerability", Answers: answers}, true},
+		{"an exposure, judged open", "confirmed_data_exposure", assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, true},
+		{"an exposure, confirmed", "confirmed_data_exposure", assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers}, false},
+		{"an exposure, judged a poor practice", "confirmed_data_exposure", assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers}, false},
+		{"an exposure, confirmed with a blocker", "confirmed_data_exposure", assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers, Blocking: blocker}, true},
+		{"an exposure, judged a poor practice with a blocker", "confirmed_data_exposure", assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers, Blocking: blocker}, true},
+		{"a poor practice, not judged", "poor_practice", assessment{Status: "not_run"}, true},
+		{"a poor practice, judged protected", "poor_practice", assessment{Status: "completed", FindingStatus: "protected_for_claim", Answers: answers}, true},
+		{"a poor practice, judged so", "poor_practice", assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers}, false},
+		{"a poor practice, judged so with a blocker", "poor_practice", assessment{Status: "completed", FindingStatus: "poor_practice", Answers: answers, Blocking: blocker}, false},
+		{"a vulnerability, confirmed", "confirmed_vulnerability", assessment{Status: "completed", FindingStatus: "confirmed_vulnerability", Answers: answers}, false},
+		{"a review", "needs_review", assessment{Status: "not_run"}, false},
+		{"a review, judged open", "needs_evidence", assessment{Status: "completed", FindingStatus: "needs_evidence", Answers: answers}, false},
+	} {
+		for _, basis := range []string{"practice_rule", "kind", "fact", "answer"} {
+			choice := &savedStrategy{Primary: &primary, Also: []string{}, Matched: map[string]string{}, Established: strategyEstablished(tc.status), Basis: &basis}
+			selected := "kind"
+			if tc.a.Status == "completed" {
+				choice.Matched, selected = answers, "answer"
+			}
+			want := basis == selected
+			if tc.rule {
+				want = basis == "practice_rule"
+			}
+			if validSavedStrategy(choice, scanUse{Kind: "log_sink_candidate", Assessment: tc.a}, tc.status) != want {
+				t.Errorf("%s, basis %s: accepted %v", tc.name, basis, !want)
+			}
 		}
 	}
 }

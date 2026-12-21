@@ -1,6 +1,7 @@
 package report
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"fmt"
 	"slices"
@@ -28,13 +29,32 @@ type Review struct {
 	words *homeWords
 	// links are the shared places of each use.
 	links map[string][]htmlSharedLink
-	// Start is the link "Start here", or nil when no problem is active.
-	Start *reviewLink
+	// Start is the Start here panel, or nil when no item asks for a repair
+	// or an investigation.
+	Start *htmlStart
 }
 
 type reviewCounts struct {
-	ContextualRecords, DisplayedGroups, ConfirmedRecords, ConfirmedGroups int
-	PracticeObservations, ReportGaps, UsesWithGaps                        int
+	ContextualRecords, DisplayedGroups             int
+	PracticeObservations, ReportGaps, UsesWithGaps int
+	// Records counts every evidence record by its outcome. Groups counts
+	// every displayed group once, by its representative.
+	Records, Groups analysis.OutcomeCounts
+}
+
+// highestTotal is the records and groups of one of the two highest outcomes.
+type highestTotal struct {
+	Key, Words      string
+	Records, Groups int
+}
+
+// Highest are the whole-report totals of a confirmed vulnerability and of a
+// confirmed data exposure, each apart and zero included.
+func (c reviewCounts) Highest() []highestTotal {
+	return []highestTotal{
+		{"confirmed", analysis.OutcomeConfirmed.Words(), c.Records.Vulnerable, c.Groups.Vulnerable},
+		{"exposure", analysis.OutcomeExposed.Words(), c.Records.Exposed, c.Groups.Exposed},
+	}
 }
 
 type reviewLink struct {
@@ -155,9 +175,7 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 	for i, call := range callers {
 		f := call.Finding
 		call.Links = reviewClaimLinks(call, findings, byUse)
-		if f.Status == "confirmed_vulnerability" {
-			v.Counts.ConfirmedRecords++
-		}
+		v.Counts.Records.Add(analysis.OutcomeOf(*f))
 		if f.GroupedInto == "" {
 			continue
 		}
@@ -203,8 +221,8 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 		})
 		sort.SliceStable(row.Items, func(i, j int) bool {
 			a, b := row.Items[i], row.Items[j]
-			if itemRank(a.Finding) != itemRank(b.Finding) {
-				return itemRank(a.Finding) < itemRank(b.Finding)
+			if c := cmp.Compare(itemOutcome(a.Finding).Priority(), itemOutcome(b.Finding).Priority()); c != 0 {
+				return c < 0
 			}
 			return a.Finding.ID < b.Finding.ID
 		})

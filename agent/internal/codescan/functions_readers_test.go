@@ -53,6 +53,7 @@ var functionRuleErrors = map[string]string{
 // corpus: the valid ones are read, the others refused by the check of the
 // rule the case names, as the scanner's reader does.
 func TestFunctionReaders(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "..", "scan", "cli", "testdata", "operation-function")
 	var corpus struct{ Valid, Invalid []functionMutation }
 	raw, err := os.ReadFile(filepath.Join(root, "mutations.json"))

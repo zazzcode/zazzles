@@ -8,12 +8,17 @@ Fresh full scan at the same pin with OpenAI `gpt-6-luna` on the prototype pollut
 (`6006eaa`, [results](../../../.zazz/evaluation/pollution-write-shapes-results.md#ac8-live-judgment)). The reference checkout stayed clean. These are static source judgments, not
 runtime exploit confirmation.
 
-- 19 entries, 27 analysis records: **8 Confirmed, 19 Review, 0 Protected**.
+- 19 entries, 27 analysis records: **8 Vulnerable, 19 Review, 0 Protected**.
 - 8 requests, 8 completed assessments, 30,454 input tokens. No provider failures. All 8 saved
   traces replay with the same request digest and outcome.
 - **Answer key:** 7 of 7 expected positives found; no keyed control is a finding.
-- New: the Lodash 4.17.4 merge at `src/server.ts:246` is Confirmed prototype pollution
-  (CWE-1321). The seven other outcomes match the previous report.
+- New: the Lodash 4.17.4 merge at `src/server.ts:246` is a Confirmed vulnerability,
+  prototype pollution (CWE-1321). The seven other outcomes match the previous report.
+
+These records were saved before Code Scan separated Confirmed data exposure from Confirmed
+vulnerability. The HTML and SARIF views are exported again from the saved JSON with the statuses
+it holds, so the Exposed column is 0. A scan with the current build can report a logging or
+disclosure record as Confirmed data exposure.
 
 ## Previous report (rebuilt 2026-11-19)
 

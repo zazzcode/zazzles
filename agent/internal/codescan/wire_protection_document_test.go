@@ -3,6 +3,8 @@ package codescan
 import (
 	"encoding/json"
 	"testing"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // A saved document-operation protection must be accepted under every protocol
@@ -36,5 +38,21 @@ func TestInjectionProofDocumentProtocols(t *testing.T) {
 				t.Fatalf("injectionProof = %v, want %v", got, c.want)
 			}
 		})
+	}
+}
+
+// TestFinalSupportRefusal: the reader accepts only the answer Supported of
+// scanmeaning.FinalSupport. Every other value is refused, the zero value and
+// an answer that this build does not name included.
+func TestFinalSupportRefusal(t *testing.T) {
+	for n := range 256 {
+		if s := scanmeaning.Support(n); finalSupported(s) != (s == scanmeaning.Supported) {
+			t.Errorf("answer %d: accepted %v", n, finalSupported(s))
+		}
+	}
+	// The reader asks finalSupported and compares no answer itself.
+	u := scanUse{Assessment: assessment{Status: "completed", FindingStatus: "needs_review"}}
+	if validSavedResult(u, scanFinding{RecordType: "finding", Status: "confirmed_vulnerability", AssessmentState: "completed"}, nil) {
+		t.Error("a Confirmed vulnerability without its assessment was accepted")
 	}
 }

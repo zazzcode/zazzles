@@ -83,13 +83,13 @@ def index():
 		t.Fatalf("assessed %d uses, want SQL/XSS/logging", assessed)
 	}
 	reportpkg.Enrich(r)
-	count := 0
+	// The SQL and XSS records are vulnerabilities, the log of a credential is a
+	// data exposure.
+	count := map[string]int{}
 	for _, f := range r.Findings {
-		if f.Status == "confirmed_vulnerability" {
-			count++
-		}
+		count[f.Status]++
 	}
-	if count != 3 {
-		t.Fatalf("confirmed report records %d", count)
+	if count["confirmed_vulnerability"] != 2 || count["confirmed_data_exposure"] != 1 {
+		t.Fatalf("report records %v", count)
 	}
 }

@@ -100,10 +100,10 @@ facts before classification:
   boundary); a lexical boundary check says nothing about links created after the check, and the report says
   so. Races and filesystem state are never inferred.
 - An unsafe witness needs only its own source-to-operand path; unresolved siblings remain visible and
-  never become protection. An all-unknown or all-not-applicable answer is not green.
+  never become protection. An all-unknown or all-not-applicable answer is not Protected.
 
 Status follows the shared vocabulary: `confirmed_vulnerability` (finding), `poor_practice` (finding),
-`protected_for_claim` (protection) or `needs_evidence` (Review). Only a final protected record is green.
+`protected_for_claim` (protection) or `needs_evidence` (Review). Only a final protected record is Protected.
 
 **Poor practice.** When every request-derived flow is guarded only by a recognized weak control (a prefix
 comparison without a separator boundary, a normalized positive root substring test, a `..` text test or a
@@ -141,7 +141,7 @@ yields a `php_dynamic_include` gap with no invented edge. A file call of a packa
 Such a record has the gap `operation_from_name` and is never Protected. Its request also asks the closed question
 `resolve_named_operation`: does the call read, write, open, delete or send to the client a file in the file system whose
 path is the operand? `uses_file_path` leaves the path questions to decide; `not_this_operation` at 0.95 or above, such as
-for a cache or a key of a storage service, gives Not Applicable; any other answer keeps a finding in Review. A class or
+for a cache or a key of a storage service, gives Not applicable; any other answer keeps a finding in Review. A class or
 function of PHP itself is never read by its name; `SplFileObject` and `SplFileInfo::openFile` are not yet recorded.
 
 The [coverage page](../detection-capabilities/path-traversal.md) lists unsupported operations

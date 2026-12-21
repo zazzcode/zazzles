@@ -104,3 +104,23 @@ func TestValueUsesRecover(t *testing.T) {
 		t.Errorf("unread %v %v, want a.py as %s", v.FilesUnread, v.UnreadWhy, UnreadFailed)
 	}
 }
+
+// TestValueUsesPartBesideValue checks that one line can hold a value and a part of it:
+// bus.use(Guard.table, Guard) gives the class to the call, and a part of it too.
+func TestValueUsesPartBesideValue(t *testing.T) {
+	def := analysis.Span{File: "a.py", StartByte: 1, EndByte: 9}
+	line := analysis.Span{File: "a.py", StartByte: 20, EndByte: 40}
+	for _, order := range [][]string{{HandedPart, HandedCall}, {HandedCall, HandedPart}} {
+		var v ValueUses
+		for _, to := range order {
+			v.Add(ValueUse{Definition: def, Site: SiteValue, Line: line, HandedTo: to})
+		}
+		v.Sort()
+		if len(v.Uses) != 2 || v.Uses[0].HandedTo != HandedCall || v.Uses[1].HandedTo != HandedPart {
+			t.Errorf("order %v: uses %+v, want the call, then the part", order, v.Uses)
+		}
+	}
+	if !Handed(HandedCall) || !Handed(HandedMark) || Handed(HandedPart) || Handed("") {
+		t.Error("Handed: only a call and a mark get the value itself")
+	}
+}

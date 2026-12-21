@@ -43,7 +43,18 @@ const (
 	// HandedMark: a decorator or attribute holds the value in its arguments, or the
 	// definition carries it (SiteMark). Line is that mark.
 	HandedMark = "mark"
+	// HandedPart: the nearest call or mark around the value holds something that the code
+	// takes from it, not the value itself: a member, an element, or the result of a call
+	// on it, as the class in bus.add('/u', Users.as_view()). Line is that call or mark,
+	// and the receiver is its receiver. Whether what is taken stands for the definition is
+	// the consumer's to decide.
+	HandedPart = "part"
 )
+
+// Handed reports that a call or a mark gets the value itself.
+func Handed(to string) bool {
+	return to == HandedCall || to == HandedMark
+}
 
 // The limits of one use.
 const (
@@ -66,11 +77,14 @@ const (
 	UnreadFailed = "collection_failed"
 	// UnreadLoad: the file could not be opened, or is over the size limit.
 	UnreadLoad = "not_loaded"
-	// UnreadOutOfScope: the scan itself leaves the file out, as a test or by the project's
-	// own configuration. Its code is no part of the project that the scan reports on, so
-	// it is no part of the collection either, in a whole scan and in a scan of one entry
-	// alike. It is listed so that nothing disappears silently. It is not a file in which a
-	// use is hidden: a consumer reads FilesHidingUses, never the length of FilesUnread.
+	// UnreadOutOfScope: no reader of the scan reads the file, because the project's own
+	// configuration leaves it out. The rule follows the report and not a path: a file in
+	// which the report has or can have an entry is read by the collection, a file of
+	// tests and the file named by --entry included. A file out of scope is no part of the
+	// project that the scan reports on, so it is no part of the collection either, in a
+	// whole scan and in a scan of one entry alike. It is listed so that nothing
+	// disappears silently. It is not a file in which a use is hidden: a consumer reads
+	// FilesHidingUses, never the length of FilesUnread.
 	UnreadOutOfScope = "out_of_scope"
 )
 
@@ -82,12 +96,13 @@ type ValueUse struct {
 	DefinitionKind string
 	// Site says how the definition stands at Line (SiteValue, SiteMark, SiteBase, SiteInline).
 	Site string
-	// HandedTo says what gets the value: a call (HandedCall), a mark (HandedMark), or nothing
-	// (empty: the name stands in a statement or in a class header). A consumer that looks
+	// HandedTo says what gets the value: a call (HandedCall), a mark (HandedMark), a call or
+	// a mark that gets a part of it (HandedPart), or nothing (empty: the name stands in a
+	// statement or in a class header). A consumer that looks
 	// for the lines that hand a definition to other code selects by it and reads no code.
 	HandedTo string
-	// Line is the call or the mark that gets the value (HandedTo); else the statement that
-	// holds it, or the class header.
+	// Line is the call or the mark that gets the value or a part of it (HandedTo); else the
+	// statement that holds it, or the class header.
 	Line analysis.Span
 	// ResultHanded says that the value is the result of a call of the definition, as in
 	// app.use(limit(10)).
@@ -115,7 +130,7 @@ type ValueUses struct {
 
 type valueKey struct {
 	definition, line analysis.Span
-	site             string
+	site, handed     string
 	result           bool
 }
 
@@ -123,7 +138,7 @@ type valueKey struct {
 // LimitReceiverUnresolved. When one place is found twice, a limit stays only when both
 // readings have it, so that the result does not depend on the order of the walk.
 func (v *ValueUses) Add(u ValueUse) {
-	key := valueKey{u.Definition, u.Line, u.Site, u.ResultHanded}
+	key := valueKey{u.Definition, u.Line, u.Site, u.HandedTo, u.ResultHanded}
 	if v.seen == nil {
 		v.seen = map[valueKey]int{}
 	}
@@ -179,12 +194,12 @@ func (v *ValueUses) Recover(file string) {
 // so that the collection is the same scan after scan.
 func (v *ValueUses) Sort() {
 	slices.SortFunc(v.Uses, func(a, b ValueUse) int {
-		return cmp.Or(compareSpan(a.Definition, b.Definition), compareSpan(a.Line, b.Line), cmp.Compare(a.Site, b.Site), compareBool(a.ResultHanded, b.ResultHanded))
+		return cmp.Or(compareSpan(a.Definition, b.Definition), compareSpan(a.Line, b.Line), cmp.Compare(a.Site, b.Site), cmp.Compare(a.HandedTo, b.HandedTo), compareBool(a.ResultHanded, b.ResultHanded))
 	})
 	slices.Sort(v.FilesUnread)
 	v.seen = make(map[valueKey]int, len(v.Uses))
 	for i, u := range v.Uses {
-		v.seen[valueKey{u.Definition, u.Line, u.Site, u.ResultHanded}] = i
+		v.seen[valueKey{u.Definition, u.Line, u.Site, u.HandedTo, u.ResultHanded}] = i
 	}
 }
 

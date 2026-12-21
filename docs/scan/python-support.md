@@ -66,13 +66,18 @@ shows the registration only, not other lines that hand the handler over ([Limits
 A route of a Flask or Quart Blueprint, or of a FastAPI `APIRouter`, gets the prefix of the line that mounts it:
 `app.register_blueprint(files, url_prefix='/v1')` or `app.include_router(router, prefix='/v1')`. As in the
 frameworks, `url_prefix` takes the place of the Blueprint's own prefix, and `prefix` comes before the router's own.
-The prefix must be a literal text. Django `include` adds the prefix of the including file.
+Django `include` adds the prefix of the including file.
+
+The prefix must be a literal text. A prefix that is not literal, such as `url_prefix=os.environ.get('API_PREFIX')`,
+is left out, and nothing says so: the route has no gap for it. On a Blueprint mount it also takes away the
+Blueprint's own prefix, so `/own/list` is shown as `/list`. On `include_router` the router's own prefix stays. Compare
+the paths of such routes with your application.
 
 A Blueprint or router must be mounted exactly once. When it is mounted twice, or no mount is found, each of its
-routes is listed once, with one of the prefixes or none, and has the gap `route_mount_unresolved`. A Blueprint
-mounted at `/v1` and at `/v2` gives `/v2/list` only. Compare such routes with your application. The prefix of a
-router of an unknown framework is left out, and nothing says so: `Router(prefix='/v1')` with `/files` gives
-`/files`.
+routes is listed once and has the gap `route_mount_unresolved`. A Blueprint mounted at `/v1` and at `/v2` gives
+`/v2/list` only. One that is never mounted keeps its own prefix: `Blueprint('files', __name__, url_prefix='/files')`
+gives `/files/list`. Compare such routes with your application. The prefix of a router of an unknown framework is
+left out, and nothing says so: `Router(prefix='/v1')` with `/files` gives `/files`.
 
 ### Decorators on a route
 
@@ -372,9 +377,10 @@ time, an unresolved callback or a member from another package leaves a gap.
   message. So an answer that nobody outside sets the values does not close such a record; it stays in Review
   ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - Not followed completely: loops, comprehensions, [custom decorators](#decorators-on-a-route),
-  [mounts](#mounts-and-prefixes) that are not literal or not mounted once, exceptions,
+  [mounts](#mounts-and-prefixes) that are not mounted once, exceptions,
   shared objects, template inheritance, macros and extensions of libraries. A call that could not be
   read and a limit that was reached stay visible as gaps and never count as protection.
+- A [mount prefix](#mounts-and-prefixes) that is not a literal text is left out of the path, and no gap says so.
 - Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
   64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
   members, 8 factory levels and 10,000 steps per module.

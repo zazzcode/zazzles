@@ -56,3 +56,28 @@ route real definition and caller questions to gopls without changing the prompts
 Verify the missing guidance, add the rule, check the observer, run the two authorized
 Go tasks, then record the evidence and recommendation. Stop on a wrong worktree,
 unexpected sensitive output or an invalid measurement.
+
+## Decision and evidence
+
+The two tasks at `a5ea5c3f` used the original prompts and unchanged product source,
+module files and orientation. Since the earlier run at `c39e3ac5`, setup documentation
+and the excluded measurement helper also changed. The observer added a local process.
+It counted seven successful requests in a separate Codex app-server probe. Both model
+sessions started the observer but sent no requests to gopls. Each emitted an MCP event
+whose target and outcome were not retained. The cause remains unresolved.
+
+| Two Go tasks | Correct | Input | Cache reads | Non-read input | Output | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Phase 02 | 2/2 | 184,411 | 157,494 | 26,917 | 904 | 28.595 |
+| Phase 02B | 2/2 | 219,724 | 198,981 | 20,743 | 984 | 33.545 |
+
+Navigation failed the tool-use check on both tasks. Input increased 19.1% while
+non-read input decreased 22.9%. Cache reuse differed. With one run per task, unequal
+instrumentation and no paired warm timings, these results cannot establish savings.
+
+Keep known locations as direct reads. Reserve language-server guidance for ambiguous
+definitions and caller lists. A separate local CLI check needed writable Go build and
+gopls caches to reliably return both definitions and all five callers. The bounded
+text fallback returned the same locations. This cache observation does not diagnose
+the missing MCP requests. The narrower wording was checked locally after the two
+authorized runs. Live validation of that revision remains pending.

@@ -29,11 +29,11 @@ before editing and MUST preserve unrelated user changes.
 
 ## Load context by task
 
-When tracing a Go entry point, definition or callers, agents SHOULD use the available Go
-language server first. With gopls MCP, verify the checkout with `go_workspace` on first use
-in each session, then use `go_search` for symbols and `go_symbol_references` for callers,
-including tests. Confirm imports and cite small source ranges. Read known lines directly.
-If tools are unavailable, use scoped text search. Stop on a mismatched worktree.
+Read known Go locations directly. For ambiguous definitions or complete caller lists,
+use an available language server before broad searches. With gopls MCP, verify the root
+with `go_workspace` on first use, then use `go_search` or `go_symbol_references`.
+Stop on a wrong root. If unavailable, use scoped text search and verify imports and
+test callers. A failed lookup is not evidence of zero references.
 
 | Task | Load |
 |---|---|

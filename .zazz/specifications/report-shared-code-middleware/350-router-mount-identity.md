@@ -150,7 +150,8 @@ are two real ways to one route. No refresh of published samples.
   call of a function of the project that the scanner reads with the router, because it follows the
   parameter (the Express application passed to another file) or because the function hands the
   parameter to no call of its own. When there are several, the first in file order and then source
-  order counts. The entry then carries `http.prefix_unread`: one evidence of the kind
+  order counts. Inside such a function the parameter is the router that the call passes, so routes
+  written on the parameter get the fact of that router when one of its ways has no read mount. The entry then carries `http.prefix_unread`: one evidence of the kind
   `router_handover`, the place of that call. The words in the report are “The path can lack a
   prefix: the router is handed to code that was not read.” A call such as `console.log(router)`
   counts too: a list of harmless callees would be the warning sign of section 2. A router with one

@@ -145,6 +145,7 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"a call that stands in another call", "a.get('/b', show); export const all = [mount(app, a)];", nil, "GET /b at mount(app, a)"},
 		{"a function of the project that is not followed", "const add = (s, r) => { s.use('/a', r); }; a.get('/b', show); add(app, a);", nil, "GET /b at add(app, a)"},
 		{"the application handed to a web server", "app.get('/d', show); const server = new http.Server(app); server.listen(80);", nil, "GET /d at new http.Server(app)"},
+		{"routes of a function of the project on an application handed to a web server", "function configure(s) { s.get('/e', show); } const server = new http.Server(app); configure(app); app.get('/d', show);", nil, "GET /d at new http.Server(app), GET /e at new http.Server(app)"},
 		{"the application handed to a function of the web server", "app.get('/d', show); http.createServer(app).listen(80);", nil, "GET /d at http.createServer(app)"},
 
 		{"NO: a read mount", "a.get('/b', show); app.use('/a', a);", nil, "GET /a/b"},
@@ -155,6 +156,7 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"NO: routes that a function of another file writes on the application", "const routes = require('./routes.js'); routes(app);",
 			map[string]string{"routes.js": "const { exec } = require('child_process');\nmodule.exports = (server) => { server.get('/d', (req, res) => { exec(req.query.f); }); };"}, "GET /d"},
 		{"NO: a function of the same file that only uses it", "function configure(s) { s.get('/e', show); s.use(mark); } app.get('/d', show); configure(app);", nil, "GET /d, GET /e"},
+		{"NO: routes of a function of the project on a router with a read mount", "function configure(s) { s.get('/e', show); } configure(a); app.use('/a', a); mount(app, a);", nil, "GET /e"},
 		{"NO: a router mounted on one that is handed over", "c.get('/c', show); b.use('/b', c); mount(app, b);", nil, "GET /b/c"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

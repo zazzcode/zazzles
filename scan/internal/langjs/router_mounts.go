@@ -183,9 +183,13 @@ func (s *moduleSet) findMounts(selected []string) {
 // read file that has a name of the router among its arguments and is not read as a mount of
 // it: a call of a package, of a function that the scanner does not follow with the router,
 // or any other. The routes of a router without a read way then can lack a prefix. A call
-// that registers a route hands over handlers, and the route reader reads them.
+// that registers a route hands over handlers, and the route reader reads them. A parameter
+// of a function that the scanner follows is the router that the call passes: routes written
+// on it get the fact of that router, when one of that router's ways has no read mount.
 func (s *moduleSet) findHandovers() {
 	s.mounts.unread = map[routerID]analysis.Evidence{}
+	type pass struct{ arg, param routerOrigin }
+	var passes []pass
 	for _, m := range s.mounts.walked {
 		walkHandovers(m.tree.RootNode(), func(call *sitter.Node) {
 			args := call.ChildByFieldName("arguments")
@@ -199,7 +203,13 @@ func (s *moduleSet) findHandovers() {
 				}
 				for _, o := range s.routersAt(routeValue{m: m, n: arg}, 0) {
 					id := o.id()
-					if _, known := s.mounts.unread[id]; known || !s.mounts.routes[id] || s.mountedBy(id, m, call) || s.followed(m, call, int(i)) {
+					if params, ok := s.followed(m, call, int(i)); ok {
+						for _, param := range params {
+							passes = append(passes, pass{o, param})
+						}
+						continue
+					}
+					if _, known := s.mounts.unread[id]; known || !s.mounts.routes[id] || s.mountedBy(id, m, call) {
 						continue
 					}
 					s.mounts.unread[id] = m.evidence(analysis.RouterHandoverEvidence, call)
@@ -207,6 +217,28 @@ func (s *moduleSet) findHandovers() {
 			}
 		})
 	}
+	// A parameter can be passed on again: repeat until nothing changes, at most once for
+	// each pass.
+	for range passes {
+		changed := false
+		for _, p := range passes {
+			handed, ok := s.mounts.unread[p.arg.id()]
+			id := p.param.id()
+			if _, known := s.mounts.unread[id]; !ok || known || !s.mounts.routes[id] || !s.wayUnread(p.arg) {
+				continue
+			}
+			s.mounts.unread[id], changed = handed, true
+		}
+		if !changed {
+			break
+		}
+	}
+}
+
+// wayUnread reports a router with a way that has no read mount and no prefix that is not read.
+func (s *moduleSet) wayUnread(o routerOrigin) bool {
+	places, _ := s.placesAt(o, nil)
+	return slices.ContainsFunc(places, func(p mountPlace) bool { return len(p.mounts) == 0 && !p.open })
 }
 
 // walkHandovers visits each call and new expression, in source order.
@@ -240,19 +272,22 @@ func (s *moduleSet) mountedBy(id routerID, m *sourceModule, call *sitter.Node) b
 // followed reports that the scanner reads what the function that a call hands its argument
 // i to does with it: the parameter stands for what the call passes (passReceivers), or the
 // function is one of the project and hands the parameter to no call or new expression of
-// its own. Then the router is not handed to code that was not read.
-func (s *moduleSet) followed(m *sourceModule, call *sitter.Node, i int) bool {
+// its own. Then the router is not handed to code that was not read; the parameters are the
+// router inside those functions.
+func (s *moduleSet) followed(m *sourceModule, call *sitter.Node, i int) ([]routerOrigin, bool) {
 	fn := unwrapTS(call.ChildByFieldName("function"))
 	if call.Kind() != "call_expression" || fn == nil {
-		return false
+		return nil, false
 	}
 	targets := s.functionsOf(m, fn)
+	var params []routerOrigin
 	for _, t := range targets {
-		params := parameterPatterns(t.n)
-		if i >= len(params) || params[i] == nil || params[i].Kind() != "identifier" {
-			return false
+		patterns := parameterPatterns(t.n)
+		if i >= len(patterns) || patterns[i] == nil || patterns[i].Kind() != "identifier" {
+			return nil, false
 		}
-		name := params[i].Utf8Text(t.m.src)
+		params = append(params, routerOrigin{m: t.m, n: patterns[i]})
+		name := patterns[i].Utf8Text(t.m.src)
 		if slices.ContainsFunc(t.m.passedReceivers[t.n.Id()][name], func(p receiverPlace) bool { return p.in == m && sameNode(p.at, call) }) {
 			continue
 		}
@@ -273,10 +308,10 @@ func (s *moduleSet) followed(m *sourceModule, call *sitter.Node, i int) bool {
 			}
 		})
 		if handed {
-			return false
+			return nil, false
 		}
 	}
-	return len(targets) > 0
+	return params, len(targets) > 0
 }
 
 // holdsRouters reports a file that registers routes. Such a file can mount a router, and so

@@ -198,19 +198,17 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 		lines = append(lines, m.html())
 	}
 	// The audit tool's statement, where the advisory database states none, is one line per
-	// package, from its first occurrence. A record whose patched range is per locked version
-	// (OSV-Scanner's, D-6) adds its own statement, and when a package's copies carry different
-	// statements each names the versions it is for.
+	// package. When a package's locked versions carry different statements for the advisory, as
+	// one npm, pnpm or Yarn lock's versions can (OSV-Scanner's patched range is per locked version),
+	// each statement gets its line naming the versions it is for.
 	statements := map[string][]*toolStatement{}
 	var toolPackages []string
 	for _, o := range occurrences {
 		a, name := o.advisory, o.library.Name
-		_, seen := statements[name]
-		if len(v.database[name]) > 0 || len(ranges[name]) > 0 || a.Affected == "" && a.Patched == "" ||
-			seen && !model.PerVersionPatched(a) {
+		if len(v.database[name]) > 0 || len(ranges[name]) > 0 || a.Affected == "" && a.Patched == "" {
 			continue
 		}
-		if !seen {
+		if _, seen := statements[name]; !seen {
 			toolPackages = append(toolPackages, name)
 		}
 		i := slices.IndexFunc(statements[name], func(s *toolStatement) bool {
@@ -229,7 +227,7 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 		v.tool[name] = []string{}
 		for _, s := range statements[name] {
 			for _, fixed := range s.fixed() {
-				if !each || !slices.Contains(v.tool[name], fixed) {
+				if !slices.Contains(v.tool[name], fixed) {
 					v.tool[name] = append(v.tool[name], fixed)
 				}
 			}
@@ -268,14 +266,16 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 	return lines, v
 }
 
-// toolStatement is one audit tool statement of an advisory for a package, and the versions of
-// the package it was made for.
+// toolStatement is one audit tool statement of an advisory for a package, and the locked
+// versions of the package it was made for.
 type toolStatement struct {
 	affected, patched string
 	fixVersions       []string
 	versions          []string
 }
 
+// fixed lists the statement's fixed versions: the record's, then each lower bound its patched
+// range states.
 func (s toolStatement) fixed() []string {
 	out := slices.Clone(s.fixVersions)
 	for _, m := range patchedVersion.FindAllStringSubmatch(s.patched, -1) {

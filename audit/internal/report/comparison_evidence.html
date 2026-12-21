@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>audit · {{.Title}}</title>
-<!-- Palette and layout from report.html. --><style>
+{{template "icon"}}<style>
 :root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
 main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
@@ -16,11 +16,11 @@ p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overfl
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{background:#edf4f1}
 .flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650}
 details>summary{color:var(--green);font-weight:650;padding:6px 0;cursor:pointer}
-</style>
+{{styles}}</style>
 </head>
 <body>
 <main>
-<p class="brand">AUDIT</p>
+<header>{{template "brand"}}Dependency Audit</header>
 <h1>{{.Title}}</h1>
 <p class="sub">Schema <code>zazzles.audit.comparison-evidence/v1</code> · kind <code data-kind="{{.Kind}}">{{.Kind}}</code> · algorithm <code>{{.Algorithm}}</code>{{with .Complete}} · complete <span data-complete="{{yesNo .}}">{{yesNo .}}</span>{{end}}{{if .Limits}} · limits {{range $i, $l := .Limits}}{{if $i}}, {{end}}<code data-limit="{{$l}}">{{$l}}</code>{{end}}{{end}}</p>
 <p class="note">Every value on this page is a field of the JSON object <code>{{.Retrieve}}</code> prints. A chain's roles are separate comparisons: never add their counts.</p>

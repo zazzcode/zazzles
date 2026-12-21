@@ -49,17 +49,38 @@ means the figure is unavailable. Read its `reason` before drawing a conclusion.
 
 ## Read the first screen
 
-The first screen and `digest.md` use the same decision records when available.
+Check **Coverage & limitations** and follow **Run settings** for the saved scope and options.
+The opening totals distinguish installations, package versions and advisory IDs. Where the
+audit lacks installation evidence, start with the package count. A missing plan leaves
+projected coverage unassessed.
 
-| First-screen section | What it shows |
+| Section | What to check |
 |---|---|
-| Verdict | Counts affected copies by scope and severity band. Shows how many the plan could clear, how many would remain, likely code changes and the decision set. |
-| Run conditions | Flags limits such as skipped sources, missing usage scans or uninspected bundled contents. Shows the release-age policy and up to eight lines of run evidence covering projects, counts, excluded member locks, source status, disagreements and inconsistent lock edges. |
-| Actions | Lists proposed changes in order for each project. Open **Detail** for the command, usage, release notes, alternatives and affected copies. Follow the subject for dependency details. |
-| Left open | Lists each remaining copy once, grouped by dependency, shared package, vendored owner or unattributed copy. |
+| Proposed remediation plan | Open **Check runtime** for project prerequisites. Follow a numbered phase to its changes. Each change counts the additional instances it would clear in the saved project order. |
+| Proposed changes | Follow a change to its affected instances or packages. **Refactor likely** counts each flagged group once. The remediation agent still needs to review compatibility and test coverage. |
+| Needs a decision | Check why each instance would remain affected, its possible next step and the saved evidence. Decisions can be reviewed during any phase. |
+| All findings | Switch between instances, packages and advisories. The severity of an instance is its highest recorded band. Open its advisory list for individual severities. |
 
-Filter the action table by scope, action or text; with scripts off the filter is hidden and the
-whole table shows. A list longer than 30 rows shows 30 and a collapsed remainder.
+Use **Report cards** to read open records, **Expandable rows** to compare selected records
+or **Split view** to step through matches. Switching layouts keeps your filters, place and
+return links across all five lists. **Return** takes you back to the source record.
+**Back to list** focuses the selected item in split view. Clear filters to see the full list.
+
+Printing includes the matching details across pages. Reopening the file restores the
+[configured layout](saved-audits.md#replay-or-render-without-a-network). With scripts off,
+use section links and expand the native disclosures. The full saved action and residual
+tables remain available for reconciliation with `digest.md`.
+
+### Read a package recommendation
+
+Where installation counts are unavailable, the plan shows saved package actions. Composer
+separates runtime prerequisites, lock refreshes, package upgrades and constraint changes.
+A pinned Python requirement may have a published fix even when the parent dependency is unknown.
+Review each proposed version against the complete requirements before applying it.
+
+**Needs a decision** explains the unresolved choice. A higher parent release might replace an
+override, or a Composer conflict might prevent an upgrade. Read the individual options and
+blockers. A likely refactor still needs confirmation from the application's callers and tests.
 
 ### Follow one finding
 
@@ -99,7 +120,7 @@ one target and, when available, a [verified command](#read-action-commands).
 | `Alone` | Copies this row could clear on its own. Two rows can reach the same copy, so avoid summing this column. |
 | `Clears` | Copies credited to this row after the earlier rows run. |
 | `Open` | Copies still affected immediately after this row in the printed order. |
-| `Leaves` | Copies attributed to this row that remain after the entire plan. See **Left open** for the full list. |
+| `Leaves` | Copies attributed to this row that remain after the entire plan. See **Needs a decision** for the remaining instances. |
 
 The verdict's [decision set](../query.md#deps) identifies rows and left-open groups
 that need extra review in `dependencies.jsonl`. The digest contains the decision
@@ -129,7 +150,7 @@ To answer the team's question, check which copies the actions reach.
 
 1. Check **Run conditions** for missing projects or evidence. Inspect the selected scope.
 2. Open **Detail** for a proposed row. Compare **Lowest fix** with the plan target and check prerequisites.
-3. Check **Left open** for production copies. With a full run folder, use the queries below to inspect the totals and group remaining production copies by owner.
+3. Filter **Needs a decision** to production. With a full run folder, use the queries below to inspect the totals and group remaining production copies by owner.
 4. [Capture a baseline](../reference/compare.md#capture-context) before changing the lockfile.
    After the change, verify the result. The 115 are a forecast.
 

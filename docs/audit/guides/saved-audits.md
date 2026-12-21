@@ -14,6 +14,18 @@ To rebuild in a new folder, use the replay example below. Neither operation
 requires the original target. Choose a fresh `--out` directory for `ingest` or
 review [what `--replace` manages](../reference/rules/evidence.md#run-folders) first.
 
+By default, detached exports and raw replays open in **Report cards**. To use an
+application's layout for a saved export, run
+`./bin/audit report --out ./audit-results --report-project /path/to/application`.
+Audit reads only that directory's `.zazzles/settings.yaml` for layout selection.
+Live runs and imports with a target use the target's settings. An invalid file or
+explicit project path stops publication. A missing file or layout selects `cards`.
+
+In version 1 settings, `reports.default_view` accepts `cards`, `rows` or `split`.
+Audit never writes this file. Check that all installed tools accept the `reports`
+section before adding it. Older remediation agents may reject unfamiliar settings.
+Changing the view in the browser lasts until reload and leaves saved evidence untouched.
+
 When a run includes enrichment, the raw manifest records the digest of `findings.json` for the
 network-free replay. `--raw` takes the run folder or its `raw/` child; a `raw/` folder copied
 alone lacks `findings.json` and `remediation.json` and replays only when the run needed neither.

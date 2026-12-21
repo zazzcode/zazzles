@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/url"
 	"os"
@@ -12,10 +13,19 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
 
 func reportCommand(args []string, stdout, stderr io.Writer) int {
 	fs := flags("report", stderr)
+	var project string
+	fs.Func("report-project", "application directory for HTML settings only", func(value string) error {
+		if value == "" || project != "" {
+			return errors.New("provide one non-empty project directory")
+		}
+		project = value
+		return nil
+	})
 	outName := fs.String("out", "", "audit output directory")
 	sourceURL := fs.String("source-url", "", "HTTPS link to the audited source repository")
 	if fs.Parse(args) != nil {
@@ -30,6 +40,10 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 			u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
 			return usage(stderr, "--source-url expects an HTTPS repository link without credentials, query or fragment")
 		}
+	}
+	view, err := projectsettings.Resolve(project)
+	if err != nil {
+		return operational(stderr, err)
 	}
 	out, err := canonicalOutput(*outName)
 	if err != nil {
@@ -52,7 +66,7 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return err
 		}
-		return renderAt(stage, f, *sourceURL, plan.view, e)
+		return renderAt(stage, f, *sourceURL, plan.view, e, view)
 	}); err != nil {
 		return operational(stderr, err)
 	}

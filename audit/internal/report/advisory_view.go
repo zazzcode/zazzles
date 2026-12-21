@@ -22,19 +22,21 @@ type libraryRef struct{ Anchor, Label string }
 // advisoryBlock is one advisory's detail, rendered once under its primary ID with the items of
 // "Report: advisory content" in order.
 type advisoryBlock struct {
-	ID, Anchor  string
-	Aliases     []string
-	Title, Band string
-	Score       string
-	Exploited   bool
-	EPSS        string
-	Description string
-	CWEs        []string
-	Functions   []string
-	Patch       patchView
-	Libraries   []libraryRef
-	Links       []adviceLink
-	Sources     string
+	Instances          []*installation
+	Covered, Remaining int
+	ID, Anchor         string
+	Aliases            []string
+	Title, Band        string
+	Score              string
+	Exploited          bool
+	EPSS               string
+	Description        string
+	CWEs               []string
+	Functions          []string
+	Patch              patchView
+	Libraries          []libraryRef
+	Links              []adviceLink
+	Sources            string
 }
 
 // libraryAnchor is a library row's element ID: project, name, version and scope.
@@ -79,7 +81,7 @@ func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBl
 			break
 		}
 	}
-	b := advisoryBlock{ID: id, Anchor: advisoryAnchor(id), Title: model.CleanText(a.Title), Band: model.AdvisoryBand(a), Score: scoreText(a)}
+	b := advisoryBlock{ID: id, Anchor: advisoryAnchor(id), Title: model.CleanText(a.Title), Band: reportBand(a), Score: scoreText(a)}
 	if b.Title == "" {
 		b.Title = id
 	}
@@ -115,6 +117,11 @@ func newAdvisoryBlock(id string, occurrences []occurrence, d *Digest) advisoryBl
 				if slices.Contains(c.Advisories, id) {
 					copies = append(copies, c)
 				}
+			}
+			// Locations and clearing steps already live in the linked installation
+			// records. Avoid repeating every path when there is no version to compare.
+			if len(copies) > 1 && !slices.ContainsFunc(copies, func(c digest.CopyState) bool { return c.Target != "" || c.ClearedBy == "" }) {
+				copies = nil
 			}
 			lines, warnings := confirmations(copies, fixed)
 			b.Patch.Copies = capList(lines)
@@ -208,10 +215,19 @@ func sourceStatusLine(s model.SourceStatus) string {
 // advisory's block.
 type libraryAdvisory struct{ ID, Anchor, Band, Title string }
 
+// The saved ordering scale spells the Moderate band "medium".
+func reportBand(a model.Advisory) string {
+	band := model.AdvisoryBand(a)
+	if band == "medium" {
+		return "moderate"
+	}
+	return band
+}
+
 func libraryAdvisories(l model.Library) []libraryAdvisory {
 	var out []libraryAdvisory
 	for _, a := range l.Advisories {
-		out = append(out, libraryAdvisory{ID: a.ID(), Anchor: advisoryAnchor(a.ID()), Band: model.AdvisoryBand(a), Title: model.CleanText(a.Title)})
+		out = append(out, libraryAdvisory{ID: a.ID(), Anchor: advisoryAnchor(a.ID()), Band: reportBand(a), Title: model.CleanText(a.Title)})
 	}
 	return out
 }

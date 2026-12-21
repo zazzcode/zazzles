@@ -166,12 +166,12 @@ library, the guards and the path. A missing, repeated or unlisted answer makes t
 - **Only `injection_protection` decides injection.** The answer about construction practice stays in `assessment.answers` and cannot replace it.
 - **Required:** a verified contract, and evidence for the source, the binding, the callable and the control flow. A declared blocker keeps the record
   in Review.
-- **NoSQL:** every coverage answer must be `yes`. Confirmed needs `all_paths_protected: no`, Protected needs `yes`.
+- **NoSQL:** every coverage answer must be `yes`. Confirmed vulnerability needs `all_paths_protected: no`, Protected needs `yes`.
 - **A vulnerable answer against proven facts stays in Review:** when all SQL inputs are hexadecimal hashes, when a selector is type-checked or scalar, when
   every request value is a bound parameter, and for a Sequelize finder without raw SQL in the call.
 - **These checks do not make a wrong answer right.** They only stop an answer that the evidence contradicts. Questions still need safe and vulnerable
   pairs ([calibration](../../docs/scan/analysis/calibration.md), [first measured pairs](../evaluation/juice-shop/query-judgment-calibration.md)).
 
-A value built into SQL text or into `$where` is a poor practice by a scanner rule. A Confirmed injection replaces it in the same finding; a Protected
+A value built into SQL text or into `$where` is a poor practice by a scanner rule. A Confirmed vulnerability for the injection replaces it in the same finding; a Protected
 injection answer does not remove it. Field validation is a separate question on its own record
 ([from the assessment to the finding](decisions.md#from-the-assessment-to-the-finding)).

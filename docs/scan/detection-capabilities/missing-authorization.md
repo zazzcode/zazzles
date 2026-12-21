@@ -124,5 +124,5 @@ credential fields even when the caller is authenticated. See
 
 A scoped question can identify whether an authenticated collection update only records the
 actor's own participation in a shared record. It requires source evidence for the actor, the
-membership check and the paired update. A supported shared interaction is Not Applicable for
+membership check and the paired update. A supported shared interaction is Not applicable for
 the ownership claim. An unresolved effect stays in Review.

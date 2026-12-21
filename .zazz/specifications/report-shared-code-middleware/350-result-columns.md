@@ -43,8 +43,8 @@ The project owner controls merge. This contract supersedes earlier five-column p
 | P1 | `report-columns-impact` | `report-columns-exposure` | 40 | E | One global sequence as data: page order, "Start here", text, page pin, index, packet v2 and installed guidance give the same rank 1, rank and impact |
 | P2 | `report-columns-impact2` | `report-columns-impact` | 22 | P1 | The page shows the sequence: tiles, Start here panel, rank labels, shared findings, route filter, mixed indicator, previous report. No Agent, schema or saved change |
 | C1 | `report-columns-c1` | `report-columns-impact2` | 20 | P2 | One owner for the remaining meanings. No saved byte, output or request changes |
-| C2 | `report-columns-c` | `report-columns-c1` | 35 | C1 | Saved `protection_answer`: written once, read and checked by both readers |
-| D1 | `report-columns-d1` | `report-columns-c` | 46 | C | Guides and living design agree |
+| C2 | `report-columns-c` | `report-columns-c1` | 36 | C1 | Saved `protection_answer`: written once, read and checked by both readers |
+| D1 | `report-columns-d1` | `report-columns-c` | 48 | C | Guides and living design agree |
 | D2 | `report-columns-d2` | `report-columns-d1` | 30 | D1 | Sample views use saved truth and final vocabulary |
 
 A admits the new status in both readers and A2 owns the wire change of the counts.
@@ -270,11 +270,13 @@ tests require new scan targets. P leaves saved findings unchanged. Use the [HTML
 
 ### PR D1 · guides and internal documents
 
-`docs/scan/analysis/*.md` (14), `docs/scan/detection-capabilities/*.md` (14), `docs/scan/{php,python}-support.md`,
-`docs/philosophy.md`, `docs/technical-approach.md`, `docs/contributing.md`, `.zazz/architecture/{README,query-judgment,configuration-analysis,analysis-packs}.md`,
-`.zazz/standards/{scan-design,pr-process}.md`, `.zazz/docs/zazzles-agent-orientation.md`,
+`docs/scan/analysis/*.md` (17), `docs/scan/detection-capabilities/*.md` (16), `docs/scan/{php,python}-support.md`,
+`docs/philosophy.md`, `docs/technical-approach.md`, `.zazz/architecture/{README,query-judgment,configuration-analysis}.md`,
+`.zazz/standards/scan-design.md`, `.zazz/docs/zazzles-agent-orientation.md`,
 `.zazz/project/vulnerable-sample-apps.md`, and the living plan: `design.md`, `README.md` and steps 05 to 09 of this
-folder. Explain the examples in section 4. Retain the baseline of completed steps.
+folder (06, 08 and 09 hold no outcome word). Explain the examples in section 4, with one owner: the
+[logging outcomes](../../../docs/scan/analysis/sensitive-data-logging.md#outcomes). Retain the baseline of completed
+steps: a completed step gets a pointer in its opening note, and a dated note keeps its words.
 
 ### PR D2 · samples, comments, final grep
 
@@ -747,3 +749,17 @@ say so, and `TestSARIFAssessmentIsTheSavedOne` pins it. The tests that hold an a
 taken before the call. The scanner refuses an empty answer with the words of a wrong one. Outside `internal/scanmeaning` the
 number of `Priority` goes only into `cmp.Compare`, or its function is named with a reason. The merge of C1's review fixes sets
 C1's counted files to 20 and C2's to 35. No saved byte, output or request changes. No outcome, key or criterion changes meaning.
+
+2026-12-20 · D1, guides and living design · Section 3 lists the files D1 changed: 15 analysis guides and 16 capability
+pages hold an outcome word, and `docs/contributing.md`, `.zazz/architecture/analysis-packs.md` and
+`.zazz/standards/pr-process.md` hold only the plain noun "Findings" and do not change. The colour labels of the
+database-injection and XSS outcome lists become outcome words. The sample catalog keeps the status its dated runs saved.
+Steps 05 and 07 keep their baseline and get a pointer or a dated note. 46 counted files. No saved byte, output or
+request changes. No outcome, key or criterion changes meaning.
+
+2026-12-21 · D1, review pass 1 · The command-injection and prototype-pollution analysis guides join D1, so section 3
+lists 17 analysis guides and D1 holds 48 counted files. The remaining colours used as a status in the sample catalog and
+in the command-injection and path-traversal guides become outcome words, and "can Confirm" in the two prototype-pollution
+pages names the Confirmed vulnerability. The sketch of a registered function in step 07 shows the six count words. The
+logging outcomes table names every accepted source and every reason that stops the rule. The merge of C2's review fixes
+sets C2's counted files to 36. No saved byte, output or request changes. No outcome, key or criterion changes meaning.

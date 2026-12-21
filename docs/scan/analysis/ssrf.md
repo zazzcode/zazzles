@@ -21,7 +21,7 @@ destination control.
 A `package-http-client-v1` record is not verified: the scanner did not read the package. Its request shows the line that
 makes or imports the client and asks one more closed question, `resolve_named_operation` (`named-operation-v1`): does this
 call send a network request to the operand (`sends_request`, `not_this_operation`, `unknown`)? `not_this_operation` with a
-probability of 0.95 or more gives Not Applicable, "the named call is not this operation", as for a dictionary or a cache of a
+probability of 0.95 or more gives Not applicable, "the named call is not this operation", as for a dictionary or a cache of a
 client package. `unknown`, a weaker answer or no answer turns a finding into Review. When the call sends the request, the
 SSRF questions below decide, and the limit keeps the record from Protected. Two kinds of names are not read as clients at
 all: a name of the Python standard library outside its own clients in `http.client` and `urllib.request`, and what a request
@@ -57,7 +57,7 @@ The model answers `destination_control` (`full_url`, `host`, `path_or_query`, `n
 `unknown`) and `protection_coverage`. Guards come from the shared guard engine and attach only to the
 destination value they mention.
 
-- **Confirmed (CWE-918):** host or full-URL control, no restriction, a raw destination path and no
+- **Confirmed vulnerability (CWE-918):** host or full-URL control, no restriction, a raw destination path and no
   claim blocker.
 - **Poor practice:** host control restricted only by an unparsed string prefix, substring or pattern.
   When the source establishes that every raw-text URL test in the handler fixes only the scheme (for

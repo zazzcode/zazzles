@@ -9,7 +9,7 @@ row was checked with the scanner on a small application, a published library or 
 A scan result for a write to `Object.prototype` (CWE-1321) is one of three things:
 
 - **Recorded and decidable.** The scanner establishes the write, the key operand and the guard.
-  A judged scan can Confirm it or mark it Protected.
+  A judged scan can report it as a Confirmed vulnerability or as Protected.
 - **Recorded, left in Review.** The scanner sees the write and cannot settle one fact about it.
   The record names the reason.
 - **Not recorded.** The scanner has no record. That is not a statement that the code is safe.
@@ -52,7 +52,7 @@ Guards the scanner reads and credits:
 |---|---|---|---|
 | `PP-R01` | A key gate relies on a Map populated at runtime or on a call whose effect is unresolved | `key_guard_coverage_unknown`. A verified Map records membership evidence, with its exact key set still unknown | Track the possible Map keys and resolve other key-taking guards |
 | `PP-R02` | A key test in a helper with more than one statement, imported from another module, or calling another function; an assertion on the key before a recursive walk | `key_guard_coverage_unknown`. Only a one-line helper in the same module is read | Read assertions, imported helpers and longer helpers |
-| `PP-R03` | An array part compared with no type test: `if (part === '__proto__') return` | `key_guard_coverage_unknown`. `['__proto__']` passes the comparison. Exploitable, not Confirmed | Claim the nested-array bypass |
+| `PP-R03` | An array part compared with no type test: `if (part === '__proto__') return` | `key_guard_coverage_unknown`. `['__proto__']` passes the comparison. Exploitable, not a Confirmed vulnerability | Claim the nested-array bypass |
 | `PP-R04` | Array parts type-checked another way: `path.every(p => typeof p === 'string')` | `key_guard_coverage_unknown`. Only an exit on `typeof part !== 'string'` is credited. Safe, not Protected | Credit `every` and a positive `typeof` test |
 | `PP-R05` | A whole-path guard other than `includes` or `indexOf`: a regular-expression test, `parts.some(part => LIST.includes(part))`, `path.toLowerCase()` | Recorded raw without the guard. Review once the assessment relies on it | Read these as key guards |
 | `PP-R07` | Keys from untyped input: `store[req.query.a][req.query.b] = v` | `key_control_unknown` | Model how the query parser treats keys |
@@ -113,6 +113,6 @@ One assumption can keep a record that should be dropped:
   controls for each form in the first section.
 - The [vuln-nextjs prototype pollution fixture report](../../samples/vuln-nextjs/README.md#prototype-pollution-fixture-scan)
   judges 19 records against labels confirmed by running each fixture: 14 of 15 exploitable
-  sources Confirmed, no false positive and no false Protected.
+  sources reported as Confirmed vulnerability, no false positive and no false Protected.
 - Twenty-five versions of eleven published advisory packages were scanned as source. The
   readings behind `PP-L01`, `PP-L02`, `PP-N08` and `PP-N09` come from that check.

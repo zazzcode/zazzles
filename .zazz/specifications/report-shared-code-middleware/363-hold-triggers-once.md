@@ -68,11 +68,12 @@ editing.
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| M | `C/packet_tables.go`, `C/packet_context.go`, `C/packet_v2.go` | `contextTables.HoldTriggers`; the item's hold with positions; one function beside `at()` that gives a trigger its position; the key in `encodePacketV2` |
+| M | `C/packet_tables.go`, `C/packet_context.go`, `C/packet_v2.go` | `contextTables.HoldTriggers`; the item's hold with positions; one function beside `at()` that gives a trigger its position; the key in `encodePacketV2`; `packetV2Result` builds the response of a loaded capture, so a test can give it claims |
 | M | `C/packet_saved.go` | The saved reader's checks of section 4 |
 | M | `C/packet_saved_test.go`, `agent/cli/review_packet_versions_test.go` | Refused saved responses; equal review-log items |
 | M | `agent/cli/packet_v2_check_test.go` | `checkPacketV2` holds the table rules for every v2 response of the suite; `expandV2` resolves holds |
-| N | `agent/cli/scan_packet_v2_holds_test.go` | Rows 363.2 to 363.5 and the measurement |
+| N | `agent/cli/scan_packet_v2_holds_test.go` | Row 363.1 on the held captures of the suite, row 363.5 |
+| N | `C/packet_holds_test.go` | Rows 363.2 to 363.4 and the measurement, on a built report with claims given in memory |
 | M | `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | `hold_triggers` required; the item's hold with positions |
 | M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/sources.md`, `agent/install/packet_versions_test.go` | How to read a hold in v2; the jq of the reading rule resolves triggers; one pinned sentence |
 | M | `README.md` of this bundle, `.zazz/specifications/spec-index.md` | Delivery order and index row |
@@ -122,7 +123,7 @@ text differs after resolving, or contract drift. Use explicit model labels and r
 
 | ID | Observable result | Verifier |
 | --- | --- | --- |
-| 363.1 | **Exact reconstruction.** For every saved capture of the suite and a bound pair, each v2 item with its positions resolved equals the packet v1 item of the same work ID, `holds` included. | `TestPacketV2Expand` with the changed `expandV2` |
+| 363.1 | **Exact reconstruction.** For every saved capture of the suite and a bound pair, each v2 item with its positions resolved equals the packet v1 item of the same work ID, `holds` included. | `TestPacketV2Expand` with the changed `expandV2`; `TestHoldTriggerExpand` on the captures whose items are held |
 | 363.2 | Synthetic cases: one trigger shared by many items stands once; two triggers that differ only in `to_verify` are two rows; an item with two holds for one row names one position twice over its holds; an item without holds has `[]`; a response without any hold has `hold_triggers: []`. Order of rows is first use. | `TestHoldTriggersOnce` |
 | 363.3 | **Each page stands alone.** A card of more than 256 held records: every page resolves all its positions in its own table, has no unused row, and a trigger used on two pages stands in both. Cursors and page contents are the parent's. | `TestHoldTriggerPages` |
 | 363.4 | **Measured.** For a one-item selection without a repeated trigger, a one-item selection with an unmeasured row, and a selection of 40 items that share a row: response bytes, trigger occurrences and distinct triggers, before (resolved form) and after. The multi-item response and the one with a row are smaller; the one without a repeat grows by at most 64 bytes. The figures stand in the test and the pull request. | `TestHoldTriggerSizes` |
@@ -137,8 +138,9 @@ text differs after resolving, or contract drift. Use explicit model labels and r
 
 ## 7. Test strategy
 
-**Fixtures are synthetic**: the built reports and `coverageCase` of the suite, with a manifest whose coverage row is not
-measured. No sample name enters a fixture. **How size is counted:** bytes of the response as written; occurrences are
+**Fixtures are synthetic**: the pinned data-exposure reports and `coverageCase` of the suite, whose items are held, and
+a built report of many pages. A saved manifest whose claims cover many records can only come from a scan, so the tests
+of 363.2 to 363.4 give the loaded built report its claims and coverage rows in memory. No sample name enters a fixture. **How size is counted:** bytes of the response as written; occurrences are
 the sum of the lengths of `packets[].holds[].triggers`; distinct is the length of `hold_triggers`; "before" is the same
 response with positions resolved and without the table, which 363.1 holds equal to the parent's.
 
@@ -186,3 +188,8 @@ No push, PR creation, merge or following step without instruction.
 
 2026-12-21 · Owner decision on issue 363 · New contract from the design check of session 13: v2 in place, table in
 order of first use, positions on the item, both saved readers refuse the older form.
+
+2026-12-21 · Implementation · Sections 3, 6 (363.1) and 7: rows 363.2 to 363.4 run in the package
+`agent/internal/codescan`, where a loaded built report gets its claims in memory, because no manifest with many claims can
+be written without a scan; `packetV2Result` lets the test build a response from that capture. 363.1 adds the held
+captures. No expectation changed.

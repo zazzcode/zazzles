@@ -253,21 +253,21 @@ mean.**
   checks on the way and everything that it could not follow. It records SQL text that reaches any call, and in
   JavaScript and TypeScript calls on a MongoDB client traced to the package, without a list of drivers or methods.
   Other operations still need a library or framework that it knows.
-- **The model does the part that rules cannot.** Whether your own validator stops an attack depends on reading
-  the code the way a reviewer does. A rule-based scanner needs a rule for each accepted protection, and a
-  validator that the project wrote itself is on no list.
-- **Closed questions keep it checkable.** The model chooses from a fixed set of answers, each answer leads to one
-  result, and the scanner checks the answer against the evidence. "Cannot tell" becomes Review, never Protected,
-  and code that the scan did not read never counts as a protection. Open questions and protections are shown
-  beside the findings, each with its source.
-- **Missing protections (in development).** The same split applies to what is absent: the scanner records what
-  each route registers and which options a library call gets or leaves out, and the model judges whether a needed
-  control is missing, such as a limit on login attempts, a token check without an algorithm list, an XML parser
-  that loads external entities, or a route without the check that its neighbours have.
-  [Missing protections](docs/technical-approach.md#missing-protections)
-- **A better model improves it without new rules.** The judgment is in the model, not in hand-written rules, so a
-  better model from a provider can raise accuracy without a change to the scanner. A new model is measured on the
-  same requests before it becomes the standard, and one scan always uses one model.
+- **The model judges the project's own code.** Whether your own validator stops an attack depends on reading
+  the code the way a reviewer does, and a validator that the project wrote is on no list of rules.
+- **Closed questions keep it checkable.** The model chooses from a fixed set of answers, and the scanner sets
+  the result from the answer and the evidence. "Cannot tell" becomes Review, never Protected, and code that the
+  scan did not read never counts as a protection. Open questions and protections are shown beside the findings,
+  each with its source.
+- **Missing protections (in development, no result today).** The same split is being built for controls that
+  are absent, such as a limit on login attempts or an XML parser that loads external entities: the scanner
+  records what is registered and which options a call gets, and the model judges whether the control is missing.
+  [The design and the planned checks](docs/technical-approach.md#missing-protections)
+- **A better model can improve it without new detection rules.** The judgment is in the model, not in
+  hand-written rules, so a better model can raise accuracy with the same facts and questions. That is not
+  automatic: a new model is measured on the same requests before it becomes the standard, the provider's adapter
+  must accept its name (Gemini accepts only `gemini-decision-1` today), and one scan always uses one model.
+  [Decision models](docs/scan/decision-models.md)
 
 The model can be wrong and its answers can vary between runs. Mature tools read more languages and
 frameworks. [Technical approach](docs/technical-approach.md)

@@ -171,10 +171,9 @@ Code Scan reads source. It does not find:
 - **Weaknesses that only the running system shows**, such as network rules, the settings of a live server or
   data in a database.
 - **Weaknesses without a check**, such as committed secrets, cross-site request forgery outside the
-  Symfony setting, XML external entities, token verification, rate limits, races and business rules.
-  Checks for cross-site request forgery, XML external entities, token verification and a limit on login
-  attempts are [in development](../technical-approach.md#missing-protections).
+  Symfony setting, XML external entities, token verification, rate limits and business rules. Checks for some
+  of these, such as XML external entities and a rate limit on login attempts, are in development and give no
+  result today ([the planned checks](../technical-approach.md#missing-protections)).
   [What the comparison missed](scanner-comparison.md#what-code-scan-misses)
-- **Weaknesses with no general form in source**: a check and an update that can be raced, a CAPTCHA answer
-  that can be used again, a coupon that is an encoding and not a signature, and a YAML upload that expands
-  without a limit.
+- **Weaknesses with no check planned**: races between a check and an update, an answer to a challenge that can
+  be used again, a home-made token that is encoded and not signed, and input that expands without a limit.

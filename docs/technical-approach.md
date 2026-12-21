@@ -76,32 +76,37 @@ bound. The order in which a missing detection is solved is in
 
 <a id="missing-protections"></a>
 
-## Missing protections: facts from the code, meaning from the model
+## Missing protections (in development): facts from the code, meaning from the model
 
-A missing control is the hardest finding for a rule-based scanner. To report that a login has no limit on
-attempts, a rule must know every rate-limiting library and every way to register one. To report that a parser
-loads external entities, it must know every parser and the default of each option. The list never ends, and an
-option that was left out leaves no pattern to match.
+**This is in development and changes no result today.** Until it is built, these weaknesses are listed under
+[coverage boundaries](scan/detection-capabilities.md#coverage-boundaries). This section describes the design.
 
-Code Scan divides this problem the same way as the value flow above:
+A missing control leaves no call to match. To report that a login has no limit on attempts, a rule has to name
+the libraries that limit attempts and the ways to register one. To report that a parser loads external
+entities, it has to name the parser and the default of each option. A library that is on no list gives no
+result. Whether Code Scan's way finds more is not measured yet.
 
-1. **The scanner records what is there.** For each route it saves the functions registered before the handler,
-   and for a library call the whole argument list, so an option that was left out is visible as well. It names no
-   framework or library.
-2. **The model answers one closed question for each fact.** Is this registered function a limit on attempts? Is
-   a login check enough for a route that lists every user? Does this parser call leave external entities on? The
-   meaning of each answer is written down before the question is built.
-3. **The scanner sets the result.** A missing control becomes a finding or a poor practice, "cannot tell" becomes
-   Review, and code that the scan did not read is a stated limit, never a protection. A control outside the code,
-   such as a proxy in front of the application, does not change the result: the application's own code should
-   enforce it, as it validates its own input.
+The design divides this problem the same way as the value flow above:
 
-**This is in development.** The facts come first and change no result. Each question is then added on its own,
-with a free count of the records it would ask about and a measured check whose pass rule is written before it
-runs. Until then these weaknesses are listed under [coverage boundaries](scan/detection-capabilities.md#coverage-boundaries).
+1. **The scanner will record what is there.** For a route, the functions registered before the handler, and for
+   a library call the whole argument list, so an option that was left out is visible as well. The aim is to
+   record both by the grammar of the code, without a list of frameworks or libraries. Today the functions before
+   a handler are read for Express routes only.
+2. **The model will answer one closed question for each fact.** Is this registered function a limit on attempts?
+   Is a login check enough for a route that lists every user? Does this parser call leave external entities on?
+   The meaning of each answer is written down before the question is built.
+3. **The scanner will set the result** from the answer and the evidence. A missing control becomes a Confirmed
+   vulnerability or a Poor practice, "cannot tell" becomes Review, and code that the scan did not read is a
+   stated limit, never a protection. A control outside the code, such as a proxy in front of the application,
+   does not change the result: the application's own code should enforce it, as it validates its own input.
 
-**What it costs.** Each question is a request to a provider. Whether a check is strong enough for a route is the
-most expensive question, so every check counts its requests first.
+**Planned first:** a limit on login attempts, a token check without an algorithm list, an XML parser that loads
+external entities, cross-site request forgery, and a route with a weaker check than the routes beside it.
+
+Each question is added on its own and measured before it changes a result.
+
+**What it costs.** Each question is a request to a provider. Whether a check is strong enough for a route is
+asked for each route, so it is expected to need the most requests.
 
 ## Design choices and their limits
 

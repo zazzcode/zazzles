@@ -29,6 +29,12 @@ before editing and MUST preserve unrelated user changes.
 
 ## Load context by task
 
+When tracing a Go entry point, definition or callers, agents SHOULD use the available Go
+language server first. With gopls MCP, verify the checkout with `go_workspace` on first use
+in each session, then use `go_search` for symbols and `go_symbol_references` for callers,
+including tests. Confirm imports and cite small source ranges. Read known lines directly.
+If tools are unavailable, use scoped text search. Stop on a mismatched worktree.
+
 | Task | Load |
 |---|---|
 | Run zazzles or configure a decision provider | [README](README.md), then [decision-model user guide](docs/scan/decision-models.md) when needed |

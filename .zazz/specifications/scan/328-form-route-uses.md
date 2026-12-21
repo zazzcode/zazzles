@@ -95,13 +95,15 @@ that a consumer can count what its budget cuts. A full name in text stays in 06 
 Paths are relative to the repository root. `A` = `scan/internal/analysis`, `C` = `agent/internal/codescan`,
 `L` = `scan/internal/{langjs,langpy,langphp}`. M modify, N new. Fixtures under `testdata` are not counted.
 
-**Pull request A · `scan-value-uses` · about 15 counted files**
+**Pull request A · `scan-value-uses` · about 19 counted files**
 
 | Change | Files | Purpose |
 | --- | --- | --- |
 | N | `scan/internal/parse/{value_uses,value_uses_test}.go` | The neutral shape: definition, line, site, receiver, `result_handed`, limits, files not read. |
 | N | `L/{value_uses,value_uses_test}.go` (6) | What each grammar supplies, with the resolvers that exist, and `RunWithValueUses` (D21). |
 | M | `langjs/function_roots.go`, `langpy/function_uses.go`, `langphp/function_uses.go` | The walks also fill the new list when it is asked for. Resolvers and exclusions are used, not changed. |
+| M | `langjs/function_uses.go` | The walk of names records the places of the names of definitions while the list is asked for (D6). Added by the implementer: the walk of names, not the root search, sees each name once. |
+| M | `langjs/modules.go`, `langpy/modules.go`, `langphp/modules.go` | The set of modules holds the list while it is asked for, as it holds the other state of one scan. Added by the implementer: the walks reach the list only through the set. |
 | N | `scan/cli/value_uses_test.go`, `scan/cli/testdata/value-uses/{js,py,php}/` | Fixtures of section 7, the unchanged-output test, the cost test. |
 | N/M | this contract, `functions-called-from-outside.md` (slice table), `.zazz/specifications/spec-index.md` | Slice 8 and its row. |
 
@@ -342,3 +344,4 @@ results, counted files, risks and your model."
 | --- | --- |
 | 2026-12-21 | Contract. Owner decisions of the day: issue 328 part 2 is built before step 06; it is split into A (the collection 06 needs: no saved field, no request change, no paid check) and B (the form-route record and the request change, built on A, a draft until the owner approves its paid check); 06 starts on A. |
 | 2026-12-21 | Implementer (A): D2 reads the place of a handed call as D4 does (a call anywhere else is a call); D4 names the receiver of a call on a name that is no project definition; D21 added (the collection runs when asked). Section 3 of A lists the files the walks need. |
+| 2026-12-21 | Implementer (A): section 3 adds `langjs/function_uses.go` and the three `modules.go` (the set holds the list while it is asked for). A function written in place that an assignment names (`h = lambda`, `$h = function`, `const h = () =>`) is a function definition; its uses come by its name. A PHP text names a function as a call names it. Cost on the largest JavaScript sample: about 7% of the scan time, under 30 MB more peak memory. |

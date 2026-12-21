@@ -443,7 +443,7 @@ and an entry with problems of its own. The page, the text output and the Agent g
 3. Then settings, shared places and entries, then a fixed identifier.
 
 On the page, **Start here** names the first two repairs, and the settings groups and the shared places
-stand in this order. Each ranked row prints its rank label, and its body repeats it: "Repair 2 · 1
+stand in this order. Each row to repair prints its rank label, and its body repeats it: "Repair 2 · 1
 Exposed · 10 affected routes · 3 additional routes to verify". Text output has `rank=` and `impact=`
 on each settings group, shared place and entry. The additional entries behind a shared place are
 still to verify: they reach it with a lower result or none. An open shared place lists its callers in
@@ -602,30 +602,38 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
   browser entries, with links to their tables. The chips below split the findings by result, zero
   included: "Findings 2 Vulnerable 1 Exposed 0 Poor practice". The entries part opens with the same
   count: "Entry-specific findings · 3 across 40 entry points".
-- **Start here** lists the first two items of the [repair order](#the-order-of-repair): a setting group,
+- **Start here** lists the first two repairs of the [repair order](#the-order-of-repair): a setting group,
   a shared place or an entry. Each names its rank, the item's problems by result, the entries its
   repair affects and those still to verify, and its place: "Repair 1 · 1 Exposed · 10 affected routes ·
   logRequest() at lib/log.js:12". A line below counts the rest: "3 more findings · 2 Vulnerable and 1
   Poor practice". With only Review left it shows the first item to investigate; with nothing to repair
   or investigate there is no panel. Text output starts with the first line. For a problem in an
-  included file, the item names the page that owns it; the entry that opens the file directly is to
-  verify there.
+  included file, the item names the page that owns it and counts that page alone, one entry of one;
+  the entry that opens the file directly is named apart, not as an additional entry: "1 affected route
+  · 1 route opening the file directly to verify". A row of Start here leads to its item, opens it
+  and moves the keyboard focus there: to the row of a shared place, or to the first setting of a
+  group, whose settings all open.
 - A shared place whose repair affects known entries offers **View 10 routes** (and **View 1 browser
   entry** for browser entries, counted apart). Without JavaScript it leads to the place's Affected list.
   With it, it filters the table of entries to those routes and shows a bar above it: the place, its
-  problem types and result, how many rows show of all and how many are linked. **Hide protected
-  results** narrows the set further, in either order, and a sort keeps it. **Return to shared code**
-  goes back to the place, **Clear filter** shows every row again, and a link to an entry outside the
+  problem types and result, how many rows show of all and how many are linked. Types of Vulnerable
+  and of Exposed problems are named apart, each with its result. The bar stays at the top of the
+  window while the table scrolls, above the table head on a wide screen, and leaves with the table.
+  **Hide protected results** narrows the set further, in either order, and a sort keeps it. **Return
+  to shared code** opens the place and moves the keyboard focus to its row; the filter stays.
+  **Clear filter** shows every row again, and a link to an entry outside the
   set clears the filter. "No entry matches" says when the filters together hide every linked row.
-- **Previous report ↗** opens the report of the run before this one in a new tab, when the report was
-  published with its history. A report without history, such as a standalone export, has no link.
+- **Previous report ↗** opens the report of the run before this one in a new tab. It appears only
+  when the program that renders the page is given that earlier report. No command gives it yet, so no
+  report written by a scan or an export has the link today.
 - In the entries part each row is one entry. Server entries and browser entries have separate
   tables. A browser row names a component or source file instead of a route.
 - Entry rows with the most Vulnerable and Exposed problems together come first, then Poor practice,
   Review and Protected, then the most problems reached elsewhere. Select **Entry**, one of the six
   result columns or **Shared findings** to sort by that column alone, and again to reverse. Under
-  **Exposed** a row whose mixed problem says "also Exposed" comes before the other rows of its count. Equal rows
-  keep the order of the report, and each table sorts its own rows. Select **Report order** beside the
+  **Exposed** a row whose mixed problem says "also Exposed" comes before the other rows of its count,
+  and after them when the sort is reversed; the sort line says so. Other equal rows keep the order
+  of the report, and each table sorts its own rows. Select **Report order** beside the
   sort line of a table to get its first order back; the filters stay as they are. The Settings part
   has no sort. On a narrow screen each number stands above its label.
 - Select a category to open its definition, coverage and repair approach. All definitions are also

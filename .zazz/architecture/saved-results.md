@@ -342,7 +342,12 @@ Labels for users are in the [glossary](../../docs/scan/glossary.md) and in
   and `data-also` on its row, never a number (`TestMixedIndicator`).
 - **Start here and the route filter.** The panel and every rank label read `Homes.Repair` (`TestStartHereImpact`). "View N
   routes" links to the card's Affected list; the script filters by `data-affected-by`, the ranks of the cards whose repair
-  affects the entry, in the same pass as the other filters (`TestRouteFilterMarkup`, `TestRouteFilterScript`).
+  affects the entry, in the same pass as the other filters (`TestRouteFilterMarkup`, `TestRouteFilterScript`). The bar and the
+  head of its table are one sticky block inside the table's own block; on a narrow screen the bar sticks alone. The script
+  sets the page's `scroll-padding-top` to that height while a filter is on. A link's target opens the rows it holds itself
+  (a card's anchor is on the element around its row; a settings group holds one row for each setting) and focus goes to
+  the first row shown (`TestRevealOpensRows`). `RankedHome.Direct` holds, for an entry, the entries that open directly a
+  file whose problem a page of the entry owns: outside `Total` and `Impact`, named apart on the line (`TestHomeDirectPage`).
 - **Previous report.** A renderer input (`HTMLOptions`), shown only for a sibling `.html` name or a host-less project route,
   never the report itself (`TestPreviousReportLink`).
 - **Callers.** A card's list of callers is a sibling of its `details`, shown by CSS when the card is open or holds the target, so

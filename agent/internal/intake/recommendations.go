@@ -142,6 +142,12 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 	// base is the companion's runtime baseline, read only from an assessment intake uses.
 	var base *runtimeBaseline
 	switch {
+	case p.Ecosystem == "yarn":
+		// The Agent does no Yarn work until a later specification verifies Yarn commands
+		// (Audit 06 D-10, D-11): the project is bound and its recommendations are held,
+		// whichever evaluator wrote them.
+		r.Status, r.Recovery = "unsupported", "review_capability"
+		r.Reasons = append([]string{"yarn_commands_unverified"}, c.Reasons...)
 	case assessed && s.outdated != 0:
 		// The companion's evaluator is older than this build's. Its assessment is never read as
 		// recommendation evidence; an offline reevaluation of a private copy replaces it.

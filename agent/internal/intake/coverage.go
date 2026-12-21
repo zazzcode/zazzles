@@ -27,18 +27,14 @@ func (s *capture) coverage(scope string, want Project, global []string) Coverage
 	if !sameSet(p.Project.Workspaces, want.Members) || !sameSet(f.Workspaces, want.Members) {
 		coverage.Reasons = append(coverage.Reasons, fmt.Sprintf("workspace members differ from inventory %v; manifest %v, findings %v", want.Members, p.Project.Workspaces, f.Workspaces))
 	}
-	var lockName string
-	switch want.Ecosystem {
-	case "npm":
-		lockName = "package-lock.json"
-	case "pnpm":
-		lockName = "pnpm-lock.yaml"
-	default:
+	manager, known := nodeManagers[want.Ecosystem]
+	if !known {
 		coverage.Reasons = append(coverage.Reasons, fmt.Sprintf("ecosystem %q has no qualified installed-copy intake", want.Ecosystem))
 		return coverage
 	}
+	lockName := manager.lock
 	// The native detector, target lock and saved lock must all describe this project.
-	if p.Project.Tool != f.Tool || f.Tool.Name != want.Ecosystem || f.Tool.Version == "" {
+	if p.Project.Tool != f.Tool || f.Tool.Name != manager.tool || f.Tool.Version == "" {
 		coverage.Reasons = append(coverage.Reasons, "native detector identity/version is missing or inconsistent")
 	}
 	if p.Lock != nil {
@@ -53,6 +49,10 @@ func (s *capture) coverage(scope string, want Project, global []string) Coverage
 	nativeScope := scope
 	if nativeScope == "production" {
 		nativeScope = "prod"
+	}
+	if manager.onePass != "" {
+		// A detector with no production mode saves one pass that serves every scope.
+		nativeScope = manager.onePass
 	}
 	var passes []detector
 	for _, pass := range p.Passes {

@@ -269,11 +269,14 @@ func (s *committedSnapshot) committedInputs(p Project) (map[string]committedInpu
 		"package.json": "root_manifest", ".npmrc": "registry_policy",
 		".nvmrc": "runtime_pin", ".node-version": "runtime_pin",
 	}
-	lock := npmLock
-	if p.Ecosystem == "pnpm" {
-		lock = pnpmLock
+	lock := nodeManagers[p.Ecosystem].lock
+	switch p.Ecosystem {
+	case "pnpm":
 		roles["pnpm-workspace.yaml"], roles[".pnpmfile.cjs"] = "workspace_config", "resolver_hook"
-	} else {
+	case "yarn":
+		// Yarn's settings name its registries and defaultProtocol (Audit 06 D-8, D-9).
+		roles[".yarnrc.yml"], roles[".yarnrc"] = "registry_policy", "registry_policy"
+	default:
 		roles["npm-shrinkwrap.json"] = "lock"
 	}
 	roles[lock] = "lock"

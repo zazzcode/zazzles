@@ -191,6 +191,7 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"the parameter of a function that a list calls, a method of a package", twoRouters + "[a, b].forEach((r) => { pkg.mount(app, r); });", nil, "GET /b at pkg.mount(app, r), GET /own at pkg.mount(app, r)"},
 		{"the parameter of a function that a list calls, the object that the call is made on", twoRouters + "[a, b].forEach((r) => { app.register('x', r); });", nil, "GET /b at app.register('x', r), GET /own at app.register('x', r)"},
 		{"a member of the element of a loop", twoRouters + "for (const o of [{ r: a }, { r: b }]) { mount(app, o.r); }", nil, "GET /b at mount(app, o.r), GET /own at mount(app, o.r)"},
+		{"a member of the element of a loop, and not its other members", twoRouters + "for (const o of [{ r: a, other: b }]) { mount(app, o.r); }", nil, "GET /b at mount(app, o.r), GET /own"},
 		{"a parameter that stands for the application", "function keep(s) { s.register('x', a); } a.get('/b', show); keep(app);", nil, "GET /b at s.register('x', a)"},
 		{"the parameter of a function of the project that gets it alone", "function keep(r) { pkg.mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b at pkg.mount(app, r)"},
 		{"the parameter of a function of the project that gets it alone, a function of a package", "function keep(r) { mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b at mount(app, r)"},

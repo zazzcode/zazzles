@@ -116,8 +116,14 @@ Function names are the stable reference; line numbers move.
   - `npmScopes.<scope>.npmMinimalAgeGate` is accepted and parsed with the same forms.
   - `npmPreapprovedPackages` is a list of descriptors or name globs; a single string becomes a
     list of one; the default is empty.
-  - Not verified here, and left to phase 0: the first Yarn release that has the key and the
-    default, and what an install does with the per-scope value.
+  - Measured in phase 0 and stated in [D-9](#d-9--registry-and-release-age-settings): the first
+    Yarn release that has the key, the default and the per-scope value, and what an install does
+    with the per-scope value.
+- **Berry lockfile versions**, measured in phase 0 from `LOCKFILE_VERSION` at each Yarn release
+  tag: 4.0.0 to 4.13.x write `__metadata.version: 8`, 4.14.0 writes 9 and 4.15.0 and later,
+  4.19.0 included, write 10. The two bumps mark changed defaults (scripts off by default, a
+  one-day release-age gate by default), not a grammar change: a metadata 8 file that Yarn
+  4.19.0 writes with `YARN_LOCKFILE_VERSION_OVERRIDE=8` has the same body as its metadata 10 file.
 
 ---
 
@@ -348,7 +354,7 @@ Format recognition is strict ([01 D-8](01-node.md#d-8--strict-format-recognition
 | Input | Result |
 | --- | --- |
 | The comment line `# yarn lockfile v1` | v1 |
-| A YAML mapping with `__metadata.version` an integer from 4 to 8 | Berry. Versions 6 and 8 are tested by fixtures; another one adds the limit `yarn.lock metadata version N is untested` |
+| A YAML mapping with `__metadata.version` an integer from 4 to 10 | Berry. Versions 6, 8 and 10 are tested by fixtures; another one adds the limit `yarn.lock metadata version N is untested` |
 | Anything else, a merge-conflict marker, a duplicate key, a tab, an indentation other than 0, 2 or 4 spaces in v1, an unknown block in v1, an entry without a version | The project is `failed` with `yarn.lock could not be read: <reason>`. OSV-Scanner is not run |
 
 **Specifiers.** A v1 specifier and a Berry descriptor split at the first `@` after index 0. The
@@ -470,12 +476,20 @@ is: OSV-Scanner has no production mode, and scope is computed (D-7).
   any missing copy, and the reason ends `; osv-scanner.toml may exclude them`. An ignored
   advisory on a listed package changes no row and passes. Phase 0 measures on a fixture whether
   a package ignore removes the row at all.
-- **Records.** A package record must have ecosystem `npm`, a valid npm name and a semantic
-  version; anything else fails the project. Each vulnerable package gives one library record with
-  `source: "osv-scanner"`. IDs, aliases and severity follow the Python reader. `affected` is the
-  npm range built from the record's `SEMVER` events for that package (`>=introduced <fixed`,
-  joined with `||`), empty when an event cannot be written so. `patched` comes from the `fixed`
-  events. `title` is the record's `summary`.
+- **Records.** A vulnerable row must have ecosystem `npm`, a valid npm name (legacy names with
+  capitals included) and a semantic version, or be a git dependency (below); anything else fails
+  the project. A row without vulnerabilities is only compared, so it is not checked. Each
+  vulnerable package gives one library record with `source: "osv-scanner"`. IDs, aliases and
+  severity follow the Python reader, and vulnerabilities of one OSV group are one advisory.
+  `affected` is the npm range built from the record's `SEMVER` events for that package
+  (`>=introduced <fixed`, `<=last_affected`, an `introduced` of `0` left out, joined with `||`),
+  empty when an event cannot be written so (another range type, a `limit`, a version that is not
+  semantic). `patched` is `>=fixed` of the interval that holds the locked version, empty when that
+  interval has no `fixed` event or `affected` is empty. `title` is the record's `summary`.
+- **Git dependencies.** OSV-Scanner `2.7.1` reports a git dependency as a row of ecosystem `GIT`,
+  named by its repository URL and carrying its commit (measured in phase 0). A vulnerable `GIT`
+  row must carry a 40-hex commit; it is matched by that commit to the lockfile entry, whose name
+  and version name the record, and the URL is not kept.
 - **A vulnerable row the reader did not class as a registry copy** (for example a git dependency
   OSV-Scanner matched by commit) is recorded with scope `prod`, no path, `directness_unknown` and
   the limit `N vulnerable packages are not registry copies; their scope and paths are not known`.
@@ -599,9 +613,12 @@ manifest can carry a tokened URL that must not reach a saved file.
     Audit's floor still applies.
   - `npmPreapprovedPackages`. Ignoring an exemption can only make Audit stricter than Yarn for
     those packages, never propose a release Yarn refuses.
-- **Phase 0** confirms, from Yarn's settings documentation and one more Yarn 4 release, the first
-  release that has the key and the default, and what an install does with a per-scope gate. A
-  fact that differs corrects this decision through the change log.
+- **Measured in phase 0** (Yarn's releases and one install on 4.19.0): `npmMinimalAgeGate` first
+  shipped in 4.10.0 with no default; the default became `1d` in 4.15.0; the per-scope value first
+  shipped in 4.17.0. On install, a scope's own gate replaces the top-level gate for that scope's
+  packages, in both directions. Taking the longest of all values stays at least as strict.
+  A metadata 10 lockfile shows that Yarn 4.15 or later wrote it; whether that lets Audit apply
+  Yarn's default is open ([§10](#10-open-questions)).
 - **Linker:** `nodeLinker` and Plug'n'Play are not read (D-7).
 
 **Why.** Each rule keeps Audit at least as strict as the Yarn that will install the project, with
@@ -752,12 +769,13 @@ review and sit in the slice they belong to.
   `optionalDependencies`. An entry with several specifiers is one entry. The five specifier rows
   of D-4 split as its table says, and the alias rows give the real package name. Each rejected
   input of D-4 returns its error. (`TestReadV1`, `TestSplitSpecifier`, `TestReadRejects`)
-- **AC3 — Berry reader.** For `berry-basic` (metadata 8) and a metadata 6 lockfile: registry
+- **AC3 — Berry reader.** For `berry-basic` (metadata 10, as Yarn 4.19.0 writes it) and its
+  metadata 8 and metadata 6 copies: registry
   entries, `@workspace:` entries, an optional dependency from `dependenciesMeta`, an optional
   peer, an alias, a `resolution` with `::__archiveUrl=`, whose version has no suffix, and
   `conditions` `os=linux & cpu=x64 & libc=glibc`, which give the platform and the architecture.
-  A lockfile with metadata 7 is read and returns the limit `yarn.lock metadata version 7 is untested`;
-  metadata 3 and 9 are rejected. (`TestReadBerry`)
+  A lockfile with metadata 4, 7 or 9 is read and returns the limit
+  `yarn.lock metadata version N is untested`; metadata 3 and 11 are rejected. (`TestReadBerry`)
 - **AC24 — Sources.** `v1-sources`: an entry resolved on a private host is a registry copy with
   `Public` false; an entry with no `resolved` is a registry copy with `Public` false and the
   "no resolved URL" limit; a public tarball with Yarn's `#<hash>` fragment is public; a git URL
@@ -911,7 +929,7 @@ directness and paths. Outputs are captured with OSV-Scanner `2.7.1` and trimmed 
 | `v1-sources` | Hand-edited from `v1-basic`: a private-host tarball, an entry with no `resolved`, a `git+ssh` entry whose specifier has a second `@`, a tarball URL that is not of registry shape |
 | `v1-resolutions` | A bare-name and a parent-path resolution; one declaration not in the lockfile |
 | `v1-workspaces` | Two members, one depending on the other; a member lockfile; `resolutions` in a member |
-| `berry-basic` | Metadata 8: `npm:` ranges, `dependenciesMeta`, optional peer, `conditions` with `libc=`, a built-in patch, an installed peer no root reaches; plus a metadata 6 lockfile |
+| `berry-basic` | Metadata 10 as Yarn 4.19.0 writes it: `npm:` ranges, `dependenciesMeta`, optional peer, `conditions` with `libc=`, a built-in patch, an archive URL on a private host, an installed peer no root reaches; plus metadata 8 and metadata 6 copies |
 | `berry-workspaces` | `@workspace:` entries, a `workspace:` range, a nested member |
 | `berry-protocols` | A project patch, a patch with no base entry, `portal:`, `link:`, `file:`, a git dependency, an alias, an `__archiveUrl` resolution, resolutions and `.yarnrc.yml` |
 
@@ -925,7 +943,7 @@ Release-age forms, registry settings and the two `packageManager` mismatches are
 One CLI test per behavior runs the whole command. Not tested apart: each replaced
 `"npm"`/`"pnpm"` check; the helper's own table test and the end-to-end Yarn tests cover them, and
 AC13 proves the others did not move. Commands for Yarn have one negative test (AC17). Metadata 4,
-5 and 7 share the one "untested" row of AC3.
+5, 7 and 9 share the one "untested" row of AC3.
 
 ---
 
@@ -1054,6 +1072,12 @@ three most likely to be revised: the fail-closed cross-check when `osv-scanner.t
 package (D-6); taking the longest per-scope release age for every package (D-9); and not applying
 Yarn's own default release age (D-9).
 
+Raised by phase 0, for slice 4: a Berry lockfile at metadata 10 was written by Yarn 4.15 or later,
+whose default gate is 1,440 minutes. Should a metadata 10 lockfile without `npmMinimalAgeGate`
+record Yarn's default instead of `none`? It is stricter and matches the Yarn that wrote the file,
+but a later install may use another Yarn. The current decision (record `none` with the limit)
+stands until the owner decides.
+
 ## 11. Run log protocol
 
 `.zazz/ephemeral/audit-yarn-run-log.md`, local and append-only: phase 0 measurements with their
@@ -1123,3 +1147,44 @@ log, and the run log.
 - **Settings.** `npmMinimalAgeGate` forms measured on Yarn `4.19.0` (§1.c, D-9).
 - **Measured.** OSV-Scanner `2.7.1` on the `capital` lockfile (§1.c).
 - **Criteria.** AC23 to AC31 added; AC3, AC6, AC7, AC10, AC15, AC16, AC18 and AC22 extended.
+
+2026-12-20 — Phase 0 and slice 1 (readers and helpers), on `audit-yarn`. Facts measured in phase 0
+that differ from the draft, corrected in place:
+
+- **Berry metadata versions** ([§1.c](#1c-measured-before-drafting-2026-12-20), D-4, AC3, §7).
+  Yarn 4.19.0 writes `__metadata.version: 10`; 4.14 writes 9 and 4.0 to 4.13 write 8, with one
+  grammar. The reader accepts 4 to 10 and tests 6, 8 and 10; 3 and 11 are rejected.
+- **Git rows** (D-6). OSV-Scanner reports a git dependency as a `GIT` row named by its URL with
+  its commit. Only vulnerable rows are checked as records; a vulnerable `GIT` row is matched to
+  its lockfile entry by commit, which names the record (AC27).
+- **Ranges** (D-6). `affected` also writes `last_affected` as `<=`; `patched` is `>=fixed` of the
+  interval that holds the locked version; one OSV group is one advisory.
+- **Release age** (D-9). Key since Yarn 4.10.0, default `1d` since 4.15.0, per-scope value since
+  4.17.0; a scope's gate replaces the top-level one on install. The metadata 10 question is in
+  §10.
+- **`osv-scanner.toml`.** A package ignore removes the row under `--all-packages`; an ignored
+  vulnerability keeps it. D-6 stands.
+
+Slice 1 adds `internal/yarnlock`, the D-2 helpers (`audit/internal/model/ecosystems.go`, called by
+nothing yet), the OSV-Scanner npm reader `ReadNPM` (sharing the envelope and advisory decoding with
+the Python reader) and `audit/internal/parse/yarn` (`Libraries`, `Inventory` and the cross-check
+error `NotExamined`). One file outside the slice table: `audit/cli/safety_test.go`, whose list of
+shared packages Audit may import gains `internal/yarnlock` (D-4). `osvscanner_test.go` needed no
+change. A record's `fix` is not set yet: pnpm's `fixFor` moves to a shared helper in slice 2, where
+records first reach `findings.json`, rather than being copied. Counted files: 20 for the slice,
+plus `docs/audit/install-tools.md` from an earlier commit on the branch.
+
+Acceptance record, slice 1 (2026-12-20):
+
+| AC | Evidence | Result |
+| --- | --- | --- |
+| AC1 | OSV-Scanner 2.7.1 on a scratch copy of the AC1 lockfile: 1,466 rows, exit 1, one peer address (OSV's front end). The reader: 1,502 entries, all public registry copies, 1,466 name and version pairs; none missing, none extra. With its manifest: 75 copies production, 1,370 development, 21 unreached, 95 records, no cross-check failure | pass |
+| AC2 | `TestReadV1`, `TestReadV1Forms`, `TestSplitSpecifier`, `TestReadRejects` | pass |
+| AC3 | `TestReadBerry`, `TestReadBerryMetadata`, `TestConditions`, `TestBerryKinds` | pass |
+| AC24 | `TestSourceClass` | pass |
+| AC6 | `TestYarnScope`: v1-basic, v1-npm-written and berry-basic at metadata 10, 8 and 6 against `expected.json` | pass |
+| AC7 | `TestYarnCrossCheck` | pass |
+| AC8 | `TestReadNPM`, `TestReadNPMRanges`, `TestReadNPMRejects`, `TestReadNPMGroups` | pass |
+| AC27 | `TestYarnOtherVulnerable` | pass |
+| AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`; no golden changed | pass |
+| — | `TestDeclarations`, `TestResolve`, `TestNodeEcosystems`, `TestYarnReadFailure` | pass |

@@ -89,24 +89,27 @@ on exactly such a list (`usedBeyond`). Review pass 1 of A found the same sign in
 **What 06 gets from A** (its section 2), per language: any function, method, class or inline function as a
 value; a method through its class, `self`/`$this` or an instance; a class in a decorator, attribute, base
 list or `implements`; a called factory handed over; the receiver of the call; whether a call or a mark gets
-the value (`handed_to`, D22), so that 06 selects registrations without parsing; all lines uncut in memory,
-so that a consumer can count what its budget cuts. A full name in text stays in 06 (its third case).
+the value, or only a part of it (`handed_to`, D22), so that 06 selects registrations without parsing; a
+method through an object that is not known, for every method of that name and marked `unclear`, in Python
+and JavaScript (D7); all lines uncut in memory, so that a consumer can count what its budget cuts. Every
+file that the report reads is read, a test included (D9); a consumer that wants no uses from tests selects
+by the file of the line. A full name in text stays in 06 (its third case).
 
 ## 3. Scope
 
 Paths are relative to the repository root. `A` = `scan/internal/analysis`, `C` = `agent/internal/codescan`,
 `L` = `scan/internal/{langjs,langpy,langphp}`. M modify, N new. Fixtures under `testdata` are not counted.
 
-**Pull request A · `scan-value-uses` · about 21 counted files**
+**Pull request A · `scan-value-uses` · about 22 counted files**
 
 | Change | Files | Purpose |
 | --- | --- | --- |
 | N | `scan/internal/parse/{value_uses,value_uses_test}.go` | The neutral shape: definition, line, site, `handed_to`, receiver, `result_handed`, limits, files not read with the reason, and which of them may hide a use. |
 | N | `L/{value_uses,value_uses_test}.go` (6) | What each grammar supplies, with the resolvers that exist, and `RunWithValueUses` (D21). |
-| M | `langjs/function_roots.go`, `langpy/function_uses.go`, `langphp/function_uses.go` | The walks also fill the new list when it is asked for. Resolvers and exclusions are used, not changed. |
+| M | `langjs/function_roots.go`, `langpy/function_uses.go`, `langphp/function_uses.go` | The walks also fill the new list when it is asked for. Resolvers and exclusions are used, not changed. In Python the index of names of one module is a function of its own (`indexNames`), so that the collection can index the files of tests without giving them to the uses (D9, review pass 3). |
 | M | `langjs/function_uses.go` | The walk of names records the places of the names of definitions while the list is asked for (D6). Added by the implementer: the walk of names, not the root search, sees each name once. |
 | M | `langjs/modules.go`, `langpy/modules.go`, `langphp/modules.go` | The set of modules holds the list while it is asked for, as it holds the other state of one scan. Added by the implementer: the walks reach the list only through the set. |
-| M | `langjs/next_project.go` | The decision "the project's own configuration excludes this file" gets one owner (`scopeExcluded`), which the scan and the collection both call (D9). Added in review pass 2. No behaviour changes. |
+| M | `langjs/next_project.go`, `langjs/routes.go` | The decision "the project's own configuration excludes this file" gets one owner (`scopeExcluded`), which the scan, the list of routes and the collection all call (D9). Added in review passes 2 and 3. No behaviour changes. |
 | M | `langphp/function_refs.go` | The forms of a text that names a method get one owner (`phpCallableText`), which `functionOf` and the collection both call. Added in review pass 1: the list was copied before. No behaviour changes. |
 | N | `scan/cli/value_uses_test.go`, `scan/cli/testdata/value-uses/{js,py,php}/` | Fixtures of section 7, the unchanged-output test, the cost test with its mode `equal`. |
 | N/M | this contract, `functions-called-from-outside.md` (slice table), `.zazz/specifications/spec-index.md` | Slice 8 and its row. |
@@ -158,7 +161,7 @@ Each has a default and one line of why. None needs the owner unless marked.
   `app.use(limit(10))`, `providers: [new Guard()]` in a mark. The line says `result_handed`. A call anywhere
   else (`make();`, `x = make()`, `return make()`) is a call of the function, and so is one whose result the
   code around only takes something from (`bus.use(limit(10).x)`, `bus.before(Guard().check)`: the method
-  has its line, the class has none). *Why:* one grammar rule, no list
+  has its line, the class has none; the state `part` of D4 is for a name, not for a result). *Why:* one grammar rule, no list
   of factories. Read as "wherever a name would be collected", the rule makes every call a line, and the
   exclusion of a call would mean nothing.
 - **D3 · A class is a definition like a function.** `[Guard]`, `@UseGuards(AuthGuard)`, `A::class`, `new A`
@@ -175,21 +178,33 @@ Each has a default and one line of why. None needs the owner unless marked.
   leftmost name, equal to the mark line of the marked definition (`@UseGuards(Guard) class Shop`).
   **The value itself must be what the call holds.** The walk up has one check for it: where the code around
   takes something from the value (the value is the object of a member or of an element, or what a call
-  runs), the value is handed to nothing. In `render(req, {'users': Guard.objects.all()})` and
-  `bus.use(Guard.prototype.check)` the class keeps its line, with `handed_to` empty and the statement as
-  the line. Each language has one documented exception, its own way to bind a function, whose result is
-  that function: `f.bind(x)` in JavaScript, `f.__get__(x)` in Python, `$f->bindTo($x)` in PHP. A part of a
+  runs), the call does not get the value. It gets a part of it, and the line says so with a state of its
+  own: `handed_to` is `part`, and the line and the receiver are those of that nearest call or mark. In
+  `bus.add('/u', Users.as_view())`, `bus.use(Mod.forRoot())`, `bus.use(Guard.prototype.check)` and
+  `render(req, {'users': Guard.objects.all()})` the class has such a line. This is the usual way to
+  register a class through a factory that it inherits; whether the part stands for the class is the
+  consumer's to decide, since Go cannot tell `as_view()` from `objects.all()`. A consumer that selects
+  `call` or `mark` gets none of these lines. Without a call around, the line is the statement and
+  `handed_to` is empty. Each language has one documented exception, its own way to bind a function, whose
+  result is that function: `f.bind(x)` in JavaScript, `f.__get__(x)` in Python, `$f->bindTo($x)` in PHP.
+  It is read on the definition itself, never on the result of a call (`new Guard().bind(x)` is a method of
+  the object), and only as a member by its name (`helper['bind'](x)` is read as a part). The member is
+  not resolved: a project method of that name on a function value is read as the binding. A part of a
   PHP callable array names the method, also when it is `new A()`.
   The receiver of a call is the object it is made on (`bus` in `bus.before(f)`, `this.bus`, `Pipeline` in
   `Pipeline::guard(f)`). A chain of calls gives the object it starts on, in all three readers: `app` in
   `app.route('/x').get(f)`, `$b` in `$b->add(A::class)->add(f)`, `this.bus` in
-  `this.bus.route('/x').get(f)`, the class in `Pipeline::of('x')->then(f)`. For a call on a name that is no definition of the project, it is what the result is
+  `this.bus.route('/x').get(f)`, the class in `Pipeline::of('x')->then(f)`. A call on anything else has
+  that object as its text, without a binding, in all three readers: `app.items[0]` in
+  `app.items[0].use(f)`, `make()` in `make().use(f)`, `await make()` in `(await make()).use(f)`. For a call
+  on a name that is no definition of the project, it is what the result is
   bound to: the nearest binding of the grammar around the call whose value holds it (`server = make(f)`,
   `server = await make(f)`, `with make(f) as server`), up to the arguments of another call or the next
   function body. A target that is no plain name (`self.server`) is given as its text. The receiver is a
   project binding only when the reader resolves it to one; else the use carries `receiver_unresolved`.
   Python resolves a name that a function binds by exactly one assignment, as JavaScript and PHP do; a
-  parameter stays unresolved. Only a target that is the plain name binds it (also inside a tuple or list
+  parameter stays unresolved, also the parameter of a `lambda`, and the capture of a `case` counts as a
+  binding. Only a target that is the plain name binds it (also inside a tuple or list
   target, a `for` or a `with`): `app.config['K'] = v` and `app.debug = True` set a part of the object and
   bind nothing, so the receiver of an application factory keeps its binding. The name of a loop stands
   for each element and is no one object in any reader. *Why:* review pass 1 found five forms that a list of containers missed, which
@@ -203,7 +218,12 @@ Each has a default and one line of why. None needs the owner unless marked.
 - **D7 · Python: a method through an instance** is resolved when the object has one binding that the reader
   already records as a construction of a project class. Otherwise the line is kept for every method of that
   name, marked `unclear`, as today. The one binding may be in the function around (D4), and a construction
-  on the spot counts (`Auth().check`). *Why:* nothing is dropped, and no list of ways to make an instance.
+  on the spot counts (`Auth().check`). **JavaScript keeps the same line:** a member of an object that the
+  reader resolves to nothing (`g.check` with a parameter `g`) gives a line for every method of that name
+  in a class of the project, marked `unclear`. `this.m` and a member of a known class are never guessed.
+  `C.prototype.m` is the language's own name of the method and is resolved. PHP has no such line: a
+  method there stands as a value only in a form that names its class or object. *Why:* nothing is dropped,
+  and no list of ways to make an instance.
 - **D8 · Nothing is cut in memory.** Budgets belong to the consumer, which counts what it cuts.
 - **D9 · The collection reads every file of the project, and a file the walk skips is counted.** A scan of
   one entry (`--entry`) collects the uses of all files too, in all three languages: a consumer closes a
@@ -212,15 +232,23 @@ Each has a default and one line of why. None needs the owner unless marked.
   `files_unread` with the reason of each file. Three reasons mean that a use may be hidden:
   `syntax_error`, `not_loaded` (the file could not be opened or is over the size limit) and
   `collection_failed`.
-  **One rule for a file that is out of the scan's scope.** A file that the scan itself leaves out, as a
-  test or by the project's own configuration, is no part of the collection: it is not walked, and no name
-  resolves into a file that the project excludes. It is listed with a reason of its own, `out_of_scope`,
-  so that nothing disappears silently. The rule is the same in a whole scan and in a scan of one entry.
-  The collection reuses the scope decisions that the scan already has (the test paths of each reader, the
-  exclusion that the JavaScript reader applies to a project); it adds no list. **A consumer must not read
-  `out_of_scope` as a hidden use:** it reads `FilesHidingUses`, the one owner of that meaning, and never
-  the length of `files_unread`. *Why:* code that was not read is a limit; code that the report leaves out
-  on purpose, and already states as a gap, is not.
+  **One rule for the scope: the collection follows the report, not a path.** A file in which the report
+  has, or can have, an entry is read by the collection. That includes a file of tests (the readers of
+  entries read it: an application under `tests/` has its routes in the report) and always the file that
+  `--entry` names. `out_of_scope` is only for a file that no reader of the scan reads: one that the
+  project's own configuration excludes and that is not the entry. Such a file is not walked, no name
+  resolves into it, and it is listed with that reason, so that nothing disappears silently. Python and
+  PHP have no such file: their readers of entries read every file of the language. The rule is the same
+  in a whole scan and in a scan of one entry, and so is the result, with one difference that the report
+  has too: an excluded file that `--entry` names is read in that scan only. The walks of the uses still
+  leave the files of tests out of `handed` and `calls` (the report does not change); the collection reads
+  them beside that walk, and in Python with an index of names of its own. A consumer that wants no uses
+  from tests selects by the file of the line. The collection reuses the one scope decision that the scan
+  has (`scopeExcluded`); it adds no list. **A consumer must not read `out_of_scope` as a hidden use:** it
+  reads `FilesHidingUses`, the one owner of that meaning, and never the length of `files_unread`. *Why:*
+  review passes 2 and 3 each found a file that a path rule called out of scope although the report had an
+  entry in it, which is the warning sign of section 2. Code that the report leaves out on purpose, and
+  already states as a gap, is no limit; code that the report reads is part of the collection.
 - **D21 · The collection runs when a consumer asks for it.** Each language offers `RunWithValueUses`, the
   scan of that language with the walks filling the list. A has no consumer in the scan, so the scan runs as
   today; B and 06 switch the collection on. *Why:* no cost and no risk for a list that nobody reads yet, and
@@ -228,12 +256,15 @@ Each has a default and one line of why. None needs the owner unless marked.
 
 - **D22 · A use says what gets it.** `handed_to` is `call` (the receiving call of D4; the line is that
   call), `mark` (a decorator or attribute holds the value, or the definition carries it; the line is the
-  mark) or empty (the name stands in a statement or a class header). **Empty does not mean "not handed
+  mark), `part` (that call or mark gets something that the code takes from the value, D4; same line and
+  receiver) or empty (the name stands in a statement or a class header). One line can hold a value twice,
+  once handed and once in part (`bus.use(Guard.table, Guard)`): both are kept. **Empty does not mean "not handed
   over".** A function can reach other code without a call: assigned to a field (`socket.onmessage = f`),
   in a list bound to a name, returned, or in an exported table. A consumer keeps these lines. When the
   value is assigned to a field or an element of an object (`bus.onError = f`, `self.hooks = [f]`,
   `$this->middleware[] = A::class`), that target is the receiver, as text and without a binding, as for a
-  bound result. A plain name only names the value and is no receiver, and neither is an export. *Why:* 06 defines a registration as a
+  bound result. A compound assignment counts as an assignment (`app.h ||= f`, `self.hooks += [f]`,
+  `$bus->h ??= f`). A plain name only names the value and is no receiver, and neither is an export. *Why:* 06 defines a registration as a
   line that hands a function to other code; without the field it would parse every line again. The field
   also keeps the volume harmless: a Python `unclear` line from an attribute read is no handing line.
 - **D23 · A PHP text that only equals a function name is a guess.** `$request->get('search')` beside a
@@ -284,7 +315,9 @@ never merge. One writer in the checkout at a time.
 | Evidence (Sonnet), if used | Fully specified counting for M1 and M3 |
 
 Stop and report on: a failed stop rule of section 7; a fourth exclusion or a position added by name; any
-difference in A's comparison; a new entry, record or request in B; a paid call; three failures of one test.
+difference in A's comparison; a new entry, record or request in B; a paid call; three failures of one test;
+a consumer that switches the collection on for a scan of one entry before its cost is settled
+([decision 3](#10-open-questions)).
 
 ## 6. Acceptance criteria
 
@@ -294,7 +327,7 @@ difference in A's comparison; a new entry, record or request in B; a paid call; 
 | A.2 | The three exclusions give no line. A language callback gives none. | `TestValueUsesExclusions` |
 | A.3 | Reports and requests of the parity fixtures are byte equal to the parent. | `TestValueUsesChangeNothing` + comparison 1 |
 | A.4 | The four new files name no framework, queue or library. | `TestValueUsesNameNothing` + review |
-| A.5 | Cost within the bar of section 7. | Cost record in the PR |
+| A.5 | Cost of a whole scan within the bar of section 7. | Cost record in the PR |
 | B.1 | Each example of issue 328 shows every use of the handler in one record, in Python, JavaScript and PHP. | `TestFormRouteUses` |
 | B.2 | The Litestar-like fixture keeps 7 records. The cap fixture keeps the same roots and records as the parent. | `TestFormRouteRecordCount` |
 | B.3 | A record with a count above zero or a `uses_limit` is never closed: the closing answer is saved as `cannot_tell` with its reason. | `TestFormRouteLimits`, judge and both readers |
@@ -331,10 +364,12 @@ the fixtures and in 06. That is known, and the owner ordered the step with it.
 | Inline function | x | `lambda` | closure, `fn` |
 | Receiver: variable, field, bound result, unresolved | x | x | x |
 | What gets the value (D4): one table of forms, with the forms of review pass 1 | x | x | x |
-| Not the value itself (D4): a member, an element or a call of it; the language's way to bind | x | x | x |
-| A chain of calls gives the object it starts on | x | x | x |
-| Assigned to a field or an element: the target is the receiver (D22) | x | x | x |
-| Out of scope (D9): a test, a file the project excludes; whole scan and one entry | x | test | test |
+| Not the value itself (D4): a member, an element or a call of it gives `part` with the call and its receiver; the language's way to bind, not on a result | x | x | x |
+| A method through an object that is not known: every method of that name, `unclear` (D7) | x | x | — |
+| A chain of calls gives the object it starts on; a call on anything else gives that object as text | x | x | x |
+| Assigned to a field or an element, also by a compound assignment: the target is the receiver (D22) | x | x | x |
+| Scope follows the report (D9): an entry in a test path is read, whole scan and one entry | x | x | x |
+| Out of scope (D9): a file the project excludes; read when `--entry` names it | x | — | — |
 | A value in the arguments of a mark has the line and receiver of the mark | decorator | x | attribute |
 | Mark through an object (`@bus.before`) | decorator | x | attribute |
 | Not a line: definition, import, export, plain call, language callback | x | x | x |
@@ -349,7 +384,8 @@ entries (`http.handler`), the version marks and the listed request bytes differ.
 
 **Cost of A.** An environment-gated test runs the new list over a sample directory, through `guard.py`. Bar:
 at most 10% more time than that sample's free scan and at most 200 MB more peak memory, on the largest
-sample of each language. **The statistic is the median of five paired runs:** each pair is one scan
+sample of each language. **The bar is for a whole scan** (lead, review pass 3;
+[decision 3](#10-open-questions)). **The statistic is the median of five paired runs:** each pair is one scan
 without and one with the collection, run one after the other, each through the guard, and the change of a
 pair is the time with the collection over the time without it. Its mode
 `equal` scans the directory without and with the collection and compares the two reports as JSON, byte for
@@ -358,13 +394,15 @@ collection on changes no report.
 
 Measured in review pass 2 (whole scan, median of five pairs): JavaScript +8.5% (1.24 s of 14.7 s; pairs
 7.9 to 9.2%), Python +8.6% (0.05 s of 0.58 s), PHP +8.0% (0.09 s of 1.12 s); peak memory at most 35 MB
-more. The cost follows the number of uses, not the size of the scan.
+more. The cost follows the number of uses, not the size of the scan. Review pass 3 added the files of
+tests to the collection (D9) and the `unclear` lines of JavaScript (D7), which both add uses; the lead
+measures the whole scan again on the final head and records it in the PR.
 
 **A scan of one entry is above 10% in JavaScript.** With `--entry` the collection still reads every file
 (D9), with a search of its own, so it costs the same seconds against a shorter scan. Largest JavaScript
 sample, median of five pairs: the application's start file +14.8% (1.39 s of 9.3 s), one route file
-+24.5% (1.41 s of 5.75 s); peak memory unchanged. Whether the bar applies to that mode is
-[open question 3](#10-open-questions); nothing was tuned for it.
++24.5% (1.41 s of 5.75 s); peak memory unchanged. The bar of A does not apply to that mode
+([decision 3](#10-open-questions)); nothing was tuned for it, and no consumer runs it yet.
 
 **Paid check of B** (owner's word needed; `gemini-decision-1`, guarded, one scan at a time, no fallback).
 Pass rule, written now:
@@ -394,7 +432,7 @@ not asked again: their requests are byte equal.
 
 ## 9. Definition of done
 
-A: A.1 to A.5 and G green, comparison 1 equal, review loop in PR comments. B: B.1 to B.8 and G green,
+A: A.1 to A.5 and G green (A.5 for a whole scan), comparison 1 equal, review loop in PR comments. B: B.1 to B.8 and G green,
 review loop in PR comments, B.9 passed and recorded in "Measured before building". Issue 328 closes with B.
 The known limit of `functions-called-from-outside.md` is rewritten to what remains.
 
@@ -406,19 +444,21 @@ The known limit of `functions-called-from-outside.md` is rewritten to what remai
    and reviewed after it and stays a draft until its paid check is approved. B and 06 touch some of the same
    files, so the later one merges `stage` and resolves the conflicts.
 
+**Decided by the lead in review pass 3 of A:**
+
+3. **Does the 10% bar apply to a scan of one entry?** Not for A. The cost of a whole scan is the bar for A;
+   row A.5 and the definition of done say "whole scan". The collection costs about 1.4 s on the largest
+   JavaScript sample in either mode, which is 15 to 25% of an entry scan, and A has no consumer that runs
+   it there. The cost of an entry scan is settled with the design of pull request B, which knows which
+   definitions it asks for: accept it for that mode, or collect only what the consumer of that scan needs,
+   or keep the collection of a whole scan beside the report. Until then no consumer switches the
+   collection on for a scan of one entry (stop rule of section 5).
+
 **For the owner, when it is time** (plain words, one at a time):
 
 2. **Size of B's paid check.** 121 requests (the 97 records of 2026-12-17 again, plus 24 new examples), or
    only the 24 new ones. *Recommended: 121.* Every form-route request changes its bytes, so the real routes
    should be asked again. The small check is cheaper and proves only the new examples.
-
-3. **Does the 10% bar apply to a scan of one entry?** (for the lead, before B or 06 switches the collection
-   on for such a scan) The collection costs about 1.4 s on the largest JavaScript sample in either mode,
-   which is 15 to 25% of an entry scan. Ways: accept it for that mode (the seconds are the same, only the
-   base is shorter); or collect for an entry scan only what the consumer of that scan needs (B needs the
-   uses of the handlers of the reported form routes, not of every definition); or keep the collection of a
-   whole scan beside the report so that an entry scan reads it. *Recommended: decide with B's design, since
-   B knows which definitions it asks for.*
 
 **Decided by default, shown in the report:** D11 (function entries with cut lines or an unread file no
 longer close; M3 measures it), D16 (`function-origin-v5`), D18 (`presentation_version` 8).
@@ -446,3 +486,4 @@ results, counted files, risks and your model."
 | 2026-12-21 | Implementer (A): section 3 adds `langjs/function_uses.go` and the three `modules.go` (the set holds the list while it is asked for). A function written in place that an assignment names (`h = lambda`, `$h = function`, `const h = () =>`) is a function definition; its uses come by its name. A PHP text names a function as a call names it. Cost on the largest JavaScript sample: about 7% of the scan time, under 30 MB more peak memory. |
 | 2026-12-21 | Review pass 1 of A (PR 418). D4 is one rule (the nearest call that holds the value, at any depth, up to the next function body; a mark that holds it gets it) instead of a list of containers, and D2 follows it. New: D22 (`handed_to`), D23 (`text_name`). D1 names the readings of a call, an import and an export in JavaScript. D3: a PHP variable that holds an object gives no method. D7 and D4: Python reads the one assignment of a name in its function. D9: the collection reads every file also with `--entry`, and an unread file has its reason. Section 3 adds `langphp/function_refs.go`. The cost test got the mode `equal`. Cost on the largest JavaScript sample after the changes: about 7% of the scan time, about 25 MB more peak memory. |
 | 2026-12-21 | Review pass 2 of A (PR 418). D9: one rule for a file out of the scan's scope (a test, a file that the project's own configuration excludes), the same in a whole scan and with `--entry`: no part of the collection, listed as `out_of_scope`, never read as a hidden use (`FilesHidingUses`); D11 names it. D4: the value itself must be what the call holds, with one check in the walk up and one exception per language (`bind`, `__get__`, `bindTo`); a chain of calls gives the object it starts on in all three readers; only a plain name binds a Python receiver; the name of a loop is no one object. D2 follows. D22: an empty `handed_to` does not mean "not handed over", and a field that a value is assigned to is its receiver. Section 3 adds `langjs/next_project.go`. Section 7 names the statistic of the cost bar (median of five paired runs) and records the cost of a scan of one entry, which is above 10% in JavaScript (open question 3). |
+| 2026-12-21 | Review pass 3 of A (PR 418). D9: the scope follows the report, not a path. A file in which the report has or can have an entry is read, a file of tests and the file named by `--entry` included; `out_of_scope` is only for a file that no reader reads (a file that the project's configuration excludes and that is not the entry). D4 and D22: where the code takes something from the value, the nearest call or mark gets a part of it, and the line keeps that call and its receiver under the state `part` (a class handed through an inherited factory); the way to bind is not read on the result of a call; a call on anything but a name or a chain gives that object as text in all three readers; a compound assignment to a field gives the receiver; a `lambda` parameter is no binding and a `case` capture is one. D7: JavaScript keeps a method through an unknown object for every method of that name, `unclear`. D1: an export target is `module.exports` or `exports` as the whole object. Section 3 adds `langjs/routes.go`. Open question 3 is decided by the lead: the bar of A is the cost of a whole scan; an entry scan is settled with B's design (stop rule in section 5). |

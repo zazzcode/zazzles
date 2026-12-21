@@ -89,7 +89,7 @@ when present and `raw/`. Choose the least disruptive way to answer your question
 
 ## Usage scan
 
-For npm and pnpm projects with affected copies, `run` looks for references to
+For npm, pnpm and Yarn projects with affected copies, `run` looks for references to
 the direct dependencies that reach those copies. The **Used** column provides
 a hint (`confidence: hint`) about references. It cannot establish whether the
 vulnerable code runs.

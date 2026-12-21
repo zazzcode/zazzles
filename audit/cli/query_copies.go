@@ -10,8 +10,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/evidence"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
-	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
-	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 )
 
@@ -232,12 +230,14 @@ func (q *queryBundle) graphFor(f model.Findings, dir, ecosystem string) *facts.G
 		if err != nil {
 			return nil
 		}
-		read := npm.CopyGraph
-		if ecosystem == "pnpm" {
-			read = pnpm.CopyGraph
+		var declarations []byte
+		if input := q.m.Projects[i].YarnDeclarations; input != nil {
+			if declarations, err = q.load(input.Path, input.SHA256, copyFileLimit); err != nil {
+				return nil
+			}
 		}
-		if graph, err := read(data, p.Workspaces); err == nil {
-			return &graph
+		if graph := nodeLockGraph(p, data, declarations); graph != nil {
+			return graph
 		}
 	}
 	return nil

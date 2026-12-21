@@ -18,6 +18,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -234,19 +235,33 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 
 func nodeCopies(ecosystem string) bool { return ecosystem == "npm" || ecosystem == "pnpm" }
 
-// nodeLockGraph parses an npm or pnpm project's saved lock into its copy graph; nil for another
-// ecosystem or a lock that does not parse.
-func nodeLockGraph(data []byte, p model.Project) *facts.Graph {
-	read := npm.CopyGraph
+// readNodeGraph builds a Node project's copy graph from its saved lockfile: npm and pnpm from
+// the lockfile and the members, Yarn from the lockfile and its saved declarations (D-7).
+func readNodeGraph(p model.Project, lock, yarnDeclarations []byte) (facts.Graph, error) {
 	switch p.Ecosystem {
-	case "npm":
-	case "pnpm":
-		read = pnpm.CopyGraph
-	default:
-		return nil
+	case model.EcosystemNPM:
+		return npm.CopyGraph(lock, p.Workspaces)
+	case model.EcosystemPNPM:
+		return pnpm.CopyGraph(lock, p.Workspaces)
+	case model.EcosystemYarn:
+		return yarn.CopyGraph(lock, yarnDeclarations)
 	}
-	if graph, err := read(data, p.Workspaces); err == nil {
+	return facts.Graph{}, errors.New("not a Node project")
+}
+
+// nodeLockGraph parses a Node project's saved lock into its copy graph; nil for another
+// ecosystem or a lock that does not parse.
+func nodeLockGraph(p model.Project, lock, yarnDeclarations []byte) *facts.Graph {
+	if graph, err := readNodeGraph(p, lock, yarnDeclarations); err == nil {
 		return &graph
+	}
+	return nil
+}
+
+// yarnDeclarationBytes is a project's saved Yarn declarations, nil for another ecosystem.
+func (b bundle) yarnDeclarationBytes(i int) []byte {
+	if input := b.Manifest.Projects[i].YarnDeclarations; input != nil {
+		return b.Raw[input.Path]
 	}
 	return nil
 }
@@ -257,7 +272,7 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 	case p.Status == "excluded":
 		empty.Status = "not_requested"
 		return empty, nil
-	case !nodeCopies(p.Ecosystem):
+	case !model.NodeEcosystem(p.Ecosystem):
 		empty.Status, empty.Reasons = "unsupported", []string{"ecosystem"}
 		return empty, nil
 	case b.Manifest.Projects[i].Lock == nil:
@@ -267,11 +282,7 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 	}
 	pr := b.Manifest.Projects[i]
 	data := b.Raw[pr.Lock.Path]
-	readGraph := npm.CopyGraph
-	if p.Ecosystem == "pnpm" {
-		readGraph = pnpm.CopyGraph
-	}
-	graph, err := readGraph(data, p.Workspaces)
+	graph, err := readNodeGraph(p, data, b.yarnDeclarationBytes(i))
 	if errors.Is(err, npm.ErrCopyLockVersion) {
 		empty.Status, empty.Reasons = "unsupported", []string{"lockfile_v1"}
 		empty.MemberReason = unavailableMemberReason(p, "npm v1 lockfile has no member graph")
@@ -286,6 +297,11 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		empty.Status, empty.Reasons = "partial", []string{"lockfile_graph_unavailable"}
 		empty.MemberReason = unavailableMemberReason(p, "lockfile graph unavailable")
 		return empty, nil
+	}
+	if p.Ecosystem == model.EcosystemYarn {
+		// Yarn's own declarations set Public (D-9); its resolutions become overrides with the
+		// candidates (Audit 06 slice 4). OSV-Scanner names each affected copy by name and version.
+		return facts.Assess(graph, p, scope, yarn.ExactCopyAdvisories(p.Libraries, graph), npm.MatchRange), &graph
 	}
 	declarations := copyDeclarations{}
 	if input := pr.CopyDeclarations; input != nil {
@@ -353,9 +369,7 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 	available := false
 	for i, p := range f.Projects {
 		assessment, graph := b.assessProjectCopies(i, p, f.Scope)
-		// Until Yarn copies are computed (Audit 06 slice 3), a Yarn project's companion entry is
-		// written so its copies read "unsupported: ecosystem" rather than "no companion".
-		available = available || graph != nil || p.Ecosystem == model.EcosystemYarn && p.Status != "excluded"
+		available = available || graph != nil
 		status := model.RemediationProject{
 			Dir: p.Dir, Ecosystem: p.Ecosystem, Copies: assessment.Status, Reasons: assessment.Reasons,
 		}
@@ -363,6 +377,13 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 			evaluationStart := b.run.now()
 			status.Candidates = assessment.Status
 			switch {
+			case graph != nil && p.Ecosystem == model.EcosystemYarn:
+				// Until Yarn candidates are evaluated (Audit 06 slice 4), the coverage says so.
+				candidates := facts.ProjectCandidates{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: "unsupported", Reasons: []string{"ecosystem"},
+					Assessments: []facts.CandidateAssessment{}, Groups: []facts.CandidateGroup{}}
+				status.Candidates = candidates.Status
+				collect(&candidates, assessment)
+				companion.Candidates = append(companion.Candidates, candidates)
 			case graph != nil:
 				b.candidates.prefetch(assessment, *graph)
 				var candidates facts.ProjectCandidates

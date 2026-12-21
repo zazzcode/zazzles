@@ -454,7 +454,7 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 	switch {
 	case p.Status == "excluded":
 		sp.GraphReason = "not_requested"
-	case nodeCopies(p.Ecosystem):
+	case model.NodeEcosystem(p.Ecosystem):
 		assessment, graph := b.assessProjectCopies(i, p, scope)
 		if graph == nil {
 			sp.GraphReason = strings.Join(assessment.Reasons, ",")

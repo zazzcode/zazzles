@@ -44,7 +44,13 @@ func TestReadBerry(t *testing.T) {
 				{Descriptors: []string{test.patch}, Name: "resolve", Version: "1.22.14", Kind: Patch, Base: "resolve@npm:1.22.14", BuiltinPatch: true,
 					Dependencies: map[string]string{"es-errors": p + "^1.3.0", "is-core-module": p + "^2.18.0", "path-parse": p + "^1.0.7", "supports-preserve-symlinks-flag": p + "^1.0.0"}},
 			} {
-				if got := entry(t, lock, want.Descriptors[0]); !reflect.DeepEqual(got, want) {
+				got := entry(t, lock, want.Descriptors[0])
+				// The resolution is kept as written: it is the locator a bound key names.
+				if !strings.HasPrefix(got.Resolution, got.Name+"@") {
+					t.Errorf("entry %s: resolution %q", want.Descriptors[0], got.Resolution)
+				}
+				got.Resolution = ""
+				if !reflect.DeepEqual(got, want) {
 					t.Errorf("entry %s:\n got  %+v\n want %+v", want.Descriptors[0], got, want)
 				}
 			}

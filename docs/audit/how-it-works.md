@@ -71,8 +71,9 @@ whatever the scope. Scope comes from the members' declarations and the lockfile 
 checks that OSV-Scanner examined every registry package the lockfile holds; a skipped one fails
 the project. The run saves the lockfile, the output and the declarations it needs, with ranges
 that could hold a URL or path saved as digests, so a replay reads no checkout file. Drift between
-the manifests and the lockfile is reported. Affected copies, candidate recommendations, runtime
-lifecycle and database drivers are not computed for Yarn yet, and the report says so.
+the manifests and the lockfile is reported. Affected copies are computed from the lockfile, one
+per locked resolution. Candidate recommendations, runtime lifecycle and database drivers are not
+computed for Yarn yet, and the report says so.
 [Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn)
 
 ## PHP audits

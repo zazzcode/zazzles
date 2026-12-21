@@ -236,7 +236,7 @@ The summary is one JSON object (`kind` `summary`) of at most 16 KiB:
 - `binding` holds the binding status and reasons, each side's provenance (`manifest`, or the weaker
   `files` for a folder without `raw/run.json`) and downgrades such as `legacy_layout`,
   `legacy_evaluator_<n>` or `findings_only`.
-- `counts` reconciles both sides to distinct units: `copy` totals for npm and pnpm graphs, `record`
+- `counts` reconciles both sides to distinct units: `copy` totals for npm, pnpm and Yarn graphs, `record`
   totals (package name and version) for Python and Composer, each `whole` and `selected`, never
   added together. A null total comes with its reason. `advisory_transitions` counts each
   advisory on each unit separately, so one advisory on two copies is two transitions.
@@ -265,7 +265,13 @@ without a version change remains `feed_omission_same_version`.
 
 Copies are matched by their anchor and peer context, then by a unique reciprocal declaring-edge
 lineage; nearest-version guesses and subtracted counts are never used. A copy affected by two
-advisories with one fixed is still affected.
+advisories with one fixed is still affected. A Yarn copy is one locked resolution, located as
+`name@version`, so a version change gives it a new location and it is matched through the
+declaration that reaches it. A Yarn copy no declared root reaches has the fallback anchor
+`unattributed>name@version` and is never matched by anchor: it pairs with a copy of the other
+side only through a locked package that depends on both, and is otherwise reported as removed
+or newly installed. Yarn release age is not captured yet, so its `release_evidence`
+coverage is `unavailable`.
 
 ### Consumer checks
 

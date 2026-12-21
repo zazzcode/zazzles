@@ -128,7 +128,7 @@ appear in maintenance reporting.
 
 ### Installed copy evidence
 
-For supported npm and pnpm lockfiles, the `remediation.json` companion can enumerate all
+For supported npm, pnpm and Yarn lockfiles, the `remediation.json` companion can enumerate all
 locked instances of flagged package names. The findings `remediation` record uses a fixed
 `path`, `sha256` and `schema` when the companion exists. Each entry under `projects` records
 the `dir`, `ecosystem`, copy coverage in `copies` and, when applicable, `reasons`.

@@ -105,15 +105,15 @@ func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) dep
 	return in
 }
 
-// lockGraph reads the saved lockfile graph of an npm or pnpm project, and the resolved and
-// integrity values of an npm lockfile.
+// lockGraph reads the saved lockfile graph of a Node project, and the resolved and integrity
+// values of an npm lockfile.
 func (b bundle) lockGraph(i int, p model.Project) (*facts.Graph, map[string]depdigest.LockEntry) {
 	lock := b.Manifest.Projects[i].Lock
-	if lock == nil || !nodeCopies(p.Ecosystem) {
+	if lock == nil || !model.NodeEcosystem(p.Ecosystem) {
 		return nil, nil
 	}
 	data := b.Raw[lock.Path]
-	graph := nodeLockGraph(data, p)
+	graph := nodeLockGraph(p, data, b.yarnDeclarationBytes(i))
 	if graph == nil {
 		return nil, nil
 	}

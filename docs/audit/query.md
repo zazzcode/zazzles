@@ -132,7 +132,8 @@ One installed copy: `copy`, `name`, `version`, `scope`, `locator`, `vendored_in`
 (`id`, `band`, `affected`, `fixed`), `dependents` (`from`, `range`, `pin`), `controllers`,
 `disposition` and `by` or `reason`, and the plan's `next_steps` for a left copy. A copy outside
 the counting unit, such as one of unknown status, has `disposition` `not-counted` and its status
-as `reason`.
+as `reason`. A Yarn copy is one locked resolution: its locator is `name@version`, and its
+dependents and routes come from the saved `yarn.lock` read with the saved `yarn-declarations.json`.
 
 ### `why <name>` or `why <name@version>`
 
@@ -182,7 +183,10 @@ The run evidence, rebuilt from the folder as one compact JSON object: exposure b
 and scope, installed locations, the state of every source, open disagreements between sources,
 lock consistency and the evidence Audit does not observe. It is the content of
 [`evidence.json`](reference/records.md#run-evidence), built the same way; the saved copy is never
-read. `--section` prints one section, `--project` keeps one project. If the sections that cannot be trimmed exceed the 2 MiB cap,
+read. `--section` prints one section, `--project` keeps one project. The lock consistency of a
+Yarn project checks each locked edge against the range in `yarn.lock`, counts a package named in
+the root `resolutions` as an override, and counts the edges Audit cannot resolve by reason, such as
+`unsupported_resolution` for a git, file, link or portal entry. If the sections that cannot be trimmed exceed the 2 MiB cap,
 the command exits 3 with `evidence_limit` and writes nothing to stdout.
 
 `--link <dir>` adds what a separately audited member's run folder says about each excluded member

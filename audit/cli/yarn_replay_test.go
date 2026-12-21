@@ -238,9 +238,10 @@ func TestYarnDrift(t *testing.T) {
 
 // AC23: `audit run --remediation-facts` writes every bundle file, each validates, and the
 // rendered pages say what is not computed for a Yarn project in Yarn's words. The affected-copy
-// unit definition names the ecosystems that have copies for the whole bundle, not the project.
+// unit definition names the ecosystems that have copies for the whole bundle, not the project;
+// a bundle with a Yarn project names Yarn too.
 func TestYarnBundleRenders(t *testing.T) {
-	unit := "remediation.json copies with status affected (npm, pnpm)"
+	unit := "remediation.json copies with status affected (npm, pnpm, yarn)"
 	word := regexp.MustCompile(`(?i)(^|[^\w-])p?npm([^\w-]|$)`)
 	for _, name := range []string{"v1-basic", "berry-basic"} {
 		t.Run(name, func(t *testing.T) {
@@ -259,8 +260,9 @@ func TestYarnBundleRenders(t *testing.T) {
 			}
 			f := findings(t, out)
 			p := yarnProject(t, f)
-			if f.Remediation == nil || len(f.Remediation.Projects) != 1 || f.Remediation.Projects[0].Copies != "unsupported" ||
-				!slices.Equal(f.Remediation.Projects[0].Reasons, []string{"ecosystem"}) {
+			// AC14: copies are computed; candidates are not evaluated for Yarn until slice 4.
+			if f.Remediation == nil || len(f.Remediation.Projects) != 1 || f.Remediation.Projects[0].Copies != "computed" ||
+				len(f.Remediation.Projects[0].Reasons) != 0 || f.Remediation.Projects[0].Candidates != "unsupported" {
 				t.Fatalf("remediation %+v", f.Remediation)
 			}
 			limits := projectLimits(f, p)
@@ -271,7 +273,7 @@ func TestYarnBundleRenders(t *testing.T) {
 			}
 			for _, file := range []string{"report.html", "summary.md", "digest.md"} {
 				text := string(get(t, filepath.Join(out, file)))
-				if !strings.Contains(text, "unsupported: ecosystem") || !strings.Contains(text, "runtime lifecycle is not evaluated for Yarn projects yet") ||
+				if !strings.Contains(text, "runtime lifecycle is not evaluated for Yarn projects yet") ||
 					!strings.Contains(text, "database drivers are not inventoried for Yarn projects yet") {
 					t.Errorf("%s does not state what is not computed", file)
 				}

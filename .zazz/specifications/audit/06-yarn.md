@@ -426,7 +426,11 @@ therefore not measured.
 - **Name.** A copy's name is the real package name: from the `npm:` alias range, the `resolved`
   path or the Berry `resolution`, not from the alias.
 - **Edge lookup.** A dependency `(name, range)` resolves, in this order: by the lockfile key
-  `name@range`; in Berry also `name@npm:range` when the range has no protocol and
+  `name@range`, or in Berry the key Yarn bound to the declarer with `::locator=` (a `file:`,
+  `link:`, `portal:` or relative `patch:` range), matched by the declarer's locator: a member's
+  `<name>@workspace:<dir>`, an entry's resolution; when the declarer's locator is not known (a
+  member name that was not kept) the bare range resolves only if every parent binds it to one
+  entry; in Berry also `name@npm:range` when the range has no protocol and
   `defaultProtocol` is unchanged (D-8); by a `resolutions` entry of an understood form (D-8), as
   the key of its value; in v1, to the member whose package name it is, when no key exists. If
   none applies, the edge is a gap: `overrides_incompletely_captured` when the manifest has a
@@ -560,7 +564,9 @@ and `audit ingest --raw` read only this file and the saved lockfile.
   npm and pnpm, and adds the limit `N package.json declarations are not in yarn.lock`. Its root
   is lost, and the limit says so; nothing it would have reached is silently rescoped, because an
   unreached copy stays `prod` (D-7). The project stays audited from the lockfile. From slice 3
-  its copy assessment is `partial` through the `missing_snapshot` edge. `audit` never resolves
+  its copy assessment is `partial` through the drifted edge, whose reason is `missing_snapshot`,
+  or `overrides_incompletely_captured` when the root `package.json` also has a resolution that
+  was not understood (D-5's order). `audit` never resolves
   the missing declaration.
 - **`resolutions`** are read from the root `package.json` only, as Yarn reads them; a member's
   `resolutions` field is ignored and adds the limit `resolutions in a workspace member are not applied by Yarn`.
@@ -675,7 +681,8 @@ have no verified command and a lockfile it is not allowed to change.
 ### D-12 — Saved fields, schemas and their validators
 
 **Decision.** No schema version changes, and nothing is converted. Slice 2 makes every schema
-edit; the Go validator of a value changes in the slice that first writes it.
+edit but two descriptions of the usage scan, which slice 3 makes with the scan; the Go validator
+of a value changes in the slice that first writes it.
 
 | File | Change | Slice |
 | --- | --- | ---: |
@@ -688,6 +695,7 @@ edit; the Go validator of a value changes in the slice that first writes it.
 | `releaseAgeSources` in `model/release_age.go` | Gains `.yarnrc.yml` | 4 |
 | `findings.runtimes` | A Yarn project's rows have `ecosystem: "yarn"` and runtime `node` | 4 |
 | `remediation.json`, `dependencies.jsonl`, `evidence.json`, comparison files | No new field; `yarn` appears where an ecosystem is named; `comparison_lookup` accepts it | 3, 4 |
+| `zazzles.audit.run.v1.schema.json` (`usage_evidence`), `zazzles.audit.usage.v1.schema.json` (top description) | Descriptions only: the usage scan covers npm, pnpm and Yarn projects with affected copies | 3 |
 | `sbom.cdx.json` | Yarn components with package URL type `npm` | 2 |
 | The Agent's recommendation evidence | One new reason, `yarn_commands_unverified`, with the existing status `unsupported` and recovery `review_capability` | 5 |
 
@@ -874,7 +882,8 @@ review and sit in the slice they belong to.
   `name@npm:range`, reports that edge as `missing_snapshot` and has the D-8 limit. Without the
   setting the same lockfile resolves it. (`TestYarnDefaultProtocol`)
 - **AC31 — Drift in the assessment.** For the fixture of AC30 the copy assessment is `partial`
-  with a `missing_snapshot` edge. (`TestYarnDrift`)
+  through the drifted edge: `missing_snapshot`, or `overrides_incompletely_captured` when the
+  manifest also has a resolution that was not understood (D-5's order). (`TestYarnDrift`)
 - **AC20 — Compare.** Two saved runs of a Yarn fixture, before and after one version change,
   compare with copy precision: the cleared copy is `cleared`, an untouched one `left`.
   (`TestCompareYarn`)
@@ -1334,3 +1343,98 @@ one deferred. Each fix has a regression test written first:
 - **15. Members not cross-checked on replay.** A declarations file whose members are not the
   project's `workspaces` fails the replay as other tampering does (`TestYarnReplayMembers`).
 - **16. `.yarnrc.yml` presence.** Only a regular file marks a Yarn project (`TestDetectYarn`).
+
+2026-12-20 — Slice 3 (copies and compare) implemented on `audit-yarn-copies`, stacked on slice 2.
+
+- **Copy graph.** `parse/yarn.CopyGraph` builds one node per `name@version`, member nodes with
+  pnpm's `importer:` prefix (so the evidence and member readers need no Yarn case), root and
+  entry edges from the declarations, and the D-5 gap reasons. A copy no declared root reaches is
+  an inventory node with production scope (D-7), so the assessment stays `computed` when nothing
+  else is missing. The exact map comes from the OSV-Scanner records by name and version; the
+  npm range matcher decides the rest. `yarn.go` now records each resolved link once and derives
+  scope, roots and edges from it, so the scope reader and the copy graph cannot disagree.
+- **Bound Berry descriptors (departure, outside the slice table).** Yarn 4.19.0 writes a
+  `file:`, `link:`, `portal:` or relative `patch:` key with `::locator=<parent>`, which the parent's
+  bare range does not name. `internal/yarnlock` now also indexes such a key by its bare
+  descriptor when exactly one parent binds it; two parents binding one bare range resolve
+  neither (`TestResolve`, `TestResolveBoundAmbiguous`). Without it AC15's local and patch edges
+  were `missing_snapshot`.
+- **Joining through D-2.** `readNodeGraph` is the one reader by manager; `copy_evidence.go`,
+  `query_copies.go`, `query_evidence.go`, `member_selection.go`, `usage_evidence.go`,
+  `compare.go`, `digest_output.go`, the evidence package and the comparator use
+  `model.NodeEcosystem` where Yarn must join. `nodeCopies` keeps its npm and pnpm meaning for copy
+  declarations, release age and the release query (slice 4). `compare_capture.go` captures
+  `yarn.lock`, `.yarnrc.yml` and `.yarnrc`. `query_bundle.go` reads the saved
+  `yarn-declarations.json` with the other raw inputs (outside the table: without it `compare`
+  and the queries had no Yarn graph).
+- **Candidates stay `unsupported (ecosystem)`.** With copies computed, the companion's candidate
+  entry for a Yarn project says so, and the digest's run conditions read
+  `Candidate evaluation: unsupported (ecosystem)` instead of `limited: legacy_evaluator`
+  (`digest/header.go`, a slice 4 file, one case). Slice 4 removes both.
+- **Evidence.** The affected-copies unit reads `(npm, pnpm, yarn)` only in a bundle with a Yarn
+  project; every other bundle's text is unchanged (review r1 finding 14). A Yarn lock is
+  checked against the ranges the copy graph keeps (`declared.go` reads no Yarn lock), and a root
+  `resolutions` name is an override, so a resolved edge is unchecked rather than
+  `range_unsatisfied` (`query_evidence.go`). `comparison_lookup.go` accepts `@yarn`.
+- **Usage scan.** A Yarn project with affected copies is scanned like npm and pnpm; the
+  description of `usage.json` and of `usage_evidence` names Yarn (schemas and mirrors, wording
+  only).
+- **AC31 (departure).** The AC30 fixtures also hold the parent-path resolution
+  `mkdirp/minimist`, which Audit does not apply, so by D-5 the drifted declaration's edge is
+  `overrides_incompletely_captured`, not `missing_snapshot`. `TestYarnDriftGraph` proves both:
+  `missing_snapshot` when the resolutions are complete, `overrides_incompletely_captured` with
+  the fixture as written; the run's assessment is `partial` with that reason.
+- **AC20 wording (departure).** The comparator's outcome for an untouched copy is `remaining`;
+  the criterion's `left` is the digest's word. Yarn release age is not captured until slice 4,
+  so `release_evidence` coverage is `unavailable`, which is true.
+- **Fixture.** `berry-protocols` (Yarn 4.19.0; hand edits in `audit/testdata/yarn/README.md`):
+  OSV-Scanner 2.7.1 listed every registry copy (11 rows), so halt 2 did not apply.
+
+Acceptance record, slice 3 (2026-12-20):
+
+| AC | Evidence | Result |
+| --- | --- | --- |
+| AC14 | `parse/yarn.TestYarnCopies`, `TestYarnCopyMembers`; `cli.TestYarnCopies` (seven fixtures, queries), `TestYarnMemberSelection`, `TestYarnBundleRenders` | pass |
+| AC15 | `parse/yarn.TestYarnProtocols`, `cli.TestYarnProtocolCopies`, `yarnlock.TestResolve` | pass |
+| AC28 | `parse/yarn.TestYarnDefaultProtocolGraph`, `cli.TestYarnDefaultProtocol` | pass |
+| AC31 | `parse/yarn.TestYarnDriftGraph`, `cli.TestYarnDriftCopies` | pass (reason per the departure above) |
+| AC20 | `cli.TestCompareYarn` (two saved runs), `compare.TestCompareYarnCopies` | pass |
+| AC13 | `go test -race ./internal/... ./audit/... ./agent/...`, `go vet ./...`, `go build ./...`, `CGO_ENABLED=0 go build ./audit/...`, `go test ./tools/docguard ./tools/mdlint`; no golden changed | pass |
+| — | `evidence.TestEvidenceYarn`, `parse/yarn.TestYarnUsageFacts`, `yarnlock.TestResolveBoundAmbiguous` | pass |
+
+2026-12-20 — Slice 3 review r1 (independent review), fixed on `audit-yarn-copies`.
+
+- **1. A relative range bound by two parents (should-fix).** Yarn 4.19.0 writes one key per
+  declarer for a `link:`, `file:`, `portal:` or relative `patch:` range, `::locator=` naming the
+  declarer URL-escaped (`a%40workspace%3Apackages%2Fa`, `%40scope%2Fb%40workspace%3Apackages%2Fb`,
+  root `name%40workspace%3A.`; measured in a scratch project). Two members declaring the same range
+  made every such edge `missing_snapshot`, left the patched copy unattributed and listed all of
+  them in `manifest_drift`. `yarnlock.Lock.Resolve` now takes the declarer's locator
+  (`Member.Locator`, `Entry.Resolution`) and matches the key's unescaped locator exactly; with no
+  locator (a member whose name was not kept) the earlier rule applies. The copy graph and
+  `yarnDrift` pass it, so the link edges are `unsupported_resolution`, the patch edges reach the
+  base copy, `minimist@1.2.5` is attributed to both members, and nothing is drift. D-5's edge
+  lookup states the rule. New fixture `berry-two-parents`, written by Yarn 4.19.0
+  (`yarnlock.TestResolveBoundAmbiguous`, `TestResolveTwoParents`; `parse/yarn.TestYarnTwoParentsGraph`;
+  `cli.TestYarnTwoParents`, which checks `manifest_drift` is empty).
+- **2. Install-script guard for Yarn (should-fix).** `usage.InstalledPackage` reads the bin names
+  and a `preinstall`, `install` or `postinstall` script from one installed `package.json`;
+  `InstalledBins` is now that read's bins, so pnpm is unchanged. `yarn.UsageFacts` sets
+  `InstallScript` from it; an unreadable package stays `bin_unknown`. A `scripts` field that is
+  not an object counts as a script (`usage.TestInstalledPackage`, `parse/yarn.TestYarnUsageFacts`,
+  `cli.TestYarnUsageInstallScript`).
+- **3. AC31 text.** D-8 and AC31 name the drifted edge's reason as D-5 orders it:
+  `missing_snapshot`, or `overrides_incompletely_captured` with a resolution not understood.
+- **4. Alias edge counted as an override.** For a Yarn project the consistency check keys an
+  override on the declared name, as Yarn matches a resolution, so `my-ms: npm:ms@2.0.0` with
+  `resolutions: {ms: 2.1.3}` is `alias_spec`. npm and pnpm keep keying on the resolved package
+  (`evidence.TestEvidenceYarn`; `TestEvidenceGraphConsistency` pins npm's alias-target override).
+- **5. User pages.** `ecosystems.md`: an unreached copy names no member; a relative range is
+  followed to the declarer's entry; where Yarn's bins and install scripts come from.
+  `compare.md`: an unreached copy's `unattributed>name@version` anchor is never matched by anchor,
+  only by shared lineage. `recommendations.md` and `terms.md` include Yarn for the usage scan
+  and copies.
+- **6. D-12** lists the two usage-scan schema descriptions of slice 3.
+- **7. `compare.TestCompareYarnCopies`** leaves the node ecosystem empty, as `yarn.CopyGraph` does.
+
+No golden or saved-bundle replay of npm, pnpm, Python or PHP changed.

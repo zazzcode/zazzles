@@ -335,7 +335,7 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 				return b, err
 			}
 		}
-		for _, input := range []*model.Input{p.PythonDeclarations, p.CopyDeclarations} {
+		for _, input := range []*model.Input{p.PythonDeclarations, p.CopyDeclarations, p.YarnDeclarations} {
 			if err := read(input, copyFileLimit); err != nil {
 				return b, err
 			}

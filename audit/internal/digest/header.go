@@ -193,6 +193,9 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 		ph.Candidates = "on"
 	case status != nil && slices.Contains(status.Reasons, "candidate_companion_limit"):
 		ph.Candidates = "limited: candidate_companion_limit"
+	case b.cand != nil && b.cand.Status == "unsupported":
+		// Copies computed for a manager whose candidates are not evaluated yet (Yarn).
+		ph.Candidates = "unsupported (" + codeText(strings.Join(b.cand.Reasons, ", ")) + ")"
 	case b.cand != nil:
 		ph.Candidates = "limited: legacy_evaluator"
 	default:

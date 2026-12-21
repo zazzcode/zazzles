@@ -53,6 +53,15 @@ type Lock struct {
 	Limits  []string // an untested metadata version, entries with no resolved URL
 
 	descriptors map[string]int
+	// bound indexes a Berry descriptor that Yarn bound to its parent with "::locator=" by the
+	// range as the parent declares it, with the parent's locator, unescaped.
+	bound map[string][]boundKey
+}
+
+// boundKey is one key Yarn bound to a parent: the parent's locator and the entry it names.
+type boundKey struct {
+	locator string
+	entry   int
 }
 
 // Entry is one lockfile entry: every descriptor that resolves to it and what it resolves to.
@@ -64,6 +73,9 @@ type Entry struct {
 	Base          string   // the locator a patch entry patches, for example "name@npm:1.0.0"
 	BuiltinPatch  bool     // a patch Yarn applies to every project
 	Commit        string   // the commit of a git entry, which OSV-Scanner reports it by
+	// Resolution is a Berry entry's resolution as written: its locator, which Yarn names in
+	// "::locator=" when it binds a dependency's relative range to this entry.
+	Resolution string
 	// Source is Public, Private or Unknown for a registry entry, from the entry alone. A Berry
 	// npm: entry is Unknown unless an archive URL names another host (D-5, D-9).
 	Source        string
@@ -128,16 +140,59 @@ func v1Marker(lines []string) bool {
 
 func (l *Lock) index() error {
 	slices.SortFunc(l.Entries, func(a, b Entry) int { return strings.Compare(a.Descriptors[0], b.Descriptors[0]) })
-	l.descriptors = map[string]int{}
+	l.descriptors, l.bound = map[string]int{}, map[string][]boundKey{}
 	for i, e := range l.Entries {
 		for _, d := range e.Descriptors {
 			if _, dup := l.descriptors[d]; dup {
 				return fmt.Errorf("duplicate descriptor %q", d)
 			}
 			l.descriptors[d] = i
+			if bare, locator, ok := unbound(d); ok && l.Format == Berry {
+				l.bound[bare] = append(l.bound[bare], boundKey{locator: locator, entry: i})
+			}
 		}
 	}
 	return nil
+}
+
+// unbound splits a descriptor into the range as the parent wrote it and the parent's locator,
+// from the "::locator=<parent>" Yarn appends to a range that is relative to its parent (file:,
+// link:, portal: and patch: with a path). Yarn escapes the locator as a query value.
+func unbound(descriptor string) (bare, locator string, ok bool) {
+	bare, params, ok := strings.Cut(descriptor, "::")
+	escaped, found := strings.CutPrefix(params, "locator=")
+	if !ok || !found || strings.Contains(params, "&") {
+		return "", "", false
+	}
+	locator, err := url.PathUnescape(escaped)
+	if err != nil {
+		return "", "", false
+	}
+	return bare, locator, true
+}
+
+// boundEntry returns the entry of a bare range bound to the declarer's locator. When the
+// declarer has no locator, the range resolves only if every parent that binds it binds it to one
+// entry.
+func (l Lock) boundEntry(from, bare string) (int, bool) {
+	keys := l.bound[bare]
+	if from != "" {
+		for _, k := range keys {
+			if k.locator == from {
+				return k.entry, true
+			}
+		}
+		return 0, false
+	}
+	if len(keys) == 0 {
+		return 0, false
+	}
+	for _, k := range keys[1:] {
+		if k.entry != keys[0].entry {
+			return 0, false
+		}
+	}
+	return keys[0].entry, true
 }
 
 // Entry returns the entry a descriptor names, as written in the lockfile.

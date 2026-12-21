@@ -209,6 +209,16 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"routes of a function in a function", "function outer(s) { configure(s); } " + configure + "outer(a); mount(app, a);", nil, "GET /e at mount(app, a)"},
 		{"routes of a function of the project on a member that is handed over", "const box = { app }; " + configure + "configure(box.app); a.get('/b', show); mount(app, a);", nil, "GET /b at mount(app, a), GET /e at mount(app, a)"},
 		{"routes of a function of the project only, for a package without a reader", "import { Site } from 'invented'; const top = new Site(), r = new Site(); top.get('/t', show); " + configure + "configure(r); mount(top, r);", nil, "GET /e at mount(top, r), GET /t at mount(top, r)"},
+		// An object that the package of an object with routes makes holds routes too, for any
+		// package: an application without a route of its own (review pass 3).
+		{"an application without routes of its own, of a package without a reader", "import { Site } from 'invented'; const top = new Site(), r = new Site(); r.get('/b', show); mount(top, r);", nil, "GET /b at mount(top, r)"},
+		{"an application without routes of its own, the object that the call is made on", "import { Site } from 'invented'; const top = new Site(), r = new Site(); r.get('/b', show); top.register(r, { prefix: '/v1' });", nil, "GET /b at top.register(r, { prefix: '/v1' })"},
+		{"an application and a router that two functions of one package make", "import fw, { Router } from 'third'; const top = fw(), r = Router(); r.get('/b', show); mount(top, r);", nil, "GET /b at mount(top, r)"},
+		{"an application and a router that two members of one package make", "const third = require('third'); const top = third.create(), r = new third.Router(); r.get('/b', show); mount(top, r);", nil, "GET /b at mount(top, r)"},
+		{"an application that a package makes where it is loaded", "const top = require('third')(), r = require('third').Router(); r.get('/b', show); mount(top, r);", nil, "GET /b at mount(top, r)"},
+		{"an application without routes of its own, beside a router whose routes a function of the project writes", "import { Site } from 'invented'; const top = new Site(), r = new Site(); " + configure + "configure(r); mount(top, r);", nil, "GET /e at mount(top, r)"},
+		{"a read mount of the parameter of a function of the same file", "function keep(r) { app.use('/v', r); } a.get('/b', show); keep(a);", nil, "GET /b at app.use('/v', r)"},
+		{"a parameter with a default", "function keep(r = null) { mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b at mount(app, r)"},
 		{"routes on a name for one of two routers", "const x = process.env.X ? a : b; x.get('/r', show); b.get('/own', show); mount(app, b);", nil, "GET /own at mount(app, b), GET /r at mount(app, b)"},
 
 		// One object alone: nothing of the project that it could be hung on.
@@ -239,8 +249,24 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"NO: the application passed for a parameter is no second object beside itself", "function keep(r) { pkg.mount(app, r); } app.get('/d', show); keep(app);", nil, "GET /d"},
 		{"NO: two routers that are passed for one parameter are not both in the call", "function keep(r) { pkg.register(r); } a.get('/b', show); b.get('/own', show); keep(a); keep(b);", nil, "GET /b, GET /own"},
 		{"NO: a parameter with routes and the router that it stands for are one object", "function keep(r) { r.get('/f', show); pkg.register(r); } a.get('/b', show); keep(a);", nil, "GET /b, GET /f"},
-		// The binding of a parameter in its own file gives this route its path (the skipped test below).
-		{"NO, LIMIT: a read mount of the parameter of a function of the same file", "function keep(r) { app.use('/v', r); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		{"NO: an object that a parameter makes", "function build(make) { const top = make(); const r = make.Router(); r.get('/b', show); mount(top, r); } build(pkg);", nil, "GET /b"},
+		{"NO: an object of a package that makes no object with routes", "import { Site } from 'invented'; const db = pkg.connect(), r = new Site(); r.get('/b', show); mount(db, r);", nil, "GET /b"},
+		// The package of the application makes no object with routes: two packages, as Koa and its router.
+		{"NO, LIMIT: an application without routes of its own, of another package than the router", "import Top from 'top'; import Router from 'top-router'; const top = new Top(), r = new Router(); r.get('/b', show); mount(top, r);", nil, "GET /b"},
+		// The object that the call is made on is the second object and never the one that is handed.
+		{"NO, LIMIT: the router is the object that the call is made on", "app.get('/d', show); a.get('/b', show); a.attachTo('admin', app);", nil, "GET /b, GET /d at a.attachTo('admin', app)"},
+		// A call on a router that gets one object alone is read as a mount without a path, whatever the method is called.
+		{"NO: a call on a router that gets the application alone", "app.get('/d', show); a.get('/b', show); a.attachTo(app);", nil, "GET /b, GET /d"},
+		// The name is read as far as the scan reads the router of a mount written at the same place.
+		{"NO, LIMIT: another name for a parameter", "function keep(r) { const t = r; pkg.mount(app, t); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		{"NO, LIMIT: a rest parameter", "function keep(...rs) { mount(app, ...rs); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		{"NO, LIMIT: a list made inside the function", "function keep(r) { [r].forEach((x) => mount(app, x)); } a.get('/b', show); keep(a);", nil, "GET /b"},
+		{"NO, LIMIT: a function inside a loop that the list does not call", twoRouters + "for (const r of [a, b]) { pkg.later(() => mount(app, r)); }", nil, "GET /b, GET /own"},
+		{"NO, LIMIT: a list behind a call", twoRouters + "[a, b].filter(Boolean).forEach((r) => mount(app, r));", nil, "GET /b, GET /own"},
+		{"NO, LIMIT: a named function that a list calls", "function keep(r) { mount(app, r); } " + twoRouters + "[a, b].forEach(keep);", nil, "GET /b, GET /own"},
+		{"NO, LIMIT: a parameter passed on through five functions", "function f5(r) { pkg.mount(app, r); } function f4(r) { f5(r); } function f3(r) { f4(r); } function f2(r) { f3(r); } function f1(r) { f2(r); } a.get('/b', show); f1(a);", nil, "GET /b"},
+		{"a parameter passed on through four functions", "function f4(r) { pkg.mount(app, r); } function f3(r) { f4(r); } function f2(r) { f3(r); } function f1(r) { f2(r); } a.get('/b', show); f1(a);", nil, "GET /b at pkg.mount(app, r)"},
+		{"NO, LIMIT: a router past the elements that a loop reads", "a.get('/b', show); for (const r of [" + strings.Repeat("c, ", maxValues+1) + "a]) { mount(app, r); }", nil, "GET /b"},
 		{"NO: a loop of read mounts", "a.get('/b', show); b.get('/own', show); for (const r of [a, b]) { app.use('/v', r); }", nil, "GET /v/b, GET /v/own"},
 		// A value stored in a member is not followed.
 		{"NO, LIMIT: stored by one call and handed over by another", "const reg = {}; function keep(r) { reg.r = r; } a.get('/b', show); keep(a); pkg.mount(app, reg.r);", nil, "GET /b"},
@@ -287,8 +313,10 @@ func prefixFacts(t *testing.T, report *analysis.AnalysisReport, only bool) strin
 }
 
 // TestRouteIdentityReadCallIsNoHandover: the fact never cites a call that the scanner
-// reads, whatever the path of the entry is: a mount of the router, and a call of a function
-// of the project that only uses its parameter.
+// reads for the router, whatever the path of the entry is: a mount of the router, and a
+// call of a function of the project that only uses its parameter. A read mount of a
+// parameter that stands for the router gives the router no prefix and is cited
+// (TestRouteIdentityPrefixUnread), until the parameter is bound in its own file.
 func TestRouteIdentityReadCallIsNoHandover(t *testing.T) {
 	for _, source := range []string{
 		"function configure(s) { s.get('/e', show); } configure(a); app.use('/a', a);",

@@ -86,6 +86,7 @@ type routerWays struct {
 // routerMounts is what is known about the routers of one scan.
 type routerMounts struct {
 	routes     map[routerID]bool // routers with a route
+	made       []routerOrigin    // where each of them is made
 	of         map[routerID][]*routerMount
 	calls      map[uintptr][]*sitter.Node // the arguments of a call that are routers with routes
 	prefixes   map[routerID][]routeValue  // what router.prefix(path) gets
@@ -175,7 +176,7 @@ func (s *moduleSet) findMounts(selected []string) {
 				s.mounts.calls[at] = append(s.mounts.calls[at], c.mount.router)
 			}
 			for _, p := range c.mount.parents {
-				s.mounts.routes[p.id()] = true
+				s.mounts.hold(p)
 			}
 		}
 		left = next
@@ -196,7 +197,9 @@ func (s *moduleSet) findMounts(selected []string) {
 // that router. It works the other way too: a parameter holds routes when an object that
 // is passed for it does, and a call that hands the parameter over hands over each router
 // that is passed for it. A name that a loop gives its value is read row by row, as the
-// mount reader reads the router of a mount.
+// mount reader reads the router of a mount. An object holds routes when a route is
+// registered on it or a router with routes is mounted on it, and when the package that
+// makes it makes such an object (madeBy): an application without a route of its own.
 func (s *moduleSet) findHandovers() {
 	s.mounts.unread, s.mounts.names, s.mounts.unreadOn = map[routerID]analysis.Evidence{}, map[nameKey]namedObjects{}, map[*routerMount]analysis.Evidence{}
 	s.mounts.members = map[nameKey][]routerOrigin{}
@@ -218,6 +221,8 @@ func (s *moduleSet) findHandovers() {
 			}
 			rows := []*loopRow{nil}
 			if looped {
+				// A list with more elements than are read: the routers past the limit get no
+				// fact, as they get no prefix from a read mount in such a loop (pinned limit).
 				rows, _ = s.rowsOf(m, call)
 			}
 			var read map[routerID]bool
@@ -269,6 +274,18 @@ func (s *moduleSet) findHandovers() {
 			break
 		}
 	}
+	// An object that the package of an object with routes makes holds routes too, as an
+	// application without a route of its own beside a router of its package.
+	makers := map[string]bool{}
+	for _, o := range s.mounts.made {
+		makers[s.madeBy(o)] = true
+	}
+	for _, p := range passes {
+		if holds[p.arg.id()] {
+			makers[s.madeBy(p.arg)] = true
+		}
+	}
+	delete(makers, "")
 	// A parameter stands for each object that a call passes for it, also through the
 	// parameter of another function.
 	stands := map[routerID][]routerOrigin{}
@@ -302,9 +319,8 @@ func (s *moduleSet) findHandovers() {
 		handed := false
 		hold := func(inside bool) func(*sourceModule, *sitter.Node, routerOrigin) {
 			return func(nm *sourceModule, name *sitter.Node, named routerOrigin) {
-				usable := nm == m && name.Kind() != "member_expression" && receiverUsable(m, call, name.Utf8Text(m.src))
 				add := func(o routerOrigin) {
-					if !holds[o.id()] && !madeReceiver(o) && !usable {
+					if !holds[o.id()] && !makers[s.madeBy(o)] {
 						return
 					}
 					i := slices.IndexFunc(objects, func(h *held) bool { return h.o.id() == o.id() })
@@ -344,12 +360,9 @@ func (s *moduleSet) findHandovers() {
 				continue
 			}
 			direct := slices.Contains(x.names, id)
+			// A mount of a parameter that stands for the router is read as a mount of the
+			// parameter only: the router does not get its prefix, so the call counts (M.3).
 			mount, mounted := s.mountedBy(id, m, call)
-			for _, name := range x.names {
-				// A mount of the parameter that the scanner reads is no handover either.
-				_, also := s.mountedBy(name, m, call)
-				mounted = mounted || also
-			}
 			_, known := s.mounts.unread[id]
 			_, seen := through[id]
 			switch {
@@ -390,14 +403,37 @@ func (s *moduleSet) findHandovers() {
 	}
 }
 
-// madeReceiver reports an object that is made as the receiver predicate knows it
-// (receiverUsable), whatever name stands for it.
-func madeReceiver(o routerOrigin) bool {
-	if o.n.Kind() != "call_expression" {
-		return false
+// madeBy is the package or file whose export makes an object: the module behind the name
+// that its call or new expression starts with, as third in third.Router() and in
+// new Router() after import { Router } from 'third', also through another name for it.
+// It is "" for any other object.
+func (s *moduleSet) madeBy(o routerOrigin) string {
+	n := registrationReceiver(o.m.src, o.n)
+	for depth := 0; n != nil && depth < maxValueDepth; depth++ {
+		switch n = unwrapTS(n); n.Kind() {
+		case "call_expression":
+			if path, ok := moduleLoad(o.m, n); ok {
+				return path
+			}
+			n = n.ChildByFieldName("function")
+		case "new_expression":
+			n = n.ChildByFieldName("constructor")
+		case "member_expression":
+			n = n.ChildByFieldName("object")
+		case "identifier":
+			defs := s.nameDefs(o.m, n)
+			if len(defs) != 1 {
+				return ""
+			}
+			if defs[0].imp != nil {
+				return defs[0].imp.module
+			}
+			n = defs[0].ref.n // nothing for a parameter
+		default:
+			return ""
+		}
 	}
-	fn := registrationReceiver(o.m.src, o.n).ChildByFieldName("function")
-	return fn != nil && expressConstructor(o.m, fn)
+	return ""
 }
 
 // handoverOf is the call that hands the outermost object of one of the ways to a router to
@@ -610,24 +646,21 @@ func (s *moduleSet) objectsIn(m *sourceModule, scope uintptr, row *loopRow, n *s
 }
 
 // walkHandovers visits each call and new expression, in source order, with the function
-// that it stands in. looped says that a loop can stand around it, as rowsOf reads loops:
-// a for statement, or a function that forEach or map of a list calls.
+// that it stands in. looped says that rowsOf finds a loop around it (loopAt): only then
+// are the rounds read, which costs a walk to the top of the file for each call.
 func walkHandovers(m *sourceModule, node *sitter.Node, scope uintptr, looped bool, visit func(*sitter.Node, uintptr, bool)) {
 	if node == nil {
 		return
 	}
+	_, _, loop := loopAt(m, node)
 	switch node.Kind() {
 	case "call_expression", "new_expression":
 		visit(node, scope, looped)
-	case "for_in_statement":
-		looped = true
 	case "function_declaration", "function_expression", "arrow_function", "method_definition", "function", "generator_function_declaration":
 		scope = node.Id() // as enclosingFunction
-		looped = false
-		if args := node.Parent(); args != nil && args.Kind() == "arguments" {
-			_, name := memberCall(args.Parent())
-			looped = name != nil && (name.Utf8Text(m.src) == "forEach" || name.Utf8Text(m.src) == "map")
-		}
+		looped = loop
+	default:
+		looped = looped || loop
 	}
 	for i := uint(0); i < node.NamedChildCount(); i++ {
 		walkHandovers(m, node.NamedChild(i), scope, looped, visit)
@@ -751,6 +784,14 @@ func (s *moduleSet) loadsOf(m *sourceModule) []string {
 	return out
 }
 
+// hold notes a router with a route.
+func (x *routerMounts) hold(o routerOrigin) {
+	if !x.routes[o.id()] {
+		x.routes[o.id()] = true
+		x.made = append(x.made, o)
+	}
+}
+
 func (x *routerMounts) add(m *sourceModule) {
 	if !x.modules[m] {
 		x.modules[m] = true
@@ -781,7 +822,7 @@ func (s *moduleSet) readMount(m *sourceModule, call *sitter.Node) {
 	if object != nil {
 		verb := httpMethod(method) != "" || method == "all" || fn.Kind() == "subscript_expression"
 		if on, ok := s.routeReceiver(m, call); ok {
-			s.mounts.routes[on.id()] = true
+			s.mounts.hold(on)
 		}
 		if method == "prefix" && len(args) == 1 {
 			for _, o := range s.routersAt(routeValue{m: m, n: object}, 0) {

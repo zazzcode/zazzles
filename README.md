@@ -259,15 +259,16 @@ mean.**
   the result from the answer and the evidence. "Cannot tell" becomes Review, never Protected, and code that the
   scan did not read never counts as a protection. Open questions and protections are shown beside the findings,
   each with its source.
-- **Missing protections (in development, no result today).** The same split is being built for controls that
-  are absent, such as a limit on login attempts or an XML parser that loads external entities: the scanner
-  records what is registered and which options a call gets, and the model judges whether the control is missing.
+- **Missing protections (planned, no result today).** The same split is planned for controls that are absent,
+  such as a limit on login attempts or an XML parser that loads external entities: the scanner will record what
+  is registered and which options a call gets, and the model will judge whether the control is missing. The
+  design needs no list of the libraries that provide a control.
   [The design and the planned checks](docs/technical-approach.md#missing-protections)
 - **A better model can improve it without new detection rules.** The judgment is in the model, not in
   hand-written rules, so a better model can raise accuracy with the same facts and questions. That is not
   automatic: a new model is measured on the same requests before it becomes the standard, the provider's adapter
-  must accept its name (Gemini accepts only `gemini-decision-1` today), and one scan always uses one model.
-  [Decision models](docs/scan/decision-models.md)
+  must accept its name ([which names](docs/scan/decision-models.md#credentials-and-local-environment)), and one
+  scan always uses one model. [Decision models](docs/scan/decision-models.md)
 
 The model can be wrong and its answers can vary between runs. Mature tools read more languages and
 frameworks. [Technical approach](docs/technical-approach.md)

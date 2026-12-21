@@ -76,29 +76,32 @@ bound. The order in which a missing detection is solved is in
 
 <a id="missing-protections"></a>
 
-## Missing protections (in development): facts from the code, meaning from the model
+## Missing protections (planned): facts from the code, meaning from the model
 
-**This is in development and changes no result today.** Until it is built, these weaknesses are listed under
+**This is planned, not built, and changes no result today.** Until it is built, these weaknesses are listed under
 [coverage boundaries](scan/detection-capabilities.md#coverage-boundaries). This section describes the design.
 
 A missing control leaves no call to match. To report that a login has no limit on attempts, a rule has to name
 the libraries that limit attempts and the ways to register one. To report that a parser loads external
 entities, it has to name the parser and the default of each option. A library that is on no list gives no
-result. Whether Code Scan's way finds more is not measured yet.
+result. The design needs no such list: the scanner records what is registered and what a call is given, and the
+model reads the registered function itself to say what it does. Whether this finds more is not measured yet.
 
 The design divides this problem the same way as the value flow above:
 
 1. **The scanner will record what is there.** For a route, the functions registered before the handler, and for
    a library call the whole argument list, so an option that was left out is visible as well. The aim is to
-   record both by the grammar of the code, without a list of frameworks or libraries. Today the functions before
-   a handler are read for Express routes only.
+   record both by the grammar of the code, without a list of frameworks or libraries. Today the code before a
+   handler is read for Express, Fastify, Hapi and Next.js routes, and not for other frameworks or in Python and
+   PHP ([entry rows 3, 5 and 8](scan/detection-capabilities.md#supported-scenarios)).
 2. **The model will answer one closed question for each fact.** Is this registered function a limit on attempts?
    Is a login check enough for a route that lists every user? Does this parser call leave external entities on?
    The meaning of each answer is written down before the question is built.
 3. **The scanner will set the result** from the answer and the evidence. A missing control becomes a Confirmed
    vulnerability or a Poor practice, "cannot tell" becomes Review, and code that the scan did not read is a
    stated limit, never a protection. A control outside the code, such as a proxy in front of the application,
-   does not change the result: the application's own code should enforce it, as it validates its own input.
+   does not change the result. The application should enforce the control in its own code, as it should check
+   its own input.
 
 **Planned first:** a limit on login attempts, a token check without an algorithm list, an XML parser that loads
 external entities, cross-site request forgery, and a route with a weaker check than the routes beside it.

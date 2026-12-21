@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"regexp"
 	"slices"
@@ -70,6 +71,10 @@ func TestHTMLModelAnswers(t *testing.T) {
 	}
 	practice := analysis.Assessment{Status: "completed", FindingStatus: "needs_evidence", QuestionVersion: "contract-v1",
 		Answers: map[string]string{"validation": "uncertain"}}
+	practiceJudged := practice
+	practiceJudged.FindingStatus = "poor_practice"
+	blocked := answered
+	blocked.BlockingGaps = []analysis.Gap{{Kind: "unresolved_call"}}
 	failed := answered
 	failed.Status = "failed"
 	document := answered
@@ -80,7 +85,8 @@ func TestHTMLModelAnswers(t *testing.T) {
 		AnswerDetails: map[string]analysis.AnswerDetail{`q"><script>alert(1)</script>`: scores(nil, `<b>next</b>`, 0.5)}}
 	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion}
 	for id, a := range map[string]analysis.Assessment{"answered": answered, "grouped": grouped, "practice": practice,
-		"failed": failed, "unjudged": {Status: "not_run"}, "document": document, "hostile": hostile} {
+		"failed": failed, "unjudged": {Status: "not_run"}, "document": document, "hostile": hostile,
+		"exposed": answered, "exposed-practice": practiceJudged, "exposed-blocked": blocked, "exposed-rule": practice, "exposed-unjudged": {Status: "not_run"}} {
 		r.Entries = append(r.Entries, testHTTPEntry(analysis.Route{ID: "entry-" + id, Method: "GET", PathPattern: "/" + id}))
 		r.Uses = append(r.Uses, answerUse(id, a))
 	}
@@ -98,6 +104,9 @@ func TestHTMLModelAnswers(t *testing.T) {
 		}
 		if id == "practice" {
 			f.Status, f.RecordType = "poor_practice", "finding"
+		}
+		if strings.HasPrefix(id, "exposed") {
+			f.Status, f.RecordType = "confirmed_data_exposure", "finding"
 		}
 	}
 	html := renderAnswers(t, r)
@@ -141,6 +150,21 @@ func TestHTMLModelAnswers(t *testing.T) {
 		b := block("practice")
 		if !strings.Contains(b, "The status comes from a scanner rule, not from these answers.") || !strings.Contains(b, "<code>validation</code> = uncertain") {
 			t.Errorf("scanner-rule block:\n%s", b)
+		}
+	})
+	// An assessment never says confirmed_data_exposure. The answers set the
+	// status when the completed confirmation or poor practice is its basis,
+	// and a scanner rule set it otherwise (scanmeaning.StatusFromAssessment).
+	t.Run("exposure", func(t *testing.T) {
+		const rule = "The status comes from a scanner rule, not from these answers."
+		for id, fromAnswers := range map[string]bool{"exposed": true, "exposed-practice": true, "exposed-blocked": false, "exposed-rule": false} {
+			b := block(id)
+			if strings.Contains(b, rule) == fromAnswers || !strings.Contains(b, fmt.Sprintf(`data-status-from-assessment="%v"`, fromAnswers)) || !strings.Contains(b, "Model's answer") {
+				t.Errorf("%s block, status from the answers %v:\n%s", id, fromAnswers, b)
+			}
+		}
+		if b := block("exposed-unjudged"); !strings.Contains(b, "No model answer") || !strings.Contains(b, `data-status-from-assessment="false"`) {
+			t.Errorf("exposure without an assessment:\n%s", b)
 		}
 	})
 	t.Run("no model answer", func(t *testing.T) {
@@ -275,7 +299,7 @@ func TestConfidenceChangesNothingElse(t *testing.T) {
 		var shape []string
 		shape = append(shape, string(saved))
 		for _, re := range []*regexp.Regexp{regexp.MustCompile(`data-review-count="[^"]+">[^<]*`), regexp.MustCompile(`<article class="finding" id="[^"]+"`),
-			regexp.MustCompile(`data-entry-id="[^"]+"[^>]*data-findings="[^"]*" data-review="[^"]*" data-protected="[^"]*"`), regexp.MustCompile(`<strong>\d+</strong><span>[^<]+`)} {
+			regexp.MustCompile(`data-entry-id="[^"]+"[^>]*data-vulnerable="[^"]*" data-exposed="[^"]*" data-poor-practice="[^"]*" data-review="[^"]*" data-protected="[^"]*"`), regexp.MustCompile(`<strong>\d+</strong><span>[^<]+`)} {
 			shape = append(shape, re.FindAllString(html, -1)...)
 		}
 		return html, shape

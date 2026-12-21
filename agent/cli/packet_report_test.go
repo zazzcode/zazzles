@@ -15,7 +15,7 @@ import (
 )
 
 // cardRuleFolder is the folder of the captures with the cards of this build.
-const cardRuleFolder = "rule2"
+const cardRuleFolder = "rule3"
 
 // The records of the cards capture that a built report copies, by the last
 // digits of their use ID: one for each saved outcome.
@@ -38,6 +38,9 @@ type builtRecord struct {
 	like   string
 	change func(use, finding map[string]any)
 }
+
+// exposed gives a built record the final status confirmed_data_exposure.
+func exposed(_, finding map[string]any) { finding["status"] = "confirmed_data_exposure" }
 
 // builtFunction is a function of lib/store.php by its first and last line.
 type builtFunction struct {
@@ -202,20 +205,20 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 		s := builtSpan(line)
 		sum := sha256.Sum256([]byte(strings.Join([]string{"operation", builtFile, strconv.Itoa(s["start_byte"].(int)), strconv.Itoa(s["end_byte"].(int)), builtSHA}, "\x00")))
 		id := "place:v1:" + hex.EncodeToString(sum[:])
-		counts := map[string]any{"entries": len(pages), "entries_with_finding": 0, "findings": 0, "review": 0, "protected": 0, "not_applicable": 0}
+		counts := map[string]any{"entries": len(pages), "entries_to_repair": 0, "vulnerable": 0, "exposed": 0, "poor_practice": 0, "review": 0, "protected": 0, "not_applicable": 0}
 		entries := []any{}
 		for _, page := range slices.Sorted(maps.Keys(pages)) {
 			var uses, statuses []string
 			found := 0
 			for _, f := range pages[page] {
 				uses, statuses = append(uses, f["use_id"].(string)), append(statuses, f["status"].(string))
-				group := map[string]string{"confirmed_vulnerability": "findings", "poor_practice": "findings", "protected_for_claim": "protected", "not_applicable": "not_applicable"}[f["status"].(string)]
+				group := map[string]string{"confirmed_vulnerability": "vulnerable", "confirmed_data_exposure": "exposed", "poor_practice": "poor_practice", "protected_for_claim": "protected", "not_applicable": "not_applicable"}[f["status"].(string)]
 				counts[cmp.Or(group, "review")] = counts[cmp.Or(group, "review")].(int) + 1
-				if group == "findings" {
+				if slices.Contains([]string{"vulnerable", "exposed", "poor_practice"}, group) {
 					found = 1
 				}
 			}
-			counts["entries_with_finding"] = counts["entries_with_finding"].(int) + found
+			counts["entries_to_repair"] = counts["entries_to_repair"].(int) + found
 			slices.Sort(uses)
 			slices.Sort(statuses)
 			entries = append(entries, map[string]any{"entry_id": builtEntryID(page), "use_ids": uses, "statuses": slices.Compact(statuses), "input_source_here": nil})
@@ -238,13 +241,14 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 	}
 	slices.SortFunc(places, func(a, b any) int {
 		x, y := a.(map[string]any)["counts"].(map[string]any), b.(map[string]any)["counts"].(map[string]any)
-		return cmp.Or(y["findings"].(int)-x["findings"].(int), y["review"].(int)-x["review"].(int), y["entries"].(int)-x["entries"].(int), compareRowID(a, b))
+		top := func(c map[string]any) int { return c["vulnerable"].(int) + c["exposed"].(int) }
+		return cmp.Or(top(y)-top(x), y["poor_practice"].(int)-x["poor_practice"].(int), y["review"].(int)-x["review"].(int), y["entries"].(int)-x["entries"].(int), compareRowID(a, b))
 	})
 	rows := []any{}
 	for _, id := range slices.Sorted(maps.Keys(cards)) {
 		rows = append(rows, cards[id])
 	}
-	return map[string]any{"version": 2, "places": places, "cards": rows, "included_pages": []any{}}
+	return map[string]any{"version": 3, "places": places, "cards": rows, "included_pages": []any{}}
 }
 
 // repeatRecords is n pages with the same records.

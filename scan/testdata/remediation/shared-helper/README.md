@@ -21,15 +21,15 @@ The excluded caller remains a hold for comparison and verification.
 
 The repository ID is `urn:zazzles:fixtures:shared-helper`. The native
 report schema is 4, presentation version is 7, the shared code rule is
-2, and the run manifest is `zazzles.scan.run/v1` with profile `coverage`.
+3, and the run manifest is `zazzles.scan.run/v1` with profile `coverage`.
 The checked-in pairs are reports of this build: each finding carries a
 repair strategy, and each report lists its shared code. They were
 generated offline from scanner source parent
-`7f2e9e9a386aae971fb9c04ceb34f67130e3041a` with the changes of issue 352
-PR 2, plus the fixture test. The fixture runner used Go 1.27.3 on Darwin
+`b0067552862b4e4562390a458464cfbf408776ab` with the changes of issue 350
+PR A2, plus the fixture test. The fixture runner used Go 1.27.3 on Darwin
 arm64 with `-trimpath -buildvcs=false`. Both receipts record the actual
 executable SHA-256
-`e15ad70f65424b491c77470722b1a13eeddb1f94d4ee6189d0070df8d758944b`.
+`8a26971786a45bf41cc77b82dc3d359d29e0e63b39985d374092f359007bba99`.
 The Go test executable supplied neither a scanner version nor a VCS
 revision, so both manifest values are null. The separately pinned source
 parent describes the recipe.

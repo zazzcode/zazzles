@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 )
 
@@ -46,11 +47,18 @@ func sharedPlacesByUse(s *analysis.SharedCodeReport) map[string][]*analysis.Shar
 	return out
 }
 
+// repairCounts is the three repair counts as text, console and SARIF print
+// them, zeros included.
+func repairCounts(c analysis.OutcomeCounts) string {
+	return fmt.Sprintf("vulnerable=%d exposed=%d poor-practice=%d", c.Vulnerable, c.Exposed, c.PoorPractice)
+}
+
 // sharedCodeSARIFLimit bounds the shared places named on one SARIF result.
 const sharedCodeSARIFLimit = 5
 
 func sharedPlaceMessage(p *analysis.SharedPlace) string {
-	return fmt.Sprintf("Shared code: %s, reached by %d entries, %d findings", strings.ToLower(sharedRoleWords(p.Role)), p.Counts.Entries, p.Counts.Findings)
+	return fmt.Sprintf("Shared code: %s, reached by %d entries, %s", strings.ToLower(sharedRoleWords(p.Role)), p.Counts.Entries,
+		repairCounts(analysis.OutcomeCounts{Vulnerable: p.Counts.Vulnerable, Exposed: p.Counts.Exposed, PoorPractice: p.Counts.PoorPractice}))
 }
 
 // sharedCodeRunProperty is the rule version and the place count by role of
@@ -101,8 +109,8 @@ func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
 		scope += "; analyzer families selected, unjudged records counted with their unjudged status"
 	}
 	t := h.Totals
-	fmt.Fprintf(w, "scan: shared code and middleware: %s on %s, reached by 2+ entries, hold %s to check (%d findings, %d review); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
-		plural(t.Places, "place"), plural(t.Cards, "card"), plural(t.Shared.Active(), "problem"), t.Shared.Findings, t.Shared.Review,
+	fmt.Fprintf(w, "scan: shared code and middleware: %s on %s, reached by 2+ entries, hold %s to check (%s review=%d); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
+		plural(t.Places, "place"), plural(t.Cards, "card"), plural(t.Shared.Active(), "problem"), repairCounts(t.Shared), t.Shared.Review,
 		t.Settings.Active()+t.Shared.Active()+t.Entries.Active(), t.Settings.Active(), t.Entries.Active(), functions, plural(wrappers, "wrapper"), scope)
 }
 
@@ -129,7 +137,7 @@ const (
 type htmlPlace struct {
 	Anchor, Role, File, Title string
 	Line                      int
-	Entries, Findings, Review int
+	Counts                    analysis.SharedPlaceCounts
 	ValueStep, Wrapper        bool
 	// InFunction marks an operation whose title is the first line of the
 	// function that holds it, not the operation's own text.
@@ -164,17 +172,8 @@ func sharedPlaceAnchor(id string) string {
 }
 
 func sharedStatusWords(status string) string {
-	switch status {
-	case "confirmed_vulnerability":
-		return "Confirmed"
-	case "poor_practice":
-		return "Poor practice"
-	case "needs_review", "needs_evidence", "supported_potential":
-		return "Review"
-	case "protected_for_claim":
-		return "Protected"
-	case "not_applicable":
-		return "Not applicable"
+	if o, _, ok := scanmeaning.FinalStatus(status); ok {
+		return o.Words()
 	}
 	return status
 }
@@ -290,8 +289,7 @@ func buildSharedFacts(r *analysis.AnalysisReport, h *analysis.Homes) []htmlPlace
 			continue
 		}
 		hp := htmlPlace{Anchor: sharedPlaceAnchor(p.ID), Role: words, File: p.Location.File, Line: p.Location.StartLine, Title: p.Title,
-			Entries: p.Counts.Entries, Findings: p.Counts.Findings, Review: p.Counts.Review,
-			ValueStep: p.Role == analysis.SharedRoleValueStep, Wrapper: p.Role == analysis.SharedRoleWrapper, SiblingCount: len(p.SiblingsWithout)}
+			Counts: p.Counts, ValueStep: p.Role == analysis.SharedRoleValueStep, Wrapper: p.Role == analysis.SharedRoleWrapper, SiblingCount: len(p.SiblingsWithout)}
 		if p.Role == analysis.SharedRoleOperation {
 			// The saved title is the holding function's first line unless it
 			// equals the operation's own text.
@@ -320,16 +318,16 @@ func buildSharedFacts(r *analysis.AnalysisReport, h *analysis.Homes) []htmlPlace
 			finding := false
 			present := map[string]bool{}
 			for _, id := range e.UseIDs {
-				if analysis.SharedStatusGroup(status[id]) == "findings" && !finding {
+				if scanmeaning.RepairStatus(status[id]) && !finding {
 					finding = true
 					line.Anchor = reviewAnchor("finding", findingOf[id])
 				}
 				present[sharedStatusWords(status[id])] = true
 			}
 			var words []string
-			for _, w := range []string{"Confirmed", "Poor practice", "Review", "Protected", "Not applicable"} {
-				if present[w] {
-					words = append(words, w)
+			for _, o := range scanmeaning.Outcomes() {
+				if present[o.Words()] {
+					words = append(words, o.Words())
 				}
 			}
 			if !finding && len(e.UseIDs) > 0 {

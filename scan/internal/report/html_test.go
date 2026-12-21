@@ -28,14 +28,14 @@ func TestHTMLPinsOnlyBundledSortingScript(t *testing.T) {
 	if actual != sortSource || !strings.Contains(htmlstd.UnescapeString(html), "script-src 'sha256-"+base64.StdEncoding.EncodeToString(hash[:])+"'") {
 		t.Fatal("script differs from the bundled source or CSP hash")
 	}
-	for _, want := range []string{`data-sort="path"`, `class="sort-button status-sort" data-sort="findings"`, `data-review="0" data-protected="0"`, `class="categories-heading"`, `data-path="/path/&#34;&lt;script&gt;bad()&lt;/script&gt;"`} {
+	for _, want := range []string{`data-sort="path"`, `class="sort-button" data-sort="vulnerable"`, `data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="0" data-protected="0"`, `class="categories-heading"`, `data-path="/path/&#34;&lt;script&gt;bad()&lt;/script&gt;"`} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("missing sort structure or escaped attribute: %s", want)
 		}
 	}
-	// Each table header sorts by its label, the three counts together and
+	// Each table header sorts by its label, each of the six counts and
 	// "Shown elsewhere"; no rule writes a color value outside :root.
-	if strings.Count(html, "data-sort=") != 3*strings.Count(html, "data-sort-for=") || strings.Contains(html, "background:#f0f2f2") {
+	if strings.Count(html, "data-sort=") != 8*strings.Count(html, "data-sort-for=") || strings.Contains(html, "background:#f0f2f2") {
 		t.Fatal("unexpected independent sort controls or shaded empty category")
 	}
 }
@@ -64,8 +64,8 @@ func TestHTMLHidesOnlyNotApplicableResultsByDefault(t *testing.T) {
 	for _, want := range []string{
 		`id="show-not-applicable" disabled`,
 		`Also 0 protected and 2 not applicable problems, not counted above.`,
-		`data-gaps="0" data-path="/only" data-method="POST" data-findings="0" data-review="0" data-protected="0" data-not-applicable="1">`,
-		`data-gaps="0" data-path="/mixed" data-method="POST" data-findings="0" data-review="1" data-protected="0" data-not-applicable="1">`,
+		`data-gaps="0" data-path="/only" data-method="POST" data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="0" data-protected="0" data-not-applicable="1">`,
+		`data-gaps="0" data-path="/mixed" data-method="POST" data-vulnerable="0" data-exposed="0" data-poor-practice="0" data-review="1" data-protected="0" data-not-applicable="1">`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q", want)

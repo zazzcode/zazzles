@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 // StrategyChoice names the repair pattern of a finding. Go chooses it from the
@@ -14,9 +16,9 @@ import (
 type StrategyChoice struct {
 	Primary *string  `json:"primary"`
 	Also    []string `json:"also"`
-	// Established is true when the status is an established defect
-	// (confirmed_vulnerability or poor_practice); otherwise the strategy is the
-	// pattern to check.
+	// Established is true when the status asks for a repair
+	// (scanmeaning.RepairStatus); otherwise the strategy is the pattern to
+	// check.
 	Established bool              `json:"established"`
 	Basis       *string           `json:"basis"`
 	Matched     map[string]string `json:"matched"`
@@ -63,12 +65,13 @@ func (s *StrategyChoice) UnmarshalJSON(data []byte) error {
 
 // StrategyEstablished reports whether a status is an established defect.
 func StrategyEstablished(status string) bool {
-	return status == "confirmed_vulnerability" || status == "poor_practice"
+	return scanmeaning.RepairStatus(status)
 }
 
 // StrategyNoRepair reports a status that gets no repair strategy.
 func StrategyNoRepair(status string) bool {
-	return status == "protected_for_claim" || status == "not_applicable"
+	o, _, ok := scanmeaning.FinalStatus(status)
+	return ok && !o.Active()
 }
 
 // ValidStrategyID accepts lowercase words joined by single hyphens, at most 64
@@ -141,8 +144,8 @@ func ValidateStrategy(s *StrategyChoice, status string, answers map[string]strin
 			return errors.New("strategy.matched: only an answer selects with answers")
 		}
 	case StrategyBasisPracticeRule:
-		if status != "poor_practice" {
-			return errors.New("strategy.basis: a practice rule sets only poor practice")
+		if status != "poor_practice" && status != "confirmed_data_exposure" {
+			return errors.New("strategy.basis: a practice rule sets only poor practice or a data exposure")
 		}
 	default:
 		return errors.New("strategy.basis: outside the list")

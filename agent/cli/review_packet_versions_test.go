@@ -68,12 +68,19 @@ func TestReviewPacketVersions(t *testing.T) {
 	}
 
 	// Two callers of one operation: the second is context, and no request of
-	// the log takes it.
-	saved := ask(capture, "v2", work[2])
+	// the log takes it. The order of the work IDs follows the bytes of the
+	// capture, so the item is the first one with such a caller.
+	var saved []byte
 	var context string
-	for _, m := range tableRows(decodeSaved(t, saved), "members") {
-		if m["selected"] == false {
-			context = m["work_id"].(string)
+	for _, id := range work {
+		saved = ask(capture, "v2", id)
+		for _, m := range tableRows(decodeSaved(t, saved), "members") {
+			if m["selected"] == false {
+				context = m["work_id"].(string)
+			}
+		}
+		if context != "" {
+			break
 		}
 	}
 	if _, err := codescan.ReadSavedPacket(saveBytes(t, saved), []string{context}); context == "" || err == nil || !strings.Contains(err.Error(), "work ID not in saved packet") {

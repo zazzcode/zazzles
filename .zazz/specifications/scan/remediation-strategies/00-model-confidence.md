@@ -63,6 +63,9 @@ values in `uses[].assessment.answer_details`. The packet drops them, so an engin
 - `status_from_assessment` is true when the assessment is `completed` and its `finding_status` equals the item's status.
   It is false when a scanner rule set the status, for example a poor-practice finding from interpolated query text, raw
   output, a logged credential or a client-chosen upload type. Then the answers did not set the status.
+  Since issue 350 one function owns this rule for both readers, `scanmeaning.StatusFromAssessment`. An assessment never
+  says `confirmed_data_exposure`, so for that status the field is true when the completed assessment established
+  `confirmed_vulnerability` or `poor_practice` without a blocking gap, and false when only a scanner rule proved it.
 - The packet schema gets the three required fields. Packets are produced on demand and not stored as input, so the version
   stays `v1`, as for earlier packet additions.
 

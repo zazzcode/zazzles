@@ -25,7 +25,7 @@ const (
 	PresentationVersion = 7
 	// SharedCodeRule is the version of the shared code rule, saved as
 	// shared_code.version.
-	SharedCodeRule = 2
+	SharedCodeRule = 3
 )
 
 // Header holds the version marks of a saved report: the marks that say
@@ -38,6 +38,12 @@ type Header struct {
 	// its value when that is an integer, and nil otherwise.
 	HasSourceSchemaVersion bool
 	SourceSchemaVersion    *int
+	// HasSharedCode says that the report has a shared_code object, and
+	// SharedCodeRule is its version, the shared code rule, or nil when the
+	// object has no version key. A report without shared code has no rule
+	// to check.
+	HasSharedCode  bool
+	SharedCodeRule *int
 }
 
 // OtherVersionError is the one message for a saved report of another version
@@ -65,19 +71,29 @@ func (e *OtherVersionError) Error() string {
 
 // OtherRuleError is the one message for a report whose shared code was saved
 // under another rule than the one this reader reads. No card, view, notice,
-// inspection or packet is derived from such a report.
-type OtherRuleError struct{ Version, Want int }
+// inspection or packet is derived from such a report. NoRule is shared code
+// without a version key: like an absent schema_version it is another
+// version, not a malformed report.
+type OtherRuleError struct {
+	Version, Want int
+	NoRule        bool
+}
 
 func (e *OtherRuleError) Error() string {
-	return fmt.Sprintf("shared code of this report was saved under rule %d; this build reads rule %d: rescan the application with this build",
-		e.Version, e.Want)
+	found := "under rule " + strconv.Itoa(e.Version)
+	if e.NoRule {
+		found = "without a rule number"
+	}
+	return fmt.Sprintf("shared code of this report was saved %s; this build reads rule %d: rescan the application with this build", found, e.Want)
 }
 
 // Check returns an OtherVersionError for a report whose version marks differ
 // from SchemaVersion and PresentationVersion, or that has
-// source_schema_version, and nil otherwise. Readers call it on the header
-// before any other check, so an older report is never refused for a detail
-// that hides the reason.
+// source_schema_version, then an OtherRuleError for shared code of another
+// rule or without a rule number, and nil otherwise. Readers call it on the
+// header before any other check, so an older report is never refused for a
+// detail that hides the reason: the keys of a record are checked only in a
+// report whose every version mark is this build's.
 func Check(h Header) error {
 	for _, mark := range []struct {
 		field string
@@ -93,6 +109,12 @@ func Check(h Header) error {
 	}
 	if h.HasSourceSchemaVersion {
 		return &OtherVersionError{Field: "source_schema_version", Found: markText(h.SourceSchemaVersion)}
+	}
+	if h.HasSharedCode {
+		if h.SharedCodeRule == nil {
+			return &OtherRuleError{Want: SharedCodeRule, NoRule: true}
+		}
+		return CheckRule(*h.SharedCodeRule)
 	}
 	return nil
 }
@@ -121,10 +143,13 @@ func markText(n *int) string {
 	return strconv.Itoa(*n)
 }
 
-// ReadHeader reads the version marks of a saved report by their exact names.
-// It skips nested values without the limits of a reader's wire check, which
-// runs only on a report of this version. A repeated mark, a case alias of a
-// mark, or a schema or presentation mark that is not an integer is an error.
+// ReadHeader reads the version marks of a saved report by their exact names:
+// the three marks of the report and the version of its shared_code object.
+// It skips other nested values without the limits of a reader's wire check,
+// which runs only on a report of this version. A repeated mark, a case alias
+// of a mark, or a schema, presentation or shared code mark that is not an
+// integer (null included) is an error. A shared_code that is null or not an
+// object carries no rule: the reader's wire check decides about it.
 func ReadHeader(data []byte) (Header, error) {
 	var header Header
 	if !json.Valid(data) {
@@ -135,6 +160,16 @@ func ReadHeader(data []byte) (Header, error) {
 		return header, errors.New("$: expected saved analysis object")
 	}
 	seen := map[string]bool{}
+	err := eachMember(data, func(key string, raw []byte) error {
+		return recordMark(&header, seen, key, raw)
+	})
+	return header, err
+}
+
+// eachMember calls visit with each key and raw value of the JSON object that
+// data starts with, in order, and stops at the first error. The caller has
+// checked that data is valid JSON.
+func eachMember(data []byte, visit func(key string, raw []byte) error) error {
 	for i := skipSpace(data, 1); data[i] != '}'; i = skipSpace(data, i+1) {
 		end := endString(data, i)
 		var key string
@@ -146,21 +181,21 @@ func ReadHeader(data []byte) (Header, error) {
 		}
 		i = skipSpace(data, skipSpace(data, end)+1)
 		end = endValue(data, i)
-		if err := recordMark(&header, seen, key, data[i:end]); err != nil {
-			return header, err
+		if err := visit(key, data[i:end]); err != nil {
+			return err
 		}
 		i = skipSpace(data, end)
 		if data[i] == '}' {
 			break
 		}
 	}
-	return header, nil
+	return nil
 }
 
 func recordMark(h *Header, seen map[string]bool, key string, raw []byte) error {
 	canonical := FoldKey(key)
 	switch canonical {
-	case "schema_version", "presentation_version", "source_schema_version":
+	case "schema_version", "presentation_version", "source_schema_version", "shared_code":
 	default:
 		return nil
 	}
@@ -168,6 +203,9 @@ func recordMark(h *Header, seen map[string]bool, key string, raw []byte) error {
 		return fmt.Errorf("%s: duplicate discriminator or case alias", canonical)
 	}
 	seen[key] = true
+	if key == "shared_code" {
+		return recordRule(h, raw)
+	}
 	n, err := strconv.Atoi(string(raw))
 	if key == "source_schema_version" {
 		// The key is the mark, whatever its value. Only an integer value
@@ -187,6 +225,32 @@ func recordMark(h *Header, seen map[string]bool, key string, raw []byte) error {
 		h.PresentationVersion = &n
 	}
 	return nil
+}
+
+// recordRule reads the version of a shared_code object with the rule of the
+// report's own marks: an absent key is a report of another rule, and a
+// repeated key, a case alias or a value that is not an integer is an error.
+func recordRule(h *Header, raw []byte) error {
+	if raw[0] != '{' {
+		return nil
+	}
+	h.HasSharedCode = true
+	seen := false
+	return eachMember(raw, func(key string, value []byte) error {
+		if FoldKey(key) != "version" {
+			return nil
+		}
+		if key != "version" || seen {
+			return errors.New("shared_code.version: duplicate discriminator or case alias")
+		}
+		seen = true
+		n, err := strconv.Atoi(string(value))
+		if err != nil {
+			return errors.New("shared_code.version: expected integer version")
+		}
+		h.SharedCodeRule = &n
+		return nil
+	})
 }
 
 // FoldKey is the key that encoding/json matches a member name to.

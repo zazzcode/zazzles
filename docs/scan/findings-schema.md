@@ -21,8 +21,8 @@ scan: this report has schema_version 3; this build reads schema_version 4: resca
 | Saved report | Offline HTML and SARIF | Remediation reader |
 | --- | --- | --- |
 | `schema_version` 4 and `presentation_version` 7 | Validate the saved records before rendering | Validate the same persisted evidence. Qualification also needs run provenance, input and coverage evidence, and independent pins |
-| Another version, a `source_schema_version`, or shared code of another rule | Exit 1 with the message above | Exit 1 with `invalid_schema` and the same message; no inspection or packet |
-| A key this build does not write | Read; the key is ignored, except inside a finding's `strategy`, which is closed and refuses it | The same |
+| Another version, a `source_schema_version`, or shared code of another rule or without `version` | Exit 1 with the message above | Exit 1 with `invalid_schema` and the same message; no inspection or packet |
+| A key this build does not write | Read; the key is ignored, except inside a finding's `strategy` and a shared place's `counts`, which are closed and refuse it | The same |
 | Malformed input, missing or null `uses` | Exit 1, report the reason on stderr, and leave stdout empty | Reject |
 
 ## Structural projection
@@ -170,8 +170,8 @@ with exactly these six members:
 | --- | --- |
 | `primary` | Strategy ID, lowercase words joined by hyphens and at most 64 characters, or null. |
 | `also` | Up to two other strategy IDs that also fit, in order. Never the primary or a repeat. |
-| `established` | True for `confirmed_vulnerability` and `poor_practice`. Otherwise the strategy is the pattern to check. |
-| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule set the poor-practice status). Null without a primary. |
+| `established` | True for `confirmed_vulnerability`, `confirmed_data_exposure` and `poor_practice`. Otherwise the strategy is the pattern to check. |
+| `basis` | `answer`, `fact` (a scanner code), `kind` (the kind's default) or `practice_rule` (a scanner rule, not an answer, established the `poor_practice` or `confirmed_data_exposure` status). Null without a primary. |
 | `matched` | The saved answers the choice named, with their values. Each equals the use's saved answer. Empty for `fact` and `kind`. |
 | `reason` | Null with a primary. Otherwise `no_repair_for_status` for `protected_for_claim` and `not_applicable`, or `no_strategy_for_kind` for an observation kind. |
 
@@ -284,13 +284,13 @@ control is missing, or that an entry without a finding is safe.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `version` | Rule version, now 2. Rule 2 lists operations, value steps and wrappers, and no middleware, and saves `cards` and `included_pages`. A report of another version asks for a rescan. |
-| `places` | Every shared place, without a cap, ordered by `counts.findings`, `counts.review` and `counts.entries`, each descending, then by `id`. |
+| `version` | Rule version, now 3. Rule 3 lists operations, value steps and wrappers, and no middleware, saves `cards` and `included_pages`, and counts each repair outcome on its own. A report of another version asks for a rescan. |
+| `places` | Every shared place, without a cap, ordered by `counts.vulnerable` and `counts.exposed` together, then `counts.poor_practice`, `counts.review` and `counts.entries`, each descending, then by `id`. |
 | `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
 | `places[].evidence_kind`, `location`, `sha256` | The evidence kind, source span and file digest of the place. |
 | `places[].title` | First line of the evidence text, at most 120 characters. For an operation, the first line of the smallest function that holds it, when one is recorded. |
-| `places[].counts` | `entries`, `entries_with_finding`, and the listed uses by final status: `findings` (confirmed or poor practice), `review`, `protected`, `not_applicable`. |
+| `places[].counts` | `entries`, `entries_to_repair` (the entries with at least one vulnerable, exposed or poor practice use), and the listed uses by [outcome](interpreting-results.md#saved-values-and-labels): `vulnerable`, `exposed`, `poor_practice`, `review`, `protected`, `not_applicable`. Every key is there, zeros included, and no other key: a report of rule 3 that also holds `findings` or `entries_with_finding`, the combined numbers of rule 2, is malformed. |
 | `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. |
 | `places[].entries[].input_source_here` | For a value step: `inside` when every recorded source of the values that pass through lies inside the place, `outside` when none does, `mixed` otherwise. It says where the analyzer recorded the input, not where the code reads it. Null for other roles. |
 | `places[].siblings_without` | For a wrapper: entries in the folder of an entry that records it, that record neither it nor another wrapper place. Empty for other roles. |
@@ -324,11 +324,14 @@ Both readers check the shape: well-formed unique IDs, known entries and uses, ea
 under its own entry, counts that match the listed statuses, known `input_source_here`
 values and sorted lists. For cards and pages they check that each ID is well formed and
 derived as above, that each place is an operation of the list on one card or page at most,
-and that a function is known. The scanner's reader recomputes a list of rule 2 and rejects
-any difference; the Agent checks each card and page of rule 2 against the records. Neither
-reader reads the cards or pages of another rule. The scanner's reader refuses such a report
-before any of these checks, with one message that names the rule and asks for a rescan:
-`--validate-run` and the HTML and SARIF exports stop with it.
+and that a function is known. The scanner's reader recomputes a list of rule 3 and rejects
+any difference; the Agent checks each card and page of rule 3 against the records. Neither
+reader reads the cards or pages of another rule. Both readers refuse such a report before
+any of these checks and before the keys of `shared_code` are checked, with one message that
+names the rule and asks for a rescan: `--validate-run` and the HTML and SARIF exports stop
+with it. So a report of rule 2, which has other count names, is asked for a rescan and is
+not called malformed. `shared_code` without `version` is another rule too. A `version` that
+is not an integer, `null` included, is malformed, as for `schema_version`.
 
 ### List of sensitive field names
 
@@ -356,8 +359,18 @@ such as an interpolated query construction, a credential-bearing logging
 surface, an ineffective rendering control or client-controlled upload type.
 Confirmed and supported-potential results require a matching completed
 assessment. Confirmation also requires no assessment blockers. A completed,
-unblocked confirmation retains that status. Not Applicable requires a
+unblocked confirmation retains that status or becomes
+`confirmed_data_exposure`. Not Applicable requires a
 recorded basis, such as a stored-document-only operation.
+
+`confirmed_data_exposure` is a final status for a confirmed disclosure of
+sensitive data. This build reads it and does not write it yet. Its
+`record_type` is `finding`. It requires what one of the other two repair
+statuses requires: a completed, unblocked `confirmed_vulnerability` or
+`poor_practice` assessment, or the recorded support of a deterministic
+practice. The readers do not decide which claim is a disclosure. An
+assessment never has this value: `finding_status` keeps its own seven words,
+also for a path group, and the readers refuse it there.
 
 A judged Protected result requires a completed `protected_for_claim`
 outcome with effective `protection` of `sufficient` (or `protected` for

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 )
 
 var sharedPlaceIDPattern = regexp.MustCompile(`^place:v[1-9][0-9]*:[0-9a-f]{64}$`)
@@ -36,13 +38,17 @@ type savedSharedPlace struct {
 	SiblingsWithout []string           `json:"siblings_without"`
 }
 
+// savedSharedCounts counts the place's entries, the entries with a use that
+// asks for a repair, and the listed uses by outcome.
 type savedSharedCounts struct {
-	Entries            int `json:"entries"`
-	EntriesWithFinding int `json:"entries_with_finding"`
-	Findings           int `json:"findings"`
-	Review             int `json:"review"`
-	Protected          int `json:"protected"`
-	NotApplicable      int `json:"not_applicable"`
+	Entries         int `json:"entries"`
+	EntriesToRepair int `json:"entries_to_repair"`
+	Vulnerable      int `json:"vulnerable"`
+	Exposed         int `json:"exposed"`
+	PoorPractice    int `json:"poor_practice"`
+	Review          int `json:"review"`
+	Protected       int `json:"protected"`
+	NotApplicable   int `json:"not_applicable"`
 }
 
 type savedSharedEntry struct {
@@ -70,31 +76,37 @@ func sharedRoleKnown(role string) bool {
 	return oneOf(role, "operation", "value_step", "wrapper")
 }
 
-func sharedStatusGroup(status string) string {
-	switch status {
-	case "confirmed_vulnerability", "poor_practice":
-		return "findings"
-	case "needs_review", "needs_evidence", "supported_potential":
-		return "review"
-	case "protected_for_claim":
-		return "protected"
-	case "not_applicable":
-		return "not_applicable"
-	}
-	return ""
+// compareSharedPlaces is the saved order of places: Vulnerable and Exposed
+// uses together, then Poor practice uses, Review uses and entries, each
+// descending, then the ID.
+func compareSharedPlaces(a, b savedSharedPlace) int {
+	x, y := a.Counts, b.Counts
+	return cmp.Or(cmp.Compare(y.Vulnerable+y.Exposed, x.Vulnerable+x.Exposed), cmp.Compare(y.PoorPractice, x.PoorPractice),
+		cmp.Compare(y.Review, x.Review), cmp.Compare(y.Entries, x.Entries), cmp.Compare(a.ID, b.ID))
 }
 
-func compareSharedPlaces(a, b savedSharedPlace) int {
-	if c := cmp.Compare(b.Counts.Findings, a.Counts.Findings); c != 0 {
-		return c
+// add counts one listed use by the outcome of its final status, and reports
+// whether it asks for a repair. A status outside the list adds to no outcome.
+func (c *savedSharedCounts) add(status string) bool {
+	o, _, ok := scanmeaning.FinalStatus(status)
+	if !ok {
+		return false
 	}
-	if c := cmp.Compare(b.Counts.Review, a.Counts.Review); c != 0 {
-		return c
+	switch o {
+	case scanmeaning.OutcomeConfirmed:
+		c.Vulnerable++
+	case scanmeaning.OutcomeExposed:
+		c.Exposed++
+	case scanmeaning.OutcomePoorPractice:
+		c.PoorPractice++
+	case scanmeaning.OutcomeReview:
+		c.Review++
+	case scanmeaning.OutcomeProtected:
+		c.Protected++
+	case scanmeaning.OutcomeNotApplicable:
+		c.NotApplicable++
 	}
-	if c := cmp.Compare(b.Counts.Entries, a.Counts.Entries); c != 0 {
-		return c
-	}
-	return cmp.Compare(a.ID, b.ID)
+	return o.Repair()
 }
 
 // validateSharedCode applies the scanner's shape checks to a saved list: well
@@ -158,7 +170,7 @@ func validateSharedPlace(p savedSharedPlace, i reportIndex) error {
 			return errors.New("invalid_schema: shared place entry needs use and status arrays")
 		}
 		var statuses []string
-		finding := false
+		repair := false
 		for k, id := range e.UseIDs {
 			u, ok := i.uses[id]
 			if !ok || u.EntryID != e.EntryID || k > 0 && e.UseIDs[k-1] >= id {
@@ -168,20 +180,10 @@ func validateSharedPlace(p savedSharedPlace, i reportIndex) error {
 			if !slices.Contains(statuses, status) {
 				statuses = append(statuses, status)
 			}
-			switch sharedStatusGroup(status) {
-			case "findings":
-				counts.Findings++
-				finding = true
-			case "review":
-				counts.Review++
-			case "protected":
-				counts.Protected++
-			case "not_applicable":
-				counts.NotApplicable++
-			}
+			repair = counts.add(status) || repair
 		}
-		if finding {
-			counts.EntriesWithFinding++
+		if repair {
+			counts.EntriesToRepair++
 		}
 		slices.Sort(statuses)
 		if !slices.Equal(statuses, e.Statuses) {

@@ -42,7 +42,9 @@ type cardPin struct {
 type cardPinRow struct {
 	Key           string         `json:"key"`
 	ID            string         `json:"id"`
-	Findings      int            `json:"findings"`
+	Vulnerable    int            `json:"vulnerable"`
+	Exposed       int            `json:"exposed"`
+	PoorPractice  int            `json:"poor_practice"`
 	Review        int            `json:"review"`
 	Protected     int            `json:"protected"`
 	NotApplicable int            `json:"not_applicable"`
@@ -92,14 +94,11 @@ func TestScanIndexMatchesPage(t *testing.T) {
 				if line["id"] != id || line["kind"] != kind || line["repair_rank"] != float64(n+1) {
 					t.Errorf("line %d is %v %v of rank %v; the page has %s %s", n, line["kind"], line["id"], line["repair_rank"], kind, id)
 				}
-				// The page counts Confirmed and Poor practice together.
-				if count := func(keys ...string) (sum int) {
-					for _, key := range keys {
-						sum += int(line[key].(float64))
+				for key, want := range map[string]int{"vulnerable": row.Vulnerable, "exposed": row.Exposed, "poor_practice": row.PoorPractice,
+					"review": row.Review, "protected": row.Protected, "not_applicable": row.NotApplicable} {
+					if line[key] != float64(want) {
+						t.Errorf("%s: %v problems %s; the page has %d", id, line[key], key, want)
 					}
-					return
-				}; count("vulnerable", "poor_practice") != row.Findings || count("review") != row.Review || count("protected") != row.Protected || count("not_applicable") != row.NotApplicable {
-					t.Errorf("%s: problem counts %v differ from the page's %+v", id, line, row)
 				}
 				if kind == "setting" {
 					var want []string

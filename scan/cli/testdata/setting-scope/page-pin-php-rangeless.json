@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.test.page-pin/v1",
-  "findings_sha256": "e6b20edd21410cc5f6d391fcd4f2287bcb2426554987d272391a5b141f06bcf5",
+  "findings_sha256": "28058616ab0b0d8bf2b2627496920f0932feae3beab4c4f0b3d3c040546f5c8f",
   "settings": [
     {
       "row": 1,
@@ -20,7 +20,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 5,
       "protected": 0,
       "not_applicable": 0,
@@ -51,7 +53,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -74,7 +78,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -97,7 +103,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -120,7 +128,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -143,7 +153,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,
@@ -166,7 +178,9 @@
           null
         ]
       ],
-      "findings": 0,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
       "review": 1,
       "protected": 0,
       "not_applicable": 0,

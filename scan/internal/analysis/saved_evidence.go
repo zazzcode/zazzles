@@ -63,7 +63,7 @@ func validateSavedAssessment(u CandidateUse, uses []CandidateUse, ids map[string
 		if !savedAssessmentStateValid(g.Status) {
 			return fmt.Errorf("path_groups[%d].status: unsupported assessment status", i)
 		}
-		if g.FindingStatus != "" && !savedStatusValid(g.FindingStatus) {
+		if g.FindingStatus != "" && !savedAssessmentStatusValid(g.FindingStatus) {
 			return fmt.Errorf("path_groups[%d].finding_status: unsupported result status", i)
 		}
 		if g.Group < 0 || g.Key == "" || g.RequestBytes < 0 || !distinctSavedPaths(g.Dependencies, g.Omitted) {

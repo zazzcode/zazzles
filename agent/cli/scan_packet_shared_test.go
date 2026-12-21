@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -31,7 +32,7 @@ const (
 
 // sharedCodeCaptureBytes reads a judged report of the scanner, pinned by the
 // scanner's TestSharedCodeCapture; name is a folder under shared-code-capture,
-// such as rule2/js.
+// such as rule3/js.
 func sharedCodeCaptureBytes(t *testing.T, name string) []byte {
 	t.Helper()
 	file := filepath.Join("..", "..", "scan", "cli", "testdata", "shared-code-capture", name, "findings.json")
@@ -201,7 +202,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	known := []string{"operation", "value_step", "wrapper"}
 	for _, name := range []string{"js", "py", "php", "next", "hostile"} {
 		t.Run(name, func(t *testing.T) {
-			raw := sharedCodeCaptureBytes(t, "rule2/"+name)
+			raw := sharedCodeCaptureBytes(t, "rule3/"+name)
 			report := decodeSaved(t, raw)
 			result, ids := sharedPacket(t, raw, nil)
 			if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedOnlyFamiliesNote}) {
@@ -250,7 +251,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	}
 
 	t.Run("hostile text", func(t *testing.T) {
-		raw := sharedCodeCaptureBytes(t, "rule2/hostile")
+		raw := sharedCodeCaptureBytes(t, "rule3/hostile")
 		report := decodeSaved(t, raw)
 		result, _ := sharedPacket(t, raw, nil)
 		titles := map[string]string{}
@@ -291,7 +292,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	})
 
 	t.Run("callers outside the selection", func(t *testing.T) {
-		raw := sharedCodeCaptureBytes(t, "rule2/js")
+		raw := sharedCodeCaptureBytes(t, "rule3/js")
 		report := decodeSaved(t, raw)
 		// One item at the value step: its place lists the other entry's
 		// use, outside the selection, with that item's work ID.
@@ -323,7 +324,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	})
 
 	t.Run("older report", func(t *testing.T) {
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule3/js"))
 		delete(report, "shared_code")
 		result, _ := sharedPacket(t, scanJSON(t, report), nil)
 		if result["shared_code_recorded"] != false || result["shared_places"] != nil {
@@ -342,7 +343,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	t.Run("scoped scans", func(t *testing.T) {
 		scoped := []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote, sharedEntryScopeNote, sharedOnlyFamiliesNote}
 		// A run of all HTTP entries is scoped and still lists places.
-		raw := sharedCodeCaptureBytes(t, "rule2/js-kind")
+		raw := sharedCodeCaptureBytes(t, "rule3/js-kind")
 		result, ids := sharedPacket(t, raw, nil)
 		if !slices.Equal(notesOf(result), scoped) {
 			t.Errorf("entry kind notes = %q", notesOf(result))
@@ -353,7 +354,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 		}
 		// A run of one route lists no place: callers outside the scan are
 		// not shown, and the notes say so, so [] is not "no other caller".
-		raw = sharedCodeCaptureBytes(t, "rule2/js-route")
+		raw = sharedCodeCaptureBytes(t, "rule3/js-route")
 		result, ids = sharedPacket(t, raw, nil)
 		if !slices.Equal(notesOf(result), scoped) {
 			t.Errorf("route notes = %q", notesOf(result))
@@ -363,7 +364,7 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 			t.Errorf("one route: %d places, %d packets", len(result["shared_places"].([]any)), len(result["packets"].([]any)))
 		}
 		// Skipped families have their own sentence.
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule3/js"))
 		delete(report, "only_families")
 		report["skipped_families"] = []any{"command"}
 		result, _ = sharedPacket(t, scanJSON(t, report), nil)
@@ -380,8 +381,8 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 	t.Run("schema ties packet places to the response", func(t *testing.T) {
 		schemas := &schemaSet{t: t, dir: filepath.Join("..", "..", "docs", "agent", "schema"), files: map[string]any{}}
 		const name = "zazzles.agent.scan-packet.v1.schema.json"
-		recorded, _ := sharedPacket(t, sharedCodeCaptureBytes(t, "rule2/js"), nil)
-		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule2/js"))
+		recorded, _ := sharedPacket(t, sharedCodeCaptureBytes(t, "rule3/js"), nil)
+		report := decodeSaved(t, sharedCodeCaptureBytes(t, "rule3/js"))
 		delete(report, "shared_code")
 		older, _ := sharedPacket(t, scanJSON(t, report), nil)
 		for label, tc := range map[string]struct {
@@ -401,4 +402,40 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestMixedExposureCounts is 350.7 for packet v1, with the example of section
+// 4 of the contract: entry A holds an exposure and a poor practice and entry B
+// a vulnerability at one place. The packet of one record of A counts all three
+// uses and both entries to repair, and lists B, which the request left out.
+func TestMixedExposureCounts(t *testing.T) {
+	shared := builtFunction{"shared", 10, 20}
+	report := buildReport(t, []builtFunction{shared}, [][]builtRecord{{{line: 12, like: likePoor, change: exposed}, {line: 12, like: likePoor}}, {{line: 12, like: likeConfirmed}}})
+	var one string
+	result, ids := sharedPacket(t, scanJSON(t, report), func(ids map[string]string) []string {
+		for _, v := range report["findings"].([]any) {
+			if f := v.(map[string]any); f["status"] == "confirmed_data_exposure" {
+				one = ids[f["id"].(string)]
+			}
+		}
+		return []string{one}
+	})
+	places := result["shared_places"].([]any)
+	if len(ids) != 3 || one == "" || len(result["packets"].([]any)) != 1 || len(places) != 1 {
+		t.Fatalf("%d records, %d packets, %d places", len(ids), len(result["packets"].([]any)), len(places))
+	}
+	place := places[0].(map[string]any)
+	want := map[string]any{"entries": 2.0, "entries_to_repair": 2.0, "vulnerable": 1.0, "exposed": 1.0, "poor_practice": 1.0,
+		"review": 0.0, "protected": 0.0, "not_applicable": 0.0}
+	if counts := place["counts"].(map[string]any); !maps.Equal(counts, want) {
+		t.Errorf("the place counts %v, want %v", counts, want)
+	}
+	var statuses []string
+	for _, e := range place["entries"].([]any) {
+		statuses = append(statuses, stringList(e.(map[string]any)["statuses"])...)
+	}
+	slices.Sort(statuses)
+	if !slices.Equal(statuses, []string{"confirmed_data_exposure", "confirmed_vulnerability", "poor_practice"}) {
+		t.Errorf("the place lists the statuses %v", statuses)
+	}
 }

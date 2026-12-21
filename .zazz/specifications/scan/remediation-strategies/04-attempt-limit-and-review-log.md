@@ -137,7 +137,7 @@ For a `same` or continued item, `check` returns the failed attempts, the last ou
 | --- | --- |
 | `work` | No outcome yet and attempts left; or the owner's answer asks for a change |
 | `skip` | The outcome is `attempts_used` or `needs_owner` without an answer; or `no_change` or `repaired` and nothing below applies; or the owner said to leave it |
-| `recheck` | The outcome is `no_change` or `repaired`, or the owner said to leave it, and one of these is true: a protective line's text or the operation's text is no longer in its file; a test that pins it fails; the item's status rose to `confirmed_vulnerability` since the outcome was recorded; the verifier disagreed with the latest outcome |
+| `recheck` | The outcome is `no_change` or `repaired`, or the owner said to leave it, and one of these is true: a protective line's text or the operation's text is no longer in its file; a test that pins it fails; the item's status rose to `confirmed_vulnerability` or `confirmed_data_exposure`, or changed between the two, since the outcome was recorded; the verifier disagreed with the latest outcome |
 
 - `recheck` means: run the pinning tests and 02 §4.3 again. If the result is the same, record it again with the current
   lines. Application code changes only after a new `start`.

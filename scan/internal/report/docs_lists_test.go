@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/docblock"
@@ -275,7 +276,10 @@ func renderFamilies(families map[string]analysispacks.Family) string {
 	return b.String()
 }
 
-type findingStatus struct{ value, group string }
+type findingStatus struct {
+	value   string
+	outcome analysis.Outcome
+}
 
 // findingStatuses reads the saved values of a finding's status from the
 // findings schema, in the order of the column each adds to.
@@ -298,18 +302,17 @@ func findingStatuses(t *testing.T) []findingStatus {
 	if err := json.Unmarshal(data, &schema); err != nil {
 		t.Fatal(err)
 	}
-	groups := []string{"findings", "review", "protected", "not_applicable"}
 	var out []findingStatus
-	for _, group := range groups {
+	for _, outcome := range scanmeaning.Outcomes() {
 		for _, value := range schema.Defs.Finding.Properties.Status.Enum {
-			if analysis.SharedStatusGroup(value) == group {
-				out = append(out, findingStatus{value, group})
+			if o, _, ok := scanmeaning.FinalStatus(value); ok && o == outcome {
+				out = append(out, findingStatus{value, outcome})
 			}
 		}
 	}
 	for _, value := range schema.Defs.Finding.Properties.Status.Enum {
-		if !slices.Contains(groups, analysis.SharedStatusGroup(value)) {
-			t.Errorf("the saved status %s adds to no column; extend analysis.SharedStatusGroup, then run %s", value, docListsCommand)
+		if _, _, ok := scanmeaning.FinalStatus(value); !ok {
+			t.Errorf("the saved status %s adds to no column; extend the list of internal/scanmeaning, then run %s", value, docListsCommand)
 		}
 		if displayLabel(value) == value {
 			t.Errorf("the saved status %s has no label; extend displayLabel in html.go, then run %s", value, docListsCommand)
@@ -322,11 +325,12 @@ func findingStatuses(t *testing.T) []findingStatus {
 }
 
 func renderStatuses(statuses []findingStatus) string {
-	columns := map[string]string{"findings": "Findings", "review": "Review", "protected": "Protected", "not_applicable": "Not Applicable"}
+	columns := map[analysis.Outcome]string{analysis.OutcomeConfirmed: "Vulnerable", analysis.OutcomeExposed: "Exposed", analysis.OutcomePoorPractice: "Poor practice",
+		analysis.OutcomeReview: "Review", analysis.OutcomeProtected: "Protected", analysis.OutcomeNotApplicable: "Not applicable"}
 	var b strings.Builder
 	b.WriteString("| Saved value | Label | Column |\n|---|---|---|\n")
 	for _, status := range statuses {
-		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", status.value, docblock.Cell(displayLabel(status.value)), columns[status.group])
+		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", status.value, docblock.Cell(displayLabel(status.value)), columns[status.outcome])
 	}
 	return b.String()
 }

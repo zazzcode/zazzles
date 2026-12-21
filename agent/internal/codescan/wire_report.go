@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/internal/scanmeaning"
 	"github.com/zazzcode/zazzles/internal/sensitivefields"
 )
 
@@ -18,7 +19,7 @@ type reportIndex struct {
 	uses          map[string]scanUse
 	findings      map[string]scanFinding
 	byUse         map[string]scanFinding
-	// cards is the saved card index of a rule 2 report.
+	// cards is the saved card index of the report.
 	cards cardIndex
 }
 
@@ -94,8 +95,9 @@ func index(r report) (i reportIndex, err error) {
 	tagged := map[[2]string]int{}
 	for _, u := range r.Uses {
 		f := i.byUse[u.ID]
+		_, _, known := scanmeaning.FinalStatus(f.Status)
 		if f.ID == "" || f.EntryID != u.EntryID || f.InvocationID != u.InvocationID || i.invocations[u.InvocationID].EntryID != u.EntryID || u.EntryID == "" ||
-			!safeLabel(u.Kind, 128) || !validStatus(f.Status) {
+			!safeLabel(u.Kind, 128) || !known {
 			return i, referenceError("final finding/use join is inconsistent")
 		}
 		if u.Check != nil {
@@ -139,7 +141,11 @@ func index(r report) (i reportIndex, err error) {
 }
 
 func oneOf(v string, options ...string) bool { return slices.Contains(options, v) }
-func validStatus(v string) bool {
+
+// validAssessmentStatus accepts the words of a raw assessment. They are not
+// the final statuses of scanmeaning.FinalStatus: an assessment never says
+// confirmed_data_exposure.
+func validAssessmentStatus(v string) bool {
 	return oneOf(v, "confirmed_vulnerability", "poor_practice", "needs_review", "needs_evidence", "protected_for_claim", "not_applicable", "supported_potential")
 }
 func validSpan(s span) bool {

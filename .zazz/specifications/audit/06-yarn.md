@@ -268,7 +268,7 @@ such additions bring to `warn_files_per_pr` is re-planned (halt condition 6).
   as gaps (D-5).
 - **Peer resolution.** Which copy satisfies a peer is not in either lockfile (D-5).
 - **`npmPreapprovedPackages`**, Yarn's own default release age, and Yarn constraints, plugins and
-  `packageExtensions` (D-9).
+  `packageExtensions` (D-9). Yarn's default was added later by #402 (2026-12-21, D-9).
 - **`resolutions` in a workspace member's manifest.** Yarn reads them from the root only (D-8).
 - **Republishing the `capital` sample** and the user-page sentences that say its run excludes the
   Yarn frontend, in `docs/audit/README.md`, `docs/audit/guides/sbom.md` and
@@ -629,8 +629,24 @@ manifest can carry a tokened URL that must not reach a saved file.
 - **Per-scope gates.** When `npmScopes.<scope>.npmMinimalAgeGate` is set, the declared minimum is
   the largest of the top-level value and every positive per-scope value, with the limit
   `.yarnrc.yml sets a release age per scope; the longest is applied to every package`. A per-scope
-  zero sets nothing: without a top-level value the project records `none` with the default
-  limit below (slice 4 review r1).
+  zero sets nothing: without a top-level value or Yarn's default the project records `none` with
+  the default limit below (slice 4 review r1).
+- **Yarn's default** (#402, 2026-12-21, owner decision in §10; until then not read). A Berry
+  project without the top-level key records Yarn's default of 1,440 minutes (Yarn 4.15.0 and
+  later) when it is known to use Yarn 4.15 or later. The evidence is taken in this order, and
+  the source names it: `yarnPath` in the nearest `.yarnrc.yml` inside the repository, whose
+  release file name gives the version (`.yarn/releases/yarn-4.19.0.cjs`), source
+  `yarn-yarnpath-default`, because Yarn runs that file in place of itself; then the
+  `packageManager` pin in the project's `package.json` (`yarn@4.19.0`, with or without
+  Corepack's `+<hash>`), source `yarn-packagemanager-default`; then, with no pin, a lockfile at
+  metadata 10 or later, source `yarn-lockfile-default`. A pin to an earlier Yarn wins over the
+  metadata. A pin whose exact version cannot be read (a range, a prerelease, a URL, a release
+  file such as `yarn-berry.cjs`) is skipped. The key itself, zero included, wins over every
+  pin; a longer per-scope gate replaces the default with source `.yarnrc.yml`. Otherwise the
+  project records `none` with the limit
+  `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`.
+  Audit's floor still applies. A `yarnPath` outside the repository is not read, as a gate
+  there is not; `YARN_YARN_PATH` is not read either.
 - **Outside the repository.** A `.yarnrc.yml` that Yarn reads in the home directory or above the
   target is not read for the policy, as Audit 12 reads no user `.npmrc`. One that sets a gate adds
   `npmMinimalAgeGate is set in a .yarnrc.yml outside the repository; it is not read`; one that
@@ -639,10 +655,6 @@ manifest can carry a tokened URL that must not reach a saved file.
 - **Not read, and why it is safe or stated:**
   - `YARN_NPM_MINIMAL_AGE_GATE`, as Audit 12 does not read `npm_config_min_release_age`. The
     user page says that a gate set only in the environment is not seen.
-  - Yarn's own default (1,440 minutes on `4.19.0`). The lockfile does not say which Yarn installs
-    it, so a Berry project without the key records `none` and has the limit
-    `Yarn's default release age is not applied; the Yarn version is not known from yarn.lock`.
-    Audit's floor still applies.
   - `npmPreapprovedPackages`. Ignoring an exemption can only make Audit stricter than Yarn for
     those packages, never propose a release Yarn refuses.
 - **Measured in phase 0** (Yarn's releases and one install on 4.19.0): `npmMinimalAgeGate` first
@@ -1119,7 +1131,7 @@ but a later install may use another Yarn.
 metadata 10 or later; a pin to an earlier Yarn keeps `none`. The recorded source says which
 evidence applied it. It is never laxer than the Yarn that wrote the file, and an older Yarn at
 install only makes Audit stricter. This specification ships `none` with the limit; issue #402
-builds the change.
+builds the change. Built 2026-12-21 on `audit-yarn-default-age` (D-9).
 
 Raised by slice 5 review r1 (2026-12-21): **a held Yarn project's affected copies stay in the
 signed objective.** The intake puts every project's associations in `Keys`, so `init` needs a
@@ -1746,3 +1758,18 @@ describe it, as does the hosted index `docs/samples/index.html`. Review r1 (inde
 fable): the landing page, this record's exit-code row and the moved test's assertions fixed;
 `galleryYarnDeclarations` keeps its single-member, public-registry shape, stated in its comment,
 until a second Yarn sample needs more.
+
+2026-12-21 — Yarn's default release age (#402), on `audit-yarn-default-age`, from `stage`. A
+Berry project without `npmMinimalAgeGate` records 1,440 minutes when `yarnPath`, the
+`packageManager` pin or, with no pin, a metadata 10 lockfile shows Yarn 4.15 or later (D-9, §10).
+Three source codes join the `release_age_policy` enumeration and the saved declaration:
+`yarn-yarnpath-default`, `yarn-packagemanager-default` and `yarn-lockfile-default`; like
+`pnpm-11-default`, a default is never `disabled`. `yarnPath` is read with the gate
+(`run.YarnReleaseAge`). Choices: `yarnPath` before `packageManager`, since Yarn runs the
+`yarnPath` file; an unreadable pin falls through to the next evidence; the limit text of the
+`none` case is unchanged. Tests: `TestYarnReleaseAgeCLI` (the #402 cases), `TestYarnDefaultSource`,
+`TestYarnDefaultYarnPathNearest`, `TestYarnDefaultGate`, `TestYarnReleaseAge` and
+`TestReleaseAgePolicyValid`. Every Berry fixture is metadata 10, so the tests whose subject is not
+the default (`TestYarnRecommendations` berry-basic, `TestYarnReleaseAgeOutside` and the AC26
+`absent` and per-scope cases) use the fixture's metadata 8 lockfile. No golden changed;
+`candidate_evaluation_version` stays 11. The `capital` sample is Yarn v1 and does not change.

@@ -404,6 +404,9 @@ func (x *rootSearch) named(name string) []originRef {
 		x.places = map[string][]originRef{}
 		for _, m := range x.files {
 			walkNodes(m.tree.RootNode(), func(n *sitter.Node) {
+				if v := x.set.valueUses; v != nil {
+					v.site(m, n) // the sites of the collection of value uses
+				}
 				switch n.Kind() {
 				case "identifier", "shorthand_property_identifier":
 				case "property_identifier", "private_property_identifier": // this.#run(job) like this.run(job)

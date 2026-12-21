@@ -1,0 +1,8 @@
+{
+  "name": "a",
+  "version": "1.0.0",
+  "dependencies": {
+    "minimist": "patch:minimist@npm%3A1.2.5#../../patches/minimist.patch",
+    "shared": "link:../../shared"
+  }
+}

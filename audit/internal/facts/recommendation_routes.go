@@ -4,6 +4,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // proposedEdges returns the selectors that reach each location after the changed releases are
@@ -441,12 +443,12 @@ func (s *candidateSearch) pnpmLockedSelector(edge Edge) Edge {
 }
 
 // installedPeerConflict checks an optional peer that a release adds against the copy the
-// dependent resolves to. npm resolves a peer from the nearest enclosing node_modules; pnpm
-// locations carry no path, so any locked copy of the name is used and differing versions are
+// dependent resolves to. npm resolves a peer from the nearest enclosing node_modules; pnpm and
+// Yarn locations carry no path, so any locked copy of the name is used and differing versions are
 // ambiguous. It returns "" when no copy is installed or the copy satisfies the selector.
 func (s *candidateSearch) installedPeerConflict(dependent, peer, selector string) string {
 	var found []string
-	if s.graph.nodes[dependent].Ecosystem == "pnpm" {
+	if model.KeyedLayout(s.graph.nodes[dependent].Ecosystem) {
 		for _, location := range s.graph.byName[peer] {
 			found = append(found, s.graph.nodes[location].Version)
 		}

@@ -9,8 +9,7 @@ import (
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
-	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
-	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -25,7 +24,7 @@ func (b *bundle) selectWorkspaceMembers(target string, requested []string) error
 	}
 	owners := map[string][]match{}
 	for i, p := range b.Manifest.Projects {
-		if !nodeCopies(p.Project.Ecosystem) || p.Project.Lockfile == nil || len(p.Project.Workspaces) < 2 {
+		if !model.NodeEcosystem(p.Project.Ecosystem) || p.Project.Lockfile == nil || len(p.Project.Workspaces) < 2 {
 			continue
 		}
 		for _, member := range p.Project.Workspaces {
@@ -65,11 +64,15 @@ func (b *bundle) selectWorkspaceMembers(target string, requested []string) error
 		if err != nil {
 			return fmt.Errorf("member attribution unavailable for %q: cannot read workspace lockfile", p.Project.Dir)
 		}
-		read := npm.CopyGraph
-		if p.Project.Ecosystem == "pnpm" {
-			read = pnpm.CopyGraph
+		var declarations []byte
+		if p.Project.Ecosystem == model.EcosystemYarn {
+			// A Yarn graph is read with the members' declarations, as the run captures them.
+			captured, _, captureErr := captureYarnDeclarations(target, p.Project)
+			if declarations, err = captured.Encode(); captureErr != nil || err != nil {
+				return fmt.Errorf("member attribution unavailable for %q: workspace declarations cannot be read", p.Project.Dir)
+			}
 		}
-		graph, err := read(data, p.Project.Workspaces)
+		graph, err := readNodeGraph(p.Project, data, declarations)
 		if err != nil {
 			return fmt.Errorf("member attribution unavailable for %q: %w", p.Project.Dir, err)
 		}

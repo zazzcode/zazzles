@@ -261,6 +261,7 @@ func TestEmptyPath(t *testing.T) {
 
 // TestValuesThatGrow ends in a short time: each constant holds the one before it twice.
 func TestValuesThatGrow(t *testing.T) {
+	skipUnderRace(t)
 	src := routeValueRun + routeValueServers[0].open + "const a0 = ['/x'], t0 = '/x', c0 = '/x';\n"
 	for i := 1; i < 40; i++ {
 		n, p := strconv.Itoa(i), strconv.Itoa(i-1)

@@ -202,7 +202,7 @@ later slice has one review concern: what Yarn does (data), what Audit prints, wh
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
 | 0. Specification | `audit-yarn-commands-spec` | `audit-yarn-default-age` (PR #410) until it merges, then `stage` | 2 | none | `mdlint` and the docguard tests pass; reviewed before slice 1 starts |
-| 1. Harness and recorded confirmations | `audit-yarn-commands-harness` | `audit-yarn-commands-spec` | 5 | Slice 0 reviewed | `TestYarnConfirmations` passes offline without Yarn; the records cover every case of the [case table](#7-test-strategy) for both lines; no Audit output changes |
+| 1. Harness and recorded confirmations | `audit-yarn-commands-harness` | `audit-yarn-commands-spec` | 6 | Slice 0 reviewed | `TestYarnConfirmations` passes offline without Yarn; the records cover every case of the [case table](#7-test-strategy) for both lines; no Audit output changes |
 | 2. Audit templates | `audit-yarn-commands-audit` | `audit-yarn-commands-harness` | 19 | The records of slice 1 | Every confirmed case's command is printed byte for byte; every other Yarn case has its reason; npm, pnpm and sample outputs unchanged |
 | 3. Agent gate, plans and journey | `audit-yarn-commands-agent` | `audit-yarn-commands-audit` | 15 | The commands of slice 2 | A Yarn project on a confirmed line is admitted; `TestSignedYarnJourney` reaches `finish` on both lines; held cases keep `yarn_commands_unverified` |
 
@@ -240,13 +240,14 @@ Code under `internal/yarnlock/`, `audit/internal/digest/`, `audit/cli/`,
 | `.zazz/specifications/audit/22-yarn-commands.md` | New | 1 | This contract |
 | `.zazz/specifications/audit/README.md` | Modified | 1 | Its row in the series index |
 
-**Slice 1 — harness and recorded confirmations (5 counted)**
+**Slice 1 — harness and recorded confirmations (6 counted)**
 
 | Path | New / Modified | Counted | Reason |
 | --- | --- | ---: | --- |
 | `audit/internal/digest/registry_stub_test.go` | New | 1 | `stubRegistry` with reproducible archives, `isolated`, the canary and the environment builder, moved out of the tagged file so both checks use them (no build tag) |
 | `audit/internal/digest/commands_integration_test.go` | Modified | 1 | Uses the moved helpers; its behavior and tag stay as they are |
-| `audit/internal/digest/yarn_harness_test.go` | New | 1 | `TestYarnHarness` (opt-in), `TestYarnConfirmations` and `TestYarnLockDelta` (always), the delta rule and the entry-delete rule |
+| `audit/internal/digest/yarn_harness_test.go` | New | 1 | `TestYarnHarness` (opt-in), `yarnEnv`, the canaries and the runner; built on Unix only (`//go:build unix`) for process groups; `TestYarnEnv` and `TestYarnStubRefuses` (always) |
+| `audit/internal/digest/yarn_confirmations_test.go` | New | 1 | The record, the case table, the delta and entry-delete rules; `TestYarnConfirmations` and `TestYarnLockDelta` (always, no build tag) |
 | This specification's change log; the series index state | Modified | 2 | State |
 | `audit/testdata/yarn-commands/` (`README.md`, `confirmations.json`, one folder per fixture of D-3) | New | fixtures | The recorded data |
 
@@ -361,10 +362,18 @@ fresh copy of its fixture in `t.TempDir()`.
 points at the user's cache (`commands_integration_test.go`, line 182): every process of both
 lines and every npm process gets the private `COREPACK_HOME` below.
 
-**Yarn 4 from a private Corepack home.** The harness copies the newest cached `4.x` release from
-the user's Corepack cache (`COREPACK_HOME` when set, else Corepack's default folder) into a
-`COREPACK_HOME` inside the temporary home and runs `corepack yarn@<that version>`. The user's
-cache is only read: AC2 lists it before and after. No release is ever downloaded.
+**Yarn from a private Corepack home.** The harness copies the newest cached `1.x` and `4.x`
+releases from the user's Corepack cache (`COREPACK_HOME` when set, else Corepack's default folder)
+into a `COREPACK_HOME` inside the temporary home and runs `corepack yarn@<that version>` for each
+line; the `yarn` on the path is itself Corepack's shim. The user's cache is only read: AC2 lists
+it before and after. No release is ever downloaded.
+
+**Guards beyond the table.** On macOS every process also runs under `sandbox-exec` with a profile
+that denies network connections other than to the loopback address and file writes outside the
+harness's temporary folder. Yarn 1's home `.yarnrc` also sets `ignore-scripts true`, and npm gets
+`npm_config_ignore_scripts=true`, so a command without the flag (the `wrong-line` case that runs
+Yarn 4's text with Yarn 1, which then links) runs no script either. `ZAZZLES_YARN_HARNESS=canary`
+runs only the preconditions and the first canaries.
 
 **Preconditions, in order, before the first canary of a line:**
 
@@ -387,10 +396,10 @@ and tarballs packed in the test. Archives are reproducible: entries in a fixed o
 modification time, mode and owner, and a gzip header with no name, a zero time and a fixed
 operating-system byte, so integrity hashes and Yarn 4 checksums are the same on every run. The
 stub answers a proxy-form request (an absolute URI) for its own origin as it answers the plain
-one, because the proxy settings above also send the stub's own plain-HTTP requests through it
-(to confirm in the harness, §1.c). Any request for another host, a `CONNECT` included, is
-refused and recorded; a recorded one other
-than a canary fails the line. Yarn's own release-age gate stays at its default, so the runs show
+one, and tunnels a `CONNECT` to its own origin back to itself, because the proxy settings above
+also send the stub's own plain-HTTP requests through it: measured in slice 1, Yarn 1 sends them in
+proxy form and Yarn 4 through a `CONNECT`. Any request for another host, a `CONNECT` included,
+is refused and recorded; a recorded one other than a canary fails the line. Yarn's own release-age gate stays at its default, so the runs show
 the commands work under it.
 
 **Why.** Yarn 4 ignores `HTTPS_PROXY`, and a run without a registry of its own reached the public
@@ -677,7 +686,8 @@ under `audit/testdata/` that hold a digest of a Yarn fixture change in slice 2; 
 
 **Why.** A user pasting a command, and the Agent applying one, must know which Yarn it was
 confirmed for ([§1.c](#1c-measured-before-drafting-2026-12-21): the wrong line fails or reaches
-another registry). One header line says it without a field.
+another registry; in slice 1, Yarn 1 on a Berry project rewrote the whole lockfile). One header
+line says it without a field.
 
 ### D-11 — The Agent's recommendation gate
 
@@ -807,8 +817,8 @@ As [06 §5](06-yarn.md#5-agent-implementation-rules), with these changes:
 1. A line's first or last canary does not reach the stub (D-2). Run no further case on that line
    and keep none of its records.
 2. Any request for a host other than the stub during a case.
-3. Yarn 4 is not in the user's Corepack cache, Yarn 1 is not on the path, or a `--version` does
-   not start with the line's major. Report it; download nothing.
+3. Yarn 1 or Yarn 4 is not in the user's Corepack cache, or a `--version` does not start with the
+   line's major. Report it; download nothing.
 4. An ancestor of the scratch directory holds a Yarn or npm settings file, a `package.json` or a
    `yarn.lock`, or `/etc/yarnrc` or `/etc/yarn/config` exists (D-2).
 5. The install template fails a `template` case on either line. Every other decision depends on
@@ -1202,3 +1212,44 @@ no Yarn, npm or network run:
   `yarn-path`, hold with `yarn_line_unconfirmed`.
 - **Fake scanner outputs (AC10, AC15).** AC10 flags both packages and excepts the Yarn 1 refresh
   row from carrying commands; each AC15 row flags only its own package.
+
+2026-12-21 — Slice 1 implemented and measured (harness run with Yarn 1.22.22 and Yarn 4.19.0
+from the Corepack cache, Node 24.21.0, npm 12.2.0, on macOS under `sandbox-exec`). Every case of
+§7 is recorded on its lines; the outcomes of AC5 stand:
+
+- **Confirmed** on both lines: every `install` case (root, development, optional, exact scoped,
+  member, root of a workspace project), every `remove` case and every `override` case; `refresh`
+  (`refresh-transitive`, `refresh-declared`, `refresh-workspaces`, `journey-refresh`) on Yarn 4;
+  `refresh-entry-delete` and `journey-refresh-entry-delete` on Yarn 1; the `override-declared`
+  template on Yarn 4.
+- **Failed** on Yarn 1: the three `refresh` template cases (`yarn upgrade` of a transitive package
+  changed nothing; of `zz-parent` it also split `zz-child@^1.0.0` off to 1.0.1, as in §1.c); the
+  guard `override-declared` (a dangling `@zz-scope/pkg@1.0.1` entry, the declared copy left at
+  1.0.0, as in §1.c). D-6 and D-7 stand.
+- **Confirmed in the harness**, from the "to confirm" list of §1.c: Yarn 1 reads `registry`,
+  `https-proxy` and `proxy` from the home `.yarnrc` (both canaries and every case reached only
+  the stub); Yarn 1 never prompted with `CI=true` and stdin closed; Yarn 4's `add`, `up -R` and
+  `remove` succeed under `CI=true`; `yarn install --mode=update-lockfile --no-immutable` applies
+  a new `resolutions` entry under `CI=true`; Yarn 1's `remove -W` at the root of a workspace
+  project and the override in a workspace project are confirmed on both lines. No manifest was
+  reformatted: the fixtures are already in the two-space layout Yarn writes.
+- **Measured otherwise:** Yarn 4 sends its plain-HTTP requests for the stub through a `CONNECT`
+  to the stub's own origin, not in proxy form (Yarn 1 uses proxy form; `npm pkg set` sends
+  none). The first update run halted on those `CONNECT`s (halt condition 2, before any case);
+  they named the stub itself and reached it, so D-2 now tunnels a `CONNECT` to the stub's own
+  origin back to it, and any other host is still refused. `wrong-line-1-on-berry`: Yarn 1 on the
+  Berry `app` (manifest and lockfile only) exited 0, ignored `--mode=update-lockfile` and the
+  Berry lockfile, and wrote a v1 lockfile with six packages moved to their newest releases, not
+  the exception of §1.c; D-10's reason now says so. `wrong-line-4-on-v1`: Yarn 4 refused Yarn
+  1's text (`Unsupported option name ("--ignore-scripts")`) and left the lockfile unchanged, so
+  what a Yarn 4 run does to a v1 lockfile when it reaches the registry stays unmeasured.
+- **Adaptive changes:** Yarn 1 runs from the Corepack cache like Yarn 4 (the `yarn` on the path
+  is Corepack's shim), and halt condition 3 says so; `sandbox-exec` and the scripts-off settings in
+  the environment added to D-2; the harness and the always-on checks split into
+  `yarn_harness_test.go` (Unix only, for process groups) and `yarn_confirmations_test.go`, so
+  slice 1 counts 6; `ZAZZLES_YARN_HARNESS=canary` added; archives stored uncompressed in gzip, so
+  their hashes do not depend on the compressor.
+- **Isolation (AC2):** the Corepack cache listing (1,198 entries) was the same before and after
+  every run; `git status --short` showed changes only under `audit/internal/digest/` (the code)
+  and `audit/testdata/yarn-commands/`, written in update mode; no process was left. A compare run
+  after the update reproduced every record and every lockfile byte for byte.

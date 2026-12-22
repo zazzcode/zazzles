@@ -81,6 +81,7 @@ func (c *Client) Replay(use analysis.CandidateUse, trace DecisionTrace) analysis
 	a.Resolutions = resolveAnswers(use, payload, answers, c.provider, model)
 	a.Resolutions = append(a.Resolutions, c.namedResolution(use, trace.Response, answers, model)...)
 	a.Resolutions = append(a.Resolutions, c.originResolution(use, trace.Response, answers, model)...)
+	a.Resolutions = append(a.Resolutions, c.unreadResolution(use, trace.Response, answers, model)...)
 	a.Resolutions = append(a.Resolutions, c.startResolution(use, trace.Response, answers, model)...)
 	a.FollowUp = neededFollowUp(answers)
 	splitResolutionAnswers(&a)

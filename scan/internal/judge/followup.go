@@ -150,8 +150,17 @@ func newSnapshot(report *analysis.AnalysisReport, recorders ...*analysis.InputRe
 // adds its extension to definitionLanguages and its pattern below; until then nothing
 // is resolved for it, and the limit stays on the record.
 func (s *snapshot) resolve(kind, symbol, language string) (analysis.Evidence, bool) {
-	if !definitionLanguages[language] {
+	hits := s.definitions(kind, symbol, language)
+	if len(hits) != 1 {
 		return analysis.Evidence{}, false
+	}
+	return hits[0], true
+}
+
+// definitions returns every definition of symbol's final name in files of the language.
+func (s *snapshot) definitions(kind, symbol, language string) []analysis.Evidence {
+	if !definitionLanguages[language] {
+		return nil
 	}
 	name := symbol[strings.LastIndex(symbol, ".")+1:]
 	name = strings.TrimPrefix(name, "$")
@@ -182,13 +191,10 @@ func (s *snapshot) resolve(kind, symbol, language string) (analysis.Evidence, bo
 			hits = append(hits, definitionEvidence(f, loc[0], language))
 		}
 	}
-	if len(hits) != 1 {
-		return analysis.Evidence{}, false
-	}
-	return hits[0], true
+	return hits
 }
 
-// definitionLanguages are the file extensions with a definition pattern in resolve.
+// definitionLanguages are the file extensions with a definition pattern in definitions.
 var definitionLanguages = map[string]bool{".py": true, ".php": true, ".js": true, ".ts": true, ".jsx": true, ".tsx": true, ".mjs": true, ".cjs": true}
 
 func sameLanguage(path, language string) bool {

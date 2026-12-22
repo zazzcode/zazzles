@@ -48,20 +48,20 @@ func TestDestinationStart(t *testing.T) {
 				if a.FindingStatus != want || (want == review) != hasGapKind(a.BlockingGaps, startUnresolved) {
 					t.Errorf("%q: %s, want %s (%s)", answer, a.FindingStatus, want, a.Reason)
 				}
-				// A whole URL does not depend on the question.
+				// A fixed start contradicts control of the whole URL, so the same answer holds.
 				a.Answers["destination_control"], a.FindingStatus, a.BlockingGaps = "full_url", "", nil
-				if applyPolicy(u, &a); a.FindingStatus != confirmed {
-					t.Errorf("full_url with %q: %s", answer, a.FindingStatus)
+				if applyPolicy(u, &a); a.FindingStatus != want {
+					t.Errorf("full_url with %q: %s, want %s", answer, a.FindingStatus, want)
 				}
 			}
 		})
 	}
 }
 
-// TestDestinationStartNamesNoLanguage keeps the question the same for every language.
-func TestDestinationStartNamesNoLanguage(t *testing.T) {
-	text := analysispacks.DestinationStartInstructions
-	for _, c := range analysispacks.DestinationStartChoices() {
+// TestQuestionsNameNoLanguage keeps both questions the same for every language.
+func TestQuestionsNameNoLanguage(t *testing.T) {
+	text := analysispacks.DestinationStartInstructions + " " + analysispacks.UnreadCallsInstructions
+	for _, c := range append(analysispacks.DestinationStartChoices(), analysispacks.UnreadCallsChoices()...) {
 		text += " " + c["description"]
 	}
 	for _, word := range []string{"express", "django", "flask", "php", "python", "javascript", "java", "spring", "req.", "request."} {

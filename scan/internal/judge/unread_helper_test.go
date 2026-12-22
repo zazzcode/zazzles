@@ -21,6 +21,9 @@ import (
 // reads the kind of the gap only, so all of them behave the same.
 var helperFiles = []string{"a.js", "a.ts", "a.py", "a.php", "A.java", "a.go"}
 
+// callAnswers are the answers to the question about the calls, and none.
+var callAnswers = []string{analysispacks.CallsLeaveValue, analysispacks.CallsStillUnsafe, analysispacks.CallsMakeSafe, analysispacks.CallsUnknown, ""}
+
 func withHelper(use analysis.CandidateUse, file string) analysis.CandidateUse {
 	g := analysis.Gap{Kind: unreadHelperGap, Detail: "a call was not followed", At: analysis.Span{File: file, StartLine: 900, EndLine: 900, StartByte: 90000, EndByte: 90010}}
 	c := *use.Completeness
@@ -30,8 +33,9 @@ func withHelper(use analysis.CandidateUse, file string) analysis.CandidateUse {
 }
 
 // TestUnreadHelperInEveryFamily adds an unread helper to a record of every kind and contract
-// of the fixtures. The record is sent when it was sent before; every status stays, except
-// that Protected becomes Review.
+// of the fixtures. The record is sent when it was sent before. Confirmed stays when the calls
+// let an unsafe value through, and is Review for every other answer about them and for none.
+// Protected becomes Review, and every other status stays.
 func TestUnreadHelperInEveryFamily(t *testing.T) {
 	c, err := New("gemini", "", "key")
 	if err != nil {
@@ -78,7 +82,8 @@ func TestUnreadHelperInEveryFamily(t *testing.T) {
 							answers[q.name] = questionChoices(q)[random.Intn(len(questionChoices(q)))]["value"]
 						}
 					}
-					judged := func(u analysis.CandidateUse) analysis.Assessment {
+					calls := callAnswers[random.Intn(len(callAnswers))]
+					judged := func(u analysis.CandidateUse, calls string) analysis.Assessment {
 						a := analysis.Assessment{Status: "completed", Answers: maps.Clone(answers), QuestionVersion: protocolVersion(use), Provider: "gemini", Model: "m"}
 						if namedOperation(use) {
 							a.Resolutions = append(a.Resolutions, analysis.Resolution{Question: namedQuestion, Answer: analysispacks.NamedOperationChoices(use.APIModel.ID)[0]["value"]})
@@ -86,16 +91,25 @@ func TestUnreadHelperInEveryFamily(t *testing.T) {
 						if destinationStart(use) {
 							a.Resolutions = append(a.Resolutions, analysis.Resolution{Question: startQuestion, Answer: analysispacks.SenderChoosesStart})
 						}
+						if calls != "" {
+							a.Resolutions = append(a.Resolutions, analysis.Resolution{Question: unreadQuestion, Answer: calls})
+						}
 						applyPolicy(u, &a)
 						return a
 					}
-					before, after := judged(use), judged(helped)
+					before, after := judged(use, ""), judged(helped, calls)
 					want := before.FindingStatus
-					if want == "protected_for_claim" {
+					stands := calls == analysispacks.CallsLeaveValue || calls == analysispacks.CallsStillUnsafe
+					if want == "protected_for_claim" || want == "confirmed_vulnerability" && !stands {
 						want = "needs_evidence"
 					}
+					// A record that is in Review for another reason too can name the call as well.
+					named := hasGapKind(after.BlockingGaps, unreadUnresolved)
+					if stands && named || before.FindingStatus == "confirmed_vulnerability" && !stands && !named {
+						t.Errorf("%s: the gap that names the call, with answer %q: %v", key, calls, after.BlockingGaps)
+					}
 					if after.FindingStatus != want {
-						t.Errorf("%s: %s without the helper, %s with it (answers %v)", key, before.FindingStatus, after.FindingStatus, answers)
+						t.Errorf("%s: %s without the helper, %s with it and the answer %q (answers %v)", key, before.FindingStatus, after.FindingStatus, calls, answers)
 					}
 					if statuses[family] == nil {
 						statuses[family] = map[string]int{}
@@ -122,33 +136,48 @@ func TestUnreadHelperBesideAnotherBlocker(t *testing.T) {
 	}
 }
 
-// TestAttachUnreadHelpers: a helper gets its source for a bare name with one definition in
-// its language, and never on a guess.
+// TestAttachUnreadHelpers: a helper gets its source when the file says which code the call
+// runs, and never because a name is the same.
 func TestAttachUnreadHelpers(t *testing.T) {
 	for _, tt := range []struct {
-		name, file, call string
-		files            map[string]string
-		source           string
+		name, file, head, call string
+		files                  map[string]string
+		source                 string
 	}{
-		{"python function", "a.py", "check(name)", map[string]string{"b.py": "def check(value):\n    # stops\n    raise ValueError(value)\n"}, "b.py"},
-		{"javascript function", "a.js", "check(name)", map[string]string{"b.js": "function check(value) {\n  throw new Error(value);\n}\n"}, "b.js"},
-		{"php function", "a.php", "check($name)", map[string]string{"b.php": "<?php\nfunction check($value) {\n  exit;\n}\n"}, "b.php"},
-		{"two definitions", "a.py", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n", "c.py": "def check(value):\n    raise ValueError\n"}, ""},
-		{"call on an object", "a.py", "folder.mkdir(name)", map[string]string{"b.py": "def mkdir(value):\n    pass\n"}, ""},
-		{"no definition", "a.py", "check(name)", nil, ""},
+		{"python function", "a.py", "from b import check", "check(name)", map[string]string{"b.py": "def check(value):\n    # stops\n    raise ValueError(value)\n"}, "b.py"},
+		{"python function of several names", "a.py", "from lib.b import (\n    other,\n    check,\n)", "check(name)", map[string]string{"lib/b.py": "def check(value):\n    raise ValueError(value)\n"}, "lib/b.py"},
+		{"python function of a package with the same name", "a.py", "from checks import check", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n"}, ""},
+		{"python function that is not imported", "a.py", "x = 1", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n"}, ""},
+		{"python function of an imported file", "a.py", "from lib import b", "b.check(name)", map[string]string{"lib/b.py": "def check(value):\n    pass\n", "c.py": "def check(value):\n    raise ValueError\n"}, "lib/b.py"},
+		{"python method", "a.py", "from b import Ledger\nledger = Ledger()", "ledger.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        raise ValueError(value)\n", "c.py": "class Other:\n    def touch(self, value):\n        pass\n"}, "b.py"},
+		{"python method of a parent class", "a.py", "from b import Ledger\nledger = Ledger()", "ledger.touch(name)", map[string]string{"b.py": "class Ledger(Base):\n    pass\n"}, ""},
+		{"python object with two assignments", "a.py", "from b import Ledger\nledger = Ledger()\nledger = other()", "ledger.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        pass\n"}, ""},
+		{"python object that is a parameter", "a.py", "from b import Ledger\nledger = Ledger()\ndef run(ledger, name):", "ledger.touch(name)", map[string]string{"b.py": "class Ledger:\n    def touch(self, value):\n        pass\n"}, ""},
+		{"javascript function", "a.js", "const { check } = require('./b');", "check(name)", map[string]string{"b.js": "function check(value) {\n  throw new Error(value);\n}\n"}, "b.js"},
+		{"javascript default import", "a.js", "const check = require('./lib/b');", "check(name)", map[string]string{"lib/b.js": "function check(value) {\n  throw new Error(value);\n}\nmodule.exports = check;\n"}, "lib/b.js"},
+		{"typescript import", "a.ts", "import { check } from './b';", "check(name)", map[string]string{"b.ts": "export function check(value: string) {\n  throw new Error(value);\n}\n"}, "b.ts"},
+		{"javascript package with the same name", "a.js", "const check = require('check');", "check(name)", map[string]string{"check.js": "function check(value) {\n  return value;\n}\n"}, ""},
+		{"javascript method", "a.js", "const { Ledger } = require('./b');\nconst ledger = new Ledger();", "ledger.touch(name)", map[string]string{"b.js": "class Ledger {\n  touch(value) {\n    throw new Error(value);\n  }\n}\n"}, "b.js"},
+		{"php method", "a.php", "<?php\n$ledger = new Ledger();", "$ledger->touch($name)", map[string]string{"b.php": "<?php\nclass Ledger {\n  public function touch($value) {\n    exit;\n  }\n}\n"}, "b.php"},
+		{"php function", "a.php", "<?php", "check($name)", map[string]string{"b.php": "<?php\nfunction check($value) {\n  exit;\n}\n"}, "b.php"},
+		{"two definitions", "a.py", "from b import *", "check(name)", map[string]string{"b.py": "def check(value):\n    pass\n", "c.py": "def check(value):\n    raise ValueError\n"}, ""},
+		{"call on an object", "a.py", "from b import mkdir", "folder.mkdir(name)", map[string]string{"b.py": "def mkdir(value):\n    pass\n"}, ""},
+		{"no definition", "a.py", "from b import check", "check(name)", nil, ""},
 		// A language without a definition pattern gets no source of another language.
-		{"java", "A.java", "check(name)", map[string]string{"b.js": "function check(value) {\n  return value;\n}\n"}, ""},
-		{"go", "a.go", "check(name)", map[string]string{"b.js": "function check(value) {\n  return value;\n}\n"}, ""},
+		{"java", "A.java", "import b.check;", "check(name)", map[string]string{"b.js": "function check(value) {\n  return value;\n}\n"}, ""},
+		{"go", "a.go", "import \"b\"", "check(name)", map[string]string{"b.js": "function check(value) {\n  return value;\n}\n"}, ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			files := map[string]string{tt.file: "x = 1\n" + tt.call + "\n"}
+			head := tt.head + "\n"
+			files := map[string]string{tt.file: head + tt.call + "\n"}
 			maps.Copy(files, tt.files)
 			root := writeFixture(t, files)
 			r := &analysis.AnalysisReport{Root: root}
 			for name, text := range files {
 				r.Files = append(r.Files, analysis.Evidence{SHA256: digestOf(text), Span: analysis.Span{File: name}})
 			}
-			at := analysis.Span{File: tt.file, StartLine: 2, EndLine: 2, StartByte: 6, EndByte: 6 + len(tt.call)}
+			line := strings.Count(head, "\n") + 1
+			at := analysis.Span{File: tt.file, StartLine: line, EndLine: line, StartByte: len(head), EndByte: len(head) + len(tt.call)}
 			shared := make([]analysis.Evidence, 0, 8)
 			use := analysis.CandidateUse{ID: "u", Kind: "command_execution_candidate", Context: shared, Completeness: &analysis.Completeness{Blockers: []analysis.Gap{{Kind: unreadHelperGap, At: at}}}}
 			r.Uses = []analysis.CandidateUse{use, {ID: "other", Kind: "command_execution_candidate", Context: shared, Completeness: &analysis.Completeness{}}}
@@ -170,11 +199,11 @@ func TestAttachUnreadHelpers(t *testing.T) {
 				t.Errorf("source %q, want %q (%d items)", source, tt.source, len(got))
 			}
 			c, _ := New("gemini", "", "key")
-			p, err := c.withUnreadHelpers([]byte(`{"input":"{\"use\":1}","questions":{}}`), r.Uses[0])
-			if err != nil || !strings.Contains(string(p), "unread_helpers") || strings.Contains(string(p), `\"source\"`) != (tt.source != "") {
+			p, err := c.withUnreadQuestion([]byte(`{"input":"{\"use\":1}","questions":{}}`), r.Uses[0])
+			if err != nil || !strings.Contains(string(p), "unread_helpers") || !strings.Contains(string(p), unreadQuestion) || strings.Contains(string(p), `\"source\"`) != (tt.source != "") {
 				t.Errorf("request %s %v", p, err)
 			}
-			if p, _ := c.withUnreadHelpers([]byte(`{}`), r.Uses[1]); string(p) != `{}` {
+			if p, _ := c.withUnreadQuestion([]byte(`{}`), r.Uses[1]); string(p) != `{}` {
 				t.Error("the request of another record changed")
 			}
 		})
@@ -182,3 +211,17 @@ func TestAttachUnreadHelpers(t *testing.T) {
 }
 
 func digestOf(text string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(text))) }
+
+func TestCalleeOf(t *testing.T) {
+	for call, want := range map[string]string{
+		"check(name)":                      "check",
+		"(ROOMS / digest).mkdir(mode=(1))": "(ROOMS / digest).mkdir",
+		"a.b(c)(d)":                        "a.b(c)",
+		"$ledger->touch($x)":               "$ledger->touch",
+		"check":                            "check",
+	} {
+		if got := calleeOf(call); got != want {
+			t.Errorf("%s: %q, want %q", call, got, want)
+		}
+	}
+}

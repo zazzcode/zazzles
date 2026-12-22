@@ -18,6 +18,7 @@ func finderRawSQL(text string) bool {
 // remain conservative until their dependency and binding evidence is assembled.
 func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	applyHandlerPolicy(use, a)
+	applyUnreadCalls(use, a)
 	applyDestinationStart(use, a)
 	applyNamedOperation(use, a)
 	applyFunctionOrigin(use, a)

@@ -3,6 +3,7 @@ package judge
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -47,7 +48,9 @@ func (c *Client) withStartQuestion(payload []byte, use analysis.CandidateUse) ([
 	registered := []map[string]string{}
 	facts := map[string]any{"call": line(use.Sink)}
 	if e := use.EntryFacts; e != nil {
-		if e.HTTP != nil {
+		// Without a registration line the entry is a file, and its path says nothing about
+		// which requests reach the code.
+		if e.HTTP != nil && strings.TrimSpace(e.Location.Text) != "" {
 			facts["route"] = map[string]string{"method": e.HTTP.Method, "path": e.HTTP.Path, "mount": e.HTTP.Mount}
 			registered = append(registered, line(e.Location))
 		}
@@ -63,22 +66,31 @@ func (c *Client) withStartQuestion(payload []byte, use analysis.CandidateUse) ([
 
 // startResolution records the answer. It cites nothing.
 func (c *Client) startResolution(use analysis.CandidateUse, data []byte, answers map[string]string, model string) []analysis.Resolution {
-	choice := answers[startQuestion]
-	if !destinationStart(use) || choice == "" {
+	if !destinationStart(use) {
 		return nil
 	}
-	r := analysis.Resolution{Question: startQuestion, QuestionVersion: analysispacks.DestinationStartVersion, Answer: choice, Provider: c.provider, Model: model}
-	if p, ok := c.choiceProbability(data, startQuestion, choice); ok {
+	return c.plainResolution(startQuestion, analysispacks.DestinationStartVersion, data, answers, model)
+}
+
+// plainResolution records the answer to a question that cites nothing.
+func (c *Client) plainResolution(question, version string, data []byte, answers map[string]string, model string) []analysis.Resolution {
+	choice := answers[question]
+	if choice == "" {
+		return nil
+	}
+	r := analysis.Resolution{Question: question, QuestionVersion: version, Answer: choice, Provider: c.provider, Model: model}
+	if p, ok := c.choiceProbability(data, question, choice); ok {
 		r.Probability = &p
 	}
 	return []analysis.Resolution{r}
 }
 
-// applyDestinationStart runs after the policy of the family. That policy takes path_only for
-// control of the destination, which holds only when the sender chooses its start. Every other
-// answer, and none, leaves the record in Review: nothing is Protected or closed.
+// applyDestinationStart runs after the policy of the family. The answers of the family say how
+// much of the destination is request data; that is control of the site only when the sender
+// chooses its start. Every other answer, and none, gives Review, whatever the family answered:
+// a fixed start contradicts control of the whole URL. Nothing is Protected or closed.
 func applyDestinationStart(use analysis.CandidateUse, a *analysis.Assessment) {
-	if a.FindingStatus != "confirmed_vulnerability" || a.Answers["destination_control"] != "path_only" || !destinationStart(use) {
+	if a.FindingStatus != "confirmed_vulnerability" || !destinationStart(use) {
 		return
 	}
 	detail := "The model did not say whether the sender can choose the start of the destination"

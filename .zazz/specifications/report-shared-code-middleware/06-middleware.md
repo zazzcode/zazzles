@@ -46,7 +46,8 @@ the decision model the one question that syntax cannot answer.
 ### Review model
 
 One upper layer. Target the immediate parent while open and `stage` after it lands. It
-starts after the [checkpoint on 350 C](README.md#delivery-order). The
+starts after the [checkpoint on 350 C](README.md#delivery-order) and on
+[328 part 2 A](../scan/328-form-route-uses.md#2-invariants-and-cross-branch-contract) (PR 418). The
 collector, the saved rule and both readers land together so that no saved field is unread.
 Use the assigned sibling worktree for the whole lane. See [branch ownership](README.md#pull-requests)
 for the sequence diagram, bases, estimates and propagation rules. Use `gh-stack` in this lane.
@@ -93,22 +94,19 @@ concludes that a registered function protects an entry. No status changes becaus
 **Warning sign.** When a change needs a list of all the ways in which code can register a
 function, and a review finds one more way, stop. Section 4 says what to do then.
 
-**What this step needs from [issue 328](https://github.com/zazzcode/zazzles/issues/328).**
-The first case of section 4 reuses the collection of lines that function entries use today,
-as issue 328 extends it. 06 needs this capability from it, in each language.
+**What this step takes from [328 part 2 A](../scan/328-form-route-uses.md#2-invariants-and-cross-branch-contract).**
+The collection of value uses is built (`parse.ValueUses`). 06 is its first consumer in a scan: it switches the
+collection on and reads it. 06 writes no walk of its own. Where 06 needs a fact about a line that the
+collection does not hold, it adds the fact to the collection, in the walk and by the rule that exist (328 D4):
+whether the line stands in a branch or a loop; a binding of the project that stands as a value (an object
+handed to another object); the values on a call on such a binding that name no definition of the project,
+counted as values of a package or as not resolved; the places where a definition is called, kept by name and
+resolved only for a definition with an untied row; a full name in a text. Each addition changes no report
+and no request, and A's unchanged-output test runs with it.
 
-- **JavaScript and TypeScript.** For any function, method, class or inline function of the
-  project, not only one that holds a dangerous call: every line where its name stands as a
-  value, including a method reached through its class or an instance, with the receiver of
-  the call, and the number of lines cut by its budget.
-- **Python.** The same for functions, methods and classes, including a method reached through
-  `self` or an instance and a class named in a decorator or base list, with the count of cut lines.
-- **PHP.** The same for functions, methods and classes, including a method handed as a callable
-  array or a first-class callable and a class named in an attribute or `implements` clause, with
-  the count of cut lines.
-
-Step 0 of section 8 checks this capability on the blind fixtures before any other work. When a
-language lacks it, stop and report to the owner. Do not write a second collector.
+Step 0 of section 8 tests each addition on the blind fixtures before any other work. When a
+language cannot give an addition by the existing rule, stop and report to the owner. Do not write
+a second collector.
 
 ## 3. Scope
 
@@ -123,8 +121,13 @@ one line of why. M means modify and N means new.
 | --- | --- | --- |
 | M | `internal/reportversion/{reportversion,reportversion_test}.go` | Raise `SharedCodeRule` to 4, update its pinned message and preserve the scanner alias. |
 | N | `scan/internal/parse/{registrations,registrations_test}.go` | The neutral part: ties, objects, budgets and interning. |
-| N | `scan/internal/{langjs,langpy,langphp}/{registrations,registrations_test}.go` | What each language's syntax supplies: the value lines, the receiver, the marks and inline functions. |
-| M | `scan/internal/{langjs,langpy,langphp}/function_uses.go` | Give the lines that are already collected for a function, without the start at a dangerous call. |
+| N | `scan/internal/{langjs,langpy,langphp}/{registrations,registrations_test}.go` | The table of full names of the language's definitions and the run of the scan with registrations. No walk. |
+| M | `scan/internal/parse/{value_uses,value_uses_test}.go`, `scan/internal/{langjs,langpy,langphp}/{value_uses,value_uses_test}.go` | The additions of section 2 to the collection, in its own files. |
+| M | `scan/internal/pipeline/pipeline.go` | The scan runs with the collection. |
+| M | `scan/internal/parse/operation_function.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `A/functions.go`, [02](02-functions.md) | 06.R. Only the captures in `scan/cli/testdata/operation-function/` may change. |
+| M | `C/wire_native.go` | Native presence of the two arrays. |
+| M | `docs/scan/detection-capabilities.md`, `docs/scan/analysis/node-inputs.md`, `docs/scan/{python-support,php-support}.md` | 06.U. |
+| M | `.zazz/specifications/scan/328-form-route-uses.md` | What 06 added to the collection (its section 2, “What 06 gets”). |
 | M | `A/function_mentions.go` | Find a full name in text for the definitions of this step. |
 | N | `A/{registrations,registrations_test}.go`, `C/{wire_registrations,wire_registrations_test}.go` | Rule 4 types, relations and both validators. |
 | M | `A/{analysis,report_entries,shared_code,shared_code_check,shared_code_test}.go`, `scan/internal/parse/assemble.go` | Transport, merge, selection and the rule 4 check. |
@@ -171,10 +174,10 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   Each language reader maps its grammar nodes to these three exclusions and two directions,
   and to nothing else. A position that a review finds is either inside this definition and
   collected, or one of the three exclusions. No position is added by name. The first case is
-  the collection that function entries already use, as
-  [issue 328](https://github.com/zazzcode/zazzles/issues/328) extends it (section 2). Reuse it.
-  Do not write a second collector. Where today's collection reads fewer positions than this
-  definition, extending it to the definition is part of this step and is tested in 06.2.
+  the collection of 328 part 2 A. The collector selects from it: a use that a call or a mark
+  gets (`handed_to` `call` or `mark`), a use assigned to a field of an object, and a base or
+  mark on the definition. A use of which only a part is handed (`part`) and a use marked
+  `unclear` or `text_name` give no row; the free measurement counts them apart.
 
   **Exclusions of the language, kept and frozen.** The reused collection already leaves out
   callbacks of the language itself and its standard library: the array and timer callbacks
@@ -247,7 +250,13 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
 - **Record one link between objects.** A line that hands an object with entries to another
   object is saved as `handed_to` on the first one: `app.use("/orders", ordersRouter)`. The
   report can then say “12 entries on `app` and 30 on objects handed to it”. Go does not
-  decide that a function on `app` runs for the entries of `ordersRouter`.
+  decide that a function on `app` runs for the entries of `ordersRouter`. A router handed to
+  two objects has two links. Each of its entries then stands behind both; which way a request
+  takes is not established ([issue 444](https://github.com/zazzcode/zazzles/issues/444)). A
+  Python router with two mounts has one entry with the gap `route_mount_unresolved`
+  ([350 M](350-router-mount-identity.md#4-decisions)); its rows are tied to that entry. A
+  router handed to code that was not read has no link, and its Node entries say so with
+  `http.prefix_unread`. The collector adds no entry and reads no chain.
 - **Save a line only when it can matter.** Save every tied line. Save an untied line only
   when the project never calls the definition and the line passes the span rule above. Example · `{ provide: GUARD, useClass: SessionGuard }`
   names a class that no project code constructs. No entry shares its line or object. It is
@@ -262,8 +271,11 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   measurement of section 7 sets them.
 - **Say what was not read.** The closed list of limits is `conditional` (the line stands in
   a branch or loop), `object_unresolved`, `definition_unresolved` (the value is computed or
-  comes from a spread), `lines_left_out` and `entries_left_out`. A row with a limit is still
-  saved with what is known. Never invent a span.
+  comes from a spread), `lines_left_out`, `entries_left_out` and `files_unread`, set on a row
+  when `FilesHidingUsesOf`, asked with the file of the definition and the files of its tied
+  entries, gives a file (328 D9). `files_unread` enters [design 2.4](design.md#24-registered-functions),
+  both validators and 06.4 with rule 4. Without it a row in a file of tests reads as complete.
+  A row with a limit is still saved with what is known. Never invent a span.
 - **A value from a package is counted, not listed.** `app.use(cors())` hands over no code of
   the project. Each object carries `package_values`, the number of such lines on it, and
   their first eight lines. They get no row of their own and no question.
@@ -330,18 +342,18 @@ the affected section and change log before a material change. A cost signal alon
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 06.1 | The three blind fixtures, with invented interface names, give exactly their expected rows, objects and ties in all three languages. | `TestRegistrationsBlindFixtures` |
-| 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, a full name in a list of strings and in a file that is no program. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row, and so does one inside the body of a function entry that is a setup function, with no tie to that entry. A guard named in a mark on a resolver method inside a marked resolver class gives a row tied to that resolver. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. | `TestRegistrationLines`, `TestRegistrationTies` |
-| 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 3 card links on the same inputs. | `TestRegistrationsChangeNothingElse` |
-| 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
+| 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, and, in Python and PHP, a full name in a list of strings and in a file that is no program. JavaScript and TypeScript have no full name of a definition; the case is not covered there and 06.U says so. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row, and so does one inside the body of a function entry that is a setup function, with no tie to that entry. A guard named in a mark on a resolver method inside a marked resolver class gives a row tied to that resolver. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. The exclusions that 328 part 2 A defines give no row and are not undone: `part`, `unclear` and `text_name`. | `TestRegistrationLines`, `TestRegistrationTies` |
+| 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 3 card links on the same inputs, and the collection switched on changes no report: A's test with the mode `equal` passes on the 15 applications with the build of this step. | `TestRegistrationsChangeNothingElse` |
+| 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. A row whose entry or definition lies in a file of tests beside an unread test carries `files_unread`. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
 | 06.5 | Both readers accept an empty and a valid rule 4 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field, and each invalid `placement`: a `group` with `reach` not `group`, a `group` from the source `reader`, and an unknown `by`, `kind`, `object_id` or `path`. A report of another rule gets the rescan message of [design 2.5](design.md#25-identity-validation-and-compatibility); this step adds no notice for one. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
 | 06.6 | With the readers of the last phase turned off, the Express fixture keeps every row and tie and loses only `placement`. With them on, order and mount reach equal what the access evidence already records. The Next.js project file gives one row of kind `reader`. No existing stage or access result changes. | `TestRegistrationReaders` |
 | 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
-| 06.8 | The collector in `scan/internal/parse/registrations.go` and the three language files `scan/internal/{langjs,langpy,langphp}/registrations.go` name no framework, queue or library. `registrations_readers.go` is the one bridge to the existing readers. It adds no reading rule, is outside the test and is checked by review. | `TestRegistrationCollectorNamesNothing` and review |
+| 06.8 | The collector in `scan/internal/parse/registrations.go` and the three language files `scan/internal/{langjs,langpy,langphp}/registrations.go` name no framework, queue or library, and so do `scan/internal/parse/value_uses.go` and `scan/internal/{langjs,langpy,langphp}/value_uses.go` (one test, one list, as 328 A.4). `registrations_readers.go` is the one bridge to the existing readers. It adds no reading rule, is outside the test and is checked by review. | `TestRegistrationCollectorNamesNothing` and review |
 | 06.9 | A rule 4 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 3 report of the same scan, apart from the printed rule number and independently verified digest-bound IDs, pins and cursors per [350 section 7](350-result-columns.md#comparison-with-the-parent). The readers of 03 to 05 accept rule 4 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
 | 06.R | Each use inside a function returned without a name has a reference to that function, never to its factory. A called factory handed to an object is tied through it. The free comparison of the first commit lists every changed reference, card and count, and shows equal statuses, request bytes and Finding and Use IDs. | `TestReturnedFunctionReference`, the comparison table in the pull request |
 | 06.D | A reader of the JSON reference can find the registrations of one function and tell a tie from a call. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
 | 06.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: middleware handed to the server, a middleware factory, a guard mark and a middleware list in settings, per language. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
-| 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
+| 06.P | Paired costs and improvement review for section 7 recorded. The statistic is the bar of [328 section 7](../scan/328-form-route-uses.md#7-test-strategy): the median of five paired whole scans, at most 10% more time and 200 MB more peak memory than the parent of 06 on the largest sample of each language, the collection included. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
 ## 7. Test strategy
@@ -478,8 +490,9 @@ for the focused run. Names in section 6 are proposed tests unless identified as 
 
 ## 8. TDD entry point and prescriptive execution sequence
 
-**Step 0.** Check the capability that section 2 needs from issue 328, in each language, on
-the blind fixtures. Stop and report to the owner when a language lacks it.
+**Step 0.** One failing test per language on the blind fixtures for each addition of section 2,
+and one that an object imported from another file is one object. A language that cannot give an
+addition by the existing rule is a stop.
 
 1. Commit the blind fixtures and their expected rows. Write the hand inventory. Pin the prior binary and reports.
 2. Build the three cases and the two ties as far as a listing. Run the free measurement, with the five points and the count of the widened object rule. Stop on a failed point.
@@ -590,3 +603,9 @@ Registration checks use rule 4 and cards based on ties use rule 5. Historical re
 
 2026-12-21 · Owner direction · Section 7 point 5 reports the route gaps of juice-shop by name, with the comparison by path of
 [11](11-route-checks.md) computed by hand. It passes or fails nothing.
+
+2026-12-21 · Owner decisions · 06 starts on [328 part 2 A](../scan/328-form-route-uses.md) (PR 418): it reads the
+collection of value uses and adds the facts it lacks there, with no walk of its own (sections 2, 3, 4 and 8). Python keeps
+the base behaviour of [350 M](350-router-mount-identity.md): a router with two mounts is one entry with a gap. A router
+handed to two objects stands behind both until [issue 444](https://github.com/zazzcode/zazzles/issues/444). New limit
+`files_unread`. Acceptance rows 06.2, 06.3, 06.4, 06.8 and 06.P and the slice table say so.

@@ -177,4 +177,4 @@ Record implementation and verification per the [execution records convention](..
 
 2026-12-21 — Owner decision: `candidate_evaluation_version` is raised at least once before each release when any output changed since the last raise, not on every output change. Evaluator 12 covers every output change made since 11. The rule is stated in [contributing](../../../docs/contributing.md#is-it-a-rule-and-which-layer).
 
-2026-12-22 — Evaluator 13 covers the output changes of #459 (parent-led through a linked workspace member) and #461 (a shared declaration's bump carries a command for every manifest; the optional saved `action.edits`), made after the raise to 12 and before any release.
+2026-12-22 — Evaluator 13 covers the output changes of #459 (parent-led through a linked workspace member), #461 (a shared declaration's bump carries a command for every manifest; the optional saved `action.edits`) and #464 (Yarn 1 local `file:` ranges matched after Yarn's path rewrite), made after the raise to 12 and before any release.

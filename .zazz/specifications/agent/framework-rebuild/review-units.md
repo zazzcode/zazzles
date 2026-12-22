@@ -48,7 +48,9 @@ each of these gaps in the drafts:
   already stale is refreshed in its own prerequisite unit. A test or behavior snapshot that fails
   there is reported and never re-recorded.
 - A unit accounts for target rules, probes and expected findings tied to the version it moves.
-  Only a check that asserts the vulnerability itself is retired.
+  An expectation changes only for stale published data, for a check of the vulnerability itself,
+  or for documented library behavior that is not a control. Nothing is added to a list of accepted
+  advisories.
 - Text naming the old version changes with the version. A companion package left behind is named.
 - "Independent" siblings are shown by a trial merge of each pair.
 - An override's evidence shows the moved copy being loaded, not only a passing suite.

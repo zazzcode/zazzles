@@ -21,19 +21,9 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 70 counted files per unit where the prerequisites allow.
 
 - Before planning units, run the target's own checks on the unchanged base and
-  record each failure. A committed snapshot of outside data, such as the
-  advisories published for the locked versions, can already be stale there.
-  Refresh it alone, with the target's own command, in a prerequisite unit, and
-  base every unit that touches the file on it, a runtime layer included.
-  In its PR body, give the outside source of each changed entry, and for an
-  added advisory the unit that clears it or that it stays open. Report a change
-  you cannot explain as a failure. A list that makes a check ignore or accept
-  advisories is a gate, not a snapshot: never add to it. Each unit then carries
-  only its own effect on the file, in the same commit as its change. When the
-  data moves again during the run, refresh it in the prerequisite unit, or in a
-  new one once that has merged, and rebuild the units on it. Never
-  re-record a test or behavior snapshot that fails on the base: report it as
-  an existing failure and leave it.
+  record each failure. On every later head, a check that passed there passes,
+  and one that failed there does not fail in a new way. The only exceptions are
+  under [change an expectation](#change-an-expectation).
 - For an [end-of-life release](runtimes.md), upgrade the runtime first. Use the
   Audit target by default and the fallback only for a recorded reason.
   Include only the dependency and caller changes required to make that
@@ -42,27 +32,7 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   change, test the runtime transition inside that proposal. Preserve
   existing published history.
 - On a maintained runtime, start with independently passing compatible
-  bumps and in-range lock refreshes.
-  Include any required evidence snapshot in the same commit. Explain drift
-  against a fresh unchanged baseline. Skip an empty first layer.
-- Search the target's instructions, tests and expected findings for the
-  package and version a unit moves. An exploit probe and an expected finding
-  assert the vulnerability itself, and only such checks become false with the
-  fix. Retire them as the target says, or in the same unit when it says
-  nothing. Unless the target says to delete a probe, keep it: make it fail
-  on the old version and pass on the new one because the exploit was reached
-  and rejected, not because the request missed it. Any other test that passes
-  on the base and fails after the upgrade is a regression: repair the caller,
-  not the test. Revise an expectation only for a change that the library
-  documents, as the [behavior checklist](behavior.md) says, with the old and new
-  value in the PR body. A test that already fails on the base must fail the
-  same way after the upgrade. Report any difference.
-- When the target wants the retirement as a separate change, stack it on the
-  fix. Besides the failures already on the base, the fix's head may then fail
-  only the checks that the stacked draft retires; name them in the PR body. The
-  stacked head adds no failure to those of the base. Say in both PR bodies that
-  the owner merges the stacked draft into the fix's branch first, so the base
-  never holds a false expectation.
+  bumps and in-range lock refreshes. Skip an empty first layer.
 - When a target rule forbids moving a pin, read why. Move it only when the rule
   exists to keep the vulnerability and the request covers that project by name
   or as part of the whole repository, and disclose the deviation. For any other
@@ -80,9 +50,8 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   alone does not justify another branch.
 - Branch independent migrations from the compatible layer in parallel when
   they can be integrated in either order. Prefer sequential layers for shared
-  callers or runtime changes. A shared lock or generated file alone does not
-  force a sequence. Each child targets its immediate parent. Respect a target
-  that requires one atomic change.
+  callers or runtime changes. Each child targets its immediate parent. Respect
+  a target that requires one atomic change.
 - Run clean installs, installed version checks, meaningful tests and both
   Audit scopes for each head. Compare to its parent and the original base.
   For layers A → B → C use an A-pinned capture pair for A and C and
@@ -92,12 +61,45 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   `audit compare --before BASE --after HEAD --parent PARENT --format evidence`.
   Recheck the integrated result. Never add sibling clearance counts.
 - Before calling siblings independent, trial-merge each pair in a disposable
-  checkout and discard the result. Merge a retirement draft into its fix there
-  first. When only a manifest, the lock or a
-  generated file conflicts, they stay siblings: name the files and the commands
-  that regenerate them after a sibling merges. When source, tests or other
-  configuration conflict, make them sequential layers. For a conflict in
-  documentation, give the combined wording in both PR bodies.
+  checkout, with a retirement draft first merged into its fix, and discard the
+  result. A conflict in source, tests or other configuration makes them
+  sequential layers. A conflict only in a manifest, the lock, a generated file
+  or documentation does not: name the files in both PR bodies, with the
+  combined manifest edit or wording and the command that regenerates the rest.
+
+## Change an expectation
+
+When a check fails after an upgrade, repair the code, not the check. When it
+already failed on the base, report it and leave it: never re-record a test or
+behavior snapshot. Never add to a list that makes a check ignore or accept
+advisories. Before planning a unit, search the target's instructions, tests and
+expected findings for the package and version it moves. Only three kinds of
+expectation may change, each with the reason and the old and new value in the
+PR body:
+
+- **A snapshot of published data**, such as the advisories for the locked
+  versions. It holds a tool's output, and its check also fails when an entry
+  disappears. A list whose check fails only on new entries accepts advisories.
+  When the snapshot is stale on the base, refresh it alone, with the target's
+  own command, in a prerequisite unit, and base every unit that touches the
+  file on it, a runtime layer included. Give the outside source of each changed
+  entry, and for an added advisory the unit that clears it or that it stays
+  open. Report a change you cannot explain as a failure. Each later unit
+  carries only its own effect on the file, in the same commit as its change.
+  When the data moves again during the run, refresh it in the prerequisite
+  unit, or in a new one once that has merged, and rebuild the units on it.
+- **A check of the vulnerability itself**: an exploit probe or an expected
+  finding. Retire it as the target says, or in the fix's unit when it says
+  nothing. Unless the target says to delete a probe, keep it: make it fail on
+  the old version and pass on the new one because the exploit was reached and
+  rejected, not because the request missed it. When the target wants a separate
+  change, stack it on the fix. The fix's head may then newly fail only the
+  checks which that draft retires, named in its PR body. Say in both PR bodies
+  that the owner merges the stacked draft into the fix's branch first.
+- **Behavior that the library or runtime documents as changed**, when the
+  caller cannot reasonably keep the old behavior. Never one that asserts a
+  rejection, a permission, escaping or another control: keep the control in the
+  caller, or hold the unit.
 
 ## Size review units
 

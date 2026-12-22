@@ -113,8 +113,8 @@ class this way:
   or `resolutions`) in the root manifest, then refreshes the lock. It applies
   without an owner decision, but an override can conceal an incompatible parent
   pin: its trial must exercise the callers of each dependent whose range it
-  replaces, show that a check loads the moved copy, and confirm clearance by
-  recapture, as [strategy](strategy.md) says. The refresh set is project-wide and runs from
+  replaces and confirm clearance by recapture, as
+  [strategy](strategy.md) says. The refresh set is project-wide and runs from
   the project root. Member `package` records repeat the set's commands per
   package; do not run them again.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.

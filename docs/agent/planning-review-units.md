@@ -3,8 +3,8 @@
 The remediation agent plans each substantive change as a set of small draft PRs
 before it writes code. Each draft installs and passes its checks on its own,
 apart from failures already on the base and any check that its PR body names
-and a stacked draft retires, and is
-sized for one independent review agent in one pass. A huge draft that mixes
+and a stacked draft retires. Each is sized for one independent review agent in
+one pass. A huge draft that mixes
 runtime pins, lockfiles, caller behavior and documentation overloads that review
 across every area at once, so the agent avoids producing one. Size checks during the work keep the
 plan honest. Slicing a finished branch is a last resort for when planning went
@@ -39,16 +39,22 @@ top. A manifest and its lockfile stay together when separating them would leave
 a head that cannot install.
 
 Before planning, the agent runs the target's own checks on the unchanged base.
-It reports the failures already there and leaves them. A committed snapshot of
-outside data that is already stale, such as the advisories published for the
-locked versions, is refreshed in its own draft below the drafts that touch it,
-with the source of each changed entry. The agent never adds to a list that
-makes a check ignore or accept advisories. A target rule that keeps a
-vulnerable version on purpose is overridden only when your request covers that
-project, and the draft says so. A fix can make a check false that
-asserts the vulnerability itself, such as an exploit probe. When the target
-wants that check retired separately, the retirement is a draft stacked on the
-fix. Merge it into the fix's branch first, then merge the fix.
+It reports the failures already there and leaves them. When a check fails after
+an upgrade, it repairs the code, not the check. Only three kinds of expectation
+may change, each explained in its draft:
+
+- A committed snapshot of published data, such as the advisories for the locked
+  versions. When it is already stale, it is refreshed in its own draft below the
+  drafts that touch it, with the source of each changed entry. The agent never
+  adds to a list that makes a check ignore or accept advisories.
+- A check of the vulnerability itself, such as an exploit probe. When the target
+  wants that check retired separately, the retirement is a draft stacked on the
+  fix. Merge it into the fix's branch first, then merge the fix.
+- Behavior that the library documents as changed, when the code cannot
+  reasonably keep the old behavior. This never applies to a security control.
+
+A target rule that keeps a vulnerable version on purpose is overridden only when
+your request covers that project, and the draft says so.
 
 ## Keep each unit small while working
 

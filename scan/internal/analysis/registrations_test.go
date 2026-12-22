@@ -259,7 +259,7 @@ func TestRegistrationSavedForm(t *testing.T) {
 	text.SetUntied(true)
 	g.Registrations = append(g.Registrations, text)
 	g.Canonical()
-	r := &AnalysisReport{Files: []Evidence{{Kind: "file", Span: Span{File: "app.js", StartLine: 1, EndLine: 20, StartByte: 0, EndByte: 2000}, SHA256: sha}}, Registered: g,
+	r := &AnalysisReport{Files: []Evidence{{Kind: "file", Span: Span{File: "app.js", StartLine: 1, EndLine: 200, StartByte: 0, EndByte: 2000}, SHA256: sha}}, Registered: g,
 		Entries: []EntryPoint{{ID: "e1", Kind: "http"}, {ID: "e2", Kind: "http"}, {ID: "f3", Kind: FunctionEntryKind}}}
 	s := SharedCode(r)
 	if want := []FileDigest{{File: "config/hooks.yaml", SHA256: other}}; !slices.Equal(s.FileDigests, want) {

@@ -587,9 +587,10 @@ const (
 )
 
 // validateSavedRegistrations checks the rows and objects of rule 4 (design 2.5): object IDs
-// that are well formed, unique, sorted and derived from their places; rows unique and in
-// source order; locations that the readers accept, each in a file that files or
-// file_digests gives the digest of, and file_digests sorted, used and only for files that
+// that are well formed, unique, sorted and derived from their places; rows in source order,
+// each of its own derived ID; locations that the readers accept, each in a file that files or
+// file_digests gives the digest of and within the bounds that files gives, and file_digests
+// sorted, used and only for files that
 // files does not list; every object and entry reference resolved; no object that no row
 // names; sorted lists; known site kinds, limits, object ties and placements; an object tie
 // that reaches an entry of the row's object; and the budgets kept, a row being untied when
@@ -601,10 +602,10 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 	if s.UntiedLeftOut < 0 || s.UntiedWithoutObject < 0 {
 		return errors.New("shared_code.untied_left_out: counts are not negative")
 	}
-	files := map[string]string{}
+	files, bounds := map[string]string{}, map[string]Span{}
 	for _, e := range r.Files {
 		if _, seen := files[e.Span.File]; !seen {
-			files[e.Span.File] = e.SHA256
+			files[e.Span.File], bounds[e.Span.File] = e.SHA256, e.Span
 		}
 	}
 	extra := map[string]string{}
@@ -617,14 +618,18 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 	}
 	usedFiles := map[string]bool{}
 	// resolve checks a location and sets the digest of its file; a location of a report in
-	// memory keeps the digest it has only when it is the file's.
+	// memory keeps the digest it has only when it is the file's. A location in a file that
+	// files lists lies within that file's lines and bytes, as every other saved span
+	// (savedEvidenceIndex.span).
 	resolve := func(l *Location) bool {
 		digest, listed := files[l.File]
 		if !listed {
 			digest, listed = extra[l.File]
 			usedFiles[l.File] = listed
 		}
-		if !listed || !sharedSpanValid(l.Span) || !sharedPathSafe(l.File) || l.StartLine <= 0 || l.EndLine < l.StartLine || l.SHA256 != "" && l.SHA256 != digest {
+		f := bounds[l.File]
+		if !listed || !sharedSpanValid(l.Span) || !sharedPathSafe(l.File) || l.StartLine <= 0 || l.EndLine < l.StartLine || l.SHA256 != "" && l.SHA256 != digest ||
+			f.EndByte > 0 && l.EndByte > f.EndByte || f.EndLine > 0 && l.EndLine > f.EndLine {
 			return false
 		}
 		l.SHA256 = digest
@@ -652,7 +657,7 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 			return fmt.Errorf("%s.id: malformed, duplicate or unsorted object ID", at)
 		}
 		if !resolve(&o.Binding) || o.ID != ObjectID(o.Binding.Span, o.Binding.SHA256) {
-			return fmt.Errorf("%s: invalid binding, a file without a digest, or an ID not derived from them", at)
+			return fmt.Errorf("%s: invalid binding, a file without a digest, a span past the file, or an ID not derived from them", at)
 		}
 		if o.Label != nil && !ValidFunctionLabel(*o.Label) {
 			return fmt.Errorf("%s.label: one line of at most 120 characters, or null", at)
@@ -687,7 +692,7 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 			}
 		}
 	}
-	perDefinition, perFile, untied := map[Span]int{}, map[string]int{}, 0
+	perDefinition, perFile, untied, ids := map[Span]int{}, map[string]int{}, 0, map[string]bool{}
 	for i := range s.Registrations {
 		g := &s.Registrations[i]
 		at := fmt.Sprintf("shared_code.registrations[%d]", i)
@@ -695,7 +700,7 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 			return fmt.Errorf("%s.definition: a definition in the file of the site leaves the file out", at)
 		}
 		if !resolve(&g.Site) || !resolve(&g.Definition) {
-			return fmt.Errorf("%s: invalid site or definition, or a file without a digest", at)
+			return fmt.Errorf("%s: invalid site or definition, a file without a digest, or a span past the file", at)
 		}
 		if err := validateRegistration(g, knownEntries, objects, func(id string) bool { return functions[id] }); err != nil {
 			return fmt.Errorf("%s.%w", at, err)
@@ -711,6 +716,12 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 		if g.ID != "" && g.ID != id {
 			return fmt.Errorf("%s: an ID that is not derived from its site, definition and object", at)
 		}
+		// Source order also compares lines, which the ID does not hash: two rows that differ
+		// only in a line number are one row by its ID.
+		if ids[id] {
+			return fmt.Errorf("%s: a second row of the derived ID %s", at, id)
+		}
+		ids[id] = true
 		g.ID = id
 		if g.ObjectID != nil {
 			used[*g.ObjectID] = true

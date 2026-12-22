@@ -176,8 +176,9 @@ func compareReadRows(a, b readRow, ga, gb *savedRegistration) int {
 }
 
 // validateRegistrations checks the rows and objects of rule 4: object IDs unique, sorted
-// and derived from their bindings; rows unique and in source order, their IDs derived;
-// locations of safe paths, each in a file whose digest files or file_digests gives, and
+// and derived from their bindings; rows in source order, their IDs derived and unique;
+// locations of safe paths, each in a file whose digest files or file_digests gives and
+// within the bounds that files gives, and
 // file_digests sorted, used and only for files that files does not list; every object and
 // entry reference resolved; no object that no row names; closed site kinds, limits, object
 // ties and placements; an object tie that reaches an entry of the row's object; the
@@ -193,10 +194,10 @@ func validateRegistrations(r report, i reportIndex) error {
 	if s.UntiedLeftOut < 0 || s.UntiedWithoutObject < 0 {
 		return errors.New("invalid_schema: untied counts are not negative")
 	}
-	files := map[string]string{}
+	files, bounds := map[string]string{}, map[string]span{}
 	for _, e := range r.Files {
 		if _, seen := files[e.Span.File]; !seen {
-			files[e.Span.File] = e.SHA256
+			files[e.Span.File], bounds[e.Span.File] = e.SHA256, e.Span
 		}
 	}
 	other := map[string]string{}
@@ -207,7 +208,9 @@ func validateRegistrations(r report, i reportIndex) error {
 		other[d.File] = d.SHA256
 	}
 	usedFile := map[string]bool{}
-	// location reads a location and the digest of its file.
+	// location reads a location and the digest of its file. A location in a file that files
+	// lists lies within that file's lines and bytes, as every other saved span
+	// (evidenceLedger.checkSpan).
 	location := func(text, file string) (span, string, bool) {
 		at, ok := savedLocation(text)
 		if !ok {
@@ -222,7 +225,9 @@ func validateRegistrations(r report, i reportIndex) error {
 				usedFile[at.File] = true
 			}
 		}
-		return at, digest, listed && safePath(at.File) && utf8.ValidString(at.File) && at.EndByte > at.StartByte && at.EndLine >= at.StartLine
+		f := bounds[at.File]
+		within := (f.EndByte == 0 || at.EndByte <= f.EndByte) && (f.EndLine == 0 || at.EndLine <= f.EndLine)
+		return at, digest, listed && within && safePath(at.File) && utf8.ValidString(at.File) && at.EndByte > at.StartByte && at.EndLine >= at.StartLine
 	}
 	entries := func(ids []string) bool {
 		if ids == nil {
@@ -244,7 +249,9 @@ func validateRegistrations(r report, i reportIndex) error {
 		}
 		at, digest, ok := location(o.Binding, "")
 		switch {
-		case !ok || o.ID != savedObjectID(at, digest):
+		case !ok:
+			return errors.New("invalid_schema: an object binding needs a valid location in a file with a digest, within the file")
+		case o.ID != savedObjectID(at, digest):
 			return referenceError("an object's ID must derive from its binding and the digest of its file")
 		case o.Label != nil && !settingLabel(*o.Label):
 			return errors.New("invalid_schema: an object label is one line of 1 to 120 characters, or null")
@@ -287,18 +294,18 @@ func validateRegistrations(r report, i reportIndex) error {
 			previous = at
 		}
 	}
-	perDefinition, perFile, untied := map[span]int{}, map[string]int{}, 0
+	perDefinition, perFile, untied, ids := map[span]int{}, map[string]int{}, 0, map[string]bool{}
 	var previous readRow
 	for n := range s.Registrations {
 		g := &s.Registrations[n]
 		function := func(id string) bool { return i.entries[id].Kind == "function" }
 		site, siteDigest, ok := location(g.Site, "")
 		if !ok {
-			return errors.New("invalid_schema: a registration site needs a valid location in a file with a digest")
+			return errors.New("invalid_schema: a registration site needs a valid location in a file with a digest, within the file")
 		}
 		definition, _, ok := location(g.Definition, site.File)
 		if !ok || strings.HasPrefix(g.Definition, site.File+":") {
-			return errors.New("invalid_schema: a registration definition needs a valid location, without the file of its site")
+			return errors.New("invalid_schema: a registration definition needs a valid location within its file, without the file of its site")
 		}
 		if err := validateRegistrationRow(g, entries, objects, function); err != nil {
 			return err
@@ -308,6 +315,12 @@ func validateRegistrations(r report, i reportIndex) error {
 		if n > 0 && compareReadRows(previous, row, &s.Registrations[n-1], g) >= 0 {
 			return errors.New("invalid_schema: registrations must be unique and in source order")
 		}
+		// Source order also compares lines, which the ID does not hash: two rows that differ
+		// only in a line number are one row by its ID.
+		if ids[g.id] {
+			return errors.New("invalid_schema: two registrations derive one ID")
+		}
+		ids[g.id] = true
 		previous = row
 		if perDefinition[definition]++; perDefinition[definition] > savedLinesPerDefinition {
 			return errors.New("invalid_schema: more than 64 lines of one definition")

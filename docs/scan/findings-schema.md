@@ -463,7 +463,8 @@ names its source.
 
 Both readers check every row and object: well-formed locations, object IDs derived as above,
 a digest in `files` or `file_digests` for each location's file and no unused or listed file in
-`file_digests`, rows in source order without duplicates, known entries and objects, sorted lists without duplicates, the closed lists of
+`file_digests`, each location in a file that `files` lists within that file's lines and bytes,
+rows in source order without duplicates and no two rows of one derived ID, known entries and objects, sorted lists without duplicates, the closed lists of
 kinds, limits, object ties and placement values, an `object_tie` that reaches an entry of the
 row's object, a `group` only with the reach `group` and never from the source `reader`, the
 budgets, and that every object is used. A report of another rule asks for

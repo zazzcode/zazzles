@@ -289,7 +289,7 @@ bus.route("/pay", pay)              # line 4, entry e2
 | --- | --- |
 | Location | A string `<file>:<start line>-<end line>@<start byte>-<end byte>`, lines one-based and the end byte exclusive: `site`, `definition`, an object's `binding`, the `line` of `handed_to` and the `lines` of `package_values`. A `definition` in the site's file leaves out `<file>:`, as `4-9@80-225`, and a definition in another file names it; the long form never names the site's file. The digest of a location's file is the `sha256` of its row in the report's `files`, or, for a file that `files` does not list, such as a configuration file that holds a `text` site, the `sha256` of its row in `shared_code.file_digests`. |
 | `file_digests` | On `shared_code`: `[{"file","sha256"}]`, sorted by file, one for each file that a location names and `files` does not list, and no other. Usually empty. |
-| `registrations` | In source order: by site (file, start byte, end byte, start line, end line), then `site_kind`, then definition, then `result_handed` (false first), then `object_id` (null first). Two equal rows are one. A row saves no ID: each reader derives `reg:v1:` from the row ([section 2.5](#25-identity-validation-and-compatibility)). |
+| `registrations` | In source order: by site (file, start byte, end byte, start line, end line), then `site_kind`, then definition, then `result_handed` (false first), then `object_id` (null first). Two equal rows are one. A row saves no ID: each reader derives `reg:v1:` from the row ([section 2.5](#25-identity-validation-and-compatibility)) and refuses a second row with the same ID, such as a copy that differs only in a line number. |
 | `site_kind` | `value` (the name stands as a value, or a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
 | `name`, `definition`, `result_handed` | The function, method, class or inline function of the project: its display name or null, and its location. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Never null: a value that names no definition is the count `unresolved_values` of its object, not a row. |
 | `object_id` | The object the call is made on, or null. An object row is saved once, only when a saved row names it (by `object_id` or a placement group), and holds the entries whose own lines name it; `handed_to` lists only saved objects. |
@@ -362,8 +362,8 @@ Names are display labels. Accept valid, nonempty single-line labels up to 120 Un
 supply a valid function label omits the reference. Use the existing safe path, digest, and span checks. Cross-check file digests wherever available. A function
 reference must contain the sink. Require unique IDs, no unused definitions, no dangling references, sorted unique ID lists and tables by ID, included pages by place
 ID, and the existing order for `places`. Count all new tables and references against existing reader budgets. For rule 4 both readers also check that every
-object and entry reference resolves, that a row with entries of its own lines or an object is not counted as untied, that each kind and limit is a known value
-and that a `placement` has a known source and values.
+object and entry reference resolves, that a row with entries of its own lines or an object is not counted as untied, that each kind and limit is a known value,
+that a `placement` has a known source and values, and that every location in a file that `files` lists lies within that file's lines and bytes.
 
 **Eligible operation, one definition for rules 2, 3, 4 and 5.** An operation is eligible for a card when two or more entries stand behind it.
 The entries are counted as `entries_by_source` over the sources that the saved rule counts for a home: the roster under rules 2 through 4;

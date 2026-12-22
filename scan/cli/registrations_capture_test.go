@@ -357,6 +357,104 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		out = slices.Concat(out[:byObject], []analysis.Registration{a, b}, out[byObject+1:])
 		return set(out, "registrations")
 	}
+	invalidJS := func(name string, edits ...registrationEdit) registrationMutation {
+		return registrationMutation{Name: name, Capture: "js", Edits: edits}
+	}
+	// bounds is the span of each file that files lists: a location in such a file lies
+	// within its lines and bytes (review pass 3 of PR 450).
+	bounds := map[string]analysis.Span{}
+	for _, f := range saved.Files {
+		bounds[f.Span.File] = f.Span
+	}
+	// past gives at with its end byte (endByte) or end line past the end of its file.
+	past := func(at analysis.Span, endByte bool) analysis.Span {
+		f, ok := bounds[at.File]
+		if !ok || f.EndByte == 0 || f.EndLine == 0 {
+			t.Fatalf("files lists no bounds of %s", at.File)
+		}
+		if endByte {
+			at.EndByte = f.EndByte + 1
+		} else {
+			at.EndLine = f.EndLine + 1
+		}
+		return at
+	}
+	// toEnd gives at ending at the last line and byte of its file.
+	toEnd := func(at analysis.Span) analysis.Span {
+		at.EndByte, at.EndLine = bounds[at.File].EndByte, bounds[at.File].EndLine
+		return at
+	}
+	// rebind gives the object with entries a binding at at, its ID derived again, and every
+	// reference to it changed, the objects and rows sorted again.
+	rebind := func(at analysis.Span) []registrationEdit {
+		id := analysis.ObjectID(at, object.Binding.SHA256)
+		swap := func(p *string) *string {
+			if p != nil && *p == object.ID {
+				return &id
+			}
+			return p
+		}
+		objects := slices.Clone(s.Objects)
+		for i := range objects {
+			objects[i].HandedTo = slices.Clone(objects[i].HandedTo)
+			for j := range objects[i].HandedTo {
+				objects[i].HandedTo[j].ObjectID = *swap(&objects[i].HandedTo[j].ObjectID)
+			}
+		}
+		objects[withEntries].ID, objects[withEntries].Binding.Span = id, at
+		slices.SortFunc(objects, func(a, b analysis.RegistrationObject) int { return strings.Compare(a.ID, b.ID) })
+		return []registrationEdit{set(objects, "objects"), rows(func(out []analysis.Registration) []analysis.Registration {
+			for i := range out {
+				out[i].ObjectID = swap(out[i].ObjectID)
+				if p := out[i].Placement; p != nil && p.Group != nil {
+					group := *p.Group
+					group.ObjectID = swap(group.ObjectID)
+					placement := *p
+					placement.Group = &group
+					out[i].Placement = &placement
+				}
+			}
+			return out
+		})}
+	}
+	// pastFile gives the cases of each kind of location past the end of its file, by its
+	// end byte and by its end line.
+	var pastFile []registrationMutation
+	for _, endByte := range []bool{true, false} {
+		by := map[bool]string{true: "end byte", false: "end line"}[endByte]
+		pastFile = append(pastFile,
+			invalidJS(fmt.Sprintf("site %s past its file", by), rows(func(out []analysis.Registration) []analysis.Registration {
+				out[byObject].Site.Span = past(out[byObject].Site.Span, endByte)
+				return out
+			})),
+			invalidJS(fmt.Sprintf("definition %s past its file", by), rows(func(out []analysis.Registration) []analysis.Registration {
+				out[byObject].Definition.Span = past(out[byObject].Definition.Span, endByte)
+				return out
+			})),
+			invalidJS(fmt.Sprintf("binding %s past its file", by), rebind(past(object.Binding.Span, endByte))...),
+			invalidJS(fmt.Sprintf("package line %s past its file", by),
+				set(map[string]any{"total": 1, "lines": []any{analysis.Location{Span: past(line.Span, endByte)}}}, "objects", withEntries, "package_values")),
+			invalidJS(fmt.Sprintf("handed_to line %s past its file", by),
+				set([]any{map[string]any{"object_id": other.ID, "line": analysis.Location{Span: past(line.Span, endByte)}}}, "objects", withEntries, "handed_to")),
+		)
+	}
+	// twinID gives the row tied by its object and a copy of it that differs only in the end
+	// line of its site or of its definition: the two rows derive one ID (review pass 3 of
+	// PR 450).
+	twinID := func(definition bool) registrationEdit {
+		return rows(func(out []analysis.Registration) []analysis.Registration {
+			g := out[byObject]
+			at := &g.Site.Span
+			if definition {
+				at = &g.Definition.Span
+			}
+			if at.EndLine+1 > bounds[at.File].EndLine {
+				t.Fatalf("the row tied by its object ends at the last line of %s", at.File)
+			}
+			at.EndLine++
+			return append(out, g)
+		})
+	}
 	c.Valid = []registrationMutation{
 		{Name: "JavaScript capture", Capture: "js"},
 		{Name: "Python capture", Capture: "py"},
@@ -394,6 +492,12 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		{Name: "64 untied rows in one file", Capture: "js", Edits: []registrationEdit{untied(64 - inFile)}},
 		{Name: "64 lines of one definition", Capture: "js", Edits: []registrationEdit{lines(63)}},
 		{Name: "two rows that differ only in object_id", Capture: "js", Edits: []registrationEdit{twins(false)}},
+		{Name: "definition that ends at the end of its file", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
+			out[byObject].Definition.Span = toEnd(out[byObject].Definition.Span)
+			return out
+		})}},
+		{Name: "object bound at another span of its file", Capture: "js", Edits: rebind(analysis.Span{File: object.Binding.File, StartLine: object.Binding.StartLine,
+			EndLine: object.Binding.EndLine, StartByte: object.Binding.StartByte, EndByte: object.Binding.EndByte - 1})},
 	}
 	invalid := func(name string, edits ...registrationEdit) registrationMutation {
 		return registrationMutation{Name: name, Capture: "js", Edits: edits}
@@ -504,7 +608,10 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("placement without its order member", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "these_entries", "group": nil})),
 		invalid("65 untied rows in one file", untied(65-inFile)),
 		invalid("65 lines of one definition", lines(64)),
+		invalid("two rows of one derived ID, the copy's site one line longer", twinID(false)),
+		invalid("two rows of one derived ID, the copy's definition one line longer", twinID(true)),
 	}
+	c.Invalid = append(c.Invalid, pastFile...)
 	return c
 }
 

@@ -2631,6 +2631,358 @@
      ]
     }
    ]
+  },
+  {
+   "name": "definition that ends at the end of its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-31@50-676",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "object bound at another span of its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "objects"
+     ],
+     "value": [
+      {
+       "id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "label": "feed",
+       "binding": "server.ts:9-9@322-342",
+       "entry_ids": [
+        "entry:v1:35b4af5b203bc63beafefaef9b776f5f96ecf35ed8649c086f95dd65459d2ff0"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      },
+      {
+       "id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "label": "app",
+       "binding": "wiring.ts:3-3@61-64",
+       "entry_ids": [
+        "entry:v1:6017353dc6ec82f7dd3b8df6a3a9442690bccdbb20751e870c139de4970aeeb5"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      },
+      {
+       "id": "obj:v1:f03e1c854c4b96a6775e3bb18c2222b229b7a6ab65d40999c7cb6addfd3cb64f",
+       "label": "hub",
+       "binding": "server.ts:8-8@297-313",
+       "entry_ids": [
+        "entry:v1:55094b27e2428cf1cbdf4d0d1138ea7195c486967f0ae1d78a30179f5add6b25",
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11",
+        "entry:v1:75a22ce3277e19588cbf600ae4354e492eb494b3755688201756514ff4a4feaa",
+        "entry:v1:9d5c9f85331e8bf88a49818cce3c383ebfdbde5d2f9a03b04869cb46d69d4b8c",
+        "entry:v1:ee7973fc81898f82b0a00ba2cba2bb4cae201db816ee2148c5910f1d8b6044ca"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:f03e1c854c4b96a6775e3bb18c2222b229b7a6ab65d40999c7cb6addfd3cb64f",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:f03e1c854c4b96a6775e3bb18c2222b229b7a6ab65d40999c7cb6addfd3cb64f",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:f03e1c854c4b96a6775e3bb18c2222b229b7a6ab65d40999c7cb6addfd3cb64f",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:f03e1c854c4b96a6775e3bb18c2222b229b7a6ab65d40999c7cb6addfd3cb64f",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:f03e1c854c4b96a6775e3bb18c2222b229b7a6ab65d40999c7cb6addfd3cb64f",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:f03e1c854c4b96a6775e3bb18c2222b229b7a6ab65d40999c7cb6addfd3cb64f",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:f03e1c854c4b96a6775e3bb18c2222b229b7a6ab65d40999c7cb6addfd3cb64f",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
   }
  ],
  "invalid": [
@@ -6489,6 +6841,1400 @@
        "placement": null,
        "limits": [],
        "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two rows of one derived ID, the copy's site one line longer",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-12@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two rows of one derived ID, the copy's definition one line longer",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-7@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "site end byte past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-734",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "definition end byte past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-677",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "binding end byte past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "objects"
+     ],
+     "value": [
+      {
+       "id": "obj:v1:20ce89a32441930e427a37bd5de025575d328e530e666ba7a369b4cd142d0bc2",
+       "label": "hub",
+       "binding": "server.ts:8-8@297-734",
+       "entry_ids": [
+        "entry:v1:55094b27e2428cf1cbdf4d0d1138ea7195c486967f0ae1d78a30179f5add6b25",
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11",
+        "entry:v1:75a22ce3277e19588cbf600ae4354e492eb494b3755688201756514ff4a4feaa",
+        "entry:v1:9d5c9f85331e8bf88a49818cce3c383ebfdbde5d2f9a03b04869cb46d69d4b8c",
+        "entry:v1:ee7973fc81898f82b0a00ba2cba2bb4cae201db816ee2148c5910f1d8b6044ca"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      },
+      {
+       "id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "label": "feed",
+       "binding": "server.ts:9-9@322-342",
+       "entry_ids": [
+        "entry:v1:35b4af5b203bc63beafefaef9b776f5f96ecf35ed8649c086f95dd65459d2ff0"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      },
+      {
+       "id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "label": "app",
+       "binding": "wiring.ts:3-3@61-64",
+       "entry_ids": [
+        "entry:v1:6017353dc6ec82f7dd3b8df6a3a9442690bccdbb20751e870c139de4970aeeb5"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:20ce89a32441930e427a37bd5de025575d328e530e666ba7a369b4cd142d0bc2",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:20ce89a32441930e427a37bd5de025575d328e530e666ba7a369b4cd142d0bc2",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:20ce89a32441930e427a37bd5de025575d328e530e666ba7a369b4cd142d0bc2",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:20ce89a32441930e427a37bd5de025575d328e530e666ba7a369b4cd142d0bc2",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:20ce89a32441930e427a37bd5de025575d328e530e666ba7a369b4cd142d0bc2",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:20ce89a32441930e427a37bd5de025575d328e530e666ba7a369b4cd142d0bc2",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:20ce89a32441930e427a37bd5de025575d328e530e666ba7a369b4cd142d0bc2",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "package line end byte past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "objects",
+      0,
+      "package_values"
+     ],
+     "value": {
+      "lines": [
+       "server.ts:11-11@345-734"
+      ],
+      "total": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "handed_to line end byte past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "objects",
+      0,
+      "handed_to"
+     ],
+     "value": [
+      {
+       "line": "server.ts:11-11@345-734",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "site end line past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-27@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "definition end line past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-32@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "binding end line past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "objects"
+     ],
+     "value": [
+      {
+       "id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "label": "hub",
+       "binding": "server.ts:8-27@297-314",
+       "entry_ids": [
+        "entry:v1:55094b27e2428cf1cbdf4d0d1138ea7195c486967f0ae1d78a30179f5add6b25",
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11",
+        "entry:v1:75a22ce3277e19588cbf600ae4354e492eb494b3755688201756514ff4a4feaa",
+        "entry:v1:9d5c9f85331e8bf88a49818cce3c383ebfdbde5d2f9a03b04869cb46d69d4b8c",
+        "entry:v1:ee7973fc81898f82b0a00ba2cba2bb4cae201db816ee2148c5910f1d8b6044ca"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      },
+      {
+       "id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "label": "feed",
+       "binding": "server.ts:9-9@322-342",
+       "entry_ids": [
+        "entry:v1:35b4af5b203bc63beafefaef9b776f5f96ecf35ed8649c086f95dd65459d2ff0"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      },
+      {
+       "id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "label": "app",
+       "binding": "wiring.ts:3-3@61-64",
+       "entry_ids": [
+        "entry:v1:6017353dc6ec82f7dd3b8df6a3a9442690bccdbb20751e870c139de4970aeeb5"
+       ],
+       "entries_left_out": 0,
+       "entries_outside_selection": 0,
+       "handed_to": [],
+       "package_values": {
+        "total": 0,
+        "lines": []
+       },
+       "unresolved_values": 0
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "package line end line past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "objects",
+      0,
+      "package_values"
+     ],
+     "value": {
+      "lines": [
+       "server.ts:11-27@345-367"
+      ],
+      "total": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "handed_to line end line past its file",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "objects",
+      0,
+      "handed_to"
+     ],
+     "value": [
+      {
+       "line": "server.ts:11-27@345-367",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b"
       }
      ]
     }

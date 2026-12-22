@@ -1,0 +1,153 @@
+{
+ "language": "php",
+ "entries": [
+  {
+   "label": "/orders",
+   "registered_at": "index.php:23",
+   "handler": "Handlers::listOrders",
+   "handler_at": "Handlers.php:9"
+  },
+  {
+   "label": "/pay",
+   "registered_at": "index.php:24",
+   "handler": "Handlers::pay",
+   "handler_at": "Handlers.php:14"
+  },
+  {
+   "label": "/reports",
+   "registered_at": "index.php:25",
+   "handler": "ReportsHandler",
+   "handler_at": "Handlers.php:21"
+  },
+  {
+   "label": "/echo",
+   "registered_at": "index.php:26",
+   "handler": "(inline closure)",
+   "handler_at": "index.php:26"
+  }
+ ],
+ "registrations": [
+  {
+   "line": "index.php:18",
+   "text": "$router->before([Auth::class, 'checkToken'])",
+   "function": "Auth::checkToken",
+   "defined_at": "Auth.php:7",
+   "object": "$router",
+   "object_bound_at": "index.php:15",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": ""
+  },
+  {
+   "line": "index.php:19",
+   "text": "$router->after('App\\Auth::audit')",
+   "function": "Auth::audit",
+   "defined_at": "Auth.php:17",
+   "object": "$router",
+   "object_bound_at": "index.php:15",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "function named by its full name in a text"
+  },
+  {
+   "line": "index.php:20",
+   "text": "$router->onBoot([Ops::class, 'warmCache'])",
+   "function": "Ops::warmCache",
+   "defined_at": "Ops.php:7",
+   "object": "$router",
+   "object_bound_at": "index.php:15",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "no",
+   "note": "start callback, runs once at start-up"
+  },
+  {
+   "line": "index.php:21",
+   "text": "$ledger->subscribe([Ops::class, 'notifyOps'])",
+   "function": "Ops::notifyOps",
+   "defined_at": "Ops.php:12",
+   "object": "$ledger",
+   "object_bound_at": "index.php:16",
+   "tie": "none",
+   "tied_entries": [],
+   "for_requests": "unsure",
+   "note": "$ledger has no entries; a tie to $router would be false"
+  },
+  {
+   "line": "index.php:24",
+   "text": "$router->route('/pay', [Handlers::class, 'pay'], before: [Auth::class, 'checkLimit'])",
+   "function": "Auth::checkLimit",
+   "defined_at": "Auth.php:12",
+   "object": "$router",
+   "object_bound_at": "index.php:15",
+   "tie": "own line",
+   "tied_entries": [
+    "/pay"
+   ],
+   "for_requests": "yes",
+   "note": "handed in the call that registers /pay; the call is also made on $router"
+  },
+  {
+   "line": "index.php:28",
+   "text": "$res->afterSend([Auth::class, 'logSent'])",
+   "function": "Auth::logSent",
+   "defined_at": "Auth.php:27",
+   "object": "$res",
+   "object_bound_at": "index.php:26",
+   "tie": "own line",
+   "tied_entries": [
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "inside the inline handler of /echo (an argument of the route call at index.php:26); handed to the request's own object, not the router"
+  },
+  {
+   "line": "Handlers.php:20",
+   "text": "#[Guarded(AdminGuard::class)]",
+   "function": "AdminGuard",
+   "defined_at": "Auth.php:33",
+   "object": null,
+   "object_bound_at": null,
+   "tie": "own line",
+   "tied_entries": [
+    "/reports"
+   ],
+   "for_requests": "yes",
+   "note": "mark on the handler class registered as /reports at index.php:25; tied through that handler, not the same physical line"
+  },
+  {
+   "line": "Wiring.php:7",
+   "text": "$app->before([Auth::class, 'rateLimit'])",
+   "function": "Auth::rateLimit",
+   "defined_at": "Auth.php:22",
+   "object": "$app",
+   "object_bound_at": "Wiring.php:5",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "made inside install($app); $app is $router through App\\install($router) at index.php:32"
+  }
+ ]
+}

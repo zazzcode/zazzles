@@ -153,7 +153,8 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 		rec.Fallback = b.fallbackAction(r)
 	case r.own != nil:
 		action.Target, action.Change, action.ManifestEdit = r.own.target, r.own.change, true
-		action.Commands, action.CommandReason = cc.installCommand(s, r.own.target, b.dir())
+		action.Commands, action.CommandReason = b.installCommands(cc, s, r.own)
+		action.Edits = r.own.allEdits()
 		if len(r.own.recommendations) > 0 {
 			action.Recommendation = r.own.recommendations[0]
 		}

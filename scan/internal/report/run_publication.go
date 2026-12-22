@@ -102,6 +102,13 @@ type runPublication struct {
 	// manifestLimit is RunManifestMaxBytes; a test lowers it.
 	manifestLimit int
 	before        func(stage, name string) error
+	// wholeRead records that the check read findings.json whole, after
+	// the passes did not accept it; tests read it.
+	wholeRead bool
+	// wholeReadAccepted records that the whole read accepted a file the
+	// passes refused: a valid report that costs the old peak. The scanner
+	// has no verbose or debug output to name it in, so tests read it.
+	wholeReadAccepted bool
 }
 
 func newRunPublication(m analysis.RunManifest) *runPublication {
@@ -170,6 +177,13 @@ func (p *runPublication) prepare(dir string) (preparedRun, error) {
 }
 
 func (p *runPublication) prepareFiles(files runFiles, manifest []byte) (preparedRun, error) {
+	if findings, pair, ok := p.streamedRun(files, manifest); ok {
+		return preparedRun{files: files, marker: manifest, findings: findings, pair: pair}, nil
+	}
+	// The passes accept only a file that every check accepts. Anything
+	// else is read whole and checked as before, so a changed, truncated,
+	// oversized or invalid file fails with the code and message it had.
+	p.wholeRead = true
 	findings, err := files.read(analysis.RunFindingsName, p.limit, nil)
 	if err != nil {
 		return preparedRun{}, err
@@ -178,10 +192,48 @@ func (p *runPublication) prepareFiles(files runFiles, manifest []byte) (prepared
 	if err != nil {
 		return preparedRun{}, err
 	}
+	p.wholeReadAccepted = true
 	// The bytes have been decoded and bound. The final check needs identity,
 	// size and timestamps, so the raw buffer can be reclaimed before HTML.
 	findings.data = nil
 	return preparedRun{files: files, marker: manifest, findings: findings, pair: pair}, nil
+}
+
+// streamedRun runs every check of checkedRunBytes on the published findings
+// without holding their bytes or a second buffer of them: three passes over
+// the one open file (the document and its version marks, the token checks,
+// the decode), each of which must read exactly the size and digest that the
+// manifest records. The peak is then the scan's report and the decoded one,
+// not also the whole file. It reports ok only when all checks pass.
+func (p *runPublication) streamedRun(files runFiles, manifest []byte) (runFile, validatedRun, bool) {
+	if code, _ := analysis.CheckRunJSON(manifest, false); code != "" {
+		return runFile{}, validatedRun{}, false
+	}
+	m, err := decodeRunManifest(manifest)
+	if err != nil {
+		return runFile{}, validatedRun{}, false
+	}
+	var saved *analysis.AnalysisReport
+	findings, err := files.stream(analysis.RunFindingsName, p.limit, m.Artifact.Bytes, m.Artifact.SHA256,
+		func(r io.Reader) error { return passResult(analysis.RunFindingsHeadFrom(r)) },
+		func(r io.Reader) error { return passResult(analysis.RunFindingsWireFrom(r)) },
+		func(r io.Reader) (err error) {
+			saved, err = analysis.DecodeRunFindingsFrom(r)
+			return err
+		})
+	if err != nil {
+		return runFile{}, validatedRun{}, false
+	}
+	// stream bound the size and digest; here boundRun checks only the decoded pair.
+	pair, err := boundRun(manifest, m, saved, m.Artifact.Bytes, m.Artifact.SHA256)
+	return findings, pair, err == nil
+}
+
+func passResult(ok bool) error {
+	if !ok {
+		return errNotAccepted
+	}
+	return nil
 }
 
 func (p *runPublication) publishMarker(f runFiles, manifest []byte, findings runFile) error {

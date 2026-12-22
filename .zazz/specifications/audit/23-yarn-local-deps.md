@@ -132,9 +132,9 @@ Yarn 1 reads a bare range starting with `./` as `file:`, and so does Audit.
 - **Yarn 1.** The lockfile does not record the declarer, so a path with a `..` segment is not
   followed, and the location is the path as written, cleaned.
   *Amended 2026-12-21, replacing the sentence above:* Yarn 1 writes every `file:` and `link:` key
-  path relative to the lockfile's folder, so the key's path is the location and a `..` in it
-  leaves the project. A member's declaration is matched after Yarn's own rewrite (see the change
-  log, Yarn 1 path rewrite).
+  path relative to the lockfile's folder, whichever manifest declares it, so the key's path is
+  the location and a `..` in it leaves the project. A member's declaration is matched after
+  Yarn's own rewrite (see the change log, Yarn 1 path rewrite).
 
 Any other local entry is an unread entry (D-8).
 **Why.** The rule is lexical, so it holds on replay with no checkout. In Berry the declarer's
@@ -319,6 +319,25 @@ state the new behavior; the run log records the evidence.
 13. Fixtures match Yarn's output: `uid ""` on the v1 `link:` entry and `::hash=…&locator=` on the
     Berry `file:` tarball.
 14. The rules page names every D-3 refusal, the control character and `.` included.
+
+### Amendment (2026-12-21): a followed local package is no project of its own
+
+Found by the Yarn sample capture (#407): a Yarn 1 root's `file:./tools/<dir>` development
+dependency was followed by the lockfile (D-3, D-6) but discovery also listed `tools/<dir>` as an
+npm project with no lockfile, so the run was incomplete and the SBOM gained an unavailable input.
+Discovery now treats a local package whose dependencies the owner's lockfile records as part of
+the owner's project, as it treats a workspace member: a followed Yarn `file:` or `portal:` entry
+at the path the lockfile records from its own directory (Berry by its joined path; Yarn 1 writes
+every manifest's relative path from the lockfile's directory before it forms the key, see the D-3
+amendment) and a directory an npm v2 or v3 lockfile links to and records. A `link:` package, a
+directory the lockfile does not record, one that keeps its own lockfile and the local packages
+of an owner that is not audited stay projects of their own. A joined local directory that is
+itself a workspace root does not claim its own members: they stay separate projects, which
+keeps them audited (recall first). The scan root is visited before the other directories, so it
+claims a member or local package whose name sorts before `.`. A lockfile from a Yarn release
+before 1.0, which may record a member's path as declared, is read the same way.
+No saved field changes (`TestDetectLocalPackages`, `TestDetectRootClaimsFirst` in
+`audit/internal/run`; `docs/audit/reference/rules/discovery.md`).
 
 ### Yarn 1 path rewrite (2026-12-21)
 

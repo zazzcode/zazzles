@@ -3,6 +3,7 @@ package analysis
 import (
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -121,5 +122,31 @@ func TestFunctionMentions(t *testing.T) {
 		if len(m.Text) > maxMentionBytes {
 			t.Errorf("a mention of %d bytes", len(m.Text))
 		}
+	}
+}
+
+// TestFindFullNames is step 06's lookup of a full name in a file that is no program: the
+// whole token must equal the name; an equal word inside another name, or no full name,
+// finds nothing; a program is left to its reader.
+func TestFindFullNames(t *testing.T) {
+	files := map[string]string{
+		"settings.yaml": "middleware:\n  - accounts.middleware.Trace\n  - accounts.middleware.TraceAll\n  - Trace\n# accounts.middleware.Trace in a comment\n",
+		"config.json":   `{"pipe": ["App\\Http\\Guard", "\\App\\Http\\Guard::handle"], "other": "xApp\\Http\\Guard"}` + "\n",
+		"notes.txt":     "Uses accounts.middleware.Trace.\n",
+		"app.py":        "MIDDLEWARE = ['accounts.middleware.Trace']\n",
+	}
+	paths := []string{"settings.yaml", "config.json", "notes.txt", "app.py"}
+	names := []string{"accounts.middleware.Trace", `App\Http\Guard`, `App\Http\Guard::handle`}
+	got := FindFullNames(names, paths, func(p string) ([]byte, error) { return []byte(files[p]), nil })
+	var lines []string
+	for _, l := range got {
+		lines = append(lines, l.Name+" "+l.Line.File+":"+strconv.Itoa(l.Line.StartLine))
+	}
+	want := []string{"accounts.middleware.Trace settings.yaml:2", `App\Http\Guard config.json:1`, `App\Http\Guard::handle config.json:1`, "accounts.middleware.Trace notes.txt:1"}
+	if !slices.Equal(lines, want) {
+		t.Fatalf("got  %q\nwant %q", lines, want)
+	}
+	if got := FindFullNames(nil, paths, func(string) ([]byte, error) { t.Fatal("read with no names"); return nil, nil }); got != nil {
+		t.Fatalf("no names: %v", got)
 	}
 }

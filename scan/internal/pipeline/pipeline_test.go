@@ -196,3 +196,82 @@ func BenchmarkPipelineMixed(b *testing.B) {
 		})
 	}
 }
+
+// TestRegistrationListing checks the measurement listing of step 06 (06-middleware.md
+// section 7): with ZAZZLES_DEBUG_REGISTRATIONS=1 each language lists its registration
+// rows, objects and counts as "registration {json}" lines, and the report is byte-equal
+// with the switch off.
+func TestRegistrationListing(t *testing.T) {
+	root := t.TempDir()
+	for name, text := range map[string]string{
+		"package.json": `{"name":"listing","dependencies":{"express":"4"}}`,
+		"server.js": `const express = require('express');
+const { check } = require('./auth');
+const app = express();
+app.use(check);
+app.get('/orders', (req, res) => res.send(req.query.id));
+app.listen(3000);
+`,
+		"auth.js": "exports.check = function check(req, res, next) { next(); };\n",
+		"app.py": `from flask import Flask, request
+from guard import audit
+
+app = Flask(__name__)
+app.before_request(audit)
+
+
+@app.get("/a")
+def a():
+    return request.args["c"]
+`,
+		"guard.py": "def audit():\n    return None\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	scan := func(on bool) ([]byte, string) {
+		var listed bytes.Buffer
+		saved := registrationListing
+		registrationListing = &listed
+		defer func() { registrationListing = saved }()
+		if on {
+			t.Setenv(registrationSwitch, "1")
+		} else {
+			t.Setenv(registrationSwitch, "")
+		}
+		r, err := Analyze(root, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := json.Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw, listed.String()
+	}
+	off, quiet := scan(false)
+	on, listed := scan(true)
+	if quiet != "" {
+		t.Errorf("listing with the switch off: %q", quiet)
+	}
+	if !bytes.Equal(off, on) {
+		t.Error("the report differs with the switch on")
+	}
+	languages := map[string]bool{}
+	rows := 0
+	for _, line := range strings.Split(strings.TrimSpace(listed), "\n") {
+		text, ok := strings.CutPrefix(line, "registration ")
+		var l parse.RegistrationListing
+		if !ok || json.Unmarshal([]byte(text), &l) != nil {
+			t.Fatalf("not a listing line: %q", line)
+		}
+		languages[l.Language] = true
+		if l.Row != nil {
+			rows++
+		}
+	}
+	if !languages["javascript"] || !languages["python"] || rows < 2 {
+		t.Errorf("languages %v, rows %d: want a row of each language\n%s", languages, rows, listed)
+	}
+}

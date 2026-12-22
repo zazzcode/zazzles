@@ -29,6 +29,11 @@ example a separate docs site, tests or Cypress specs). Each excluded directory i
 `next_scope_excluded` gap with a file count, so nothing disappears silently. An explicit `--entry`
 is never filtered. `tsconfig.json`/`jsconfig.json` `paths` and `baseUrl` aliases (such as `@/*`),
 including `extends` chains, resolve imports for every TypeScript project, not only Next.js.
+An import that names a TypeScript file by the JavaScript extension of its output, such as
+`import { find } from './db.js'` for `db.ts`, resolves to that file, relative or through an alias,
+as TypeScript does: `.js` names `.ts` or `.tsx`, `.jsx` names `.tsx` or `.ts`, `.mjs` names `.mts`
+and `.cjs` names `.cts`. When the JavaScript file exists too, the import names the JavaScript file,
+which is the one Node loads.
 
 ## Entries
 

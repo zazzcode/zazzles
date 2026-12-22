@@ -1,0 +1,171 @@
+{
+ "language": "python",
+ "written_by": "lead [opus] claude-opus-5-5, 2026-12-21, before any collector code (s13 D15)",
+ "source": "inventory.json of this fixture (frozen) and 06 contract section 4 as amended on 350-mount-outbound-spec 9b21df16 with re-check D1-D16",
+ "rows": [
+  {
+   "inventory_index": 0,
+   "line": "app.py:13",
+   "function": "check_token",
+   "defined_at": "auth.py:4",
+   "object": "bus",
+   "object_bound_at": "app.py:10",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "limits": [],
+   "inventory_tie": "same object",
+   "clause": "Line is a call on the object that the entries' own registration lines name (section 4, same object). Saved: every tied line is saved.",
+   "tied_function_entries": [
+    {
+     "function": "audit_request",
+     "defined_at": "auth.py:12"
+    }
+   ],
+   "amendment": "AMENDED 2026-12-21 by the lead after the collector existed (C1): contract row 06.2 and section 4 say a definition on an object that is no entry is tied to the function entries handed to that object too ('a definition on that object that is no entry is tied to both'). The lead's first reading tied this row to the route entries only; the contract decides, not the collector. The function entry here is the definition named in tied_function_entries (it holds a dangerous call and the project never calls it)."
+  },
+  {
+   "inventory_index": 1,
+   "line": "app.py:14",
+   "function": "audit_request",
+   "defined_at": "auth.py:12",
+   "object": "bus",
+   "object_bound_at": "app.py:10",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "limits": [],
+   "inventory_tie": "same object",
+   "clause": "Third case: dotted string resolves by exact lookup in the table of full names (module path of the file + name, D10). Same-object tie as above."
+  },
+  {
+   "inventory_index": 2,
+   "line": "app.py:15",
+   "function": "warm_cache",
+   "defined_at": "ops.py:4",
+   "object": "bus",
+   "object_bound_at": "app.py:10",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "limits": [],
+   "inventory_tie": "same object",
+   "clause": "Control (for_requests no): syntax cannot tell a start callback from a per-request one, so the row exists and is tied like any line on the object. It stays out of the found count (section 7 point 1); 07 says whether and when it runs is not established.",
+   "tied_function_entries": [
+    {
+     "function": "audit_request",
+     "defined_at": "auth.py:12"
+    }
+   ],
+   "amendment": "AMENDED 2026-12-21 by the lead after the collector existed (C1): contract row 06.2 and section 4 say a definition on an object that is no entry is tied to the function entries handed to that object too ('a definition on that object that is no entry is tied to both'). The lead's first reading tied this row to the route entries only; the contract decides, not the collector. The function entry here is the definition named in tied_function_entries (it holds a dangerous call and the project never calls it)."
+  },
+  {
+   "inventory_index": 3,
+   "line": "app.py:16",
+   "function": "notify_ops",
+   "defined_at": "ops.py:8",
+   "object": "events",
+   "object_bound_at": "app.py:11",
+   "tie": "none",
+   "tied_entries": [],
+   "limits": [],
+   "inventory_tie": "none",
+   "clause": "Object has no entries, so no tie. Saved as untied: the project never calls the definition and the line is top level; the definition also holds a dangerous call and is never called, so as a function entry its line is saved because it names an object (section 4, 'Save a line only when it can matter')."
+  },
+  {
+   "inventory_index": 4,
+   "line": "app.py:19",
+   "function": "check_limit",
+   "defined_at": "auth.py:8",
+   "object": "bus",
+   "object_bound_at": "app.py:10",
+   "tie": "own line",
+   "tied_entries": [
+    "/pay"
+   ],
+   "limits": [],
+   "inventory_tie": "own line",
+   "clause": "Own line of /pay: a direct argument of the entry's registration call that is not the handler. LEAD READING: a line that IS an entry's registration ties by own line only, not also by same object to the other entries on the object (contract example: router.get('/orders', requireLogin, list) ties requireLogin to GET /orders). The contract must say this in one sentence before the collector is built."
+  },
+  {
+   "inventory_index": 6,
+   "line": "handlers.py:16",
+   "function": "AdminGuard",
+   "defined_at": "auth.py:24",
+   "object": null,
+   "object_bound_at": null,
+   "tie": "own line",
+   "tied_entries": [
+    "/reports"
+   ],
+   "limits": [],
+   "inventory_tie": "own line",
+   "clause": "Mark on the handler's class: the marks on a handler's class are that entry's own lines; a project definition named inside a decorator or attribute counts as standing as a value (section 4, first case). Tie: own line /reports. Object: null, no limit. LEAD READING of D12: object_unresolved belongs to a line whose object could be one of two names; an own-line tie needs no object, and the decorator's leftmost name is a package import, not a project binding."
+  },
+  {
+   "inventory_index": 7,
+   "line": "wiring.py:5",
+   "function": "rate_limit",
+   "defined_at": "auth.py:16",
+   "object": "app",
+   "object_bound_at": "wiring.py:4",
+   "tie": "none",
+   "tied_entries": [],
+   "limits": [
+    "object_unresolved"
+   ],
+   "inventory_tie": "same object",
+   "clause": "The object is the receiver, a parameter of the project bound at the function's header; no entry names it, so the row is untied. Two names are the same object only when the reader already resolves them to one binding; a parameter is not resolved to the argument of its caller, so the row carries object_unresolved (re-check D2, D16; risk 1 'parameter-registered applications'). Saved: the definition holds a dangerous call and is never called, so as a function entry its line names an object."
+  }
+ ],
+ "no_row": [
+  {
+   "inventory_index": 5,
+   "line": "app.py:21",
+   "function": "log_sent",
+   "clause": "DROPPED: the line lies inside the span of the recorded inline handler of /echo, an entry with a registration of its own (section 4, 'No row from inside an entry'; s13 D15 names this case). The trace reads that code from the dangerous call."
+  }
+ ],
+ "objects": [
+  {
+   "name": "bus",
+   "entries": 4,
+   "handed_to": null,
+   "package_values": 0
+  },
+  {
+   "name": "events",
+   "entries": 0,
+   "handed_to": null,
+   "package_values": 0
+  }
+ ],
+ "notes": [
+  "The handlers (list/pay/ReportsHandler/inline) give no row: at an entry's registration line its handler gives no row, and a class whose methods are entries gives none.",
+  "install(<object>) at the last line is a call of a project function, not a hand-over to an object: no handed_to link, no row (06 saves links between objects only, never a chain; issue 444).",
+  "Found count (section 7 point 1) over the inventory minus controls (warm start callback) and expected misses (JS full name): rows that exist with the inventory's object; ties may differ only where a clause says so (rate_limit: inventory says same object through install; expected untied + object_unresolved)."
+ ],
+ "amendments": [
+  {
+   "date": "2026-12-21",
+   "by": "lead [opus] claude-opus-5-5",
+   "rows": [
+    "app.py:13",
+    "app.py:15"
+   ],
+   "clause": "AMENDED 2026-12-21 by the lead after the collector existed (C1): contract row 06.2 and section 4 say a definition on an object that is no entry is tied to the function entries handed to that object too ('a definition on that object that is no entry is tied to both'). The lead's first reading tied this row to the route entries only; the contract decides, not the collector. The function entry here is the definition named in tied_function_entries (it holds a dangerous call and the project never calls it)."
+  }
+ ]
+}

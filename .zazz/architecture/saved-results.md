@@ -29,8 +29,12 @@ use (`describe`), links between SSRF and authorization, groups (`groupSinks`), r
 last the shared code list. All views use the same findings. **No view runs a detector, changes a status or turns uncertainty into
 protection.** A new view is added to the list of outputs in `writeBundle` (`bundle.go`).
 
-`WriteBundle` writes into a new private folder `run-*`, with mode 0600 and without replacing anything. Reports contain source text
-of the target and need the same access control as that source.
+`WriteBundle` writes into a new private folder `run-*`, with mode 0600. Reports contain source text of the target and need the
+same access control as that source. Each output is written under a hidden name such as `.findings.json.partial` and appears
+under its own name only when it is complete: `publishOutput` (`bundle.go`) renames it with the exclusive rename of the run marker,
+so it never replaces a file already there. Where the platform or file system has no exclusive rename, a plain rename is used and
+the fresh private folder is the only guard. A failed output's hidden file is removed. An interrupted scan may leave a hidden
+`.findings.*.partial` file and no file under that output's name; that run is not published, so delete its folder.
 
 ## Versions
 
@@ -40,13 +44,13 @@ of the target and need the same access control as that source.
 | Findings in it | `presentation_version` 7 | `enrichFindings` |
 | Route inventory of `--routes` | 1 | `analysis/routes.go`. It is another document, not a report |
 | Run manifest | `zazzles.scan.run/v1` | `RunSchemaV1` in `analysis/run.go` |
-| Shared code rule | 2 | `SharedCodeRuleVersion` in `analysis/shared_code.go` |
+| Shared code rule | 4 | `SharedCodeRuleVersion` in `analysis/shared_code.go`, from `reportversion.SharedCodeRule` |
 | Questions of a record | `assessment.question_version` | [Analyzer table](analysis-packs.md#current-implementation-status) |
 
 A new field of `findings.json` is optional, so the schema version stays. A reader reads the version that its own build writes.
 A report of another `schema_version` or `presentation_version`, or with `source_schema_version`, a mark that no build writes any
 more, gets one `OtherVersionError`. It is never converted. `internal/reportversion` owns the version numbers this build writes
-and reads (`SchemaVersion` 4, `PresentationVersion` 7, `SharedCodeRule` 2), the header rule and the text of both rescan
+and reads (`SchemaVersion` 4, `PresentationVersion` 7, `SharedCodeRule` 4), the header rule and the text of both rescan
 messages, `OtherVersionError` and `OtherRuleError`. Both readers use it and it imports neither tool, so the scanner and the
 Agent cannot drift on a version mark: the scanner's `ReportSchemaVersion`, `PresentationVersion` and `SharedCodeRuleVersion`
 name its numbers, and the scanner writes the presentation version from it. The rescan message is only for these marks; a
@@ -104,7 +108,7 @@ with a repeated use ID gets no homes.
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
 | Accepts | Reports of this build's version; another version or shared code rule gets the rescan message first, from the marks alone (`reportversion.ReadHeader`), before any key of a record is checked | The same; another version or shared code rule gets the same message under `invalid_schema`, and no inspection or packet |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of rule 3 and compares; another rule version refused first, with the one message (`ValidateSaved`) | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`) |
+| Shared code | Recomputes a list of rule 4 and compares; another rule version refused first, with the one message (`ValidateSaved`). The registered functions first: `validateSavedRegistrations` in `analysis/registrations.go` | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`). The registered functions: `validateRegistrations` in `wire_registrations.go`; same rules, same corpus (`scan/cli/testdata/registrations/mutations.json`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 | Check answer (`assessment.protection_answer`) | `validateProtectionAnswer` in `analysis/saved.go`: derives the answer again with `scanmeaning.ProtectionAnswer` and the record's outcome and compares; optional, never `null` or `""` (the empty word is refused with the message of a wrong answer, which asks for a new scan). Written once by `analysis.SetProtectionAnswers` in `report.Enrich`, after the last status change | The same check after `validSavedResult` in `wire_report.go`; packet rows derive their answer and never read the key alone |
@@ -159,6 +163,9 @@ into `findings.json`.
 
 **Publication order.** The scanner writes `findings.json` first, reads it back, validates it as a pair with the new manifest, then
 writes the views and checks that the file did not change. `scan-run.json` comes last, through a rename that never replaces a file.
+The read-back runs the checks of `--validate-run` in three passes over the one open file, each of which must read the recorded size
+and digest, so the whole file is never held in memory; a file the passes do not accept is read whole and checked again, which gives
+the code and message (`streamedRun` in `report/run_publication.go`).
 So a folder with a manifest is complete, and a folder without one is not proof. This needs file operations that exist on macOS and
 Linux only; other systems refuse.
 
@@ -196,6 +203,22 @@ can compute it again.
   covers a report in memory. The counts of a place are a closed key list in both readers and both schemas. Saved and computed homes are equal for every rule 3 capture
   (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.
+- Rule 4 (`SharedCodeRuleVersion = 4`) adds the registered functions of step 06: `registrations`, `objects`,
+  `file_digests`, `untied_left_out` and `untied_without_object`. A location is saved as one string
+  (`analysis.Location`), a row saves no ID (each reader derives `reg:v1:`), and `file_digests` holds the digests of the
+  files that a location names and `files` does not list. They are the only part of `shared_code` that is not computed from
+  saved fields: the collector `parse/registrations.go` reads the uses of values that each language collects
+  (`langjs`, `langpy`, `langphp` `RunWithRegistrations`, which production always runs), ties each line to entries and
+  objects, applies the budgets of a definition and of a file, and `parse.SavedRegistrations` interns the rows. They travel on
+  `AnalysisReport.Registered`, which is not serialized: `MergeEntries` merges the languages (`AddRegistered`, one row
+  and one object for each ID), `parse.Assemble` then applies the scan's budget of untied rows once for the languages
+  together (`BudgetRegistered`), `SelectEntries` keeps only present entry IDs (`selectRegistered`), both keep only the
+  objects that a row names (`objectsOfRows`), and `SharedCode` copies them into the list. `langjs/registrations_readers.go` is the one bridge from the Express and Next.js readers:
+  a `placement` with the source `reader`, further tied entries, and the row of the site kind `reader`; it adds no
+  reading rule. A row is a fact: it enters no ID, status, request, access, gap or stage, and no page, text or packet
+  reads it yet (07). The scanner's reader validates the rows and objects first (`validateSavedRegistrations`), then
+  recomputes the rest of the list with the saved rows copied in. The members are in
+  [registered functions](../../docs/scan/findings-schema.md#registered-functions).
 
 **Homes.** `analysis.BuildHomes` (`analysis/homes.go`) gives every record one home and is the one place that decides it; HTML,
 text and the console line read its index and save nothing. The order of the rule: a setting beyond one entry belongs to its
@@ -264,9 +287,12 @@ entry of `function_entries.go`; no rule ties the two.
 
 - `parse.AttachFunctions` asks each parsed tree once per operation: from the smallest node around it, climb to the first callable.
   The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). A callable
-  without a name ends the climb with none, and so does code outside any callable. There is no list of library methods or of
-  call forms: a callable without a name of its own in a call's arguments or returned by a function has none, whatever the call
-  is; a function expression with its own name keeps it there.
+  without a name ends the climb with none, and so does code outside any callable. The one exception is a callable that the
+  adapter reads as returned by the callable around it (`parse.Callable.Returned`, set by the one walk `parse.Returned` from the
+  adapter's grammar table, `parse.ReturnGrammar`): the climb goes on to that
+  factory only for a label, `function returned by` the nearest labelled factory (`analysis.ReturnedFunctionLabel`), and the row
+  keeps the returned callable's own range. There is no list of library methods or of call forms: a callable without a name of
+  its own in a call's arguments has none, whatever the call is; a function expression with its own name keeps it there.
 - A callable bound by a plain assignment or declaration is named by one rule, `parse.NameTarget`: the left side's leaves, comments
   aside, must all be name tokens of the grammar, and the label joins them without white space. Each adapter gives only its
   token kinds (`jsNameToken`, `pyNameToken`, `phpNameToken`), not a list of target forms. The key of an object-literal

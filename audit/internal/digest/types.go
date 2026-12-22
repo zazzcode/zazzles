@@ -120,11 +120,15 @@ type Action struct {
 	Commands     []string `json:"commands,omitempty"`
 	// CommandsMore counts the commands cut from a set record's list so the record fits its
 	// cap; every member package record carries its own commands.
-	CommandsMore   int      `json:"commands_more,omitempty"`
-	CommandReason  string   `json:"command_reason,omitempty"`
-	Cwd            string   `json:"cwd,omitempty"`
-	Requires       []string `json:"requires,omitempty"`
-	With           []string `json:"with,omitempty"`
+	CommandsMore  int      `json:"commands_more,omitempty"`
+	CommandReason string   `json:"command_reason,omitempty"`
+	Cwd           string   `json:"cwd,omitempty"`
+	Requires      []string `json:"requires,omitempty"`
+	With          []string `json:"with,omitempty"`
+	// Edits lists the IDs of the other declarations the row's action also edits: those of the
+	// same installed copy, whose commands follow the row's own, and those of another copy that
+	// must admit what the action installs, which no command of the row changes.
+	Edits          []string `json:"edits,omitempty"`
 	Recommendation string   `json:"recommendation,omitempty"`
 }
 

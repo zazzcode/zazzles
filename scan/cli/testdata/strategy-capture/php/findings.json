@@ -1422,10 +1422,15 @@
     "sql"
   ],
   "shared_code": {
-    "version": 3,
+    "version": 4,
     "places": [],
     "cards": [],
-    "included_pages": []
+    "included_pages": [],
+    "registrations": [],
+    "objects": [],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0
   },
   "sensitive_fields": {
     "source": "foundation",

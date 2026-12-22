@@ -90,7 +90,14 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[CommandPath]():             {"dependency"},
 	reflect.TypeFor[XSSPath]():                 {"dependency"},
 	reflect.TypeFor[InputValueFact]():          {"dependency"},
-	reflect.TypeFor[SharedCodeReport]():        {"version", "places"},
+	reflect.TypeFor[SharedCodeReport]():        {"version", "places", "registrations", "objects", "file_digests", "untied_left_out", "untied_without_object"},
+	reflect.TypeFor[Registration]():            {"site_kind", "site", "name", "result_handed", "definition", "object_id", "object_tie", "entry_ids", "placement", "limits", "lines_left_out"},
+	reflect.TypeFor[RegistrationPlacement]():   {"source", "runs", "reach", "group", "order"},
+	reflect.TypeFor[PlacementGroup]():          {"by", "object_id", "path", "kind"},
+	reflect.TypeFor[RegistrationObject]():      {"id", "label", "binding", "entry_ids", "entries_left_out", "entries_outside_selection", "handed_to", "package_values", "unresolved_values"},
+	reflect.TypeFor[ObjectHandedTo]():          {"object_id", "line"},
+	reflect.TypeFor[PackageValues]():           {"total", "lines"},
+	reflect.TypeFor[FileDigest]():              {"file", "sha256"},
 	reflect.TypeFor[SharedPlace]():             {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
 	reflect.TypeFor[SharedPlaceCounts]():       {"entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"},
 	reflect.TypeFor[SharedPlaceEntry]():        {"entry_id", "use_ids", "statuses", "input_source_here"},
@@ -141,6 +148,14 @@ func (r *savedWireReader) value(path string, ty reflect.Type, depth int, require
 		ty = ty.Elem()
 	}
 	if ty == savedRawType || ty == reflect.TypeFor[SecretBits]() {
+		ty = nil
+	}
+	if ty == reflect.TypeFor[Location]() {
+		// A location of rule 4 is one string of one form (Location).
+		text, ok := token.(string)
+		if _, valid := parseLocation(text); !r.wireOnly && (!ok || !valid) {
+			return fmt.Errorf("%s: a location is a string <file>:<start line>-<end line>@<start byte>-<end byte>", path)
+		}
 		ty = nil
 	}
 	if !r.wireOnly && !savedTokenMatches(token, ty) {
@@ -198,10 +213,10 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 				return fmt.Errorf("%s: case alias of a contract field", child)
 			}
 		}
-		if !known && !r.wireOnly && ty == reflect.TypeFor[SharedPlaceCounts]() {
+		if !known && !r.wireOnly && (ty == reflect.TypeFor[SharedPlaceCounts]() || registrationWireType(ty)) {
 			// The counts are a closed list: a rule 3 report never holds the
-			// combined numbers of an earlier rule beside its own. The key is
-			// input, so it is quoted and cut.
+			// combined numbers of an earlier rule beside its own. The rows of
+			// rule 4 are closed too. The key is input, so it is quoted and cut.
 			return fmt.Errorf("%s: unknown member %.64q", path, key)
 		}
 		if seen[key] {
@@ -250,9 +265,27 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 	return nil
 }
 
+// registrationWireType reports a saved type of rule 4, whose members are a closed list
+// (design 2.4: all keys of a row are required, and no other).
+func registrationWireType(ty reflect.Type) bool {
+	switch ty {
+	case reflect.TypeFor[Registration](), reflect.TypeFor[RegistrationPlacement](), reflect.TypeFor[PlacementGroup](),
+		reflect.TypeFor[RegistrationObject](), reflect.TypeFor[ObjectHandedTo](), reflect.TypeFor[PackageValues](), reflect.TypeFor[FileDigest]():
+		return true
+	}
+	return false
+}
+
 func savedFieldRequired(ty reflect.Type, key string) bool {
 	if ty == reflect.TypeFor[SharedPlaceEntry]() && key == "input_source_here" {
 		// Present for every entry, and null for every role but a value step.
+		return false
+	}
+	if ty == reflect.TypeFor[Registration]() && (key == "object_id" || key == "placement" || key == "name") ||
+		ty == reflect.TypeFor[RegistrationObject]() && key == "label" ||
+		ty == reflect.TypeFor[RegistrationPlacement]() && (key == "group" || key == "order") ||
+		ty == reflect.TypeFor[PlacementGroup]() && (key == "object_id" || key == "path") {
+		// Present, and null when there is none.
 		return false
 	}
 	for _, required := range savedRequired[ty] {
@@ -315,7 +348,7 @@ func savedIndexedList(path string, elem reflect.Type) bool {
 	case "grouped_use_ids", "linked_use_ids", "related_findings", "server_side_requests",
 		"use_ids", "coverage_row_ids", "linked_finding_ids", "resolution_indices", "omission_indices",
 		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required",
-		"eligible_entries", "selected_entries", "check_ids", "siblings_without", "entry_ids", "place_ids":
+		"eligible_entries", "selected_entries", "check_ids", "siblings_without", "entry_ids", "place_ids", "limits":
 		return true
 	default:
 		return false
@@ -387,6 +420,131 @@ func validSavedSurrogates(data []byte) bool {
 		}
 	}
 	return true
+}
+
+// savedText checks a stream as utf8.Valid and validSavedSurrogates check
+// whole bytes. It keeps only the bytes of a rune that a write cut and the
+// state of an escape that a write cut.
+type savedText struct {
+	invalid bool
+	// rune holds the first n bytes of a rune that the last write cut.
+	rune [utf8.UTFMax]byte
+	n    int
+	// The escape scan of validSavedSurrogates, one byte at a time: the step
+	// of the escape it is in, and its hex digits so far.
+	step escapeStep
+	hex  [4]byte
+	hexN int
+}
+
+type escapeStep uint8
+
+const (
+	escapeNone      escapeStep = iota
+	escapeBackslash            // after a backslash
+	escapeFirst                // in the hex digits after \u
+	escapeNeedSlash            // after a high surrogate: needs \u
+	escapeNeedU                // after its backslash: needs u
+	escapeSecond               // in the hex digits of the low surrogate
+)
+
+func (t *savedText) Write(p []byte) (int, error) {
+	if !t.invalid {
+		t.utf8(p)
+	}
+	if !t.invalid {
+		t.surrogates(p)
+	}
+	return len(p), nil
+}
+
+// end reports whether the whole stream passed both checks.
+func (t *savedText) end() bool {
+	// A cut rune at the end is invalid UTF-8. validSavedSurrogates accepts
+	// a backslash at the end and rejects an escape that is not finished.
+	return !t.invalid && t.n == 0 && (t.step == escapeNone || t.step == escapeBackslash)
+}
+
+func (t *savedText) utf8(p []byte) {
+	// Finish the rune the last write cut. Its first byte started a rune,
+	// so in valid text these bytes are exactly that rune.
+	for t.n > 0 && len(p) > 0 {
+		t.rune[t.n] = p[0]
+		t.n, p = t.n+1, p[1:]
+		if utf8.FullRune(t.rune[:t.n]) {
+			if !utf8.Valid(t.rune[:t.n]) {
+				t.invalid = true
+				return
+			}
+			t.n = 0
+		}
+	}
+	if t.n > 0 {
+		return
+	}
+	// Keep a rune that this write cuts for the next one.
+	cut := len(p)
+	for i := len(p) - 1; i >= 0 && i >= len(p)-utf8.UTFMax; i-- {
+		if utf8.RuneStart(p[i]) {
+			if !utf8.FullRune(p[i:]) {
+				cut = i
+			}
+			break
+		}
+	}
+	if !utf8.Valid(p[:cut]) {
+		t.invalid = true
+		return
+	}
+	t.n = copy(t.rune[:], p[cut:])
+}
+
+func (t *savedText) surrogates(p []byte) {
+	for i := 0; i < len(p); i++ {
+		c := p[i]
+		switch t.step {
+		case escapeNone:
+			next := bytes.IndexByte(p[i:], '\\')
+			if next < 0 {
+				return
+			}
+			i += next
+			t.step = escapeBackslash
+		case escapeBackslash:
+			// The byte after a backslash is consumed whatever it is.
+			t.step, t.hexN = escapeNone, 0
+			if c == 'u' {
+				t.step = escapeFirst
+			}
+		case escapeFirst, escapeSecond:
+			t.hex[t.hexN] = c
+			if t.hexN++; t.hexN < len(t.hex) {
+				continue
+			}
+			t.hexN = 0
+			n, _ := strconv.ParseUint(string(t.hex[:]), 16, 16)
+			switch {
+			case t.step == escapeSecond && (n < 0xdc00 || n > 0xdfff):
+				t.invalid = true
+				return
+			case t.step == escapeSecond:
+				t.step = escapeNone
+			case n >= 0xd800 && n <= 0xdbff:
+				t.step = escapeNeedSlash
+			case n >= 0xdc00 && n <= 0xdfff:
+				t.invalid = true
+				return
+			default:
+				t.step = escapeNone
+			}
+		case escapeNeedSlash, escapeNeedU:
+			if t.step == escapeNeedSlash && c != '\\' || t.step == escapeNeedU && c != 'u' {
+				t.invalid = true
+				return
+			}
+			t.step++
+		}
+	}
 }
 
 func runCoverageWirePath(path string) bool {

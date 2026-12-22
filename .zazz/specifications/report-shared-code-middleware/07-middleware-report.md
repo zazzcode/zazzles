@@ -234,7 +234,6 @@ for a registration, no status, no new styling: the cards and route lines use the
   | A record's check answer, beside a protection line or alone | “Runs here; ” with `runs_here`, “Runs here only on some paths; ” with `conditional`, nothing without a line; then “this record's check answer for SQL injection: ” and the words of `scanmeaning.AnswerWords` ([05](05-agent-packet.md#4-decisions)), “protects”, “does not protect” or “not judged”, followed by “; the record's status is ”, the outcome words of `OutcomeOf` and the record's reason or limit wherever that function says the status is printed with them |
   | Limit `conditional` | “Handed over inside a branch or loop: it may not be registered on every run” |
   | Limit `object_unresolved` | “The object could not be followed to one binding: entries on other names of it are not counted” |
-  | Limit `definition_unresolved` | “The value handed over could not be followed to a function of the project” |
   | Limit `lines_left_out` | “N more lines that hand it over were not saved” |
   | Limit `entries_left_out` | “The roster of `bus` was cut: N more entries were not saved” |
   | Scan-wide `untied_left_out` | “N more untied rows were not saved in this scan” |
@@ -287,7 +286,9 @@ for a registration, no status, no new styling: the cards and route lines use the
     It limits noise.
     Its cost in recall: a protection used on half or fewer of the routes of an object is not
     compared, and a route that lacks it gets no gap. The free measurement of 06 reports how
-    many gaps the bound drops.
+    many gaps the bound drops. An application that hangs all its routes on one object and gives
+    its checks by path can have no gap under this bound. That is correct for this step. The
+    comparison by path is [11](11-route-checks.md#4-decisions).
 
   A registration row without a flaw is a fact, not an item: it appears as a protection line
   with the source `registration` on the entries it is tied to. Its `runs` for an entry
@@ -307,7 +308,8 @@ for a registration, no status, no new styling: the cards and route lines use the
 - **Query by registration, protection and gap** ([05](05-agent-packet.md#4-decisions) keeps
   and expands the query interface). v2 adds three exclusive selectors with the limits,
   validation order, error texts and pages of `card_ids`, with their own key:
-  - `registration_ids`, saved row IDs of rule 4: selects the records whose sinks lie inside
+  - `registration_ids`, the `reg:v1:` IDs of rule 4 rows, which each reader derives from the
+    saved row ([design 2.5](design.md#25-identity-validation-and-compatibility)): selects the records whose sinks lie inside
     each row's definition and returns the row, its object and its tied entries as context.
     The selection may overlap items; it defines none.
     A row with no item inside returns that context and no work, like an entry without items.
@@ -351,9 +353,9 @@ packet keeps its conventions: paths relative to the scan root, lines from one, I
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, keys unchanged, plus `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)), or null with the limit `definition_unresolved`. |
+| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, keys unchanged, plus `id`, the `reg:v1:` ID derived from the row, and `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)). Every row has a definition. |
 | `objects` | array or null | One row for each referenced object: `id`, `label`, `path`, `start_line`, `entry_ids` (the selected entries and up to 128 others), `entries_total` (the whole saved roster), `entries_omitted`, `entries_left_out` (cut by the scanner's budget), `entries_outside_selection` (removed by a selection at scan time), `handed_to` (object IDs) and `package_values_total`. Numbers are integers. |
-| `registration_context` | array or null | One row for each registered definition with a known span, below. A row with `definition_unresolved` appears only in `registrations`. |
+| `registration_context` | array or null | One row for each registered definition, below. |
 | `registration_ids`, on an entry | array or null | The rows tied by the entry's own lines. Empty when there are none. |
 | `registered_in`, on a selected item or card | optional string or null | The ID of the smallest registered definition whose span holds the sink. |
 
@@ -375,11 +377,12 @@ packet keeps its conventions: paths relative to the scan root, lines from one, I
 
 The worked example is the row “Handed to `bus`. 2 recorded entries are registered on `bus`”
 of the wording table, for the code of [06 section 0](06-middleware.md#0-capability). The
-saved `site` and `definition` of the row are abbreviated to one key each.
+row below leaves out its `object_tie` and `lines_left_out`.
 
 ```json
 {
-  "registrations":[{"id":"reg:v1:17…","site":{"kind":"value"},"definition":{"name":"check_token"},"definition_id":"fn:v1:5c…",
+  "registrations":[{"id":"reg:v1:17…","site_kind":"value","site":"app.py:2-2@18-41","name":"check_token",
+    "result_handed":false,"definition":"auth.py:4-9@80-225","definition_id":"fn:v1:5c…",
     "object_id":"obj:v1:9a…","entry_ids":[],"placement":null,"limits":[]}],
   "objects":[{"id":"obj:v1:9a…","label":"bus","path":"app.py","start_line":1,
     "entry_ids":["e1","e2"],"entries_total":2,"entries_omitted":0,"entries_left_out":0,
@@ -629,3 +632,6 @@ Registration checks use rule 4 and cards based on ties use rule 5. Historical re
 2026-12-20 · [Issue 350](350-result-columns.md#what-the-six-columns-mean) guides · Section 4 names the six outcome keys,
 `exposed` included. The notes of 2026-12-17 and 2026-12-18 above that say five outcome words describe the plan before
 issue 350. A route gap is never counted as Confirmed vulnerability or Confirmed data exposure.
+
+2026-12-21 · Owner direction · Section 4 says that an application with all routes on one object and checks by path has no gap
+under the bound, and names [11](11-route-checks.md) as the comparison by path.

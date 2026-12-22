@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"cmp"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -36,6 +38,13 @@ import (
 // that the project itself excludes (outOfScope), are listed with their own reasons and
 // are not read. The search of functionRoots is used again for the files that it walked.
 func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options) (*analysis.AnalysisReport, parse.ValueUses, error) {
+	return runValueUses(inv, entry, checks, options, nil)
+}
+
+// runValueUses is RunWithValueUses with a step that runs while the files are still open:
+// while gets the report, the collection and called, which says whether the project calls a
+// definition (calledInProject). Added for step 06.
+func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options, while func(*analysis.AnalysisReport, *parse.ValueUses, parse.RegistrationFacts)) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	set, selected, err := openJavaScriptSet(inv)
 	if err != nil {
 		return nil, parse.ValueUses{}, err
@@ -88,8 +97,15 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 		searches = append(searches, &rootSearch{set: set, files: rest, uses: map[nodeKey]*functionUse{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{}})
 	}
 	defer set.cacheScopes()() // the scopes of the files, as the search of the report keeps them
+	set.defsMemo = map[calledPlaceKey][]originDef{}
+	defer func() { set.defsMemo = nil }()
 	collectValues(set, searches)
+	noteCallValues(set, searches)
 	v.uses.Sort()
+	if while != nil {
+		while(r, &v.uses, parse.RegistrationFacts{Called: func(def, line analysis.Span) bool { return calledInProject(set, searches, def, line) }, Unit: set.packageDir,
+			Name: set.definitionLabel, Digest: set.fileDigest, Readers: set.passReaderFacts})
+	}
 	return r, v.uses, nil
 }
 
@@ -142,6 +158,9 @@ func (v *jsValueUses) site(m *sourceModule, n *sitter.Node) {
 	case "method_definition":
 		if len(decoratorsOf(n)) > 0 {
 			v.methods = append(v.methods, originRef{m: m, n: n})
+		}
+		if p := n.Parent(); p != nil && p.Kind() == "object" {
+			v.inline = append(v.inline, originRef{m: m, n: n}) // { key(req) { … } }: a function written in place
 		}
 		if p := n.Parent(); p != nil && p.Kind() == "class_body" {
 			if name, constructor := callableName(m, n); name != "" && !constructor {
@@ -236,12 +255,18 @@ func (x *rootSearch) noteValue(at originRef) {
 	switch {
 	case called != nil && called.Parent() != nil && called.Parent().Kind() == "decorator":
 		line = called.Parent() // @register('x')
+		if !x.markObject(m, line) {
+			handed = parse.HandedMark // the decorator's own name: a value that the mark gets
+		}
 	case called != nil:
 		if line, holder, handed = jsValuePlace(m, called); !parse.Handed(handed) {
 			return // a call of it, also when only a part of its result is handed
 		}
 	case p.Kind() == "decorator":
 		line = p // @guard
+		if !x.markObject(m, line) {
+			handed = parse.HandedMark
+		}
 	default:
 		if arg := argumentOf(e); arg != nil && arg.Parent() != nil && x.set.languageCallback(m, arg.Parent().Parent(), arg) {
 			return
@@ -252,8 +277,12 @@ func (x *rootSearch) noteValue(at originRef) {
 		return // Auth in Auth.verify: a part of the name of the method
 	}
 	targets, unclear := x.valueTargets(m, expr)
+	value := expr
+	if result {
+		value = called
+	}
 	for _, t := range targets {
-		x.addValue(m, t, parse.SiteValue, line, holder, handed, result, unclear)
+		x.addValue(m, t, parse.SiteValue, value, line, holder, handed, result, unclear)
 	}
 }
 
@@ -272,7 +301,31 @@ func (x *rootSearch) memberResolves(m *sourceModule, n *sitter.Node) bool {
 // valueTargets resolves an expression to the functions, methods and classes of the project
 // that it names. A method of an object that is not known can be each method of that name:
 // then unclear is set, and nothing is dropped.
-func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) (out []originRef, unclear bool) {
+func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) ([]originRef, bool) {
+	// One reading for each node in a scan (06.P): a member expression was resolved by
+	// memberResolves and again by noteValue, and a call again for each definition of its
+	// name. The index of names, and the family of methods it fills, are complete before
+	// the first question, so the answer for a node does not change within the scan. A
+	// reading that fails is not kept.
+	key := calledPlaceKey{m, n.Id()}
+	if t, ok := x.targetsOf[key]; ok {
+		return t.targets, t.unclear
+	}
+	out, unclear := x.resolveValueTargets(m, n)
+	if x.targetsOf == nil {
+		x.targetsOf = map[calledPlaceKey]resolvedTargets{}
+	}
+	x.targetsOf[key] = resolvedTargets{out, unclear}
+	return out, unclear
+}
+
+// resolvedTargets is one answer of valueTargets.
+type resolvedTargets struct {
+	targets []originRef
+	unclear bool
+}
+
+func (x *rootSearch) resolveValueTargets(m *sourceModule, n *sitter.Node) (out []originRef, unclear bool) {
 	if fns := x.functionsAt(m, n); len(fns) > 0 {
 		return fns, false
 	}
@@ -333,14 +386,14 @@ func (x *rootSearch) noteClassMarks(m *sourceModule, class *sitter.Node) {
 			continue
 		}
 		for _, t := range targets {
-			x.set.valueUses.uses.Add(parse.ValueUse{Definition: parse.Span(m.file, t), DefinitionKind: jsValueKind(t), Site: parse.SiteBase, Line: parse.Span(m.file, heritage)})
+			x.addUse(m, parse.ValueUse{Definition: parse.Span(m.file, t), DefinitionKind: jsValueKind(t), Site: parse.SiteBase, Line: parse.Span(m.file, heritage)}, heritage)
 		}
 		walkNodes(heritage, func(n *sitter.Node) {
 			if n.Kind() != "identifier" && n.Kind() != "type_identifier" {
 				return
 			}
 			for _, c := range x.classesNamed(m, n) {
-				x.addValue(m, c, parse.SiteValue, heritage, nil, "", false, false)
+				x.addValue(m, c, parse.SiteValue, n, heritage, nil, "", false, false)
 			}
 		})
 	}
@@ -373,7 +426,30 @@ func (x *rootSearch) addMark(m *sourceModule, target, d *sitter.Node) {
 	if d.NamedChildCount() > 0 {
 		u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, d.NamedChild(0))
 	}
-	x.set.valueUses.uses.Add(u)
+	u.MarkObject = x.markObject(m, d)
+	x.addUse(m, u, d)
+}
+
+// markObject reports a decorator that reads a member of its leftmost name, a name bound
+// to an object of the project that names no definition of the project: bus in
+// @bus.before (parse.ValueUse.MarkObject).
+func (x *rootSearch) markObject(m *sourceModule, d *sitter.Node) bool {
+	if d == nil || d.NamedChildCount() == 0 {
+		return false
+	}
+	n := unwrapTS(d.NamedChild(0))
+	if n != nil && n.Kind() == "call_expression" {
+		n = unwrapTS(calleeOf(n))
+	}
+	if n == nil || n.Kind() != "member_expression" {
+		return false
+	}
+	id := jsLeftmostName(n)
+	if id == nil || x.binding(m, id) == nil {
+		return false
+	}
+	targets, _ := x.valueTargets(m, id)
+	return len(targets) == 0
 }
 
 // noteInline notes a function written in place. It is none where it is the value of a
@@ -395,19 +471,21 @@ func (x *rootSearch) noteInline(m *sourceModule, fn *sitter.Node) {
 		return
 	}
 	line, holder, handed := jsValuePlace(m, fn)
-	x.addValue(m, originRef{m: m, n: fn}, parse.SiteInline, line, holder, handed, false, false)
+	x.addValue(m, originRef{m: m, n: fn}, parse.SiteInline, fn, line, holder, handed, false, false)
 }
 
 // addValue adds one use of a definition at a line, with what gets it and its receiver: the
 // object of the call, the leftmost name of the decorator, or the field that the value is
-// assigned to. holder is what jsValuePlace returns.
-func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, line, holder *sitter.Node, handed string, result, unclear bool) {
-	u := parse.ValueUse{Definition: parse.Span(d.m.file, d.n), DefinitionKind: jsValueKind(d.n), Site: site, HandedTo: handed, Line: parse.Span(m.file, line), ResultHanded: result}
+// assigned to. value is the value itself; holder is what jsValuePlace returns.
+func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, value, line, holder *sitter.Node, handed string, result, unclear bool) {
+	u := parse.ValueUse{Definition: parse.Span(d.m.file, d.n), DefinitionKind: jsValueKind(d.n), Site: site, HandedTo: handed, Line: parse.Span(m.file, line), ResultHanded: result,
+		Value: parse.Span(m.file, value)}
 	switch handed {
 	case parse.HandedCall:
 		u.Receiver, u.ReceiverAt = x.callReceiver(m, holder)
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, holder)
+		u.MarkSubject = site != parse.SiteInline && jsMarkSubject(value)
 	case parse.HandedPart:
 		if d := holder.Parent(); d != nil && d.Kind() == "decorator" {
 			u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, holder)
@@ -422,6 +500,36 @@ func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, line, h
 	if unclear {
 		u.Limits = []string{parse.LimitUnclear}
 	}
+	x.addUse(m, u, line)
+}
+
+// jsMarkSubject reports a value that a decorator gets that is what the decorator is or is
+// about (parse.ValueUse.MarkSubject): its own name or call, or a value standing by itself
+// as an argument of the decorator's call. The caller leaves out a function written there.
+func jsMarkSubject(value *sitter.Node) bool {
+	p := value.Parent()
+	for p != nil && wrapperKind(p.Kind()) {
+		p = p.Parent()
+	}
+	if p != nil && p.Kind() == "decorator" {
+		return true // @guard, @register('x')
+	}
+	if p == nil || p.Kind() != "arguments" {
+		return false // a value inside another value: an object literal, an array
+	}
+	c := p.Parent()
+	return c != nil && c.Kind() == "call_expression" && c.Parent() != nil && c.Parent().Kind() == "decorator"
+}
+
+// addUse adds a use with the facts that step 06 reads about its line: whether the line
+// stands in a branch, a loop or an exception handler, and whether its receiver is a name
+// of a package.
+func (x *rootSearch) addUse(m *sourceModule, u parse.ValueUse, line *sitter.Node) {
+	u.Conditional = jsConditional(line)
+	if fn := jsWithin(line); fn != nil {
+		u.Within = parse.Span(m.file, fn)
+	}
+	u.ReceiverPackage = u.Receiver != "" && u.ReceiverAt == nil && x.set.packageName(m, u.Receiver)
 	x.set.valueUses.uses.Add(u)
 }
 
@@ -477,9 +585,9 @@ func jsBoundTarget(value *sitter.Node) (target, bound *sitter.Node) {
 	for at, p := value, value.Parent(); p != nil && p.Kind() != "arguments" && !jsPlaceEnds(p); at, p = p, p.Parent() {
 		switch {
 		case p.Kind() == "variable_declarator" && sameNode(p.ChildByFieldName("value"), at):
-			if target, bound = p.ChildByFieldName("name"), p; p.Parent() != nil {
-				bound = p.Parent()
-			}
+			// The declarator is the binding, as for every other use of the name
+			// (declarationOf): const server = make(f) and server.on(g) name one object.
+			target, bound = p.ChildByFieldName("name"), p
 		case (p.Kind() == "assignment_expression" || p.Kind() == "augmented_assignment_expression") && sameNode(p.ChildByFieldName("right"), at):
 			target, bound = p.ChildByFieldName("left"), p
 		default:
@@ -527,20 +635,33 @@ func (x *rootSearch) leftmostReceiver(m *sourceModule, n *sitter.Node) (string, 
 }
 
 // binding returns the place that binds a name in the project: its declaration, also in
-// another file of the project that it is imported from. A parameter, the name of a loop
-// and an import of a package have none.
+// another file of the project that it is imported from, by import or by require. A
+// parameter, the name of a loop and an import of a package have none. An object imported
+// from another file is one object (06, D16): the place is the declaration that binds it in
+// its own file (const router = Router()), the same that a name there resolves to, also
+// when the module exports it by its name (module.exports = router).
 func (x *rootSearch) binding(m *sourceModule, id *sitter.Node) *analysis.Span {
 	defs := x.set.nameDefs(m, id)
-	if len(defs) != 1 || defs[0].param != nil {
+	if len(defs) != 1 {
 		return nil
 	}
 	d := defs[0]
-	if d.imp != nil {
-		refs := x.set.importRefs(m, d.imp.module, d.imp.name, nil)
+	if d.param != nil {
+		return x.parameterBinding(m, d)
+	}
+	imp := d.imp
+	if imp == nil && d.at != nil {
+		// const sub = require('./sub'): the module keeps it as an import of that name.
+		if i, ok := m.imports[textNode(id, m.src)]; ok && i.declaration != nil && d.at.StartByte() >= i.declaration.StartByte() && d.at.EndByte() <= i.declaration.EndByte() && x.set.importModule(m, i.module) != nil {
+			imp = &i
+		}
+	}
+	if imp != nil {
+		refs := x.set.importRefs(m, imp.module, imp.name, nil)
 		if len(refs) != 1 || refs[0].n == nil {
 			return nil
 		}
-		at := parse.Span(refs[0].m.file, refs[0].n)
+		at := parse.Span(refs[0].m.file, x.declarationOf(refs[0].m, refs[0].n))
 		return &at
 	}
 	n := d.at
@@ -553,8 +674,60 @@ func (x *rootSearch) binding(m *sourceModule, id *sitter.Node) *analysis.Span {
 	if p := n.Parent(); p != nil && p.Kind() == "for_in_statement" && sameNode(p.ChildByFieldName("right"), n) {
 		return nil // the name of a loop stands for each element: no one object
 	}
-	at := parse.Span(m.file, n)
+	at := parse.Span(m.file, x.declarationOf(m, n))
 	return &at
+}
+
+// parameterBinding returns the binding of a parameter, a plain name that the body of its
+// function does not assign again: one binding inside that body (06, the owner's revision of
+// 2026-12-21). A pattern, and a name assigned again, have none.
+func (x *rootSearch) parameterBinding(m *sourceModule, d originDef) *analysis.Span {
+	params := parameterPatterns(d.param)
+	if len(d.ref.fields) > 0 || d.index >= len(params) || params[d.index] == nil {
+		return nil
+	}
+	return x.parameterAt(m, d.param, params[d.index])
+}
+
+// parameterAt returns the binding of the parameter p of the function fn: p itself, when it
+// is a plain name that the body does not assign again.
+func (x *rootSearch) parameterAt(m *sourceModule, fn, p *sitter.Node) *analysis.Span {
+	if p == nil || p.Kind() != "identifier" {
+		return nil
+	}
+	for _, a := range m.originIndex().assigned[textNode(p, m.src)] {
+		if a.StartByte() >= fn.StartByte() && a.EndByte() <= fn.EndByte() {
+			return nil
+		}
+	}
+	at := parse.Span(m.file, p)
+	if v := x.set.valueUses; v != nil {
+		v.uses.AddParameter(at)
+	}
+	return &at
+}
+
+// declarationOf returns the declaration that binds a value in its own file: the
+// declarator of const router = Router() for the value Router() and for an exported name
+// router. Anything else is returned as it is.
+func (x *rootSearch) declarationOf(m *sourceModule, n *sitter.Node) *sitter.Node {
+	if n.Kind() == "identifier" {
+		if defs := x.set.nameDefs(m, n); len(defs) == 1 && defs[0].param == nil && defs[0].imp == nil {
+			if defs[0].at != nil {
+				n = defs[0].at
+			} else if defs[0].ref.n != nil {
+				n = defs[0].ref.n
+			}
+		}
+	}
+	v := n
+	for p := v.Parent(); p != nil && wrapperKind(p.Kind()); p = v.Parent() {
+		v = p
+	}
+	if p := v.Parent(); p != nil && p.Kind() == "variable_declarator" && sameNode(p.ChildByFieldName("value"), v) {
+		return p
+	}
+	return n
 }
 
 // jsValuePlace returns the line of a value and what gets it, by one rule: the nearest call
@@ -793,10 +966,14 @@ func classNode(n *sitter.Node) bool {
 }
 
 // jsValueKind says what a definition is. A function written as the value of a declaration,
-// an assignment or a field is named by it.
+// an assignment or a field is named by it. A method written in an object literal is a
+// function written in place, like the value of a key.
 func jsValueKind(n *sitter.Node) string {
 	switch n.Kind() {
 	case "method_definition":
+		if p := n.Parent(); p != nil && p.Kind() == "object" {
+			return parse.ValueInline // a method written in an object literal, as key: function () {} is
+		}
 		return parse.ValueMethod
 	case "class_declaration", "class", "abstract_class_declaration":
 		return parse.ValueClass
@@ -814,4 +991,347 @@ func jsValueKind(n *sitter.Node) string {
 		}
 	}
 	return parse.ValueInline
+}
+
+// The facts below were added for step 06 (registered functions,
+// .zazz/specifications/report-shared-code-middleware/06-middleware.md, section 2). Each is
+// read by its own rule from the sites and the resolvers that exist, and changes no report.
+
+// jsConditional reports a line that stands in a branch, a loop or an exception handler: an
+// ancestor between the line and the next function body, or the top of the file, that the
+// grammar calls a conditional, a loop or an exception handler. What lies inside the line
+// (a ternary, a short-circuit) is no branch of the line.
+func jsConditional(line *sitter.Node) bool {
+	for p := line.Parent(); p != nil; p = p.Parent() {
+		if aFunction(p) {
+			return false
+		}
+		switch p.Kind() {
+		case "if_statement", "switch_statement", "ternary_expression", // conditionals
+			"for_statement", "for_in_statement", "while_statement", "do_statement", // loops
+			"catch_clause": // exception handlers
+			return true
+		}
+	}
+	return false
+}
+
+// jsWithin returns the innermost function whose body holds a line: a decorator, a
+// parameter and a class header are outside the function they belong to.
+func jsWithin(line *sitter.Node) *sitter.Node {
+	for at, p := line, line.Parent(); p != nil; at, p = p, p.Parent() {
+		if aFunction(p) && sameNode(p.ChildByFieldName("body"), at) {
+			return p
+		}
+	}
+	return nil
+}
+
+// packageName reports a name, or a member of one, whose leftmost name is an import from
+// outside the project: Guarded in @Guarded(AdminGuard), cors in cors.allow.
+func (s *moduleSet) packageName(m *sourceModule, name string) bool {
+	first := name
+	if i := strings.IndexAny(name, ".[("); i >= 0 {
+		first = name[:i]
+	}
+	imp, ok := m.imports[first]
+	return ok && s.importModule(m, imp.module) == nil
+}
+
+// jsGrammarLiteral reports a literal of the grammar: a text, a number, a constant, a regular
+// expression, or an array or an object written in place. A definition in it is a use of
+// the collection already.
+func jsGrammarLiteral(n *sitter.Node) bool {
+	switch n.Kind() {
+	case "string", "template_string", "number", "true", "false", "null", "undefined", "regex", "array", "object":
+		return true
+	}
+	return false
+}
+
+// jsLeftmostName returns the name that a value starts with: cors in cors(), in cors.allow
+// and in cors.allow['x']; hooks in ...hooks.
+func jsLeftmostName(n *sitter.Node) *sitter.Node {
+	for n = unwrapTS(n); n != nil; n = unwrapTS(n) {
+		switch n.Kind() {
+		case "identifier":
+			return n
+		case "call_expression", "new_expression":
+			n = calleeOf(n)
+		case "member_expression", "subscript_expression":
+			n = n.ChildByFieldName("object")
+		case "spread_element", "await_expression", "parenthesized_expression":
+			n = n.NamedChild(0)
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+// noteCallValues reads the values on calls (parse.CallValue): the direct arguments of a
+// call made on an object that a use of the collection has as its receiver, and a name of
+// such an object handed to a call on another binding of the project. The calls are found
+// through the places of the names of those objects, in the index of names that the
+// searches keep: where the name starts the chain of a call, is a direct argument, or is
+// bound to the result of a call.
+func noteCallValues(set *moduleSet, searches []*rootSearch) {
+	v := set.valueUses
+	objects, names := map[analysis.Span]bool{}, map[string]bool{}
+	held := map[string][]analysis.Span{}
+	for _, u := range v.uses.Uses {
+		if u.ReceiverAt != nil {
+			objects[*u.ReceiverAt] = true
+			first := u.Receiver
+			if i := strings.IndexAny(first, ".[("); i >= 0 {
+				first = first[:i]
+			}
+			names[first] = true
+		}
+		if u.Value.File != "" {
+			held[u.Value.File] = append(held[u.Value.File], u.Value)
+		}
+	}
+	for file := range held {
+		slices.SortFunc(held[file], func(a, b analysis.Span) int { return a.StartByte - b.StartByte })
+	}
+	sorted := slices.Sorted(maps.Keys(names))
+	type callAt struct {
+		file  string
+		start uint
+	}
+	for _, x := range searches {
+		seen := map[callAt]bool{}
+		for _, name := range sorted {
+			for _, at := range x.named(name) {
+				for _, call := range callsAround(at.n) {
+					if key := (callAt{at.m.file, call.StartByte()}); !seen[key] {
+						seen[key] = true
+						func() {
+							defer v.uses.Recover(at.m.file)
+							x.noteValuesOf(at.m, call, objects, held[at.m.file])
+						}()
+					}
+				}
+			}
+		}
+	}
+	slices.SortFunc(v.uses.Values, func(a, b parse.CallValue) int {
+		return cmp.Or(strings.Compare(a.Line.File, b.Line.File), a.Line.StartByte-b.Line.StartByte, a.Value.StartByte-b.Value.StartByte)
+	})
+}
+
+// callsAround returns the calls that a place of a name can have values on: each call of
+// the chain that the name starts (app in app.route('/x').get(f)), the call that has the
+// name as a direct argument, and the call whose result the name is bound to.
+func callsAround(id *sitter.Node) []*sitter.Node {
+	var out []*sitter.Node
+	at, member := id, false
+	for {
+		p := at.Parent()
+		for p != nil && wrapperKind(p.Kind()) {
+			at, p = p, p.Parent()
+		}
+		if p == nil {
+			break
+		}
+		if p.Kind() == "member_expression" && sameNode(unwrapTS(p.ChildByFieldName("object")), unwrapTS(at)) {
+			at, member = p, true
+			continue
+		}
+		if member && (p.Kind() == "call_expression" || p.Kind() == "new_expression") && sameNode(calleeOf(p), unwrapTS(at)) {
+			out = append(out, p)
+			at = p
+			continue
+		}
+		break
+	}
+	if p := id.Parent(); p != nil && p.Kind() == "arguments" && p.Parent() != nil {
+		out = append(out, p.Parent())
+	}
+	if p := id.Parent(); p != nil && (p.Kind() == "variable_declarator" && sameNode(p.ChildByFieldName("name"), id) || p.Kind() == "assignment_expression" && sameNode(p.ChildByFieldName("left"), id)) {
+		value := p.ChildByFieldName("value")
+		if value == nil {
+			value = p.ChildByFieldName("right")
+		}
+		for value != nil && (wrapperKind(value.Kind()) || value.Kind() == "await_expression") {
+			value = value.NamedChild(0)
+		}
+		if value != nil && (value.Kind() == "call_expression" || value.Kind() == "new_expression") {
+			out = append(out, value)
+		}
+	}
+	return out
+}
+
+// noteValuesOf reads the values on one call.
+func (x *rootSearch) noteValuesOf(m *sourceModule, call *sitter.Node, objects map[analysis.Span]bool, held []analysis.Span) {
+	list := call.ChildByFieldName("arguments")
+	if list == nil || list.Kind() != "arguments" || list.NamedChildCount() == 0 {
+		return
+	}
+	x.noteObjectsToParameters(m, call, list, objects)
+	receiver, at := x.callReceiver(m, call)
+	if at == nil {
+		return
+	}
+	known := objects[*at]
+	for i := uint(0); i < list.NamedChildCount(); i++ {
+		a := list.NamedChild(i)
+		if a.Kind() == "comment" || jsGrammarLiteral(unwrapTS(a)) || holdsUse(held, parse.Span(m.file, a)) {
+			continue
+		}
+		value := parse.CallValue{Value: parse.Span(m.file, a), Line: parse.Span(m.file, call), Receiver: receiver, ReceiverAt: at, Conditional: jsConditional(call)}
+		if id := unwrapTS(a); id.Kind() == "identifier" {
+			if object := x.binding(m, id); object != nil && objects[*object] {
+				value.Kind, value.Object = parse.CallValueObject, object
+				x.set.valueUses.uses.Values = append(x.set.valueUses.uses.Values, value)
+				continue
+			}
+		}
+		if !known {
+			continue
+		}
+		value.Kind = parse.CallValueUnresolved
+		if first := jsLeftmostName(a); first != nil && x.set.packageName(m, textNode(first, m.src)) {
+			value.Kind = parse.CallValuePackage
+		}
+		x.set.valueUses.uses.Values = append(x.set.valueUses.uses.Values, value)
+	}
+}
+
+// noteObjectsToParameters reads a call of one function of the project that passes an
+// object of the collection to a parameter: the object is handed over to the parameter's
+// binding (parameterBinding), one step (06, the owner's revision of 2026-12-21).
+func (x *rootSearch) noteObjectsToParameters(m *sourceModule, call, list *sitter.Node, objects map[analysis.Span]bool) {
+	callee := unwrapTS(calleeOf(call))
+	if callee == nil || callee.Kind() != "identifier" || call.Kind() != "call_expression" {
+		return
+	}
+	targets, unclear := x.valueTargets(m, callee)
+	if unclear || len(targets) != 1 || !aFunction(targets[0].n) {
+		return
+	}
+	fn := targets[0]
+	params := parameterPatterns(fn.n)
+	for i := uint(0); i < list.NamedChildCount() && int(i) < len(params); i++ {
+		id, p := unwrapTS(list.NamedChild(i)), params[i]
+		if id == nil || id.Kind() != "identifier" || p == nil || p.Kind() != "identifier" {
+			continue
+		}
+		object := x.binding(m, id)
+		if object == nil || !objects[*object] {
+			continue
+		}
+		param := x.parameterAt(fn.m, fn.n, p)
+		if param == nil {
+			continue
+		}
+		x.set.valueUses.uses.Values = append(x.set.valueUses.uses.Values, parse.CallValue{Kind: parse.CallValueObject, Value: parse.Span(m.file, id), Line: parse.Span(m.file, call),
+			Receiver: textNode(p, fn.m.src), ReceiverAt: param, Object: object, Conditional: jsConditional(call)})
+	}
+}
+
+// holdsUse reports a value that holds the value of a use: such a value names a
+// definition of the project. held is sorted by start.
+func holdsUse(held []analysis.Span, value analysis.Span) bool {
+	i, _ := slices.BinarySearchFunc(held, value.StartByte, func(h analysis.Span, start int) int { return h.StartByte - start })
+	for ; i < len(held) && held[i].StartByte < value.EndByte; i++ {
+		if held[i].EndByte <= value.EndByte {
+			return true
+		}
+	}
+	return false
+}
+
+// calledInProject reports whether the project calls a definition: a function or a method
+// that a call or new resolves to, also by .call or .apply, a class that new makes. The
+// places of its name are those of the index of names, with the names of its imports; they
+// are resolved here, for the definitions asked for only. A call of a method of an object
+// that is not known can be it (unclear): unknown counts as called. A call inside the
+// definition itself does not start it, and neither does a call inside line, the row's own
+// line: there the factory call whose result is handed over is the registration.
+func calledInProject(set *moduleSet, searches []*rootSearch, def, line analysis.Span) (called bool) {
+	m := set.modules[def.File]
+	if m == nil {
+		return true
+	}
+	defer func() {
+		if recover() != nil {
+			called = true // unknown counts as called
+		}
+	}()
+	fn := m.tree.RootNode().NamedDescendantForByteRange(uint(def.StartByte), uint(def.EndByte))
+	for fn != nil && (int(fn.StartByte()) != def.StartByte || int(fn.EndByte()) != def.EndByte || !isFunctionNode(fn) && !classNode(fn)) {
+		fn = fn.Parent()
+	}
+	if fn == nil {
+		return true
+	}
+	name, _ := callableName(m, fn)
+	if classNode(fn) {
+		if id := fn.ChildByFieldName("name"); id != nil {
+			name = textNode(id, m.src)
+		}
+	}
+	if name == "" {
+		return false // a function written in place has no name to be called by
+	}
+	for _, x := range searches {
+		places := slices.Concat(x.named(name), x.renamed(m, fn, name))
+		for _, at := range places {
+			if at.m == m && int(at.n.StartByte()) >= def.StartByte && int(at.n.EndByte()) <= def.EndByte {
+				continue
+			}
+			if at.m.file == line.File && int(at.n.StartByte()) >= line.StartByte && int(at.n.EndByte()) <= line.EndByte {
+				continue // the call at the row's own line is the registration
+			}
+			if slices.ContainsFunc(x.callTargets(at), func(t originRef) bool { return t.m == m && sameNode(t.n, fn) }) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// calledPlaceKey is one node of one module.
+type calledPlaceKey struct {
+	m  *sourceModule
+	id uintptr
+}
+
+// callPlace is what a place of a name calls: nothing when the place is no call.
+type callPlace struct{ targets []originRef }
+
+// callTargets gives the definitions that the place of a name calls: a call or new of the
+// name, or its .call or .apply. Each place is read once in a scan, at the first question
+// that reaches it (06.P: the places of a common name were resolved again for each
+// definition of that name). A place whose reading fails is not kept, so that every
+// question that reaches it fails as before.
+func (x *rootSearch) callTargets(at originRef) []originRef {
+	key := calledPlaceKey{at.m, at.n.Id()}
+	if c, ok := x.callPlaces[key]; ok {
+		return c.targets
+	}
+	c := &callPlace{}
+	e := wholeName(at.n)
+	for e.Parent() != nil && wrapperKind(e.Parent().Kind()) {
+		e = e.Parent()
+	}
+	if p := e.Parent(); p != nil {
+		isCall := (p.Kind() == "call_expression" || p.Kind() == "new_expression") && sameNode(calleeOf(p), unwrapTS(e))
+		if p.Kind() == "member_expression" {
+			if prop := textNode(p.ChildByFieldName("property"), at.m.src); prop == "call" || prop == "apply" {
+				isCall = p.Parent() != nil && p.Parent().Kind() == "call_expression"
+			}
+		}
+		if isCall {
+			c.targets, _ = x.valueTargets(at.m, wholeName(at.n))
+		}
+	}
+	if x.callPlaces == nil {
+		x.callPlaces = map[calledPlaceKey]*callPlace{}
+	}
+	x.callPlaces[key] = c
+	return c.targets
 }

@@ -71,9 +71,9 @@ Write it with the change that passes, not before (owner direction, 2026-11-25).
 Implementation and review are done by different agents. An independent review of real code paths found defects that
 tests and implementers missed in almost every slice
 ([working with agents](../learnings/remediation-framework/working-with-agents.md)). Every agent's model is visible
-([AGENTS.md](../../AGENTS.md#delegated-agents)). Reviews and the architecture or strategy analysis run on Fable, and Opus
-implements and fixes ([PR process](pr-process.md#review-passes-run-in-series), owner, 2026-12-17). Other model choices are
-the owner's personal configuration.
+([AGENTS.md](../../AGENTS.md#delegated-agents)). Opus reviews, implements and fixes; Fable is for strategy, or for a task
+Opus 5.6 struggles with ([PR process](pr-process.md#review-passes-run-in-series), owner, 2026-12-22). Other model choices
+are the owner's personal configuration.
 
 ## Remediation
 

@@ -306,7 +306,7 @@ control is missing, or that an entry without a finding is safe.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `version` | Rule version, now 5. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `file_digests`, `untied_left_out` and `untied_without_object`. Rule 5 counts the entries behind a registered definition toward the card of an operation inside it, lists an operation that one entry reaches when it stands on a card, and adds `count_sources` and `entries_by_source` to every card. A report of another version asks for a rescan. |
+| `version` | Rule version, now 5. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `file_digests`, `untied_left_out` and `untied_without_object`. Rule 5 gives one card to each function that two or more entries stand behind, with every operation inside it, counts the entries behind a registered definition toward it, lists an operation that one entry reaches when it stands on a card, and adds `count_sources` and `entries_by_source` to every card. A report of another version asks for a rescan. |
 | `places` | Every shared place, without a cap, ordered by `counts.vulnerable` and `counts.exposed` together, then `counts.poor_practice`, `counts.review` and `counts.entries`, each descending, then by `id`. |
 | `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
@@ -316,18 +316,19 @@ control is missing, or that an entry without a finding is safe.
 | `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. Two or more, or one for an operation that stands on a card. |
 | `places[].entries[].input_source_here` | For a value step: `inside` when every recorded source of the values that pass through lies inside the place, `outside` when none does, `mixed` otherwise. It says where the analyzer recorded the input, not where the code reads it. Null for other roles. |
 | `places[].siblings_without` | For a wrapper: entries in the folder of an entry that records it, that record neither it nor another wrapper place. Empty for other roles. |
-| `cards` | The rows of the shared code part: one card for each [function](#function-around-an-operation) that holds a shared operation, or one for a shared operation without a recorded function. Sorted by `id`. An empty array when there is none. |
+| `cards` | The rows of the shared code part: one card for each [function](#function-around-an-operation) that two or more distinct entries stand behind, or one for such an operation without a recorded function. A card is a code item, as a route is: its places can hold problems of several types, each reached by its own entries. Sorted by `id`. An empty array when there is none. |
 | `cards[].id` | `card:v1:` and the SHA-256 of the compact JSON array `["card", function ID]`, or `["operation", place ID]` for a card without a function. |
 | `cards[].function_id` | The function's ID; absent for a card without a function. |
-| `cards[].place_ids` | The operation places of the card, sorted. A card without a function holds one. |
-| `cards[].count_sources` | The sources of the entries behind the card's places, sorted: `roster`, the entries that reach them; `ties`, the entries that the rows of the smallest registered definition holding a place name in `entry_ids` (and by `object_tie`); `model`, the entries that a saved `model` placement settles, `runs` `before_the_handler` or `after_the_handler` with `reach` `these_entries` (the row's object tie) or `group` (the group's members). A source is listed when it holds an entry, so every card lists `roster`. |
+| `cards[].place_ids` | Every operation place of the function, sorted, also one that a single entry reaches. A card without a function holds one. |
+| `cards[].count_sources` | The sources of the entries behind the card's function, sorted: `roster`, the entries that reach its places; `ties`, the entries that the rows of the registered definitions behind a place name in `entry_ids`; `model`, the entries that a saved `model` placement settles, `runs` `before_the_handler` or `after_the_handler` with `reach` `these_entries` (the row's object tie) or `group` (the group's members). A source is listed when it holds an entry, so every card lists `roster`. |
 | `cards[].entries_by_source` | The number of distinct entries from each source of `count_sources`, one member for each. |
 | `included_pages` | Shared operations in a file that one page includes and one other entry opens directly; the page's entry owns their records, and they are on no card. Sorted by `place_id`. An empty array when there is none. |
 | `included_pages[]` | `place_id` of the operation, `owner_entry_id` of the page, `direct_entry_id` of the entry that opens the file. |
 
 A place is listed when two or more entries reach it and, for a value step, at least one
 use there is a finding or Review. An operation whose records are all Protected or Not
-Applicable is listed too, because a card shows every caller; the page and SARIF list as
+Applicable is listed too, because a card shows every caller; so is an operation that one entry
+reaches, when it stands on the card of its function; the page and SARIF list as
 facts only the operations with a finding or Review. A value step needs a transfer of
 one of the use's dependencies inside it whose kind is not `sink_binding`,
 `receiver_binding`, `logger_binding`, `module_import` or `call_binding`; those kinds
@@ -336,16 +337,21 @@ registration and the smallest function holding its operation are not value steps
 wrapper place lists every use of every entry that records it, also an entry without
 uses.
 
-An operation goes on a card or an included page when it has records, its file was read in
-one version, and two or more entries stand behind it: the entries that reach it with a record
-that is no setting, joined with the `ties` and `model` entries of the smallest registered
-definition that holds it. Each set leaves out the row's own function entry, and every function
-entry for the row of a function entry. A tie by the same object alone, a row on an object with
+A function gets one card when two or more distinct entries stand behind it, joined over all of
+its operations: the entries that reach an operation with a record that is no setting, and the
+`ties` and `model` entries of the registered definitions behind that operation. Those are the
+smallest registered definition that holds it, and the registered definition of each function
+entry that reaches it, so the entries behind a registered caller also stand behind the helper
+that it calls. An operation counts when it has records and its file was read in one version; one
+without a recorded function counts for itself. Each set leaves out the function entries whose
+function the definition is or holds; another function entry, such as a resolver, is a member like
+a route, and a group by `folder` holds one only when a saved row or object shows the line that
+hands it over. A tie by the same object alone, a row on an object with
 `object_tie` `all_entries` and no settling placement, counts for no home: the object's routes
-may never run the function. It is an included page when exactly two entries reach it: one opens its file directly, by a callable
-registered in that file that holds the operation, and the other is a page registered in another
-file that includes it. Every other such operation goes on the card of its function, or on a
-card of its own. A reader derives the rest from the saved records: the problems, their keys
+may never run the function. When exactly two entries reach the function, one that opens its file
+directly, by a callable registered in that file that holds the operation, and a page registered in
+another file that includes it, there is no card: an operation that both reach is an included page,
+and one that a single entry reaches stays at that entry. A reader derives the rest from the saved records: the problems, their keys
 and counts, the order of the rows and the entries behind each.
 
 Both readers check the shape: well-formed unique IDs, known entries and uses, each use

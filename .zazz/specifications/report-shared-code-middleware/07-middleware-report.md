@@ -163,8 +163,8 @@ several entries reach has no entry in it, as before. A card's ID follows its fun
 
 **Included pages.** A function that exactly the two entries of an included page reach (the page
 that includes the file and the entry that opens it) is on no card: an operation that both reach
-belongs to the page, and one that a single entry reaches stays at that entry. A third entry behind
-the function puts all of its operations on the card.
+belongs to the page, and one that a single entry reaches stays at that entry. A third entry that
+reaches the function puts all of its operations on the card.
 
 **Which entries stand behind a registered definition** (the owner's bar, section 0). One
 definition, used by the home, the card's list, the route records, the packet and the index:

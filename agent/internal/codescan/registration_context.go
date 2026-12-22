@@ -20,8 +20,9 @@ import (
 // after the handler: the entries of the row's object that object_tie names for
 // these_entries, the members of the chosen group for group). The entries of the object
 // without such a placement are a fact and a count on the object, never entries behind the
-// place. Each set is taken less the row's own function entry, and less every function entry
-// when the row is that of a function entry.
+// place. Each set is taken less the function entries whose function the definition is or
+// holds. Another function entry is a member like a route when a saved row or object shows a
+// line that hands its function over; one without such a line, a script's, is in no group.
 
 // registeredDefinition is one registered definition with its sets of entries.
 type registeredDefinition struct {
@@ -73,6 +74,43 @@ type registrationContextRow struct {
 type registrationContext struct {
 	definitions []registeredDefinition
 	in          map[string]int // use ID -> index of definitions
+	// entryIn gives, for a function entry whose function a definition is or holds, the
+	// index of the smallest such definition.
+	entryIn map[string]int
+}
+
+// behindOperation gives the entries that stand behind an operation by a registration, each
+// list sorted: the ties and the settled entries of the smallest definition that holds it,
+// and those of the definitions of the function entries among entries, which reach it: the
+// entries behind a registered caller stand behind the helper that it calls.
+func (c *registrationContext) behindOperation(file, sha string, start, end int, entries []string) (ties, model []string) {
+	at := map[int]bool{}
+	if n := c.holding(file, sha, start, end); n >= 0 {
+		at[n] = true
+	}
+	for _, id := range entries {
+		if n, ok := c.entryIn[id]; ok {
+			at[n] = true
+		}
+	}
+	own, settled := map[string]bool{}, map[string]bool{}
+	for n := range at {
+		for _, id := range c.definitions[n].own {
+			own[id] = true
+		}
+		for _, id := range c.definitions[n].model {
+			settled[id] = true
+		}
+	}
+	return sortedTrue(own), sortedTrue(settled)
+}
+
+// holdsFunctionOf reports a function entry whose function lies in the span at of the file
+// revision sha.
+func holdsFunctionOf(at span, sha string, e *entry) bool {
+	l := e.Location
+	return e.Kind == "function" && l.Span.File == at.File && at.StartByte <= l.Span.StartByte && l.Span.EndByte <= at.EndByte &&
+		(l.SHA256 == "" || l.SHA256 == sha)
 }
 
 // countSource is ties when only proven ties stand behind the definition, model when a model
@@ -129,7 +167,7 @@ func smallerSpan(a, b span) bool {
 // only and gives the same result for shuffled rows, objects, entries and records; a row
 // whose locations do not read is left out, as the reader refuses such a report first.
 func buildRegistrationContext(r report) *registrationContext {
-	c := &registrationContext{in: map[string]int{}}
+	c := &registrationContext{in: map[string]int{}, entryIn: map[string]int{}}
 	s := r.SharedCode
 	if s == nil || len(s.Registrations) == 0 {
 		return c
@@ -174,6 +212,40 @@ func buildRegistrationContext(r report) *registrationContext {
 			}
 		}
 		return out
+	}
+	// handedOver gives the function entries whose function the saved rows and objects show a
+	// line handing over: on an object's roster, tied by a row, or held by a row's definition.
+	var handedOver map[string]bool
+	collectHandedOver := func() map[string]bool {
+		if handedOver != nil {
+			return handedOver
+		}
+		handedOver = map[string]bool{}
+		for _, o := range s.Objects {
+			for _, id := range o.EntryIDs {
+				handedOver[id] = true
+			}
+		}
+		for n := range s.Registrations {
+			g := &s.Registrations[n]
+			for _, id := range g.EntryIDs {
+				handedOver[id] = true
+			}
+			site, siteOK := savedLocation(g.Site)
+			at, ok := savedLocation(g.Definition)
+			if !ok || !siteOK {
+				continue
+			}
+			if at.File == "" {
+				at.File = site.File
+			}
+			for id, e := range entries {
+				if holdsFunctionOf(at, digests[at.File], e) {
+					handedOver[id] = true
+				}
+			}
+		}
+		return handedOver
 	}
 	type key struct {
 		file, sha  string
@@ -238,7 +310,7 @@ func buildRegistrationContext(r report) *registrationContext {
 			case "these_entries":
 				add(sets.model, tied)
 			case "group":
-				add(sets.model, savedGroupMembers(p.Group, object, r.Entries, entries, objects, handedInto))
+				add(sets.model, savedGroupMembers(p.Group, object, r.Entries, entries, objects, handedInto, collectHandedOver))
 			}
 		}
 	}
@@ -247,17 +319,12 @@ func buildRegistrationContext(r report) *registrationContext {
 	})
 	for _, k := range order {
 		d, sets := defs[k], collected[k]
-		// The row of a function entry: its definition holds the function of a function
-		// entry. Every function entry is then left out of its sets.
-		own := slices.ContainsFunc(r.Entries, func(e entry) bool {
-			l := e.Location
-			return e.Kind == "function" && l.Span.File == d.at.File && d.at.StartByte <= l.Span.StartByte && l.Span.EndByte <= d.at.EndByte &&
-				(l.SHA256 == "" || l.SHA256 == d.sha)
-		})
+		// The function entries whose function this definition is or holds stand in none
+		// of its sets.
 		keep := func(set map[string]bool, skip ...map[string]bool) []string {
 			out := []string{}
 			for id := range set {
-				if own && function(id) || slices.ContainsFunc(skip, func(m map[string]bool) bool { return m[id] }) {
+				if holdsFunctionOf(d.at, d.sha, entries[id]) || slices.ContainsFunc(skip, func(m map[string]bool) bool { return m[id] }) {
 					continue
 				}
 				out = append(out, id)
@@ -291,11 +358,24 @@ func buildRegistrationContext(r report) *registrationContext {
 		for _, id := range d.behind {
 			kinds[entries[id].Kind]++
 		}
-		if len(kinds) > 1 {
+		if len(kinds) > 0 {
 			d.kinds = kinds
 		}
 		d.outcomes, d.records = map[string]int{}, []string{}
 		c.definitions = append(c.definitions, *d)
+	}
+	for id, e := range entries {
+		if e.Kind != "function" {
+			continue
+		}
+		for n := range c.definitions {
+			if !holdsFunctionOf(c.definitions[n].at, c.definitions[n].sha, e) {
+				continue
+			}
+			if best, seen := c.entryIn[id]; !seen || smallerSpan(c.definitions[n].at, c.definitions[best].at) {
+				c.entryIn[id] = n
+			}
+		}
 	}
 	findings := map[string]scanFinding{}
 	for _, f := range r.Findings {
@@ -329,10 +409,11 @@ func buildRegistrationContext(r report) *registrationContext {
 // savedGroupMembers counts the members of a saved group from the saved rows (design 2.4,
 // 07.14): the entries of the group's kind on the row's object and on the objects handed to
 // it, followed to the end, each once (object); on the named object (named_object); or in the
-// files under the folder (folder, "." for the scan root). Present entries only; the caller
-// takes the row's own function entry out.
+// files under the folder (folder, "." for the scan root), a function entry there only when a
+// saved line hands its function over. Present entries only; the caller takes the row's own
+// function entry out.
 func savedGroupMembers(g *savedPlacementGroup, object *savedObject, list []entry, entries map[string]*entry,
-	objects map[string]*savedObject, handedInto func(string) []string) []string {
+	objects map[string]*savedObject, handedInto func(string) []string, handedOver func() map[string]bool) []string {
 	if g == nil {
 		return nil
 	}
@@ -362,7 +443,8 @@ func savedGroupMembers(g *savedPlacementGroup, object *savedObject, list []entry
 			return nil
 		}
 		for _, e := range list {
-			if e.Kind == g.Kind && (*g.Path == "." || strings.HasPrefix(e.Location.Span.File, *g.Path+"/")) {
+			if e.Kind == g.Kind && (*g.Path == "." || strings.HasPrefix(e.Location.Span.File, *g.Path+"/")) &&
+				(e.Kind != "function" || handedOver()[e.ID]) {
 				out = append(out, e.ID)
 			}
 		}

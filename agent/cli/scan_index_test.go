@@ -74,6 +74,7 @@ func TestScanIndexMatchesPage(t *testing.T) {
 		{"settings without a range", "setting-scope/capture-php-rangeless.json", "setting-scope/page-pin-php-rangeless.json"},
 		{"settings to repair", "setting-scope/capture-php-repair.json", "setting-scope/page-pin-php-repair.json"},
 		{"data exposure", "data-exposure/judged/findings.json", "data-exposure/judged/page-pin.json"},
+		{"one card per function", "registrations/capture/functions/findings.json", "registrations/capture/functions/page-pin.json"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			findings, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(tc.findings)))
@@ -143,10 +144,12 @@ func TestScanIndexMatchesPage(t *testing.T) {
 					}
 					continue
 				}
+				// The pin lists the keys of a card sorted, a line in display order.
 				var keys []string
 				for _, v := range line["problems"].([]any) {
 					keys = append(keys, v.(map[string]any)["key"].(string))
 				}
+				slices.Sort(keys)
 				if line["entries_total"] != float64(row.EntriesTotal) || line["entries_active"] != float64(row.EntriesActive) || !slices.Equal(keys, row.Problems) {
 					t.Errorf("%s: %v of %v entries and problems %v; the page has %+v", id, line["entries_active"], line["entries_total"], keys, row)
 				}
@@ -158,6 +161,7 @@ func TestScanIndexMatchesPage(t *testing.T) {
 				for _, v := range card["problems"].([]any) {
 					keys = append(keys, v.(map[string]any)["key"].(string))
 				}
+				slices.Sort(keys)
 				if !slices.Equal(keys, row.Problems) {
 					t.Errorf("%s: a packet shows the problems %v, the page %v", id, keys, row.Problems)
 				}

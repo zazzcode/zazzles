@@ -219,31 +219,35 @@ can compute it again.
   reads it yet (07). The scanner's reader validates the rows and objects first (`validateSavedRegistrations`), then
   recomputes the rest of the list with the saved rows copied in. The members are in
   [registered functions](../../docs/scan/findings-schema.md#registered-functions).
-- Rule 5 (`SharedCodeRuleVersion = 5`, step 07) counts the entries behind a registered definition toward a home. One view
+- Rule 5 (`SharedCodeRuleVersion = 5`, step 07) gives one card to each function that two or more entries stand behind, with
+  every operation inside it, and counts the entries behind a registered definition toward it. One view
   groups the rows by definition: `analysis.BuildRegistrationView` (`registration_view.go`) in the scanner and
   `buildRegistrationContext` (`agent/internal/codescan/registration_context.go`) in the Agent, written apart and held equal by
   `scan/cli/testdata/registrations/view.json`. The view reads the rows the scan collected (`Registered`), or the saved rows
   of a saved report. The entries behind a definition are its rows' `entry_ids` (`ties`) and the entries that a saved
-  `model` placement before or after the handler settles (`model`: the object tie's entries, or the group's members); the
-  entries of the same object without such a placement are a count beside them and enter no home. `relations` in
-  `homes.go` makes an operation eligible when the entries that reach it, joined with the `ties` and `model` of the smallest
-  definition that holds it, are two or more; `sharedPlaces` then lists an operation that one entry reaches when it stands
-  on a card, and every card saves `count_sources` and `entries_by_source`. The page predicate still reads the entries that
-  reach the operation. The Agent's `validateCardIndex` applies the same rule with its own context, and both readers check the
-  sources and counts of each card.
+  `model` placement before or after the handler settles (`model`: the object tie's entries, or the group's members), less the
+  function entries of the definition itself; the entries of the same object without such a placement are a count beside them and enter no home. `relations` in
+  `homes.go` groups the operations by function and joins, over the group, the entries that reach them with the `ties` and
+  `model` of the definitions behind each (`BehindOperation`: the smallest that holds it, and those of the function entries
+  that reach it); two or more give the function its card. `sharedPlaces` then lists an operation that one entry reaches when
+  it stands on a card, and every card saves `count_sources` and `entries_by_source`. The page predicate reads the entries that
+  reach the function. A problem that one entry reaches keeps its key, with that entry, on a card too. The Agent's
+  `cardUnits` and `validateCardIndex` apply the same rule with its own context, and both readers check the sources and counts
+  of each card.
 
 **Homes.** `analysis.BuildHomes` (`analysis/homes.go`) gives every record one home and is the one place that decides it; HTML,
 text and the console line read its index and save nothing. The order of the rule: a setting beyond one entry belongs to its
 setting group; an operation that exactly two entries reach, one a page and the other opening the operation's file through a
-`server_file_mapping` dispatch whose callable holds it, belongs to the page; an operation with two or more distinct entries
-behind it (`CardEligible`, quiet records included, any entry kind) belongs to a card, one for each `function_id` with a
-function row, else one for each operation; everything else stays at its entry. An operation read with two digests at a place
+`server_file_mapping` dispatch whose callable holds it, belongs to the page when these two are all that reach its function; an
+operation in a function with two or more distinct entries behind it (`CardEligible`, quiet records included, any entry kind)
+belongs to that function's one card, also when one entry reaches the operation, and an operation without a function row counts
+for itself; everything else stays at its entry. An operation read with two digests at a place
 that two or more entries reach, a record whose place has a file and no range, and a record of an unknown entry stay at their
 entry with a note (`Homes.Notes`, `NoteOf`); HTML and text print one line on that record. A setting without a range and
 without a recorded scope is a group of its own, keyed by its finding ID and occurrence (`rangelessSettingNames`), never by its
 index. A problem is one operation and one primary
 type at one home, keyed by `ProblemKey` (`zazzlesProblem/v1`: SHA-256 of `[file,start,end,type]` and the target of a setting or
-the owner entry), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
+the entry: the owner's, or on a card the one entry that reaches the operation), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
 and value origin. Every setting group, card and entry with problems of its own gets one rank over the whole report
 (`Homes.Repair`, `RankOf`) by `scanmeaning.RankRepairHomes`, the rule of the Agent's `repair_rank` and `impact_entries`;
 setting groups and cards stand in that order. `Homes.First` is rank 1 when it asks for a repair or an investigation; HTML's

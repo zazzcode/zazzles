@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -486,8 +487,9 @@ func TestHomeExposureTie(t *testing.T) {
 // routes and an SSRF problem of one function entry, line 40 a logging
 // problem of 42 routes; three problems in all. Separate ranges on one line
 // and two functions in one file stay distinct; distinct caller sets inside
-// one function survive; disjoint one-entry lines and repeats by one entry
-// stay local; identical text at another place is another operation.
+// one function survive, also when each line has one entry; a function that
+// one entry reaches stays local; identical text at another place is another
+// operation.
 func TestHomeFunctionRoster(t *testing.T) {
 	x := newHomeFixture()
 	x.function("fn-notify", "notify")
@@ -511,17 +513,22 @@ func TestHomeFunctionRoster(t *testing.T) {
 	// A function whose lines each one entry reaches, a line one entry repeats,
 	// and the same text at another place.
 	x.function("fn-split", "split")
-	lone := []int{
+	x.function("fn-lone", "lone")
+	split := []int{
 		x.add("r04", op{"lib/split.js", 2, 10, 20, "fn-split"}, "sql-injection", "needs_review"),
 		x.add("r05", op{"lib/split.js", 3, 30, 40, "fn-split"}, "sql-injection", "needs_review"),
 		x.add("r06", op{"lib/split.js", 4, 50, 60, "fn-split"}, "sql-injection", "needs_review"),
 		x.add("r06", op{"lib/split.js", 4, 50, 60, "fn-split"}, "sql-injection", "needs_review"),
+	}
+	lone := []int{
 		x.add("r07", op{"lib/copy.js", 2, 10, 20, ""}, "sql-injection", "needs_review"),
+		x.add("r07", op{"lib/copy.js", 9, 90, 95, "fn-lone"}, "sql-injection", "needs_review"),
+		x.add("r07", op{"lib/copy.js", 9, 96, 99, "fn-lone"}, "sql-injection", "needs_review"),
 	}
 	h := buildHomes(t, x.r)
 	checkPartition(t, x.r, h)
 	notify := h.CardOf(CardID("fn-notify", ""))
-	if len(h.Cards) != 2 || notify == nil || len(notify.Operations) != 2 || len(notify.Problems) != 3 || len(notify.Entries) != 44 {
+	if len(h.Cards) != 3 || notify == nil || len(notify.Operations) != 2 || len(notify.Problems) != 3 || len(notify.Entries) != 44 {
 		t.Fatalf("cards %d; notify: %+v", len(h.Cards), notify)
 	}
 	byType := map[string]*Problem{}
@@ -537,6 +544,14 @@ func TestHomeFunctionRoster(t *testing.T) {
 	other := h.CardOf(CardID("fn-other", ""))
 	if other == nil || len(other.Operations) != 2 || len(other.Problems) != 2 {
 		t.Fatalf("separate ranges on one line: %+v", other)
+	}
+	if c := h.CardOf(CardID("fn-split", "")); c == nil || len(c.Operations) != 3 || len(c.Problems) != 3 || !slices.Equal(c.Entries, []string{"r04", "r05", "r06"}) {
+		t.Fatalf("a function whose lines each one entry reaches: %+v", c)
+	}
+	for _, i := range split {
+		if p := h.Problems[h.ProblemOf[i]]; len(p.Callers) != 1 {
+			t.Fatalf("record %d has %d callers of its own", i, len(p.Callers))
+		}
 	}
 	for _, i := range lone {
 		if h.Of[i].Kind != HomeEntry {
@@ -700,9 +715,9 @@ func TestHomeRegistrationOnly(t *testing.T) {
 }
 
 // TestHomeServiceMethods: two methods of one service reached by 20 and 10
-// routes are two cards; two names of one definition share a card; a line
-// one route reaches stays local; methods of one name in two services are
-// two cards.
+// routes are two cards; two names of one definition share a card, and a line
+// that one route reaches stands on it too; methods of one name in two
+// services are two cards.
 func TestHomeServiceMethods(t *testing.T) {
 	x := newHomeFixture()
 	routes := x.routes("r", 20)
@@ -730,7 +745,7 @@ func TestHomeServiceMethods(t *testing.T) {
 	if len(h.Cards) != 3 || entries["UserService.find"] != 20 || entries["UserService.save"] != 10 || entries["OrderService.find"] != 2 {
 		t.Fatalf("cards: %v", entries)
 	}
-	if find := h.CardOf(CardID("svc-find", "")); len(find.Operations) != 2 || h.Of[lone].Kind != HomeEntry {
+	if find := h.CardOf(CardID("svc-find", "")); len(find.Operations) != 3 || h.Of[lone] != (Home{HomeCard, find.ID}) {
 		t.Fatalf("find(): %d operations, lone line at %v", len(find.Operations), h.Of[lone])
 	}
 }
@@ -960,7 +975,7 @@ func TestProblemAlso(t *testing.T) {
 	}
 }
 
-// TestRule5Cards is 07.12 on the writer: rule 5 saves a card for every operation that two or
+// TestRule5Cards is 07.12 on the writer: rule 5 saves a card for every function that two or
 // more entries stand behind, the entries that reach it joined with the ties and the settled
 // entries of the smallest registered definition that holds it, and no other card. Every
 // card names its sources.
@@ -981,7 +996,7 @@ func TestRule5Cards(t *testing.T) {
 		}
 		return nil
 	}
-	t.Run("a mixed card keeps its ID and gains the place of one entry and the ties", func(t *testing.T) {
+	t.Run("a registration adds the ties to a function's card and keeps its ID", func(t *testing.T) {
 		build := func(registered bool) *SharedCodeReport {
 			x := newViewFixture()
 			routes := x.routes("r", 9)
@@ -998,16 +1013,16 @@ func TestRule5Cards(t *testing.T) {
 		}
 		before, after := build(false), build(true)
 		c, d := card(before, "fn-role"), card(after, "fn-role")
-		if c == nil || d == nil || c.ID != d.ID || len(c.PlaceIDs) != 1 || len(d.PlaceIDs) != 2 {
+		if c == nil || d == nil || c.ID != d.ID || len(c.PlaceIDs) != 2 || !slices.Equal(d.PlaceIDs, c.PlaceIDs) {
 			t.Fatalf("cards before %+v, after %+v", c, d)
 		}
-		if !slices.Equal(c.CountSources, []string{CountSourceRoster}) || c.EntriesBySource[CountSourceRoster] != 2 {
+		if !slices.Equal(c.CountSources, []string{CountSourceRoster}) || c.EntriesBySource[CountSourceRoster] != 3 {
 			t.Errorf("roster card sources %v %v", c.CountSources, c.EntriesBySource)
 		}
 		if !slices.Equal(d.CountSources, []string{CountSourceRoster, CountSourceTies}) || d.EntriesBySource[CountSourceRoster] != 3 || d.EntriesBySource[CountSourceTies] != 9 {
 			t.Errorf("mixed card sources %v %v", d.CountSources, d.EntriesBySource)
 		}
-		if p := place(after, "auth.js", 200); p == nil || len(p.Entries) != 1 || place(before, "auth.js", 200) != nil {
+		if p := place(after, "auth.js", 200); p == nil || len(p.Entries) != 1 || place(before, "auth.js", 200) == nil {
 			t.Errorf("the place of line 20: %+v", p)
 		}
 	})
@@ -1026,7 +1041,8 @@ func TestRule5Cards(t *testing.T) {
 	}
 	t.Run("a tie by the same object alone counts for no home", func(t *testing.T) {
 		for _, p := range []*RegistrationPlacement{nil, model("not_for_requests", PlacementReachTheseEntries, nil),
-			model(PlacementRunsInsideHandlers, PlacementReachTheseEntries, nil), model(PlacementRunsBefore, "cannot_tell", nil)} {
+			model(PlacementRunsInsideHandlers, PlacementReachTheseEntries, nil),
+			model(PlacementRunsBefore, "cannot_tell", nil)} {
 			if s := settled(t, p); len(s.Cards) != 0 || len(s.Places) != 0 {
 				t.Errorf("placement %+v: %d cards, %d places", p, len(s.Cards), len(s.Places))
 			}
@@ -1058,6 +1074,186 @@ func TestRule5Cards(t *testing.T) {
 		s := SharedCode(x.r)
 		if len(s.Cards) != 1 || !slices.Equal(s.Cards[0].CountSources, []string{CountSourceRoster}) || s.Cards[0].EntriesBySource[CountSourceRoster] != 3 {
 			t.Fatalf("cards %+v", s.Cards)
+		}
+	})
+}
+
+// TestRule5OneCardPerFunction is 07.15 on the writer: a card is a function. Two or more
+// distinct entries behind the function, joined over its operations, put every problem
+// inside it on its one card, each with its own entries and its own key; with fewer, every
+// problem stays at its entry.
+func TestRule5OneCardPerFunction(t *testing.T) {
+	line := func(file string, n int, fn string) op {
+		return op{file: file, line: n, start: n * 10, end: n*10 + 8, fn: fn}
+	}
+	// on asserts that the records are on the card of the function, and returns it.
+	on := func(t *testing.T, r *AnalysisReport, h *Homes, fn string, records ...int) *Card {
+		t.Helper()
+		checkPartition(t, r, h)
+		c := h.CardOf(CardID(fn, ""))
+		if c == nil {
+			t.Fatalf("no card of %s; cards %+v", fn, h.Cards)
+		}
+		for _, i := range records {
+			if h.Of[i] != (Home{HomeCard, c.ID}) {
+				t.Errorf("record %d is at %v, want the card of %s", i, h.Of[i], fn)
+			}
+		}
+		return c
+	}
+	saved := func(t *testing.T, r *AnalysisReport, fn string, want map[string]int) SharedCard {
+		t.Helper()
+		s := SharedCode(r)
+		n := slices.IndexFunc(s.Cards, func(c SharedCard) bool { return c.FunctionID == fn })
+		if n < 0 {
+			t.Fatalf("no saved card of %s: %+v", fn, s.Cards)
+		}
+		if c := s.Cards[n]; !maps.Equal(c.EntriesBySource, want) {
+			t.Errorf("saved card of %s counts %v, want %v", fn, c.EntriesBySource, want)
+		}
+		return s.Cards[n]
+	}
+
+	t.Run("two problems reached by different entries", func(t *testing.T) {
+		x := newHomeFixture()
+		routes := x.routes("r", 5)
+		x.function("fn", "requireRole")
+		sql := x.add(routes[0], line("auth.js", 10, "fn"), "sql-injection", "confirmed_vulnerability")
+		var xss []int
+		for _, id := range routes[1:4] {
+			xss = append(xss, x.add(id, line("auth.js", 20, "fn"), "cross-site-scripting-reflected", "needs_review"))
+		}
+		both := x.add(routes[4], line("auth.js", 20, "fn"), "cross-site-scripting-reflected", "needs_review")
+		h := buildHomes(t, x.r)
+		c := on(t, x.r, h, "fn", append(xss, sql, both)...)
+		if !slices.Equal(c.Entries, routes) || len(c.Problems) != 2 || len(c.Operations) != 2 {
+			t.Fatalf("card %+v", c)
+		}
+		for i, want := range map[int]int{sql: 1, both: 4} {
+			if p := h.Problems[h.ProblemOf[i]]; len(p.Callers) != want {
+				t.Errorf("the problem of record %d has %d entries of its own, want %d", i, len(p.Callers), want)
+			}
+		}
+		if s := saved(t, x.r, "fn", map[string]int{CountSourceRoster: 5}); len(s.PlaceIDs) != 2 {
+			t.Errorf("saved places %v", s.PlaceIDs)
+		}
+		// The problem that one entry reaches keeps the key it had at that entry; the shared one
+		// has the key of a shared place.
+		if got, want := h.Problems[h.ProblemOf[sql]].Key, ProblemKey("auth.js", 100, 108, "sql-injection", routes[0]); got != want {
+			t.Errorf("key %s, want the key at the entry %s", got, want)
+		}
+		if got, want := h.Problems[h.ProblemOf[both]].Key, ProblemKey("auth.js", 200, 208, "cross-site-scripting-reflected", nil); got != want {
+			t.Errorf("key %s, want %s", got, want)
+		}
+	})
+	t.Run("a function that one entry stands behind", func(t *testing.T) {
+		x := newHomeFixture()
+		routes := x.routes("r", 2)
+		x.function("fn", "requireRole")
+		x.function("fn-2", "audit")
+		a := x.add(routes[0], line("auth.js", 10, "fn"), "sql-injection", "needs_review")
+		b := x.add(routes[0], line("auth.js", 20, "fn"), "log-injection", "needs_review")
+		c := x.add(routes[1], line("auth.js", 40, "fn-2"), "log-injection", "needs_review")
+		h := buildHomes(t, x.r)
+		checkPartition(t, x.r, h)
+		if len(h.Cards) != 0 || h.Of[a].Kind != HomeEntry || h.Of[b].Kind != HomeEntry || h.Of[c].Kind != HomeEntry {
+			t.Fatalf("cards %+v", h.Cards)
+		}
+		if s := SharedCode(x.r); len(s.Cards) != 0 || len(s.Places) != 0 {
+			t.Fatalf("saved %+v", s)
+		}
+	})
+	t.Run("a method of a registered class is a function of its own", func(t *testing.T) {
+		x := newViewFixture()
+		routes := x.routes("r", 3)
+		x.function("m-use", "Guard.use")
+		x.function("m-log", "Guard.log")
+		x.row(10, at("guard.js", 0, 900), "", ObjectTieNone, routes, nil)
+		use := x.add(routes[0], line("guard.js", 10, "m-use"), "sql-injection", "needs_review")
+		log := x.add(routes[1], line("guard.js", 40, "m-log"), "log-injection", "needs_review")
+		h := buildHomes(t, &AnalysisReport{Entries: x.r.Entries, Uses: x.r.Uses, Findings: x.r.Findings, Functions: x.r.Functions, SharedCode: SharedCode(x.r)})
+		on(t, x.r, h, "m-use", use)
+		on(t, x.r, h, "m-log", log)
+		saved(t, x.r, "m-use", map[string]int{CountSourceRoster: 1, CountSourceTies: 3})
+	})
+	t.Run("an anonymous function", func(t *testing.T) {
+		// A function without a name that another returns has a row of its own: one card.
+		x := newHomeFixture()
+		routes := x.routes("r", 2)
+		x.function("fn-returned", "function returned by guard")
+		a := x.add(routes[0], line("guard.js", 10, "fn-returned"), "sql-injection", "needs_review")
+		b := x.add(routes[1], line("guard.js", 20, "fn-returned"), "log-injection", "needs_review")
+		on(t, x.r, buildHomes(t, x.r), "fn-returned", a, b)
+	})
+	t.Run("an operation without a recorded function stands alone", func(t *testing.T) {
+		x := newHomeFixture()
+		routes := x.routes("r", 2)
+		shared := line("boot.js", 10, "")
+		a, b := x.add(routes[0], shared, "sql-injection", "needs_review"), x.add(routes[1], shared, "sql-injection", "needs_review")
+		lone := x.add(routes[0], line("boot.js", 20, ""), "log-injection", "needs_review")
+		h := buildHomes(t, x.r)
+		checkPartition(t, x.r, h)
+		if len(h.Cards) != 1 || h.Cards[0].FunctionID != "" || h.Of[a].Kind != HomeCard || h.Of[b] != h.Of[a] || h.Of[lone].Kind != HomeEntry {
+			t.Fatalf("cards %+v, lone at %v", h.Cards, h.Of[lone])
+		}
+	})
+	t.Run("a helper that a middleware function calls", func(t *testing.T) {
+		x := newViewFixture()
+		routes := x.routes("r", 9)
+		x.function("fn-check", "checkToken")
+		x.function("fn-helper", "readSession")
+		check := at("auth.js", 0, 200)
+		x.functionEntry("f-check", check)
+		x.functionEntry("f-script", at("scripts/import.js", 0, 100))
+		x.row(10, check, "", ObjectTieNone, routes, nil)
+		own := x.add("f-check", line("auth.js", 10, "fn-check"), "log-injection", "needs_review")
+		sql := x.add("f-check", line("session.js", 10, "fn-helper"), "sql-injection", "confirmed_vulnerability")
+		s := saved(t, x.r, "fn-helper", map[string]int{CountSourceRoster: 1, CountSourceTies: 9})
+		if len(s.PlaceIDs) != 1 {
+			t.Errorf("places %v", s.PlaceIDs)
+		}
+		saved(t, x.r, "fn-check", map[string]int{CountSourceRoster: 1, CountSourceTies: 9})
+		h := buildHomes(t, &AnalysisReport{Entries: x.r.Entries, Uses: x.r.Uses, Findings: x.r.Findings, Functions: x.r.Functions, SharedCode: SharedCode(x.r)})
+		on(t, x.r, h, "fn-helper", sql)
+		on(t, x.r, h, "fn-check", own)
+		// A function entry that no line registers brings no entry but itself.
+		y := newViewFixture()
+		y.function("fn-helper", "readSession")
+		y.functionEntry("f-script", at("scripts/import.js", 0, 100))
+		y.add("f-script", line("session.js", 10, "fn-helper"), "sql-injection", "confirmed_vulnerability")
+		if s := SharedCode(y.r); len(s.Cards) != 0 {
+			t.Errorf("a helper of a script has a card: %+v", s.Cards)
+		}
+	})
+	t.Run("a function of an included page", func(t *testing.T) {
+		// The two entries of an included page: what both reach is on the page, what one
+		// reaches at that entry, as for an operation outside any function. With a third entry
+		// behind the function no page owns it: everything inside is on its card.
+		build := func(third bool) (*homeFixture, int, int) {
+			x := pageFixture()
+			for i := range x.r.Uses {
+				x.r.Uses[i].FunctionID = "fn-inc"
+			}
+			x.r.Functions = append(x.r.Functions, EnclosingFunction{ID: "fn-inc", Name: "render", SHA256: homeDigest,
+				Span: Span{File: "inc/lib.php", StartLine: 1, EndLine: 90, StartByte: 50, EndByte: 490}})
+			lone := x.add("page", op{"inc/lib.php", 20, 400, 420, "fn-inc"}, "sql-injection", "needs_review")
+			if third {
+				x.routes("r", 1)
+				x.add("r00", op{"inc/lib.php", 30, 440, 460, "fn-inc"}, "sql-injection", "needs_review")
+			}
+			return x, 0, lone
+		}
+		x, both, lone := build(false)
+		h := buildHomes(t, x.r)
+		checkPartition(t, x.r, h)
+		if len(h.Cards) != 0 || h.Of[both] != (Home{HomePage, "page"}) || h.Of[lone] != (Home{HomeEntry, "page"}) {
+			t.Errorf("two entries: cards %d, both at %v, lone at %v", len(h.Cards), h.Of[both], h.Of[lone])
+		}
+		x, both, lone = build(true)
+		h = buildHomes(t, x.r)
+		on(t, x.r, h, "fn-inc", both, lone)
+		if len(h.Pages) != 0 {
+			t.Errorf("three entries: pages %+v", h.Pages)
 		}
 	})
 }

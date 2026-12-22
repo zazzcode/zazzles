@@ -192,19 +192,22 @@ func viewCases(t *testing.T) []viewCase {
 			set(model("after_the_handler", "group", group("object", nil, nil, "http")), "registrations", row(py, "check_token"), "placement")}},
 		{Name: "an untied function entry's row settled by the folder group of the scan root", Capture: "py", Edits: []registrationEdit{
 			set(model("before_the_handler", "group", group("folder", nil, &root, "http")), "registrations", row(py, "rate_limit"), "placement")}},
-		{Name: "a function entry's row given a group of function entries, none counted", Capture: "py", Edits: []registrationEdit{
+		{Name: "a function entry's row given a group of function entries: the others counted, its own not", Capture: "py", Edits: []registrationEdit{
 			set(model("before_the_handler", "group", group("named_object", object(py, "bus"), nil, "function")), "registrations", row(py, "notify_ops"), "placement")}},
 		{Name: "a folder group without a member", Capture: "py", Edits: []registrationEdit{
 			set(model("before_the_handler", "group", group("folder", nil, &folder, "http")), "registrations", row(py, "check_token"), "placement")}},
 		{Name: "a same-object row settled with these entries, every function entry on the object", Capture: "js", Edits: []registrationEdit{
 			set(model("before_the_handler", "these_entries", nil), "registrations", 1, "placement")}},
+		{Name: "a folder group of function entries: those that a line hands over", Capture: "py", Edits: []registrationEdit{
+			set(model("before_the_handler", "group", group("folder", nil, &root, "function")), "registrations", row(py, "check_token"), "placement")}},
+		{Name: "registered functions with a helper, a method and a returned function", Capture: "functions"},
 		{Name: "each runs and reach that settles nothing", Capture: "js", Edits: []registrationEdit{
 			set(model("called_inside_handlers", "these_entries", nil), "registrations", 4, "placement"),
 			set(model("not_for_requests", "these_entries", nil), "registrations", 5, "placement"),
 			set(model("cannot_tell", "cannot_tell", nil), "registrations", 6, "placement"),
 			set(model("before_the_handler", "cannot_tell", nil), "registrations", 7, "placement"),
 			set(model("is_the_handler", "these_entries", nil), "registrations", 3, "placement")}},
-		{Name: "an inline function entry's row given a group of its own object's function entries", Capture: "js", Edits: []registrationEdit{
+		{Name: "an inline function entry's row given the function entries of its own object: the others counted, its own not", Capture: "js", Edits: []registrationEdit{
 			set(model("before_the_handler", "group", group("object", nil, nil, "function")), "registrations", 8, "placement")}},
 		{Name: "limits of a row and the scan's cut", Capture: "js", Edits: []registrationEdit{
 			set([]string{"conditional", "object_unresolved"}, "registrations", 1, "limits"), set(3, "untied_left_out")}},

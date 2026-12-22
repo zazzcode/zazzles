@@ -62,13 +62,13 @@
   "operation-function/capture-ts packet v2 entries": {
     "exit": 0,
     "stdout_bytes": 224358,
-    "stdout_sha256": "30a98f934ea9b7f9982ccd12472b4cf7d08c413db242e40fa7cd223edc9fec00",
+    "stdout_sha256": "e819c856eded46d3f70844b195df2a1bd2127693515f6801166b26ccb10d94c3",
     "stderr": ""
   },
   "operation-function/capture-ts packet v2 work": {
     "exit": 0,
     "stdout_bytes": 223409,
-    "stdout_sha256": "d46c42e3c5faea1ac135cb8fa4a8a815b09dcd795b91c6701653bf8469fc05d7",
+    "stdout_sha256": "8b7991d9c7c68d0e38fe060d973f529358552e94c4d90d10f4ecfcb6323b5686",
     "stderr": ""
   },
   "reference/after inspect": {

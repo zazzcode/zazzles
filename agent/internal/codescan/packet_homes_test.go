@@ -117,6 +117,7 @@ func TestPacketHomesMatchPage(t *testing.T) {
 		{"settings without a range", filepath.Join(settingCaptureRoot, "capture-php-rangeless.json"), filepath.Join(settingCaptureRoot, "page-pin-php-rangeless.json")},
 		{"settings to repair", filepath.Join(settingCaptureRoot, repairCapture), filepath.Join(settingCaptureRoot, "page-pin-php-repair.json")},
 		{"data exposure", filepath.Join(exposureCaptureRoot, "findings.json"), filepath.Join(exposureCaptureRoot, "page-pin.json")},
+		{"one card per function", filepath.Join(registrationCaptureRoot, "capture", "functions", "findings.json"), filepath.Join(registrationCaptureRoot, "capture", "functions", "page-pin.json")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, prose := loadTestCapture(t, readTestFile(t, tc.findings))
@@ -145,6 +146,9 @@ func TestPacketHomesMatchPage(t *testing.T) {
 				}
 				if it.kind != kind || it.id != id || it.rank != rank.Rank || got != counts {
 					t.Errorf("item %d: %s %s rank %d counts %v, want %s %s %v", n, it.kind, it.id, it.rank, got, kind, id, counts)
+				}
+				if kind == repairCard {
+					slices.Sort(keys) // the pin lists the keys of a card sorted
 				}
 				if !slices.Equal(keys, problems) {
 					t.Errorf("item %d: problems %q, want %q", n, keys, problems)

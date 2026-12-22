@@ -766,6 +766,9 @@ const (
 	// Exposed and whose routes tie between Vulnerable and Exposed.
 	repairPagePinFile   = "testdata/setting-scope/page-pin-php-repair.json"
 	exposurePagePinFile = "testdata/data-exposure/judged/page-pin.json"
+	// functionPagePinFile pins the capture of one card per function (07.15): cards of
+	// problems that one entry reaches each, some by a registration.
+	functionPagePinFile = "testdata/registrations/capture/functions/page-pin.json"
 )
 
 type pagePin struct {
@@ -964,6 +967,7 @@ func TestCardPagePin(t *testing.T) {
 		{rangelessCaptureFile, rangelessPagePinFile},
 		{"testdata/setting-scope/" + settingRepairCapture, repairPagePinFile},
 		{"testdata/data-exposure/judged/findings.json", exposurePagePinFile},
+		{"testdata/registrations/capture/functions/findings.json", functionPagePinFile},
 	} {
 		t.Run(filepath.Base(c.pin), func(t *testing.T) { checkPagePin(t, c.capture, c.pin) })
 	}
@@ -1196,7 +1200,7 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 	if want, _ := json.Marshal(pin); !bytes.Equal(must(json.Marshal(homes)), want) {
 		t.Fatalf("%s differs from BuildHomes; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardPagePin' -update-shared-code-capture", pinFile)
 	}
-	if (len(pin.Settings) == 0 && pinFile != exposurePagePinFile) || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
+	if (len(pin.Settings) == 0 && pinFile != exposurePagePinFile && pinFile != functionPagePinFile) || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
 		t.Fatalf("the pin holds %d setting groups and %d cards", len(pin.Settings), len(pin.Cards))
 	}
 

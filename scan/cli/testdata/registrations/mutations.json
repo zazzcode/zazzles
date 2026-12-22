@@ -3369,6 +3369,10 @@
      }
     }
    ]
+  },
+  {
+   "name": "rule 5: one card per function",
+   "capture": "functions"
   }
  ],
  "invalid": [
@@ -9798,6 +9802,318 @@
      "value": null
     }
    ]
+  },
+  {
+   "name": "rule 5: a place of one entry left off the card of its function",
+   "capture": "functions",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      4,
+      "place_ids"
+     ],
+     "value": [
+      "place:v1:30c45f531e7d42b0d0175e0e000b10e2c12bc9b79e5fe2ddd3277b1a2062ce74"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a place of a function on a card of its own",
+   "capture": "functions",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:13a0eac0d5da370fa35206ecd67fa08a4b6d102e59344f0799f49e218901376d",
+       "function_id": "fn:v1:cb0f5bf815e91ece760139bb29fe684b782c1d0cb952f282fe597459f5bc2fce",
+       "place_ids": [
+        "place:v1:42a5363fa6e2fcc2e7004e0d11d0ad55cc6e96a067a6fe55acd020d1844bc02d"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:510249bbb2ccaa4618b933ef20aff654ea09aca5652793ec3e98ca473f5089c1",
+       "function_id": "fn:v1:22acee8c09f987fbc6e41aeebcbadb9ea271ca256a6883765bc4425be3497ff6",
+       "place_ids": [
+        "place:v1:b58f29d79694e71dbf0d3636cec8ac3bfa040e491e66d8d7c5801bc3ca453ecd"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:b81ca93569897808b7648299e76592b7dd24f37df32c958d6acf65ed72faa0b6",
+       "function_id": "fn:v1:fc957d38ce2a2ef16e9cc3d2f1d97de1dffe50e2f9a5c1c524774ad89202d61b",
+       "place_ids": [
+        "place:v1:8e34306c85a88888d107675c223d8daf4eddd908fc160c2be7885958f83da5f1"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 3
+       }
+      },
+      {
+       "id": "card:v1:d8ab0277e5943efc41fcfc5b6770ac2fd5cb296709007a10f6be503f7af63474",
+       "place_ids": [
+        "place:v1:f6d7e3d209391600731e80b5425d5c7fd2f48897d962d31737d3d4ab63b7289a"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 1
+       }
+      },
+      {
+       "id": "card:v1:e81d2721332dd82ec135cab0516b34803edf297ff48d3ef08eb43fdb82d4b87e",
+       "function_id": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf",
+       "place_ids": [
+        "place:v1:6f863bc4efb905d8362ea264f9b6f960139252b1407419d50556cd1c53da00e7",
+        "place:v1:90957b2644fdb42654a638ee6bb1d61b567a570ddffbf0b38591ae95010a5acf"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 3
+       }
+      },
+      {
+       "id": "card:v1:f87066675219a6b3218808fa4843e343872a490bdafcc234f30f66e8df717e1c",
+       "function_id": "fn:v1:5251085be6f099a74d56405318f6f6b7d3d3f2cb3ebec31c6b88a795390b7888",
+       "place_ids": [
+        "place:v1:30c45f531e7d42b0d0175e0e000b10e2c12bc9b79e5fe2ddd3277b1a2062ce74"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a function that two entries stand behind without a card",
+   "capture": "functions",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:13a0eac0d5da370fa35206ecd67fa08a4b6d102e59344f0799f49e218901376d",
+       "function_id": "fn:v1:cb0f5bf815e91ece760139bb29fe684b782c1d0cb952f282fe597459f5bc2fce",
+       "place_ids": [
+        "place:v1:42a5363fa6e2fcc2e7004e0d11d0ad55cc6e96a067a6fe55acd020d1844bc02d"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:510249bbb2ccaa4618b933ef20aff654ea09aca5652793ec3e98ca473f5089c1",
+       "function_id": "fn:v1:22acee8c09f987fbc6e41aeebcbadb9ea271ca256a6883765bc4425be3497ff6",
+       "place_ids": [
+        "place:v1:b58f29d79694e71dbf0d3636cec8ac3bfa040e491e66d8d7c5801bc3ca453ecd"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:b81ca93569897808b7648299e76592b7dd24f37df32c958d6acf65ed72faa0b6",
+       "function_id": "fn:v1:fc957d38ce2a2ef16e9cc3d2f1d97de1dffe50e2f9a5c1c524774ad89202d61b",
+       "place_ids": [
+        "place:v1:8e34306c85a88888d107675c223d8daf4eddd908fc160c2be7885958f83da5f1"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 3
+       }
+      },
+      {
+       "id": "card:v1:e81d2721332dd82ec135cab0516b34803edf297ff48d3ef08eb43fdb82d4b87e",
+       "function_id": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf",
+       "place_ids": [
+        "place:v1:6f863bc4efb905d8362ea264f9b6f960139252b1407419d50556cd1c53da00e7",
+        "place:v1:90957b2644fdb42654a638ee6bb1d61b567a570ddffbf0b38591ae95010a5acf"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a helper of a registered function without the entries behind its caller",
+   "capture": "functions",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      2,
+      "count_sources"
+     ],
+     "value": [
+      "roster"
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      2,
+      "entries_by_source"
+     ],
+     "value": {
+      "roster": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a helper of a registered function without a card",
+   "capture": "functions",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:13a0eac0d5da370fa35206ecd67fa08a4b6d102e59344f0799f49e218901376d",
+       "function_id": "fn:v1:cb0f5bf815e91ece760139bb29fe684b782c1d0cb952f282fe597459f5bc2fce",
+       "place_ids": [
+        "place:v1:42a5363fa6e2fcc2e7004e0d11d0ad55cc6e96a067a6fe55acd020d1844bc02d"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:510249bbb2ccaa4618b933ef20aff654ea09aca5652793ec3e98ca473f5089c1",
+       "function_id": "fn:v1:22acee8c09f987fbc6e41aeebcbadb9ea271ca256a6883765bc4425be3497ff6",
+       "place_ids": [
+        "place:v1:b58f29d79694e71dbf0d3636cec8ac3bfa040e491e66d8d7c5801bc3ca453ecd"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:e81d2721332dd82ec135cab0516b34803edf297ff48d3ef08eb43fdb82d4b87e",
+       "function_id": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf",
+       "place_ids": [
+        "place:v1:6f863bc4efb905d8362ea264f9b6f960139252b1407419d50556cd1c53da00e7",
+        "place:v1:90957b2644fdb42654a638ee6bb1d61b567a570ddffbf0b38591ae95010a5acf"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 3
+       }
+      },
+      {
+       "id": "card:v1:f87066675219a6b3218808fa4843e343872a490bdafcc234f30f66e8df717e1c",
+       "function_id": "fn:v1:5251085be6f099a74d56405318f6f6b7d3d3f2cb3ebec31c6b88a795390b7888",
+       "place_ids": [
+        "place:v1:30c45f531e7d42b0d0175e0e000b10e2c12bc9b79e5fe2ddd3277b1a2062ce74",
+        "place:v1:f6d7e3d209391600731e80b5425d5c7fd2f48897d962d31737d3d4ab63b7289a"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a card that counts the entries behind it once for each problem",
+   "capture": "functions",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      3,
+      "entries_by_source"
+     ],
+     "value": {
+      "roster": 2,
+      "ties": 6
+     }
+    }
+   ]
   }
  ],
  "ids": {
@@ -9806,6 +10122,15 @@
    "reg:v1:69135818162159fd5eac823a8f3ec9bf57fddbd0b7889e239d4236ed3ca8f628",
    "reg:v1:2577d6dc9391bffed16c0a1f75969fd1739468c5d59b2684155584a5c7816d60",
    "reg:v1:59729b88966d800046ce476472c5a8f7defad67695df3e85edabee957a9b05a1"
+  ],
+  "functions": [
+   "reg:v1:f83d5c711a0d3e5c4620c337c018305a4a65e3ff2564466a53ffc0c342853bd4",
+   "reg:v1:ca9e734c294c7a084ed4d166e3fcb1652be2bb1fe8fafdc9edd67ff1514b50df",
+   "reg:v1:6656b14daf07581e842f7bfd7402ec23a6ccb8930ad166d13a080675f89e5763",
+   "reg:v1:878b6fa93a318610a0ff78fc81108710bf35c9b68f49bbc9fbe2fe9cb6298c02",
+   "reg:v1:d0c5126f28f70afff236379aecaf99e1f2aee99e473e7d2f8355cf5fac41c848",
+   "reg:v1:c123235e812ed89baad780714a65d0f8112d51999461658acac8f3dcd8d2f93e",
+   "reg:v1:c96903e06f89c1e5d52f22c1dd483c32b2ae4085bbb8b6b240e86dac6837cf56"
   ],
   "js": [
    "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33",

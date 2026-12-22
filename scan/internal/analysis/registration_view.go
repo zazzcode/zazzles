@@ -23,9 +23,10 @@ import (
 //   - a fact: the entries of the row's object that its object_tie names, without such a
 //     placement. A count on the object, never an entry behind the place.
 //
-// Each set is taken less the row's own function entry, and less every function entry when
-// the row is that of a function entry: two function entries are never counted behind each
-// other.
+// Each set is taken less the function entries whose function the definition is or holds: a
+// function never stands behind itself. Another function entry is a member like a route when
+// a saved row or object shows a line that hands its function over (a resolver, a service
+// method); a function entry without one, such as a script's, is in no group.
 
 // Runs values of a placement that put a function before or after the handlers of its entries.
 const (
@@ -62,6 +63,9 @@ type RegistrationView struct {
 	// In is, for each finding of the report, the index in Definitions of the smallest
 	// registered definition whose span holds the sink of its use, or -1.
 	In []int
+	// EntryIn is, for each function entry whose function a registered definition is or holds,
+	// the index in Definitions of the smallest such definition.
+	EntryIn map[string]int
 }
 
 // RegisteredDefinition is one registered definition: a function, method, class or inline
@@ -90,7 +94,8 @@ type RegisteredDefinition struct {
 	// counts them once each.
 	Records  []int
 	Outcomes OutcomeCounts
-	// Kinds counts the entries of Behind by kind when they are of more than one kind.
+	// Kinds counts the entries of Behind by kind, nil when there are none: a count names the
+	// kind of its entries.
 	Kinds map[string]int
 }
 
@@ -131,6 +136,30 @@ func (v *RegistrationView) Holding(file, sha string, start, end int) int {
 	return best
 }
 
+// BehindOperation gives the entries that stand behind an operation by a registration, by
+// source, each sorted: the ties and the settled entries of the smallest registered
+// definition that holds it, and those of the function entries among entries, the entries
+// that reach it. A registered function that calls a helper reaches the helper as its own
+// function entry, so the entries behind the caller stand behind the helper too.
+func (v *RegistrationView) BehindOperation(file, sha string, start, end int, entries []string) (ties, model []string) {
+	seen := map[int]bool{}
+	add := func(n int) {
+		if n < 0 || seen[n] {
+			return
+		}
+		seen[n] = true
+		ties = append(ties, v.Definitions[n].OwnLines...)
+		model = append(model, v.Definitions[n].Model...)
+	}
+	add(v.Holding(file, sha, start, end))
+	for _, id := range entries {
+		if n, ok := v.EntryIn[id]; ok {
+			add(n)
+		}
+	}
+	return sortedSet(ties), sortedSet(model)
+}
+
 // registeredSource is the form that a view reads: the rows and objects that the scan
 // collected, which the writer saves (a report in memory), or else those of the saved
 // shared code (a saved report, whose collected rows are not read back).
@@ -148,7 +177,7 @@ func registeredSource(r *AnalysisReport) (rows []Registration, objects []Registr
 // for each registered definition"). It reads saved fields only and gives the same view for
 // shuffled rows, objects, entries and records. A report without rows has an empty view.
 func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
-	v := &RegistrationView{In: make([]int, len(r.Findings))}
+	v := &RegistrationView{In: make([]int, len(r.Findings)), EntryIn: map[string]int{}}
 	for i := range v.In {
 		v.In[i] = -1
 	}
@@ -220,6 +249,33 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		return byObject[*id]
 	}
 
+	// handedOver reports a function entry whose function the saved rows and objects show a
+	// line handing over: it is on an object's roster, a row ties it, or a row's definition is
+	// or holds its function. Built when a folder group of function entries asks.
+	var shown map[string]bool
+	handedOver := func(id string) bool {
+		if shown == nil {
+			shown = map[string]bool{}
+			for _, o := range objects {
+				for _, e := range o.EntryIDs {
+					shown[e] = true
+				}
+			}
+			for _, row := range rows {
+				for _, e := range row.EntryIDs {
+					shown[e] = true
+				}
+				d := &RegisteredDefinition{Span: row.Definition.Span, SHA256: digest(row.Definition)}
+				for e, at := range entries {
+					if holdsEntry(d, at) {
+						shown[e] = true
+					}
+				}
+			}
+		}
+		return shown[id]
+	}
+
 	type key struct {
 		file, sha  string
 		start, end int
@@ -267,7 +323,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			case PlacementReachTheseEntries:
 				add(c.model, tied)
 			case PlacementReachGroup:
-				add(c.model, groupMembers(p.Group, row.ObjectID, r.Entries, entries, byObject, handedInto))
+				add(c.model, groupMembers(p.Group, row.ObjectID, r.Entries, entries, byObject, handedInto, handedOver))
 			}
 		}
 	}
@@ -276,19 +332,12 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	})
 	for _, k := range order {
 		d, c := defs[k], collected[k]
-		// The row of a function entry: its definition holds the function of an entry of the
-		// kind function. Every function entry is then left out of its sets.
-		own := false
-		for _, e := range entries {
-			if e.Kind == FunctionEntryKind && sharedContains(d.Span, e.Location.Span) && (e.Location.SHA256 == "" || e.Location.SHA256 == d.SHA256) {
-				own = true
-				break
-			}
-		}
+		// The function entries whose function this definition is or holds stand in none of
+		// its sets.
 		keep := func(set map[string]bool) []string {
 			out := []string{}
 			for id := range set {
-				if !own || !function(id) {
+				if !holdsEntry(d, entries[id]) {
 					out = append(out, id)
 				}
 			}
@@ -309,10 +358,24 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		for _, id := range d.Behind {
 			kinds[entries[id].Kind]++
 		}
-		if len(kinds) > 1 {
+		if len(kinds) > 0 {
 			d.Kinds = kinds
 		}
 		v.Definitions = append(v.Definitions, *d)
+	}
+	for id, e := range entries {
+		if e.Kind != FunctionEntryKind {
+			continue
+		}
+		best := -1
+		for i := range v.Definitions {
+			if d := &v.Definitions[i]; holdsEntry(d, e) && (best < 0 || sharedSmallerSpan(d.Span, v.Definitions[best].Span)) {
+				best = i
+			}
+		}
+		if best >= 0 {
+			v.EntryIn[id] = best
+		}
 	}
 	uses := make(map[string]*CandidateUse, len(r.Uses))
 	for i := range r.Uses {
@@ -338,13 +401,19 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	return v
 }
 
+// holdsEntry reports a function entry whose function the definition is or holds.
+func holdsEntry(d *RegisteredDefinition, e *EntryPoint) bool {
+	return e.Kind == FunctionEntryKind && sharedContains(d.Span, e.Location.Span) && (e.Location.SHA256 == "" || e.Location.SHA256 == d.SHA256)
+}
+
 // groupMembers counts the members of a saved group again from the saved rows (design 2.4,
 // 07.14): the entries of the group's kind on the row's object and on the objects handed to
 // it, followed to the end, each once (object); on the named object (named_object); or in
-// the files under the folder (folder, "." for the scan root). Present entries only. The
-// caller takes the row's own function entry out.
+// the files under the folder (folder, "." for the scan root), a function entry there only
+// when handedOver says that a line hands its function over: a script's function is no member.
+// Present entries only. The caller takes the row's own function entry out.
 func groupMembers(g *PlacementGroup, object *string, list []EntryPoint, entries map[string]*EntryPoint,
-	objects map[string]*RegistrationObject, handedInto func(string) []string) []string {
+	objects map[string]*RegistrationObject, handedInto func(string) []string, handedOver func(string) bool) []string {
 	if g == nil {
 		return nil
 	}
@@ -375,7 +444,8 @@ func groupMembers(g *PlacementGroup, object *string, list []EntryPoint, entries 
 			return nil
 		}
 		for _, e := range list {
-			if e.Kind == g.Kind && (*g.Path == "." || strings.HasPrefix(e.Location.Span.File, *g.Path+"/")) {
+			if e.Kind == g.Kind && (*g.Path == "." || strings.HasPrefix(e.Location.Span.File, *g.Path+"/")) &&
+				(e.Kind != FunctionEntryKind || handedOver(e.ID)) {
 				out = append(out, e.ID)
 			}
 		}

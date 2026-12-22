@@ -20,8 +20,10 @@ import (
 // by the same rule. Rule 3 lists every shared operation place, active or
 // quiet, saves the cards and included pages, and counts each repair outcome
 // on its own. Rule 4 keeps them and adds the registered functions of step 06
-// (registrations and objects), facts that change no card and no status. internal/reportversion owns the number, so both readers read
-// the rule this build writes.
+// (registrations and objects), facts that change no card and no status. Rule 5
+// gives one card to each function that two or more entries stand behind, from
+// all sources, with every operation inside it. internal/reportversion owns the
+// number, so both readers read the rule this build writes.
 const SharedCodeRuleVersion = reportversion.SharedCodeRule
 
 // Roles of a shared place.
@@ -64,8 +66,8 @@ type SharedCodeReport struct {
 	UntiedWithoutObject int                  `json:"untied_without_object"`
 }
 
-// SharedCard is one card of the shared code part: the operation places of
-// one function, or the one place of an operation without a recorded
+// SharedCard is one card of the shared code part: every operation place of
+// one function that two or more entries stand behind, or the one place of an operation without a recorded
 // function. Its ID is CardID; FunctionID is the only optional member.
 type SharedCard struct {
 	ID         string   `json:"id"`
@@ -73,7 +75,7 @@ type SharedCard struct {
 	PlaceIDs   []string `json:"place_ids"`
 	// CountSources are the sources of the entries behind the card, sorted: roster,
 	// the entries that reach its places, and from rule 5 ties and model, the entries
-	// behind the smallest registered definition that holds each place (design 2.5).
+	// behind the registered definitions of each place (BehindOperation, design 2.5).
 	// EntriesBySource is the number of distinct entries from each.
 	CountSources    []string       `json:"count_sources"`
 	EntriesBySource map[string]int `json:"entries_by_source"`
@@ -190,8 +192,8 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 // sharedPlaces lists the place rows of rule 3: every operation, value step
 // and wrapper that two or more entries reach. An operation is listed with
 // quiet records only too; a value step needs an active record. From rule 5 an
-// operation that one entry reaches is listed too when it stands on a card
-// (relations): the ties or a model answer stand behind it.
+// operation that one entry reaches is listed too when it stands on the card of
+// its function (relations).
 func sharedPlaces(r *AnalysisReport, relations sharedRelationSet) *SharedCodeReport {
 	out := &SharedCodeReport{Version: SharedCodeRuleVersion, Places: []SharedPlace{}}
 	if r == nil {

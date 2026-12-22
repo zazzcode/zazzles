@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -130,7 +131,9 @@ func TestRegistrationViewSources(t *testing.T) {
 
 // TestRule5ModelPlacements is 07.14 on the scanner's view: the members of a group by object,
 // named object and folder, of the group's kind, present entries only, each once, less the
-// row's own function entry; the objects handed to the row's object followed to the end.
+// row's own function entry; the objects handed to the row's object followed to the end. A
+// function entry that a line hands over is a member like a route, also for a function
+// entry's row; one without such a line, such as a script's, is in no folder group.
 func TestRule5ModelPlacements(t *testing.T) {
 	build := func(group *PlacementGroup, own bool) (*viewFixture, Location) {
 		x := newViewFixture()
@@ -145,6 +148,7 @@ func TestRule5ModelPlacements(t *testing.T) {
 			x.functionEntry("f-own", def)
 		}
 		x.functionEntry("f-other", at("other.js", 0, 50))
+		x.functionEntry("f-script", at("scripts/import.js", 0, 50))
 		server := x.object("server", 500, append(slices.Clone(a), "f-other")...)
 		router := x.object("router", 600, b...)
 		admin := x.object("admin", 700, c...)
@@ -165,7 +169,9 @@ func TestRule5ModelPlacements(t *testing.T) {
 	}{
 		{"object, followed to the end", PlacementGroup{By: PlacementGroupObject, Kind: "http"}, false, 7},
 		{"object, function entries", PlacementGroup{By: PlacementGroupObject, Kind: FunctionEntryKind}, false, 1},
-		{"object, function entries of a function entry's row", PlacementGroup{By: PlacementGroupObject, Kind: FunctionEntryKind}, true, 0},
+		{"object, function entries of a function entry's row", PlacementGroup{By: PlacementGroupObject, Kind: FunctionEntryKind}, true, 1},
+		{"folder, function entries that a line hands over", PlacementGroup{By: PlacementGroupFolder, Path: path("."), Kind: FunctionEntryKind}, true, 1},
+		{"folder, a script's function entry", PlacementGroup{By: PlacementGroupFolder, Path: path("scripts"), Kind: FunctionEntryKind}, true, 0},
 		{"named object only", PlacementGroup{By: PlacementGroupNamedObject, Kind: "http"}, false, 2},
 		{"folder", PlacementGroup{By: PlacementGroupFolder, Path: path("apps/gateway"), Kind: "http"}, false, 2},
 		{"folder of the scan root", PlacementGroup{By: PlacementGroupFolder, Path: path("."), Kind: "http"}, true, 7},
@@ -175,6 +181,10 @@ func TestRule5ModelPlacements(t *testing.T) {
 		d := x.definition(t, def)
 		if len(d.Model) != tc.want || len(d.Behind) != tc.want {
 			t.Errorf("%s: %d members %v, want %d", tc.name, len(d.Model), d.Model, tc.want)
+		}
+		// The count names the kind of its entries.
+		if kinds := (map[string]int{tc.group.Kind: tc.want}); tc.want > 0 && !maps.Equal(d.Kinds, kinds) || tc.want == 0 && d.Kinds != nil {
+			t.Errorf("%s: kinds %v, want %v", tc.name, d.Kinds, kinds)
 		}
 		for seed := range uint64(3) {
 			rng := rand.New(rand.NewPCG(seed, 9))

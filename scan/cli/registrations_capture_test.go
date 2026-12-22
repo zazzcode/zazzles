@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -28,6 +29,9 @@ var registrationCaptures = []struct{ root, language, file string }{
 	// site kind reader.
 	{"readers", "express", "testdata/registrations/capture/express/findings.json"},
 	{"readers", "next", "testdata/registrations/capture/next/findings.json"},
+	// One card per function (07.15): a registered function with two problems, a helper that it
+	// calls, a method, a returned function, and a helper whose two lines two routes reach.
+	{"readers", "functions", "testdata/registrations/capture/functions/findings.json"},
 }
 
 // scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with
@@ -327,7 +331,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	}
 	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. ids are the registration IDs that a reader derives for the rows of each capture, in row order. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
 	c.IDs = map[string][]string{}
-	for _, capture := range []string{"js", "py", "php", "express", "next"} {
+	for _, capture := range []string{"js", "py", "php", "express", "next", "functions"} {
 		saved, err := analysis.ReadSaved(registrationCaptureBytes(t, capture))
 		if err != nil {
 			t.Fatal(err)
@@ -675,6 +679,7 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		py5("rule 5: an untied row settled by the folder group of the scan root", folder),
 		py5("rule 5: two settled definitions", both),
 		py5("rule 5: a row called inside the handlers settles nothing", []registrationEdit{set(model("called_inside_handlers", "these_entries", nil), "registrations", row("audit_request"), "placement")}),
+		{Name: "rule 5: one card per function", Capture: "functions"},
 	}
 	invalid = []registrationMutation{
 		py5("rule 5: a settled operation without its place and card", []registrationEdit{audit}),
@@ -690,7 +695,112 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		py5("rule 5: null count_sources", card(auditSettled, nil, "count_sources")),
 		py5("rule 5: null entries_by_source", card(auditSettled, nil, "entries_by_source")),
 	}
-	return valid, invalid
+	return valid, append(invalid, functionCardCases(t, set)...)
+}
+
+// functionCards gives the capture of one card per function and the index of the card of each
+// function in it, by name.
+func functionCards(t *testing.T) (*analysis.AnalysisReport, map[string]int) {
+	t.Helper()
+	r, err := analysis.ReadSaved(registrationCaptureBytes(t, "functions"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]string{}
+	for _, f := range r.Functions {
+		names[f.ID] = f.Name
+	}
+	cards := map[string]int{}
+	for i, c := range r.SharedCode.Cards {
+		cards[names[c.FunctionID]] = i
+	}
+	return r, cards
+}
+
+// functionCardCases are the forged cards of functions (07.15) that both readers refuse.
+func functionCardCases(t *testing.T, set func(any, ...any) registrationEdit) []registrationMutation {
+	t.Helper()
+	r, at := functionCards(t)
+	lookup, token, session := at["lookup"], at["check_token"], at["read_session"]
+	saved := r.SharedCode.Cards
+	without := func(n int) []analysis.SharedCard { return slices.Delete(slices.Clone(saved), n, n+1) }
+	one := func(name string, edits ...registrationEdit) registrationMutation {
+		return registrationMutation{Name: "rule 5: " + name, Capture: "functions", Edits: edits}
+	}
+	split := saved[lookup]
+	split.PlaceIDs = split.PlaceIDs[:1]
+	// alone puts one place of the function on a card of its own, as rule 4 did for a line
+	// without a function.
+	alone := analysis.SharedCard{ID: analysis.CardID("", saved[lookup].PlaceIDs[1]), PlaceIDs: saved[lookup].PlaceIDs[1:], CountSources: []string{"roster"},
+		EntriesBySource: map[string]int{"roster": 1}}
+	two := without(lookup)
+	two = append(two, split, alone)
+	slices.SortFunc(two, func(a, b analysis.SharedCard) int { return strings.Compare(a.ID, b.ID) })
+	return []registrationMutation{
+		one("a place of one entry left off the card of its function", set(split.PlaceIDs, "cards", lookup, "place_ids")),
+		one("a place of a function on a card of its own", set(two, "cards")),
+		one("a function that two entries stand behind without a card", set(without(lookup), "cards")),
+		one("a helper of a registered function without the entries behind its caller",
+			set([]string{"roster"}, "cards", session, "count_sources"), set(map[string]int{"roster": 1}, "cards", session, "entries_by_source")),
+		one("a helper of a registered function without a card", set(without(session), "cards")),
+		one("a card that counts the entries behind it once for each problem", set(map[string]int{"roster": 2, "ties": 6}, "cards", token, "entries_by_source")),
+	}
+}
+
+// TestRule5FunctionCards is 07.15 end to end: the scan of the fixture readers/functions gives
+// one card for each function that two or more entries stand behind, with every operation
+// inside it, and none for a function that one route reaches. The problem keys are those of
+// the same scan without cards for a problem that one entry reaches.
+func TestRule5FunctionCards(t *testing.T) {
+	r, at := functionCards(t)
+	places := map[string]analysis.SharedPlace{}
+	for _, p := range r.SharedCode.Places {
+		places[p.ID] = p
+	}
+	want := map[string]struct {
+		lines   []int
+		sources map[string]int
+	}{
+		"lookup":                       {[]int{6, 7}, map[string]int{"roster": 2}},
+		"check_token":                  {[]int{8, 9}, map[string]int{"roster": 1, "ties": 3}},
+		"read_session":                 {[]int{6}, map[string]int{"roster": 1, "ties": 3}},
+		"SessionGuard.open":            {[]int{16}, map[string]int{"roster": 1, "ties": 2}},
+		"function returned by limiter": {[]int{21}, map[string]int{"roster": 1, "ties": 2}},
+	}
+	if len(at) != len(want) || len(r.SharedCode.Cards) != len(want) {
+		t.Fatalf("cards of %v, want %d", at, len(want))
+	}
+	for name, w := range want {
+		n, ok := at[name]
+		if !ok {
+			t.Errorf("no card of %s", name)
+			continue
+		}
+		var lines []int
+		for _, id := range r.SharedCode.Cards[n].PlaceIDs {
+			lines = append(lines, places[id].Location.StartLine)
+			if len(places[id].Entries) != 1 {
+				t.Errorf("%s: a place with %d entries, want each line reached by one", name, len(places[id].Entries))
+			}
+		}
+		slices.Sort(lines)
+		if got := r.SharedCode.Cards[n].EntriesBySource; !slices.Equal(lines, w.lines) || !maps.Equal(got, w.sources) {
+			t.Errorf("%s: lines %v from %v, want %v from %v", name, lines, got, w.lines, w.sources)
+		}
+	}
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, home := range h.Of {
+		u, p := r.Uses[h.Use[i]], h.Problems[h.ProblemOf[i]]
+		if (home.Kind == analysis.HomeCard) != (u.Sink.Span.File != "store.py" || u.Sink.Span.StartLine < 10) {
+			t.Errorf("%s:%d is at %v", u.Sink.Span.File, u.Sink.Span.StartLine, home)
+		}
+		if key := analysis.ProblemKey(p.File, p.StartByte, p.EndByte, p.Type, u.EntryID); p.Key != key || len(p.Callers) != 1 {
+			t.Errorf("%s:%d: key %s, want the key at its entry %s", p.File, p.StartLine, p.Key, key)
+		}
+	}
 }
 
 // functionEntriesOf gives the entries of the object o that are of the kind function.

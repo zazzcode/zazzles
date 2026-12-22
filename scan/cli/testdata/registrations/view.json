@@ -97,7 +97,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },
@@ -316,7 +318,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -358,7 +362,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 4,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -390,7 +394,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -493,7 +499,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -535,7 +543,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 3,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -567,7 +575,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },
@@ -683,7 +693,9 @@
       ],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 2
+      }
      },
      "records": []
     },
@@ -713,7 +725,9 @@
       ],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -743,7 +757,9 @@
       ],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -802,7 +818,9 @@
       ],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     }
@@ -870,7 +888,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -902,7 +922,9 @@
       "outcomes": {
        "review": 1
       },
-      "kinds": null
+      "kinds": {
+       "http": 4
+      }
      },
      "records": [
       "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
@@ -920,7 +942,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 4,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -952,7 +974,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1068,7 +1092,9 @@
       ],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 4
+      }
      },
      "records": []
     },
@@ -1090,7 +1116,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1132,7 +1160,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 4,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -1164,7 +1192,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1289,7 +1319,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1331,7 +1363,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 4,
+      "entries_handed_on": 5,
       "entries_total": 4,
       "count_source": "model",
       "placements": [
@@ -1352,7 +1384,9 @@
       "outcomes": {
        "review": 1
       },
-      "kinds": null
+      "kinds": {
+       "http": 4
+      }
      },
      "records": [
       "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
@@ -1376,7 +1410,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1436,7 +1472,7 @@
    }
   },
   {
-   "name": "a function entry's row given a group of function entries, none counted",
+   "name": "a function entry's row given a group of function entries: the others counted, its own not",
    "capture": "py",
    "edits": [
     {
@@ -1501,7 +1537,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1543,7 +1581,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 4,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -1575,7 +1613,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1614,8 +1654,8 @@
       "entries_own_lines": 0,
       "entries_on_object": 0,
       "entries_handed_on": 0,
-      "entries_total": null,
-      "count_source": null,
+      "entries_total": 1,
+      "count_source": "model",
       "placements": [
        {
         "registration_id": "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5",
@@ -1634,7 +1674,9 @@
       "outcomes": {
        "review": 1
       },
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": [
       "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
@@ -1726,7 +1768,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1768,7 +1812,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 4,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -1800,7 +1844,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -1906,7 +1952,9 @@
       ],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 5
+      }
      },
      "records": []
     },
@@ -1980,7 +2028,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },
@@ -2153,6 +2203,325 @@
     "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
     "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
     "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  },
+  {
+   "name": "a folder group of function entries: those that a line hands over",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      0,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "folder",
+       "kind": "function",
+       "object_id": null,
+       "path": "."
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": 3,
+      "count_source": "model",
+      "placements": [
+       {
+        "registration_id": "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "folder",
+         "object_id": null,
+         "path": ".",
+         "kind": "function"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "function": 3
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 5,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
+   "name": "registered functions with a helper, a method and a returned function",
+   "capture": "functions",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:ca9e734c294c7a084ed4d166e3fcb1652be2bb1fe8fafdc9edd67ff1514b50df",
+       "reg:v1:d0c5126f28f70afff236379aecaf99e1f2aee99e473e7d2f8355cf5fac41c848",
+       "reg:v1:f83d5c711a0d3e5c4620c337c018305a4a65e3ff2564466a53ffc0c342853bd4"
+      ],
+      "entries_own_lines": 3,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 3,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 3
+      }
+     },
+     "records": [
+      "candidate:v1:1ebfda8a6c8d2238d588e9472913bf62bc98f88f88e2cc82560589c573fadf6c",
+      "candidate:v1:ad41d957ca9d4051b8614893525db5cf2331d0e2a8d2a99e87653acc63a2c162"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:22acee8c09f987fbc6e41aeebcbadb9ea271ca256a6883765bc4425be3497ff6",
+      "name": "SessionGuard.open",
+      "path": "auth.py",
+      "start_line": 15,
+      "end_line": 16,
+      "registration_ids": [
+       "reg:v1:6656b14daf07581e842f7bfd7402ec23a6ccb8930ad166d13a080675f89e5763",
+       "reg:v1:c123235e812ed89baad780714a65d0f8112d51999461658acac8f3dcd8d2f93e"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 2,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:a92a7bc1b6d802aa163abcc2feac68ee3eb1e655818b21076a36734cc104b337"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:66e56bdcbd015b72a357cbac5cfbe5e024ed7293a73a3e09bae9d690daa08d88",
+      "name": "limiter",
+      "path": "auth.py",
+      "start_line": 20,
+      "end_line": 21,
+      "registration_ids": [
+       "reg:v1:878b6fa93a318610a0ff78fc81108710bf35c9b68f49bbc9fbe2fe9cb6298c02",
+       "reg:v1:c96903e06f89c1e5d52f22c1dd483c32b2ae4085bbb8b6b240e86dac6837cf56"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 2,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:995999ab4baa7d5a4746b208051875c4db957832f1f3963997fdc38245b0a2b6"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:1ebfda8a6c8d2238d588e9472913bf62bc98f88f88e2cc82560589c573fadf6c": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf",
+    "candidate:v1:995999ab4baa7d5a4746b208051875c4db957832f1f3963997fdc38245b0a2b6": "fn:v1:66e56bdcbd015b72a357cbac5cfbe5e024ed7293a73a3e09bae9d690daa08d88",
+    "candidate:v1:a92a7bc1b6d802aa163abcc2feac68ee3eb1e655818b21076a36734cc104b337": "fn:v1:22acee8c09f987fbc6e41aeebcbadb9ea271ca256a6883765bc4425be3497ff6",
+    "candidate:v1:ad41d957ca9d4051b8614893525db5cf2331d0e2a8d2a99e87653acc63a2c162": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf"
    }
   },
   {
@@ -2336,7 +2705,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },
@@ -2544,7 +2915,7 @@
    }
   },
   {
-   "name": "an inline function entry's row given a group of its own object's function entries",
+   "name": "an inline function entry's row given the function entries of its own object: the others counted, its own not",
    "capture": "js",
    "edits": [
     {
@@ -2661,7 +3032,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },
@@ -2807,8 +3180,8 @@
       "entries_own_lines": 0,
       "entries_on_object": 0,
       "entries_handed_on": 0,
-      "entries_total": null,
-      "count_source": null,
+      "entries_total": 4,
+      "count_source": "model",
       "placements": [
        {
         "registration_id": "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232",
@@ -2827,7 +3200,9 @@
       "outcomes": {
        "review": 2
       },
-      "kinds": null
+      "kinds": {
+       "function": 4
+      }
      },
      "records": [
       "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
@@ -2976,7 +3351,9 @@
        "untied_left_out"
       ],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },
@@ -3224,7 +3601,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -3256,7 +3635,9 @@
       "outcomes": {
        "review": 1
       },
-      "kinds": null
+      "kinds": {
+       "http": 3
+      }
      },
      "records": [
       "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191"
@@ -3274,7 +3655,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 3,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -3306,7 +3687,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },
@@ -3458,7 +3841,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "http": 1
+      }
      },
      "records": []
     },
@@ -3500,7 +3885,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 3,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -3532,7 +3917,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },
@@ -3569,7 +3956,9 @@
       "outcomes": {
        "review": 1
       },
-      "kinds": null
+      "kinds": {
+       "http": 8
+      }
      },
      "records": [
       "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e"
@@ -3755,7 +4144,7 @@
       ],
       "entries_own_lines": 0,
       "entries_on_object": 0,
-      "entries_handed_on": 3,
+      "entries_handed_on": 5,
       "entries_total": null,
       "count_source": null,
       "placements": [],
@@ -3787,7 +4176,9 @@
       "placements": [],
       "limits": [],
       "outcomes": {},
-      "kinds": null
+      "kinds": {
+       "function": 1
+      }
      },
      "records": []
     },

@@ -173,7 +173,7 @@ one line of why. M means modify and N means new.
 | M | `scan/internal/langpy/{modules,contain}.go` | 06.P: the walk of the uses carries the place of each node (`pyWalkScoped`), so the collection and the uses resolve a name once in a function and climb nothing; outputs byte-equal. |
 | M | `scan/internal/pipeline/pipeline_test.go` | `TestRegistrationListing`: the measurement listing of section 7 and a byte-equal report. |
 | N | `agent/cli/registrations_budget_test.go` | Review pass 1 (R1): the scan's budget of untied rows for two languages together, read by both readers from one scan. |
-| M | `.zazz/specifications/report-shared-code-middleware/design.md` | Design 2.4 states the rules the implementation settled: `entry_ids` with reader entries, `files_unread`, the 64-per-file budget, the ceiling of the untied check, objects only with rows, no null definition. |
+| M | `.zazz/specifications/report-shared-code-middleware/design.md` | Design 2.4 states the rules the implementation settled: `entry_ids` with reader entries, `object_tie`, `files_unread`, the 64-per-file budget, the scan's budget after the merge, the exact untied check, objects only with rows, no null definition; design 2.5 the registration ID with `result_handed` and the object (review pass 1). |
 | M | `.zazz/specifications/report-shared-code-middleware/07-middleware-report.md` | `definition_unresolved` left the closed list (lead decision 3); 07 no longer words it. |
 | M | `.zazz/specifications/report-shared-code-middleware/{README,08-registration-question,09-security-headers,10-call-options,11-route-checks,12-cross-site-change,13-login-attempts}.md`, `.zazz/specifications/spec-index.md` | Specification commits of the series in this pull request and merges of `stage`, not implementation. |
 
@@ -611,6 +611,23 @@ Applications under half tied, named for 08: VCX-nestjs-key, oss-oopssec-store, v
 juice-shop: 68 of 133 hand rows tied, 68 of 69 structural ties; route gaps of 07 943 without the bound and 0 with it;
 2 gaps by the path-neighbour comparison of 11 (`PUT /rest/products/:id/reviews` without `isAuthorized`, `POST /api/Users`
 without `denyAll`). The untied rows of a judged scan wait for the probe of 08.
+
+**Record of point 4, bytes (review pass 1, 2026-12-22).** The bytes of the members of rule 4 (`registrations`,
+`objects`, `untied_left_out`, `untied_without_object`, as written) over the rest of `findings.json`, free scans at the
+pushed head of the pull request and at the fix of review pass 1 (with `object_tie` and the larger registration ID). The
+other 9 applications stay under 1%. Scan time and peak memory are not re-measured here.
+
+| Application | Head of the pull request | Fix of review pass 1 | Rule | Result |
+| --- | --- | --- | --- | --- |
+| juice-shop | 238,920 bytes, 1.347% | 244,356 bytes, 1.378% | at most 1% | Fails |
+| VCX-nestjs-key | 54,418 bytes, 1.635% | 55,648 bytes, 1.672% | at most 1% | Fails |
+| vulnerable-node | 43,718 bytes, 1.180% | 44,558 bytes, 1.203% | at most 1% | Fails |
+| vulnerable-typescript-app | 6,784 bytes, 0.964% | 6,895 bytes, 0.979% | at most 1% | Passes |
+| vuln-django-play-plus | 32,327 bytes, 0.302% | 33,137 bytes, 0.309% | at most 1% | Passes |
+| dvwa | 102 bytes of empty members | 102 bytes | at most 1% | Passes |
+
+Point 4 is a pass point, and a failed point stops the step: this record is reported to the owner, and the bar is not
+reworded here.
 
 **Write the inventory from the source first.** For each pinned application list every line
 that registers a function for several entries, by hand, before the collector runs. These

@@ -508,8 +508,11 @@ reason.
 `group` names the representative or folded members. `linked` lists linked
 claims. `same_operation` lists the other items whose saved operation has the
 same file and byte span, so a shared helper's callers appear together. It
-lists only callers the saved report has a use for. Capped lists report how
-many entries they left out.
+lists only callers the saved report has a use for. A sink without a byte range
+or a file digest, such as a setting without a range, is no operation: its
+`same_operation` is empty and its packet v2 `site` is null, as in the
+[shared code list](../scan/findings-schema.md#shared-code). Capped lists report
+how many entries they left out.
 
 Each packet's `shared_places` names the places of the report's saved
 [shared code list](../scan/findings-schema.md#shared-code) that its use is
@@ -696,7 +699,7 @@ always cover the whole report. Where the rest of a cut list is:
 | Callers of a card: `cards`, its `places` | Every page of `card_ids` |
 | Any other place, `linked` | Packet v1 for the same work ID, or the [shared code list](../scan/findings-schema.md#shared-code) of the report |
 | `groups` | Packet v1 for the representative |
-| `sites`, `same_operation_omitted` | `uses` of `findings.json` with the same `sink.span` |
+| `sites`, `same_operation_omitted` | `uses` of `findings.json` with the same `sink.span` file and byte range |
 | `functions[].other_members` | `uses` of `findings.json` with the same `function_id` |
 | Entries of `applications`, `setting_groups` | `applications[].entry_ids` and `uses[].setting_scope.entry_ids` of `findings.json` |
 | `evidence_omitted` | The record's `use_id` in `uses` of `findings.json` |

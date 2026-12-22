@@ -1395,3 +1395,62 @@ app.get('/a', (req, res) => res.send('a'));
 		t.Fatalf("rows of limit at line 7 by result_handed: %v, want two rows with two IDs", handed)
 	}
 }
+
+// TestRegistrationDecoratorOrder (review pass 1, P2): in Python a decorator applies to what
+// the decorator below it returns. A decorator written above the decorator that registers
+// the route wraps the function after it was registered, so it does not run for that route:
+// it gives no own-line tie, and may stay a row only untied or by its object. One written
+// below it ties by its own line. The decorator's name and a value written in it follow the
+// same rule.
+func TestRegistrationDecoratorOrder(t *testing.T) {
+	checkRegistrationCases(t, map[string]registrationCase{
+		"python": {"py", map[string]string{
+			"app.py": `import os
+from flask import Flask, request
+from auth import login_required, guarded, AdminGuard
+
+app = Flask(__name__)
+
+
+@login_required
+@guarded(AdminGuard)
+@app.route("/above")
+def above():
+    return os.popen(request.args["c"]).read()
+
+
+@app.route("/below")
+@login_required
+@guarded(AdminGuard)
+def below():
+    return os.popen(request.args["c"]).read()
+`,
+			"auth.py": `import functools
+
+
+def login_required(f):
+    @functools.wraps(f)
+    def wrapped(*a, **k):
+        return f(*a, **k)
+    return wrapped
+
+
+def guarded(guard):
+    def deco(f):
+        return f
+    return deco
+
+
+class AdminGuard:
+    pass
+`,
+		}, []string{
+			"app.py:16 function@auth.py:4 - own line [/below]",
+			"app.py:17 class@auth.py:17 guarded own line [/below]",
+			"app.py:17 function@auth.py:11 result - own line [/below]",
+			// Above the route: no own-line tie. The guard stays a row, untied; the
+			// decorator of the project with no object is counted, not saved.
+			"app.py:9 class@auth.py:17 guarded none []",
+		}},
+	})
+}

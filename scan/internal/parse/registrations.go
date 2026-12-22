@@ -153,6 +153,11 @@ type RegistrationFacts struct {
 	// collector and before SavedRegistrations: placements, further tied entries and rows
 	// of the site SiteReader. nil: none.
 	Readers func(r *analysis.AnalysisReport, g *Registrations)
+	// MarksWrapUpward says that the language applies the marks of a definition from the
+	// one nearest to it upward, each to what the mark below it returns (Python). A mark
+	// written above the mark that registers an entry then wraps the function after it was
+	// registered: it does not run for that entry and is no own line of it (review pass 1).
+	MarksWrapUpward bool
 }
 
 // browserEntryKind is the ingress kind of code that runs in the browser: it runs for no
@@ -170,6 +175,9 @@ type registrationEntry struct {
 	own      bool
 	origins  []analysis.Span
 	marks    []analysis.Span // the marks on its handler and on the handler's class (a function entry: on its function or class)
+	// after are the marks that the language applies after the mark that registers the
+	// entry (RegistrationFacts.MarksWrapUpward): they are no own lines of the entry.
+	after    []analysis.Span
 	handedAt []analysis.Span // a function entry: the lines that hand its function over
 	objects  map[analysis.Span]bool
 }
@@ -185,7 +193,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	entries := registrationEntries(r)
 	classes := classSpans(uses)
 	for i := range entries {
-		readEntry(&entries[i], uses)
+		readEntry(&entries[i], uses, facts.MarksWrapUpward)
 	}
 	holding := classesHolding(entries, classes)
 	copies := classMarkCopies(uses)
@@ -413,12 +421,32 @@ func withBases(uses *ValueUses) *ValueUses {
 // readEntry reads, from the collection, the own lines and the objects of an entry. The
 // object of an entry with a registration of its own is the receiver of the uses whose value
 // stands in its registration (own), outside its handlers; the object of a function entry
-// is the receiver of the lines that hand its function over.
-func readEntry(e *registrationEntry, uses *ValueUses) {
+// is the receiver of the lines that hand its function over. With upward, a mark on the
+// same definition above the mark that holds the entry's registration is applied after it
+// (e.after).
+func readEntry(e *registrationEntry, uses *ValueUses, upward bool) {
+	type mark struct{ line, on analysis.Span }
+	var marks []mark
+	defer func() {
+		if !upward {
+			return
+		}
+		for _, m := range marks {
+			if !slices.ContainsFunc(e.origins, func(o analysis.Span) bool { return within(o, m.line) }) {
+				continue // not the mark that registers the entry
+			}
+			for _, n := range marks {
+				if n.on == m.on && n.line.File == m.line.File && n.line.EndByte <= m.line.StartByte && !slices.Contains(e.after, n.line) {
+					e.after = append(e.after, n.line)
+				}
+			}
+		}
+	}()
 	for _, u := range uses.Uses {
 		if e.own {
 			if (u.Site == SiteMark || u.Site == SiteBase) && marksHandler(u.Definition, e.handlers) {
 				e.marks = append(e.marks, u.Line)
+				marks = append(marks, mark{u.Line, u.Definition})
 			}
 			if u.ReceiverAt != nil && !insideAny(u.Line, e.handlers) && slices.ContainsFunc(e.origins, func(o analysis.Span) bool { return ownAt(placeOf(u), o) != ownNone }) {
 				e.objects[*u.ReceiverAt] = true
@@ -609,7 +637,7 @@ func ties(at place, object *analysis.Span, fn *registrationEntry, entries []regi
 		switch {
 		case e.own && smallest(e.index):
 			own = append(own, e.index)
-		case e.own && slices.Contains(e.marks, at.line) && holds(e):
+		case e.own && slices.Contains(e.marks, at.line) && !slices.Contains(e.after, at.line) && holds(e):
 			own = append(own, e.index)
 		case !e.own && slices.Contains(e.handedAt, at.line) && holds(e) && (!at.mark || at.marked != nil || at.subject && slices.Contains(e.marks, at.line)):
 			own = append(own, e.index)

@@ -139,7 +139,9 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 		return nil, parse.Registrations{}, err
 	}
 	texts := parse.AddFullNameLines(&uses, py.fullNames(), inv)
-	facts := parse.RegistrationFacts{Called: py.calledInProject, Name: py.definitionLabel, Digest: func(file string) (string, bool) {
+	// A Python decorator applies to what the decorator below it returns: one written above
+	// the decorator that registers a route wraps the function after it was registered.
+	facts := parse.RegistrationFacts{Called: py.calledInProject, Name: py.definitionLabel, MarksWrapUpward: true, Digest: func(file string) (string, bool) {
 		if m := py.modules[file]; m != nil {
 			return m.hash, true
 		}

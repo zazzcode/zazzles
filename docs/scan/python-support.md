@@ -213,7 +213,11 @@ and no page shows it yet. The rows are found by the grammar, with no list of fra
 
 - **A name as a value**, `app.before_request(check)`, and a decorator that hands the function to an
   object, `@bus.before` on `check_token`. A decorator of the project that wraps a function, such as
-  `@login_required` defined in the project, gives a row of that decorator tied to the route it marks.
+  `@login_required` defined in the project, gives a row of that decorator tied to the route it marks,
+  when it is written below the decorator that registers the route. Python applies decorators from the
+  nearest one upward, so `@login_required` written above `@app.route('/x')` wraps the function after
+  it was registered and does not run for `/x`: it gets no tie by its own line. It can still be a row
+  without a tie, or tied through its object.
 - **A called factory**, `app.before_request(require_role('admin'))`: the row has `result_handed`.
 - **An inline `lambda`**, `bus.use(lambda req: req)`.
 - **A full dotted name in a text**, `MIDDLEWARE = ["accounts.middleware.Trace"]`: a row of the site kind

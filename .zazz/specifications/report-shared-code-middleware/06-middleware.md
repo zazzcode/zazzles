@@ -275,7 +275,11 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   value standing by itself as a positional argument of the mark (the guard in
   `@guarded(AuthGuard)`), and only when the mark's target holds the entry's function; a function
   written in the mark (a type thunk) and a value under a keyword or a name (`sender=Model`) stay
-  untied.
+  untied. **The order of marks is the language's** (review pass 1, P2): in a language that applies
+  the marks of a definition from the one nearest to it upward, each to what the mark below returns
+  (Python), a mark written above the mark that registers an entry wraps the function after it was
+  registered and does not run for that entry. It is no own line of the entry; it may still be a row,
+  untied or by its object. The language says so (`RegistrationFacts.MarksWrapUpward`); no name decides it.
 
   `object_unresolved` is for a line whose object is a name of the project that could stand for
   more than one binding, such as a parameter that its body assigns again. A line whose receiver is a name of a package (the

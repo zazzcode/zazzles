@@ -38,6 +38,25 @@ type boundParam struct {
 	defaultValue *sitter.Node
 }
 
+// responseArgument reports an argument at position i of a call that is the response of
+// the route that the flow reads: its name, or a value that is a plain alias of it.
+func (f *flow) responseArgument(call *sitter.Node, i int, arg value) bool {
+	if arg.routeResponse {
+		return true
+	}
+	if nodes := call.ChildByFieldName("arguments"); nodes != nil && uint(i) < nodes.NamedChildCount() {
+		if n := nodes.NamedChild(uint(i)); n.Kind() == "identifier" {
+			return f.responseName(n.Utf8Text(f.module.src))
+		}
+	}
+	return false
+}
+
+// responseName reports the name of the response of the route that the flow reads.
+func (f *flow) responseName(name string) bool {
+	return name != "" && (name == f.response || name == f.redirectResponse)
+}
+
 // enterHelper analyzes a same-file or relative-imported function body.
 // entered means sinks inside the body were sought. precise means the call result
 // is the modeled return value rather than a may-dependency on every argument.
@@ -135,6 +154,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		child.unreadThis(helper)
 	}
 	unbound := false
+	response := map[int]bool{} // the positions bound to the response of the route
 	for i, p := range params {
 		arg := call.ChildByFieldName("arguments").NamedChild(uint(i))
 		if p.defaultValue != nil && (i >= len(args) || f.explicitUndefined(arg)) {
@@ -161,11 +181,9 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 					child.request = p.name
 				}
 			}
-			if nodes := call.ChildByFieldName("arguments"); nodes != nil && uint(i) < nodes.NamedChildCount() {
-				arg := nodes.NamedChild(uint(i))
-				if arg.Kind() == "identifier" && ((f.response != "" && arg.Utf8Text(f.module.src) == f.response) || (f.redirectResponse != "" && arg.Utf8Text(f.module.src) == f.redirectResponse)) {
-					child.redirectResponse = p.name
-				}
+			if f.responseArgument(call, i, args[i]) {
+				child.redirectResponse = p.name
+				response[i] = true
 			}
 			// Bind on the callee flow so the parameter span stays in the callee file.
 			child.env[p.name] = child.transfer(args[i], "parameter_binding", p.node)
@@ -177,6 +195,9 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		}
 		unbound = true
 		child.env[p.name] = value{gaps: []analysis.Gap{{Kind: "unknown_value", Detail: "helper parameter has no argument: " + p.name, At: parse.Span(hm.file, p.node)}}}
+	}
+	if x := f.outside; x != nil && x.reached != nil {
+		x.passes(hm, helper, args, response) // function_roots.go
 	}
 	child.statements(helper.ChildByFieldName("body"))
 	f.uses = append(f.uses, child.uses...)

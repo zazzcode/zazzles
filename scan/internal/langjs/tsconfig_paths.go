@@ -266,9 +266,33 @@ func (s *moduleSet) aliasBases(from, spec string) []string {
 	return out
 }
 
+// jsToTSExtensions maps a JavaScript extension a specifier ends in to the
+// TypeScript files it names, in TypeScript's order.
+var jsToTSExtensions = map[string][]string{
+	".js":  {".ts", ".tsx"},
+	".jsx": {".tsx", ".ts"},
+	".mjs": {".mts"},
+	".cjs": {".cts"},
+}
+
 // moduleCandidates lists the files a specifier may name, in resolution order.
 // Relative specifiers keep their established order; aliases add the TSX/JSX
 // forms TypeScript resolves.
+//
+// A specifier that ends in a JavaScript extension also names the TypeScript
+// file with that extension replaced: "./x.js" names x.ts, then x.tsx; ".jsx"
+// names .tsx, then .ts; ".mjs" names .mts; ".cjs" names .cts. TypeScript
+// resolves it so for relative specifiers and for the targets of tsconfig paths
+// and baseUrl alike (the extension is replaced after the alias is mapped), so
+// the substitution applies to every base. It is how ESM TypeScript projects
+// import their own files, since the specifier names the compiled output.
+//
+// The file the specifier names exactly stays first, ahead of the substitution,
+// although TypeScript tries the .ts file first for a relative specifier (for a
+// paths target it also tries the exact file first). The scanner reads what
+// runs: Node loads x.js when it exists, and x.js beside x.ts is either that
+// runtime module or the compiled output of the same source. Keeping it first
+// also leaves every import that already resolved unchanged.
 func (s *moduleSet) moduleCandidates(m *sourceModule, spec string) []string {
 	var bases []string
 	if strings.HasPrefix(spec, ".") {
@@ -278,7 +302,12 @@ func (s *moduleSet) moduleCandidates(m *sourceModule, spec string) []string {
 	}
 	var out []string
 	for _, base := range bases {
-		out = append(out, base, base+".ts", base+".tsx", base+".js", base+".mjs", base+"/index.ts", base+"/index.js")
+		out = append(out, base)
+		ext := path.Ext(base)
+		for _, ts := range jsToTSExtensions[ext] {
+			out = append(out, strings.TrimSuffix(base, ext)+ts)
+		}
+		out = append(out, base+".ts", base+".tsx", base+".js", base+".mjs", base+"/index.ts", base+"/index.js")
 		out = append(out, base+".jsx", base+"/index.tsx", base+"/index.jsx")
 	}
 	return out

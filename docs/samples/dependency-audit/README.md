@@ -15,8 +15,8 @@ below assume every proposed change succeeds. Actual results require verification
 | [capital](https://github.com/Checkmarx/capital) · [`70c0bfd`](https://github.com/Checkmarx/capital/tree/70c0bfd93d83b266f8e85fb7b21509718b657ac0) | Python and Yarn · root and frontend | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/capital/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/capital/remediation.json.html) | [1,482 components](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](capital/sbom.cdx.json) | Four Yarn changes cover 90 of 94 affected installations, and two upgrades cover 2 of 3 affected Python packages. Five need a decision. |
 | [DVWA](https://github.com/digininja/DVWA) · [`a1978a2`](https://github.com/digininja/DVWA/tree/a1978a2fed195acd093010af6395f86a281537ca) | Composer · API directory only | [Report](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/remediation.json.html) | [6 components](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/inventory.html) · [JSON](DVWA/sbom.cdx.json) | A PHP upgrade and one refresh cover the affected package. |
 | [Damn-Vulnerable-GraphQL-Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) · [`a961308`](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application/tree/a961308c02d1fb462b192681c336b0739e432da7) | Python · 46 PyPI pins only | [Report](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/remediation.json.html) | [46 components](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html) · [JSON](Damn-Vulnerable-GraphQL-Application/sbom.cdx.json) | 12 upgrades cover 12 of 13 affected packages. One needs a decision. |
-| [vuln-yarn-berry](https://github.com/zazzcode/vuln-yarn-berry) · [`f2d6f1c`](https://github.com/zazzcode/vuln-yarn-berry/tree/f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f) | Yarn 4 · workspace | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/remediation.json.html) | [15 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/inventory.html) · [JSON](vuln-yarn-berry/sbom.cdx.json) | The run plans all 7 affected installations in 7 rows, one per Yarn remediation path. This report shows 6 of them; [see why](#vuln-yarn-berry). |
-| [vuln-yarn-classic](https://github.com/zazzcode/vuln-yarn-classic) · [`8430e79`](https://github.com/zazzcode/vuln-yarn-classic/tree/8430e794839efe2c513f3afd4e3910d8989a9d53) | Yarn 1 · workspace | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/remediation.json.html) | [14 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/inventory.html) · [JSON](vuln-yarn-classic/sbom.cdx.json) | The run plans all 6 affected installations in 6 rows. This report shows 5 of them; [see why](#vuln-yarn-classic). |
+| [vuln-yarn-berry](https://github.com/zazzcode/vuln-yarn-berry) · [`f2d6f1c`](https://github.com/zazzcode/vuln-yarn-berry/tree/f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f) | Yarn 4 · workspace | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/remediation.json.html) | [15 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/inventory.html) · [JSON](vuln-yarn-berry/sbom.cdx.json) | The run plans all 7 affected installations in 7 rows, one per planted case. This report covers 6 of them; [see why](#vuln-yarn-berry). |
+| [vuln-yarn-classic](https://github.com/zazzcode/vuln-yarn-classic) · [`8430e79`](https://github.com/zazzcode/vuln-yarn-classic/tree/8430e794839efe2c513f3afd4e3910d8989a9d53) | Yarn 1 · workspace | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/remediation.json.html) | [14 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/inventory.html) · [JSON](vuln-yarn-classic/sbom.cdx.json) | The run plans all 6 affected installations in 6 rows. This report covers 5 of them; [see why](#vuln-yarn-classic). |
 
 ## Apps with matching Code Scan reports
 
@@ -53,14 +53,18 @@ in two ways:
 
 - No row has a Yarn command ([#448](https://github.com/zazzcode/zazzles/issues/448)). The
   findings do not save the Yarn line, which Audit reads from the lockfile. The run's own
-  report prints `Commands: Yarn 4` or `Commands: Yarn 1` and a command for each row.
+  report prints `Commands: Yarn 4` or `Commands: Yarn 1` and a command for each planned change.
 - `node-serialize` needs a decision here, a replacement. The run plans its removal, because
-  its usage scan found no reference to it, and the usage scan is not published.
+  its usage scan found no reference to it, and the usage scan is not published
+  ([#466](https://github.com/zazzcode/zazzles/issues/466)).
 
 ### vuln-yarn-berry
 
 A Yarn 4.19.0 workspace with a `patch:` dependency and a `.yarnrc.yml` that sets a three-day
 release-age gate. Its catalog is [expected-findings.json](vuln-yarn-berry/expected-findings.json).
+The published report shows no Yarn commands
+([#448](https://github.com/zazzcode/zazzles/issues/448)) and lists `node-serialize` as a decision
+([#466](https://github.com/zazzcode/zazzles/issues/466)); see [Yarn samples](#yarn-samples).
 
 **Provenance.** A fresh live audit on December 22, 2026 (UTC) of
 [`f2d6f1c`](https://github.com/zazzcode/vuln-yarn-berry/tree/f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f),
@@ -90,7 +94,10 @@ repository discovery skipped 2 directories: the checkout's `.git` and `node_modu
 A Yarn 1.22.22 workspace whose root has a development dependency on a local package,
 `file:./tools/manifest-check`. Audit follows that package as part of the Yarn project. It has
 no refresh case, because Yarn 1 has no command for an in-range refresh. Its catalog is
-[expected-findings.json](vuln-yarn-classic/expected-findings.json).
+[expected-findings.json](vuln-yarn-classic/expected-findings.json). The published report shows
+no Yarn commands ([#448](https://github.com/zazzcode/zazzles/issues/448)) and lists
+`node-serialize` as a decision ([#466](https://github.com/zazzcode/zazzles/issues/466)); see
+[Yarn samples](#yarn-samples).
 
 **Provenance.** A fresh live audit on December 22, 2026 (UTC) of
 [`8430e79`](https://github.com/zazzcode/vuln-yarn-classic/tree/8430e794839efe2c513f3afd4e3910d8989a9d53),

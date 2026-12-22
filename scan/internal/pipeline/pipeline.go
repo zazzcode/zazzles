@@ -7,6 +7,9 @@
 package pipeline
 
 import (
+	"encoding/json"
+	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"slices"
@@ -76,15 +79,18 @@ func productionStages() stages {
 		walkObserved: readInventory,
 		runners: [runnerCount]runFunc{
 			javascriptRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, opts parse.Options) (*analysis.AnalysisReport, error) {
-				r, _, err := langjs.RunWithRegistrations(inv, entry, checks, opts)
+				r, g, err := langjs.RunWithRegistrations(inv, entry, checks, opts)
+				listRegistrations("javascript", r, g, err)
 				return r, err
 			},
 			pythonRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
-				r, _, err := langpy.RunWithRegistrations(inv, entry, checks)
+				r, g, err := langpy.RunWithRegistrations(inv, entry, checks)
+				listRegistrations("python", r, g, err)
 				return r, err
 			},
 			phpRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
-				r, _, err := langphp.RunWithRegistrations(inv, entry, checks)
+				r, g, err := langphp.RunWithRegistrations(inv, entry, checks)
+				listRegistrations("php", r, g, err)
 				return r, err
 			},
 		},
@@ -219,4 +225,32 @@ func (st stages) run(inv parse.Inventory, entry string, checks []analysis.Check,
 		}
 	}
 	return reports, nil
+}
+
+// registrationSwitch turns on the measurement listing of step 06 (06-middleware.md
+// section 7): with ZAZZLES_DEBUG_REGISTRATIONS=1 each language lists the registration rows
+// that its collector found, its objects and its counts on standard error, one
+// "registration {json}" line each, before the selection and the budgets of the saved
+// report. It is a debug aid for the free, held-out and later measurements: the report is
+// the same with it on or off, and no flag, manifest key or saved field names it.
+const registrationSwitch = "ZAZZLES_DEBUG_REGISTRATIONS"
+
+// registrationListing is where the listing goes; registrationListed keeps the lines of the
+// languages, which run at the same time, whole.
+var (
+	registrationListing io.Writer = os.Stderr
+	registrationListed  sync.Mutex
+)
+
+func listRegistrations(language string, r *analysis.AnalysisReport, g parse.Registrations, err error) {
+	if err != nil || r == nil || os.Getenv(registrationSwitch) != "1" {
+		return
+	}
+	registrationListed.Lock()
+	defer registrationListed.Unlock()
+	for _, l := range g.Listing(language, r) {
+		if line, err := json.Marshal(l); err == nil {
+			fmt.Fprintf(registrationListing, "registration %s\n", line)
+		}
+	}
 }

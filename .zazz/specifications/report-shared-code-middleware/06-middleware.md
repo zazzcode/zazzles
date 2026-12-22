@@ -525,6 +525,13 @@ the affected section and change log before a material change. A cost signal alon
 **The pass rule, written before any count.** Build the collector only as far as it can list
 rows on standard error. No saved field, no reader. Then:
 
+**The measurement listing.** `ZAZZLES_DEBUG_REGISTRATIONS=1` lists, for each language, the rows
+that the collector found, its objects and its counts on standard error, one `registration {json}`
+line each (`parse.RegistrationListing`), before the selection and the budgets of the saved report.
+It stays after rule 4 saves the rows: the held-out check and the measurements of 07 and 08 read
+it. It is a debug aid only: the report is byte-equal with it on and off
+(`pipeline.TestRegistrationListing`), and no flag, manifest key or saved field names it.
+
 1. **Found.** Every row of the table below that is neither an expected miss nor a control
    has a collected line. Over the whole hand inventory of the pinned applications and the
    three blind fixtures, at least nine of ten registrations have one. Expected misses and

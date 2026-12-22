@@ -31,8 +31,8 @@ func TestSBOMGallery(t *testing.T) {
 		{"capital", "70c0bfd93d83b266f8e85fb7b21509718b657ac0", 1482, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}, {Project: "frontend", Ecosystem: "yarn", Source: "frontend/yarn.lock", Members: []string{"."}, Scope: "prod"}}},
 		{"DVWA", "a1978a2fed195acd093010af6395f86a281537ca", 6, []Input{{Project: "vulnerabilities/api", Ecosystem: "php", Source: "vulnerabilities/api/composer.lock", Members: []string{"."}, Scope: "prod"}}},
 		{"Damn-Vulnerable-GraphQL-Application", "a961308c02d1fb462b192681c336b0739e432da7", 46, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
-		{"vuln-yarn-berry", "9c42c8b626fbb269cffa3d6d4ff58f60a3904122", 0, []Input{{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: yarnSampleMembers, Scope: "prod"}}},
-		{"vuln-yarn-classic", "836763f10e5c439b58eab911d80846ee3b47655d", 0, []Input{{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: yarnSampleMembers, Scope: "prod"}}},
+		{"vuln-yarn-berry", "f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f", 0, []Input{{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: yarnSampleMembers, Scope: "prod"}}},
+		{"vuln-yarn-classic", "8430e794839efe2c513f3afd4e3910d8989a9d53", 0, []Input{{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: yarnSampleMembers, Scope: "prod"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join("../../../docs/samples/dependency-audit", tc.name)

@@ -1,7 +1,7 @@
 {
   "schema": "zazzles.sample.expected-findings/v1",
   "sample": "vuln-yarn-berry",
-  "revision": "9c42c8b626fbb269cffa3d6d4ff58f60a3904122",
+  "revision": "f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f",
   "yarn": "4.19.0",
   "project": {
     "dir": ".",

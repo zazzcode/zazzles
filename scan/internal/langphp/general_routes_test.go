@@ -134,6 +134,40 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"handler that redirects on its parameter", `Gate::register('/a', function ($req, $res) { $res->redirect('/b', 301); exec('ls ' . $req->d); });`, "ANY /a"},
 		{"handler that returns what its parameter gives", `Gate::register('/a', function ($req, $res) { exec('ls ' . $req->d); return $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
 		{"handler that registers on another object", `Gate::register('/a', function ($r) use ($hub) { $hub->connect('/b', ['target' => 'b']); exec('ls ' . $r->d); });`, "ANY /a"},
+
+		// A call that names a verb or a route is a route, whatever its closure calls.
+		{"verb: cookie with a path and a domain", `$app->post('/login', function ($req, $res) { exec('ls ' . $req->d); $res->setCookie('sid', $req->sid, 0, '/', 'example.com'); });`, "POST /login"},
+		{"verb: download of a path under a name", `$app->get('/dl', function ($req, $res) { exec('ls ' . $req->d); $res->download('/files/report.pdf', 'report.pdf'); });`, "GET /dl"},
+		{"verb: redirect with a text", `$app->get('/a', function ($req, $res) { exec('ls ' . $req->d); $res->redirect('/b', 'refresh'); });`, "GET /a"},
+		{"verb: template and data, then a chain", `$app->get('/a', function ($req, $res) { exec('ls ' . $req->d); $res->render('/a.html', ['d' => 1])->send(); });`, "GET /a"},
+		{"verb: template and data under a condition", `$app->get('/a', function ($req, $res) { if ($req->x) { $res->render('/a.html', ['d' => 1]); } exec('ls ' . $req->d); });`, "GET /a"},
+		{"verb in the text of the path", `Hub::route('GET /a', function () { exec('ls ' . $_GET['d']); Hub::render('/a.php', ['d' => 1]); });`, "GET /a"},
+		{"verb: template on the object of the call", `$app->get('/a', function () use ($app) { exec('ls ' . $_GET['d']); $app->render('/a.php', array('d' => 1)); });`, "GET /a"},
+		{"verb in an argument", `$app->map(['GET'], '/a', function ($res) { exec('ls ' . $_GET['d']); $res->render('/a.html', ['d' => 1]); });`, "GET /a"},
+		{"word for a route", `Hub::route('/a', function () { exec('ls ' . $_GET['d']); Hub::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+
+		// Without a verb: a closure that reads from its objects is a handler.
+		{"handler that reads its parameter beside a cookie path", `Gate::register('/login', function ($req, $res) { exec('ls ' . $req->d); $res->setCookie('sid', $req->sid, 0, '/', 'example.com'); });`, "ANY /login"},
+		{"handler that hands its parameter on", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['d' => 1]); exec('ls ' . read($req)); });`, "ANY /a"},
+		{"handler that reads its parameter in an arrow function", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['d' => 1]); array_map(fn ($k) => exec('ls ' . $req->d . $k), [1]); });`, "ANY /a"},
+		{"handler whose inner closure takes its parameter over", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); $later = function () use ($res) { exec('ls ' . $res->d); }; });`, "ANY /a"},
+		{"handler that uses a result of the object of the call", `Gate::register('/a', function () { exec('ls ' . Gate::input('d')); Gate::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+		{"handler with a registration in a function inside", `Gate::register('/a', function ($r) { exec('ls ' . $r->d); $later = function () { Gate::connect('/p', ['target' => 'p']); }; });`, "ANY /a"},
+
+		// Without a verb and with nothing read: the call itself is no registration.
+		{"handler with a path alone", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->redirect('/b', 301); });`, "ANY /a"},
+		{"handler with two paths", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->redirect('/b', '/c'); });`, "ANY /a"},
+		{"handler with a variable after the path", `Gate::register('/a', function ($res) use ($data) { exec('ls ' . $_GET['d']); $res->render('/a.html', $data); });`, "ANY /a"},
+		{"handler that returns the result", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); return $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler with a path and a target on another object", `Gate::register('/a', function () use ($hub) { exec('ls ' . $_GET['d']); $hub->connect('/b', ['target' => 'b']); });`, "ANY /a"},
+		{"handler whose arrow function gives the result", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $send = fn () => $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+
+		// Group forms that need no rule of their own.
+		{"group on $this", `class K { function boot() { $this->scope('/', function () { $this->connect('/x', ['target' => 'x']); }); } }`, ""},
+		{"group closure in a variable", `$cb = function ($r) { $r->connect('/x', ['target' => 'x']); }; Gate::scope('/', $cb);`, ""},
+		{"group with named arguments", `Gate::scope(path: '/', callback: function ($r) { $r->connect('/x', ['target' => 'x']); });`, ""},
+		{"registration followed by a chain", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x'])->setPass(['id']); });`, ""},
+		{"group that only calls its parameter otherwise", `Gate::scope('/', function ($r) { $r->setExtensions(['json']); $r->connect('/x', 'X.show'); $r->fallbacks(); });`, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			files := map[string]string{"src/A.php": handler, "index.php": "<?php\n" + tc.code}
@@ -149,11 +183,39 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 	}
 }
 
+// NO, LIMIT. What the group rule does not tell apart, each row with the result of today.
+func TestGeneralRouteGroupBodyLimits(t *testing.T) {
+	for _, tc := range []struct{ name, code, want string }{
+		// Handlers that are taken for a group body: no verb, no word for a route, nothing
+		// read from the closure's objects, and a call on them with a path and a target.
+		{"handler that only calls its parameter", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->render('/a.html', ['d' => 1]); });`, ""},
+		{"handler that only calls the object of the call", `Gate::register('/a', function () { exec('ls ' . $_GET['d']); Gate::render('/a.php', ['d' => 1]); });`, ""},
+		{"handler that only sets a cookie with a path and a domain", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->setCookie('sid', 'x', 0, '/', 'example.com'); });`, ""},
+
+		// Group bodies that stay the handler of a route.
+		{"group in an arrow function", `Gate::scope('/', fn ($r) => $r->connect('/x', ['target' => 'x']));`, "ANY /"},
+		{"group whose routes have no slash", `Gate::scope('/', function ($r) { $r->connect('articles', ['target' => 'x']); });`, "ANY /"},
+		{"group whose paths are built", `Gate::scope('/', function ($r) { foreach (['a', 'b'] as $n) { $r->connect('/' . $n, ['target' => $n]); } });`, "ANY /"},
+		{"group that keeps a result", `Gate::scope('/', function ($r) { $x = $r->connect('/x', ['target' => 'x']); });`, "ANY /"},
+		{"group that hands its parameter on", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x']); more_routes($r); });`, "ANY /"},
+		{"group that reads from its parameter", `Gate::scope('/', function ($r) { if ($r->admin) { $r->connect('/x', ['target' => 'x']); } });`, "ANY /"},
+		{"group under a word for a route", `Gate::route('/v1', function ($r) { $r->connect('/x', ['target' => 'x']); });`, "ANY /v1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			names, _ := outsideEntries(t, map[string]string{"index.php": "<?php\n" + tc.code})
+			names = slices.DeleteFunc(names, func(n string) bool { return strings.HasPrefix(n, "function ") })
+			if got := strings.Join(names, ", "); got != tc.want {
+				t.Errorf("routes %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 // A group body is no route, but its own dangerous calls keep a record: under the function,
 // as a closure handed to a call that was not read.
 func TestGeneralRouteGroupBodyKeepsItsRecords(t *testing.T) {
-	_, records := outsideEntries(t, map[string]string{"index.php": "<?php\nGate::scope('/', function ($routes) { $routes->connect('/a', ['target' => 'a']); exec('ls ' . $routes->d); });\n"})
-	if want := []string{"function (no name) (index.php:2)"}; !slices.Equal(records, want) {
-		t.Errorf("records under %q, want %q", records, want)
+	_, records := outsideEntries(t, map[string]string{"index.php": "<?php\nGate::scope('/', function ($routes) { $routes->connect('/a', ['target' => 'a']); exec('ls ' . $_GET['d']); });\n"})
+	if want := "function (no name) (index.php:2)"; !slices.Contains(records, want) || slices.Contains(records, "ANY /") {
+		t.Errorf("records under %q, want one under %q and none under a route", records, want)
 	}
 }

@@ -1,8 +1,8 @@
 # Dependency Audit 24: Yarn sample applications, Berry and v1 with workspaces — Deliverable Specification
 
 **Worktree / branch:** `audit-reports-refined`; slice 1 (specification, build, capture, publish) on
-`audit-yarn-samples`; slice 2 (Agent runs) on `audit-yarn-samples-agent`
-([§3](#3-scope-and-review-shape))
+`audit-yarn-samples`; slice 2 (Agent runs) deferred, see
+[§3](#3-scope-and-review-shape)
 **Feature:** Dependency Audit sample gallery (`docs/samples/dependency-audit/`, its gallery tests)
 and the Agent's first end-to-end Yarn remediation
 **Milestone:** [Dependency Audit series](README.md), specification 24; issue #407
@@ -91,7 +91,7 @@ AWSGoat, AzureGoat and GCPGoat (module 1). All four are Yarn v1, one project, no
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
 | 1. Specification, build, capture, publish | `audit-yarn-samples` | `origin/stage` | 29 (21 hand-written, 8 generated views) | D-1 confirmed; both repositories pinned | AC1 to AC8; Fable review |
-| 2. Agent runs | `audit-yarn-samples-agent` | stacked on `audit-yarn-samples` until it merges, then `origin/stage` | 5 | Slice 1 committed | AC9, AC10 |
+| 2. Agent runs (deferred) | `audit-yarn-samples-agent` | `origin/stage` | 5 | The owner's decision on the local OSV database proposal (`.zazz/proposals/local-osv-database.md`) | AC9, AC10 |
 
 Slice 1's hand-written files: per sample `findings.json`, `remediation.json`, `sbom.cdx.json` and
 `expected-findings.json`; the two sample README pages, `index.html`, `inventory.py`, both gallery
@@ -102,6 +102,11 @@ tests, this specification, the series README, and the sample counts and links in
 Slice 2 writes one results page, this specification's change log and the sample sections. The
 lead runs unattended, so slice 2 does not wait for the owner to merge slice 1. Work outside zazzles
 (the two repositories, the Agent's trial commits) is not counted.
+
+**Slice 2 is deferred (owner, 2026-12-22).** Its step 0 hit halt 6: Audit cannot bind a frozen
+feed or write receipts for a real capture. #407 closes with slice 1. The Agent runs wait for the
+owner's decision on the local OSV database proposal (`.zazz/proposals/local-osv-database.md`) and
+then follow D-8 unchanged.
 
 **While only part is on `stage`:** after slice 1 merges, the gallery shows nine Audit samples;
 after slice 2, the results page records the Agent runs.
@@ -403,7 +408,7 @@ the tests green, run the checks of the handoff.
 
 - [ ] Slice 1: both repositories public and pinned; AC1 to AC8; the handoff's gates; Fable review
   fixed; under 50 counted files.
-- [ ] Slice 2: AC9 and AC10; Fable review fixed.
+- [ ] Slice 2 (deferred): AC9 and AC10; Fable review fixed.
 
 ---
 
@@ -536,3 +541,14 @@ The row now says so. No catalog changed.
 | N2 table wording | "one per planted case"; "covers 6 of them", "covers 5 of them", matching the reports' "Planned: 6 cleared" and "5 cleared" |
 | N3 root README double "and" | Removed |
 | N4 slice 1 size | §3: 29 counted, 21 hand-written (the five pages that carry the sample count added to the list) and 8 generated, against the estimate of 24 |
+
+### 2026-12-22 — slice 2 step 0: halt 6; slice 2 deferred (owner)
+
+Step 0 ([opus] investigator, read-only; the lead checked the code) found that Audit only hashes a
+declared feed fixture and never passes it to OSV-Scanner, which always queries the live API, and
+that receipts are declared by the operator; only a test writes them. A real capture therefore
+cannot carry a frozen feed with honest receipts (halt 6). Hand-written receipts were rejected.
+The owner chose to finish #407 with slice 1 and to decide separately whether to build a local
+OSV database: the measurements, placement, CI/CD and receipt options are in the
+local OSV database proposal (`.zazz/proposals/local-osv-database.md`). Slice 2 keeps D-8 and AC9 to
+AC10 and runs once that decision is made.

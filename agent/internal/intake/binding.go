@@ -2,6 +2,7 @@ package intake
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -246,6 +247,9 @@ func InspectRepository(repository string, request Request) (Result, error) {
 	if err == nil {
 		err = snapshot.bindCaptures(request, baseline, expected)
 	}
+	if errors.Is(err, errCommittedRead) {
+		return result, err
+	}
 	if err != nil {
 		result.Reasons = append(result.Reasons, "comparison binding: "+err.Error())
 		slices.Sort(result.Reasons)
@@ -342,6 +346,10 @@ func verifyCaptureInputs(inputs []observedInput, expected map[string]committedIn
 	return nil
 }
 
+// errCommittedRead marks a committed input that Git could not return: a repository failure, not a
+// property of the capture or of the committed content.
+var errCommittedRead = errors.New("read committed Audit input")
+
 func (s *committedSnapshot) committedInputs(p Project) (map[string]committedInput, error) {
 	// Match the input roles of Dependency Audit's public comparison capture.
 	roles := map[string]string{
@@ -376,7 +384,7 @@ func (s *committedSnapshot) committedInputs(p Project) (map[string]committedInpu
 			}
 			blob, err := s.blob(object.id, largeLimit)
 			if err != nil {
-				return nil, fmt.Errorf("read committed Audit input %q: %w", file, err)
+				return nil, fmt.Errorf("%w %q: %w", errCommittedRead, file, err)
 			}
 			in.state, in.size, in.sha256 = "present", int64(len(blob.data)), blob.sha256
 			if role == "root_manifest" || role == "member_manifest" {

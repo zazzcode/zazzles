@@ -3,6 +3,8 @@ package intake
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -11,8 +13,7 @@ import (
 
 // InspectRepository holds a capture whose comparison context cannot bind to the committed
 // inventory, which InspectCommitted alone accepts, and names the declared and the inventory
-// directories. The hold also clears recommendations that were available, on which strict
-// inspection exits 2. A trial declares the original baseline, not its own revision.
+// directories. A trial declares the original baseline, not its own revision.
 func TestInspectRepositoryBindsTheCapture(t *testing.T) {
 	base, repo := t.TempDir(), t.TempDir()
 	fixtureGit(t, repo, "init", "-q")
@@ -81,6 +82,8 @@ func contextCapture(t *testing.T, repo, baseline string, roots []string, extra .
 	return []Bundle{all, prod}
 }
 
+// The hold clears recommendations that were available, on which strict inspection exits 2. A
+// repository failure is a command error and no hold.
 func TestInspectRepositoryClearsAvailableRecommendations(t *testing.T) {
 	request := lockedMinimumRequest(t)
 	repo := filepath.Join(filepath.Dir(request.Bundles[0].Directory), "fixture")
@@ -104,5 +107,13 @@ func TestInspectRepositoryClearsAvailableRecommendations(t *testing.T) {
 	}
 	if _, err := InspectRepository(t.TempDir(), request); err == nil {
 		t.Error("a directory that is not the repository was inspected")
+	}
+	// The inventory never reads .nvmrc, so only the binding meets its missing object.
+	object := fixtureGit(t, repo, "rev-parse", request.Revision+":.nvmrc")
+	if err := os.Remove(filepath.Join(repo, ".git", "objects", object[:2], object[2:])); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := InspectRepository(repo, request); !errors.Is(err, errCommittedRead) {
+		t.Errorf("missing object: reasons=%v error=%v, want a command error", got.Reasons, err)
 	}
 }

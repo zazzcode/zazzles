@@ -75,7 +75,12 @@ check the saved comparison context against the committed inventory: a
 `comparison binding:` reason means `outcome` would refuse the capture. Read
 what it names before planning. Correct the declaration when it names the
 project roots or the baseline. Otherwise fix the input it names, for example
-by capturing a clean checkout. Then capture again. For Python and
+by capturing a clean checkout. Then capture again. A new capture of the same
+revision cannot clear a reason that names committed content, such as a
+manifest range that differs from the lockfile, an unsupported lockfile or an
+input committed as a symbolic link. Keep the baseline commit and record a
+capability hold for `outcome`. Planning may continue from coverage rows that
+are ready; compare the results with `audit compare`. For Python and
 Composer run `coverage --require-recommendations REPO REVISION BUNDLE` on each
 scope. Exit 2 returns diagnostic JSON with a planning hold. Preserve this
 evidence and follow each project's recovery step within the grant. A held Yarn

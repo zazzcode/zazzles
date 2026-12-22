@@ -7,11 +7,14 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
+// siteUse is a use whose sink is an operation: a source span with a digest.
 func siteUse(id string, start int) scanUse {
-	return scanUse{ID: id, Kind: "query_candidate", Sink: evidence{Kind: "query_candidate", Span: span{File: "src/store.js", StartLine: 1, EndLine: 1, StartByte: start, EndByte: start + 5}}}
+	return scanUse{ID: id, Kind: "query_candidate", Sink: evidence{Kind: "query_candidate", SHA256: strings.Repeat("a", 64),
+		Span: span{File: "src/store.js", StartLine: 1, EndLine: 1, StartByte: start, EndByte: start + 5}}}
 }
 
 func TestScanPacketLimits(t *testing.T) {

@@ -70,6 +70,18 @@ Independent future deliverables MAY be split when useful; agents MUST NOT create
 merely for steps of the active task. These authorization rules take precedence over stricter
 greenlight/topology wording in the methodology, execution discipline, and skills.
 
+## Keep this file small; keep no separate notes
+
+This file is only the entry point. Agents MUST NOT add rules, decisions or lessons here that belong in
+another document, and MUST NOT save notes about zazzles in a tool's own memory, such as Claude memories.
+Nobody else can see those, and they can contradict the repository.
+
+- How we work on zazzles: the document in `.zazz/` that owns the topic. Find the standards for a task in
+  [the standards index](.zazz/standards/index.yaml), load only those that match, and list a new one there.
+- How a remediation is done in a target application: the remediation framework in `agent/`, after the
+  owner approves the text.
+- Notes for the current task only: `.zazz/ephemeral/`.
+
 ## Worktree location
 
 This repository uses one bare Git directory, `<container>/.bare/`, with sibling worktrees such as

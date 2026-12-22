@@ -709,6 +709,7 @@
     "registeredFunction": {
       "description": "reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id].",
       "type": "object",
+      "additionalProperties": false,
       "required": ["id", "site", "definition", "object_id", "object_tie", "entry_ids", "placement", "limits", "lines_left_out"],
       "properties": {
         "id": {"type": "string", "pattern": "^reg:v1:[0-9a-f]{64}$"},
@@ -724,6 +725,7 @@
     },
     "registeredSite": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["kind", "sha256", "span"],
       "properties": {
         "kind": {"enum": ["value", "inline", "text", "reader"]},
@@ -733,6 +735,7 @@
     },
     "registeredDefinition": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["name", "result_handed", "sha256", "span"],
       "properties": {
         "name": {"description": "One line of at most 120 characters, or null for a definition without a name.", "anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 120}]},
@@ -743,6 +746,7 @@
     },
     "registeredPlacement": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["source", "runs", "reach", "group", "order"],
       "properties": {
         "source": {"enum": ["reader", "model"]},
@@ -754,6 +758,7 @@
     },
     "placementGroup": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["by", "object_id", "path", "kind"],
       "properties": {
         "by": {"enum": ["object", "named_object", "folder"]},
@@ -765,6 +770,7 @@
     "registeredObject": {
       "description": "obj:v1: and the SHA-256 of the compact JSON array [\"object\", file, file digest, start byte, end byte] of the place that binds the object.",
       "type": "object",
+      "additionalProperties": false,
       "required": ["id", "label", "sha256", "span", "entry_ids", "entries_left_out", "entries_outside_selection", "handed_to", "package_values", "unresolved_values"],
       "properties": {
         "id": {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"},
@@ -781,6 +787,7 @@
     },
     "objectHandedTo": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["object_id", "span", "sha256"],
       "properties": {
         "object_id": {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"},
@@ -791,6 +798,7 @@
     "packageValues": {
       "description": "Values of a package, not of the project, handed to the object: their number and their first lines, at most 8.",
       "type": "object",
+      "additionalProperties": false,
       "required": ["total", "lines"],
       "properties": {
         "total": {"type": "integer", "minimum": 0},
@@ -799,6 +807,7 @@
     },
     "sourceLine": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["span", "sha256"],
       "properties": {
         "span": {"$ref": "#/$defs/span"},

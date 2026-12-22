@@ -477,6 +477,14 @@ func TestSharedCodeSchema(t *testing.T) {
 			t.Errorf("%s: Go fields %v, schema properties %v, required %v", def, names, properties, required)
 		}
 	}
+	// The types of rule 4 are closed lists in both readers, and in the schema (review pass 1,
+	// S2).
+	for _, def := range []string{"registeredFunction", "registeredSite", "registeredDefinition", "registeredPlacement", "placementGroup",
+		"registeredObject", "objectHandedTo", "packageValues", "sourceLine"} {
+		if closed, _ := defs[def].(map[string]any)["additionalProperties"].(bool); closed || defs[def].(map[string]any)["additionalProperties"] == nil {
+			t.Errorf("%s: the schema does not close the type (additionalProperties false)", def)
+		}
+	}
 	for _, input := range [][]byte{sharedCodeCapture(t, "rule3/js"), sharedCodeCapture(t, "rule3/next"), editSharedCode(t, sharedCodeCapture(t, "rule3/js"), newerMiddlewarePlace)} {
 		var value any
 		if err := json.Unmarshal(input, &value); err != nil {

@@ -51,3 +51,31 @@ agent reading policy belong here.
 Implement the adapter behind an explicit command. Verify the negative cases before using real
 project files. Disable the adapter on excluded content, contamination or stale hits. Retire only
 its own failed generation and keep Go navigation available.
+
+## Pilot evidence
+
+The [setup guide](../../docs/context-tools.md) covers the shared command and recovery.
+The implementation separates file eligibility in `tools/context/corpus.go` and uses
+`lock_unix.go` and `lock_other.go` to isolate OS locking from the portable CLI. The
+pilot supports Linux and macOS. Other systems retain the earlier commands.
+
+The local Codex shell ran QMD 2.9.0 with Node 24.21.0 in the tooling checkout
+based on `930261f1`. These single observations preceded adding the setup guide.
+Times are helper measurements in milliseconds. Disk bytes cover the active cache.
+
+| Lookup | Scanned | Changed | Updates | Refresh | Total | Disk bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First architecture search | 559 | 559 | 1 | 1,706 | 2,008 | 32,263,276 |
+| Repeat | 559 | 0 | 0 | 297 | 611 | 32,263,276 |
+| Missing marker | 559 | 0 | 0 | 324 | 848 | 32,263,276 |
+| Temporary spec edit | 559 | 1 | 1 | 1,335 | 1,719 | 32,263,301 |
+| Restored spec | 559 | 1 | 1 | 1,052 | 1,359 | 32,263,276 |
+
+Direct reads matched the reported ranges. The marker appeared only during the edit.
+All nine expanded collection lookups returned current paths without another update.
+Synthetic race tests covered simultaneous startup, branch reuse, path changes,
+interruption, contamination, corrupt data and a change during search.
+
+Claude Code and Antigravity QMD checks remain pending to preserve client quotas.
+No model sessions ran for this phase. These local timings do not measure token
+savings. Default reading instructions and the other worktrees remain unchanged.

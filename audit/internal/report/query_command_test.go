@@ -65,7 +65,7 @@ func TestQueryCommandsQuoteTheID(t *testing.T) {
 // printedQuery is every query command of a page, and knownQuery every form one may have: fixed
 // text, a quoted record ID or an advisory ID of plain characters.
 var (
-	printedQuery = regexp.MustCompile(`<code>(audit query[^<]*)</code>`)
+	printedQuery = regexp.MustCompile(`<code[^>]*>(audit query[^<]*)</code>`)
 	knownQuery   = regexp.MustCompile(`^audit query (?:(?:evidence|runtime|deps|residual)(?: --[a-z]+ [a-z,-]+)* --bundle <this folder>|` +
 		`dep '[^']+'|advisories --id [A-Za-z0-9][A-Za-z0-9:._-]*)$`)
 )
@@ -116,6 +116,9 @@ func TestPageQueryCommands(t *testing.T) {
 					t.Errorf("advisory %q: the page prints %q", tc.advisory, command)
 				}
 			}
+		}
+		if got, want := strings.Count(page, "audit query"), len(printedQuery.FindAllString(page, -1)); got != want {
+			t.Errorf("%q and %q: %d query commands on the page, %d in a code element", tc.record, tc.advisory, got, want)
 		}
 		// The row, its Left open line and the advisory's detail.
 		if want := map[bool]int{true: 3}[tc.dep]; deps != want {

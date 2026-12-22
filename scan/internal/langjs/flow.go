@@ -42,6 +42,9 @@ type value struct {
 	// web is the web-request-v1 object kind this value is (searchParams,
 	// headers, formData, ...); "" for ordinary values.
 	web string
+	// routeResponse marks the response object of the route that the flow reads, or a
+	// plain alias of it (const out = res). A property, a call or a join is not.
+	routeResponse bool
 }
 type flow struct {
 	loggingReport    *analysis.AnalysisReport
@@ -535,6 +538,18 @@ func (f *flow) branches(n *sitter.Node) {
 }
 
 func (f *flow) eval(n *sitter.Node) value {
+	v := f.evalNode(n)
+	if v.routeResponse && n != nil {
+		switch n.Kind() {
+		case "identifier", "parenthesized_expression", "assignment_expression":
+		default:
+			v.routeResponse = false
+		}
+	}
+	return v
+}
+
+func (f *flow) evalNode(n *sitter.Node) value {
 	if n == nil {
 		return value{}
 	}
@@ -594,7 +609,7 @@ func (f *flow) eval(n *sitter.Node) value {
 			return value{deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
 		}
 		return value{configuration: f.configurationRead(f.module, n, 0), outboundLiterals: f.outboundLiteral(f.module, n),
-			gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: "+n.Utf8Text(src), n)}}
+			gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: "+n.Utf8Text(src), n)}, routeResponse: f.responseName(n.Utf8Text(src))}
 	case "member_expression", "subscript_expression":
 		if v, ok := f.fromConstructor(n); ok {
 			return v
@@ -968,6 +983,7 @@ func combine(a, b value) value {
 		a.templateFile = b.templateFile
 	}
 	a.outputHTML = a.outputHTML || b.outputHTML
+	a.routeResponse = a.routeResponse && b.routeResponse
 	a.domNode = a.domNode || b.domNode
 	a.jqueryNode = a.jqueryNode || b.jqueryNode
 	a.urlParams = a.urlParams || b.urlParams

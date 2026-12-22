@@ -50,10 +50,10 @@ func (f *flow) instantiateJSWitness(call *sitter.Node, plan *jsWitnessPlan, args
 				if f.request != "" && name == f.request {
 					child.request = p.name
 				}
-				if (f.response != "" && name == f.response) || (f.redirectResponse != "" && name == f.redirectResponse) {
-					child.redirectResponse = p.name
-				}
 			}
+		}
+		if i < len(args) && f.responseArgument(call, i, args[i]) {
+			child.redirectResponse = p.name
 		}
 		child.env[p.name] = child.transfer(args[i], "parameter_binding", p.node)
 	}

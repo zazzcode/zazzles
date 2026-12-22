@@ -630,7 +630,7 @@ func TestSARIFSharedCode(t *testing.T) {
 		}
 		seen += len(got)
 	}
-	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":3}` {
+	if seen == 0 || string(decoded.Runs[0].Properties["zazzles_shared_code"]) != `{"counts":{"cards":2,"included_pages":0},"places":{"operation":2,"value_step":1,"wrapper":0},"version":4}` {
 		t.Fatalf("run property %s, related %d", decoded.Runs[0].Properties["zazzles_shared_code"], seen)
 	}
 }

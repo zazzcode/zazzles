@@ -120,3 +120,53 @@ func dynamicBundle(t *testing.T, r *analysis.AnalysisReport) (*analysis.Analysis
 	}
 	return &saved, string(html), run
 }
+
+// TestReturnedFunctionCard names what a reader sees of a shared code card
+// whose operation lies in a function returned without a name (contract 06,
+// 06.R): the kind Function and the place "function returned by factory()",
+// in the text report and on the page, with the returned function's own row.
+func TestReturnedFunctionCard(t *testing.T) {
+	r, err := pipeline.Analyze(fixtureRoot("javascript/dynamic-dispatch"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, html, _ := dynamicBundle(t, r)
+	var row *analysis.EnclosingFunction
+	for i := range saved.Functions {
+		if saved.Functions[i].Name == "function returned by factory" {
+			row = &saved.Functions[i]
+		}
+	}
+	if row == nil || row.Span.File != "routes.js" {
+		t.Fatalf("no row for the function returned by factory: %+v", saved.Functions)
+	}
+	var card *analysis.SharedCard
+	for i := range saved.SharedCode.Cards {
+		if saved.SharedCode.Cards[i].FunctionID == row.ID {
+			card = &saved.SharedCode.Cards[i]
+		}
+	}
+	if card == nil {
+		t.Fatalf("no card names the returned function %s", row.ID)
+	}
+	var text strings.Builder
+	Text(&text, saved)
+	for _, want := range []string{
+		`place Function "function returned by factory()" card=` + card.ID + " routes.js:",
+		"elsewhere card function returned by factory(): line ",
+		"function returned by factory() at routes.js:",
+	} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text report lacks %q", want)
+		}
+	}
+	for _, want := range []string{
+		`data-card-id="` + card.ID + `" data-label="function returned by factory()"`,
+		`<span class="source">Function</span><span class="signature">function returned by factory()<`,
+		`data-filter-place="function returned by factory()"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+}

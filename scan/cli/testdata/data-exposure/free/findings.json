@@ -4682,7 +4682,7 @@
     }
   ],
   "shared_code": {
-    "version": 3,
+    "version": 4,
     "places": [
       {
         "id": "place:v1:a3131e0b3c9e4b448c6a10ac07865f7115d903fe7df46526733823bbb5063dd3",
@@ -4789,7 +4789,48 @@
         ]
       }
     ],
-    "included_pages": []
+    "included_pages": [],
+    "registrations": [
+      {
+        "site_kind": "value",
+        "site": "server.js:14-14@690-720",
+        "name": "ready",
+        "result_handed": false,
+        "definition": "worker.js:4-4@89-108",
+        "object_id": "obj:v1:6cce4dd525e57f49eab5dee7c2efb19eb6d70bdc4f8633fd57a719f9860026df",
+        "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj:v1:6cce4dd525e57f49eab5dee7c2efb19eb6d70bdc4f8633fd57a719f9860026df",
+        "label": "app",
+        "binding": "server.js:5-5@149-164",
+        "entry_ids": [
+          "entry:v1:690be664c574686d4e5405a12db52c20600535d5fbf45e251593ef5f663bef57",
+          "entry:v1:6c498e079657dc9c40082ae707cb0c5d21347c3d7922ea215a227515a0ef8872",
+          "entry:v1:aafb33cdc5a8550315c2a3dfa0104e0e7e4a730935eb22d7f2ef2f6cece3dd0e",
+          "entry:v1:c1c245c19991e8ca1c5664915ce8c6ea9de6ba6e778e8ee46cbf6eecc8671a8d",
+          "entry:v1:d8b9ccdb4f17839a3490480c9daf84d078c7a1c40872d84e5071826c89a6cb95",
+          "entry:v1:e09bf516e0e5392ef5a08c14086d9f92b3afb4a7e8ece6a0f52b12a46cf8f02e"
+        ],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      }
+    ],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0
   },
   "sensitive_fields": {
     "source": "foundation",

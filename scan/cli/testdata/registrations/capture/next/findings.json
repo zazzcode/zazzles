@@ -1,0 +1,2543 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:8c3bbdc06abfab73bfede6d1f0c4cf3d543e233731b0036ce132998148461ea5",
+      "use_id": "candidate:v1:8c3bbdc06abfab73bfede6d1f0c4cf3d543e233731b0036ce132998148461ea5",
+      "entry_id": "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602",
+      "invocation_context_id": "invocation:v1:5b21b371878667a38967cc5b039859de6a0202f917b8e05905a022426003961d",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at app/api/admin/route.ts:5: execSync(\"ls \" + f). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:c107698afd1a6275855a85425f4c37df96e6802c7dc96c16eb3d826634eb3d11",
+      "use_id": "candidate:v1:c107698afd1a6275855a85425f4c37df96e6802c7dc96c16eb3d826634eb3d11",
+      "entry_id": "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602",
+      "invocation_context_id": "invocation:v1:5b21b371878667a38967cc5b039859de6a0202f917b8e05905a022426003961d",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Request-field validation needs review",
+      "summary": "Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection.",
+      "input_validation": "The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: a call receives new URL(request.url).searchParams.get(\"f\") before the sink, and that call is not a proven validator",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. input-validation analyzer not used for this run (--only-family sql,xss,command).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at app/api/admin/route.ts:4: new URL(request.url).searchParams.get(\"f\"). Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives new URL(request.url).searchParams.get(\"f\") before the sink, and that call is not a proven validator",
+          "source": "scanner",
+          "at": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 92,
+            "end_byte": 134
+          }
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:aa84900d2bcd568f01d7ed31bd74cb37f02fd92e1d9f54343b73acedb641b0af",
+      "use_id": "candidate:v1:aa84900d2bcd568f01d7ed31bd74cb37f02fd92e1d9f54343b73acedb641b0af",
+      "entry_id": "entry:v1:c421984c66e8d7e538768e7b43379c48de297d7374aca1123cd3b05f050d1996",
+      "invocation_context_id": "invocation:v1:c8aa8a5220715a449619fa2b3330d9f9931c2f36ef36bddaf7e0697d555db087",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at app/api/open/route.ts:5: execSync(\"ls \" + f). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed"
+    },
+    {
+      "type_ids": [
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:5d8d5e7279b23f2e938fda2263bc85ecd138c8c3ea40a808c78f14b33568d8e9",
+      "use_id": "candidate:v1:5d8d5e7279b23f2e938fda2263bc85ecd138c8c3ea40a808c78f14b33568d8e9",
+      "entry_id": "entry:v1:c421984c66e8d7e538768e7b43379c48de297d7374aca1123cd3b05f050d1996",
+      "invocation_context_id": "invocation:v1:c8aa8a5220715a449619fa2b3330d9f9931c2f36ef36bddaf7e0697d555db087",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Request-field validation needs review",
+      "summary": "Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection.",
+      "input_validation": "The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: a call receives new URL(request.url).searchParams.get(\"f\") before the sink, and that call is not a proven validator",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. input-validation analyzer not used for this run (--only-family sql,xss,command).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at app/api/open/route.ts:4: new URL(request.url).searchParams.get(\"f\"). Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives new URL(request.url).searchParams.get(\"f\") before the sink, and that call is not a proven validator",
+          "source": "scanner",
+          "at": {
+            "file": "app/api/open/route.ts",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 92,
+            "end_byte": 134
+          }
+        }
+      ]
+    }
+  ],
+  "selected_scope": {},
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "declared_handler": {
+        "name": "GET",
+        "kind": "function",
+        "span": {
+          "file": "app/api/open/route.ts",
+          "start_line": 3,
+          "end_line": 6,
+          "start_byte": 50,
+          "end_byte": 181
+        }
+      },
+      "id": "registration:v1:828a41e280ecf92720685e36ffba229bb81c811e925c3dee945d39527e6b7177",
+      "entry_id": "entry:v1:c421984c66e8d7e538768e7b43379c48de297d7374aca1123cd3b05f050d1996",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+        "span": {
+          "file": "app/api/open/route.ts",
+          "start_line": 3,
+          "end_line": 6,
+          "start_byte": 43,
+          "end_byte": 181
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      },
+      "framework": "nextjs"
+    },
+    {
+      "declared_handler": {
+        "name": "GET",
+        "kind": "function",
+        "span": {
+          "file": "app/api/admin/route.ts",
+          "start_line": 3,
+          "end_line": 6,
+          "start_byte": 50,
+          "end_byte": 181
+        }
+      },
+      "id": "registration:v1:eab1b9c74f47f77195a11ba9da73a93b4d498d1a207fdc44a9fbcfe3ca30686f",
+      "entry_id": "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+        "span": {
+          "file": "app/api/admin/route.ts",
+          "start_line": 3,
+          "end_line": 6,
+          "start_byte": 43,
+          "end_byte": 181
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      },
+      "framework": "nextjs"
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:1868b724615fb71ebb4465b64c865865677445c41f2161f8e44093434c37036b",
+      "entry_id": "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602",
+      "registration_id": "registration:v1:eab1b9c74f47f77195a11ba9da73a93b4d498d1a207fdc44a9fbcfe3ca30686f",
+      "callable_id": "callable:v1:cfefda17ee2fce0682ce3b7c23691c5dafcc08dd7f3e9df628c6f0ac9ed21432",
+      "mechanism": "filesystem_route",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:23b6ac22dc37e1baf2d28d28b8805ab77d5656a7f7ec715afd92cf4ce99c95d6",
+      "entry_id": "entry:v1:c421984c66e8d7e538768e7b43379c48de297d7374aca1123cd3b05f050d1996",
+      "registration_id": "registration:v1:828a41e280ecf92720685e36ffba229bb81c811e925c3dee945d39527e6b7177",
+      "callable_id": "callable:v1:0b49bd85895e6a864d677beb5dc07d4e22b8230e881e63e7291d933f9d4e7bb3",
+      "mechanism": "filesystem_route",
+      "resolution": "resolved",
+      "stage": 0
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:0b49bd85895e6a864d677beb5dc07d4e22b8230e881e63e7291d933f9d4e7bb3",
+      "language": "typescript",
+      "definition": {
+        "kind": "handler",
+        "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+        "span": {
+          "file": "app/api/open/route.ts",
+          "start_line": 3,
+          "end_line": 6,
+          "start_byte": 78,
+          "end_byte": 181
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      }
+    },
+    {
+      "id": "callable:v1:cfefda17ee2fce0682ce3b7c23691c5dafcc08dd7f3e9df628c6f0ac9ed21432",
+      "language": "typescript",
+      "definition": {
+        "kind": "handler",
+        "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+        "span": {
+          "file": "app/api/admin/route.ts",
+          "start_line": 3,
+          "end_line": 6,
+          "start_byte": 78,
+          "end_byte": 181
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      }
+    }
+  ],
+  "functions": [
+    {
+      "id": "fn:v1:565bc0c8241c0998cf4c4268ba6a608cbd0e09de3496b98d5078274f4626dbbf",
+      "name": "GET",
+      "span": {
+        "file": "app/api/admin/route.ts",
+        "start_line": 3,
+        "end_line": 6,
+        "start_byte": 50,
+        "end_byte": 181
+      },
+      "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+    },
+    {
+      "id": "fn:v1:896eed5e471c298c4f907ecfa6490645819ec434dea5f183187bbcd7e0ba422f",
+      "name": "GET",
+      "span": {
+        "file": "app/api/open/route.ts",
+        "start_line": 3,
+        "end_line": 6,
+        "start_byte": 50,
+        "end_byte": 181
+      },
+      "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:5b21b371878667a38967cc5b039859de6a0202f917b8e05905a022426003961d",
+      "entry_id": "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602",
+      "dispatch_binding_id": "dispatch:v1:1868b724615fb71ebb4465b64c865865677445c41f2161f8e44093434c37036b",
+      "inputs": [
+        {
+          "role": "http.request",
+          "parameter": "request",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "request",
+                "span": {
+                  "file": "app/api/admin/route.ts",
+                  "start_line": 3,
+                  "end_line": 3,
+                  "start_byte": 69,
+                  "end_byte": 76
+                },
+                "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+              }
+            ]
+          }
+        }
+      ],
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:5b21b371878667a38967cc5b039859de6a0202f917b8e05905a022426003961d",
+          "dispatch_binding_id": "dispatch:v1:1868b724615fb71ebb4465b64c865865677445c41f2161f8e44093434c37036b",
+          "evidence": {
+            "kind": "middleware_handler",
+            "text": "{\n  if (!request.cookies.get(\"t\")) return NextResponse.redirect(new URL(\"/login\", request.url));\n  return NextResponse.next();\n}",
+            "span": {
+              "file": "middleware.ts",
+              "start_line": 3,
+              "end_line": 6,
+              "start_byte": 81,
+              "end_byte": 209
+            },
+            "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:c8aa8a5220715a449619fa2b3330d9f9931c2f36ef36bddaf7e0697d555db087",
+      "entry_id": "entry:v1:c421984c66e8d7e538768e7b43379c48de297d7374aca1123cd3b05f050d1996",
+      "dispatch_binding_id": "dispatch:v1:23b6ac22dc37e1baf2d28d28b8805ab77d5656a7f7ec715afd92cf4ce99c95d6",
+      "inputs": [
+        {
+          "role": "http.request",
+          "parameter": "request",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "request",
+                "span": {
+                  "file": "app/api/open/route.ts",
+                  "start_line": 3,
+                  "end_line": 3,
+                  "start_byte": 69,
+                  "end_byte": 76
+                },
+                "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:c421984c66e8d7e538768e7b43379c48de297d7374aca1123cd3b05f050d1996",
+      "kind": "http",
+      "name": "GET /api/open",
+      "instance_id": "app/api/open/route.ts:19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8:nextjs",
+      "location": {
+        "kind": "entry_registration",
+        "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+        "span": {
+          "file": "app/api/open/route.ts",
+          "start_line": 3,
+          "end_line": 6,
+          "start_byte": 43,
+          "end_byte": 181
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      },
+      "http": {
+        "source_path": "/api/open",
+        "framework": "nextjs",
+        "method": "GET",
+        "path": "/api/open",
+        "router": "app",
+        "surface": "route_handler",
+        "segments": [
+          "api",
+          "open"
+        ]
+      }
+    },
+    {
+      "id": "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602",
+      "kind": "http",
+      "name": "GET /api/admin",
+      "instance_id": "app/api/admin/route.ts:19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8:nextjs",
+      "location": {
+        "kind": "entry_registration",
+        "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+        "span": {
+          "file": "app/api/admin/route.ts",
+          "start_line": 3,
+          "end_line": 6,
+          "start_byte": 43,
+          "end_byte": 181
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      },
+      "http": {
+        "source_path": "/api/admin",
+        "framework": "nextjs",
+        "method": "GET",
+        "path": "/api/admin",
+        "router": "app",
+        "surface": "route_handler",
+        "segments": [
+          "api",
+          "admin"
+        ]
+      }
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "nextjs",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "string",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "new URL(request.url).searchParams.get(\"f\")",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 92,
+                "end_byte": 134
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "f",
+                "span": {
+                  "file": "app/api/admin/route.ts",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 131,
+                  "end_byte": 132
+                },
+                "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+              },
+              {
+                "kind": "assignment",
+                "text": "f = new URL(request.url).searchParams.get(\"f\")",
+                "span": {
+                  "file": "app/api/admin/route.ts",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 88,
+                  "end_byte": 134
+                },
+                "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+              },
+              {
+                "kind": "expression",
+                "text": "\"ls \" + f",
+                "span": {
+                  "file": "app/api/admin/route.ts",
+                  "start_line": 5,
+                  "end_line": 5,
+                  "start_byte": 167,
+                  "end_byte": 176
+                },
+                "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+              }
+            ]
+          }
+        ],
+        "stages": [
+          {
+            "name": "next_middleware",
+            "order": 5,
+            "scope": "project",
+            "evidence": {
+              "kind": "middleware_handler",
+              "text": "{\n  if (!request.cookies.get(\"t\")) return NextResponse.redirect(new URL(\"/login\", request.url));\n  return NextResponse.next();\n}",
+              "span": {
+                "file": "middleware.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 81,
+                "end_byte": 209
+              },
+              "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb"
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.node-child-process-shell-v1",
+            "version": "1",
+            "digest": "df13d91fc599e1c7b96d1611288d8f8e309b0c39aa58177fcb2751503994da95"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.javascript",
+            "version": "1",
+            "digest": "b667191e308bcf13f0192424f8ceeebc349c0a3e908252b7e7eab5da0ffc0fff"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "29cc3ec0e7cc443789bd49fa387144b83b1a8cf521642f9489356d4059b912c7"
+          }
+        ],
+        "digest": "377fe05df0bd26c454cdd3cee44c4758e6570647dad0445c7e77ba907d07f8a2",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "child_process.execSync",
+        "contract_id": "node-child-process-shell-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              5
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "node-child-process-shell-v1",
+        "library": "child_process",
+        "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
+        "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
+      },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "const f = new URL(request.url).searchParams.get(\"f\");",
+            "span": {
+              "file": "app/api/admin/route.ts",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 82,
+              "end_byte": 135
+            },
+            "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "return new Response(execSync(\"ls \" + f));",
+            "span": {
+              "file": "app/api/admin/route.ts",
+              "start_line": 5,
+              "end_line": 5,
+              "start_byte": 138,
+              "end_byte": 179
+            },
+            "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+          },
+          "kind": "NEXT"
+        }
+      ],
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (new URL(request.url).searchParams.get(\"f\")) -\u003e shell_command: raw."
+        ],
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "\"ls \" + f",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 167,
+                "end_byte": 176
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "handler",
+              "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 78,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 43,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 43,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "execution_configuration",
+              "text": "execSync(\"ls \" + f)",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 158,
+                "end_byte": 177
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "handler": [
+            {
+              "kind": "handler",
+              "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 78,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "new URL(request.url).searchParams.get(\"f\")",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 92,
+                "end_byte": 134
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "request",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 69,
+                "end_byte": 76
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "command_invoked_callable",
+              "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 78,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "middleware_handler": [
+            {
+              "kind": "middleware_handler",
+              "text": "{\n  if (!request.cookies.get(\"t\")) return NextResponse.redirect(new URL(\"/login\", request.url));\n  return NextResponse.next();\n}",
+              "span": {
+                "file": "middleware.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 81,
+                "end_byte": 209
+              },
+              "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb"
+            }
+          ],
+          "registration": [
+            {
+              "kind": "registration",
+              "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 43,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 43,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "import { execSync } from \"child_process\";",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 41
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "execSync",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 158,
+                "end_byte": 166
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
+      },
+      "id": "candidate:v1:8c3bbdc06abfab73bfede6d1f0c4cf3d543e233731b0036ce132998148461ea5",
+      "entry_id": "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602",
+      "invocation_context_id": "invocation:v1:5b21b371878667a38967cc5b039859de6a0202f917b8e05905a022426003961d",
+      "function_id": "fn:v1:565bc0c8241c0998cf4c4268ba6a608cbd0e09de3496b98d5078274f4626dbbf",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "execSync(\"ls \" + f)",
+        "span": {
+          "file": "app/api/admin/route.ts",
+          "start_line": 5,
+          "end_line": 5,
+          "start_byte": 158,
+          "end_byte": 177
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "new URL(request.url).searchParams.get(\"f\")",
+            "span": {
+              "file": "app/api/admin/route.ts",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 92,
+              "end_byte": 134
+            },
+            "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "f",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 131,
+                "end_byte": 132
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            },
+            {
+              "kind": "assignment",
+              "text": "f = new URL(request.url).searchParams.get(\"f\")",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 88,
+                "end_byte": 134
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            },
+            {
+              "kind": "expression",
+              "text": "\"ls \" + f",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 167,
+                "end_byte": 176
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "handler",
+          "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 78,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "import { execSync } from \"child_process\";",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 41
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "execSync",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 5,
+            "end_line": 5,
+            "start_byte": 158,
+            "end_byte": 166
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "execution_configuration",
+          "text": "execSync(\"ls \" + f)",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 5,
+            "end_line": 5,
+            "start_byte": 158,
+            "end_byte": 177
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "command_operand",
+          "text": "\"ls \" + f",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 5,
+            "end_line": 5,
+            "start_byte": 167,
+            "end_byte": 176
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "route_registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "command_invoked_callable",
+          "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 78,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "middleware_handler",
+          "text": "{\n  if (!request.cookies.get(\"t\")) return NextResponse.redirect(new URL(\"/login\", request.url));\n  return NextResponse.next();\n}",
+          "span": {
+            "file": "middleware.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 81,
+            "end_byte": 209
+          },
+          "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "ffc1a4198c62735a09d299c2d0a56c98516a475106f2a45a281cfc1cd0609f92",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "nextjs",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "string",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "new URL(request.url).searchParams.get(\"f\")",
+              "span": {
+                "file": "app/api/admin/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 92,
+                "end_byte": 134
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          }
+        ],
+        "stages": [
+          {
+            "name": "next_middleware",
+            "order": 5,
+            "scope": "project",
+            "evidence": {
+              "kind": "middleware_handler",
+              "text": "{\n  if (!request.cookies.get(\"t\")) return NextResponse.redirect(new URL(\"/login\", request.url));\n  return NextResponse.next();\n}",
+              "span": {
+                "file": "middleware.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 81,
+                "end_byte": 209
+              },
+              "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb"
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.validation",
+          "version": "1",
+          "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+        },
+        "components": [
+          {
+            "id": "claim.validation",
+            "version": "1",
+            "digest": "ce8a43e91a7efff1e17141aa1c1179c110558251ef09eca870c24ce96892b739"
+          },
+          {
+            "id": "evidence.validation",
+            "version": "1",
+            "digest": "115f0bb3b39b75e97d270fbb2aee1e1edc7fe4fd5b0b61b47e9e96e2e2746837"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "5190a2242f7c42ec8d1cf9607167fd285661b35d94364c28b96319acca4260dc"
+          },
+          {
+            "id": "language.validation.javascript",
+            "version": "5",
+            "digest": "36e1ac2fad9e4553fb0e9a3122945717dbe8288a87cccbb45552af356a9eae8a"
+          },
+          {
+            "id": "pack.validation",
+            "version": "1",
+            "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "b16cac11af41da5e3bc82b7e7191b4cb47975b674e647e61c38c8c4a890a9c6b"
+          }
+        ],
+        "digest": "40c07ff3bdd7860701db2012660a4f46a067ab8acd57d702eeced3eca4f6efca",
+        "required": [
+          "control_flow",
+          "field_policy",
+          "input_source",
+          "invoked_callable"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "id": "candidate:v1:c107698afd1a6275855a85425f4c37df96e6802c7dc96c16eb3d826634eb3d11",
+      "entry_id": "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602",
+      "invocation_context_id": "invocation:v1:5b21b371878667a38967cc5b039859de6a0202f917b8e05905a022426003961d",
+      "function_id": "fn:v1:565bc0c8241c0998cf4c4268ba6a608cbd0e09de3496b98d5078274f4626dbbf",
+      "kind": "input_validation_candidate",
+      "sink": {
+        "kind": "input_source",
+        "text": "new URL(request.url).searchParams.get(\"f\")",
+        "span": {
+          "file": "app/api/admin/route.ts",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 92,
+          "end_byte": 134
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "new URL(request.url).searchParams.get(\"f\")",
+            "span": {
+              "file": "app/api/admin/route.ts",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 92,
+              "end_byte": 134
+            },
+            "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "handler",
+          "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 78,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives new URL(request.url).searchParams.get(\"f\") before the sink, and that call is not a proven validator",
+          "at": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 92,
+            "end_byte": 134
+          }
+        }
+      ],
+      "assessment": {
+        "status": "not_run",
+        "protection_answer": "not_judged",
+        "reason": "input-validation analyzer not used for this run (--only-family sql,xss,command)"
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "nextjs",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "string",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "new URL(request.url).searchParams.get(\"f\")",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 92,
+                "end_byte": 134
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            },
+            "transfers": [
+              {
+                "kind": "field_projection",
+                "text": "f",
+                "span": {
+                  "file": "app/api/open/route.ts",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 131,
+                  "end_byte": 132
+                },
+                "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+              },
+              {
+                "kind": "assignment",
+                "text": "f = new URL(request.url).searchParams.get(\"f\")",
+                "span": {
+                  "file": "app/api/open/route.ts",
+                  "start_line": 4,
+                  "end_line": 4,
+                  "start_byte": 88,
+                  "end_byte": 134
+                },
+                "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+              },
+              {
+                "kind": "expression",
+                "text": "\"ls \" + f",
+                "span": {
+                  "file": "app/api/open/route.ts",
+                  "start_line": 5,
+                  "end_line": 5,
+                  "start_byte": 167,
+                  "end_byte": 176
+                },
+                "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+              }
+            ]
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.node-child-process-shell-v1",
+            "version": "1",
+            "digest": "df13d91fc599e1c7b96d1611288d8f8e309b0c39aa58177fcb2751503994da95"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.javascript",
+            "version": "1",
+            "digest": "b667191e308bcf13f0192424f8ceeebc349c0a3e908252b7e7eab5da0ffc0fff"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "29cc3ec0e7cc443789bd49fa387144b83b1a8cf521642f9489356d4059b912c7"
+          }
+        ],
+        "digest": "377fe05df0bd26c454cdd3cee44c4758e6570647dad0445c7e77ba907d07f8a2",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "child_process.execSync",
+        "contract_id": "node-child-process-shell-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              5
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "node-child-process-shell-v1",
+        "library": "child_process",
+        "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
+        "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
+      },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "const f = new URL(request.url).searchParams.get(\"f\");",
+            "span": {
+              "file": "app/api/open/route.ts",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 82,
+              "end_byte": 135
+            },
+            "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "return new Response(execSync(\"ls \" + f));",
+            "span": {
+              "file": "app/api/open/route.ts",
+              "start_line": 5,
+              "end_line": 5,
+              "start_byte": 138,
+              "end_byte": 179
+            },
+            "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+          },
+          "kind": "NEXT"
+        }
+      ],
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (new URL(request.url).searchParams.get(\"f\")) -\u003e shell_command: raw."
+        ],
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "\"ls \" + f",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 167,
+                "end_byte": 176
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "handler",
+              "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 78,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 43,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 43,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "execution_configuration",
+              "text": "execSync(\"ls \" + f)",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 158,
+                "end_byte": 177
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "handler": [
+            {
+              "kind": "handler",
+              "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 78,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "new URL(request.url).searchParams.get(\"f\")",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 92,
+                "end_byte": 134
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "request",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 69,
+                "end_byte": 76
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "command_invoked_callable",
+              "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 78,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "registration": [
+            {
+              "kind": "registration",
+              "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 43,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 3,
+                "end_line": 6,
+                "start_byte": 43,
+                "end_byte": 181
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "import { execSync } from \"child_process\";",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 0,
+                "end_byte": 41
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "execSync",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 158,
+                "end_byte": 166
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
+      },
+      "id": "candidate:v1:aa84900d2bcd568f01d7ed31bd74cb37f02fd92e1d9f54343b73acedb641b0af",
+      "entry_id": "entry:v1:c421984c66e8d7e538768e7b43379c48de297d7374aca1123cd3b05f050d1996",
+      "invocation_context_id": "invocation:v1:c8aa8a5220715a449619fa2b3330d9f9931c2f36ef36bddaf7e0697d555db087",
+      "function_id": "fn:v1:896eed5e471c298c4f907ecfa6490645819ec434dea5f183187bbcd7e0ba422f",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "execSync(\"ls \" + f)",
+        "span": {
+          "file": "app/api/open/route.ts",
+          "start_line": 5,
+          "end_line": 5,
+          "start_byte": 158,
+          "end_byte": 177
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "new URL(request.url).searchParams.get(\"f\")",
+            "span": {
+              "file": "app/api/open/route.ts",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 92,
+              "end_byte": 134
+            },
+            "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+          },
+          "transfers": [
+            {
+              "kind": "field_projection",
+              "text": "f",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 131,
+                "end_byte": 132
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            },
+            {
+              "kind": "assignment",
+              "text": "f = new URL(request.url).searchParams.get(\"f\")",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 88,
+                "end_byte": 134
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            },
+            {
+              "kind": "expression",
+              "text": "\"ls \" + f",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 5,
+                "end_line": 5,
+                "start_byte": 167,
+                "end_byte": 176
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "handler",
+          "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 78,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "import { execSync } from \"child_process\";",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 41
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "execSync",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 5,
+            "end_line": 5,
+            "start_byte": 158,
+            "end_byte": 166
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "execution_configuration",
+          "text": "execSync(\"ls \" + f)",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 5,
+            "end_line": 5,
+            "start_byte": 158,
+            "end_byte": 177
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "command_operand",
+          "text": "\"ls \" + f",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 5,
+            "end_line": 5,
+            "start_byte": 167,
+            "end_byte": 176
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "route_registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "command_invoked_callable",
+          "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 78,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "085d1c2ff088899d96dff25883817b9683a69326c845dd5fb47bffd4117425bf",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "nextjs",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "string",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "new URL(request.url).searchParams.get(\"f\")",
+              "span": {
+                "file": "app/api/open/route.ts",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 92,
+                "end_byte": 134
+              },
+              "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.validation",
+          "version": "1",
+          "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+        },
+        "components": [
+          {
+            "id": "claim.validation",
+            "version": "1",
+            "digest": "ce8a43e91a7efff1e17141aa1c1179c110558251ef09eca870c24ce96892b739"
+          },
+          {
+            "id": "evidence.validation",
+            "version": "1",
+            "digest": "115f0bb3b39b75e97d270fbb2aee1e1edc7fe4fd5b0b61b47e9e96e2e2746837"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "5190a2242f7c42ec8d1cf9607167fd285661b35d94364c28b96319acca4260dc"
+          },
+          {
+            "id": "language.validation.javascript",
+            "version": "5",
+            "digest": "36e1ac2fad9e4553fb0e9a3122945717dbe8288a87cccbb45552af356a9eae8a"
+          },
+          {
+            "id": "pack.validation",
+            "version": "1",
+            "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "b16cac11af41da5e3bc82b7e7191b4cb47975b674e647e61c38c8c4a890a9c6b"
+          }
+        ],
+        "digest": "40c07ff3bdd7860701db2012660a4f46a067ab8acd57d702eeced3eca4f6efca",
+        "required": [
+          "control_flow",
+          "field_policy",
+          "input_source",
+          "invoked_callable"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "id": "candidate:v1:5d8d5e7279b23f2e938fda2263bc85ecd138c8c3ea40a808c78f14b33568d8e9",
+      "entry_id": "entry:v1:c421984c66e8d7e538768e7b43379c48de297d7374aca1123cd3b05f050d1996",
+      "invocation_context_id": "invocation:v1:c8aa8a5220715a449619fa2b3330d9f9931c2f36ef36bddaf7e0697d555db087",
+      "function_id": "fn:v1:896eed5e471c298c4f907ecfa6490645819ec434dea5f183187bbcd7e0ba422f",
+      "kind": "input_validation_candidate",
+      "sink": {
+        "kind": "input_source",
+        "text": "new URL(request.url).searchParams.get(\"f\")",
+        "span": {
+          "file": "app/api/open/route.ts",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 92,
+          "end_byte": 134
+        },
+        "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "new URL(request.url).searchParams.get(\"f\")",
+            "span": {
+              "file": "app/api/open/route.ts",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 92,
+              "end_byte": 134
+            },
+            "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        },
+        {
+          "kind": "handler",
+          "text": "{\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/open/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 78,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives new URL(request.url).searchParams.get(\"f\") before the sink, and that call is not a proven validator",
+          "at": {
+            "file": "app/api/open/route.ts",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 92,
+            "end_byte": 134
+          }
+        }
+      ],
+      "assessment": {
+        "status": "not_run",
+        "protection_answer": "not_judged",
+        "reason": "input-validation analyzer not used for this run (--only-family sql,xss,command)"
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "app/api/admin/route.ts",
+        "start_line": 1,
+        "end_line": 7,
+        "start_byte": 0,
+        "end_byte": 182
+      },
+      "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "app/api/open/route.ts",
+        "start_line": 1,
+        "end_line": 7,
+        "start_byte": 0,
+        "end_byte": 182
+      },
+      "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "middleware.ts",
+        "start_line": 1,
+        "end_line": 9,
+        "start_byte": 0,
+        "end_byte": 269
+      },
+      "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "package.json",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 52
+      },
+      "sha256": "c8631b268d92cbc55bbb5f9c4a642d1cdffe16f3be6f6ce67f6865215b0bbf3c"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "Analyzer family selection: skipped [], only [sql,xss,command]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "2 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
+    "Judged 2 distinct candidate signatures across 2 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "javascript",
+      "version": "5",
+      "languages": [
+        "javascript",
+        "typescript"
+      ]
+    }
+  ],
+  "only_families": [
+    "sql",
+    "xss",
+    "command"
+  ],
+  "practice_observations": [
+    {
+      "id": "practice:unresolved:middleware.ts:81:NX-BP-01|GET /api/admin|GET /api/admin is authorized only by the root middleware matcher; the handler itself checks no session. A matcher change, a rewrite alias or a middleware bypass removes the only check|middleware.ts:81|app/api/admin/route.ts:43",
+      "check": "NX-BP-01",
+      "title": "Authorization only in middleware",
+      "status": "observed",
+      "detail": "GET /api/admin is authorized only by the root middleware matcher; the handler itself checks no session. A matcher change, a rewrite alias or a middleware bypass removes the only check",
+      "entry": "GET /api/admin",
+      "evidence": [
+        {
+          "kind": "middleware_handler",
+          "text": "{\n  if (!request.cookies.get(\"t\")) return NextResponse.redirect(new URL(\"/login\", request.url));\n  return NextResponse.next();\n}",
+          "span": {
+            "file": "middleware.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 81,
+            "end_byte": 209
+          },
+          "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "export async function GET(request) {\n  const f = new URL(request.url).searchParams.get(\"f\");\n  return new Response(execSync(\"ls \" + f));\n}",
+          "span": {
+            "file": "app/api/admin/route.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 43,
+            "end_byte": 181
+          },
+          "sha256": "19874fc5c29f3800b6f466598462f2f3fbf2c7530d967cb418e1c74713df3df8"
+        }
+      ]
+    },
+    {
+      "id": "practice:unresolved:package.json:0:NX-BP-03||next 15.2.2 (App Router, React Server Components) is in a range affected by CVE-2025-66478 / CVE-2025-55182 (React Server Components remote code execution); fixed in 15.2.6. Manifest observation, not reachability.|package.json:0",
+      "check": "NX-BP-03",
+      "title": "Framework version advisory",
+      "status": "observed",
+      "detail": "next 15.2.2 (App Router, React Server Components) is in a range affected by CVE-2025-66478 / CVE-2025-55182 (React Server Components remote code execution); fixed in 15.2.6. Manifest observation, not reachability.",
+      "evidence": [
+        {
+          "kind": "dependency_declaration",
+          "text": "\"next\" resolves to \"15.2.2\"",
+          "span": {
+            "file": "package.json",
+            "start_line": 1,
+            "end_line": 2,
+            "start_byte": 0,
+            "end_byte": 52
+          },
+          "sha256": "c8631b268d92cbc55bbb5f9c4a642d1cdffe16f3be6f6ce67f6865215b0bbf3c"
+        }
+      ]
+    },
+    {
+      "id": "practice:unresolved:package.json:0:NX-BP-03||next 15.2.2 is in a range affected by CVE-2025-29927 (middleware authorization bypass via x-middleware-subrequest); fixed in 15.2.3, 14.2.25 and 13.5.9. Manifest observation, not reachability.|package.json:0",
+      "check": "NX-BP-03",
+      "title": "Framework version advisory",
+      "status": "observed",
+      "detail": "next 15.2.2 is in a range affected by CVE-2025-29927 (middleware authorization bypass via x-middleware-subrequest); fixed in 15.2.3, 14.2.25 and 13.5.9. Manifest observation, not reachability.",
+      "evidence": [
+        {
+          "kind": "dependency_declaration",
+          "text": "\"next\" resolves to \"15.2.2\"",
+          "span": {
+            "file": "package.json",
+            "start_line": 1,
+            "end_line": 2,
+            "start_byte": 0,
+            "end_byte": 52
+          },
+          "sha256": "c8631b268d92cbc55bbb5f9c4a642d1cdffe16f3be6f6ce67f6865215b0bbf3c"
+        }
+      ]
+    }
+  ],
+  "shared_code": {
+    "version": 4,
+    "places": [],
+    "cards": [],
+    "included_pages": [],
+    "registrations": [
+      {
+        "site_kind": "reader",
+        "site": "middleware.ts:3-6@52-209",
+        "name": "middleware",
+        "result_handed": false,
+        "definition": "3-6@52-209",
+        "object_id": null,
+        "object_tie": "none",
+        "entry_ids": [
+          "entry:v1:ccfc25c33e9c79d3dbcc2df0601cc3742cbe457acea750a28c582909d19c9602"
+        ],
+        "placement": {
+          "source": "reader",
+          "runs": "before_the_handler",
+          "reach": "these_entries",
+          "group": null,
+          "order": null
+        },
+        "limits": [],
+        "lines_left_out": 0
+      }
+    ],
+    "objects": [],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
+}

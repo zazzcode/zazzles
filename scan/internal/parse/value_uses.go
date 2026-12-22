@@ -33,6 +33,13 @@ const (
 	SiteBase = "base"
 	// SiteInline: an inline function, at the place where it is written.
 	SiteInline = "inline"
+	// SiteText: a quoted text that spells the full name of the definition exactly: the
+	// dotted module path of its file and its name in Python, its namespaced name in PHP
+	// (step 06, the third case). JavaScript has no full name of a definition.
+	SiteText = "text"
+	// SiteReader: the function comes from an existing reader, with no line that hands it
+	// over (registrations_readers.go of a language); no use of the collection has it.
+	SiteReader = "reader"
 )
 
 // What gets a value at its line.
@@ -158,11 +165,89 @@ type ValueUse struct {
 	ReceiverAt *analysis.Span
 	// Limits are the limits of this use (LimitReceiverUnresolved, LimitUnclear, LimitTextName).
 	Limits []string
+	// The facts below were added for step 06 (registered functions); the same walk sets
+	// them, by the rule of each field, and they change no report.
+	//
+	// Value is the value itself: the name, the call or the inline function. Empty for a mark
+	// or a base, which has no value of its own.
+	Value analysis.Span
+	// Conditional says that Line stands in a branch, a loop or an exception handler: an
+	// ancestor between Line and the next function body, or the top of the file, that the
+	// grammar calls a conditional, a loop or an exception handler. A short-circuit or a
+	// ternary inside Line is no branch of the line.
+	Conditional bool
+	// ReceiverPackage says that the leftmost name of Receiver is an import from outside the
+	// project: a name of a package, such as the decorator in @guarded(AdminGuard). Such a
+	// receiver is no object of the project.
+	ReceiverPackage bool
+	// MarkObject says that a mark (SiteMark) reads a member of its leftmost name, and that
+	// the name is bound to an object of the project, not to a definition: bus in
+	// @bus.before, pipe in @pipe.on_fail(404). Only such a mark hands the definition to an
+	// object. A mark that is a name or a call of one (@any_owner, @Shared()), and a member
+	// of a package, a module or a class (@auth.require), is the decorator itself: its own
+	// name, when it names a definition of the project, is a value that the mark gets (06,
+	// the owner's revision of 2026-12-21).
+	MarkObject bool
+	// MarkSubject says that a value that a mark gets (HandedMark) is what the mark is or is
+	// about: the mark's own name or call (any_owner in @any_owner, limit(5) in @limit(5)), or
+	// a value standing by itself as a positional argument of the mark (AuthGuard in
+	// @guarded(AuthGuard), Guard::class in #[AsTask(Guard::class)]). A function written in
+	// the mark, a value under a keyword or a name (sender=Model, model: Item::class) and a
+	// value inside another value (a list, an object literal, a function written there) are
+	// not (06, the owner's revision of 2026-12-21, round 2).
+	MarkSubject bool
+	// Within is the innermost function, method or inline function whose body holds Line;
+	// empty when none does (top level, a class body, a mark on a definition).
+	Within analysis.Span
+}
+
+// What a value on a call is, when it names no definition of the project (CallValue).
+const (
+	// CallValueObject: a name that the reader resolves to one binding of the project, which
+	// a use of this collection has as its receiver: an object handed to the object of the
+	// call, as ordersRouter in app.use('/orders', ordersRouter).
+	CallValueObject = "object"
+	// CallValuePackage: the leftmost name of the value is an import from outside the
+	// project, as cors in app.use(cors()).
+	CallValuePackage = "package"
+	// CallValueUnresolved: any other value that is no literal of the grammar: a parameter, a
+	// spread, an element, a computed value.
+	CallValueUnresolved = "unresolved"
+)
+
+// CallValue is one direct argument of a call made on an object that the collection knows
+// (the receiver binding of one of its uses) that names no definition of the project, or
+// an object of that kind handed to a call on another binding of the project. One rule,
+// with no list of kinds of arguments: a literal of the grammar and a value that holds a
+// use of the collection give none, a name of such an object is CallValueObject, a value
+// whose leftmost name is an import from outside the project is CallValuePackage, and
+// anything else is CallValueUnresolved. Added for step 06. An object of that kind passed
+// to a parameter of a function of the project is CallValueObject too, with the parameter
+// as its receiver (06, the owner's revision of 2026-12-21: one step, like a mount).
+type CallValue struct {
+	Kind string
+	// Value is the argument; Line is the call.
+	Value, Line analysis.Span
+	// Receiver is the object of the call, ReceiverAt its binding (never nil).
+	Receiver   string
+	ReceiverAt *analysis.Span
+	// Object is the binding of the name handed over (CallValueObject only).
+	Object *analysis.Span
+	// Conditional is the rule of ValueUse.Conditional for Line.
+	Conditional bool
 }
 
 // ValueUses is the collection of one language reader.
 type ValueUses struct {
 	Uses []ValueUse
+	// Values are the values on calls that name no definition of the project (CallValue),
+	// in the order of Sort.
+	Values []CallValue
+	// Parameters are the receiver bindings that are a parameter of a function, one binding
+	// inside its body (06, the owner's revision of 2026-12-21). Such an object is an object
+	// of the project only when a call of the project hands one over to it (a CallValue of
+	// kind CallValueObject at that binding).
+	Parameters map[analysis.Span]bool
 	// FilesUnread are the files that the walk did not read, each with its reason in
 	// UnreadWhy (UnreadSyntax, UnreadFailed, UnreadLoad, UnreadOutOfScope,
 	// UnreadTestWithoutEntry). A use in a file with one of the first three reasons is not
@@ -177,6 +262,14 @@ type ValueUses struct {
 	// the files that the reader took as files of tests (InScope), and the files that the
 	// project's own configuration leaves out (OutOfScope).
 	kinds map[string]map[string]bool
+}
+
+// AddParameter records a receiver binding that is a parameter (Parameters).
+func (v *ValueUses) AddParameter(at analysis.Span) {
+	if v.Parameters == nil {
+		v.Parameters = map[analysis.Span]bool{}
+	}
+	v.Parameters[at] = true
 }
 
 type valueKey struct {

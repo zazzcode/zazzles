@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -149,13 +150,17 @@ func runAnalysisConfigured(root, entry, checksFile, provider, model string, limi
 		}
 	}
 	if asJSON || asSARIF {
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
 		var output any = report
 		if asSARIF {
 			output = reportpkg.SARIFPrepared(prepared)
 		}
-		if err := enc.Encode(output); err != nil {
+		// Stream the text through a buffer instead of holding it whole.
+		out := bufio.NewWriterSize(stdout, exportBuffer)
+		err := reportpkg.WriteIndentedJSON(out, output)
+		if err == nil {
+			err = out.Flush()
+		}
+		if err != nil {
 			fmt.Fprintf(stderr, "scan: %v\n", err)
 			return exitError
 		}

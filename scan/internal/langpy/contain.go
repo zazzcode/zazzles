@@ -29,6 +29,11 @@ func (s *pythonSet) walkModule(step string, m *pythonModule, visit func(*sitter.
 	s.contain(step, m, func() { pyWalk(m.tree.RootNode(), visit) })
 }
 
+// walkModuleScoped is walkModule with the scoped walk (pyWalkScoped).
+func (s *pythonSet) walkModuleScoped(step string, m *pythonModule, visit func(*sitter.Node, string, pyPlace)) {
+	s.contain(step, m, func() { pyWalkScoped(m.tree.RootNode(), visit) })
+}
+
 // analyzeEntry follows one entry. When that fails, the entry and its complete
 // records stay, and both the entry and the report name the failure.
 func (s *pythonSet) analyzeEntry(out *analysis.AnalysisReport, r pythonRoute) {

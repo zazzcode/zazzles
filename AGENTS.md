@@ -70,6 +70,25 @@ Independent future deliverables MAY be split when useful; agents MUST NOT create
 merely for steps of the active task. These authorization rules take precedence over stricter
 greenlight/topology wording in the methodology, execution discipline, and skills.
 
+## Changing the framework's skills and strategies
+
+The skills and strategies in `agent/assets/` set what a remediation must achieve. Runs against test
+applications exist to improve them. Treat them like tests: agents MUST NOT weaken one to make a run
+pass or to explain a result.
+
+- Agents MUST start each run from the skills and strategies on `stage`, unless the owner approved
+  a specific change for that run.
+- Agents MUST NOT add text that lets an agent hold, skip, narrow or explain away work that the
+  remediation plan calls for, or that accepts less evidence. During a remediation, a target's rule
+  against upgrading a pinned dependency does not hold back the plan.
+- Agents MAY propose a change only when a run that followed the text as written shows a gap in it.
+  First check whether the agent, its model or a tool caused the problem. If a rule exists and was
+  not followed, report that instead of adding another rule.
+- A change MUST be a general rule for any application and at least as demanding as the text it
+  replaces.
+- Agents MUST show the owner the exact change and the evidence for it, and get approval before a run
+  uses it. A draft PR or an agent's review is not that approval.
+
 ## Worktree location
 
 This repository uses one bare Git directory, `<container>/.bare/`, with sibling worktrees such as

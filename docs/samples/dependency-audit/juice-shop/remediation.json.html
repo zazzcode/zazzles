@@ -22,7 +22,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>juice-shop · Recommendations</h1>
-<small>Original file SHA-256 <code>8648299e233a889a4b9138723bc40362fccb05def1b89294469279114e63a549</code></small>
+<small>Original file SHA-256 <code>28ee217e51f4aa5360c406f63d12387be2418041d3cf76666e39684cef0e9c6c</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
   "candidate_evaluation_version": 13,
@@ -1630,8 +1630,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "scope": "dev",
           "status": "affected",
           "advisory_ids": [
-            "npm-advisory:1250742",
-            "npm-advisory:1251594"
+            "npm-advisory:1250742"
           ],
           "record": {
             "name": "glob",
@@ -1790,9 +1789,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "scope": "prod",
           "status": "affected",
           "advisory_ids": [
-            "npm-advisory:1241676",
             "npm-advisory:1241677",
-            "npm-advisory:1242173"
+            "npm-advisory:1242173",
+            "npm-advisory:1253760"
           ],
           "record": {
             "name": "handlebars",
@@ -2317,6 +2316,56 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
+          "id": "c-277f1a3a4b",
+          "anchor": "package.json&gt;@cyclonedx/cyclonedx-npm&gt;libxmljs2&gt;node-gyp&gt;make-fetch-happen&gt;http-cache-semantics",
+          "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+          "name": "http-cache-semantics",
+          "version": "4.2.0",
+          "scope": "dev",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1253783"
+          ],
+          "record": {
+            "name": "http-cache-semantics",
+            "version": "4.2.0"
+          },
+          "dependents": [
+            {
+              "from": "node_modules/make-fetch-happen",
+              "to": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+              "name": "http-cache-semantics",
+              "range": "^4.1.1",
+              "kind": "prod",
+              "pin": false
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "@cyclonedx/cyclonedx-npm",
+              "range": "^2.0.0||^3.0.0||^4.00",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "node_modules/@cyclonedx/cyclonedx-npm",
+                "node_modules/libxmljs2",
+                "node_modules/node-gyp",
+                "node_modules/make-fetch-happen",
+                "node_modules/make-fetch-happen/node_modules/http-cache-semantics"
+              ]
+            }
+          ],
+          "public": true,
+          "bundled": false,
+          "members": [
+            {
+              "dir": ".",
+              "scope": "dev"
+            }
+          ]
+        },
+        {
           "id": "c-4acdfa665e",
           "anchor": "package.json&gt;marsdb",
           "location": "node_modules/marsdb",
@@ -2798,14 +2847,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "name": "glob",
           "version": "7.2.3",
           "scope": "dev",
-          "status": "affected",
-          "advisory_ids": [
-            "npm-advisory:1251594"
-          ],
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
+          "status": "clear",
           "dependents": [
             {
               "from": "node_modules/nyc",
@@ -3202,14 +3244,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "name": "glob",
           "version": "7.2.3",
           "scope": "prod",
-          "status": "affected",
-          "advisory_ids": [
-            "npm-advisory:1251594"
-          ],
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
+          "status": "clear",
           "dependents": [
             {
               "from": "node_modules/rimraf",
@@ -3664,14 +3699,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "name": "glob",
           "version": "7.2.3",
           "scope": "prod",
-          "status": "affected",
-          "advisory_ids": [
-            "npm-advisory:1251594"
-          ],
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
+          "status": "clear",
           "dependents": [
             {
               "from": "node_modules/sqlite3/node_modules/cacache",
@@ -3701,6 +3729,55 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "node_modules/sqlite3",
                 "node_modules/sqlite3/node_modules/node-gyp",
                 "node_modules/sqlite3/node_modules/glob"
+              ]
+            }
+          ],
+          "public": true,
+          "bundled": false,
+          "members": [
+            {
+              "dir": ".",
+              "scope": "prod"
+            }
+          ]
+        },
+        {
+          "id": "c-0ba98895ca",
+          "anchor": "package.json&gt;sqlite3&gt;node-gyp&gt;make-fetch-happen&gt;http-cache-semantics",
+          "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+          "name": "http-cache-semantics",
+          "version": "4.2.0",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1253783"
+          ],
+          "record": {
+            "name": "http-cache-semantics",
+            "version": "4.2.0"
+          },
+          "dependents": [
+            {
+              "from": "node_modules/sqlite3/node_modules/make-fetch-happen",
+              "to": "node_modules/sqlite3/node_modules/http-cache-semantics",
+              "name": "http-cache-semantics",
+              "range": "^4.1.0",
+              "kind": "prod",
+              "pin": false
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "sqlite3",
+              "range": "^5.1.7",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/sqlite3",
+                "node_modules/sqlite3/node_modules/node-gyp",
+                "node_modules/sqlite3/node_modules/make-fetch-happen",
+                "node_modules/sqlite3/node_modules/http-cache-semantics"
               ]
             }
           ],
@@ -3744,9 +3821,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "npm-advisory:1251116",
             "npm-advisory:1251319",
             "npm-advisory:1251320",
-            "npm-advisory:1251643",
             "npm-advisory:1251785",
-            "npm-advisory:1251786"
+            "npm-advisory:1251786",
+            "npm-advisory:1253684"
           ],
           "record": {
             "name": "tar",
@@ -3829,9 +3906,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "npm-advisory:1251118",
             "npm-advisory:1251319",
             "npm-advisory:1251320",
-            "npm-advisory:1251643",
             "npm-advisory:1251785",
-            "npm-advisory:1251786"
+            "npm-advisory:1251786",
+            "npm-advisory:1253684"
           ],
           "record": {
             "name": "tar",
@@ -3886,14 +3963,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "name": "glob",
           "version": "7.2.3",
           "scope": "dev",
-          "status": "affected",
-          "advisory_ids": [
-            "npm-advisory:1251594"
-          ],
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
+          "status": "clear",
           "dependents": [
             {
               "from": "node_modules/test-exclude",
@@ -4479,14 +4549,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         },
         {
           "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
-          "affected": 4,
-          "complete": true
-        },
-        {
-          "record": {
             "name": "handlebars",
             "version": "4.7.9"
           },
@@ -4499,6 +4561,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "version": "4.2.1"
           },
           "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "http-cache-semantics",
+            "version": "4.2.0"
+          },
+          "affected": 2,
           "complete": true
         },
         {
@@ -5422,6 +5492,161 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
+          "id": "c-5ef8bc1f7f",
+          "anchor": "frontend/package.json&gt;@angular/cdk&gt;parse5",
+          "location": "node_modules/parse5",
+          "name": "parse5",
+          "version": "8.0.1",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1253787"
+          ],
+          "record": {
+            "name": "parse5",
+            "version": "8.0.1"
+          },
+          "dependents": [
+            {
+              "from": "node_modules/@angular/cdk",
+              "to": "node_modules/parse5",
+              "name": "parse5",
+              "range": "^8.0.0",
+              "kind": "prod",
+              "pin": false
+            },
+            {
+              "from": "node_modules/jsdom",
+              "to": "node_modules/parse5",
+              "name": "parse5",
+              "range": "^8.0.1",
+              "kind": "prod",
+              "pin": false
+            },
+            {
+              "from": "node_modules/parse5-html-rewriting-stream",
+              "to": "node_modules/parse5",
+              "name": "parse5",
+              "range": "^8.0.0",
+              "kind": "prod",
+              "pin": false
+            },
+            {
+              "from": "node_modules/parse5-sax-parser",
+              "to": "node_modules/parse5",
+              "name": "parse5",
+              "range": "^8.0.0",
+              "kind": "prod",
+              "pin": false
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "@angular/build",
+              "range": "^22.0.1",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/@angular/build",
+                "node_modules/parse5-html-rewriting-stream",
+                "node_modules/parse5"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "@angular/cdk",
+              "range": "^22.0.1",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/@angular/cdk",
+                "node_modules/parse5"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "@angular/cli",
+              "range": "^22.0.1",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/@angular/cli",
+                "node_modules/parse5-html-rewriting-stream",
+                "node_modules/parse5"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "@angular/material",
+              "range": "^22.0.1",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/@angular/material",
+                "node_modules/@angular/cdk",
+                "node_modules/parse5"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "@vitest/coverage-v8",
+              "range": "^4.1.2",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "node_modules/@vitest/coverage-v8",
+                "node_modules/vitest",
+                "node_modules/jsdom",
+                "node_modules/parse5"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "jsdom",
+              "range": "^29.0.1",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "node_modules/jsdom",
+                "node_modules/parse5"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "ng-gallery",
+              "range": "^12.0.0",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/ng-gallery",
+                "node_modules/@angular/cdk",
+                "node_modules/parse5"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "vitest",
+              "range": "^4.1.1",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "node_modules/vitest",
+                "node_modules/jsdom",
+                "node_modules/parse5"
+              ]
+            }
+          ],
+          "public": true,
+          "bundled": false,
+          "members": [
+            {
+              "dir": ".",
+              "scope": "prod"
+            }
+          ]
+        },
+        {
           "id": "c-9fefa4d9be",
           "anchor": "frontend/package.json&gt;stylelint-scss&gt;postcss-selector-parser",
           "location": "node_modules/postcss-selector-parser",
@@ -5897,6 +6122,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "record": {
             "name": "minimatch",
             "version": "10.2.6"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "parse5",
+            "version": "8.0.1"
           },
           "affected": 1,
           "complete": true
@@ -8795,6 +9028,79 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
+          "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+          "record": {
+            "name": "http-cache-semantics",
+            "version": "4.2.0"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "http-cache-semantics",
+              "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+              "current": "4.2.0",
+              "target": "4.3.0",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "declared_ranges_and_locked_routes",
+              "application_declared": false,
+              "manifest_edit": false,
+              "minimum_known": true
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "make-fetch-happen",
+              "location": "node_modules/make-fetch-happen",
+              "current": "14.0.3",
+              "status": "none-available",
+              "reason": "releases_exhausted",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "node-gyp",
+              "location": "node_modules/node-gyp",
+              "current": "11.5.0",
+              "status": "none-available",
+              "reason": "releases_exhausted",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "libxmljs2",
+              "location": "node_modules/libxmljs2",
+              "current": "0.37.0",
+              "status": "none-available",
+              "reason": "releases_exhausted",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@cyclonedx/cyclonedx-library",
+              "location": "node_modules/@cyclonedx/cyclonedx-library",
+              "current": "10.1.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@cyclonedx/cyclonedx-npm",
+              "location": "node_modules/@cyclonedx/cyclonedx-npm",
+              "current": "4.2.1",
+              "status": "unknown",
+              "reason": "inconclusive_search",
+              "application_declared": true,
+              "minimum_known": false
+            }
+          ]
+        },
+        {
           "location": "node_modules/marsdb",
           "record": {
             "name": "marsdb",
@@ -9042,47 +9348,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "current": "1.3.3",
               "status": "none-available",
               "reason": "releases_exhausted",
-              "application_declared": true,
-              "minimum_known": false
-            }
-          ]
-        },
-        {
-          "location": "node_modules/nyc/node_modules/glob",
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
-          "status": "unknown",
-          "reason": "action_evidence_incomplete",
-          "results": [
-            {
-              "action": "range-refresh",
-              "package": "glob",
-              "location": "node_modules/nyc/node_modules/glob",
-              "current": "7.2.3",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "parent-upgrade",
-              "package": "nyc",
-              "location": "node_modules/nyc",
-              "current": "15.1.0",
-              "status": "unknown",
-              "reason": "release_limit",
-              "application_declared": true,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "@istanbuljs/nyc-config-typescript",
-              "location": "node_modules/@istanbuljs/nyc-config-typescript",
-              "current": "1.0.2",
-              "status": "unknown",
-              "reason": "alternate_route",
               "application_declared": true,
               "minimum_known": false
             }
@@ -9376,127 +9641,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "current": "5.3.0",
               "status": "unknown",
               "reason": "release_limit",
-              "application_declared": true,
-              "minimum_known": false
-            }
-          ]
-        },
-        {
-          "location": "node_modules/rimraf/node_modules/glob",
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
-          "status": "unknown",
-          "reason": "action_evidence_incomplete",
-          "results": [
-            {
-              "action": "range-refresh",
-              "package": "glob",
-              "location": "node_modules/rimraf/node_modules/glob",
-              "current": "7.2.3",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "parent-upgrade",
-              "package": "rimraf",
-              "location": "node_modules/rimraf",
-              "current": "3.0.2",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "@npmcli/move-file",
-              "location": "node_modules/@npmcli/move-file",
-              "current": "1.1.2",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "istanbul-lib-processinfo",
-              "location": "node_modules/istanbul-lib-processinfo",
-              "current": "2.0.3",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "nyc",
-              "location": "node_modules/nyc",
-              "current": "15.1.0",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": true,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "spawn-wrap",
-              "location": "node_modules/spawn-wrap",
-              "current": "2.0.0",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "cacache",
-              "location": "node_modules/sqlite3/node_modules/cacache",
-              "current": "15.3.0",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "node-gyp",
-              "location": "node_modules/sqlite3/node_modules/node-gyp",
-              "current": "8.4.1",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "@istanbuljs/nyc-config-typescript",
-              "location": "node_modules/@istanbuljs/nyc-config-typescript",
-              "current": "1.0.2",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": true,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "make-fetch-happen",
-              "location": "node_modules/sqlite3/node_modules/make-fetch-happen",
-              "current": "9.1.0",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "sqlite3",
-              "location": "node_modules/sqlite3",
-              "current": "5.1.7",
-              "status": "unknown",
-              "reason": "alternate_route",
               "application_declared": true,
               "minimum_known": false
             }
@@ -9984,39 +10128,31 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "location": "node_modules/sqlite3/node_modules/glob",
+          "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
           "record": {
-            "name": "glob",
-            "version": "7.2.3"
+            "name": "http-cache-semantics",
+            "version": "4.2.0"
           },
-          "status": "unknown",
-          "reason": "action_evidence_incomplete",
+          "status": "candidate-found",
           "results": [
             {
               "action": "range-refresh",
-              "package": "glob",
-              "location": "node_modules/sqlite3/node_modules/glob",
-              "current": "7.2.3",
-              "status": "none-available",
-              "reason": "releases_exhausted",
+              "package": "http-cache-semantics",
+              "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+              "current": "4.2.0",
+              "target": "4.3.0",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "declared_ranges_and_locked_routes",
               "application_declared": false,
-              "minimum_known": false
+              "manifest_edit": false,
+              "minimum_known": true
             },
             {
               "action": "parent-upgrade",
-              "package": "cacache",
-              "location": "node_modules/sqlite3/node_modules/cacache",
-              "current": "15.3.0",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "parent-upgrade",
-              "package": "node-gyp",
-              "location": "node_modules/sqlite3/node_modules/node-gyp",
-              "current": "8.4.1",
+              "package": "make-fetch-happen",
+              "location": "node_modules/sqlite3/node_modules/make-fetch-happen",
+              "current": "9.1.0",
               "status": "none-available",
               "reason": "releases_exhausted",
               "application_declared": false,
@@ -10024,11 +10160,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "action": "ancestor-upgrade",
-              "package": "make-fetch-happen",
-              "location": "node_modules/sqlite3/node_modules/make-fetch-happen",
-              "current": "9.1.0",
-              "status": "unknown",
-              "reason": "alternate_route",
+              "package": "node-gyp",
+              "location": "node_modules/sqlite3/node_modules/node-gyp",
+              "current": "8.4.1",
+              "status": "none-available",
+              "reason": "releases_exhausted",
               "application_declared": false,
               "minimum_known": false
             },
@@ -10181,57 +10317,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "current": "4.2.1",
               "status": "unknown",
               "reason": "inconclusive_search",
-              "application_declared": true,
-              "minimum_known": false
-            }
-          ]
-        },
-        {
-          "location": "node_modules/test-exclude/node_modules/glob",
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
-          "status": "unknown",
-          "reason": "action_evidence_incomplete",
-          "results": [
-            {
-              "action": "range-refresh",
-              "package": "glob",
-              "location": "node_modules/test-exclude/node_modules/glob",
-              "current": "7.2.3",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "parent-upgrade",
-              "package": "test-exclude",
-              "location": "node_modules/test-exclude",
-              "current": "6.0.0",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "nyc",
-              "location": "node_modules/nyc",
-              "current": "15.1.0",
-              "status": "unknown",
-              "reason": "release_limit",
-              "application_declared": true,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "@istanbuljs/nyc-config-typescript",
-              "location": "node_modules/@istanbuljs/nyc-config-typescript",
-              "current": "1.0.2",
-              "status": "unknown",
-              "reason": "alternate_route",
               "application_declared": true,
               "minimum_known": false
             }
@@ -11671,6 +11756,68 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             }
           ],
           "uncovered": []
+        },
+        {
+          "id": "4b4b10ac95e964cb1181d70120d20e1bad90202e95908a2f5a2ca984759d404b",
+          "action": "range-refresh",
+          "package": "http-cache-semantics",
+          "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+          "current": "4.2.0",
+          "target": "4.3.0",
+          "change_size": "minor",
+          "scope": "dev",
+          "basis": "declared_ranges_and_locked_routes",
+          "application_declared": false,
+          "manifest_edit": false,
+          "covered": [
+            {
+              "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+              "record": {
+                "name": "http-cache-semantics",
+                "version": "4.2.0"
+              }
+            }
+          ],
+          "uncovered": [
+            {
+              "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+              "record": {
+                "name": "http-cache-semantics",
+                "version": "4.2.0"
+              }
+            }
+          ]
+        },
+        {
+          "id": "f667cdfc35925e26a368e4a645f0a0f2b09c69f6fdeb6b5d59bc7f309dd929b3",
+          "action": "range-refresh",
+          "package": "http-cache-semantics",
+          "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+          "current": "4.2.0",
+          "target": "4.3.0",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "declared_ranges_and_locked_routes",
+          "application_declared": false,
+          "manifest_edit": false,
+          "covered": [
+            {
+              "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+              "record": {
+                "name": "http-cache-semantics",
+                "version": "4.2.0"
+              }
+            }
+          ],
+          "uncovered": [
+            {
+              "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+              "record": {
+                "name": "http-cache-semantics",
+                "version": "4.2.0"
+              }
+            }
+          ]
         },
         {
           "id": "50a2355b44eaa682fef832298789c0cd9da6bad5921457cb0ad1229abf9b6ea2",
@@ -13470,6 +13617,16 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "target": "3.0.109",
+              "status": "unknown",
+              "coverage": "unknown",
+              "eligibility": "eligible",
+              "covered": 0,
+              "held": [
+                "changed_dependency_route"
+              ]
+            },
+            {
+              "target": "3.0.110",
               "status": "none-available",
               "coverage": "complete",
               "eligibility": "eligible",
@@ -13479,12 +13636,22 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ],
               "projected": true,
               "remaining": 3
+            },
+            {
+              "target": "3.0.111",
+              "status": "none-available",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
+              "covered": 0,
+              "held": [
+                "release_too_new"
+              ]
             }
           ],
           "installed_deprecated": false
         },
         {
-          "id": "9606bc8a16c5e15a0e26770fbd9dd5c00efc9d4a4e5b220decca6a79ea208e97",
+          "id": "c0851dc1825533dcc447110f6c75cb146cc9cfadf48d35f408d4a4b47f4fd7ba",
           "controller": {
             "to": "node_modules/@cyclonedx/cyclonedx-npm",
             "manifest": "package.json",
@@ -13550,6 +13717,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 }
               ],
               "resolves_to": "10.7.7",
+              "resolves_status": "clears",
+              "change_size": "minor"
+            },
+            {
+              "action": "child-refresh",
+              "package": "http-cache-semantics",
+              "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+              "current": "4.2.0",
+              "target": "4.3.0",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "node_modules/make-fetch-happen",
+                  "to": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+                  "name": "http-cache-semantics",
+                  "range": "^4.1.1",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "4.3.0",
               "resolves_status": "clears",
               "change_size": "minor"
             },
@@ -13718,6 +13905,30 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 }
               ],
               "target": "10.7.4",
+              "reason": "requires_child_resolution"
+            },
+            {
+              "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+              "copy": "c-277f1a3a4b",
+              "record": {
+                "name": "http-cache-semantics",
+                "version": "4.2.0"
+              },
+              "name": "http-cache-semantics",
+              "version": "4.2.0",
+              "advisory_ids": [
+                "npm-advisory:1253783"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/make-fetch-happen",
+                  "to": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+                  "name": "http-cache-semantics",
+                  "range": "^4.1.1",
+                  "kind": "prod"
+                }
+              ],
+              "target": "4.3.0",
               "reason": "requires_child_resolution"
             },
             {
@@ -14166,8 +14377,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "name": "glob",
               "version": "10.5.0",
               "advisory_ids": [
-                "npm-advisory:1250742",
-                "npm-advisory:1251594"
+                "npm-advisory:1250742"
               ],
               "selectors": [
                 {
@@ -14266,7 +14476,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "minimatch",
                   "location": "node_modules/glob/node_modules/minimatch",
-                  "target": "11.0.19",
+                  "target": "11.0.20",
                   "selectors": [
                     {
                       "from": "node_modules/glob",
@@ -14361,29 +14571,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/nyc/node_modules/glob",
-              "copy": "c-b579a66339",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/nyc",
-                  "to": "node_modules/nyc/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.6",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
               "location": "node_modules/nyc/node_modules/semver",
               "copy": "c-a338181362",
               "record": {
@@ -14430,29 +14617,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/rimraf/node_modules/glob",
-              "copy": "c-64f140f2c2",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/rimraf",
-                  "to": "node_modules/rimraf/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.3",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
               "location": "node_modules/spawn-wrap/node_modules/semver",
               "copy": "c-3013837855",
               "record": {
@@ -14476,30 +14640,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/sqlite3/node_modules/glob",
-              "copy": "c-e63b7c6984",
+              "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+              "copy": "c-0ba98895ca",
               "record": {
-                "name": "glob",
-                "version": "7.2.3"
+                "name": "http-cache-semantics",
+                "version": "4.2.0"
               },
-              "name": "glob",
-              "version": "7.2.3",
+              "name": "http-cache-semantics",
+              "version": "4.2.0",
               "advisory_ids": [
-                "npm-advisory:1251594"
+                "npm-advisory:1253783"
               ],
               "selectors": [
                 {
-                  "from": "node_modules/sqlite3/node_modules/cacache",
-                  "to": "node_modules/sqlite3/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                },
-                {
-                  "from": "node_modules/sqlite3/node_modules/node-gyp",
-                  "to": "node_modules/sqlite3/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
+                  "from": "node_modules/sqlite3/node_modules/make-fetch-happen",
+                  "to": "node_modules/sqlite3/node_modules/http-cache-semantics",
+                  "name": "http-cache-semantics",
+                  "range": "^4.1.0",
                   "kind": "prod"
                 }
               ],
@@ -14537,9 +14694,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "npm-advisory:1251116",
                 "npm-advisory:1251319",
                 "npm-advisory:1251320",
-                "npm-advisory:1251643",
                 "npm-advisory:1251785",
-                "npm-advisory:1251786"
+                "npm-advisory:1251786",
+                "npm-advisory:1253684"
               ],
               "selectors": [
                 {
@@ -14596,9 +14753,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "npm-advisory:1251118",
                 "npm-advisory:1251319",
                 "npm-advisory:1251320",
-                "npm-advisory:1251643",
                 "npm-advisory:1251785",
-                "npm-advisory:1251786"
+                "npm-advisory:1251786",
+                "npm-advisory:1253684"
               ],
               "selectors": [
                 {
@@ -14622,7 +14779,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "tar",
                   "location": "node_modules/tar",
-                  "target": "8.1.10",
+                  "target": "8.1.12",
                   "selectors": [
                     {
                       "from": "node_modules/cacache",
@@ -14644,29 +14801,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "refactor_required": true
                 }
               ]
-            },
-            {
-              "location": "node_modules/test-exclude/node_modules/glob",
-              "copy": "c-a09856219e",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/test-exclude",
-                  "to": "node_modules/test-exclude/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
             },
             {
               "location": "node_modules/xmlbuilder2/node_modules/js-yaml",
@@ -14728,6 +14862,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "support": "unknown"
             },
             {
+              "package": "http-cache-semantics",
+              "version": "4.3.0",
+              "source": "npm-registry",
+              "artifact": "sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==",
+              "deprecated": false,
+              "support": "unknown"
+            },
+            {
               "package": "semver",
               "version": "7.8.6",
               "source": "npm-registry",
@@ -14739,13 +14881,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "support": "unknown"
             }
           ],
-          "conditional_copies": 3,
+          "conditional_copies": 4,
           "evaluated": [
             {
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 3,
+              "covered": 4,
               "held": [
                 "affected_release",
                 "child_routes_unverified",
@@ -15539,30 +15681,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/glob",
-              "copy": "c-bc128cf158",
-              "record": {
-                "name": "glob",
-                "version": "10.5.0"
-              },
-              "name": "glob",
-              "version": "10.5.0",
-              "advisory_ids": [
-                "npm-advisory:1250742",
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/cacache",
-                  "to": "node_modules/glob",
-                  "name": "glob",
-                  "range": "^10.2.2",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
               "location": "node_modules/glob/node_modules/brace-expansion",
               "copy": "c-ba432184b7",
               "record": {
@@ -15656,49 +15774,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/nyc/node_modules/glob",
-              "copy": "c-b579a66339",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/nyc",
-                  "to": "node_modules/nyc/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.6",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "node_modules/nyc/node_modules/glob",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "node_modules/nyc",
-                      "to": "node_modules/nyc/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.6",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
-            },
-            {
               "location": "node_modules/read-pkg/node_modules/semver",
               "copy": "c-0273e1c591",
               "record": {
@@ -15720,122 +15795,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 }
               ],
               "reason": "separate_controller"
-            },
-            {
-              "location": "node_modules/rimraf/node_modules/glob",
-              "copy": "c-64f140f2c2",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/rimraf",
-                  "to": "node_modules/rimraf/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.3",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "node_modules/rimraf/node_modules/glob",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "node_modules/rimraf",
-                      "to": "node_modules/rimraf/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.3",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
-            },
-            {
-              "location": "node_modules/sqlite3/node_modules/glob",
-              "copy": "c-e63b7c6984",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/sqlite3/node_modules/cacache",
-                  "to": "node_modules/sqlite3/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                },
-                {
-                  "from": "node_modules/sqlite3/node_modules/node-gyp",
-                  "to": "node_modules/sqlite3/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
-              "location": "node_modules/test-exclude/node_modules/glob",
-              "copy": "c-a09856219e",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/test-exclude",
-                  "to": "node_modules/test-exclude/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "node_modules/test-exclude/node_modules/glob",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "node_modules/test-exclude",
-                      "to": "node_modules/test-exclude/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.4",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
             },
             {
               "location": "node_modules/uuid",
@@ -16883,16 +16842,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ]
             },
             {
-              "target": "7.1.15",
+              "target": "7.1.17",
               "status": "none-available",
-              "coverage": "complete",
-              "eligibility": "eligible",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
               "covered": 0,
               "held": [
-                "separate_controller"
-              ],
-              "projected": true,
-              "remaining": 3
+                "release_too_new"
+              ]
             }
           ],
           "installed_deprecated": false
@@ -22002,9 +21959,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "name": "handlebars",
               "version": "4.7.9",
               "advisory_ids": [
-                "npm-advisory:1241676",
                 "npm-advisory:1241677",
-                "npm-advisory:1242173"
+                "npm-advisory:1242173",
+                "npm-advisory:1253760"
               ],
               "selectors": [
                 {
@@ -24472,7 +24429,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "minimatch",
                   "location": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
-                  "target": "11.0.19",
+                  "target": "11.0.20",
                   "selectors": [
                     {
                       "from": "node_modules/@typescript-eslint/typescript-estree",
@@ -25752,30 +25709,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/glob",
-              "copy": "c-bc128cf158",
-              "record": {
-                "name": "glob",
-                "version": "10.5.0"
-              },
-              "name": "glob",
-              "version": "10.5.0",
-              "advisory_ids": [
-                "npm-advisory:1250742",
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/cacache",
-                  "to": "node_modules/glob",
-                  "name": "glob",
-                  "range": "^10.2.2",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
               "location": "node_modules/glob/node_modules/brace-expansion",
               "copy": "c-ba432184b7",
               "record": {
@@ -25869,49 +25802,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/nyc/node_modules/glob",
-              "copy": "c-b579a66339",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/nyc",
-                  "to": "node_modules/nyc/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.6",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "node_modules/nyc/node_modules/glob",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "node_modules/nyc",
-                      "to": "node_modules/nyc/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.6",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
-            },
-            {
               "location": "node_modules/read-pkg/node_modules/semver",
               "copy": "c-0273e1c591",
               "record": {
@@ -25933,122 +25823,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 }
               ],
               "reason": "separate_controller"
-            },
-            {
-              "location": "node_modules/rimraf/node_modules/glob",
-              "copy": "c-64f140f2c2",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/rimraf",
-                  "to": "node_modules/rimraf/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.3",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "node_modules/rimraf/node_modules/glob",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "node_modules/rimraf",
-                      "to": "node_modules/rimraf/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.3",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
-            },
-            {
-              "location": "node_modules/sqlite3/node_modules/glob",
-              "copy": "c-e63b7c6984",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/sqlite3/node_modules/cacache",
-                  "to": "node_modules/sqlite3/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                },
-                {
-                  "from": "node_modules/sqlite3/node_modules/node-gyp",
-                  "to": "node_modules/sqlite3/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
-              "location": "node_modules/test-exclude/node_modules/glob",
-              "copy": "c-a09856219e",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/test-exclude",
-                  "to": "node_modules/test-exclude/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "node_modules/test-exclude/node_modules/glob",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "node_modules/test-exclude",
-                      "to": "node_modules/test-exclude/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.4",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
             },
             {
               "location": "node_modules/uuid",
@@ -26249,7 +26023,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "separate_controller"
               ],
               "projected": true,
-              "remaining": 17
+              "remaining": 12
             },
             {
               "target": "18.0.0",
@@ -26263,7 +26037,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "separate_controller"
               ],
               "projected": true,
-              "remaining": 18
+              "remaining": 13
             }
           ],
           "installed_deprecated": false
@@ -29581,7 +29355,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "installed_deprecated": false
         },
         {
-          "id": "97e9d073206c202f1b086e1fffa4d96c0ae79b860323866a2287e984ae6a928e",
+          "id": "008aeb46bff9be199560afb6418fecf0d40cd5b776aa010c371476edeac846d4",
           "controller": {
             "to": "node_modules/sqlite3",
             "manifest": "package.json",
@@ -29727,6 +29501,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "resolves_to": "7.8.6",
               "resolves_status": "clears",
               "change_size": "patch"
+            },
+            {
+              "action": "child-refresh",
+              "package": "http-cache-semantics",
+              "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+              "current": "4.2.0",
+              "target": "4.3.0",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "node_modules/sqlite3/node_modules/make-fetch-happen",
+                  "to": "node_modules/sqlite3/node_modules/http-cache-semantics",
+                  "name": "http-cache-semantics",
+                  "range": "^4.1.0",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "4.3.0",
+              "resolves_status": "clears",
+              "change_size": "minor"
             }
           ],
           "minimum_known": false,
@@ -29864,6 +29658,30 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 }
               ],
               "target": "7.8.6",
+              "reason": "requires_child_resolution"
+            },
+            {
+              "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+              "copy": "c-0ba98895ca",
+              "record": {
+                "name": "http-cache-semantics",
+                "version": "4.2.0"
+              },
+              "name": "http-cache-semantics",
+              "version": "4.2.0",
+              "advisory_ids": [
+                "npm-advisory:1253783"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/sqlite3/node_modules/make-fetch-happen",
+                  "to": "node_modules/sqlite3/node_modules/http-cache-semantics",
+                  "name": "http-cache-semantics",
+                  "range": "^4.1.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "4.3.0",
               "reason": "requires_child_resolution"
             }
           ],
@@ -30090,30 +29908,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/glob",
-              "copy": "c-bc128cf158",
-              "record": {
-                "name": "glob",
-                "version": "10.5.0"
-              },
-              "name": "glob",
-              "version": "10.5.0",
-              "advisory_ids": [
-                "npm-advisory:1250742",
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/cacache",
-                  "to": "node_modules/glob",
-                  "name": "glob",
-                  "range": "^10.2.2",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
               "location": "node_modules/glob/node_modules/brace-expansion",
               "copy": "c-ba432184b7",
               "record": {
@@ -30162,6 +29956,29 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
+              "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+              "copy": "c-277f1a3a4b",
+              "record": {
+                "name": "http-cache-semantics",
+                "version": "4.2.0"
+              },
+              "name": "http-cache-semantics",
+              "version": "4.2.0",
+              "advisory_ids": [
+                "npm-advisory:1253783"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/make-fetch-happen",
+                  "to": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+                  "name": "http-cache-semantics",
+                  "range": "^4.1.1",
+                  "kind": "prod"
+                }
+              ],
+              "reason": "separate_controller"
+            },
+            {
               "location": "node_modules/node-exports-info/node_modules/semver",
               "copy": "c-6f1668520d",
               "record": {
@@ -30179,29 +29996,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "to": "node_modules/node-exports-info/node_modules/semver",
                   "name": "semver",
                   "range": "^6.3.1",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
-              "location": "node_modules/nyc/node_modules/glob",
-              "copy": "c-b579a66339",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/nyc",
-                  "to": "node_modules/nyc/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.6",
                   "kind": "prod"
                 }
               ],
@@ -30254,49 +30048,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "separate_controller"
             },
             {
-              "location": "node_modules/rimraf/node_modules/glob",
-              "copy": "c-64f140f2c2",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/rimraf",
-                  "to": "node_modules/rimraf/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.3",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "node_modules/rimraf/node_modules/glob",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "node_modules/rimraf",
-                      "to": "node_modules/rimraf/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.3",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
-            },
-            {
               "location": "node_modules/spawn-wrap/node_modules/semver",
               "copy": "c-3013837855",
               "record": {
@@ -30318,63 +30069,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 }
               ],
               "reason": "separate_controller"
-            },
-            {
-              "location": "node_modules/sqlite3/node_modules/glob",
-              "copy": "c-e63b7c6984",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/sqlite3/node_modules/cacache",
-                  "to": "node_modules/sqlite3/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                },
-                {
-                  "from": "node_modules/sqlite3/node_modules/node-gyp",
-                  "to": "node_modules/sqlite3/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "node_modules/sqlite3/node_modules/glob",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "node_modules/sqlite3/node_modules/cacache",
-                      "to": "node_modules/sqlite3/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.4",
-                      "kind": "prod"
-                    },
-                    {
-                      "from": "node_modules/sqlite3/node_modules/node-gyp",
-                      "to": "node_modules/sqlite3/node_modules/glob",
-                      "name": "glob",
-                      "range": "^7.1.4",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
             },
             {
               "location": "node_modules/sqlite3/node_modules/tar",
@@ -30408,9 +30102,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "npm-advisory:1251116",
                 "npm-advisory:1251319",
                 "npm-advisory:1251320",
-                "npm-advisory:1251643",
                 "npm-advisory:1251785",
-                "npm-advisory:1251786"
+                "npm-advisory:1251786",
+                "npm-advisory:1253684"
               ],
               "selectors": [
                 {
@@ -30441,7 +30135,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "tar",
                   "location": "node_modules/sqlite3/node_modules/tar",
-                  "target": "8.1.10",
+                  "target": "8.1.12",
                   "selectors": [
                     {
                       "from": "node_modules/sqlite3",
@@ -30501,9 +30195,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "npm-advisory:1251118",
                 "npm-advisory:1251319",
                 "npm-advisory:1251320",
-                "npm-advisory:1251643",
                 "npm-advisory:1251785",
-                "npm-advisory:1251786"
+                "npm-advisory:1251786",
+                "npm-advisory:1253684"
               ],
               "selectors": [
                 {
@@ -30518,29 +30212,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "to": "node_modules/tar",
                   "name": "tar",
                   "range": "^7.4.3",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
-              "location": "node_modules/test-exclude/node_modules/glob",
-              "copy": "c-a09856219e",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "node_modules/test-exclude",
-                  "to": "node_modules/test-exclude/node_modules/glob",
-                  "name": "glob",
-                  "range": "^7.1.4",
                   "kind": "prod"
                 }
               ],
@@ -30570,15 +30241,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               },
               "deprecated": false,
               "support": "unknown"
+            },
+            {
+              "package": "http-cache-semantics",
+              "version": "4.3.0",
+              "source": "npm-registry",
+              "artifact": "sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==",
+              "deprecated": false,
+              "support": "unknown"
             }
           ],
-          "conditional_copies": 2,
+          "conditional_copies": 3,
           "evaluated": [
             {
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 2,
+              "covered": 3,
               "held": [
                 "child_routes_unverified",
                 "range_excludes",
@@ -31449,7 +31128,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "minimatch",
                   "location": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
-                  "target": "11.0.19",
+                  "target": "11.0.20",
                   "selectors": [
                     {
                       "from": "node_modules/@typescript-eslint/typescript-estree",
@@ -32065,6 +31744,16 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ],
               "projected": true,
               "remaining": 19
+            },
+            {
+              "target": "8.77.0",
+              "status": "none-available",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
+              "covered": 0,
+              "held": [
+                "release_too_new"
+              ]
             }
           ],
           "installed_deprecated": false
@@ -32220,7 +31909,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "recommendations": [
           "314d504e7a50a989d8e719666835ff7c5bc9e3904f8afb491a158921b6f279b6",
           "c7cc3fb6bd87af50813dd17fd0d989b250a65cd296d424602fe3104a91f84f66",
-          "9729bdf90a149bf606cb582f596f3fb56dbd79566fb876cddf60b9507407bab8",
+          "c0851dc1825533dcc447110f6c75cb146cc9cfadf48d35f408d4a4b47f4fd7ba",
           "1d174e4254bdc3fb2327ff7ae7aa864a55fd03d476f65b024c4404d097ab865d",
           "1ba0a3d4c2e9a27b2efbd35cc6603167ac26eddb0300fdbb9c0aa0b191c5f269",
           "6fbabcc92660266d2166fd233fa136f33d1293da1289821316c1ed592772f4d7",
@@ -32230,12 +31919,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "cc938db6d9bd5cf660a8141e19b8b3e8459cf36ea4b7b72554ba464df0890766",
           "f1442ce33bbb686aab39112cd0d4ea48aca7110d299f31539bc44b3429654d48",
           "1de3c1f56f951795bb9da75e73fdb67a7dc755aaed2a5a8e63c4aab1105fe6b3",
+          "9729bdf90a149bf606cb582f596f3fb56dbd79566fb876cddf60b9507407bab8",
           "a2b52a8dacdb1de51e40601288bd77eb38c878060d1cb749e689deb53662f3f5",
           "d9680bf03e717ee34fa28d6a1d2c2274e027e407acf638353fb6a00af09d7139",
           "4b56ed2c3a58ff43f7081f795bca5aab54d2770a8b3cc6b80bd1521712e47c45",
+          "008aeb46bff9be199560afb6418fecf0d40cd5b776aa010c371476edeac846d4",
           "0dcb54455ff027ea0e91be5cb47137563f51cb6bb740f166279bde2ebdff7a8c",
           "8a9686b9c11286ed5e6aebcaa9de9225304a7042220af450f8668e46dc06f1fe",
-          "9606bc8a16c5e15a0e26770fbd9dd5c00efc9d4a4e5b220decca6a79ea208e97",
           "7be86c2baa6723a6a73f7e1348189dab2764ff65344d7349b37eddf48182d76c",
           "248bd949b98a1edd36b885aa1f25fe23143f08e5d08ec1d406bfaaa436b7af55"
         ],
@@ -32486,8 +32176,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "patch",
             "recommendations": [
               "314d504e7a50a989d8e719666835ff7c5bc9e3904f8afb491a158921b6f279b6",
+              "c0851dc1825533dcc447110f6c75cb146cc9cfadf48d35f408d4a4b47f4fd7ba",
               "1ba0a3d4c2e9a27b2efbd35cc6603167ac26eddb0300fdbb9c0aa0b191c5f269",
-              "9606bc8a16c5e15a0e26770fbd9dd5c00efc9d4a4e5b220decca6a79ea208e97"
+              "008aeb46bff9be199560afb6418fecf0d40cd5b776aa010c371476edeac846d4"
             ]
           },
           {
@@ -32619,26 +32310,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ]
           },
           {
-            "action": "parent-upgrade",
-            "package": "proxy-agent",
-            "location": "node_modules/proxy-agent",
-            "current": "8.0.2",
-            "target": "8.0.3",
-            "declaration": "^8.0.2",
+            "action": "child-refresh",
+            "package": "fast-uri",
+            "location": "node_modules/fast-uri",
+            "current": "3.1.5",
+            "target": "3.1.9",
             "manifest_edit": false,
             "selectors": [
               {
-                "to": "node_modules/proxy-agent",
-                "manifest": "package.json",
-                "name": "proxy-agent",
-                "range": "^8.0.2",
-                "kind": "prod",
-                "workspace": "."
+                "from": "node_modules/ajv",
+                "to": "node_modules/fast-uri",
+                "name": "fast-uri",
+                "range": "^3.0.1",
+                "kind": "prod"
               }
             ],
+            "resolves_to": "3.1.9",
+            "resolves_status": "clears",
             "change_size": "patch",
             "recommendations": [
-              "9729bdf90a149bf606cb582f596f3fb56dbd79566fb876cddf60b9507407bab8"
+              "c0851dc1825533dcc447110f6c75cb146cc9cfadf48d35f408d4a4b47f4fd7ba"
             ]
           },
           {
@@ -32661,8 +32352,32 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "minor",
             "recommendations": [
+              "c0851dc1825533dcc447110f6c75cb146cc9cfadf48d35f408d4a4b47f4fd7ba",
               "9729bdf90a149bf606cb582f596f3fb56dbd79566fb876cddf60b9507407bab8",
-              "9606bc8a16c5e15a0e26770fbd9dd5c00efc9d4a4e5b220decca6a79ea208e97"
+              "008aeb46bff9be199560afb6418fecf0d40cd5b776aa010c371476edeac846d4"
+            ]
+          },
+          {
+            "action": "child-refresh",
+            "package": "http-cache-semantics",
+            "location": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+            "current": "4.2.0",
+            "target": "4.3.0",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "from": "node_modules/make-fetch-happen",
+                "to": "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
+                "name": "http-cache-semantics",
+                "range": "^4.1.1",
+                "kind": "prod"
+              }
+            ],
+            "resolves_to": "4.3.0",
+            "resolves_status": "clears",
+            "change_size": "minor",
+            "recommendations": [
+              "c0851dc1825533dcc447110f6c75cb146cc9cfadf48d35f408d4a4b47f4fd7ba"
             ]
           },
           {
@@ -32978,6 +32693,29 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ]
           },
           {
+            "action": "parent-upgrade",
+            "package": "proxy-agent",
+            "location": "node_modules/proxy-agent",
+            "current": "8.0.2",
+            "target": "8.0.3",
+            "declaration": "^8.0.2",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "to": "node_modules/proxy-agent",
+                "manifest": "package.json",
+                "name": "proxy-agent",
+                "range": "^8.0.2",
+                "kind": "prod",
+                "workspace": "."
+              }
+            ],
+            "change_size": "patch",
+            "recommendations": [
+              "9729bdf90a149bf606cb582f596f3fb56dbd79566fb876cddf60b9507407bab8"
+            ]
+          },
+          {
             "action": "child-refresh",
             "package": "moment",
             "location": "node_modules/moment",
@@ -33061,6 +32799,29 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ]
           },
           {
+            "action": "child-refresh",
+            "package": "http-cache-semantics",
+            "location": "node_modules/sqlite3/node_modules/http-cache-semantics",
+            "current": "4.2.0",
+            "target": "4.3.0",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "from": "node_modules/sqlite3/node_modules/make-fetch-happen",
+                "to": "node_modules/sqlite3/node_modules/http-cache-semantics",
+                "name": "http-cache-semantics",
+                "range": "^4.1.0",
+                "kind": "prod"
+              }
+            ],
+            "resolves_to": "4.3.0",
+            "resolves_status": "clears",
+            "change_size": "minor",
+            "recommendations": [
+              "008aeb46bff9be199560afb6418fecf0d40cd5b776aa010c371476edeac846d4"
+            ]
+          },
+          {
             "action": "direct-upgrade",
             "package": "express-jwt",
             "location": "node_modules/express-jwt",
@@ -33126,29 +32887,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "refactor_required": true,
             "recommendations": [
               "8a9686b9c11286ed5e6aebcaa9de9225304a7042220af450f8668e46dc06f1fe"
-            ]
-          },
-          {
-            "action": "child-refresh",
-            "package": "fast-uri",
-            "location": "node_modules/fast-uri",
-            "current": "3.1.5",
-            "target": "3.1.9",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "from": "node_modules/ajv",
-                "to": "node_modules/fast-uri",
-                "name": "fast-uri",
-                "range": "^3.0.1",
-                "kind": "prod"
-              }
-            ],
-            "resolves_to": "3.1.9",
-            "resolves_status": "clears",
-            "change_size": "patch",
-            "recommendations": [
-              "9606bc8a16c5e15a0e26770fbd9dd5c00efc9d4a4e5b220decca6a79ea208e97"
             ]
           },
           {
@@ -33218,72 +32956,12 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "recommendations": [
               "248bd949b98a1edd36b885aa1f25fe23143f08e5d08ec1d406bfaaa436b7af55"
             ]
-          },
-          {
-            "action": "parent-upgrade",
-            "package": "@ai-sdk/openai-compatible",
-            "location": "node_modules/@ai-sdk/openai-compatible",
-            "current": "2.0.63",
-            "target": "2.0.96",
-            "declaration": "^2.0.35",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "to": "node_modules/@ai-sdk/openai-compatible",
-                "manifest": "package.json",
-                "name": "@ai-sdk/openai-compatible",
-                "range": "^2.0.35",
-                "kind": "prod",
-                "workspace": "."
-              }
-            ],
-            "change_size": "patch",
-            "recommendations": [
-              "j-433d5be052fd"
-            ],
-            "joint": "j-433d5be052fd"
-          },
-          {
-            "action": "parent-upgrade",
-            "package": "ai",
-            "location": "node_modules/ai",
-            "current": "6.0.238",
-            "target": "7.1.15",
-            "declaration": "^6.0.116",
-            "manifest_edits": [
-              {
-                "to": "node_modules/ai",
-                "manifest": "package.json",
-                "name": "ai",
-                "range": "^6.0.116",
-                "kind": "prod",
-                "workspace": "."
-              }
-            ],
-            "manifest_edit": true,
-            "selectors": [
-              {
-                "to": "node_modules/ai",
-                "manifest": "package.json",
-                "name": "ai",
-                "range": "^6.0.116",
-                "kind": "prod",
-                "workspace": "."
-              }
-            ],
-            "change_size": "major",
-            "refactor_required": true,
-            "recommendations": [
-              "j-433d5be052fd"
-            ],
-            "joint": "j-433d5be052fd"
           }
         ],
         "covered": [
           "node_modules/@babel/core/node_modules/semver",
           "node_modules/@babel/helper-compilation-targets/node_modules/semver",
           "node_modules/@eslint/eslintrc/node_modules/js-yaml",
-          "node_modules/@fastify/busboy",
           "node_modules/basic-ftp",
           "node_modules/body-parser",
           "node_modules/brace-expansion",
@@ -33302,6 +32980,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "node_modules/istanbul-lib-instrument/node_modules/semver",
           "node_modules/js-yaml",
           "node_modules/jsonwebtoken",
+          "node_modules/make-fetch-happen/node_modules/http-cache-semantics",
           "node_modules/moment",
           "node_modules/morgan",
           "node_modules/multer",
@@ -33312,14 +32991,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "node_modules/sanitize-html",
           "node_modules/semver",
           "node_modules/spawn-wrap/node_modules/semver",
-          "node_modules/undici",
+          "node_modules/sqlite3/node_modules/http-cache-semantics",
           "node_modules/zod"
         ],
         "covered_copies": [
           "c-122d75e716",
           "c-3349a91e17",
           "c-12434114ed",
-          "c-d371d6c07d",
           "c-58239c757f",
           "c-69750ebd1e",
           "c-a07dd2d894",
@@ -33338,6 +33016,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "c-4b6fe87843",
           "c-5392603e3f",
           "c-9059a01c60",
+          "c-277f1a3a4b",
           "c-17e4c6a16f",
           "c-8ffadc59a8",
           "c-d302c16837",
@@ -33348,7 +33027,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "c-dab3db5b91",
           "c-f289e35c3a",
           "c-3013837855",
-          "c-e4118706b5",
+          "c-0ba98895ca",
           "c-bc23ab82a5"
         ],
         "remaining": [
@@ -33393,6 +33072,50 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   }
                 ],
                 "current": "4.2.1",
+                "change_size": "major",
+                "refactor_required": true
+              }
+            ]
+          },
+          {
+            "location": "node_modules/@fastify/busboy",
+            "copy": "c-d371d6c07d",
+            "record": {
+              "name": "@fastify/busboy",
+              "version": "2.1.1"
+            },
+            "name": "@fastify/busboy",
+            "version": "2.1.1",
+            "advisory_ids": [
+              "npm-advisory:1240982",
+              "npm-advisory:1241276"
+            ],
+            "selectors": [
+              {
+                "from": "node_modules/undici",
+                "to": "node_modules/@fastify/busboy",
+                "name": "@fastify/busboy",
+                "range": "^2.0.0",
+                "kind": "prod"
+              }
+            ],
+            "reason": "range_excludes",
+            "next_steps": [
+              {
+                "action": "override",
+                "package": "@fastify/busboy",
+                "location": "node_modules/@fastify/busboy",
+                "target": "3.2.7",
+                "selectors": [
+                  {
+                    "from": "node_modules/undici",
+                    "to": "node_modules/@fastify/busboy",
+                    "name": "@fastify/busboy",
+                    "range": "^2.0.0",
+                    "kind": "prod"
+                  }
+                ],
+                "current": "2.1.1",
                 "change_size": "major",
                 "refactor_required": true
               }
@@ -33507,7 +33230,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "minimatch",
                 "location": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
-                "target": "11.0.19",
+                "target": "11.0.20",
                 "selectors": [
                   {
                     "from": "node_modules/@typescript-eslint/typescript-estree",
@@ -33700,8 +33423,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "name": "glob",
             "version": "10.5.0",
             "advisory_ids": [
-              "npm-advisory:1250742",
-              "npm-advisory:1251594"
+              "npm-advisory:1250742"
             ],
             "selectors": [
               {
@@ -33800,7 +33522,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "minimatch",
                 "location": "node_modules/glob/node_modules/minimatch",
-                "target": "11.0.19",
+                "target": "11.0.20",
                 "selectors": [
                   {
                     "from": "node_modules/glob",
@@ -33826,9 +33548,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "name": "handlebars",
             "version": "4.7.9",
             "advisory_ids": [
-              "npm-advisory:1241676",
               "npm-advisory:1241677",
-              "npm-advisory:1242173"
+              "npm-advisory:1242173",
+              "npm-advisory:1253760"
             ],
             "selectors": [
               {
@@ -34035,49 +33757,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ]
           },
           {
-            "location": "node_modules/nyc/node_modules/glob",
-            "copy": "c-b579a66339",
-            "record": {
-              "name": "glob",
-              "version": "7.2.3"
-            },
-            "name": "glob",
-            "version": "7.2.3",
-            "advisory_ids": [
-              "npm-advisory:1251594"
-            ],
-            "selectors": [
-              {
-                "from": "node_modules/nyc",
-                "to": "node_modules/nyc/node_modules/glob",
-                "name": "glob",
-                "range": "^7.1.6",
-                "kind": "prod"
-              }
-            ],
-            "reason": "range_excludes",
-            "next_steps": [
-              {
-                "action": "override",
-                "package": "glob",
-                "location": "node_modules/nyc/node_modules/glob",
-                "target": "14.0.9",
-                "selectors": [
-                  {
-                    "from": "node_modules/nyc",
-                    "to": "node_modules/nyc/node_modules/glob",
-                    "name": "glob",
-                    "range": "^7.1.6",
-                    "kind": "prod"
-                  }
-                ],
-                "current": "7.2.3",
-                "change_size": "major",
-                "refactor_required": true
-              }
-            ]
-          },
-          {
             "location": "node_modules/qs",
             "copy": "c-5e0300e85f",
             "record": {
@@ -34159,49 +33838,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ]
           },
           {
-            "location": "node_modules/rimraf/node_modules/glob",
-            "copy": "c-64f140f2c2",
-            "record": {
-              "name": "glob",
-              "version": "7.2.3"
-            },
-            "name": "glob",
-            "version": "7.2.3",
-            "advisory_ids": [
-              "npm-advisory:1251594"
-            ],
-            "selectors": [
-              {
-                "from": "node_modules/rimraf",
-                "to": "node_modules/rimraf/node_modules/glob",
-                "name": "glob",
-                "range": "^7.1.3",
-                "kind": "prod"
-              }
-            ],
-            "reason": "range_excludes",
-            "next_steps": [
-              {
-                "action": "override",
-                "package": "glob",
-                "location": "node_modules/rimraf/node_modules/glob",
-                "target": "14.0.9",
-                "selectors": [
-                  {
-                    "from": "node_modules/rimraf",
-                    "to": "node_modules/rimraf/node_modules/glob",
-                    "name": "glob",
-                    "range": "^7.1.3",
-                    "kind": "prod"
-                  }
-                ],
-                "current": "7.2.3",
-                "change_size": "major",
-                "refactor_required": true
-              }
-            ]
-          },
-          {
             "location": "node_modules/sanitize-html/node_modules/lodash",
             "copy": "c-fd790bf0f5",
             "record": {
@@ -34218,63 +33854,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ],
             "selectors": [],
             "reason": "requires_resolution"
-          },
-          {
-            "location": "node_modules/sqlite3/node_modules/glob",
-            "copy": "c-e63b7c6984",
-            "record": {
-              "name": "glob",
-              "version": "7.2.3"
-            },
-            "name": "glob",
-            "version": "7.2.3",
-            "advisory_ids": [
-              "npm-advisory:1251594"
-            ],
-            "selectors": [
-              {
-                "from": "node_modules/sqlite3/node_modules/cacache",
-                "to": "node_modules/sqlite3/node_modules/glob",
-                "name": "glob",
-                "range": "^7.1.4",
-                "kind": "prod"
-              },
-              {
-                "from": "node_modules/sqlite3/node_modules/node-gyp",
-                "to": "node_modules/sqlite3/node_modules/glob",
-                "name": "glob",
-                "range": "^7.1.4",
-                "kind": "prod"
-              }
-            ],
-            "reason": "range_excludes",
-            "next_steps": [
-              {
-                "action": "override",
-                "package": "glob",
-                "location": "node_modules/sqlite3/node_modules/glob",
-                "target": "14.0.9",
-                "selectors": [
-                  {
-                    "from": "node_modules/sqlite3/node_modules/cacache",
-                    "to": "node_modules/sqlite3/node_modules/glob",
-                    "name": "glob",
-                    "range": "^7.1.4",
-                    "kind": "prod"
-                  },
-                  {
-                    "from": "node_modules/sqlite3/node_modules/node-gyp",
-                    "to": "node_modules/sqlite3/node_modules/glob",
-                    "name": "glob",
-                    "range": "^7.1.4",
-                    "kind": "prod"
-                  }
-                ],
-                "current": "7.2.3",
-                "change_size": "major",
-                "refactor_required": true
-              }
-            ]
           },
           {
             "location": "node_modules/sqlite3/node_modules/tar",
@@ -34308,9 +33887,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "npm-advisory:1251116",
               "npm-advisory:1251319",
               "npm-advisory:1251320",
-              "npm-advisory:1251643",
               "npm-advisory:1251785",
-              "npm-advisory:1251786"
+              "npm-advisory:1251786",
+              "npm-advisory:1253684"
             ],
             "selectors": [
               {
@@ -34341,7 +33920,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "tar",
                 "location": "node_modules/sqlite3/node_modules/tar",
-                "target": "8.1.10",
+                "target": "8.1.12",
                 "selectors": [
                   {
                     "from": "node_modules/sqlite3",
@@ -34401,9 +33980,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "npm-advisory:1251118",
               "npm-advisory:1251319",
               "npm-advisory:1251320",
-              "npm-advisory:1251643",
               "npm-advisory:1251785",
-              "npm-advisory:1251786"
+              "npm-advisory:1251786",
+              "npm-advisory:1253684"
             ],
             "selectors": [
               {
@@ -34427,7 +34006,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "tar",
                 "location": "node_modules/tar",
-                "target": "8.1.10",
+                "target": "8.1.12",
                 "selectors": [
                   {
                     "from": "node_modules/cacache",
@@ -34451,23 +34030,38 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             ]
           },
           {
-            "location": "node_modules/test-exclude/node_modules/glob",
-            "copy": "c-a09856219e",
+            "location": "node_modules/undici",
+            "copy": "c-e4118706b5",
             "record": {
-              "name": "glob",
-              "version": "7.2.3"
+              "name": "undici",
+              "version": "5.29.0"
             },
-            "name": "glob",
-            "version": "7.2.3",
+            "name": "undici",
+            "version": "5.29.0",
             "advisory_ids": [
-              "npm-advisory:1251594"
+              "npm-advisory:1112496",
+              "npm-advisory:1114594",
+              "npm-advisory:1114638",
+              "npm-advisory:1114640",
+              "npm-advisory:1114642",
+              "npm-advisory:1121242",
+              "npm-advisory:1121255",
+              "npm-advisory:1130716",
+              "npm-advisory:1130727",
+              "npm-advisory:1130732",
+              "npm-advisory:1137243",
+              "npm-advisory:1240039",
+              "npm-advisory:1243476",
+              "npm-advisory:1243479",
+              "npm-advisory:1243482",
+              "npm-advisory:1244534"
             ],
             "selectors": [
               {
-                "from": "node_modules/test-exclude",
-                "to": "node_modules/test-exclude/node_modules/glob",
-                "name": "glob",
-                "range": "^7.1.4",
+                "from": "node_modules/@ai-sdk/provider-utils",
+                "to": "node_modules/undici",
+                "name": "undici",
+                "range": "^5.29.0",
                 "kind": "prod"
               }
             ],
@@ -34475,19 +34069,19 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "next_steps": [
               {
                 "action": "override",
-                "package": "glob",
-                "location": "node_modules/test-exclude/node_modules/glob",
-                "target": "14.0.9",
+                "package": "undici",
+                "location": "node_modules/undici",
+                "target": "6.29.2",
                 "selectors": [
                   {
-                    "from": "node_modules/test-exclude",
-                    "to": "node_modules/test-exclude/node_modules/glob",
-                    "name": "glob",
-                    "range": "^7.1.4",
+                    "from": "node_modules/@ai-sdk/provider-utils",
+                    "to": "node_modules/undici",
+                    "name": "undici",
+                    "range": "^5.29.0",
                     "kind": "prod"
                   }
                 ],
-                "current": "7.2.3",
+                "current": "5.29.0",
                 "change_size": "major",
                 "refactor_required": true
               }
@@ -34786,10 +34380,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "no_added_coverage"
           },
           {
-            "recommendation": "97e9d073206c202f1b086e1fffa4d96c0ae79b860323866a2287e984ae6a928e",
-            "reason": "no_added_coverage"
-          },
-          {
             "recommendation": "9d92a2fd7c10f5490063ebcae2681dbee01a0df9bce4fc547f9633f551d1d6c0",
             "reason": "no_added_coverage"
           },
@@ -34812,17 +34402,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         ],
         "reconciled": [
           {
-            "location": "node_modules/@fastify/busboy",
-            "copy": "c-d371d6c07d",
-            "name": "@fastify/busboy",
-            "version": "2.1.1",
-            "change": "covered",
-            "reason": "removed_by_target",
-            "recommendations": [
-              "j-433d5be052fd"
-            ]
-          },
-          {
             "location": "node_modules/sanitize-html/node_modules/lodash",
             "copy": "c-fd790bf0f5",
             "name": "lodash",
@@ -34832,21 +34411,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "recommendations": [
               "6fbabcc92660266d2166fd233fa136f33d1293da1289821316c1ed592772f4d7"
             ]
-          },
-          {
-            "location": "node_modules/undici",
-            "copy": "c-e4118706b5",
-            "name": "undici",
-            "version": "5.29.0",
-            "change": "covered",
-            "reason": "removed_by_target",
-            "recommendations": [
-              "j-433d5be052fd"
-            ]
           }
-        ],
-        "joint": [
-          "j-433d5be052fd"
         ]
       },
       "joint": [
@@ -34878,161 +34443,31 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "requires_resolution": false
         },
         {
-          "id": "j-433d5be052fd",
+          "id": "j-821a5d1ad69e",
           "controllers": [
             {
               "manifest": "package.json",
               "name": "@ai-sdk/openai-compatible",
               "location": "node_modules/@ai-sdk/openai-compatible",
-              "current": "2.0.63",
-              "target": "2.0.96"
+              "current": "2.0.63"
             },
             {
               "manifest": "package.json",
               "name": "ai",
               "location": "node_modules/ai",
-              "current": "6.0.238",
-              "target": "7.1.15"
+              "current": "6.0.238"
             }
           ],
           "origin": "shared_residual",
-          "status": "candidate-found",
-          "covered": [
-            {
-              "location": "node_modules/@fastify/busboy",
-              "copy": "c-d371d6c07d",
-              "record": {
-                "name": "@fastify/busboy",
-                "version": "2.1.1"
-              },
-              "name": "@fastify/busboy",
-              "version": "2.1.1",
-              "advisory_ids": [
-                "npm-advisory:1240982",
-                "npm-advisory:1241276"
-              ],
-              "selectors": [],
-              "reason": "removed_by_target"
-            },
-            {
-              "location": "node_modules/undici",
-              "copy": "c-e4118706b5",
-              "record": {
-                "name": "undici",
-                "version": "5.29.0"
-              },
-              "name": "undici",
-              "version": "5.29.0",
-              "advisory_ids": [
-                "npm-advisory:1112496",
-                "npm-advisory:1114594",
-                "npm-advisory:1114638",
-                "npm-advisory:1114640",
-                "npm-advisory:1114642",
-                "npm-advisory:1121242",
-                "npm-advisory:1121255",
-                "npm-advisory:1130716",
-                "npm-advisory:1130727",
-                "npm-advisory:1130732",
-                "npm-advisory:1137243",
-                "npm-advisory:1240039",
-                "npm-advisory:1243476",
-                "npm-advisory:1243479",
-                "npm-advisory:1243482",
-                "npm-advisory:1244534"
-              ],
-              "selectors": [],
-              "reason": "removed_by_target"
-            }
-          ],
-          "added": 2,
+          "status": "unknown",
+          "reason": "projection_metadata_incomplete",
+          "covered": [],
+          "added": 0,
           "remaining": [],
-          "actions": [
-            {
-              "action": "parent-upgrade",
-              "package": "@ai-sdk/openai-compatible",
-              "location": "node_modules/@ai-sdk/openai-compatible",
-              "current": "2.0.63",
-              "target": "2.0.96",
-              "declaration": "^2.0.35",
-              "manifest_edit": false,
-              "selectors": [
-                {
-                  "to": "node_modules/@ai-sdk/openai-compatible",
-                  "manifest": "package.json",
-                  "name": "@ai-sdk/openai-compatible",
-                  "range": "^2.0.35",
-                  "kind": "prod",
-                  "workspace": "."
-                }
-              ],
-              "change_size": "patch"
-            },
-            {
-              "action": "parent-upgrade",
-              "package": "ai",
-              "location": "node_modules/ai",
-              "current": "6.0.238",
-              "target": "7.1.15",
-              "declaration": "^6.0.116",
-              "manifest_edits": [
-                {
-                  "to": "node_modules/ai",
-                  "manifest": "package.json",
-                  "name": "ai",
-                  "range": "^6.0.116",
-                  "kind": "prod",
-                  "workspace": "."
-                }
-              ],
-              "manifest_edit": true,
-              "selectors": [
-                {
-                  "to": "node_modules/ai",
-                  "manifest": "package.json",
-                  "name": "ai",
-                  "range": "^6.0.116",
-                  "kind": "prod",
-                  "workspace": "."
-                }
-              ],
-              "change_size": "major",
-              "refactor_required": true
-            }
-          ],
+          "actions": [],
           "unmet_peers": [],
           "trials": 2,
-          "requires_resolution": true,
-          "release_evidence": [
-            {
-              "package": "@ai-sdk/openai-compatible",
-              "version": "2.0.96",
-              "source": "npm-registry",
-              "artifact": "sha512-6ofI4OK7nJYvrnm+MlQrlwVqcQvE4xQbNXiuMfsXlM/rtFY76UuSsnnQ0CqhHpUifuUgEYBDbTEZUVz4GUiPeQ==",
-              "engines": {
-                "node": "&gt;=18"
-              },
-              "peers": {
-                "zod": "^3.25.76 || ^4.1.8"
-              },
-              "deprecated": false,
-              "support": "unknown"
-            },
-            {
-              "package": "ai",
-              "version": "7.1.15",
-              "source": "npm-registry",
-              "artifact": "sha512-HLesnufbVRwzNT0BFhS1sZubuep7PKMVPPs0ddCelZsyXExlLLNzMaRWVYYrtyAfJVM0TxwB/iAHklPQy+319A==",
-              "engines": {
-                "node": "&gt;=22"
-              },
-              "peers": {
-                "zod": "^3.25.76 || ^4.1.8"
-              },
-              "deprecated": false,
-              "support": "unknown"
-            }
-          ]
+          "requires_resolution": false
         },
         {
           "id": "j-a7f683c5c82e",
@@ -35085,40 +34520,34 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "remaining": [],
           "actions": [],
           "unmet_peers": [],
-          "trials": 2,
+          "trials": 1,
           "requires_resolution": false
         },
         {
-          "id": "j-8880ff9f9bff",
+          "id": "j-f9ab2ce2e875",
           "controllers": [
             {
               "manifest": "package.json",
-              "name": "@istanbuljs/nyc-config-typescript",
-              "location": "node_modules/@istanbuljs/nyc-config-typescript",
-              "current": "1.0.2"
+              "name": "jsonwebtoken",
+              "location": "node_modules/jsonwebtoken",
+              "current": "0.4.0"
             },
             {
               "manifest": "package.json",
-              "name": "nyc",
-              "location": "node_modules/nyc",
-              "current": "15.1.0"
-            },
-            {
-              "manifest": "package.json",
-              "name": "sqlite3",
-              "location": "node_modules/sqlite3",
-              "current": "5.1.7"
+              "name": "semver",
+              "location": "node_modules/semver",
+              "current": "7.8.5"
             }
           ],
-          "origin": "shared_residual",
+          "origin": "sibling_target",
           "status": "none-available",
-          "reason": "no_trial_release",
+          "reason": "no_added_coverage",
           "covered": [],
           "added": 0,
           "remaining": [],
           "actions": [],
           "unmet_peers": [],
-          "trials": 0,
+          "trials": 2,
           "requires_resolution": false
         },
         {
@@ -35152,33 +34581,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "actions": [],
           "unmet_peers": [],
           "trials": 0,
-          "requires_resolution": false
-        },
-        {
-          "id": "j-f9ab2ce2e875",
-          "controllers": [
-            {
-              "manifest": "package.json",
-              "name": "jsonwebtoken",
-              "location": "node_modules/jsonwebtoken",
-              "current": "0.4.0"
-            },
-            {
-              "manifest": "package.json",
-              "name": "semver",
-              "location": "node_modules/semver",
-              "current": "7.8.5"
-            }
-          ],
-          "origin": "sibling_target",
-          "status": "none-available",
-          "reason": "no_added_coverage",
-          "covered": [],
-          "added": 0,
-          "remaining": [],
-          "actions": [],
-          "unmet_peers": [],
-          "trials": 2,
           "requires_resolution": false
         },
         {
@@ -35266,33 +34668,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "actions": [],
           "unmet_peers": [],
           "trials": 2,
-          "requires_resolution": false
-        },
-        {
-          "id": "j-f9f43adb4d02",
-          "controllers": [
-            {
-              "manifest": "package.json",
-              "name": "@istanbuljs/nyc-config-typescript",
-              "location": "node_modules/@istanbuljs/nyc-config-typescript",
-              "current": "1.0.2"
-            },
-            {
-              "manifest": "package.json",
-              "name": "nyc",
-              "location": "node_modules/nyc",
-              "current": "15.1.0"
-            }
-          ],
-          "origin": "shared_residual",
-          "status": "none-available",
-          "reason": "no_trial_release",
-          "covered": [],
-          "added": 0,
-          "remaining": [],
-          "actions": [],
-          "unmet_peers": [],
-          "trials": 0,
           "requires_resolution": false
         },
         {
@@ -35441,7 +34816,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "minutes": 1440,
         "source": "zazzles-floor"
       },
-      "projection_lookups": 8
+      "projection_lookups": 3
     },
     {
       "tool": "npm audit",
@@ -36294,6 +35669,129 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
+          "location": "node_modules/parse5",
+          "record": {
+            "name": "parse5",
+            "version": "8.0.1"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "parse5",
+              "location": "node_modules/parse5",
+              "current": "8.0.1",
+              "target": "8.1.1",
+              "change_size": "minor",
+              "status": "candidate-found",
+              "basis": "declared_ranges_and_locked_routes",
+              "application_declared": false,
+              "manifest_edit": false,
+              "minimum_known": true
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "@angular/cdk",
+              "location": "node_modules/@angular/cdk",
+              "current": "22.2.3",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "jsdom",
+              "location": "node_modules/jsdom",
+              "current": "29.1.1",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "parse5-html-rewriting-stream",
+              "location": "node_modules/parse5-html-rewriting-stream",
+              "current": "8.0.1",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "parse5-sax-parser",
+              "location": "node_modules/parse5-sax-parser",
+              "current": "8.0.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@angular/material",
+              "location": "node_modules/@angular/material",
+              "current": "22.2.3",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "ng-gallery",
+              "location": "node_modules/ng-gallery",
+              "current": "12.0.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "vitest",
+              "location": "node_modules/vitest",
+              "current": "4.1.12",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@angular/build",
+              "location": "node_modules/@angular/build",
+              "current": "22.2.3",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@angular/cli",
+              "location": "node_modules/@angular/cli",
+              "current": "22.2.3",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@vitest/coverage-v8",
+              "location": "node_modules/@vitest/coverage-v8",
+              "current": "4.1.12",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false
+            }
+          ]
+        },
+        {
           "location": "node_modules/semver",
           "record": {
             "name": "semver",
@@ -36686,6 +36184,29 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "record": {
                 "name": "cross-spawn",
                 "version": "7.0.6"
+              }
+            }
+          ],
+          "uncovered": []
+        },
+        {
+          "id": "403d037e762571eb86445010980540a23b15de3ff260f1a9dd54a9a65b5863c8",
+          "action": "range-refresh",
+          "package": "parse5",
+          "location": "node_modules/parse5",
+          "current": "8.0.1",
+          "target": "8.1.1",
+          "change_size": "minor",
+          "scope": "prod",
+          "basis": "declared_ranges_and_locked_routes",
+          "application_declared": false,
+          "manifest_edit": false,
+          "covered": [
+            {
+              "location": "node_modules/parse5",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
               }
             }
           ],
@@ -37842,6 +37363,63 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ],
           "remaining": [
             {
+              "location": "node_modules/parse5",
+              "copy": "c-5ef8bc1f7f",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
+              },
+              "name": "parse5",
+              "version": "8.0.1",
+              "advisory_ids": [
+                "npm-advisory:1253787"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "reason": "child_routes_unverified",
+              "next_steps": [
+                {
+                  "action": "refresh",
+                  "package": "parse5",
+                  "location": "node_modules/parse5",
+                  "target": "8.1.1",
+                  "reason": "selectors_admit",
+                  "resolves_to": "8.1.1",
+                  "resolves_status": "clears",
+                  "current": "8.0.1",
+                  "change_size": "minor"
+                }
+              ]
+            },
+            {
               "location": "node_modules/semver",
               "copy": "c-01a4c892df",
               "record": {
@@ -38020,7 +37598,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "vite",
                   "location": "node_modules/vite",
-                  "target": "8.4.4",
+                  "target": "8.4.5",
                   "selectors": [
                     {
                       "from": "node_modules/@angular/build",
@@ -38036,7 +37614,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ]
             }
           ],
-          "reason": "range_excludes",
+          "reason": "child_routes_unverified",
           "release_evidence": [
             {
               "package": "css-what",
@@ -38066,6 +37644,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 2,
               "held": [
+                "child_routes_unverified",
                 "range_excludes"
               ]
             },
@@ -38147,6 +37726,171 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "covered": 0,
               "held": [
                 "runtime_unbound"
+              ]
+            }
+          ],
+          "installed_deprecated": false
+        },
+        {
+          "id": "d767422fd7c0ca6c6575159fd0c340dc74f41fa784c3f4cc41cbeb90c7ca0f85",
+          "controller": {
+            "to": "node_modules/@angular/cdk",
+            "manifest": "package.json",
+            "name": "@angular/cdk",
+            "range": "^22.0.1",
+            "kind": "prod",
+            "workspace": "."
+          },
+          "scope": "prod",
+          "actions": [
+            {
+              "action": "range-refresh",
+              "package": "@angular/cdk",
+              "location": "node_modules/@angular/cdk",
+              "current": "22.2.3",
+              "declaration": "^22.0.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "to": "node_modules/@angular/cdk",
+                  "manifest": "package.json",
+                  "name": "@angular/cdk",
+                  "range": "^22.0.1",
+                  "kind": "prod",
+                  "workspace": "."
+                },
+                {
+                  "from": "node_modules/@angular/material",
+                  "to": "node_modules/@angular/cdk",
+                  "name": "@angular/cdk",
+                  "range": "22.2.3",
+                  "kind": "peer"
+                },
+                {
+                  "from": "node_modules/ng-gallery",
+                  "to": "node_modules/@angular/cdk",
+                  "name": "@angular/cdk",
+                  "range": "&gt;=16.0.0",
+                  "kind": "peer"
+                }
+              ]
+            },
+            {
+              "action": "child-refresh",
+              "package": "parse5",
+              "location": "node_modules/parse5",
+              "current": "8.0.1",
+              "target": "8.1.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "8.1.1",
+              "resolves_status": "clears",
+              "change_size": "minor"
+            }
+          ],
+          "minimum_known": true,
+          "requires_resolution": true,
+          "status": "candidate-found",
+          "coverage": "partial",
+          "eligibility": "eligible",
+          "advisory_scope": "complete-for-snapshot",
+          "covered": [
+            {
+              "location": "node_modules/parse5",
+              "copy": "c-5ef8bc1f7f",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
+              },
+              "name": "parse5",
+              "version": "8.0.1",
+              "advisory_ids": [
+                "npm-advisory:1253787"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "8.1.1",
+              "reason": "requires_resolution"
+            }
+          ],
+          "remaining": [],
+          "reason": "requires_resolution",
+          "release_evidence": [
+            {
+              "package": "parse5",
+              "version": "8.1.1",
+              "source": "npm-registry",
+              "artifact": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+              "deprecated": false,
+              "support": "unknown"
+            }
+          ],
+          "conditional_copies": 1,
+          "evaluated": [
+            {
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 1,
+              "held": [
+                "requires_resolution"
               ]
             }
           ],
@@ -38239,6 +37983,63 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             }
           ],
           "remaining": [
+            {
+              "location": "node_modules/parse5",
+              "copy": "c-5ef8bc1f7f",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
+              },
+              "name": "parse5",
+              "version": "8.0.1",
+              "advisory_ids": [
+                "npm-advisory:1253787"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "reason": "child_routes_unverified",
+              "next_steps": [
+                {
+                  "action": "refresh",
+                  "package": "parse5",
+                  "location": "node_modules/parse5",
+                  "target": "8.1.1",
+                  "reason": "selectors_admit",
+                  "resolves_to": "8.1.1",
+                  "resolves_status": "clears",
+                  "current": "8.0.1",
+                  "change_size": "minor"
+                }
+              ]
+            },
             {
               "location": "node_modules/semver",
               "copy": "c-01a4c892df",
@@ -38365,7 +38166,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ]
             }
           ],
-          "reason": "range_excludes",
+          "reason": "child_routes_unverified",
           "release_evidence": [
             {
               "package": "fast-uri",
@@ -38384,6 +38185,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
+                "child_routes_unverified",
                 "range_excludes"
               ]
             },
@@ -38763,6 +38565,157 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "installed_deprecated": false
         },
         {
+          "id": "3a972ab08a01f7934fb1f69a49027e0de2b431a8849aa35d436fd3e527cc7f09",
+          "controller": {
+            "to": "node_modules/@angular/material",
+            "manifest": "package.json",
+            "name": "@angular/material",
+            "range": "^22.0.1",
+            "kind": "prod",
+            "workspace": "."
+          },
+          "scope": "prod",
+          "actions": [
+            {
+              "action": "range-refresh",
+              "package": "@angular/material",
+              "location": "node_modules/@angular/material",
+              "current": "22.2.3",
+              "declaration": "^22.0.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "to": "node_modules/@angular/material",
+                  "manifest": "package.json",
+                  "name": "@angular/material",
+                  "range": "^22.0.1",
+                  "kind": "prod",
+                  "workspace": "."
+                }
+              ]
+            },
+            {
+              "action": "child-refresh",
+              "package": "parse5",
+              "location": "node_modules/parse5",
+              "current": "8.0.1",
+              "target": "8.1.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "8.1.1",
+              "resolves_status": "clears",
+              "change_size": "minor"
+            }
+          ],
+          "minimum_known": true,
+          "requires_resolution": true,
+          "status": "candidate-found",
+          "coverage": "partial",
+          "eligibility": "eligible",
+          "advisory_scope": "complete-for-snapshot",
+          "covered": [
+            {
+              "location": "node_modules/parse5",
+              "copy": "c-5ef8bc1f7f",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
+              },
+              "name": "parse5",
+              "version": "8.0.1",
+              "advisory_ids": [
+                "npm-advisory:1253787"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "8.1.1",
+              "reason": "requires_resolution"
+            }
+          ],
+          "remaining": [],
+          "reason": "requires_resolution",
+          "release_evidence": [
+            {
+              "package": "parse5",
+              "version": "8.1.1",
+              "source": "npm-registry",
+              "artifact": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+              "deprecated": false,
+              "support": "unknown"
+            }
+          ],
+          "conditional_copies": 1,
+          "evaluated": [
+            {
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 1,
+              "held": [
+                "requires_resolution"
+              ]
+            }
+          ],
+          "installed_deprecated": false
+        },
+        {
           "id": "a6e02f08f1767f48f2c18bf84d00e50a31156b845826c72c528691d0c0cdf4e5",
           "controller": {
             "to": "node_modules/@cyclonedx/cyclonedx-esbuild",
@@ -39001,7 +38954,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "installed_deprecated": false
         },
         {
-          "id": "ed343737021fa00cad95a2f2b919519af7d39685d3b858ff41dd900bdd910221",
+          "id": "7e463b11a74a408e4e11790f0c280fca37bfff4b0a610c6d177879cd69a8f171",
           "controller": {
             "to": "node_modules/@vitest/coverage-v8",
             "manifest": "package.json",
@@ -39036,15 +38989,102 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "peer"
                 }
               ]
+            },
+            {
+              "action": "child-refresh",
+              "package": "parse5",
+              "location": "node_modules/parse5",
+              "current": "8.0.1",
+              "target": "8.1.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "8.1.1",
+              "resolves_status": "clears",
+              "change_size": "minor"
             }
           ],
           "minimum_known": false,
-          "requires_resolution": false,
-          "status": "unknown",
-          "coverage": "unknown",
+          "requires_resolution": true,
+          "status": "candidate-found",
+          "coverage": "partial",
           "eligibility": "eligible",
           "advisory_scope": "complete-for-snapshot",
-          "covered": [],
+          "covered": [
+            {
+              "location": "node_modules/parse5",
+              "copy": "c-5ef8bc1f7f",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
+              },
+              "name": "parse5",
+              "version": "8.0.1",
+              "advisory_ids": [
+                "npm-advisory:1253787"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "8.1.1",
+              "reason": "requires_resolution"
+            }
+          ],
           "remaining": [
             {
               "location": "node_modules/semver",
@@ -39225,7 +39265,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "vite",
                   "location": "node_modules/vite",
-                  "target": "8.4.4",
+                  "target": "8.4.5",
                   "selectors": [
                     {
                       "from": "node_modules/@angular/build",
@@ -39242,14 +39282,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             }
           ],
           "reason": "range_excludes",
-          "release_evidence": [],
-          "conditional_copies": 0,
+          "release_evidence": [
+            {
+              "package": "parse5",
+              "version": "8.1.1",
+              "source": "npm-registry",
+              "artifact": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+              "deprecated": false,
+              "support": "unknown"
+            }
+          ],
+          "conditional_copies": 1,
           "evaluated": [
             {
-              "status": "none-available",
-              "coverage": "complete",
+              "status": "candidate-found",
+              "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 0,
+              "covered": 1,
               "held": [
                 "range_excludes"
               ]
@@ -42234,7 +42283,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "minimatch",
                   "location": "node_modules/minimatch",
-                  "target": "11.0.19",
+                  "target": "11.0.20",
                   "selectors": [
                     {
                       "from": "node_modules/@typescript-eslint/typescript-estree",
@@ -42432,6 +42481,16 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ],
               "projected": true,
               "remaining": 3
+            },
+            {
+              "target": "22.9.0",
+              "status": "none-available",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
+              "covered": 0,
+              "held": [
+                "release_too_new"
+              ]
             }
           ],
           "installed_deprecated": false
@@ -43311,6 +43370,315 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "installed_deprecated": false
         },
         {
+          "id": "ac9ad2f7f08a374e28ee8adcec40500619d97cf9339ffcad3b115f4f3170fe34",
+          "controller": {
+            "to": "node_modules/jsdom",
+            "manifest": "package.json",
+            "name": "jsdom",
+            "range": "^29.0.1",
+            "kind": "dev",
+            "workspace": "."
+          },
+          "scope": "dev",
+          "actions": [
+            {
+              "action": "range-refresh",
+              "package": "jsdom",
+              "location": "node_modules/jsdom",
+              "current": "29.1.1",
+              "declaration": "^29.0.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "to": "node_modules/jsdom",
+                  "manifest": "package.json",
+                  "name": "jsdom",
+                  "range": "^29.0.1",
+                  "kind": "dev",
+                  "workspace": "."
+                },
+                {
+                  "from": "node_modules/vitest",
+                  "to": "node_modules/jsdom",
+                  "name": "jsdom",
+                  "range": "*",
+                  "kind": "peer"
+                }
+              ]
+            },
+            {
+              "action": "child-refresh",
+              "package": "parse5",
+              "location": "node_modules/parse5",
+              "current": "8.0.1",
+              "target": "8.1.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "8.1.1",
+              "resolves_status": "clears",
+              "change_size": "minor"
+            }
+          ],
+          "minimum_known": true,
+          "requires_resolution": true,
+          "status": "candidate-found",
+          "coverage": "partial",
+          "eligibility": "eligible",
+          "advisory_scope": "complete-for-snapshot",
+          "covered": [
+            {
+              "location": "node_modules/parse5",
+              "copy": "c-5ef8bc1f7f",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
+              },
+              "name": "parse5",
+              "version": "8.0.1",
+              "advisory_ids": [
+                "npm-advisory:1253787"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "8.1.1",
+              "reason": "requires_resolution"
+            }
+          ],
+          "remaining": [],
+          "reason": "requires_resolution",
+          "release_evidence": [
+            {
+              "package": "parse5",
+              "version": "8.1.1",
+              "source": "npm-registry",
+              "artifact": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+              "deprecated": false,
+              "support": "unknown"
+            }
+          ],
+          "conditional_copies": 1,
+          "evaluated": [
+            {
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 1,
+              "held": [
+                "requires_resolution"
+              ]
+            }
+          ],
+          "installed_deprecated": false
+        },
+        {
+          "id": "03d7005ef7cbd77bec325e1adfcbfcb8d906995c86b68a8e68086cdfe0bac220",
+          "controller": {
+            "to": "node_modules/ng-gallery",
+            "manifest": "package.json",
+            "name": "ng-gallery",
+            "range": "^12.0.0",
+            "kind": "prod",
+            "workspace": "."
+          },
+          "scope": "prod",
+          "actions": [
+            {
+              "action": "range-refresh",
+              "package": "ng-gallery",
+              "location": "node_modules/ng-gallery",
+              "current": "12.0.0",
+              "declaration": "^12.0.0",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "to": "node_modules/ng-gallery",
+                  "manifest": "package.json",
+                  "name": "ng-gallery",
+                  "range": "^12.0.0",
+                  "kind": "prod",
+                  "workspace": "."
+                }
+              ]
+            },
+            {
+              "action": "child-refresh",
+              "package": "parse5",
+              "location": "node_modules/parse5",
+              "current": "8.0.1",
+              "target": "8.1.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "8.1.1",
+              "resolves_status": "clears",
+              "change_size": "minor"
+            }
+          ],
+          "minimum_known": true,
+          "requires_resolution": true,
+          "status": "candidate-found",
+          "coverage": "partial",
+          "eligibility": "eligible",
+          "advisory_scope": "complete-for-snapshot",
+          "covered": [
+            {
+              "location": "node_modules/parse5",
+              "copy": "c-5ef8bc1f7f",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
+              },
+              "name": "parse5",
+              "version": "8.0.1",
+              "advisory_ids": [
+                "npm-advisory:1253787"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "8.1.1",
+              "reason": "requires_resolution"
+            }
+          ],
+          "remaining": [],
+          "reason": "requires_resolution",
+          "release_evidence": [
+            {
+              "package": "parse5",
+              "version": "8.1.1",
+              "source": "npm-registry",
+              "artifact": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+              "deprecated": false,
+              "support": "unknown"
+            }
+          ],
+          "conditional_copies": 1,
+          "evaluated": [
+            {
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 1,
+              "held": [
+                "requires_resolution"
+              ]
+            }
+          ],
+          "installed_deprecated": false
+        },
+        {
           "id": "8b3dd9755434dc502f12547755f05d8d81dfda7c1897738c1200d1fd835e43e6",
           "controller": {
             "to": "node_modules/socket.io-client",
@@ -43983,7 +44351,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "minimatch",
                   "location": "node_modules/minimatch",
-                  "target": "11.0.19",
+                  "target": "11.0.20",
                   "selectors": [
                     {
                       "from": "node_modules/@typescript-eslint/typescript-estree",
@@ -44229,12 +44597,22 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "held": [
                 "range_excludes"
               ]
+            },
+            {
+              "target": "8.77.0",
+              "status": "none-available",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
+              "covered": 0,
+              "held": [
+                "release_too_new"
+              ]
             }
           ],
           "installed_deprecated": false
         },
         {
-          "id": "19d9f6d88394a8214df428e244a525fc066bf86c956a91de0670ee7fee84c191",
+          "id": "29f9f043cc25e5f85d096223e0c08662c638dd463218c426d390857ba921aa06",
           "controller": {
             "to": "node_modules/vitest",
             "manifest": "package.json",
@@ -44276,15 +44654,102 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "peer"
                 }
               ]
+            },
+            {
+              "action": "child-refresh",
+              "package": "parse5",
+              "location": "node_modules/parse5",
+              "current": "8.0.1",
+              "target": "8.1.1",
+              "manifest_edit": false,
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "resolves_to": "8.1.1",
+              "resolves_status": "clears",
+              "change_size": "minor"
             }
           ],
           "minimum_known": false,
-          "requires_resolution": false,
-          "status": "unknown",
-          "coverage": "unknown",
+          "requires_resolution": true,
+          "status": "candidate-found",
+          "coverage": "partial",
           "eligibility": "eligible",
           "advisory_scope": "complete-for-snapshot",
-          "covered": [],
+          "covered": [
+            {
+              "location": "node_modules/parse5",
+              "copy": "c-5ef8bc1f7f",
+              "record": {
+                "name": "parse5",
+                "version": "8.0.1"
+              },
+              "name": "parse5",
+              "version": "8.0.1",
+              "advisory_ids": [
+                "npm-advisory:1253787"
+              ],
+              "selectors": [
+                {
+                  "from": "node_modules/@angular/cdk",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/jsdom",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.1",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-html-rewriting-stream",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                },
+                {
+                  "from": "node_modules/parse5-sax-parser",
+                  "to": "node_modules/parse5",
+                  "name": "parse5",
+                  "range": "^8.0.0",
+                  "kind": "prod"
+                }
+              ],
+              "target": "8.1.1",
+              "reason": "requires_resolution"
+            }
+          ],
           "remaining": [
             {
               "location": "node_modules/semver",
@@ -44465,7 +44930,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "vite",
                   "location": "node_modules/vite",
-                  "target": "8.4.4",
+                  "target": "8.4.5",
                   "selectors": [
                     {
                       "from": "node_modules/@angular/build",
@@ -44482,14 +44947,23 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             }
           ],
           "reason": "range_excludes",
-          "release_evidence": [],
-          "conditional_copies": 0,
+          "release_evidence": [
+            {
+              "package": "parse5",
+              "version": "8.1.1",
+              "source": "npm-registry",
+              "artifact": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+              "deprecated": false,
+              "support": "unknown"
+            }
+          ],
+          "conditional_copies": 1,
           "evaluated": [
             {
-              "status": "none-available",
-              "coverage": "complete",
+              "status": "candidate-found",
+              "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 0,
+              "covered": 1,
               "held": [
                 "range_excludes"
               ]
@@ -44618,6 +45092,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "plan": {
         "recommendations": [
           "b522868fc397244e40ce15b0783f51061fb5f70f5b2713a24e49f3d3821d0e4e",
+          "03d7005ef7cbd77bec325e1adfcbfcb8d906995c86b68a8e68086cdfe0bac220",
           "9c3e55eccf30cbdefb26ea8e25a014e3153083fbb97d561a3db25e86c29c056f",
           "db5365ba608ccb00fc57b4f10474d3ae27f7f7a5a7a56f8040011ff36e6313ab"
         ],
@@ -44682,6 +45157,50 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "change_size": "patch",
             "recommendations": [
               "b522868fc397244e40ce15b0783f51061fb5f70f5b2713a24e49f3d3821d0e4e"
+            ]
+          },
+          {
+            "action": "child-refresh",
+            "package": "parse5",
+            "location": "node_modules/parse5",
+            "current": "8.0.1",
+            "target": "8.1.1",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "from": "node_modules/@angular/cdk",
+                "to": "node_modules/parse5",
+                "name": "parse5",
+                "range": "^8.0.0",
+                "kind": "prod"
+              },
+              {
+                "from": "node_modules/jsdom",
+                "to": "node_modules/parse5",
+                "name": "parse5",
+                "range": "^8.0.1",
+                "kind": "prod"
+              },
+              {
+                "from": "node_modules/parse5-html-rewriting-stream",
+                "to": "node_modules/parse5",
+                "name": "parse5",
+                "range": "^8.0.0",
+                "kind": "prod"
+              },
+              {
+                "from": "node_modules/parse5-sax-parser",
+                "to": "node_modules/parse5",
+                "name": "parse5",
+                "range": "^8.0.0",
+                "kind": "prod"
+              }
+            ],
+            "resolves_to": "8.1.1",
+            "resolves_status": "clears",
+            "change_size": "minor",
+            "recommendations": [
+              "03d7005ef7cbd77bec325e1adfcbfcb8d906995c86b68a8e68086cdfe0bac220"
             ]
           },
           {
@@ -44765,12 +45284,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "node_modules/cross-spawn",
           "node_modules/css-what",
           "node_modules/fast-uri",
+          "node_modules/parse5",
           "node_modules/ws"
         ],
         "covered_copies": [
           "c-96edc595d8",
           "c-acc00cad37",
           "c-d40916a646",
+          "c-5ef8bc1f7f",
           "c-5b23a78091"
         ],
         "remaining": [
@@ -44904,7 +45425,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "minimatch",
                 "location": "node_modules/minimatch",
-                "target": "11.0.19",
+                "target": "11.0.20",
                 "selectors": [
                   {
                     "from": "node_modules/@typescript-eslint/typescript-estree",
@@ -45115,7 +45636,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "vite",
                 "location": "node_modules/vite",
-                "target": "8.4.4",
+                "target": "8.4.5",
                 "selectors": [
                   {
                     "from": "node_modules/@angular/build",
@@ -45137,15 +45658,19 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "no_added_coverage"
           },
           {
-            "recommendation": "19d9f6d88394a8214df428e244a525fc066bf86c956a91de0670ee7fee84c191",
-            "reason": "unknown"
-          },
-          {
             "recommendation": "27d440442060083940ee5412ab44f68388c5e3c263e57f98890131e9281edc03",
             "reason": "no_added_coverage"
           },
           {
             "recommendation": "29d9e56d0b356108e79361b5b2298277d15474811caf650a957b72861dc2a397",
+            "reason": "no_added_coverage"
+          },
+          {
+            "recommendation": "29f9f043cc25e5f85d096223e0c08662c638dd463218c426d390857ba921aa06",
+            "reason": "no_added_coverage"
+          },
+          {
+            "recommendation": "3a972ab08a01f7934fb1f69a49027e0de2b431a8849aa35d436fd3e527cc7f09",
             "reason": "no_added_coverage"
           },
           {
@@ -45161,6 +45686,10 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "no_added_coverage"
           },
           {
+            "recommendation": "7e463b11a74a408e4e11790f0c280fca37bfff4b0a610c6d177879cd69a8f171",
+            "reason": "no_added_coverage"
+          },
+          {
             "recommendation": "8b3dd9755434dc502f12547755f05d8d81dfda7c1897738c1200d1fd835e43e6",
             "reason": "unknown"
           },
@@ -45173,8 +45702,12 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "no_added_coverage"
           },
           {
-            "recommendation": "ed343737021fa00cad95a2f2b919519af7d39685d3b858ff41dd900bdd910221",
-            "reason": "unknown"
+            "recommendation": "ac9ad2f7f08a374e28ee8adcec40500619d97cf9339ffcad3b115f4f3170fe34",
+            "reason": "no_added_coverage"
+          },
+          {
+            "recommendation": "d767422fd7c0ca6c6575159fd0c340dc74f41fa784c3f4cc41cbeb90c7ca0f85",
+            "reason": "no_added_coverage"
           },
           {
             "recommendation": "fb7986a39d2dfc3e4ee588cb03688fcb99365f53ab04eed03256639fc5d3062d",

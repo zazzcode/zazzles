@@ -11,11 +11,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 var fixedTime = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
@@ -63,7 +65,7 @@ func invoke(env Env, args ...string) cliResult {
 
 func expect(t *testing.T, want int, env Env, args ...string) cliResult {
 	t.Helper()
-	got := invoke(env, args...)
+	got := invoke(ownEnv(t, env), args...)
 	if got.code != want {
 		t.Fatalf("audit %v: exit %d want %d\nstdout: %s\nstderr: %s", args, got.code, want, got.stdout, got.stderr)
 	}
@@ -113,7 +115,110 @@ func cloneFixture(t *testing.T, container, fixture string) string {
 	return dest
 }
 
+// environments holds the own environment of each test that called parallel, and of each of
+// its subtests that changed its parent's, by test name.
+var environments sync.Map
+
+// testVars is one test's own environment, in os.Environ form.
+type testVars struct {
+	list []string
+}
+
+// parallel marks t parallel, as t.Parallel does, and gives it its own environment, a copy of
+// its parent test's or of the process environment. From then on fakeTools and setenv change
+// that environment instead of the process's, which t.Parallel forbids, and expect runs commands
+// in it, as queryRun does. A test that calls invoke or Run itself passes its Env through
+// ownEnv, and one that calls a function taking a sysenv.Vars passes testVarsOf(t).
+func parallel(t *testing.T) {
+	t.Helper()
+	t.Parallel()
+	register(t, inherited(t))
+}
+
+// register makes a copy of from, or of the process environment when from is nil, t's own.
+func register(t *testing.T, from *testVars) *testVars {
+	list := os.Environ()
+	if from != nil {
+		list = from.list
+	}
+	v := &testVars{list: slices.Clone(list)}
+	environments.Store(t.Name(), v)
+	t.Cleanup(func() { environments.Delete(t.Name()) })
+	return v
+}
+
+// inherited returns the environment of t or of its nearest parent test that has one, or nil
+// when none has: then t runs in the process environment.
+func inherited(t *testing.T) *testVars {
+	for name := t.Name(); ; {
+		if v, ok := environments.Load(name); ok {
+			return v.(*testVars)
+		}
+		i := strings.LastIndex(name, "/")
+		if i < 0 {
+			return nil
+		}
+		name = name[:i]
+	}
+}
+
+// setenv sets name to value for the rest of t, as t.Setenv does: in t's own environment when
+// it has one through parallel, else in the process environment.
+func setenv(t *testing.T, name, value string) {
+	t.Helper()
+	from := inherited(t)
+	if from == nil {
+		t.Setenv(name, value)
+		return
+	}
+	own, ok := environments.Load(t.Name())
+	if !ok {
+		own = register(t, from)
+	}
+	v := own.(*testVars)
+	v.list = slices.DeleteFunc(v.list, func(item string) bool { return strings.HasPrefix(item, name+"=") })
+	v.list = append(v.list, name+"="+value)
+}
+
+// getenv returns name's value in t's environment, as os.Getenv does for the process.
+func getenv(t *testing.T, name string) string {
+	if v := inherited(t); v != nil {
+		return sysenv.Of(v.list).Get(name)
+	}
+	return os.Getenv(name)
+}
+
+// ownEnv returns env with t's own environment when t has one and env names none.
+func ownEnv(t *testing.T, env Env) Env {
+	if !env.vars.Own() {
+		env.vars = testVarsOf(t)
+	}
+	return env
+}
+
+// testVarsOf returns t's own environment, or the zero Vars, the process environment, when t
+// has none.
+func testVarsOf(t *testing.T) sysenv.Vars {
+	if v := inherited(t); v != nil {
+		return sysenv.Of(v.list)
+	}
+	return sysenv.Vars{}
+}
+
+// fakeTools puts only the named fake tools on PATH, with empty home and configuration
+// directories, for the rest of the test; setenv says where. It returns the tools' log.
 func fakeTools(t *testing.T, tools ...string) string {
+	t.Helper()
+	setenv(t, "PATH", fakeToolDir(t, tools))
+	setenv(t, "HOME", t.TempDir())
+	setenv(t, "XDG_CONFIG_HOME", t.TempDir())
+	log := filepath.Join(t.TempDir(), "argv")
+	setenv(t, "FAKE_LOG", log)
+	return log
+}
+
+// fakeToolDir returns a new directory holding the named fake tools.
+func fakeToolDir(t *testing.T, tools []string) string {
 	t.Helper()
 	dir := t.TempDir()
 	script := get(t, "../testdata/fake-tools/tool.sh")
@@ -122,12 +227,7 @@ func fakeTools(t *testing.T, tools ...string) string {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("PATH", dir)
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	log := filepath.Join(t.TempDir(), "argv")
-	t.Setenv("FAKE_LOG", log)
-	return log
+	return dir
 }
 
 func findings(t *testing.T, out string) model.Findings {
@@ -140,6 +240,7 @@ func findings(t *testing.T, out string) model.Findings {
 }
 
 func TestRunCommands(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "layouts/monorepo")
@@ -171,6 +272,7 @@ func TestRunCommands(t *testing.T) {
 const cleanNPM = `{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}`
 
 func TestRunFailures(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, raw, exit string
 		signal, missing bool
@@ -195,10 +297,10 @@ func TestRunFailures(t *testing.T) {
 				put(t, filepath.Join(target, "prod.json"), []byte(tc.raw))
 			}
 			if tc.exit != "" {
-				t.Setenv("FAKE_AUDIT_CODE", tc.exit)
+				setenv(t, "FAKE_AUDIT_CODE", tc.exit)
 			}
 			if tc.signal {
-				t.Setenv("FAKE_SIGNAL", "1")
+				setenv(t, "FAKE_SIGNAL", "1")
 			}
 			out := filepath.Join(dir, "out")
 			expect(t, 3, testEnv(), "run", "--target", target, "--scope", "prod", "--out", out)
@@ -211,6 +313,7 @@ func TestRunFailures(t *testing.T) {
 }
 
 func TestRunScopeFlag(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		scope string
 		names []string
@@ -243,6 +346,7 @@ func TestRunScopeFlag(t *testing.T) {
 }
 
 func TestNoLockfileSteps(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "npm", "pnpm")
 	for _, tool := range []string{"npm", "pnpm"} {
 		dir := t.TempDir()
@@ -269,8 +373,9 @@ type forbiddenInput struct{}
 func (forbiddenInput) Read([]byte) (int, error) { panic("read stdin in a noninteractive run") }
 
 func TestRunNonInteractive(t *testing.T) {
-	t.Setenv("CI", "true")
-	t.Setenv("FAKE_DIAG", "\x1b[31mtool diagnostic\x1b[0m")
+	parallel(t)
+	setenv(t, "CI", "true")
+	setenv(t, "FAKE_DIAG", "\x1b[31mtool diagnostic\x1b[0m")
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -428,6 +533,7 @@ func TestRunLeavesTargetUnchanged(t *testing.T) {
 }
 
 func TestToolsCommand(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name                 string
 		tools                []string
@@ -445,8 +551,8 @@ func TestToolsCommand(t *testing.T) {
 			pythonTool(t, "pip-audit", "2.10.1", "", nil, 0)
 			pythonTool(t, "osv-scanner", "2.7.1", "", nil, 0)
 			installFakeComposer(t, "", "", "", composerFakePass{}, composerFakePass{})
-			t.Setenv("FAKE_NPM_VERSION", tc.version)
-			t.Setenv("FAKE_NO_FLAGS", tc.flags)
+			setenv(t, "FAKE_NPM_VERSION", tc.version)
+			setenv(t, "FAKE_NO_FLAGS", tc.flags)
 			got := expect(t, tc.code, testEnv(), "tools")
 			if !strings.Contains(got.stdout, tc.want) || !strings.Contains(got.stdout, "may pin a different version") {
 				t.Fatal(got.stdout)
@@ -461,6 +567,7 @@ func TestToolsCommand(t *testing.T) {
 }
 
 func TestRunToolPreflight(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name                     string
 		missing, noFlags, unsafe bool
@@ -479,11 +586,11 @@ func TestRunToolPreflight(t *testing.T) {
 			dir := t.TempDir()
 			target := cloneFixture(t, dir, "npm/mixed")
 			if tc.noFlags {
-				t.Setenv("FAKE_NO_FLAGS", "npm")
-				t.Setenv("FAKE_NPM_VERSION", "99.0.0")
+				setenv(t, "FAKE_NO_FLAGS", "npm")
+				setenv(t, "FAKE_NPM_VERSION", "99.0.0")
 			}
 			if tc.version != "" {
-				t.Setenv("FAKE_NPM_VERSION", tc.version)
+				setenv(t, "FAKE_NPM_VERSION", tc.version)
 			}
 			if tc.unsafe {
 				put(t, filepath.Join(target, ".npmrc"), []byte("include=dev\n"))
@@ -508,6 +615,7 @@ func TestRunToolPreflight(t *testing.T) {
 }
 
 func TestCLIExitCodes(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -527,6 +635,7 @@ func TestCLIExitCodes(t *testing.T) {
 }
 
 func TestIndependentNestedProjects(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target")

@@ -106,7 +106,7 @@ func TestLifecycleReplay(t *testing.T) {
 				t.Errorf("stderr %s", got.stderr)
 			}
 			if tc.query {
-				if r := queryRun("summary", "--project", ".", "--bundle", bundle); r.code != 3 || !strings.Contains(r.stderr, "runtime lifecycle") {
+				if r := queryRun(t, "summary", "--project", ".", "--bundle", bundle); r.code != 3 || !strings.Contains(r.stderr, "runtime lifecycle") {
 					t.Errorf("query: exit %d, stderr %s", r.code, r.stderr)
 				}
 				if plan := planReportDigest(bundle, findings(t, bundle)); plan.manifest != nil || plan.summary.notice == "" {

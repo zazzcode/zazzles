@@ -356,7 +356,7 @@ func TestComposerRecommendationInputs(t *testing.T) {
 		}
 	}
 	t.Run("release checks need installed copies", func(t *testing.T) {
-		r := queryRun("release", "fixture/framework", "1.0.2", "--bundle", out)
+		r := queryRun(t, "release", "fixture/framework", "1.0.2", "--bundle", out)
 		if r.code != 3 || r.stdout != "" || !strings.HasPrefix(r.stderr, `{"error":"copies_not_computed","message":`) {
 			t.Fatalf("exit %d\nstdout: %q\nstderr: %s", r.code, r.stdout, r.stderr)
 		}

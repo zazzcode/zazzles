@@ -20,7 +20,7 @@ import (
 const TestedOSVScanner = "2.7.1"
 
 func checkPythonTool(ctx context.Context, tool CheckedTool, target string) CheckedTool {
-	tool.Path, tool.searchPath = trustedTool(tool.name, target)
+	tool.Path, tool.searchPath = trustedTool(tool.vars, tool.name, target)
 	tool.target = target
 	hint := InstallHint(tool.name, runtime.GOOS)
 	if tool.Path == "" {
@@ -106,7 +106,7 @@ func (tool CheckedTool) pythonInvoke(ctx context.Context, input *PythonInput, ar
 	}
 	if runtime.GOOS == "windows" {
 		for _, key := range []string{"SYSTEMROOT", "WINDIR"} {
-			if value := os.Getenv(key); value != "" {
+			if value := tool.vars.Get(key); value != "" {
 				tool.env = append(tool.env, key+"="+value)
 			}
 		}

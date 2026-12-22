@@ -19,6 +19,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // TestMain isolates every test in this package from the developer's environment: no test
@@ -48,7 +49,7 @@ func runIsolated(m *testing.M) int {
 		}
 	}()
 	// Fake npm and pnpm tools have no installation files; no test reads the machine's own.
-	run.ResolveInstallConfig = func(string, string, string) ([]string, bool) { return nil, true }
+	run.ResolveInstallConfig = func(sysenv.Vars, string, string, string) ([]string, bool) { return nil, true }
 	userCacheDir = func() (string, error) { return os.MkdirTemp(base, "user-") }
 	return m.Run()
 }
@@ -233,7 +234,8 @@ func cacheSource(m manifest, name string) model.RunCacheSource {
 }
 
 func TestSharedCacheSecondRunMakesNoRequests(t *testing.T) {
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	parallel(t)
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "pnpm")
 	stubs := newAuditStubs(t)
 	env := stubs.env()
@@ -271,7 +273,8 @@ func TestSharedCacheSecondRunMakesNoRequests(t *testing.T) {
 }
 
 func TestSharedCacheAgeLimits(t *testing.T) {
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	parallel(t)
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "pnpm")
 	sources := []string{"osv", "nvd", "epss", "kev", "registry"}
 	all := map[string]bool{"osv": true, "nvd": true, "epss": true, "kev": true, "registry": true}
@@ -290,6 +293,7 @@ func TestSharedCacheAgeLimits(t *testing.T) {
 		{"max age zero fetches everything", 0, []string{"--max-age", "0"}, all},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			parallel(t)
 			stubs := newAuditStubs(t)
 			env := stubs.env()
 			dir := t.TempDir()
@@ -314,6 +318,7 @@ func TestSharedCacheAgeLimits(t *testing.T) {
 		})
 	}
 	t.Run("no-cache reads and writes nothing", func(t *testing.T) {
+		parallel(t)
 		stubs := newAuditStubs(t)
 		env := stubs.env()
 		dir := t.TempDir()
@@ -357,6 +362,7 @@ func cacheTree(t *testing.T, dir string) map[string][]byte {
 }
 
 func TestRunRecordTimingsAndCache(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "pnpm")
 	stubs := newAuditStubs(t)
 	env := stubs.env()
@@ -447,6 +453,7 @@ func TestRunRecordTimingsAndCache(t *testing.T) {
 }
 
 func TestNVDPacingNotice(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		lookups int
 		want    string
@@ -460,7 +467,7 @@ func TestNVDPacingNotice(t *testing.T) {
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
 	warmCache := filepath.Join(dir, "warm-cache")
 	stubs := newAuditStubs(t)
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	expect(t, 0, stubs.env(), "run", "--target", target, "--out", filepath.Join(dir, "warm"), "--cache-dir", warmCache)
 	for i, tc := range []struct {
 		name    string
@@ -476,7 +483,8 @@ func TestNVDPacingNotice(t *testing.T) {
 		{"no CVE lookups without OSV aliases", "", "", "nvd", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("NVD_API_KEY", tc.key)
+			parallel(t)
+			setenv(t, "NVD_API_KEY", tc.key)
 			stubs := newAuditStubs(t)
 			out := filepath.Join(dir, fmt.Sprintf("out-%d", i))
 			args := []string{"run", "--target", target, "--out", out, "--sources", tc.sources}
@@ -509,6 +517,7 @@ func TestNVDPacingNotice(t *testing.T) {
 }
 
 func TestCacheDirOutsideTargetAndOut(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -522,7 +531,7 @@ func TestCacheDirOutsideTargetAndOut(t *testing.T) {
 			t.Fatal("rejected run wrote output")
 		}
 	}
-	t.Setenv(cachedir.EnvVar, filepath.Join(target, "env-cache"))
+	setenv(t, cachedir.EnvVar, filepath.Join(target, "env-cache"))
 	if result := expect(t, 2, testEnv(), "run", "--target", target, "--out", out); !strings.Contains(result.stderr, cachedir.EnvVar) {
 		t.Fatalf("message does not name the variable: %s", result.stderr)
 	}
@@ -531,6 +540,7 @@ func TestCacheDirOutsideTargetAndOut(t *testing.T) {
 }
 
 func TestOldBundleLayoutStillManaged(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -569,7 +579,8 @@ func TestOldBundleLayoutStillManaged(t *testing.T) {
 }
 
 func TestConcurrentFetchEqualsSequential(t *testing.T) {
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	parallel(t)
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
@@ -593,12 +604,13 @@ func TestConcurrentFetchEqualsSequential(t *testing.T) {
 }
 
 func TestCacheUnwritableDirectory(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
 	blocker := filepath.Join(dir, "blocker")
 	put(t, blocker, []byte("a file where the cache directory would be"))
-	t.Setenv(cachedir.EnvVar, filepath.Join(blocker, "cache"))
+	setenv(t, cachedir.EnvVar, filepath.Join(blocker, "cache"))
 	stubs := newAuditStubs(t)
 	out := filepath.Join(dir, "out")
 	expect(t, 0, stubs.env(), "run", "--target", target, "--out", out, "--package-freshness")
@@ -615,6 +627,7 @@ func TestCacheUnwritableDirectory(t *testing.T) {
 }
 
 func TestCacheDirKindRecorded(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -629,7 +642,7 @@ func TestCacheDirKindRecorded(t *testing.T) {
 		{"", "user-cache", "flag", []string{"--no-cache"}},
 		{envDir, "env", "flag", []string{"--no-cache"}},
 	} {
-		t.Setenv(cachedir.EnvVar, tc.env)
+		setenv(t, cachedir.EnvVar, tc.env)
 		out := filepath.Join(dir, fmt.Sprint("out-", i))
 		expect(t, 0, testEnv(), append([]string{"run", "--target", target, "--out", out}, tc.args...)...)
 		data := get(t, filepath.Join(out, "raw", "run.json"))

@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // TestConfigGateAcceptsPlanOverrides checks that a tree carrying the override set the digest
@@ -51,7 +53,7 @@ func TestConfigGateAcceptsPlanOverrides(t *testing.T) {
 			if got := safeProjectConfig("pnpm", dir, dir); got != tc.accepted {
 				t.Fatalf("gate accepted %v, want %v", got, tc.accepted)
 			}
-			_, _, reason := validatedConfig("pnpm", dir, dir, os.Getenv("PATH"), "")
+			_, _, reason := validatedConfig(sysenv.Vars{}, "pnpm", dir, dir, os.Getenv("PATH"), "")
 			if (reason == "") != tc.accepted {
 				t.Fatalf("validatedConfig reason %q", reason)
 			}

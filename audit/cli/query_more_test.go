@@ -104,7 +104,7 @@ func TestQuerySchemaAndValidate(t *testing.T) {
 		if err := writeRunManifest(bundle, m); err != nil {
 			t.Fatal(err)
 		}
-		r := queryRun("validate", "--bundle", bundle)
+		r := queryRun(t, "validate", "--bundle", bundle)
 		if r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, `{"file":"findings.json","schema":"zazzles.audit/v1","mode":"current","result":"invalid","error":"/scope: `) {
 			t.Fatalf("exit %d\nstdout %q\nstderr %s", r.code, r.stdout, r.stderr)
 		}
@@ -120,11 +120,11 @@ func TestQuerySchemaAndValidate(t *testing.T) {
 		if err := writeRunManifest(bundle, m); err != nil {
 			t.Fatal(err)
 		}
-		r := queryRun("validate", "--bundle", bundle)
+		r := queryRun(t, "validate", "--bundle", bundle)
 		if r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, `"result":"invalid","line":2,"error":"/order: `) {
 			t.Fatalf("exit %d\nstdout %q\nstderr %s", r.code, r.stdout, r.stderr)
 		}
-		if r := queryRun("deps", "--bundle", bundle); r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, `"line":2,"pointer":"/order"`) {
+		if r := queryRun(t, "deps", "--bundle", bundle); r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, `"line":2,"pointer":"/order"`) {
 			t.Fatalf("deps on an invalid record: exit %d, %s", r.code, r.stderr)
 		}
 	})
@@ -539,7 +539,7 @@ func TestQueryAdvisoryID(t *testing.T) {
 	if got := ids("--id", "GHSA-zq00-0000-0001,CVE-2026-0001"); !slices.Equal(got, []string{"GHSA-zq00-0000-0001"}) {
 		t.Errorf("--id with an ID and its alias: %v", got)
 	}
-	r := queryRun("advisories", "--bundle", out, "--id", "GHSA-zq00-0000-0001,GHSA-nope-nope-nope")
+	r := queryRun(t, "advisories", "--bundle", out, "--id", "GHSA-zq00-0000-0001,GHSA-nope-nope-nope")
 	if r.code != 2 || r.stdout != "" || r.stderr != `{"error":"unknown_id","id":"GHSA-nope-nope-nope"}`+"\n" {
 		t.Fatalf("unknown --id: exit %d, %q, %q", r.code, r.stdout, r.stderr)
 	}
@@ -560,7 +560,7 @@ func TestQueryBoundedReads(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, args := range [][]string{{"advisories"}, {"dep", "zq-alpha"}, {"validate"}} {
-			r := queryRun(append(args, "--bundle", bundle)...)
+			r := queryRun(t, append(args, "--bundle", bundle)...)
 			if r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, "findings.json is not a regular file inside the bundle") {
 				t.Errorf("query %v through a link: exit %d, %s", args, r.code, r.stderr)
 			}
@@ -575,7 +575,7 @@ func TestQueryBoundedReads(t *testing.T) {
 		if err := os.Symlink(moved, filepath.Join(bundle, "raw")); err != nil {
 			t.Fatal(err)
 		}
-		if r := queryRun("summary", "--bundle", bundle); r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, `"file":"raw/run.json"`) {
+		if r := queryRun(t, "summary", "--bundle", bundle); r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, `"file":"raw/run.json"`) {
 			t.Errorf("query through a linked raw/: exit %d, %s", r.code, r.stderr)
 		}
 	})
@@ -584,7 +584,7 @@ func TestQueryBoundedReads(t *testing.T) {
 		usage := filepath.Join(bundle, "raw", "projects", "1", "usage.json")
 		put(t, usage, append(get(t, usage), make([]byte, usageFileLimit)...))
 		for _, args := range [][]string{{"dep", "zq-alpha"}, {"validate"}} {
-			r := queryRun(append(args, "--bundle", bundle)...)
+			r := queryRun(t, append(args, "--bundle", bundle)...)
 			if r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, "usage.json exceeds its 1048576-byte limit") {
 				t.Errorf("query %v on an oversized file: exit %d, %s", args, r.code, r.stderr)
 			}

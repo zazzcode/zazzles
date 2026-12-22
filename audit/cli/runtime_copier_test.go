@@ -56,6 +56,7 @@ func pathDigestObjects(value any) int {
 // TestRuntimeCaptureAddsNoBundleReference compares complete path/digest pairs against
 // independently captured manifests from the pre-discovery slice base.
 func TestRuntimeCaptureAddsNoBundleReference(t *testing.T) {
+	parallel(t)
 	var expected map[string]map[string]string
 	if err := json.Unmarshal(get(t, "../testdata/runtime/pre19/copier-refs.json"), &expected); err != nil {
 		t.Fatal(err)
@@ -153,7 +154,7 @@ func copierFixtureManifests(t *testing.T) map[string][]byte {
 		services := fixtureServices(t)
 		env := testEnv()
 		useServices(&env, services)
-		t.Setenv("NVD_API_KEY", "test-capture-key")
+		setenv(t, "NVD_API_KEY", "test-capture-key")
 		fakeTools(t, "pnpm")
 		dir := t.TempDir()
 		target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
@@ -177,6 +178,7 @@ func copierFixtureManifests(t *testing.T) map[string][]byte {
 // declarations records the same inputs and roles as before lifecycle capture. The multi target
 // holds a Dockerfile, a workflow and a .python-version; none adds an input or a role.
 func TestComparisonContextRolesUnchanged(t *testing.T) {
+	parallel(t)
 	multi := filepath.Join(t.TempDir(), "multi.json")
 	put(t, multi, []byte(`{"schema":"zazzles.audit.comparison-context/v1","kind":"declaration","lineage":"lineage-runtime-multi",`+
 		`"baseline_revision":"synthetic-baseline-1","project_roots":[".","apps/web","services/api"],`+

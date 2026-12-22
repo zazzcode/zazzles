@@ -47,11 +47,11 @@ func TestQueryRefusesBadRecordLines(t *testing.T) {
 				line = len(lines)
 			}
 			want := `"line":` + strconv.Itoa(line) + `,"reason":"` + tc.reason + `"`
-			if r := queryRun("validate", "--bundle", bundle); r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, want) {
+			if r := queryRun(t, "validate", "--bundle", bundle); r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, want) {
 				t.Errorf("validate: exit %d, stderr %s", r.code, r.stderr)
 			}
 			for _, args := range [][]string{{"deps"}, {"dep", "zq-alpha"}} {
-				if r := queryRun(append(args, "--bundle", bundle)...); r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, want) {
+				if r := queryRun(t, append(args, "--bundle", bundle)...); r.code != 3 || r.stdout != "" || !strings.Contains(r.stderr, want) {
 					t.Errorf("%v: exit %d, stderr %s", args, r.code, r.stderr)
 				}
 			}

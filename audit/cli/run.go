@@ -95,6 +95,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	// runtime lifecycle's assessed_at.
 	now := rc.assessmentTime(env)
 	b := newBundle(target, options, d, now, "run")
+	b.vars = env.vars
 	b.reportView = view
 	// Measured releases are checked against the bundle's projects, after --ecosystems marked
 	// the projects it excludes.
@@ -122,7 +123,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	rc.add("discover", rc.now().Sub(discoverStart))
 	nativeStart := rc.now()
-	_, ci := os.LookupEnv("CI")
+	_, ci := env.vars.Lookup("CI")
 	canPrompt := !ci && !*noInput && env.IsTerminal != nil && env.IsTerminal()
 	var stdin *bufio.Reader
 	if canPrompt {
@@ -205,7 +206,7 @@ func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, 
 	}
 	name := p.Project.Tool.Name
 	dir := filepath.Join(target, p.Project.Dir)
-	tool := run.CheckTool(env.Context, name, target, dir, p.Project.Tool.Pinned, timeout)
+	tool := run.CheckTool(env.Context, env.vars, name, target, dir, p.Project.Tool.Pinned, timeout)
 	if !tool.Supports() {
 		toolDiagnostic(stderr, tool.Diagnostic)
 		if missing && tool.Reason != "canceled" {

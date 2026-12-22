@@ -393,11 +393,11 @@ func TestEvidenceLimit(t *testing.T) {
 			t.Errorf("%s does not state that the evidence was not written", file)
 		}
 	}
-	r := queryRun("evidence", "--bundle", out)
+	r := queryRun(t, "evidence", "--bundle", out)
 	if r.code != exitNotClean || r.stdout != "" || !strings.Contains(r.stderr, `"error":"evidence_limit"`) {
 		t.Errorf("audit query evidence: exit %d\nstdout: %s\nstderr: %s", r.code, r.stdout, r.stderr)
 	}
-	if r := queryRun("validate", "--bundle", out); r.code != 0 || strings.Contains(r.stdout, evidenceName) {
+	if r := queryRun(t, "validate", "--bundle", out); r.code != 0 || strings.Contains(r.stdout, evidenceName) {
 		t.Errorf("validate: exit %d\n%s%s", r.code, r.stdout, r.stderr)
 	}
 }
@@ -455,7 +455,7 @@ func TestEvidenceValidate(t *testing.T) {
 			case tc.change != nil:
 				edit(t, tc.change)
 			}
-			r := queryRun("validate", "--bundle", out)
+			r := queryRun(t, "validate", "--bundle", out)
 			stream := r.stdout
 			if tc.exit != 0 {
 				stream = r.stderr
@@ -493,7 +493,7 @@ func TestEvidenceValidate(t *testing.T) {
 			t.Errorf("sources section %.80s", section)
 		}
 		for _, args := range [][]string{{"--format", "jsonl"}, {"--section", "nothing"}} {
-			if r := queryRun(append([]string{"evidence", "--bundle", out}, args...)...); r.code != exitUsage {
+			if r := queryRun(t, append([]string{"evidence", "--bundle", out}, args...)...); r.code != exitUsage {
 				t.Errorf("%v: exit %d", args, r.code)
 			}
 		}

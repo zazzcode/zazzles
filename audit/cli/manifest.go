@@ -23,6 +23,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"github.com/zazzcode/zazzles/internal/projectsettings"
 )
 
@@ -169,6 +170,8 @@ type bundle struct {
 	// captureCopyDeclarations saves the policy whose limits the findings state without reading
 	// the settings again. It is not saved.
 	yarnReleaseAge map[int]*copyDeclarations
+	// vars is the environment a run or ingest reads declarations with; it is not saved.
+	vars sysenv.Vars
 	// lifecycleSchedule is the snapshot the runtime lifecycle object is read against;
 	// lifecycleFrom is a saved lifecycle algorithm --reevaluate derived again.
 	lifecycleSchedule *freshness.Snapshot

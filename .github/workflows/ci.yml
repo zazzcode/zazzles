@@ -154,9 +154,9 @@ jobs:
         with:
           node-version: 22
 
-      # Under the race detector audit/cli runs its tests one after another for six to ten
-      # minutes on a runner, at or past go test's default ten-minute limit per package.
-      # The explicit limit keeps a slow runner from failing a correct change.
+      # Under the race detector audit/cli takes three to four minutes on a runner. The
+      # explicit limit, twice go test's default of ten minutes per package, keeps a slow
+      # runner from failing a correct change.
       - name: Test with the race detector
         if: matrix.packages != ''
         env:

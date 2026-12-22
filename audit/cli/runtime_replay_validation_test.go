@@ -46,7 +46,7 @@ func TestQueryChecksSavedScheduleOnEveryRead(t *testing.T) {
 				m["runtime_schedules"].(map[string]any)["snapshot"].(map[string]any)["id"] = "runtime-schedules-other"
 			})
 			for _, command := range []string{"deps", "summary", "runtime", "validate"} {
-				got := queryRun(command, "--bundle", out)
+				got := queryRun(t, command, "--bundle", out)
 				if got.code != 3 {
 					t.Errorf("%s = %d, want invalid: %s", command, got.code, got.stderr)
 				}
@@ -66,7 +66,7 @@ func TestQueryChecksSavedScheduleOnEveryRead(t *testing.T) {
 		rewriteManifest(t, out, func(m map[string]any) {
 			m["runtime_schedules"].(map[string]any)["snapshot"].(map[string]any)["id"] = "runtime-schedules-other"
 		})
-		if got := queryRun("validate", "--bundle", out); got.code != 3 {
+		if got := queryRun(t, "validate", "--bundle", out); got.code != 3 {
 			t.Errorf("validate = %d, want invalid: %s", got.code, got.stderr)
 		}
 	})
@@ -89,7 +89,7 @@ func TestReplayChecksCompleteScheduleShape(t *testing.T) {
 				tc.edit(runtime["lines"].([]any)[0].(map[string]any))
 			})
 			expect(t, 3, lifecycleEnv(), "ingest", "--raw", out, "--out", filepath.Join(t.TempDir(), "replay"))
-			if got := queryRun("runtime", "--bundle", out); got.code != 3 {
+			if got := queryRun(t, "runtime", "--bundle", out); got.code != 3 {
 				t.Errorf("runtime = %d, want invalid: %s", got.code, got.stderr)
 			}
 		})
@@ -127,7 +127,7 @@ func TestRuntimeBaselineScheduleIdentity(t *testing.T) {
 				m["remediation"].(map[string]any)["sha256"] = digest(data)
 			})
 			expect(t, 3, replayEnv(t, fixedTime), "ingest", "--raw", out, "--reevaluate", "--out", filepath.Join(t.TempDir(), "replay"))
-			if got := queryRun("runtime", "--bundle", out); got.code != 3 {
+			if got := queryRun(t, "runtime", "--bundle", out); got.code != 3 {
 				t.Errorf("runtime = %d, want invalid: %s", got.code, got.stderr)
 			}
 		})
@@ -141,7 +141,7 @@ func TestQueryValidateReadsFindingsRuntimeReferences(t *testing.T) {
 		row["declarations"] = []any{"rd:" + strings.Repeat("a", 64)}
 	})
 	for _, command := range []string{"validate", "runtime"} {
-		got := queryRun(command, "--bundle", out)
+		got := queryRun(t, command, "--bundle", out)
 		if got.code != 3 || !strings.Contains(got.stderr, `"file":"findings.json"`) {
 			t.Errorf("%s = %d, want invalid findings: %s %s", command, got.code, got.stdout, got.stderr)
 		}
@@ -172,7 +172,7 @@ func TestOlderQueryLifecycleChecksIdentity(t *testing.T) {
 				swapRunObject(t, out, other, "runtime_schedules")
 			}
 			for _, command := range []string{"runtime", "validate"} {
-				if got := queryRun(command, "--bundle", out); got.code != want {
+				if got := queryRun(t, command, "--bundle", out); got.code != want {
 					t.Errorf("%s = %d, want %d: %s", command, got.code, want, got.stderr)
 				}
 			}

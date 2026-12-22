@@ -130,7 +130,7 @@ func TestLifecycleHostileInputs(t *testing.T) {
 			if d == nil || d.Declaration != tc.declaration || d.Kind != tc.kind || !slices.Equal(d.Normalized, []string{tc.line}) || len(d.Limits) != 0 {
 				t.Errorf("declaration %+v", d)
 			}
-			if r := queryRun("summary", "--project", ".", "--bundle", out); r.code != 0 {
+			if r := queryRun(t, "summary", "--project", ".", "--bundle", out); r.code != 0 {
 				t.Errorf("query: exit %d, %s", r.code, r.stderr)
 			}
 			if got := invoke(replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(dir, "replay")); got.code != 0 {

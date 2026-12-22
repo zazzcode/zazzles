@@ -80,7 +80,7 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 		if pr.Lock == nil || !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
-		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryFor(filepath.Join(target, p.Dir), p.Ecosystem)}
+		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryFor(b.vars, filepath.Join(target, p.Dir), p.Ecosystem)}
 		if candidates {
 			declarations.readNodeTarget(root, p.Dir, len(p.Workspaces) <= 1)
 		}

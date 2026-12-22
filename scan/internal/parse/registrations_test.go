@@ -2,6 +2,8 @@ package parse
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -182,5 +184,88 @@ func TestRegistrationBudget(t *testing.T) {
 	}
 	if !slices.IsSortedFunc(kept, func(a, b RegistrationRow) int { return compareSpan(a.Line, b.Line) }) {
 		t.Error("kept rows are not in source order")
+	}
+}
+
+// unsafePaths fail the readers' path rule (analysis.SafeInputPath): a colon, a backslash, a
+// control character and bytes that are not UTF-8.
+var unsafePaths = []string{"Dockerfile.web:prod", "Dockerfile.web\\prod", "Dockerfile.web\x01prod", "Dockerfile.web\xffprod"}
+
+// TestFullNameLinesSafePaths (review pass 2 of PR 450): the full-name search reads only the
+// configuration and deploy files whose paths pass the walk's path rule, as the walk does for
+// its own records. A file that fails it gives no line and no digest.
+func TestFullNameLinesSafePaths(t *testing.T) {
+	root := t.TempDir()
+	text := []byte("FROM python:3.12\nENV HOOK=myapp.hooks.trace_request\n")
+	for _, name := range append([]string{"Dockerfile"}, unsafePaths...) {
+		// A file system may refuse a name (bytes that are not UTF-8): the path is still listed.
+		_ = os.WriteFile(filepath.Join(root, name), text, 0o644)
+	}
+	hook := analysis.Span{File: "myapp/hooks.py", StartLine: 1, EndLine: 2, StartByte: 0, EndByte: 40}
+	var uses ValueUses
+	inv := Inventory{Root: root, Config: unsafePaths[:2], Deploy: append([]string{"Dockerfile"}, unsafePaths[2:]...)}
+	digests := AddFullNameLines(&uses, map[string]FullName{"myapp.hooks.trace_request": {At: hook, Kind: ValueFunction}}, inv)
+	var files []string
+	for _, u := range uses.Uses {
+		files = append(files, u.Line.File)
+	}
+	if !slices.Equal(files, []string{"Dockerfile"}) {
+		t.Errorf("lines in %q; want Dockerfile only", files)
+	}
+	if _, ok := digests["Dockerfile"]; !ok || len(digests) != 1 {
+		t.Errorf("digests of %v; want Dockerfile only", slices.Sorted(func(yield func(string) bool) {
+			for f := range digests {
+				if !yield(f) {
+					return
+				}
+			}
+		}))
+	}
+}
+
+// TestSavedRegistrationsSafePaths (review pass 2 of PR 450): every location that rule 4
+// saves passes the readers' path rule, whatever source gave it. A row whose site or
+// definition fails it, and an object whose binding fails it, give nothing, and neither does
+// a row on that object; a line that hands an object over and a package line that fail it
+// are left out, and an object with package values and no line left gives nothing. None is
+// counted: the contract has no count for a line the readers could not check.
+func TestSavedRegistrationsSafePaths(t *testing.T) {
+	span := func(file string, line int) analysis.Span {
+		return analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: line * 100, EndByte: line*100 + 50}
+	}
+	safe := "app/main.py"
+	var g Registrations
+	row := func(site, definition analysis.Span, object *analysis.Span) {
+		g.Rows = append(g.Rows, RegistrationRow{Definition: &definition, DefinitionKind: ValueFunction, Site: SiteValue, Line: site, ObjectAt: object, Object: "bus", Tie: TieNone})
+	}
+	bus, cut, lonely := span(safe, 1), span(unsafePaths[0], 1), span(safe, 2)
+	g.Objects = []RegistrationObject{
+		{Name: "bus", At: bus, PackageValues: 2, PackageLines: []analysis.Span{span(safe, 3), span(unsafePaths[1], 3)},
+			HandedTo: []HandedObject{{To: lonely, Line: span(safe, 4)}, {To: lonely, Line: span(unsafePaths[2], 4)}}},
+		{Name: "cut", At: cut},
+		{Name: "lonely", At: lonely, PackageValues: 1, PackageLines: []analysis.Span{span(unsafePaths[3], 5)}},
+	}
+	row(span(safe, 10), span(safe, 20), &bus)
+	for _, p := range unsafePaths {
+		row(span(p, 11), span(safe, 21), &bus) // the site fails the rule
+		row(span(safe, 12), span(p, 22), &bus) // the definition fails it
+	}
+	row(span(safe, 13), span(safe, 23), &cut)    // the object fails it
+	row(span(safe, 14), span(safe, 24), &lonely) // the object keeps no package line
+	r := &analysis.AnalysisReport{}
+	SavedRegistrations(r, g, RegistrationFacts{Digest: func(string) (string, bool) { return "ab", true }})
+	saved := r.Registered
+	if len(saved.Registrations) != 1 || saved.Registrations[0].Site.File != safe || saved.Registrations[0].Site.StartLine != 10 {
+		t.Errorf("rows %+v; want the row at line 10 only", saved.Registrations)
+	}
+	if len(saved.Objects) != 1 {
+		t.Fatalf("objects %+v; want bus only", saved.Objects)
+	}
+	o := saved.Objects[0]
+	if len(o.PackageValues.Lines) != 1 || o.PackageValues.Lines[0].File != safe || o.PackageValues.Total != 2 || len(o.HandedTo) != 0 {
+		t.Errorf("object %+v; want one package line of two values and no handed_to (the object handed to is cut)", o)
+	}
+	if saved.UntiedLeftOut != 0 || saved.UntiedWithoutObject != 0 {
+		t.Errorf("counts %d, %d; want none", saved.UntiedLeftOut, saved.UntiedWithoutObject)
 	}
 }

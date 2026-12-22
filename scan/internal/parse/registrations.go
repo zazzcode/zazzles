@@ -905,7 +905,9 @@ type FullName struct {
 // AddFullNameLines adds a use of the site SiteText for each line of a file that is no
 // program (a configuration or deployment file of the inventory) that spells a full name of
 // the table exactly (analysis.FindFullNames). Such a line has no receiver. It returns the
-// SHA-256 of each file that it read, for the saved lines.
+// SHA-256 of each file that it read, for the saved lines. It reads only the files whose
+// paths pass the walk's path rule (analysis.SafeInputPath), as the walk does for its own
+// records: the readers of rule 4 refuse a location in any other file.
 func AddFullNameLines(uses *ValueUses, table map[string]FullName, inv Inventory) map[string]string {
 	digests := map[string]string{}
 	if len(table) == 0 {
@@ -916,7 +918,7 @@ func AddFullNameLines(uses *ValueUses, table map[string]FullName, inv Inventory)
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	paths := slices.Concat(inv.Config, inv.Deploy)
+	paths := slices.DeleteFunc(slices.Concat(inv.Config, inv.Deploy), func(path string) bool { return !analysis.SafeInputPath(path) })
 	for _, l := range analysis.FindFullNames(names, paths, func(path string) ([]byte, error) {
 		data, err := inv.Inputs.ReadFile(filepath.Join(inv.Root, filepath.FromSlash(path)), "source")
 		if err == nil {
@@ -981,14 +983,19 @@ func EntryLabel(e analysis.EntryPoint) string {
 // them (design 2.4), with their IDs (design 2.5), and sets them on the report. A row
 // names its object by ID and, when it ties by its own lines, those entries; a row tied by
 // the same object names no entry, as the object's roster holds them, function entries
-// included, and states by its object tie which of them it is tied to. A line in a file
-// without a digest gives no row: the readers could not check it.
+// included, and states by its object tie which of them it is tied to. A location in a file
+// without a digest, or whose path fails the readers' path rule (analysis.SafeInputPath),
+// is not saved, whatever source gave it: the readers could not check it. A row or object
+// with such a site, definition or binding gives nothing, and a line handing an object over
+// or a package line is left out; an object with package values and no line left gives
+// nothing. None is counted: no count of the contract is for a line the readers could not
+// check.
 func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts RegistrationFacts) {
 	if r == nil {
 		return
 	}
 	digest := func(file string) (string, bool) {
-		if facts.Digest == nil {
+		if facts.Digest == nil || !analysis.SafeInputPath(file) {
 			return "", false
 		}
 		return facts.Digest(file)
@@ -1017,6 +1024,15 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		if !ok {
 			continue
 		}
+		lines := []analysis.Location{}
+		for _, l := range o.PackageLines {
+			if sha, ok := digest(l.File); ok {
+				lines = append(lines, analysis.Location{Span: l, SHA256: sha})
+			}
+		}
+		if o.PackageValues > 0 && len(lines) == 0 {
+			continue // the readers refuse package values without a line
+		}
 		id := analysis.ObjectID(o.At, sha)
 		objectIDs[o.At] = id
 		var label *string
@@ -1024,13 +1040,8 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 			label = &o.Name
 		}
 		row := analysis.RegistrationObject{ID: id, Label: label, Binding: analysis.Location{Span: o.At, SHA256: sha}, EntryIDs: ids(slices.Concat(o.Entries, o.FunctionEntries)),
-			PackageValues: analysis.PackageValues{Total: o.PackageValues, Lines: []analysis.Location{}}, UnresolvedValues: o.UnresolvedValues}
+			PackageValues: analysis.PackageValues{Total: o.PackageValues, Lines: lines}, UnresolvedValues: o.UnresolvedValues}
 		rosters[o.At] = slices.Concat(o.Entries, o.FunctionEntries)
-		for _, l := range o.PackageLines {
-			if sha, ok := digest(l.File); ok {
-				row.PackageValues.Lines = append(row.PackageValues.Lines, analysis.Location{Span: l, SHA256: sha})
-			}
-		}
 		saved.Objects = append(saved.Objects, row)
 	}
 	for _, o := range g.Objects {

@@ -1,6 +1,6 @@
 # Zazzles proposal index
 
-**Updated 2026-12-21.** Start here to compare proposals and find the decision each one needs.
+**Updated 2026-12-22.** Start here to compare proposals and find the decision each one needs.
 The [implementation plan](../project/implementation-plan.md) records delivery status.
 
 ## Under consideration
@@ -8,6 +8,7 @@ The [implementation plan](../project/implementation-plan.md) records delivery st
 | Proposal | Summary | Next decision |
 | --- | --- | --- |
 | [Reducing agent context costs](agent-context-tools.md) | Claude Code, Codex and Antigravity share one persistent QMD index in each of three active worktrees. Refresh changed documents automatically across 5–10 stacked PRs and prioritize each layer's active specs and standards. | Start with gopls, pilot QMD in one stack, then expand to all three. Measure tokens per correct task before deciding on Graphicle. |
+| [A local OSV database for signed remediation runs](local-osv-database.md) | Audit scans OSV-Scanner offline against a pinned, hashed OSV snapshot and writes its own receipts, so a signed Agent run can prove a fix cleared an advisory. The snapshot lives with the runtime, never in the target application. Parked by the owner; not needed to finish Audit. | Build it or not; if built, keep declared receipts for passes that cannot be frozen (A) or remove them (B). |
 
 ### Agent tooling at a glance
 

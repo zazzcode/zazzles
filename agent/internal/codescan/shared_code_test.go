@@ -188,9 +188,9 @@ func TestReadSharedCode(t *testing.T) {
 	if err != nil || older.SharedCode != nil {
 		t.Fatalf("older report: %v", err)
 	}
-	for _, version := range []int{0, 1, 2, 4, 99} {
+	for _, version := range []int{0, 1, 2, 3, 5, 99} {
 		other := editSharedCode(t, raw, func(r map[string]any) { r["shared_code"].(map[string]any)["version"] = float64(version) })
-		want := "invalid_schema: " + (&reportversion.OtherRuleError{Version: version, Want: 3}).Error()
+		want := "invalid_schema: " + (&reportversion.OtherRuleError{Version: version, Want: reportversion.SharedCodeRule}).Error()
 		if _, err := readSharedCodeReport(other); err == nil || err.Error() != want {
 			t.Errorf("rule %d: %v, want %q", version, err, want)
 		}

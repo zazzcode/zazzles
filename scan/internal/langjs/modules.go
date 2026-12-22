@@ -125,6 +125,11 @@ type moduleSet struct {
 	prismaSchemas   map[string]map[string]map[string]string
 	browserStates   map[string]*browserEvents
 	tsConfigs       map[string]*tsConfig
+	// defsMemo keeps nameDefs for each name while the collection of value uses of step 06
+	// runs (runValueUses): it resolves many places through the same names, and defsOf
+	// climbs the tree again each time (06.P). Nil outside it. The trees and the import
+	// tables do not change in a scan, and no caller changes the definitions it gets.
+	defsMemo        map[calledPlaceKey][]originDef
 	next            *nextState
 	nextConfigs     map[string]*nextConfigFacts
 	nextMiddlewares map[string]*nextMiddleware
@@ -168,6 +173,13 @@ type moduleSet struct {
 	storeActive bool
 	// valueUses is the collection of value uses, when it is asked for (value_uses.go).
 	valueUses *jsValueUses
+	// functionRefs caches functionsOf by callee (package_origin.go).
+	functionRefs map[calleeKey]calleeTargets
+	// fileOrder is the sorted list moduleFiles last gave.
+	fileOrder []string
+	// resolveSteps counts the steps of resolveRefs, so a test can measure how
+	// the cost of resolving definitions grows with the repository.
+	resolveSteps int
 }
 
 // readResolvedInput retains the original logical input path after the caller

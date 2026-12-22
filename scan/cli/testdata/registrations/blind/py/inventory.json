@@ -1,0 +1,153 @@
+{
+ "language": "python",
+ "entries": [
+  {
+   "label": "/orders",
+   "registered_at": "app.py:18",
+   "handler": "list_orders",
+   "handler_at": "handlers.py:8"
+  },
+  {
+   "label": "/pay",
+   "registered_at": "app.py:19",
+   "handler": "pay",
+   "handler_at": "handlers.py:12"
+  },
+  {
+   "label": "/reports",
+   "registered_at": "app.py:20",
+   "handler": "ReportsHandler",
+   "handler_at": "handlers.py:17"
+  },
+  {
+   "label": "/echo",
+   "registered_at": "app.py:21",
+   "handler": "(inline lambda)",
+   "handler_at": "app.py:21"
+  }
+ ],
+ "registrations": [
+  {
+   "line": "app.py:13",
+   "text": "bus.before(check_token)",
+   "function": "check_token",
+   "defined_at": "auth.py:4",
+   "object": "bus",
+   "object_bound_at": "app.py:10",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": ""
+  },
+  {
+   "line": "app.py:14",
+   "text": "bus.after(\"auth.audit_request\")",
+   "function": "audit_request",
+   "defined_at": "auth.py:12",
+   "object": "bus",
+   "object_bound_at": "app.py:10",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "function named by its full name in a text"
+  },
+  {
+   "line": "app.py:15",
+   "text": "bus.on_start(warm_cache)",
+   "function": "warm_cache",
+   "defined_at": "ops.py:4",
+   "object": "bus",
+   "object_bound_at": "app.py:10",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "no",
+   "note": "start callback, runs once at start-up"
+  },
+  {
+   "line": "app.py:16",
+   "text": "events.subscribe(notify_ops)",
+   "function": "notify_ops",
+   "defined_at": "ops.py:8",
+   "object": "events",
+   "object_bound_at": "app.py:11",
+   "tie": "none",
+   "tied_entries": [],
+   "for_requests": "unsure",
+   "note": "events has no entries; a tie to bus would be false"
+  },
+  {
+   "line": "app.py:19",
+   "text": "bus.route(\"/pay\", pay, before=[check_limit])",
+   "function": "check_limit",
+   "defined_at": "auth.py:8",
+   "object": "bus",
+   "object_bound_at": "app.py:10",
+   "tie": "own line",
+   "tied_entries": [
+    "/pay"
+   ],
+   "for_requests": "yes",
+   "note": "handed in the call that registers /pay; the call is also made on bus"
+  },
+  {
+   "line": "app.py:21",
+   "text": "req.reply(subprocess.getoutput(\"echo \" + req.query[\"msg\"]), then=log_sent)",
+   "function": "log_sent",
+   "defined_at": "auth.py:20",
+   "object": "req",
+   "object_bound_at": "app.py:21",
+   "tie": "own line",
+   "tied_entries": [
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "inside the inline handler of /echo (an argument of the route call at app.py:21); handed to the request's own object, not the router"
+  },
+  {
+   "line": "handlers.py:16",
+   "text": "@guarded(AdminGuard)",
+   "function": "AdminGuard",
+   "defined_at": "auth.py:24",
+   "object": null,
+   "object_bound_at": null,
+   "tie": "own line",
+   "tied_entries": [
+    "/reports"
+   ],
+   "for_requests": "yes",
+   "note": "mark on the handler class registered as /reports at app.py:20; tied through that handler, not the same physical line"
+  },
+  {
+   "line": "wiring.py:5",
+   "text": "app.before(rate_limit)",
+   "function": "rate_limit",
+   "defined_at": "auth.py:16",
+   "object": "app",
+   "object_bound_at": "wiring.py:4",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "made inside install(app); app is bus through install(bus) at app.py:23"
+  }
+ ]
+}

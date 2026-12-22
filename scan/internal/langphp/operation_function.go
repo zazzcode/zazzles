@@ -29,9 +29,10 @@ func (s *phpSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
 // left side of the plain assignment whose value it is, by parse.NameTarget:
 // a variable, a member or a static member of names as written ($h,
 // $this->cb, self::$cb). Any other closure, such as one in a call's
-// arguments, a returned one or one after ??=, has no label, and neither has
-// a property hook (get, set), which runs when the property is read or
-// written.
+// arguments or one after ??=, has no label, and neither has a property hook
+// (get, set), which runs when the property is read or written. A returned
+// closure (phpReturnGrammar) has none either and says so, so that parse names it
+// after the function that returns it.
 func phpCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
 	switch n.Kind() {
@@ -42,22 +43,54 @@ func phpCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	case "method_declaration":
 		c.Label = phpMethodLabel(n, src)
 	case "anonymous_function", "arrow_function":
-		value, p := n, n.Parent()
-		for p != nil && p.Kind() == "parenthesized_expression" {
-			value, p = p, p.Parent()
-		}
-		if p == nil || p.Kind() != "assignment_expression" {
-			break
-		}
-		right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
-		if right != nil && left != nil && right.StartByte() == value.StartByte() && right.EndByte() == value.EndByte() {
-			c.Label, _ = parse.NameTarget(left, src, phpNameToken)
-		}
+		c.Label = phpClosureLabel(n, src)
+		c.Returned = c.Label == "" && parse.Returned(n, phpReturnGrammar)
 	case "property_hook":
 	default:
 		return parse.Callable{}, false
 	}
 	return c, true
+}
+
+// phpClosureLabel is the label of a closure or arrow function by the left
+// side of the plain assignment whose value it is, or "".
+func phpClosureLabel(n *sitter.Node, src []byte) string {
+	value, p := n, n.Parent()
+	for p != nil && p.Kind() == "parenthesized_expression" {
+		value, p = p, p.Parent()
+	}
+	if p == nil || p.Kind() != "assignment_expression" {
+		return ""
+	}
+	right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
+	if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
+		return ""
+	}
+	label, _ := parse.NameTarget(left, src, phpNameToken)
+	return label
+}
+
+// phpReturnGrammar is the grammar table of parse.Returned for PHP: the
+// operand of a return statement or the body of an arrow function, read
+// through parentheses, either branch of a conditional, the condition of a
+// short conditional (a ?: b), either operand of ??, whose value is one of
+// their operands, and the result of an arm of match, the default arm
+// included. The operands of ||, &&, or and and give a boolean. The subject of
+// match and the conditions of an arm are no places.
+var phpReturnGrammar = &parse.ReturnGrammar{
+	Return: "return_statement",
+	Body:   map[string]bool{"arrow_function": true},
+	Value: map[string][]parse.Operand{
+		"parenthesized_expression":     parse.AnyOperand,
+		"conditional_expression":       {{Field: "body"}, {Field: "alternative"}, {Field: "condition", Without: "body"}},
+		"match_expression":             {{Field: "body"}},
+		"match_block":                  parse.AnyOperand,
+		"match_conditional_expression": {{Field: "return_expression"}},
+		"match_default_expression":     {{Field: "return_expression"}},
+	},
+	Operators: map[string]map[string][]parse.Operand{
+		"binary_expression": {"??": {{Field: "left"}, {Field: "right"}}},
+	},
 }
 
 // phpMethodLabel is the label of a method: Class::method, or its name alone

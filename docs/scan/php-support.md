@@ -66,6 +66,13 @@ model is asked who can set the values that the dangerous call of the record rece
 constructor takes, and a value that a closure takes with `use ($x)` from a function around it that the project does
 not call (`return function (App $app, array $settings) { ... }`).
 
+A closure that a function returns, such as the middleware of `$app->add(auth())`, is such an entry, `(no name)` with its
+file and line. Its code is a function of its own: [Shared code and middleware](interpreting-results.md#shared-code) and
+the [JSON reference](findings-schema.md#function-around-an-operation) name it `function returned by auth`, with its own
+lines, never those of `auth`. Nothing links it to `$app->add(...)` or to the routes yet. A closure that a file returns
+(`return function (App $app, array $settings) { ... }` at the top of a file) has no function with a name around it: it
+and a closure it returns stay without a function name in the report.
+
 Such a function is one that the project does not call, or that it also hands over: as an argument, in an array
 (`[$this, 'run']`, `[Job::class, 'run']`), by its name in a text, by a mark, or as a method of a class whose base
 comes from a package. A function that a function of the language gets by its name (`array_map([$this, 'one'],
@@ -106,6 +113,30 @@ routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML
 - Functions of a file with a syntax error.
 - A function that only a function of a package calls, without a mark, an argument or a base class of that package.
 - Functions beyond the bound of work in a large library: the gap `work_limit` names how many.
+
+### Registered functions
+
+The saved file lists each line that hands a function of the project to other code under
+`shared_code.registrations`, with the object it is handed to and the entries tied to it
+([JSON reference](findings-schema.md#registered-functions)). A row is a fact: it changes no status
+and no page shows it yet. The rows are found by the grammar, with no list of frameworks:
+
+- **A name as a value**, `$app->add([Auth::class, 'check'])`, and a class named in an attribute,
+  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes.
+- **A called factory**, `$app->add(Auth::limit(10))`: the row has `result_handed`.
+- **An inline function**, `$app->add(function ($req, $next) { ... })`.
+- **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list
+  or a class under `services:` in `config/services.yaml`: a row of the site kind `text`. Such a row is
+  tied to no entry: it is saved, but no route list shows it.
+
+A row is tied to the entries that have the line as their own, such as the routes of a marked
+controller, and else to the entries registered on the same object. A tie is not a call: it says
+that the function is registered beside the routes, not that it runs for them. A variable bound to a
+closure, `$check = function (...) { ... }; $app->add($check)`, gives the row of that closure. A value
+that names no definition, such as a parameter or an array element, is counted on the object
+(`unresolved_values`), not saved. `$app->mount('/reports', Reports::class)` is no entry today, so
+the rows beside it are tied to `function` entries or to none
+([issue 271](https://github.com/zazzcode/zazzles/issues/271)).
 
 ## What is checked
 

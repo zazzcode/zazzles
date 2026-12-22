@@ -77,6 +77,7 @@ func (r *AnalysisReport) MergeEntries(other *AnalysisReport) {
 	r.DispatchBindings = append(r.DispatchBindings, other.DispatchBindings...)
 	r.Callables = append(r.Callables, other.Callables...)
 	r.InvocationContexts = append(r.InvocationContexts, other.InvocationContexts...)
+	r.AddRegistered(other.Registered)
 }
 
 // SelectEntries keeps the closed entry/registration/context/use subset for a filter.
@@ -128,6 +129,11 @@ func (r *AnalysisReport) SelectEntries(keep map[string]bool) {
 	r.Uses = uses
 	r.selectApplications(keep)
 	r.selectFunctions()
+	function := map[string]bool{}
+	for _, e := range r.Entries {
+		function[e.ID] = e.Kind == FunctionEntryKind
+	}
+	r.Registered.selectRegistered(keep, func(id string) bool { return function[id] })
 }
 
 func (r *AnalysisReport) validateReferences() error {

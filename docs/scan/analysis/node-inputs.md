@@ -276,6 +276,12 @@ its own record there, with the entry kind `function`, for example `function ping
 The decision model is asked who can set the values that the dangerous call receives
 ([functions called from outside](../../../.zazz/specifications/scan/functions-called-from-outside.md)).
 
+A function without a name that another function returns, such as the middleware of `app.use(isAuthorized())` in
+`function isAuthorized() { return (req, res, next) => { ... } }`, is such an entry, `(no name)` with its file and line. Its code is
+a function of its own: [Shared code and middleware](../interpreting-results.md#shared-code) and the
+[JSON reference](../findings-schema.md#function-around-an-operation) name it `function returned by isAuthorized`, with its own lines,
+never those of `isAuthorized`. Nothing links it to `app.use(...)` or to the routes yet.
+
 - **One record carries the others** when the values of one function pass through the parameter of another and take the same way after it.
   A route that reaches the call keeps its record, and a function gets no second one there for the same values.
 - **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it, how many callers on the way up were
@@ -326,6 +332,15 @@ The decision model is asked who can set the values that the dangerous call recei
 - **A way that is not read** still gives a record, under the function that holds the call, with `work_limit`: a way up longer than 8
   functions, more than 32 callers (the gap says how many), `run.call(...)` and `run.apply(...)`, and a private method that its class names but
   whose call is not resolved to it (`other.#run(job)`). `this.#run(job)` is resolved like `this.run(job)`.
+- **A value that the flow cannot read** keeps the call's own record too. When a route or a function reaches the call but gives it no record,
+  and passes its function, at a parameter the call depends on, only a value without outside data and with a limit of its own (a stored
+  row, the result of a call that is not read, a parameter that is not bound), the call is read in its own function with
+  `function_origin_unread` and `work_limit`: `evaluate(await latest())` with `function evaluate(row) { return eval(row.expression) }`. Such a
+  record is never Protected and is Review at most. When the decision model is asked about it, the question of who sets the function's
+  values can close it (`operator`, `project_code_only`); a limit that fixes the outcome of its family keeps it at Review without a request.
+  The response of the route, also under another name (`const out = res`), is not such a value, and neither is a value at a parameter the
+  call does not use (`evaluate('1+1', await latest())` with `eval(expr)`). The cost is a Review record for a call that only start-up code
+  feeds, such as a check of a configured address.
 - **A function handed by its name to a one-shot `fs` call** (`fs.readFile(req.query.p, after)`) is read under the route or function around
   the call, with the other arguments, also where the call itself is read as a file read: `data` of `after(err, data)` gets `p`.
 - **Read:** every kind of record except a field without a check, and a log line without a secret. The second parameter can be the response, as in
@@ -371,6 +386,35 @@ The decision model is asked who can set the values that the dangerous call recei
 - **Time:** Juice Shop takes about 15% longer than without this step. A library takes longer: `lodash.js` alone takes about 1.4 s, where
   it took 0.2 s without this step, the whole lodash package 3.3 s instead of 1 s, the npm package 1.8 s instead of 0.9 s, and
   `corepack.cjs` 3.2 s instead of 2.2 s. The work is bounded by the limits above, not by a clock.
+
+## Registered functions
+
+The saved file lists each line that hands a function of the project to other code under
+`shared_code.registrations`, with the object it is handed to and the entries tied to it
+([JSON reference](../findings-schema.md#registered-functions)). A row is a fact: it changes no
+status and no page shows it yet. The rows are found by the grammar, with no list of frameworks:
+
+- **A name as a value**, `app.use(requireLogin)` or `router.get('/a', check, show)`, and a class or
+  function named in a decorator, `@UseGuards(AuthGuard)` on a handler or on its class.
+- **A called factory**, `app.use(isAuthorized())`: the row has `result_handed`, and its definition is the
+  function that `isAuthorized` returns.
+- **An inline function**, `app.use((req, res, next) => { ... })`.
+
+A row is tied to the entries that have the line as their own, such as the route of
+`app.get('/a', check, show)` or the routes of a decorated class, and else to the entries
+registered on the same object. A tie is not a call: `app.use(audit)` written after a route is
+tied to it through `app`, though Express runs it only for later routes. Two more facts come from
+the existing readers: an Express route gives the middleware that its access evidence records a
+`placement` with the source `reader` and its order in the chain, also through a mounted router,
+and a Next.js `middleware.ts` gives one row of the site kind `reader`, tied to the routes that
+its matcher covers.
+
+Not covered: JavaScript has no full name of a function in text, so a name in a list of strings or
+in a configuration file gives no row. A class handed with no object, such as
+`{ provide: APP_GUARD, useClass: SessionGuard }`, is counted in `untied_without_object`, not
+saved. A route registered by a call that is not named after an HTTP method, such as
+`hub.route('/orders', list)`, is no entry today, so the rows beside it are tied to `function`
+entries or to none ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
 
 ## Type facts and semantic judgment
 

@@ -19,17 +19,20 @@ import (
 // EnclosingFunction is one row of the report's functions table
 // (AnalysisReport.Functions): the smallest named callable whose syntax holds
 // the operation of one or more uses, which name it by CandidateUse.FunctionID.
-// A report from a build before the table has none (nil); a new report always
-// has one, empty when no operation is inside a named callable. A use has no
-// reference when its operation is outside any callable; when the smallest
-// callable around it has no name, as a callable without a name of its own in
-// a call's arguments or returned by a function; when that callable has a
-// syntax error anywhere inside, as an unknown function is better than a wrong
-// range; when its label cannot be saved; when the operation has no byte
-// range, or its file was not parsed or not at the operation's digest; and
-// when the climb passes its step bound (parse.EnclosingCallable). Neither is
-// sent to the decision model. Name is display text as the source writes it;
-// the ID is the identity.
+// A callable without a name of its own that a function returns is named
+// after that function (ReturnedFunctionLabel) and keeps its own range, so its
+// work is never credited to the function that returns it. A report from a
+// build before the table has none (nil); a new report always has one, empty
+// when no operation is inside a named callable. A use has no reference when
+// its operation is outside any callable; when the smallest callable around it
+// has no name, as a callable without a name of its own in a call's arguments,
+// or one returned by a function without a label; when that callable or the
+// function that returns it has a syntax error anywhere inside, as an unknown
+// function is better than a wrong range; when its label cannot be saved; when
+// the operation has no byte range, or its file was not parsed or not at the
+// operation's digest; and when the climb passes its step bound
+// (parse.EnclosingCallable). Neither is sent to the decision model. Name is
+// display text as the source writes it; the ID is the identity.
 type EnclosingFunction struct {
 	// ID is "fn:v1:" and the lowercase hexadecimal SHA-256 of the UTF-8
 	// bytes of the compact JSON array ["function",file,file digest,start
@@ -38,7 +41,8 @@ type EnclosingFunction struct {
 	// \u0026, \u2028 and \u2029 (FunctionID).
 	ID string `json:"id"`
 	// Name is the declared name, Class.method or Class::method, or the name
-	// or fixed member the callable is bound to, as written.
+	// or fixed member the callable is bound to, as written, or "function
+	// returned by" and such a name for a returned callable without a name.
 	Name string `json:"name"`
 	// Span is the whole callable with its signature.
 	Span Span `json:"span"`
@@ -58,6 +62,19 @@ func FunctionID(file, sha string, start, end int) string {
 // ValidFunctionLabel reports a name that both readers accept: one line of
 // 1 to 120 Unicode characters without control or line separator characters.
 func ValidFunctionLabel(s string) bool { return ValidSettingLabel(s) }
+
+// ReturnedFunctionLabel is the label of a callable without a name of its own
+// that a function returns: "function returned by" and the label of the
+// nearest labelled function that returns it, its factory. ok is false when
+// the label cannot be saved, as when it passes 120 characters: no label is
+// better than a cut one. The test of an empty factory label is defence: the
+// one caller (parse.EnclosingCallable) asks only for a factory with a label,
+// and checks the result again as it does every label. Rule: contract 06,
+// section 4, "a function returned without a name".
+func ReturnedFunctionLabel(factory string) (string, bool) {
+	label := "function returned by " + factory
+	return label, factory != "" && ValidFunctionLabel(label)
+}
 
 func compareFunctions(a, b EnclosingFunction) int { return strings.Compare(a.ID, b.ID) }
 

@@ -53,6 +53,9 @@ type pythonModule struct {
 	clients map[string]bool
 }
 type pythonSet struct {
+	// defsIn keeps, while functionUses walks, what a name resolves to in a function
+	// (definitionIn). Nil outside that walk.
+	defsIn        map[defInKey]defInResult
 	acquisition   *analysis.InputRecorder
 	witnessPlans  map[string]*pythonWitnessPlan
 	summaries     map[string]*parse.ClosedCallable
@@ -165,6 +168,33 @@ func pyWalk(n *sitter.Node, fn func(*sitter.Node)) {
 	fn(n)
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		pyWalk(n.NamedChild(i), fn)
+	}
+}
+
+// pyPlace is where the scoped walk is: the parent of the node, and the functions around
+// it, the outermost first.
+type pyPlace struct {
+	parent *sitter.Node
+	fns    []*sitter.Node
+}
+
+// pyWalkScoped walks as pyWalk does and gives each node its kind and its place, so that
+// what it visits need not climb the tree for them (06.P).
+func pyWalkScoped(n *sitter.Node, fn func(n *sitter.Node, kind string, at pyPlace)) {
+	var walk func(n *sitter.Node, at pyPlace)
+	walk = func(n *sitter.Node, at pyPlace) {
+		kind := n.Kind()
+		fn(n, kind, at)
+		inner := pyPlace{parent: n, fns: at.fns}
+		if kind == "function_definition" {
+			inner.fns = append(at.fns[:len(at.fns):len(at.fns)], n)
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			walk(n.NamedChild(i), inner)
+		}
+	}
+	if n != nil {
+		walk(n, pyPlace{})
 	}
 }
 

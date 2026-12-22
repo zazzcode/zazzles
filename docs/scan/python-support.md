@@ -113,6 +113,13 @@ decision model is asked who can set the values that the dangerous call of the re
 ([question](findings-schema.md)). Each parameter can hold data from outside, and so can a value that the
 constructor keeps (`self.host = host`) and a parameter of the function around a nested function.
 
+A `lambda` that a function returns, such as the hook of `app.before_request(require_role('admin'))` with
+`def require_role(role): return lambda: ...`, is recorded under the entry `require_role`, the function that the project
+hands over. Its code is a function of its own: [Shared code and middleware](interpreting-results.md#shared-code) and the
+[JSON reference](findings-schema.md#function-around-an-operation) name it `function returned by require_role`, with its
+own lines, never those of `require_role`. So the entry and the function of one operation have different names here. A
+returned inner `def` keeps its own name. Nothing links it to `app.before_request(...)` or to the routes yet.
+
 Such a function is one that the project does not call, or that it also hands over: by a mark, as an argument, as a
 method of a class whose base comes from a package (`_run` of a tool as well as `run`, also when the class calls it
 itself), or by its module and name in a text (`send_task('tasks.job')`). A call that is not resolved but can be the
@@ -196,6 +203,32 @@ call that was not read (the gap `log_transform_unresolved`).
   read.
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
+
+### Registered functions
+
+The saved file lists each line that hands a function of the project to other code under
+`shared_code.registrations`, with the object it is handed to and the entries tied to it
+([JSON reference](findings-schema.md#registered-functions)). A row is a fact: it changes no status
+and no page shows it yet. The rows are found by the grammar, with no list of frameworks:
+
+- **A name as a value**, `app.before_request(check)`, and a decorator that hands the function to an
+  object, `@bus.before` on `check_token`. A decorator of the project that wraps a function, such as
+  `@login_required` defined in the project, gives a row of that decorator tied to the route it marks,
+  when it is written below the decorator that registers the route. Python applies decorators from the
+  nearest one upward, so `@login_required` written above `@app.route('/x')` wraps the function after
+  it was registered and does not run for `/x`: it gets no tie by its own line. It can still be a row
+  without a tie, or tied through its object.
+- **A called factory**, `app.before_request(require_role('admin'))`: the row has `result_handed`.
+- **An inline `lambda`**, `bus.use(lambda req: req)`.
+- **A full dotted name in a text**, `MIDDLEWARE = ["accounts.middleware.Trace"]`: a row of the site kind
+  `text`. Such a row is tied to no entry: it is saved, but no route list shows it.
+
+A row is tied to the entries that have the line as their own, and else to the entries registered
+on the same object, such as the routes of `app`. A tie is not a call: it says that the function is
+registered beside the routes, not that it runs for them. A value under a keyword, `sender=Model`,
+is no row of its own, and a decorator of a package gives none. A value that names no definition is
+counted on the object (`unresolved_values`); a name that Python binds in every module, as `__name__`
+in `Flask(__name__)`, is no such value.
 
 ### WSGI applications
 

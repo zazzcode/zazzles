@@ -139,5 +139,5 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 		return nil, parse.Registrations{}, err
 	}
 	parse.AddFullNameLines(&uses, py.fullNames(), inv)
-	return r, parse.CollectRegistrations(r, &uses, py.calledInProject), nil
+	return r, parse.CollectRegistrations(r, &uses, parse.RegistrationFacts{Called: py.calledInProject}), nil
 }

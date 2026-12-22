@@ -33,7 +33,7 @@ func TestRegistrationTiesWholeClassOrigin(t *testing.T) {
 		{Definition: guardAll, DefinitionKind: ValueClass, Site: SiteValue, HandedTo: HandedMark, Line: classMark, Receiver: "Guards", ReceiverPackage: true},
 		{Definition: guardA, DefinitionKind: ValueClass, Site: SiteValue, HandedTo: HandedMark, Line: markA, Receiver: "Guards", ReceiverPackage: true},
 	}}
-	g := CollectRegistrations(r, uses, func(analysis.Span) bool { return false })
+	g := CollectRegistrations(r, uses, RegistrationFacts{Called: func(_, _ analysis.Span) bool { return false }})
 	got := map[analysis.Span][]int{}
 	for _, row := range g.Rows {
 		if row.Tie != TieOwnLine {
@@ -65,7 +65,7 @@ func TestRegistrationTiesMarkedDefinition(t *testing.T) {
 		{Definition: handler, DefinitionKind: ValueMethod, Site: SiteMark, HandedTo: HandedMark, Line: mark, Receiver: "bus", ReceiverAt: &origin},
 		{Definition: sibling, DefinitionKind: ValueMethod, Site: SiteMark, HandedTo: HandedMark, Line: mark, Receiver: "bus", ReceiverAt: &origin},
 	}}
-	g := CollectRegistrations(r, uses, func(analysis.Span) bool { return false })
+	g := CollectRegistrations(r, uses, RegistrationFacts{Called: func(_, _ analysis.Span) bool { return false }})
 	for _, row := range g.Rows {
 		if *row.Definition == sibling && row.Tie == TieOwnLine {
 			t.Fatalf("the sibling is tied by the handler's mark: %+v", row)

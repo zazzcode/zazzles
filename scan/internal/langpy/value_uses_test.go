@@ -152,7 +152,7 @@ class App:
         self.bus.before(audit)
 def wire(b):
     b.before(audit)
-`}, []string{"function@2 value 11 to call by b?", "function@2 value 4 to call by server", "function@2 value 9 to call by self.bus?"}},
+`}, []string{"function@2 value 11 to call by b", "function@2 value 4 to call by server", "function@2 value 9 to call by self.bus?"}}, // 06 revision V6: a parameter is one binding
 		{"mark through an object", map[string]string{"app.py": `from hub import Bus
 bus = Bus()
 @bus.before
@@ -421,11 +421,13 @@ app = Bus()
 g = lambda app: app.before(helper)
 h = lambda req, app=None: app.before(helper)
 `})
+	// 06 revision V6: a parameter that its function does not bind again is one binding (lines
+	// 9, 50, 60 and 61); a loop or case target is not a parameter (17, 55).
 	want := []string{"function@2 value 14 to call by app?", "function@2 value 17 to call by app?", "function@2 value 30 to call by app",
 		"function@2 value 39 to call by app?", "function@2 value 43 to call by app?", "function@2 value 47 to call by app?",
-		"function@2 value 50 to call by app?", "function@2 value 55 to call by app?", "function@2 value 58 to call by app",
-		"function@2 value 6 to call by app", "function@2 value 60 to call by app?", "function@2 value 61 to call by app?",
-		"function@2 value 9 to call by b?", "inline@50 inline 50", "inline@58 inline 58", "method@19 value 24 to call by bus", "method@19 value 35 to call by bus"}
+		"function@2 value 50 to call by app", "function@2 value 55 to call by app?", "function@2 value 58 to call by app",
+		"function@2 value 6 to call by app", "function@2 value 60 to call by app", "function@2 value 61 to call by app",
+		"function@2 value 9 to call by b", "inline@50 inline 50", "inline@58 inline 58", "method@19 value 24 to call by bus", "method@19 value 35 to call by bus"}
 	if got := renderValueUses(uses); !slices.Equal(got, want) {
 		t.Fatalf("uses\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
@@ -796,9 +798,9 @@ func registrationFactsOf(t *testing.T, files map[string]string) (parse.ValueUses
 		t.Fatal(err)
 	}
 	asked := map[string]bool{}
-	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(analysis.Span) bool) {
+	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(def, line analysis.Span) bool) {
 		for _, u := range uses.Uses {
-			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition)
+			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition, analysis.Span{})
 		}
 	})
 	if err != nil {

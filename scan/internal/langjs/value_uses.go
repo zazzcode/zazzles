@@ -44,7 +44,7 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 // runValueUses is RunWithValueUses with a step that runs while the files are still open:
 // while gets the report, the collection and called, which says whether the project calls a
 // definition (calledInProject). Added for step 06.
-func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options, while func(*analysis.AnalysisReport, *parse.ValueUses, func(analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
+func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options, while func(*analysis.AnalysisReport, *parse.ValueUses, func(def, line analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	set, selected, err := openJavaScriptSet(inv)
 	if err != nil {
 		return nil, parse.ValueUses{}, err
@@ -101,7 +101,7 @@ func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, op
 	noteCallValues(set, searches)
 	v.uses.Sort()
 	if while != nil {
-		while(r, &v.uses, func(def analysis.Span) bool { return calledInProject(set, searches, def) })
+		while(r, &v.uses, func(def, line analysis.Span) bool { return calledInProject(set, searches, def, line) })
 	}
 	return r, v.uses, nil
 }
@@ -155,6 +155,9 @@ func (v *jsValueUses) site(m *sourceModule, n *sitter.Node) {
 	case "method_definition":
 		if len(decoratorsOf(n)) > 0 {
 			v.methods = append(v.methods, originRef{m: m, n: n})
+		}
+		if p := n.Parent(); p != nil && p.Kind() == "object" {
+			v.inline = append(v.inline, originRef{m: m, n: n}) // { key(req) { … } }: a function written in place
 		}
 		if p := n.Parent(); p != nil && p.Kind() == "class_body" {
 			if name, constructor := callableName(m, n); name != "" && !constructor {
@@ -477,6 +480,9 @@ func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, value, 
 // of a package.
 func (x *rootSearch) addUse(m *sourceModule, u parse.ValueUse, line *sitter.Node) {
 	u.Conditional = jsConditional(line)
+	if fn := jsWithin(line); fn != nil {
+		u.Within = parse.Span(m.file, fn)
+	}
 	u.ReceiverPackage = u.Receiver != "" && u.ReceiverAt == nil && x.set.packageName(m, u.Receiver)
 	x.set.valueUses.uses.Add(u)
 }
@@ -590,10 +596,13 @@ func (x *rootSearch) leftmostReceiver(m *sourceModule, n *sitter.Node) (string, 
 // when the module exports it by its name (module.exports = router).
 func (x *rootSearch) binding(m *sourceModule, id *sitter.Node) *analysis.Span {
 	defs := x.set.nameDefs(m, id)
-	if len(defs) != 1 || defs[0].param != nil {
+	if len(defs) != 1 {
 		return nil
 	}
 	d := defs[0]
+	if d.param != nil {
+		return x.parameterBinding(m, d)
+	}
 	imp := d.imp
 	if imp == nil && d.at != nil {
 		// const sub = require('./sub'): the module keeps it as an import of that name.
@@ -620,6 +629,35 @@ func (x *rootSearch) binding(m *sourceModule, id *sitter.Node) *analysis.Span {
 		return nil // the name of a loop stands for each element: no one object
 	}
 	at := parse.Span(m.file, x.declarationOf(m, n))
+	return &at
+}
+
+// parameterBinding returns the binding of a parameter, a plain name that the body of its
+// function does not assign again: one binding inside that body (06, the owner's revision of
+// 2026-12-21). A pattern, and a name assigned again, have none.
+func (x *rootSearch) parameterBinding(m *sourceModule, d originDef) *analysis.Span {
+	params := parameterPatterns(d.param)
+	if len(d.ref.fields) > 0 || d.index >= len(params) || params[d.index] == nil {
+		return nil
+	}
+	return x.parameterAt(m, d.param, params[d.index])
+}
+
+// parameterAt returns the binding of the parameter p of the function fn: p itself, when it
+// is a plain name that the body does not assign again.
+func (x *rootSearch) parameterAt(m *sourceModule, fn, p *sitter.Node) *analysis.Span {
+	if p == nil || p.Kind() != "identifier" {
+		return nil
+	}
+	for _, a := range m.originIndex().assigned[textNode(p, m.src)] {
+		if a.StartByte() >= fn.StartByte() && a.EndByte() <= fn.EndByte() {
+			return nil
+		}
+	}
+	at := parse.Span(m.file, p)
+	if v := x.set.valueUses; v != nil {
+		v.uses.AddParameter(at)
+	}
 	return &at
 }
 
@@ -882,10 +920,14 @@ func classNode(n *sitter.Node) bool {
 }
 
 // jsValueKind says what a definition is. A function written as the value of a declaration,
-// an assignment or a field is named by it.
+// an assignment or a field is named by it. A method written in an object literal is a
+// function written in place, like the value of a key.
 func jsValueKind(n *sitter.Node) string {
 	switch n.Kind() {
 	case "method_definition":
+		if p := n.Parent(); p != nil && p.Kind() == "object" {
+			return parse.ValueInline // a method written in an object literal, as key: function () {} is
+		}
 		return parse.ValueMethod
 	case "class_declaration", "class", "abstract_class_declaration":
 		return parse.ValueClass
@@ -926,6 +968,17 @@ func jsConditional(line *sitter.Node) bool {
 		}
 	}
 	return false
+}
+
+// jsWithin returns the innermost function whose body holds a line: a decorator, a
+// parameter and a class header are outside the function they belong to.
+func jsWithin(line *sitter.Node) *sitter.Node {
+	for at, p := line, line.Parent(); p != nil; at, p = p, p.Parent() {
+		if aFunction(p) && sameNode(p.ChildByFieldName("body"), at) {
+			return p
+		}
+	}
+	return nil
 }
 
 // packageName reports a name, or a member of one, whose leftmost name is an import from
@@ -1071,6 +1124,7 @@ func (x *rootSearch) noteValuesOf(m *sourceModule, call *sitter.Node, objects ma
 	if list == nil || list.Kind() != "arguments" || list.NamedChildCount() == 0 {
 		return
 	}
+	x.noteObjectsToParameters(m, call, list, objects)
 	receiver, at := x.callReceiver(m, call)
 	if at == nil {
 		return
@@ -1100,6 +1154,38 @@ func (x *rootSearch) noteValuesOf(m *sourceModule, call *sitter.Node, objects ma
 	}
 }
 
+// noteObjectsToParameters reads a call of one function of the project that passes an
+// object of the collection to a parameter: the object is handed over to the parameter's
+// binding (parameterBinding), one step (06, the owner's revision of 2026-12-21).
+func (x *rootSearch) noteObjectsToParameters(m *sourceModule, call, list *sitter.Node, objects map[analysis.Span]bool) {
+	callee := unwrapTS(calleeOf(call))
+	if callee == nil || callee.Kind() != "identifier" || call.Kind() != "call_expression" {
+		return
+	}
+	targets, unclear := x.valueTargets(m, callee)
+	if unclear || len(targets) != 1 || !aFunction(targets[0].n) {
+		return
+	}
+	fn := targets[0]
+	params := parameterPatterns(fn.n)
+	for i := uint(0); i < list.NamedChildCount() && int(i) < len(params); i++ {
+		id, p := unwrapTS(list.NamedChild(i)), params[i]
+		if id == nil || id.Kind() != "identifier" || p == nil || p.Kind() != "identifier" {
+			continue
+		}
+		object := x.binding(m, id)
+		if object == nil || !objects[*object] {
+			continue
+		}
+		param := x.parameterAt(fn.m, fn.n, p)
+		if param == nil {
+			continue
+		}
+		x.set.valueUses.uses.Values = append(x.set.valueUses.uses.Values, parse.CallValue{Kind: parse.CallValueObject, Value: parse.Span(m.file, id), Line: parse.Span(m.file, call),
+			Receiver: textNode(p, fn.m.src), ReceiverAt: param, Object: object, Conditional: jsConditional(call)})
+	}
+}
+
 // holdsUse reports a value that holds the value of a use: such a value names a
 // definition of the project. held is sorted by start.
 func holdsUse(held []analysis.Span, value analysis.Span) bool {
@@ -1117,8 +1203,9 @@ func holdsUse(held []analysis.Span, value analysis.Span) bool {
 // places of its name are those of the index of names, with the names of its imports; they
 // are resolved here, for the definitions asked for only. A call of a method of an object
 // that is not known can be it (unclear): unknown counts as called. A call inside the
-// definition itself does not start it.
-func calledInProject(set *moduleSet, searches []*rootSearch, def analysis.Span) (called bool) {
+// definition itself does not start it, and neither does a call inside line, the row's own
+// line: there the factory call whose result is handed over is the registration.
+func calledInProject(set *moduleSet, searches []*rootSearch, def, line analysis.Span) (called bool) {
 	m := set.modules[def.File]
 	if m == nil {
 		return true
@@ -1149,6 +1236,9 @@ func calledInProject(set *moduleSet, searches []*rootSearch, def analysis.Span) 
 		for _, at := range places {
 			if at.m == m && int(at.n.StartByte()) >= def.StartByte && int(at.n.EndByte()) <= def.EndByte {
 				continue
+			}
+			if at.m.file == line.File && int(at.n.StartByte()) >= line.StartByte && int(at.n.EndByte()) <= line.EndByte {
+				continue // the call at the row's own line is the registration
 			}
 			e := wholeName(at.n)
 			for e.Parent() != nil && wrapperKind(e.Parent().Kind()) {

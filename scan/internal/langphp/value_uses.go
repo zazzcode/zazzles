@@ -321,8 +321,25 @@ func (s *phpSet) addValue(m *phpModule, d phpDefinition, site string, value, lin
 // of a package.
 func (s *phpSet) addUse(m *phpModule, u parse.ValueUse, line *sitter.Node) {
 	u.Conditional = phpConditional(line)
+	if fn := phpWithin(line); fn != nil {
+		u.Within = parse.Span(m.file, fn)
+	}
 	u.ReceiverPackage = u.Receiver != "" && u.ReceiverAt == nil && phpPackageName(u.Receiver)
 	s.values.uses.Add(u)
+}
+
+// phpWithin returns the innermost function whose body holds a line: an attribute, a
+// parameter and a class header are outside the function they belong to.
+func phpWithin(line *sitter.Node) *sitter.Node {
+	for at, p := line, line.Parent(); p != nil; at, p = p, p.Parent() {
+		switch p.Kind() {
+		case "function_definition", "method_declaration", "anonymous_function", "anonymous_function_creation_expression", "arrow_function":
+			if b := phpField(p, "body"); b != nil && b.StartByte() == at.StartByte() && b.EndByte() == at.EndByte() {
+				return p
+			}
+		}
+	}
+	return nil
 }
 
 // callableArray returns the method that an array of an object or a class and a name stands for.
@@ -495,10 +512,70 @@ func phpAssignedTo(m *phpModule, value *sitter.Node) string {
 func (s *phpSet) variableBinding(m *phpModule, v *sitter.Node) *analysis.Span {
 	value := s.soleValue(m, v)
 	if value == nil || value.Parent() == nil || value.Parent().Kind() != "assignment_expression" {
-		return nil
+		return s.parameterBinding(m, v)
 	}
 	at := parse.Span(m.file, value.Parent())
 	return &at
+}
+
+// parameterBinding returns the binding of a variable that is a plain parameter of the
+// function around it, when the function does not assign it: one binding inside its body
+// (06, the owner's revision of 2026-12-21). The binding is the parameter's name.
+func (s *phpSet) parameterBinding(m *phpModule, v *sitter.Node) *analysis.Span {
+	fn := phpVariableScope(v)
+	param := phpParameterNamed(m, fn, phpText(m, v))
+	if param == nil || phpWritesVariable(m, fn, phpText(m, v)) {
+		return nil
+	}
+	at := parse.Span(m.file, param)
+	if s.values != nil {
+		s.values.uses.AddParameter(at)
+	}
+	return &at
+}
+
+// phpParameterNamed returns the name of a plain parameter of a function, by its text.
+func phpParameterNamed(m *phpModule, fn *sitter.Node, name string) *sitter.Node {
+	switch fn.Kind() {
+	case "function_definition", "method_declaration", "anonymous_function", "anonymous_function_creation_expression", "arrow_function":
+	default:
+		return nil
+	}
+	for _, p := range phpParameters(fn) {
+		if n := phpField(p, "name"); p.Kind() == "simple_parameter" && phpField(p, "reference_modifier") == nil && n != nil && phpText(m, n) == name {
+			return n
+		}
+	}
+	return nil
+}
+
+// phpWritesVariable reports a write of a variable in a function, outside the functions inside it.
+func phpWritesVariable(m *phpModule, fn *sitter.Node, name string) bool {
+	found := false
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		if found {
+			return
+		}
+		switch n.Kind() {
+		case "function_definition", "method_declaration", "anonymous_function", "anonymous_function_creation_expression", "arrow_function":
+			if n.Id() != fn.Id() {
+				return
+			}
+		case "assignment_expression", "augmented_assignment_expression", "reference_assignment_expression":
+			if l := phpField(n, "left"); l != nil && l.Kind() == "variable_name" && phpText(m, l) == name {
+				found = true
+				return
+			}
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			walk(n.NamedChild(i))
+		}
+	}
+	if body := phpField(fn, "body"); body != nil {
+		walk(body)
+	}
+	return found
 }
 
 // phpValuePlace returns the line of a value and what gets it, by one rule: the nearest
@@ -611,7 +688,7 @@ func phpValueKind(n *sitter.Node) string {
 // runValueUses is RunWithValueUses with a step that runs while the files are still open:
 // while gets the report, the collection and called, which says whether the project calls a
 // definition (calledInProject).
-func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, func(analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
+func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, func(def, line analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	if entry == "" && !inv.HasLanguage(lang.PHP) {
 		return nil, parse.ValueUses{}, nil
 	}
@@ -758,6 +835,7 @@ func (s *phpSet) noteValuesOf(m *phpModule, call *sitter.Node, objects map[analy
 	if !asked {
 		return
 	}
+	s.noteObjectsToParameters(m, call, args, objects)
 	receiver, at := s.callReceiver(m, call)
 	if at == nil {
 		return
@@ -788,6 +866,41 @@ func (s *phpSet) noteValuesOf(m *phpModule, call *sitter.Node, objects map[analy
 			cv.Kind = parse.CallValuePackage
 		}
 		s.values.uses.Values = append(s.values.uses.Values, cv)
+	}
+}
+
+// noteObjectsToParameters reads a call of a function of the project that passes an object
+// of the collection, by position, to a parameter: the object is handed over to the
+// parameter's binding (parameterBinding), one step (06, the owner's revision of 2026-12-21).
+func (s *phpSet) noteObjectsToParameters(m *phpModule, call *sitter.Node, args []*sitter.Node, objects map[analysis.Span]bool) {
+	if call.Kind() == "object_creation_expression" {
+		return
+	}
+	h := s.calledFunction(m, call)
+	if h == nil {
+		return
+	}
+	params := phpParameters(h.fn)
+	for i, a := range args {
+		if i >= len(params) || a.Kind() != "variable_name" || a.Parent() == nil || phpField(a.Parent(), "name") != nil {
+			continue
+		}
+		object := s.variableBinding(m, a)
+		if object == nil || !objects[*object] {
+			continue
+		}
+		name := phpField(params[i], "name")
+		if name == nil || params[i].Kind() != "simple_parameter" {
+			continue
+		}
+		param := phpParameterNamed(h.module, h.fn, phpText(h.module, name))
+		if param == nil || phpWritesVariable(h.module, h.fn, phpText(h.module, name)) {
+			continue
+		}
+		at := parse.Span(h.module.file, param)
+		s.values.uses.AddParameter(at)
+		s.values.uses.Values = append(s.values.uses.Values, parse.CallValue{Kind: parse.CallValueObject, Value: parse.Span(m.file, a), Line: parse.Span(m.file, call),
+			Receiver: phpText(h.module, name), ReceiverAt: &at, Object: object, Conditional: phpConditional(call)})
 	}
 }
 
@@ -864,7 +977,7 @@ func holdsUse(held []analysis.Span, value analysis.Span) bool {
 // the walk and resolved here, for the definitions asked for only. A call of a method on
 // an object that is not known can be it: unknown counts as called. A call inside the
 // definition itself does not start it.
-func (s *phpSet) calledInProject(def analysis.Span) (called bool) {
+func (s *phpSet) calledInProject(def, line analysis.Span) (called bool) {
 	v := s.values
 	m := s.modules[def.File]
 	if v == nil || m == nil {
@@ -890,6 +1003,9 @@ func (s *phpSet) calledInProject(def analysis.Span) (called bool) {
 		c := v.calls[i]
 		if c.module.file == def.File && int(c.call.StartByte()) >= def.StartByte && int(c.call.EndByte()) <= def.EndByte {
 			continue
+		}
+		if c.module.file == line.File && int(c.call.StartByte()) >= line.StartByte && int(c.call.EndByte()) <= line.EndByte {
+			continue // the call at the row's own line is the registration
 		}
 		if class {
 			if d := s.classOf(c.module, c.call, 0); c.call.Kind() == "object_creation_expression" && d != nil && d.module == m && d.node.StartByte() == node.StartByte() {

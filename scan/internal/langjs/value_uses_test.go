@@ -133,7 +133,7 @@ class App {
   setup() { this.bus.before(audit); }
 }
 function wire(b) { b.before(audit); }
-`, []string{"function@2 value 3 to call by server", "function@2 value 6 to call by this.bus?", "function@2 value 8 to call by b?"}},
+`, []string{"function@2 value 3 to call by server", "function@2 value 6 to call by this.bus?", "function@2 value 8 to call by b"}}, // 06 revision V6: a parameter is one binding
 		{"mark through an object", "app.ts", `import { Bus } from 'hub';
 const bus = new Bus();
 class Jobs {
@@ -407,6 +407,7 @@ func TestValueUsesOutOfScope(t *testing.T) {
 			"lib/hub.test.ts:2 at app/api/a/route.ts:6",
 			"lib/hub.ts:1 at app/api/a/route.ts:4",
 			"lib/hub.ts:1 at lib/far.ts:2",
+			"lib/hub.ts:2 at lib/hub.ts:2", // the method written in the object literal (06 revision F5)
 			"unread docs/sample.ts out_of_scope",
 			"unread lib/__mocks__/m.ts test_without_entry",
 			"unread lib/bad.ts syntax_error",
@@ -420,6 +421,7 @@ func TestValueUsesOutOfScope(t *testing.T) {
 			"lib/hub.ts:1 at app/api/a/route.ts:4",
 			"lib/hub.ts:1 at lib/far.ts:2",
 			"lib/hub.ts:1 at lib/hub.test.ts:3",
+			"lib/hub.ts:2 at lib/hub.ts:2", // the method written in the object literal (06 revision F5)
 			"unread docs/sample.ts out_of_scope",
 			"unread lib/__mocks__/m.ts test_without_entry",
 			"unread lib/bad.ts syntax_error",
@@ -433,6 +435,7 @@ func TestValueUsesOutOfScope(t *testing.T) {
 			"lib/hub.ts:1 at app/api/a/route.ts:4",
 			"lib/hub.ts:1 at docs/sample.ts:3",
 			"lib/hub.ts:1 at lib/far.ts:2",
+			"lib/hub.ts:2 at lib/hub.ts:2", // the method written in the object literal (06 revision F5)
 			"unread lib/__mocks__/m.ts test_without_entry",
 			"unread lib/bad.ts syntax_error",
 			"unread lib/hub.test.ts test_without_entry",
@@ -743,9 +746,9 @@ bus.later((d) => exec(d));
 func registrationFactsOf(t *testing.T, files map[string]string) (parse.ValueUses, map[string]bool) {
 	t.Helper()
 	asked := map[string]bool{}
-	_, uses, err := runValueUses(valueFixture(t, files), "", nil, parse.Options{}, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(analysis.Span) bool) {
+	_, uses, err := runValueUses(valueFixture(t, files), "", nil, parse.Options{}, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(def, line analysis.Span) bool) {
 		for _, u := range uses.Uses {
-			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition)
+			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition, analysis.Span{})
 		}
 	})
 	if err != nil {

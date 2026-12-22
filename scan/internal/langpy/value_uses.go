@@ -134,6 +134,8 @@ type pythonValues struct {
 	resolved map[uintptr]bool
 	// local holds the one assignment of a name in a function, read once (localAssignment).
 	local map[localKey]*sitter.Node
+	// binds counts, by function and name, what binds the name in the function (localBindings).
+	binds map[localKey]int
 	// family and names are the methods by name and the index of names of every file that
 	// the collection reads (indexValueNames).
 	family map[string][]*pythonOwner
@@ -290,6 +292,9 @@ func (s *pythonSet) addValue(m *pythonModule, d pythonDefinition, site string, v
 // of a package.
 func (s *pythonSet) addUse(m *pythonModule, u parse.ValueUse, line *sitter.Node) {
 	u.Conditional = pyConditional(line)
+	if fn := pyWithin(line); fn != nil {
+		u.Within = parse.Span(m.file, fn)
+	}
 	u.ReceiverPackage = u.Receiver != "" && u.ReceiverAt == nil && s.packageName(m, u.Receiver)
 	s.values.uses.Add(u)
 }
@@ -409,6 +414,22 @@ func (s *pythonSet) localAssignment(m *pythonModule, fn *sitter.Node, name strin
 	if a, ok := s.values.local[key]; ok {
 		return a
 	}
+	binds, plain := s.localBindings(m, fn, name)
+	if binds != 1 {
+		plain = nil
+	}
+	s.values.local[key] = plain
+	return plain
+}
+
+// localBindings counts what binds a name in a function, its parameters included, and
+// returns the plain assignment name = value among them. A function inside has names of
+// its own.
+func (s *pythonSet) localBindings(m *pythonModule, fn *sitter.Node, name string) (int, *sitter.Node) {
+	key := localKey{fn.Id(), name}
+	if s.values.binds == nil {
+		s.values.binds = map[localKey]int{}
+	}
 	binds, plain := 0, (*sitter.Node)(nil)
 	count := func(target *sitter.Node) { binds += namesIn(m, target, name) }
 	count(fn.ChildByFieldName("parameters"))
@@ -442,11 +463,8 @@ func (s *pythonSet) localAssignment(m *pythonModule, fn *sitter.Node, name strin
 		}
 	}
 	look(pyBody(fn))
-	if binds != 1 {
-		plain = nil
-	}
-	s.values.local[key] = plain
-	return plain
+	s.values.binds[key] = binds
+	return binds, plain
 }
 
 // namesIn counts the plain names equal to name in a target, also inside a tuple or a list.
@@ -484,10 +502,66 @@ func (s *pythonSet) receiverBinding(m *pythonModule, n *sitter.Node) *analysis.S
 	}
 	_, assignment, file := s.bindingOf(m, n)
 	if assignment == nil {
-		return nil
+		return s.parameterBinding(m, n)
 	}
 	at := parse.Span(file, assignment)
 	return &at
+}
+
+// parameterBinding returns the binding of a name that is a parameter of the function or
+// lambda around it, when nothing else in that function binds it: one binding inside its
+// body (06, the owner's revision of 2026-12-21). The binding is the parameter's name.
+func (s *pythonSet) parameterBinding(m *pythonModule, n *sitter.Node) *analysis.Span {
+	name := pyText(m, n)
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if p.Kind() != "function_definition" && p.Kind() != "lambda" {
+			continue
+		}
+		if parameterNamed(m, p.ChildByFieldName("parameters"), name) != nil {
+			return s.parameterOf(m, p, name)
+		}
+		if p.Kind() == "function_definition" && m.localNamesOf(p).others[name] {
+			return nil // a local name that is no parameter
+		}
+	}
+	return nil
+}
+
+// parameterOf returns the binding of the parameter name of a function or lambda, when
+// nothing else in the function binds it.
+func (s *pythonSet) parameterOf(m *pythonModule, fn *sitter.Node, name string) *analysis.Span {
+	param := parameterNamed(m, fn.ChildByFieldName("parameters"), name)
+	if param == nil {
+		return nil
+	}
+	if fn.Kind() == "function_definition" {
+		if binds, _ := s.localBindings(m, fn, name); binds != 1 {
+			return nil
+		}
+	}
+	at := parse.Span(m.file, param)
+	if s.values != nil {
+		s.values.uses.AddParameter(at)
+	}
+	return &at
+}
+
+// parameterNamed returns the name of a parameter in a list of parameters: a plain
+// parameter, also with a type or a default.
+func parameterNamed(m *pythonModule, params *sitter.Node, name string) *sitter.Node {
+	for i := uint(0); params != nil && i < params.NamedChildCount(); i++ {
+		p := params.NamedChild(i)
+		switch p.Kind() {
+		case "default_parameter", "typed_default_parameter":
+			p = p.ChildByFieldName("name")
+		case "typed_parameter":
+			p = p.NamedChild(0)
+		}
+		if p != nil && p.Kind() == "identifier" && pyText(m, p) == name {
+			return p
+		}
+	}
+	return nil
 }
 
 // callReceiver returns the object that a call is made on: bus in bus.before(f), self.bus
@@ -780,7 +854,7 @@ func sameNode(a, b *sitter.Node) bool {
 // runValueUses is RunWithValueUses with a step that runs while the files are still open:
 // while gets the report, the collection and called, which says whether the project calls a
 // definition (calledInProject).
-func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, func(analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
+func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, func(def, line analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	if entry == "" && !inv.HasLanguage(lang.Python) {
 		return nil, parse.ValueUses{}, nil
 	}
@@ -831,6 +905,17 @@ func pyConditional(line *sitter.Node) bool {
 		}
 	}
 	return false
+}
+
+// pyWithin returns the innermost function or lambda whose body holds a line: a decorator,
+// a parameter and a class header are outside the function they belong to.
+func pyWithin(line *sitter.Node) *sitter.Node {
+	for at, p := line, line.Parent(); p != nil; at, p = p, p.Parent() {
+		if (p.Kind() == "function_definition" || p.Kind() == "lambda") && sameNode(p.ChildByFieldName("body"), at) {
+			return p
+		}
+	}
+	return nil
 }
 
 // packageName reports a name, or a dotted name, whose leftmost part is an import from
@@ -892,6 +977,36 @@ func (s *pythonSet) noteCallValues() {
 	})
 }
 
+// noteObjectsToParameters reads a call of a function of the project that passes an object
+// of the collection, by position, to a parameter: the object is handed over to the
+// parameter's binding (parameterBinding), one step (06, the owner's revision of 2026-12-21).
+func (s *pythonSet) noteObjectsToParameters(m *pythonModule, call *sitter.Node, objects map[analysis.Span]bool) {
+	d, ok := s.definition(m, call.ChildByFieldName("function"))
+	if !ok || d.node.Kind() != "function_definition" || call.ChildByFieldName("function").Kind() != "identifier" {
+		return
+	}
+	list, params := call.ChildByFieldName("arguments"), d.node.ChildByFieldName("parameters")
+	if list == nil || params == nil {
+		return
+	}
+	for i := uint(0); i < list.NamedChildCount() && i < params.NamedChildCount(); i++ {
+		a, p := list.NamedChild(i), params.NamedChild(i)
+		if a.Kind() != "identifier" || p.Kind() != "identifier" {
+			continue
+		}
+		object := s.receiverBinding(m, a)
+		if object == nil || !objects[*object] {
+			continue
+		}
+		param := s.parameterOf(d.module, d.node, pyText(d.module, p))
+		if param == nil {
+			continue
+		}
+		s.values.uses.Values = append(s.values.uses.Values, parse.CallValue{Kind: parse.CallValueObject, Value: parse.Span(m.file, a), Line: parse.Span(m.file, call),
+			Receiver: pyText(d.module, p), ReceiverAt: param, Object: object, Conditional: pyConditional(call)})
+	}
+}
+
 // noteValuesOf reads the values on one call.
 func (s *pythonSet) noteValuesOf(m *pythonModule, call *sitter.Node, objects map[analysis.Span]bool, names map[string]bool, held []analysis.Span) {
 	var args []*sitter.Node
@@ -915,6 +1030,7 @@ func (s *pythonSet) noteValuesOf(m *pythonModule, call *sitter.Node, objects map
 	if !asked {
 		return
 	}
+	s.noteObjectsToParameters(m, call, objects)
 	receiver, at := s.callReceiver(m, call)
 	if at == nil {
 		return
@@ -1002,7 +1118,7 @@ func holdsUse(held []analysis.Span, value analysis.Span) bool {
 // that can name it but is not resolved (a method of an object that is not known, a name
 // of an own import that is not resolved) counts as a call: unknown counts as called. A call
 // inside the definition itself does not start it.
-func (s *pythonSet) calledInProject(def analysis.Span) bool {
+func (s *pythonSet) calledInProject(def, line analysis.Span) bool {
 	v := s.values
 	m := s.modules[def.File]
 	if v == nil || m == nil {
@@ -1023,6 +1139,9 @@ func (s *pythonSet) calledInProject(def analysis.Span) bool {
 		c := v.calls[i]
 		if c.module.file == def.File && int(c.call.StartByte()) >= def.StartByte && int(c.call.EndByte()) <= def.EndByte {
 			continue
+		}
+		if c.module.file == line.File && int(c.call.StartByte()) >= line.StartByte && int(c.call.EndByte()) <= line.EndByte {
+			continue // the call at the row's own line is the registration
 		}
 		if s.callNames(c.module, c.call.ChildByFieldName("function"), key) {
 			return true

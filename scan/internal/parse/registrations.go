@@ -33,8 +33,8 @@ const (
 
 // The limits of a row (section 4, "Say what was not read").
 const (
-	LimitConditional          = "conditional"
-	LimitObjectUnresolved     = "object_unresolved"
+	LimitConditional      = "conditional"
+	LimitObjectUnresolved = "object_unresolved"
 	// LimitDefinitionUnresolved stays in the closed list; 06 no longer sets it, as a value
 	// that names no definition is a count on its object (RegistrationObject.UnresolvedValues).
 	LimitDefinitionUnresolved = "definition_unresolved"
@@ -108,6 +108,14 @@ type Registrations struct {
 	TextName int
 }
 
+// RegistrationFacts are what a language gives the collector beside its collection.
+type RegistrationFacts struct {
+	// Called says whether the project calls a definition. A call inside line, the row's own
+	// line, does not count: there the call of a factory whose result is handed over is the
+	// registration itself. It is asked only for a definition with an untied row; nil: never.
+	Called func(definition, line analysis.Span) bool
+}
+
 // registrationEntry is what the collector knows of one entry.
 type registrationEntry struct {
 	index    int
@@ -124,9 +132,8 @@ type registrationEntry struct {
 }
 
 // CollectRegistrations selects and ties the registration rows of one language report.
-// called says whether the project calls a definition; it is asked only for a definition
-// with an untied row.
-func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called func(analysis.Span) bool) Registrations {
+// facts are what the language adds that the collection does not hold.
+func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts RegistrationFacts) Registrations {
 	var out Registrations
 	if r == nil || uses == nil {
 		return out
@@ -134,9 +141,8 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 	uses = withBases(uses)
 	entries := registrationEntries(r)
 	classes := classSpans(uses)
-	functions := functionSpans(uses)
 	for i := range entries {
-		readEntry(&entries[i], uses, functions)
+		readEntry(&entries[i], uses)
 	}
 	copies := classMarkCopies(uses)
 
@@ -176,17 +182,26 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 			continue
 		}
 		row := RegistrationRow{Definition: &u.Definition, DefinitionKind: u.DefinitionKind, Site: u.Site, Line: u.Line, ResultHanded: u.ResultHanded,
-			TopLevel: !insideAny(u.Line, functions)}
+			TopLevel: u.Within.File == ""}
 		row.Object, row.ObjectAt, row.Limits = objectOf(u.Receiver, u.ReceiverAt, u.ReceiverPackage, u.Conditional)
 		fn := functionEntryOf(u.Definition, entries)
-		row.Tie, row.Tied = ties(placeOf(u), row.ObjectAt, fn, entries, functions)
-		if row.Tie == TieNone && !keepUntied(row, fn, called) {
+		row.Tie, row.Tied = ties(placeOf(u), row.ObjectAt, fn, entries)
+		if row.Tie == TieNone && !keepUntied(row, fn, facts.Called) {
 			continue
 		}
 		rows = append(rows, row)
 	}
 
+	var inside []analysis.Span // the handlers of the entries with a registration of their own
+	for _, e := range entries {
+		if e.own {
+			inside = append(inside, e.handlers...)
+		}
+	}
 	for _, v := range uses.Values {
+		if insideAny(v.Line, inside) {
+			continue // code inside an entry gives no row and no count: the trace reads it
+		}
 		switch v.Kind {
 		case CallValueObject:
 			// One link between objects: an object with entries handed to another object.
@@ -308,13 +323,13 @@ func withBases(uses *ValueUses) *ValueUses {
 // object of an entry with a registration of its own is the receiver of the uses whose value
 // stands in its registration (own), outside its handlers; the object of a function entry
 // is the receiver of the lines that hand its function over.
-func readEntry(e *registrationEntry, uses *ValueUses, functions []analysis.Span) {
+func readEntry(e *registrationEntry, uses *ValueUses) {
 	for _, u := range uses.Uses {
 		if e.own {
 			if (u.Site == SiteMark || u.Site == SiteBase) && marksHandler(u.Definition, e.handlers) {
 				e.marks = append(e.marks, u.Line)
 			}
-			if u.ReceiverAt != nil && !insideAny(u.Line, e.handlers) && slices.ContainsFunc(e.origins, func(o analysis.Span) bool { return ownAt(placeOf(u), o, functions) != ownNone }) {
+			if u.ReceiverAt != nil && !insideAny(u.Line, e.handlers) && slices.ContainsFunc(e.origins, func(o analysis.Span) bool { return ownAt(placeOf(u), o) != ownNone }) {
 				e.objects[*u.ReceiverAt] = true
 			}
 			continue
@@ -411,16 +426,16 @@ func objectOf(receiver string, at *analysis.Span, pkg, conditional bool) (string
 }
 
 // place is what the ties read of a row: its line, its value (empty for a mark or a base on
-// the definition), whether the line is a mark, and the definition that a mark or a base on
-// the definition is written on (marked).
+// the definition), the function whose body holds the line (within), whether the line is a
+// mark, and the definition that a mark or a base on the definition is written on (marked).
 type place struct {
-	line, value analysis.Span
-	mark        bool
-	marked      *analysis.Span
+	line, value, within analysis.Span
+	mark                bool
+	marked              *analysis.Span
 }
 
 func placeOf(u ValueUse) place {
-	p := place{line: u.Line, value: u.Value, mark: isMark(u)}
+	p := place{line: u.Line, value: u.Value, within: u.Within, mark: isMark(u)}
 	if u.Site == SiteMark || u.Site == SiteBase {
 		p.marked = &u.Definition
 	}
@@ -432,7 +447,7 @@ func placeOf(u ValueUse) place {
 // registration ties by its own line only, and only to the entries with the smallest origin
 // that holds its value (own). A mark or a base on a definition ties at a mark line, or at a
 // function entry's handed-over line, only when the definition holds the entry's handler.
-func ties(at place, object *analysis.Span, fn *registrationEntry, entries []registrationEntry, functions []analysis.Span) (string, []int) {
+func ties(at place, object *analysis.Span, fn *registrationEntry, entries []registrationEntry) (string, []int) {
 	var own, same []int
 	// The origins by which an entry has the line as its own: those that hold the value
 	// when there are any, else those that the line holds.
@@ -442,7 +457,7 @@ func ties(at place, object *analysis.Span, fn *registrationEntry, entries []regi
 			continue
 		}
 		for _, o := range e.origins {
-			switch how := ownAt(at, o, functions); {
+			switch how := ownAt(at, o); {
 			case how > best:
 				origin, best = map[int]analysis.Span{e.index: o}, how
 			case how == best && how != ownNone:
@@ -507,7 +522,7 @@ const (
 // use in the body of an inline function of the registration is that function's, not the
 // registration's; and of the segments of a chain that its line holds, the value stands in
 // one (ties keeps the strongest).
-func ownAt(at place, o analysis.Span, functions []analysis.Span) int {
+func ownAt(at place, o analysis.Span) int {
 	if at.mark {
 		if within(o, at.line) {
 			return ownLine
@@ -519,7 +534,7 @@ func ownAt(at place, o analysis.Span, functions []analysis.Span) int {
 		value = at.line
 	}
 	switch {
-	case within(value, o) && !slices.ContainsFunc(functions, func(f analysis.Span) bool { return f != value && within(f, o) && within(value, f) }):
+	case within(value, o) && !(at.within.File != "" && within(at.within, o)):
 		return ownValue
 	case within(o, at.line):
 		return ownLine
@@ -552,11 +567,11 @@ func (c markCopies) of(u ValueUse) bool {
 
 // keepUntied applies "Save a line only when it can matter": an untied line of a function
 // entry when it names an object, any other when the project never calls the definition.
-func keepUntied(row RegistrationRow, fn *registrationEntry, called func(analysis.Span) bool) bool {
+func keepUntied(row RegistrationRow, fn *registrationEntry, called func(definition, line analysis.Span) bool) bool {
 	if fn != nil {
 		return row.Object != ""
 	}
-	return called == nil || !called(*row.Definition)
+	return called == nil || !called(*row.Definition, row.Line)
 }
 
 // budget keeps at most maxLinesPerDefinition rows for one definition and maxUntiedRows
@@ -615,17 +630,6 @@ func classSpans(uses *ValueUses) []analysis.Span {
 	var out []analysis.Span
 	for _, u := range uses.Uses {
 		if u.DefinitionKind == ValueClass && !slices.Contains(out, u.Definition) {
-			out = append(out, u.Definition)
-		}
-	}
-	return out
-}
-
-// functionSpans returns the functions, methods and inline functions that the collection knows.
-func functionSpans(uses *ValueUses) []analysis.Span {
-	var out []analysis.Span
-	for _, u := range uses.Uses {
-		if u.DefinitionKind != ValueClass && !slices.Contains(out, u.Definition) {
 			out = append(out, u.Definition)
 		}
 	}

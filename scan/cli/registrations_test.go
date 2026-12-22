@@ -135,10 +135,13 @@ type knownDifferences struct {
 			Row        blindRow `json:"row"`
 		} `json:"rows"`
 		Objects []struct {
-			Name            string   `json:"name"`
-			Entries         int      `json:"entries"`
-			ExpectedEntries int      `json:"expected_entries"`
-			Clauses         []string `json:"clauses"`
+			Name            string `json:"name"`
+			Entries         int    `json:"entries"`
+			ExpectedEntries int    `json:"expected_entries"`
+			// Difference, when set, is the whole difference of an object as the test writes
+			// it ("extra object <name>", "object <name> handed_to <n>, package_values <n>").
+			Difference string   `json:"difference"`
+			Clauses    []string `json:"clauses"`
 		} `json:"objects"`
 	} `json:"languages"`
 }
@@ -221,6 +224,15 @@ func TestRegistrationsBlindFixtures(t *testing.T) {
 				listed = append(listed, d.Difference+" "+blindKey(d.Row))
 			}
 			for _, d := range known.Languages[language].Objects {
+				for _, c := range d.Clauses {
+					if known.Clauses[c] == "" {
+						t.Errorf("object %s: clause %s is not written", d.Name, c)
+					}
+				}
+				if d.Difference != "" {
+					listed = append(listed, d.Difference)
+					continue
+				}
 				listed = append(listed, fmt.Sprintf("object %s entries %d, expected %d", d.Name, d.Entries, d.ExpectedEntries))
 			}
 			slices.Sort(differences)
@@ -446,8 +458,8 @@ def fb(e):
 			"app.py:22 function@auth.py:28 events none []",
 			"app.py:23 function@auth.py:32 events none []",
 			"app.py:24 function@auth.py:24 events same object [function fa (auth.py:28) function fb (auth.py:32)]",
-			"app.py:27 class@auth.py:12 - none []", // the base, not the subclass
-			"app.py:32 function@auth.py:16 app none [] [object_unresolved]",
+			"app.py:27 class@auth.py:12 - none []",      // the base, not the subclass
+			"app.py:32 function@auth.py:16 app none []", // a parameter is one binding (V6)
 			"app.py:37 function@auth.py:4 app same object [/inner]",
 			"app.py:9 function@app.py:10 bus same object [/a /b /c]",
 		}},
@@ -510,8 +522,8 @@ export class RoleGuard { canActivate() { return true; } }
 			"app.js:14 function@auth.js:9 events none []",
 			"app.js:15 function@auth.js:7 events same object [function fa (auth.js:8) function fb (auth.js:9)]",
 			"app.js:16 function@auth.js:2 app same object [/a /b /c]",
-			"app.js:18 class@auth.js:4 - none []", // the base, not the subclass
-			"app.js:21 function@auth.js:5 srv none [] [object_unresolved]",
+			"app.js:18 class@auth.js:4 - none []",      // the base, not the subclass
+			"app.js:21 function@auth.js:5 srv none []", // a parameter is one binding (V6)
 			"app.js:6 function@auth.js:3 result app same object [/a /b /c]",
 			"app.js:8 inline@app.js:8 app same object [/a /b /c]",
 			"orders.controller.ts:11 class@guards.ts:2 - own line [/orders/two]",
@@ -536,7 +548,7 @@ export class RoleGuard { canActivate() { return true; } }
 			"public/index.php:18 method@src/Auth.php:9 $events same object [function App\\Auth::fa (src/Auth.php:10) function App\\Auth::fb (src/Auth.php:11)]",
 			"public/index.php:19 method@src/Auth.php:6 $bus same object [/a /b /c]",
 			"public/index.php:20 class@src/Guard/AuthGuard.php:4 - none []",
-			"public/index.php:24 method@src/Auth.php:8 $app none [] [object_unresolved]",
+			"public/index.php:24 method@src/Auth.php:8 $app none []", // a parameter is one binding (V6)
 			"public/index.php:9 method@src/Auth.php:7 result $bus same object [/a /b /c]",
 			"src/Base.php:5 class@src/Base.php:4 - none []", // the base, not the subclass
 			"src/Controller/OrdersController.php:15 class@src/Guard/RoleGuard.php:4 - own line [/orders/two]",
@@ -719,6 +731,114 @@ func TestRegistrationUnresolvedValues(t *testing.T) {
 		if o.Name == "server" && o.UnresolvedValues != 1 {
 			t.Errorf("server: %d unresolved values, want 1 (the service descriptor)", o.UnresolvedValues)
 		}
+	}
+}
+
+// TestRegistrationParameters (06 revision V6, F2, F5): a parameter is one binding inside its
+// function's body, and a call of that function that passes an object of the project hands
+// the object over to it, one step (handed_to); a factory call at the row's own line is the
+// registration, not a call that starts the definition (F2); a method written in an object
+// literal is a function written in place (F5, JavaScript only: the other grammars have no
+// such form).
+func TestRegistrationParameters(t *testing.T) {
+	cases := map[string]struct {
+		language string
+		files    map[string]string
+		want     []string
+		handed   string // "<object> <file>:<line> <parameter>": the binding the object with entries is handed to
+	}{
+		"python": {"py", map[string]string{
+			"app.py": `import os
+from hooks import Pipeline
+from auth import check, make_hook
+
+bus = Pipeline()
+events = Pipeline()
+
+
+def install(app):
+    app.before(check)
+
+
+install(bus)
+events.on(make_hook())
+bus.route("/a", lambda req: os.system(req.args["a"]))
+`,
+			"auth.py": "def check(req):\n    return True\n\n\ndef make_hook():\n    return lambda e: e\n",
+		}, []string{
+			"app.py:10 function@auth.py:1 app none []",
+			"app.py:14 function@auth.py:5 result events none []",
+		}, "bus app.py:9 app"},
+		"javascript": {"js", map[string]string{
+			"app.js": `const quill = require('quill');
+const { exec } = require('child_process');
+const { check, makeHook } = require('./auth');
+const app = quill();
+const events = quill();
+function install(srv) {
+  srv.use(check);
+}
+install(app);
+events.on(makeHook());
+app.use({ audit(req, res, next) { next(); } });
+app.get('/a', (req, res) => { exec(req.query.a); });
+`,
+			"auth.js": "function check(req, res, next) { next(); }\nfunction makeHook() { return (e) => e; }\nmodule.exports = { check, makeHook };\n",
+		}, []string{
+			"app.js:10 function@auth.js:2 result events none []",
+			"app.js:11 inline@app.js:11 app same object [/a]",
+			"app.js:7 function@auth.js:1 srv none []",
+		}, "app app.js:6 srv"},
+		"php": {"php", map[string]string{
+			"composer.json": `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"public/index.php": `<?php
+use App\Auth;
+use Quill\Pipeline;
+
+$bus = new Pipeline();
+$events = new Pipeline();
+
+function install($app)
+{
+    $app->use([Auth::class, 'check']);
+}
+
+install($bus);
+$events->on(Auth::hook());
+$bus->route('/a', function ($req) { return shell_exec($req->query('a')); });
+`,
+			"src/Auth.php": "<?php\nnamespace App;\n\nclass Auth\n{\n    public static function check($req) { return $req; }\n    public static function hook() { return fn ($e) => $e; }\n}\n",
+		}, []string{
+			"public/index.php:10 method@src/Auth.php:6 $app none []",
+			"public/index.php:14 method@src/Auth.php:7 result $events none []",
+		}, "$bus public/index.php:8 $app"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r, g := registrationsOf(t, c.language, c.files)
+			got := renderRegistrationRows(r, g)
+			want := slices.Clone(c.want)
+			slices.Sort(want)
+			if !slices.Equal(got, want) {
+				t.Errorf("got\n%s\nwant\n%s\nmissing %q\nextra %q", strings.Join(got, "\n"), strings.Join(want, "\n"), without(want, got), without(got, want))
+			}
+			var handed []string
+			for _, o := range g.Objects {
+				for _, to := range o.HandedTo {
+					handed = append(handed, fmt.Sprintf("%s %s:%d", o.Name, to.File, to.StartLine))
+				}
+			}
+			if want := strings.Join(strings.Fields(c.handed)[:2], " "); !slices.Equal(handed, []string{want}) {
+				t.Errorf("handed_to %q, want %q", handed, want)
+			}
+			// The line in the body of the function that gets the object is no top-level line,
+			// although that function is no definition that a row names (L3 bug 7).
+			for _, row := range g.Rows {
+				if inBody := row.Object == strings.Fields(c.handed)[2]; row.TopLevel == inBody {
+					t.Errorf("%s:%d top level %v", row.Line.File, row.Line.StartLine, row.TopLevel)
+				}
+			}
+		})
 	}
 }
 

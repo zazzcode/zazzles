@@ -126,7 +126,7 @@ class App {
     }
     public function wire($b) { $b->before('audit'); }
 }
-`, []string{"function@2 value 10 to call by $b? text", "function@2 value 3 to call by $server text", "function@2 value 7 to call by $this->bus? text", "function@2 value 8 to call by Pipeline? text"}},
+`, []string{"function@2 value 10 to call by $b text", "function@2 value 3 to call by $server text", "function@2 value 7 to call by $this->bus? text", "function@2 value 8 to call by Pipeline? text"}}, // 06 revision V6: a parameter is one binding
 		{"mark through an attribute", `<?php
 #[Before]
 function check_token($req) {}
@@ -576,9 +576,9 @@ func registrationFactsOf(t *testing.T, files map[string]string) (parse.ValueUses
 		t.Fatal(err)
 	}
 	asked := map[string]bool{}
-	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(analysis.Span) bool) {
+	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(def, line analysis.Span) bool) {
 		for _, u := range uses.Uses {
-			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition)
+			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition, analysis.Span{})
 		}
 	})
 	if err != nil {

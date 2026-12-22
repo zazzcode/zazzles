@@ -2,12 +2,61 @@
  "written_by": "[opus] implementer claude-opus-5-5, 2026-12-21, after the collector and the lead amendment C1 of the expected rows; each difference carries the clause of the reader limit that explains it. expected-rows.json stays as the lead wrote it.",
  "clauses": {
   "C2": "The JavaScript reader records no route entry for hub.route(...) and hub.mount(...): its general routes read calls named by an HTTP method (x.get('/path', h)), so every handler of this fixture is a function entry. 06 adds no entry (section 4, 'The collector adds no entry'). With no entry that has a registration of its own, the rows tie to function entries or to none, the handlers give rows of their own as function entries that name an object, and the body of the inline handler is read like a setup function (logFinish).",
-  "C3": "The PHP reader records no route entry for $router->mount('/reports', ReportsHandler::class): ReportsHandler::get is a function entry, not the handler of /reports. 06 adds no entry. So /reports is in no tie, the mark on ReportsHandler is an own line of that function entry, and the line that hands the class over gives a row."
+  "C3": "The PHP reader records no route entry for $router->mount('/reports', ReportsHandler::class): ReportsHandler::get is a function entry, not the handler of /reports. 06 adds no entry. So /reports is in no tie, the mark on ReportsHandler is an own line of that function entry, and the line that hands the class over gives a row.",
+  "C4": "06 revision V6 (owner, 2026-12-21, after the failed free measurement; contract 06 section 4): a parameter is one binding inside its function body, unless the body assigns it again, so the parameter's object is bound at the parameter and carries no object_unresolved; a call of the project function that passes an object of the project to the parameter hands that object over, one step, recorded as handed_to like a mount. The expected rows were written before the revision. The parameter's binding is an object of the roster because a row names it."
  },
  "languages": {
   "py": {
-   "rows": [],
-   "objects": []
+   "rows": [
+    {
+     "difference": "extra",
+     "clauses": [
+      "C4"
+     ],
+     "row": {
+      "line": "wiring.py:5",
+      "defined_at": "auth.py:16",
+      "object": "app",
+      "object_bound_at": "wiring.py:4",
+      "tie": "none",
+      "tied_entries": [],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C4"
+     ],
+     "row": {
+      "line": "wiring.py:5",
+      "defined_at": "auth.py:16",
+      "object": "app",
+      "object_bound_at": null,
+      "tie": "none",
+      "tied_entries": [],
+      "limits": [
+       "object_unresolved"
+      ]
+     }
+    }
+   ],
+   "objects": [
+    {
+     "name": "app",
+     "difference": "extra object app",
+     "clauses": [
+      "C4"
+     ]
+    },
+    {
+     "name": "bus",
+     "difference": "object bus handed_to 1, package_values 0",
+     "clauses": [
+      "C4"
+     ]
+    }
+   ]
   },
   "js": {
    "rows": [
@@ -148,18 +197,17 @@
     {
      "difference": "extra",
      "clauses": [
-      "C2"
+      "C2",
+      "C4"
      ],
      "row": {
       "line": "server.ts:21",
       "defined_at": "auth.ts:22",
       "object": "res",
-      "object_bound_at": null,
+      "object_bound_at": "server.ts:19",
       "tie": "none",
       "tied_entries": [],
-      "limits": [
-       "object_unresolved"
-      ]
+      "limits": []
      }
     },
     {
@@ -235,6 +283,38 @@
       ],
       "limits": []
      }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C4"
+     ],
+     "row": {
+      "line": "wiring.ts:4",
+      "defined_at": "auth.ts:17",
+      "object": "app",
+      "object_bound_at": "wiring.ts:3",
+      "tie": "none",
+      "tied_entries": [],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C4"
+     ],
+     "row": {
+      "line": "wiring.ts:4",
+      "defined_at": "auth.ts:17",
+      "object": "app",
+      "object_bound_at": null,
+      "tie": "none",
+      "tied_entries": [],
+      "limits": [
+       "object_unresolved"
+      ]
+     }
     }
    ],
    "objects": [
@@ -244,6 +324,21 @@
      "expected_entries": 4,
      "clauses": [
       "C2"
+     ]
+    },
+    {
+     "name": "app",
+     "difference": "extra object app",
+     "clauses": [
+      "C4"
+     ]
+    },
+    {
+     "name": "res",
+     "difference": "extra object res",
+     "clauses": [
+      "C2",
+      "C4"
      ]
     }
    ]
@@ -425,6 +520,38 @@
       ],
       "limits": []
      }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C4"
+     ],
+     "row": {
+      "line": "Wiring.php:7",
+      "defined_at": "Auth.php:22",
+      "object": "$app",
+      "object_bound_at": "Wiring.php:5",
+      "tie": "none",
+      "tied_entries": [],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C4"
+     ],
+     "row": {
+      "line": "Wiring.php:7",
+      "defined_at": "Auth.php:22",
+      "object": "$app",
+      "object_bound_at": null,
+      "tie": "none",
+      "tied_entries": [],
+      "limits": [
+       "object_unresolved"
+      ]
+     }
     }
    ],
    "objects": [
@@ -434,6 +561,20 @@
      "expected_entries": 4,
      "clauses": [
       "C3"
+     ]
+    },
+    {
+     "name": "$app",
+     "difference": "extra object $app",
+     "clauses": [
+      "C4"
+     ]
+    },
+    {
+     "name": "$router",
+     "difference": "object $router handed_to 1, package_values 0",
+     "clauses": [
+      "C4"
      ]
     }
    ]

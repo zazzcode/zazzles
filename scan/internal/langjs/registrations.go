@@ -17,8 +17,8 @@ import (
 // step 06 while the files are open. The report is the same as Run's.
 func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options) (*analysis.AnalysisReport, parse.Registrations, error) {
 	var regs parse.Registrations
-	r, _, err := runValueUses(inv, entry, checks, options, func(r *analysis.AnalysisReport, uses *parse.ValueUses, called func(analysis.Span) bool) {
-		regs = parse.CollectRegistrations(r, uses, called)
+	r, _, err := runValueUses(inv, entry, checks, options, func(r *analysis.AnalysisReport, uses *parse.ValueUses, called func(def, line analysis.Span) bool) {
+		regs = parse.CollectRegistrations(r, uses, parse.RegistrationFacts{Called: called})
 	})
 	return r, regs, err
 }

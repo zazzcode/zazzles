@@ -185,6 +185,9 @@ type ValueUse struct {
 	// name, when it names a definition of the project, is a value that the mark gets (06,
 	// the owner's revision of 2026-12-21).
 	MarkObject bool
+	// Within is the innermost function, method or inline function whose body holds Line;
+	// empty when none does (top level, a class body, a mark on a definition).
+	Within analysis.Span
 }
 
 // What a value on a call is, when it names no definition of the project (CallValue).
@@ -227,6 +230,11 @@ type ValueUses struct {
 	// Values are the values on calls that name no definition of the project (CallValue),
 	// in the order of Sort.
 	Values []CallValue
+	// Parameters are the receiver bindings that are a parameter of a function, one binding
+	// inside its body (06, the owner's revision of 2026-12-21). Such an object is an object
+	// of the project only when a call of the project hands one over to it (a CallValue of
+	// kind CallValueObject at that binding).
+	Parameters map[analysis.Span]bool
 	// FilesUnread are the files that the walk did not read, each with its reason in
 	// UnreadWhy (UnreadSyntax, UnreadFailed, UnreadLoad, UnreadOutOfScope,
 	// UnreadTestWithoutEntry). A use in a file with one of the first three reasons is not
@@ -241,6 +249,14 @@ type ValueUses struct {
 	// the files that the reader took as files of tests (InScope), and the files that the
 	// project's own configuration leaves out (OutOfScope).
 	kinds map[string]map[string]bool
+}
+
+// AddParameter records a receiver binding that is a parameter (Parameters).
+func (v *ValueUses) AddParameter(at analysis.Span) {
+	if v.Parameters == nil {
+		v.Parameters = map[analysis.Span]bool{}
+	}
+	v.Parameters[at] = true
 }
 
 type valueKey struct {

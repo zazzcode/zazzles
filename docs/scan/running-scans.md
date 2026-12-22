@@ -35,6 +35,9 @@ zazzles-findings/
 
 Open `findings.html` in a browser. [How to read it](interpreting-results.md#read-one-result)
 
+Each file appears in the run folder only when it is complete. A scan that is stopped part way may leave a hidden partial file,
+such as `.findings.json.partial`, and that run is not published: delete its folder.
+
 **Where the folders go.** `--output-dir` sets the root for one scan, and the variable
 `SCAN_FINDINGS_DIR` sets it for all. **There is no default folder:** without both, the result is only
 printed and no file is saved, also after a scan with paid requests. `--output-dir ""` writes no files. A relative path starts at

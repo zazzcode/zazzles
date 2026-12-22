@@ -29,8 +29,12 @@ use (`describe`), links between SSRF and authorization, groups (`groupSinks`), r
 last the shared code list. All views use the same findings. **No view runs a detector, changes a status or turns uncertainty into
 protection.** A new view is added to the list of outputs in `writeBundle` (`bundle.go`).
 
-`WriteBundle` writes into a new private folder `run-*`, with mode 0600 and without replacing anything. Reports contain source text
-of the target and need the same access control as that source.
+`WriteBundle` writes into a new private folder `run-*`, with mode 0600. Reports contain source text of the target and need the
+same access control as that source. Each output is written under a hidden name such as `.findings.json.partial` and appears
+under its own name only when it is complete: `publishOutput` (`bundle.go`) renames it with the exclusive rename of the run marker,
+so it never replaces a file already there. Where the platform or file system has no exclusive rename, a plain rename is used and
+the fresh private folder is the only guard. A failed output's hidden file is removed. An interrupted scan may leave a hidden
+`.findings.*.partial` file and no file under that output's name; that run is not published, so delete its folder.
 
 ## Versions
 

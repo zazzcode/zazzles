@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -193,6 +194,47 @@ func TestBundleLeavesNoPartialOutput(t *testing.T) {
 				var saved analysis.AnalysisReport
 				if err := json.Unmarshal(readRunTestFile(t, dir, "findings.json"), &saved); err != nil {
 					t.Fatalf("complete findings.json: %v", err)
+				}
+			}
+		})
+	}
+}
+
+// TestBundleKeepsAnOutputThatAppearsFirst: an output is published by an
+// exclusive rename where the platform has one, so a file that appeared under
+// its name while it was written is kept, and no partial file is left.
+func TestBundleKeepsAnOutputThatAppearsFirst(t *testing.T) {
+	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+		t.Skip("exclusive rename is used on darwin and linux only")
+	}
+	for _, name := range []string{"findings.json", "findings.html", "findings.sarif"} {
+		t.Run(name, func(t *testing.T) {
+			base := t.TempDir()
+			p := newRunPublication(fixedRunTestManifest())
+			p.before = func(stage, output string) error {
+				if stage != "close" || output != name {
+					return nil
+				}
+				dirs, err := filepath.Glob(filepath.Join(base, "*", "run-*"))
+				if err != nil || len(dirs) != 1 {
+					t.Fatalf("run folder: %v %v", dirs, err)
+				}
+				return os.WriteFile(filepath.Join(dirs[0], name), []byte("preserve"), 0600)
+			}
+			dir, err := writeBundle(base, PrepareFresh(newRunTestReport()), p)
+			if !errors.Is(err, fs.ErrExist) {
+				t.Fatalf("dir = %q, err = %v", dir, err)
+			}
+			if got := readRunTestFile(t, dir, name); string(got) != "preserve" {
+				t.Fatalf("%s replaced", name)
+			}
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, e := range entries {
+				if strings.HasPrefix(e.Name(), ".") {
+					t.Errorf("partial file left: %s", e.Name())
 				}
 			}
 		})

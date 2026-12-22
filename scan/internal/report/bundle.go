@@ -2,11 +2,13 @@ package report
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"unicode"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -50,6 +52,11 @@ func writeBundle(base string, p *Prepared, publication *runPublication) (string,
 	if err != nil {
 		return "", err
 	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return dir, err
+	}
+	defer root.Close()
 	// The validated HTML view of a published run uses the report decoded
 	// after the encoded stream closes.
 	var prepared preparedRun
@@ -68,10 +75,12 @@ func writeBundle(base string, p *Prepared, publication *runPublication) (string,
 	}
 	// Each output is written under a hidden partial name and renamed to its
 	// own name only once it is complete and closed, so an output that fails
-	// or is interrupted part way never appears under its name.
+	// or is interrupted part way never appears under its name. The rename
+	// never replaces a file already under that name (see publishOutput).
 	for _, output := range outputs {
 		path := filepath.Join(dir, output.name)
-		partial := filepath.Join(dir, "."+output.name+".partial")
+		partialName := "." + output.name + ".partial"
+		partial := filepath.Join(dir, partialName)
 		f, err := os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 		if err != nil {
 			return dir, err
@@ -84,7 +93,7 @@ func writeBundle(base string, p *Prepared, publication *runPublication) (string,
 		}
 		err = writeBundleFile(output.name, output.write, writer, w, f, publication)
 		if err == nil {
-			err = os.Rename(partial, path)
+			err = publishOutput(root, partialName, output.name)
 		}
 		if err != nil {
 			os.Remove(partial)
@@ -126,4 +135,17 @@ func writeBundleFile(name string, render func(io.Writer) error, writer io.Writer
 		return closeErr
 	}
 	return publication.check("close", name)
+}
+
+// publishOutput renames a complete partial output of the run folder to its
+// own name without replacing a file already there. It uses the exclusive
+// rename of the run marker where the platform and file system have one, and
+// a plain rename elsewhere, where the fresh private run folder is the only
+// guard.
+func publishOutput(root *os.Root, partial, name string) error {
+	err := runRenameExclusive(root, partial, name)
+	if errors.Is(err, os.ErrInvalid) || errors.Is(err, errors.ErrUnsupported) || errors.Is(err, syscall.EINVAL) {
+		return root.Rename(partial, name)
+	}
+	return err
 }

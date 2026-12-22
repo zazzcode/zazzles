@@ -53,11 +53,13 @@ type condition struct {
 type memberTable struct {
 	Dir, Ecosystem string
 	Rows           []memberRow
+	YarnScope      bool
 }
 
 type selectedTable struct {
 	Dir, Ecosystem string
 	Copies         []digest.SelectedCopy
+	YarnScope      bool
 }
 
 type memberRow struct {
@@ -66,9 +68,10 @@ type memberRow struct {
 }
 
 type actionProject struct {
-	Heading template.HTML
-	Rows    capped[tableRow]
-	Hidden  int
+	Heading   template.HTML
+	Rows      capped[tableRow]
+	Hidden    int
+	YarnScope bool
 }
 
 // tableRow is one row of an action table: the digest's sixteen cells and the row's detail.
@@ -106,6 +109,25 @@ type leftRow struct {
 	Fallback         template.HTML
 }
 
+// memberTables adds each project's selected copies and workspace member totals.
+func memberTables(s *screen, projects []digest.ProjectHeader, scoped map[projectKey]bool) {
+	for _, project := range projects {
+		yarnScope := scoped[projectKey{project.Dir, project.Ecosystem}]
+		if len(project.SelectedCopies) > 0 {
+			s.Selected = append(s.Selected, selectedTable{project.Dir, project.Ecosystem, project.SelectedCopies, yarnScope})
+		}
+		if len(project.Members) == 0 {
+			continue
+		}
+		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem, YarnScope: yarnScope}
+		for _, member := range project.Members {
+			table.Rows = append(table.Rows, memberRow{member.Dir, digest.MemberBandCell(member.Prod),
+				digest.MemberBandCell(member.Dev), member.Exclusive})
+		}
+		s.Members = append(s.Members, table)
+	}
+}
+
 // Rule: the first screen renders digest.md's own sections, so its rows, order, classes,
 // targets and counts equal the digest's; per-copy lines come from the in-memory placement and
 // give way to the record's capped list when the placement's clears differ from the records.
@@ -117,20 +139,8 @@ func newScreen(f model.Findings, d *Digest) screen {
 	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
 	verdictLines(&s, sections.Verdict)
 	s.Conditions = conditions(f, d.Header, sections)
-	for _, project := range d.Header.Projects {
-		if len(project.SelectedCopies) > 0 {
-			s.Selected = append(s.Selected, selectedTable{project.Dir, project.Ecosystem, project.SelectedCopies})
-		}
-		if len(project.Members) == 0 {
-			continue
-		}
-		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem}
-		for _, member := range project.Members {
-			table.Rows = append(table.Rows, memberRow{member.Dir, digest.MemberBandCell(member.Prod),
-				digest.MemberBandCell(member.Dev), member.Exclusive})
-		}
-		s.Members = append(s.Members, table)
-	}
+	scoped := yarnScoped(f)
+	memberTables(&s, d.Header.Projects, scoped)
 	byID := map[string]digest.Record{}
 	for _, r := range d.Records {
 		byID[r.Project.Dir+"\x00"+r.ID] = r
@@ -148,7 +158,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 	// cells are shown, never parsed back to find a record.
 	for _, p := range sections.Projects {
 		heading, _, _ := strings.Cut(p.Table, "\n")
-		project := actionProject{Heading: inline(strings.TrimPrefix(heading, "## "))}
+		project := actionProject{Heading: inline(strings.TrimPrefix(heading, "## ")), YarnScope: scoped[projectKey{p.Dir, p.Ecosystem}]}
 		var rows []tableRow
 		for _, sr := range p.Rows {
 			key := p.Dir + "\x00" + sr.ID

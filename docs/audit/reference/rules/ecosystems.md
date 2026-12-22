@@ -199,6 +199,9 @@ root reaches is production, also when another member declares it for development
 records `scope_rule` `manifest roots and lockfile graph`. A locked package no declared root
 reaches, usually a peer the package manager installed, stays production with the limit
 `N locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production`.
+The HTML report flags this rule as a **Note** in each Yarn project's sections: its plan line,
+its package section, its saved action table and its member and selected-copy tables. npm,
+pnpm, Python and PHP projects carry no such note.
 
 **What we recommend.** Treat an unreached package as production until you have checked why it is
 locked.

@@ -44,7 +44,7 @@ func RunWithValueUses(inv parse.Inventory, entry string, checks []analysis.Check
 // runValueUses is RunWithValueUses with a step that runs while the files are still open:
 // while gets the report, the collection and called, which says whether the project calls a
 // definition (calledInProject). Added for step 06.
-func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options, while func(*analysis.AnalysisReport, *parse.ValueUses, func(def, line analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
+func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, options parse.Options, while func(*analysis.AnalysisReport, *parse.ValueUses, parse.RegistrationFacts)) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	set, selected, err := openJavaScriptSet(inv)
 	if err != nil {
 		return nil, parse.ValueUses{}, err
@@ -101,7 +101,7 @@ func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, op
 	noteCallValues(set, searches)
 	v.uses.Sort()
 	if while != nil {
-		while(r, &v.uses, func(def, line analysis.Span) bool { return calledInProject(set, searches, def, line) })
+		while(r, &v.uses, parse.RegistrationFacts{Called: func(def, line analysis.Span) bool { return calledInProject(set, searches, def, line) }, Unit: set.packageDir})
 	}
 	return r, v.uses, nil
 }

@@ -46,6 +46,7 @@ const (
 const (
 	maxLinesPerDefinition = 64
 	maxUntiedRows         = 512
+	maxUntiedPerFile      = 64
 	maxPackageLines       = 8
 )
 
@@ -101,6 +102,10 @@ type Registrations struct {
 	Objects []RegistrationObject
 	// UntiedLeftOut counts the untied rows after the budget of the scan.
 	UntiedLeftOut int
+	// UntiedWithoutObject counts the untied candidates without a positive sign: no object
+	// of the project (a parameter counts only when a call hands it one) and no full name
+	// in text. They are not saved (06, the owner's revision of 2026-12-21).
+	UntiedWithoutObject int
 	// Part, Unclear and TextName count the uses that give no row by 328 A's limits
 	// (HandedPart, LimitUnclear, LimitTextName), for the free measurement.
 	Part     int
@@ -114,7 +119,14 @@ type RegistrationFacts struct {
 	// line, does not count: there the call of a factory whose result is handed over is the
 	// registration itself. It is asked only for a definition with an untied row; nil: never.
 	Called func(definition, line analysis.Span) bool
+	// Unit returns the manifest unit of a file: the folder of the nearest manifest of the
+	// language. nil: the project is one unit.
+	Unit func(file string) string
 }
+
+// browserEntryKind is the ingress kind of code that runs in the browser: it runs for no
+// request of the server (06, "Save a line only when it can matter").
+const browserEntryKind = "browser"
 
 // registrationEntry is what the collector knows of one entry.
 type registrationEntry struct {
@@ -170,6 +182,27 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		}
 	}
 
+	var inside []analysis.Span // the handlers of the entries with a registration of their own
+	for _, e := range entries {
+		if e.own {
+			inside = append(inside, e.handlers...)
+		}
+	}
+	// objectsHandedIn are the parameter bindings that a call of the project hands an object
+	// of the project to (V6): such a parameter is a positive sign of an untied row.
+	objectsHandedIn := map[analysis.Span]bool{}
+	for _, v := range uses.Values {
+		if v.Kind == CallValueObject && v.ReceiverAt != nil && !insideAny(v.Line, inside) {
+			objectsHandedIn[*v.ReceiverAt] = true
+		}
+	}
+	for at := range uses.Parameters {
+		if !objectsHandedIn[at] {
+			objectsHandedIn[at] = false
+		}
+	}
+	units := unitsOf(r, facts.Unit)
+
 	var rows []RegistrationRow
 	for _, u := range uses.Uses {
 		if !selected(u, &out) {
@@ -186,18 +219,22 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		row.Object, row.ObjectAt, row.Limits = objectOf(u.Receiver, u.ReceiverAt, u.ReceiverPackage, u.Conditional)
 		fn := functionEntryOf(u.Definition, entries)
 		row.Tie, row.Tied = ties(placeOf(u), row.ObjectAt, fn, entries)
-		if row.Tie == TieNone && !keepUntied(row, fn, facts.Called) {
+		if row.Tie != TieNone {
+			if !browserOnly(r, row.Tied) {
+				rows = append(rows, row)
+			}
+			continue
+		}
+		if !keepUntied(row, fn, facts.Called) || units.browserOnly(row.Line.File) {
+			continue
+		}
+		if !positive(row, objectsHandedIn) {
+			out.UntiedWithoutObject++
 			continue
 		}
 		rows = append(rows, row)
 	}
 
-	var inside []analysis.Span // the handlers of the entries with a registration of their own
-	for _, e := range entries {
-		if e.own {
-			inside = append(inside, e.handlers...)
-		}
-	}
 	for _, v := range uses.Values {
 		if insideAny(v.Line, inside) {
 			continue // code inside an entry gives no row and no count: the trace reads it
@@ -565,6 +602,62 @@ func (c markCopies) of(u ValueUse) bool {
 	return slices.ContainsFunc(c[u.Line], func(class analysis.Span) bool { return class != u.Definition && within(u.Definition, class) })
 }
 
+// browserOnly reports a tie to browser entries only.
+func browserOnly(r *analysis.AnalysisReport, tied []int) bool {
+	for _, e := range tied {
+		if r.Entries[e].Kind != browserEntryKind {
+			return false
+		}
+	}
+	return len(tied) > 0
+}
+
+// manifestUnits says, by manifest unit, whether the unit has a browser entry and whether it
+// has another entry.
+type manifestUnits struct {
+	unit           func(string) string
+	browser, other map[string]bool
+}
+
+func unitsOf(r *analysis.AnalysisReport, unit func(string) string) manifestUnits {
+	if unit == nil {
+		unit = func(string) string { return "" }
+	}
+	u := manifestUnits{unit: unit, browser: map[string]bool{}, other: map[string]bool{}}
+	for _, e := range r.Entries {
+		at := unit(e.Location.Span.File)
+		if e.Kind == browserEntryKind {
+			u.browser[at] = true
+		} else {
+			u.other[at] = true
+		}
+	}
+	return u
+}
+
+// browserOnly reports a file whose manifest unit has entries, all of them browser entries:
+// an untied line there runs for no request.
+func (u manifestUnits) browserOnly(file string) bool {
+	at := u.unit(file)
+	return u.browser[at] && !u.other[at]
+}
+
+// positive applies the positive sign of an untied row: its object is an object of the
+// project (a parameter only when a call of the project hands it one, handed), or its
+// value is a full name in text.
+func positive(row RegistrationRow, handed map[analysis.Span]bool) bool {
+	if row.Site == SiteText {
+		return true
+	}
+	if row.ObjectAt == nil {
+		return false
+	}
+	if bound, parameter := handed[*row.ObjectAt]; parameter {
+		return bound
+	}
+	return true
+}
+
 // keepUntied applies "Save a line only when it can matter": an untied line of a function
 // entry when it names an object, any other when the project never calls the definition.
 func keepUntied(row RegistrationRow, fn *registrationEntry, called func(definition, line analysis.Span) bool) bool {
@@ -574,14 +667,27 @@ func keepUntied(row RegistrationRow, fn *registrationEntry, called func(definiti
 	return called == nil || !called(*row.Definition, row.Line)
 }
 
-// budget keeps at most maxLinesPerDefinition rows for one definition and maxUntiedRows
-// untied rows, in source order, and counts the cuts.
+// budget applies the budgets after every narrowing (06 revision V9): at most
+// maxLinesPerDefinition rows for one definition, maxUntiedPerFile untied rows for one file
+// and maxUntiedRows untied rows for the scan, taken in this order: tied rows first, then
+// untied rows with an object, then full names in text, each in source order. It counts the
+// cuts and gives the kept rows in source order.
 func budget(rows []RegistrationRow, out *Registrations) []RegistrationRow {
+	rank := func(row RegistrationRow) int {
+		switch {
+		case row.Tie != TieNone:
+			return 0
+		case row.ObjectAt != nil:
+			return 1
+		}
+		return 2
+	}
 	slices.SortStableFunc(rows, func(a, b RegistrationRow) int {
-		return cmp.Or(compareSpan(a.Line, b.Line), compareDefinition(a.Definition, b.Definition))
+		return cmp.Or(rank(a)-rank(b), compareSpan(a.Line, b.Line), compareDefinition(a.Definition, b.Definition))
 	})
 	kept := rows[:0]
 	perDefinition := map[analysis.Span]int{}
+	perFile := map[string]int{}
 	last := map[analysis.Span]int{}
 	untied := 0
 	for _, row := range rows {
@@ -591,16 +697,17 @@ func budget(rows []RegistrationRow, out *Registrations) []RegistrationRow {
 				kept[last[d]].LinesLeftOut++
 				continue
 			}
-			perDefinition[d]++
 		}
 		if row.Tie == TieNone {
-			if untied >= maxUntiedRows {
+			if perFile[row.Line.File] >= maxUntiedPerFile || untied >= maxUntiedRows {
 				out.UntiedLeftOut++
 				continue
 			}
+			perFile[row.Line.File]++
 			untied++
 		}
 		if row.Definition != nil {
+			perDefinition[*row.Definition]++
 			last[*row.Definition] = len(kept)
 		}
 		kept = append(kept, row)
@@ -610,6 +717,9 @@ func budget(rows []RegistrationRow, out *Registrations) []RegistrationRow {
 			kept[i].Limits = append(kept[i].Limits, LimitLinesLeftOut)
 		}
 	}
+	slices.SortStableFunc(kept, func(a, b RegistrationRow) int {
+		return cmp.Or(compareSpan(a.Line, b.Line), compareDefinition(a.Definition, b.Definition))
+	})
 	return kept
 }
 
@@ -715,7 +825,7 @@ func (g Registrations) Listing(language string, r *analysis.AnalysisReport) []Re
 	for i := range g.Objects {
 		out = append(out, RegistrationListing{Language: language, Object: &g.Objects[i], Entries: labels(g.Objects[i].Entries)})
 	}
-	counts := Registrations{UntiedLeftOut: g.UntiedLeftOut, Part: g.Part, Unclear: g.Unclear, TextName: g.TextName}
+	counts := Registrations{UntiedLeftOut: g.UntiedLeftOut, UntiedWithoutObject: g.UntiedWithoutObject, Part: g.Part, Unclear: g.Unclear, TextName: g.TextName}
 	return append(out, RegistrationListing{Language: language, Scan: &counts})
 }
 

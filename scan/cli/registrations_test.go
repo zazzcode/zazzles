@@ -373,7 +373,9 @@ func checkRegistrationCases(t *testing.T, cases map[string]registrationCase) {
 // callback inside an inline handler, a value handed over inside a setup function and inside
 // a function entry that is a setup function, a marked controller class with two routes and
 // a guard named in its marks, and two function entries on one object beside a definition
-// that is no entry. Each line that gives no row is in the sources and absent from want.
+// that is no entry. Each line that gives no row is in the sources and absent from want. The
+// base class with no handler and the setup function that no call hands an object give no
+// row since the 06 revision (V8: no positive sign; TestRegistrationPositiveSign counts them).
 func TestRegistrationLines(t *testing.T) {
 	checkRegistrationCases(t, map[string]registrationCase{
 		"python": {"py", map[string]string{
@@ -458,8 +460,6 @@ def fb(e):
 			"app.py:22 function@auth.py:28 events none []",
 			"app.py:23 function@auth.py:32 events none []",
 			"app.py:24 function@auth.py:24 events same object [function fa (auth.py:28) function fb (auth.py:32)]",
-			"app.py:27 class@auth.py:12 - none []",      // the base, not the subclass
-			"app.py:32 function@auth.py:16 app none []", // a parameter is one binding (V6)
 			"app.py:37 function@auth.py:4 app same object [/inner]",
 			"app.py:9 function@app.py:10 bus same object [/a /b /c]",
 		}},
@@ -522,8 +522,6 @@ export class RoleGuard { canActivate() { return true; } }
 			"app.js:14 function@auth.js:9 events none []",
 			"app.js:15 function@auth.js:7 events same object [function fa (auth.js:8) function fb (auth.js:9)]",
 			"app.js:16 function@auth.js:2 app same object [/a /b /c]",
-			"app.js:18 class@auth.js:4 - none []",      // the base, not the subclass
-			"app.js:21 function@auth.js:5 srv none []", // a parameter is one binding (V6)
 			"app.js:6 function@auth.js:3 result app same object [/a /b /c]",
 			"app.js:8 inline@app.js:8 app same object [/a /b /c]",
 			"orders.controller.ts:11 class@guards.ts:2 - own line [/orders/two]",
@@ -548,9 +546,7 @@ export class RoleGuard { canActivate() { return true; } }
 			"public/index.php:18 method@src/Auth.php:9 $events same object [function App\\Auth::fa (src/Auth.php:10) function App\\Auth::fb (src/Auth.php:11)]",
 			"public/index.php:19 method@src/Auth.php:6 $bus same object [/a /b /c]",
 			"public/index.php:20 class@src/Guard/AuthGuard.php:4 - none []",
-			"public/index.php:24 method@src/Auth.php:8 $app none []", // a parameter is one binding (V6)
 			"public/index.php:9 method@src/Auth.php:7 result $bus same object [/a /b /c]",
-			"src/Base.php:5 class@src/Base.php:4 - none []", // the base, not the subclass
 			"src/Controller/OrdersController.php:15 class@src/Guard/RoleGuard.php:4 - own line [/orders/two]",
 			"src/Controller/OrdersController.php:8 class@src/Guard/AuthGuard.php:4 - own line [/orders/one /orders/two]",
 		}},
@@ -837,6 +833,96 @@ $bus->route('/a', function ($req) { return shell_exec($req->query('a')); });
 				if inBody := row.Object == strings.Fields(c.handed)[2]; row.TopLevel == inBody {
 					t.Errorf("%s:%d top level %v", row.Line.File, row.Line.StartLine, row.TopLevel)
 				}
+			}
+		})
+	}
+}
+
+// TestRegistrationPositiveSign (06 revision V7, V8): an untied row needs a positive sign,
+// an object of the project (a parameter only when a call of the project hands it one) or a
+// full name in text; the others are counted as untied_without_object. An untied row in a
+// manifest unit whose entries are all browser entries is not kept (JavaScript only: the
+// other readers have no browser entry).
+func TestRegistrationPositiveSign(t *testing.T) {
+	cases := map[string]struct {
+		language string
+		files    map[string]string
+		want     []string
+		without  int
+	}{
+		"python": {"py", map[string]string{
+			"app.py": `import os
+from hooks import Pipeline, register
+from auth import check, audit, note
+
+events = Pipeline()
+register(check)
+
+
+def setup(app):
+    app.before(audit)
+
+
+events.on(note)
+`,
+			"auth.py": "def check(req):\n    return True\n\n\ndef audit(req):\n    return True\n\n\ndef note(e):\n    return e\n",
+		}, []string{"app.py:13 function@auth.py:9 events none []"}, 2},
+		"javascript": {"js", map[string]string{
+			"server/package.json": `{"name": "server"}`,
+			"server/app.js": `const quill = require('quill');
+const { exec } = require('child_process');
+const { register } = require('hooks');
+const { check, audit, note } = require('./auth');
+const app = quill();
+const events = quill();
+register(check);
+function setup(srv) {
+  srv.use(audit);
+}
+events.on(note);
+app.get('/a', (req, res) => { exec(req.query.a); });
+`,
+			"server/auth.js":   "function check(r) { return r; }\nfunction audit(r) { return r; }\nfunction note(e) { return e; }\nmodule.exports = { check, audit, note };\n",
+			"web/package.json": `{"name": "web"}`,
+			"web/main.js": `import { track } from './track';
+import { makeFeed } from 'feeds';
+const feed = makeFeed();
+feed.on(track);
+document.getElementById('q').addEventListener('input', (e) => { document.body.innerHTML = e.target.value; });
+`,
+			"web/track.js": "export function track(e) { return e; }\n",
+		}, []string{"server/app.js:11 function@server/auth.js:3 events none []"}, 2},
+		"php": {"php", map[string]string{
+			"composer.json": `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"public/index.php": `<?php
+use App\Auth;
+use Quill\Pipeline;
+
+$events = new Pipeline();
+register([Auth::class, 'check']);
+
+function setup($app)
+{
+    $app->use([Auth::class, 'audit']);
+}
+
+$events->on([Auth::class, 'note']);
+`,
+			"src/Auth.php": "<?php\nnamespace App;\n\nclass Auth\n{\n    public static function check($r) { return $r; }\n    public static function audit($r) { return $r; }\n    public static function note($e) { return $e; }\n}\n",
+		}, []string{"public/index.php:13 method@src/Auth.php:8 $events none []"}, 2},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r, g := registrationsOf(t, c.language, c.files)
+			if c.language == "js" && !slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool { return e.Kind == "browser" }) {
+				t.Fatal("the fixture gives no browser entry")
+			}
+			got := renderRegistrationRows(r, g)
+			if !slices.Equal(got, c.want) {
+				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(c.want, "\n"))
+			}
+			if g.UntiedWithoutObject != c.without {
+				t.Errorf("untied_without_object %d, want %d", g.UntiedWithoutObject, c.without)
 			}
 		})
 	}

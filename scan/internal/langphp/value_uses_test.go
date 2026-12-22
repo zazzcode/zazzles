@@ -576,9 +576,9 @@ func registrationFactsOf(t *testing.T, files map[string]string) (parse.ValueUses
 		t.Fatal(err)
 	}
 	asked := map[string]bool{}
-	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(def, line analysis.Span) bool) {
+	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, facts parse.RegistrationFacts) {
 		for _, u := range uses.Uses {
-			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition, analysis.Span{})
+			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = facts.Called(u.Definition, analysis.Span{})
 		}
 	})
 	if err != nil {

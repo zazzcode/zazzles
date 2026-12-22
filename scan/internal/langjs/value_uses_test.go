@@ -746,9 +746,9 @@ bus.later((d) => exec(d));
 func registrationFactsOf(t *testing.T, files map[string]string) (parse.ValueUses, map[string]bool) {
 	t.Helper()
 	asked := map[string]bool{}
-	_, uses, err := runValueUses(valueFixture(t, files), "", nil, parse.Options{}, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(def, line analysis.Span) bool) {
+	_, uses, err := runValueUses(valueFixture(t, files), "", nil, parse.Options{}, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, facts parse.RegistrationFacts) {
 		for _, u := range uses.Uses {
-			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition, analysis.Span{})
+			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = facts.Called(u.Definition, analysis.Span{})
 		}
 	})
 	if err != nil {

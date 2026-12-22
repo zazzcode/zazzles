@@ -1,7 +1,9 @@
 package parse
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -70,5 +72,113 @@ func TestRegistrationTiesMarkedDefinition(t *testing.T) {
 		if *row.Definition == sibling && row.Tie == TieOwnLine {
 			t.Fatalf("the sibling is tied by the handler's mark: %+v", row)
 		}
+	}
+}
+
+// TestRegistrationBrowserOnly (06 revision V7): a row tied to browser entries only is not
+// kept, and an untied row is not kept in a manifest unit whose entries are all browser
+// entries; the unit of a server entry keeps its untied row. By entry kind and manifest unit
+// only.
+func TestRegistrationBrowserOnly(t *testing.T) {
+	span := func(file string, start, end int) analysis.Span {
+		return analysis.Span{File: file, StartLine: start/10 + 1, EndLine: end/10 + 1, StartByte: start, EndByte: end}
+	}
+	clickHandler, clickOrigin := span("web/main.js", 50, 100), span("web/main.js", 30, 110)
+	routeHandler, routeOrigin := span("server/app.js", 50, 100), span("server/app.js", 30, 110)
+	web, server := span("web/main.js", 0, 10), span("server/app.js", 0, 10)
+	webFeed, serverFeed := span("web/main.js", 11, 20), span("server/app.js", 11, 20)
+	track, audit := span("web/track.js", 0, 20), span("server/audit.js", 0, 20)
+	r := &analysis.AnalysisReport{
+		Entries: []analysis.EntryPoint{
+			{ID: "click", Kind: browserEntryKind, Location: analysis.Evidence{Span: clickOrigin}},
+			{ID: "route", Kind: "http", HTTP: &analysis.HTTPEntryMetadata{Path: "/a"}, Location: analysis.Evidence{Span: routeOrigin}},
+		},
+		Callables:        []analysis.Callable{{ID: "c1", Definition: analysis.Evidence{Span: clickHandler}}, {ID: "c2", Definition: analysis.Evidence{Span: routeHandler}}},
+		DispatchBindings: []analysis.DispatchBinding{{EntryID: "click", CallableID: "c1"}, {EntryID: "route", CallableID: "c2"}},
+		Registrations:    []analysis.EntryRegistration{{EntryID: "click", Origin: analysis.Evidence{Span: clickOrigin}}, {EntryID: "route", Origin: analysis.Evidence{Span: routeOrigin}}},
+	}
+	uses := &ValueUses{Uses: []ValueUse{
+		// the registrations of the two entries name their objects
+		{Definition: clickHandler, DefinitionKind: ValueInline, Site: SiteInline, HandedTo: HandedCall, Line: clickOrigin, Value: clickHandler, Receiver: "el", ReceiverAt: &web},
+		{Definition: routeHandler, DefinitionKind: ValueInline, Site: SiteInline, HandedTo: HandedCall, Line: routeOrigin, Value: routeHandler, Receiver: "app", ReceiverAt: &server},
+		// tied by the same object, to the browser entry only, and to the route
+		{Definition: track, DefinitionKind: ValueFunction, Site: SiteValue, HandedTo: HandedCall, Line: span("web/main.js", 200, 220), Value: span("web/main.js", 210, 215), Receiver: "el", ReceiverAt: &web},
+		{Definition: audit, DefinitionKind: ValueFunction, Site: SiteValue, HandedTo: HandedCall, Line: span("server/app.js", 200, 220), Value: span("server/app.js", 210, 215), Receiver: "app", ReceiverAt: &server},
+		// untied: on objects with no entry, one in each unit
+		{Definition: track, DefinitionKind: ValueFunction, Site: SiteValue, HandedTo: HandedCall, Line: span("web/main.js", 300, 320), Value: span("web/main.js", 310, 315), Receiver: "feed", ReceiverAt: &webFeed},
+		{Definition: audit, DefinitionKind: ValueFunction, Site: SiteValue, HandedTo: HandedCall, Line: span("server/app.js", 300, 320), Value: span("server/app.js", 310, 315), Receiver: "feed", ReceiverAt: &serverFeed},
+	}}
+	unit := func(file string) string { return file[:strings.Index(file, "/")] }
+	g := CollectRegistrations(r, uses, RegistrationFacts{Called: func(_, _ analysis.Span) bool { return false }, Unit: unit})
+	var got []string
+	for _, row := range g.Rows {
+		if *row.Definition == track || *row.Definition == audit {
+			got = append(got, fmt.Sprintf("%s:%d %s", row.Line.File, row.Line.StartLine, row.Tie))
+		}
+	}
+	slices.Sort(got)
+	if want := []string{"server/app.js:21 same object", "server/app.js:31 none"}; !slices.Equal(got, want) {
+		t.Fatalf("rows %q, want %q", got, want)
+	}
+}
+
+// TestRegistrationBudget (06 revision V9): the budgets apply after the narrowing, tied rows
+// first, then untied rows with an object, then full names in text, each in source order;
+// per definition, per file and per scan; each cut is counted.
+func TestRegistrationBudget(t *testing.T) {
+	span := func(file string, line int) analysis.Span {
+		return analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: line * 100, EndByte: line*100 + 50}
+	}
+	var rows []RegistrationRow
+	row := func(file string, line int, tie string, object bool, definition analysis.Span) {
+		r := RegistrationRow{Definition: &definition, Line: span(file, line), Tie: tie}
+		if object {
+			at := span(file, 0)
+			r.ObjectAt, r.Object = &at, "bus"
+		}
+		rows = append(rows, r)
+	}
+	// One file: a full name in text first in source order, 66 rows with an object, one tied
+	// row last. The file keeps the tied row and 64 with an object.
+	row("a.js", 1, TieNone, false, span("d.js", 1))
+	for i := range 66 {
+		row("a.js", 10+i, TieNone, true, span("d.js", 10+i))
+	}
+	row("a.js", 900, TieSameObject, true, span("d.js", 900))
+	// One definition handed over 70 times, tied: 64 lines kept, the last kept counts 6.
+	for i := range 70 {
+		row("b.js", 10+i, TieSameObject, true, span("d.js", 2000))
+	}
+	// The scan: nine files of 60 rows with an object and one of 5 full names; 512 untied
+	// rows in all, the 64 of a.js first.
+	for f := range 9 {
+		for i := range 60 {
+			row(fmt.Sprintf("c%d.js", f), 10+i, TieNone, true, span(fmt.Sprintf("e%d.js", f), 10+i))
+		}
+	}
+	for i := range 5 {
+		row("t.yaml", 10+i, TieNone, false, span("f.js", 10+i))
+	}
+	var out Registrations
+	kept := budget(rows, &out)
+	count := map[string]int{}
+	for _, r := range kept {
+		count[r.Line.File]++
+		if r.LinesLeftOut > 0 && (r.LinesLeftOut != 6 || r.Line.StartLine != 73 || !slices.Contains(r.Limits, LimitLinesLeftOut)) {
+			t.Errorf("lines left out %+v", r)
+		}
+	}
+	// a.js: 1 tied + 64 with an object; b.js: 64 tied of one definition; c0..c6: 60 each
+	// (420), c7 the 28 left of 512 - 64 - 420, none for c8 and t.yaml.
+	want := map[string]int{"a.js": 65, "b.js": 64, "c0.js": 60, "c1.js": 60, "c2.js": 60, "c3.js": 60, "c4.js": 60, "c5.js": 60, "c6.js": 60, "c7.js": 28}
+	if fmt.Sprint(count) != fmt.Sprint(want) {
+		t.Errorf("kept by file %v, want %v", count, want)
+	}
+	// Cut: a.js 2 with an object and its full name, c7 32, c8 60, t.yaml 5.
+	if out.UntiedLeftOut != 3+32+60+5 {
+		t.Errorf("untied left out %d", out.UntiedLeftOut)
+	}
+	if !slices.IsSortedFunc(kept, func(a, b RegistrationRow) int { return compareSpan(a.Line, b.Line) }) {
+		t.Error("kept rows are not in source order")
 	}
 }

@@ -854,7 +854,7 @@ func sameNode(a, b *sitter.Node) bool {
 // runValueUses is RunWithValueUses with a step that runs while the files are still open:
 // while gets the report, the collection and called, which says whether the project calls a
 // definition (calledInProject).
-func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, func(def, line analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
+func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, parse.RegistrationFacts)) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	if entry == "" && !inv.HasLanguage(lang.Python) {
 		return nil, parse.ValueUses{}, nil
 	}
@@ -865,7 +865,7 @@ func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, wh
 	defer py.close()
 	r, uses, err := py.withValueUses(entry, checks)
 	if err == nil && while != nil {
-		while(r, &uses, py.calledInProject)
+		while(r, &uses, parse.RegistrationFacts{Called: py.calledInProject})
 	}
 	return r, uses, err
 }

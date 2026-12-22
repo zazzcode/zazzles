@@ -688,7 +688,7 @@ func phpValueKind(n *sitter.Node) string {
 // runValueUses is RunWithValueUses with a step that runs while the files are still open:
 // while gets the report, the collection and called, which says whether the project calls a
 // definition (calledInProject).
-func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, func(def, line analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
+func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, parse.RegistrationFacts)) (*analysis.AnalysisReport, parse.ValueUses, error) {
 	if entry == "" && !inv.HasLanguage(lang.PHP) {
 		return nil, parse.ValueUses{}, nil
 	}
@@ -699,7 +699,7 @@ func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, wh
 	defer ph.close()
 	r, uses, err := ph.withValueUses(entry, checks)
 	if err == nil && while != nil {
-		while(r, &uses, ph.calledInProject)
+		while(r, &uses, parse.RegistrationFacts{Called: ph.calledInProject})
 	}
 	return r, uses, err
 }

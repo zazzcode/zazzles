@@ -195,22 +195,6 @@
      }
     },
     {
-     "difference": "extra",
-     "clauses": [
-      "C2",
-      "C4"
-     ],
-     "row": {
-      "line": "server.ts:21",
-      "defined_at": "auth.ts:22",
-      "object": "res",
-      "object_bound_at": "server.ts:19",
-      "tie": "none",
-      "tied_entries": [],
-      "limits": []
-     }
-    },
-    {
      "difference": "missing",
      "clauses": [
       "C2"
@@ -330,14 +314,6 @@
      "name": "app",
      "difference": "extra object app",
      "clauses": [
-      "C4"
-     ]
-    },
-    {
-     "name": "res",
-     "difference": "extra object res",
-     "clauses": [
-      "C2",
       "C4"
      ]
     }

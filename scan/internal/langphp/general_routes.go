@@ -190,93 +190,61 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 	if len(verbs) == 0 {
 		verbs = r.chainVerbs(call)
 	}
-	if len(verbs) == 0 && !phpRouteName(name) && r.groupBody(call, site.handler.fn) {
+	if len(verbs) == 0 && !phpRouteName(name) && r.groupBody(site.handler.fn) {
 		return out // a group whose routes are not read: X::scope('/', function ($routes) { ... })
 	}
 	return append(out, generalRoute{module: m, at: call, path: joinRoute(joinRoute(prefix, chained), site.path), handler: *site.handler, methods: verbs})
 }
 
-// groupBody reports a closure that registers routes, so that it is the body of a group and
-// not the handler of a route, also when none of its routes is read because their targets
-// name no function of the project. It is asked only for a call that names no verb and no
-// route. The closure's objects are its parameters and the object of the call that gets it.
-// A group body only tells them what to do: every use of them is a call whose result is not
-// used, and one of these calls registers a route. A handler reads from them: a property, a
-// result, or the object itself as a value. A function inside has variables of its own, so
-// only what it takes over counts. An arrow function returns what its call gives, as a
-// handler returns its response, so it is never a group body here.
-func (r *routeReader) groupBody(outer, fn *sitter.Node) bool {
+// groupBody reports a closure whose body only registers routes, so that it is the body of a
+// group and not the handler of a route, also when none of its routes is read because their
+// targets name no function of the project. It is asked only for a call that names no verb
+// and no route. Every statement of the body is one chain of calls on one of the closure's
+// own parameters, with nothing done with what it gives, and one of these calls registers a
+// route. Any other statement, and a call on anything else, leaves the closure a handler: what
+// a handler reads is not looked for. Only a closure is asked, never a function with a name.
+// An arrow function has no statements: it returns what its call gives, as a handler returns
+// its response, so it is never a group body here.
+func (r *routeReader) groupBody(fn *sitter.Node) bool {
 	if fn.Kind() != "anonymous_function" {
 		return false
 	}
-	m := r.module
-	objects := map[string]bool{}
+	own := map[string]bool{}
 	for _, p := range phpParameters(fn) {
-		if name := phpText(m, phpField(p, "name")); name != "" {
-			objects[name] = true
-		}
+		own[phpText(r.module, phpField(p, "name"))] = true
 	}
-	if own := phpCallObject(outer); own != nil {
-		objects[phpText(m, own)] = true
-	}
-	found, read, told := false, false, map[uintptr]bool{}
-	var walk func(n *sitter.Node, inside bool)
-	walk = func(n *sitter.Node, inside bool) {
-		if read || n == nil {
-			return
+	found := false
+	body := phpField(fn, "body")
+	for i := uint(0); i < body.NamedChildCount(); i++ {
+		statement := body.NamedChild(i)
+		if statement.Kind() == "comment" {
+			continue
 		}
-		switch kind := n.Kind(); {
-		case kind == "anonymous_function":
-			walk(firstChildOfKind(n, "anonymous_function_use_clause"), true)
-			return
-		case kind == "function_definition", strings.HasSuffix(kind, "_declaration"):
-			return
-		case kind == "arrow_function":
-			inside = true
-		case kind == "variable_name", kind == "name", kind == "qualified_name":
-			read = objects[phpText(m, n)] && !told[n.Id()]
-			return
+		if statement.Kind() != "expression_statement" {
+			return false
 		}
-		if object := phpCallObject(n); !inside && object != nil && objects[phpText(m, object)] && !phpResultUsed(n) {
-			told[object.Id()] = true
+		n := statement.NamedChild(0)
+		for ; strings.HasSuffix(n.Kind(), "member_call_expression"); n = phpField(n, "object") {
 			found = found || r.registers(n)
 		}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			walk(n.NamedChild(i), inside)
+		if !own[phpText(r.module, n)] {
+			return false
 		}
 	}
-	walk(phpField(fn, "body"), false)
-	return found && !read
+	return found
 }
 
-// phpCallObject is what a method call is made on, at the start of its chain: $routes in
-// $routes->prefix('v1')->connect(...), Gate in Gate::scope(...). Other calls have none.
-func phpCallObject(call *sitter.Node) *sitter.Node {
-	switch call.Kind() {
-	case "member_call_expression", "nullsafe_member_call_expression":
-		if call = phpChainStart(phpField(call, "object")); call == nil || call.Kind() != "scoped_call_expression" {
-			return call
-		}
-		fallthrough
-	case "scoped_call_expression":
-		return phpField(call, "scope")
-	}
-	return nil
-}
-
-// registers reports a call that hands over a path text and after it a target, an array or a
-// text that is no path, or a closure that is a group body. A function beside a path is a
-// route that the reader records, so the group around it is known without this rule.
+// registers reports a call that hands over a path text and after it a target: an array, a
+// text that is no path, or a closure that is a group body itself. A function beside a path
+// is a route that the reader records, so the group around it is known without this rule.
 func (r *routeReader) registers(call *sitter.Node) bool {
 	path := false
 	for _, p := range phpArguments(r.module, phpField(call, "arguments")) {
 		text, isText := r.set.textOf(r.module, p.value, 0)
 		switch {
-		case p.value.Kind() == "anonymous_function" && r.groupBody(call, p.value):
-			return true
 		case !path:
 			path = isText && phpPathText(text)
-		case isText && !phpPathText(text), p.value.Kind() == "array_creation_expression":
+		case isText && !phpPathText(text), p.value.Kind() == "array_creation_expression", r.groupBody(p.value):
 			return true
 		}
 	}

@@ -104,9 +104,9 @@ func TestGeneralRouteOfAFileEntry(t *testing.T) {
 	}
 }
 
-// A closure that registers routes is the body of a group, not the handler of a route, also
-// when the reader records none of its routes: their targets name no function of the
-// project. A closure that registers nothing stays a handler.
+// A closure whose body only registers routes on its own parameters is the body of a group, not
+// the handler of a route, also when the reader records none of its routes: their targets name
+// no function of the project. Every other closure stays a handler.
 func TestGeneralRouteGroupBody(t *testing.T) {
 	const handler = "<?php\nnamespace App;\nclass A { public function a($r) { exec('ls ' . $r->get('d')); } }\n"
 	for _, tc := range []struct{ name, code, want string }{
@@ -122,13 +122,16 @@ func TestGeneralRouteGroupBody(t *testing.T) {
         $admin->connect('/users', ['target' => 'users']);
     });
 });`, ""},
-		{"group in a group without a path", `Gate::scope('/', $options, function ($routes) use ($options) {
-    $routes->resources('articles', $options, function ($routes) {
-        $routes->connect('/feed', 'Feed.show');
-    });
-});`, ""},
-		{"group on the object of the call", `$app->group('/v1', function () use ($app) { $app->register('/a', ['target' => 'a']); });`, ""},
 		{"group with a read route keeps its prefix", `Gate::scope('/v2', function ($r) { $r->connect('/x', ['target' => 'x']); $r->get('/a', [\App\A::class, 'a']); });`, "GET /v2/a"},
+		{"group closure in a variable", `$cb = function ($r) { $r->connect('/x', ['target' => 'x']); }; Gate::scope('/', $cb);`, ""},
+		{"group with named arguments", `Gate::scope(path: '/', callback: function ($r) { $r->connect('/x', ['target' => 'x']); });`, ""},
+		{"registration followed by a chain", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x'])->setPass(['id']); });`, ""},
+		{"registration at the end of a chain", `Gate::scope('/', function ($r) { $r->prefix('v1')->connect('/x', ['target' => 'x']); });`, ""},
+		{"group that only calls its parameter otherwise", `Gate::scope('/', function ($r) { $r->setExtensions(['json']); $r->connect('/x', 'X.show'); $r->fallbacks(); });`, ""},
+		{"group with a comment", "Gate::scope('/', function ($r) {\n    // the pages\n    $r->connect('/x', ['target' => 'x']);\n});", ""},
+		{"group whose call may have no object", `Gate::scope('/', function ($r) { $r?->connect('/x', ['target' => 'x']); });`, ""},
+		{"group under an object in a field", `class K { function boot() { $this->router->scope('/', function ($r) { $r->connect('/x', ['target' => 'x']); }); } }`, ""},
+		{"group under a class with a namespace", `\App\Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x']); });`, ""},
 
 		{"handler that registers nothing", `Gate::register('/a', function ($r) { exec('ls ' . $r->q['d']); });`, "ANY /a"},
 		{"handler that redirects on its parameter", `Gate::register('/a', function ($req, $res) { $res->redirect('/b', 301); exec('ls ' . $req->d); });`, "ANY /a"},
@@ -144,30 +147,63 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"verb in the text of the path", `Hub::route('GET /a', function () { exec('ls ' . $_GET['d']); Hub::render('/a.php', ['d' => 1]); });`, "GET /a"},
 		{"verb: template on the object of the call", `$app->get('/a', function () use ($app) { exec('ls ' . $_GET['d']); $app->render('/a.php', array('d' => 1)); });`, "GET /a"},
 		{"verb in an argument", `$app->map(['GET'], '/a', function ($res) { exec('ls ' . $_GET['d']); $res->render('/a.html', ['d' => 1]); });`, "GET /a"},
+		{"verb: only a call on its parameter", `$app->get('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, "GET /a"},
 		{"word for a route", `Hub::route('/a', function () { exec('ls ' . $_GET['d']); Hub::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+		{"word for a route: only a call on its parameter", `Hub::route('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
 
-		// Without a verb: a closure that reads from its objects is a handler.
+		// Without a verb: any statement that is no call on a parameter makes a handler.
 		{"handler that reads its parameter beside a cookie path", `Gate::register('/login', function ($req, $res) { exec('ls ' . $req->d); $res->setCookie('sid', $req->sid, 0, '/', 'example.com'); });`, "ANY /login"},
 		{"handler that hands its parameter on", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['d' => 1]); exec('ls ' . read($req)); });`, "ANY /a"},
 		{"handler that reads its parameter in an arrow function", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['d' => 1]); array_map(fn ($k) => exec('ls ' . $req->d . $k), [1]); });`, "ANY /a"},
 		{"handler whose inner closure takes its parameter over", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); $later = function () use ($res) { exec('ls ' . $res->d); }; });`, "ANY /a"},
 		{"handler that uses a result of the object of the call", `Gate::register('/a', function () { exec('ls ' . Gate::input('d')); Gate::render('/a.php', ['d' => 1]); });`, "ANY /a"},
 		{"handler with a registration in a function inside", `Gate::register('/a', function ($r) { exec('ls ' . $r->d); $later = function () { Gate::connect('/p', ['target' => 'p']); }; });`, "ANY /a"},
+		{"handler with a plain call beside a template", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler with a plain call beside a call on the class", `Gate::register('/a', function () { exec('ls ' . $_GET['d']); Gate::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+		{"handler with a plain call beside a cookie path", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->setCookie('sid', 'x', 0, '/', 'example.com'); });`, "ANY /a"},
+		{"handler with a plain call beside a log line", `Gate::register('/a', function ($log) { exec('ls ' . $_GET['d']); $log->info('/a', ['ip' => 1]); });`, "ANY /a"},
+		{"handler with a plain call beside a check", `Gate::register('/a', function ($req) { $req->validate('/rules', ['d' => 'required']); exec('ls ' . $_POST['d']); });`, "ANY /a"},
+		{"handler with a static variable", `Gate::register('/a', function ($req, $res) { static $n = 0; exec('ls ' . $_GET['d']); $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler given to a plain function", `add_route('/a', function ($req, $res) { exec('ls ' . $_GET['d']); $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler given to a new object", `new Route('/a', function ($res) { exec('ls ' . $_GET['d']); $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler that assigns", `Gate::register('/a', function ($req, $res) { $id = $req->id; $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler under a condition", `Gate::register('/a', function ($res) { if (LIVE) { $res->render('/a.html', ['d' => 1]); } });`, "ANY /a"},
+		{"handler that prints", `Gate::register('/a', function ($res) { echo 'a'; $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler that returns the result", `Gate::register('/a', function ($res) { return $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler that prints the result", `Gate::register('/a', function ($res) { echo $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler that keeps the result", `Gate::register('/a', function ($res) { $out = $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler that returns nothing", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); return; });`, "ANY /a"},
 
-		// Without a verb and with nothing read: the call itself is no registration.
-		{"handler with a path alone", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->redirect('/b', 301); });`, "ANY /a"},
-		{"handler with two paths", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->redirect('/b', '/c'); });`, "ANY /a"},
-		{"handler with a variable after the path", `Gate::register('/a', function ($res) use ($data) { exec('ls ' . $_GET['d']); $res->render('/a.html', $data); });`, "ANY /a"},
-		{"handler that returns the result", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); return $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
-		{"handler with a path and a target on another object", `Gate::register('/a', function () use ($hub) { exec('ls ' . $_GET['d']); $hub->connect('/b', ['target' => 'b']); });`, "ANY /a"},
-		{"handler whose arrow function gives the result", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $send = fn () => $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		// An object that is no parameter of the closure is no proof: a field, the class, the
+		// object of the call around it, also when the closure reads from it.
+		{"handler on an object in a field that it reads", `class K { function boot() { $this->app->add('/a', function () { exec('ls ' . $this->app->request->d); $this->app->render('/a.html', ['d' => 1]); }); } }`, "ANY /a"},
+		{"handler on an object in a field", `class K { function boot() { $this->app->add('/a', function () { $this->app->render('/a.html', ['d' => 1]); }); } }`, "ANY /a"},
+		{"handler on static that it reads", `class K { static function boot() { static::add('/a', function () { $id = static::input('id'); passthru('ls ' . $id); static::render('/a.php', ['id' => $id]); }); } }`, "ANY /a"},
+		{"handler on self that reads a static field", `class K { static $in; static function boot() { self::add('/a', function () { $id = self::$in['id']; passthru('ls ' . $id); self::render('/a.php', ['id' => $id]); }); } }`, "ANY /a"},
+		{"handler on self", `class K { static function boot() { self::add('/a', function () { self::render('/a.php', ['d' => 1]); }); } }`, "ANY /a"},
+		{"handler whose inner closure reads the class", `Gate::register('/a', function () { $f = function () { return Gate::input('d'); }; passthru('ls ' . $f()); Gate::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+		{"handler whose inner closure reads $this", `class K { function boot() { $this->add('/a', function () { $f = function () { return $this->req->id; }; passthru('ls ' . $f()); $this->render('/a.html', ['d' => 1]); }); } }`, "ANY /a"},
+		{"handler that reads the class under another spelling", `Gate::register('/a', function () { exec('ls ' . \Gate::input('d')); Gate::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+		{"handler that reads the class in small letters", `Gate::register('/a', function () { exec('ls ' . gate::input('d')); Gate::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+		{"handler on the class", `Gate::register('/a', function () { Gate::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+		{"handler on an object it takes over", `Gate::register('/a', function () use ($res) { $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler on a field of its parameter", `Gate::register('/a', function ($c) { $c->view->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler on what a function gives", `Gate::register('/a', function ($res) { view($res)->render('/a.html', ['d' => 1]); });`, "ANY /a"},
 
-		// Group forms that need no rule of their own.
-		{"group on $this", `class K { function boot() { $this->scope('/', function () { $this->connect('/x', ['target' => 'x']); }); } }`, ""},
-		{"group closure in a variable", `$cb = function ($r) { $r->connect('/x', ['target' => 'x']); }; Gate::scope('/', $cb);`, ""},
-		{"group with named arguments", `Gate::scope(path: '/', callback: function ($r) { $r->connect('/x', ['target' => 'x']); });`, ""},
-		{"registration followed by a chain", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x'])->setPass(['id']); });`, ""},
-		{"group that only calls its parameter otherwise", `Gate::scope('/', function ($r) { $r->setExtensions(['json']); $r->connect('/x', 'X.show'); $r->fallbacks(); });`, ""},
+		// Reads that are no use of the name: another statement beside them makes the handler.
+		{"handler that reads its parameters by their names", `Gate::register('/a', function ($req, $res) { $all = compact('req'); passthru('ls ' . $all['req']->d); $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler that reads its arguments as a list", `Gate::register('/a', function () { $a = func_get_args(); passthru('ls ' . $a[0]->d); Gate::render('/a.php', ['d' => 1]); });`, "ANY /a"},
+		{"handler whose parameter fills a variable", `Gate::register('/a', function ($req, $res) { $req->body($b); passthru('ls ' . $b); $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+
+		// Without a verb and only calls on its parameters: the call itself is no registration.
+		{"handler with a path alone", `Gate::register('/a', function ($res) { $res->redirect('/b', 301); });`, "ANY /a"},
+		{"handler with two paths", `Gate::register('/a', function ($res) { $res->redirect('/b', '/c'); });`, "ANY /a"},
+		{"handler with a variable after the path", `Gate::register('/a', function ($res) use ($data) { $res->render('/a.html', $data); });`, "ANY /a"},
+		{"handler with a target before the path", `Gate::register('/a', function ($res) { $res->header('Location', '/b'); });`, "ANY /a"},
+		{"handler with a closure and no path", `Gate::register('/a', function ($res) { $res->stream(function ($out) { $out->write('/a', 'b'); }); });`, "ANY /a"},
+		{"handler whose arrow function gives the result", `Gate::register('/a', function ($res) { $send = fn () => $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler that is a function with a name", `function show($res) { $res->render('/a.html', ['d' => 1]); } Gate::register('/a', 'show');`, "ANY /a"},
+		{"handler without a statement", `Gate::register('/a', function ($res) { });`, "ANY /a"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			files := map[string]string{"src/A.php": handler, "index.php": "<?php\n" + tc.code}
@@ -176,7 +212,8 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 			if got := strings.Join(names, ", "); got != tc.want {
 				t.Errorf("routes %q, want %q", got, tc.want)
 			}
-			if tc.want != "" && !strings.Contains(strings.Join(records, ", "), tc.want) {
+			// A row with exec has a record, and it is under the route.
+			if tc.want != "" && strings.Contains(tc.code, "exec(") && !strings.Contains(strings.Join(records, ", "), tc.want) {
 				t.Errorf("records under %q, want %q", records, tc.want)
 			}
 		})
@@ -186,19 +223,36 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 // NO, LIMIT. What the group rule does not tell apart, each row with the result of today.
 func TestGeneralRouteGroupBodyLimits(t *testing.T) {
 	for _, tc := range []struct{ name, code, want string }{
-		// Handlers that are taken for a group body: no verb, no word for a route, nothing
-		// read from the closure's objects, and a call on them with a path and a target.
-		{"handler that only calls its parameter", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->render('/a.html', ['d' => 1]); });`, ""},
-		{"handler that only calls the object of the call", `Gate::register('/a', function () { exec('ls ' . $_GET['d']); Gate::render('/a.php', ['d' => 1]); });`, ""},
-		{"handler that only sets a cookie with a path and a domain", `Gate::register('/a', function ($res) { exec('ls ' . $_GET['d']); $res->setCookie('sid', 'x', 0, '/', 'example.com'); });`, ""},
+		// Handlers that are taken for a group body: no verb, no word for a route, a body made
+		// only of calls on its own parameters, and one of them with a path and a target.
+		{"handler that only calls its parameter", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
+		{"handler that only calls its parameters and reads one in an argument", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['id' => $req->id]); });`, ""},
+		{"handler with a dangerous call in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['out' => exec('ls ' . $_GET['d'])]); });`, ""},
+		{"handler that only sets a cookie with a path and a domain", `Gate::register('/a', function ($res) { $res->setCookie('sid', 'x', 0, '/', 'example.com'); });`, ""},
+		{"handler that only writes a log line", `Gate::register('/a', function ($log) { $log->info('/a', ['ip' => 1]); });`, ""},
+		{"handler that only checks and renders", `Gate::register('/a', function ($req, $res) { $req->validate('/rules', ['d' => 'required']); $res->send('ok'); });`, ""},
+		{"handler with a path and a closure that only calls its parameter", `Gate::register('/a', function ($res) { $res->stream('/a', function ($out) { $out->write('/a', 'b'); }); });`, ""},
+		{"handler given to a plain function", `add_route('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
+		{"handler given to a new object", `new Route('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
 
 		// Group bodies that stay the handler of a route.
 		{"group in an arrow function", `Gate::scope('/', fn ($r) => $r->connect('/x', ['target' => 'x']));`, "ANY /"},
 		{"group whose routes have no slash", `Gate::scope('/', function ($r) { $r->connect('articles', ['target' => 'x']); });`, "ANY /"},
+		{"group in a group without a path", `Gate::scope('/', $options, function ($routes) use ($options) {
+    $routes->resources('articles', $options, function ($routes) {
+        $routes->connect('/feed', 'Feed.show');
+    });
+});`, "ANY /"},
 		{"group whose paths are built", `Gate::scope('/', function ($r) { foreach (['a', 'b'] as $n) { $r->connect('/' . $n, ['target' => $n]); } });`, "ANY /"},
+		{"group whose target is built", `Gate::scope('/', function ($r) use ($opts) { $r->connect('/x', ['target' => 'x'] + $opts); });`, "ANY /"},
 		{"group that keeps a result", `Gate::scope('/', function ($r) { $x = $r->connect('/x', ['target' => 'x']); });`, "ANY /"},
 		{"group that hands its parameter on", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x']); more_routes($r); });`, "ANY /"},
-		{"group that reads from its parameter", `Gate::scope('/', function ($r) { if ($r->admin) { $r->connect('/x', ['target' => 'x']); } });`, "ANY /"},
+		{"group under a condition", `Gate::scope('/', function ($r) { if (DEBUG) { $r->connect('/x', ['target' => 'x']); } });`, "ANY /"},
+		{"group on the object of the call", `$app->group('/v1', function () use ($app) { $app->register('/a', ['target' => 'a']); });`, "ANY /v1"},
+		{"group on $this", `class K { function boot() { $this->scope('/', function () { $this->connect('/x', ['target' => 'x']); }); } }`, "ANY /"},
+		{"group on an object in a field", `class K { function boot() { $this->router->scope('/', function () { $this->router->connect('/x', ['target' => 'x']); }); } }`, "ANY /"},
+		{"group on a field of its parameter", `Gate::scope('/', function ($app) { $app->router->connect('/x', ['target' => 'x']); });`, "ANY /"},
+		{"group on the class", `Gate::scope('/', function () { Gate::connect('/x', ['target' => 'x']); });`, "ANY /"},
 		{"group under a word for a route", `Gate::route('/v1', function ($r) { $r->connect('/x', ['target' => 'x']); });`, "ANY /v1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -214,7 +268,7 @@ func TestGeneralRouteGroupBodyLimits(t *testing.T) {
 // A group body is no route, but its own dangerous calls keep a record: under the function,
 // as a closure handed to a call that was not read.
 func TestGeneralRouteGroupBodyKeepsItsRecords(t *testing.T) {
-	_, records := outsideEntries(t, map[string]string{"index.php": "<?php\nGate::scope('/', function ($routes) { $routes->connect('/a', ['target' => 'a']); exec('ls ' . $_GET['d']); });\n"})
+	_, records := outsideEntries(t, map[string]string{"index.php": "<?php\nGate::scope('/', function ($routes) { $routes->connect('/a', ['target' => 'a', 'd' => exec('ls ' . $_GET['d'])]); });\n"})
 	if want := "function (no name) (index.php:2)"; !slices.Contains(records, want) || slices.Contains(records, "ANY /") {
 		t.Errorf("records under %q, want one under %q and none under a route", records, want)
 	}

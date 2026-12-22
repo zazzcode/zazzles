@@ -341,7 +341,7 @@ type narrowing struct {
 // matter. The full suite on every push to stage is the backstop.
 var reviewedNarrowing = []narrowing{
 	{"github.com/zazzcode/zazzles/audit/cli", []string{"README.md", "docs"},
-		"its tests open README.md, docs/README.md, docs/automation.md and the files under docs/audit by literal alone, read their text and never open a file a page links to; no non-test file, init or TestMain reads documentation. The whole package takes about 10 minutes under the race detector"},
+		"its tests open README.md, docs/README.md, docs/automation.md and the files under docs/audit by literal alone, read their text and never open a file a page links to; no non-test file, init or TestMain reads documentation. The whole package takes 3 to 4 minutes under the race detector"},
 }
 
 // narrowingReviewed reports whether pkg may be narrowed for a change under read.

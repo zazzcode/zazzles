@@ -127,10 +127,11 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 	}
 	entries := registrationEntries(r)
 	classes := classSpans(uses)
-	for i := range entries {
-		readEntry(&entries[i], uses)
-	}
 	functions := functionSpans(uses)
+	for i := range entries {
+		readEntry(&entries[i], uses, functions)
+	}
+	copies := classMarkCopies(uses)
 
 	// The objects and their entries with a registration of their own.
 	objects := map[analysis.Span]*RegistrationObject{}
@@ -161,14 +162,14 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 		if !selected(u, &out) {
 			continue
 		}
-		if dropped(u, entries, classes) {
+		if copies.of(u) || dropped(u, entries, classes) {
 			continue
 		}
 		row := RegistrationRow{Definition: &u.Definition, DefinitionKind: u.DefinitionKind, Site: u.Site, Line: u.Line, ResultHanded: u.ResultHanded,
 			TopLevel: !insideAny(u.Line, functions)}
 		row.Object, row.ObjectAt, row.Limits = objectOf(u.Receiver, u.ReceiverAt, u.ReceiverPackage, u.Conditional)
 		fn := functionEntryOf(u.Definition, entries)
-		row.Tie, row.Tied = ties(u.Line, isMark(u), row.ObjectAt, fn, entries)
+		row.Tie, row.Tied = ties(placeOf(u), row.ObjectAt, fn, entries, functions)
 		if row.Tie == TieNone && !keepUntied(row, fn, called) {
 			continue
 		}
@@ -201,7 +202,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 			row := RegistrationRow{Site: SiteValue, Line: v.Line, TopLevel: !insideAny(v.Line, functions)}
 			row.Object, row.ObjectAt, row.Limits = objectOf(v.Receiver, v.ReceiverAt, false, v.Conditional)
 			row.Limits = append(row.Limits, LimitDefinitionUnresolved)
-			row.Tie, row.Tied = ties(v.Line, false, row.ObjectAt, nil, entries)
+			row.Tie, row.Tied = ties(place{line: v.Line, value: v.Value}, row.ObjectAt, nil, entries, functions)
 			if row.Tie != TieNone {
 				rows = append(rows, row)
 			}
@@ -278,16 +279,16 @@ func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
 }
 
 // readEntry reads, from the collection, the own lines and the objects of an entry. The
-// object of an entry with a registration of its own is the receiver of the uses on its
-// registration; the object of a function entry is the receiver of the lines that hand its
-// function over.
-func readEntry(e *registrationEntry, uses *ValueUses) {
+// object of an entry with a registration of its own is the receiver of the uses whose value
+// stands in its registration (own), outside its handlers; the object of a function entry
+// is the receiver of the lines that hand its function over.
+func readEntry(e *registrationEntry, uses *ValueUses, functions []analysis.Span) {
 	for _, u := range uses.Uses {
 		if e.own {
 			if u.Site == SiteMark && marksHandler(u.Definition, e.handlers) {
 				e.marks = append(e.marks, u.Line)
 			}
-			if u.ReceiverAt != nil && onAny(u.Line, e.origins, isMark(u)) {
+			if u.ReceiverAt != nil && !insideAny(u.Line, e.handlers) && slices.ContainsFunc(e.origins, func(o analysis.Span) bool { return ownAt(placeOf(u), o, functions) != ownNone }) {
 				e.objects[*u.ReceiverAt] = true
 			}
 			continue
@@ -383,25 +384,70 @@ func objectOf(receiver string, at *analysis.Span, pkg, conditional bool) (string
 	return receiver, at, limits
 }
 
+// place is what the ties read of a row: its line, its value (empty for a mark or a base on
+// the definition), whether the line is a mark, and the definition that a mark or a base on
+// the definition is written on (marked).
+type place struct {
+	line, value analysis.Span
+	mark        bool
+	marked      *analysis.Span
+}
+
+func placeOf(u ValueUse) place {
+	p := place{line: u.Line, value: u.Value, mark: isMark(u)}
+	if u.Site == SiteMark || u.Site == SiteBase {
+		p.marked = &u.Definition
+	}
+	return p
+}
+
 // ties ties a line to entries. fn is the function entry that the row hands over, if any:
 // it is tied only to entries with a registration of their own. A line that is an entry's
-// registration ties by its own line only. mark says that the line is a mark.
-func ties(line analysis.Span, mark bool, object *analysis.Span, fn *registrationEntry, entries []registrationEntry) (string, []int) {
+// registration ties by its own line only, and only to the entries with the smallest origin
+// that holds its value (own). A mark or a base on a definition ties at a mark line, or at a
+// function entry's handed-over line, only when the definition holds the entry's handler.
+func ties(at place, object *analysis.Span, fn *registrationEntry, entries []registrationEntry, functions []analysis.Span) (string, []int) {
 	var own, same []int
-	registration := false
+	// The origins by which an entry has the line as its own: those that hold the value
+	// when there are any, else those that the line holds.
+	origin, best := map[int]analysis.Span{}, ownNone
 	for _, e := range entries {
-		if e.own && onAny(line, e.origins, mark) {
-			registration = true
+		if !e.own {
+			continue
+		}
+		for _, o := range e.origins {
+			switch how := ownAt(at, o, functions); {
+			case how > best:
+				origin, best = map[int]analysis.Span{e.index: o}, how
+			case how == best && how != ownNone:
+				origin[e.index] = o
+			}
 		}
 	}
+	registration := best != ownNone
+	smallest := func(i int) bool {
+		o, ok := origin[i]
+		if !ok {
+			return false
+		}
+		for _, other := range origin {
+			if other != o && within(other, o) {
+				return false // a smaller origin holds the value: another segment of a chain
+			}
+		}
+		return true
+	}
+	holds := func(e registrationEntry) bool { return at.marked == nil || holdsAny(*at.marked, e.handlers) }
 	for _, e := range entries {
 		if fn != nil && !e.own {
 			continue // two function entries are never tied to each other, nor one to itself
 		}
 		switch {
-		case e.own && (onAny(line, e.origins, mark) || slices.Contains(e.marks, line)):
+		case e.own && smallest(e.index):
 			own = append(own, e.index)
-		case !e.own && slices.Contains(e.handedAt, line):
+		case e.own && slices.Contains(e.marks, at.line) && holds(e):
+			own = append(own, e.index)
+		case !e.own && slices.Contains(e.handedAt, at.line) && holds(e):
 			own = append(own, e.index)
 		case !registration && object != nil && e.objects[*object]:
 			same = append(same, e.index)
@@ -414,6 +460,68 @@ func ties(line analysis.Span, mark bool, object *analysis.Span, fn *registration
 		return TieSameObject, same
 	}
 	return TieNone, nil
+}
+
+// How a place is an own line of a registration (ownAt), from the weakest.
+const (
+	ownNone = iota
+	// ownLine: the line holds the origin; a reader can record a part of the call, or of a
+	// mark that registers, as the origin.
+	ownLine
+	// ownValue: the value stands in the origin itself.
+	ownValue
+)
+
+// ownAt says how a place is an own line of a registration whose origin is o. A mark is one
+// when it holds the origin (a mark that registers): a reader can record a whole class as
+// the origin of each of its routes, and a mark on one method is no own line of the route
+// of another; such a mark ties through the marks whose target holds the handler
+// (registrationEntry.marks). Any other place is one when its value stands in the origin,
+// not inside a function written there, or when its line holds the origin. The value of a
+// use in the body of an inline function of the registration is that function's, not the
+// registration's; and of the segments of a chain that its line holds, the value stands in
+// one (ties keeps the strongest).
+func ownAt(at place, o analysis.Span, functions []analysis.Span) int {
+	if at.mark {
+		if within(o, at.line) {
+			return ownLine
+		}
+		return ownNone
+	}
+	value := at.value
+	if value.File == "" {
+		value = at.line
+	}
+	switch {
+	case within(value, o) && !slices.ContainsFunc(functions, func(f analysis.Span) bool { return f != value && within(f, o) && within(value, f) }):
+		return ownValue
+	case within(o, at.line):
+		return ownLine
+	}
+	return ownNone
+}
+
+// markCopies are the marks and bases that the collection keeps on each method of a class
+// as well as on the class (a mark on the class): such a mark gives a row of the class only,
+// and a method keeps only its own marks.
+type markCopies map[analysis.Span][]analysis.Span
+
+func classMarkCopies(uses *ValueUses) markCopies {
+	out := markCopies{}
+	for _, u := range uses.Uses {
+		if (u.Site == SiteMark || u.Site == SiteBase) && u.DefinitionKind == ValueClass {
+			out[u.Line] = append(out[u.Line], u.Definition)
+		}
+	}
+	return out
+}
+
+// of reports a mark or a base on a definition that is the mark of a class holding it.
+func (c markCopies) of(u ValueUse) bool {
+	if u.Site != SiteMark && u.Site != SiteBase || u.DefinitionKind == ValueClass {
+		return false
+	}
+	return slices.ContainsFunc(c[u.Line], func(class analysis.Span) bool { return class != u.Definition && within(u.Definition, class) })
 }
 
 // keepUntied applies "Save a line only when it can matter": an untied line of a function
@@ -511,16 +619,6 @@ func insideAny(s analysis.Span, spans []analysis.Span) bool {
 // holdsAny reports that a definition is one of the spans, or holds it.
 func holdsAny(definition analysis.Span, spans []analysis.Span) bool {
 	return slices.ContainsFunc(spans, func(h analysis.Span) bool { return within(h, definition) })
-}
-
-// onAny reports that a line holds a registration, or lies in one: the line of a use is the
-// call or mark that gets it, and a reader records the call, or a part of it, as the origin.
-// A mark ties by a registration only when it holds the origin (a mark that registers): a
-// reader can record a whole class as the origin of each of its routes, and a mark on one
-// method is no own line of the route of another; such a mark ties through the marks whose
-// target holds the handler (registrationEntry.marks).
-func onAny(line analysis.Span, origins []analysis.Span, mark bool) bool {
-	return slices.ContainsFunc(origins, func(o analysis.Span) bool { return within(o, line) || !mark && within(line, o) })
 }
 
 // isMark reports a use whose line is a mark: a mark on the definition, or a value that a

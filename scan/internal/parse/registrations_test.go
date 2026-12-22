@@ -45,3 +45,30 @@ func TestRegistrationTiesWholeClassOrigin(t *testing.T) {
 		t.Fatalf("rows %+v", g.Rows)
 	}
 }
+
+// TestRegistrationTiesMarkedDefinition (06 revision V1): a mark or a base on a definition
+// ties at a mark line of an entry only when the definition holds the entry's handler. A
+// mark that a reader keeps on a method beside the handler, at the line of the handler's
+// own mark, gives that method no tie.
+func TestRegistrationTiesMarkedDefinition(t *testing.T) {
+	span := func(start, end int) analysis.Span {
+		return analysis.Span{File: "c.ts", StartLine: start / 10, EndLine: end / 10, StartByte: start, EndByte: end}
+	}
+	handler, sibling, mark, origin := span(50, 100), span(150, 200), span(40, 49), span(30, 39)
+	r := &analysis.AnalysisReport{
+		Entries:          []analysis.EntryPoint{{ID: "a", Kind: "http", HTTP: &analysis.HTTPEntryMetadata{Path: "/a"}}},
+		Callables:        []analysis.Callable{{ID: "ca", Definition: analysis.Evidence{Span: handler}}},
+		DispatchBindings: []analysis.DispatchBinding{{EntryID: "a", CallableID: "ca"}},
+		Registrations:    []analysis.EntryRegistration{{EntryID: "a", Origin: analysis.Evidence{Span: origin}}},
+	}
+	uses := &ValueUses{Uses: []ValueUse{
+		{Definition: handler, DefinitionKind: ValueMethod, Site: SiteMark, HandedTo: HandedMark, Line: mark, Receiver: "bus", ReceiverAt: &origin},
+		{Definition: sibling, DefinitionKind: ValueMethod, Site: SiteMark, HandedTo: HandedMark, Line: mark, Receiver: "bus", ReceiverAt: &origin},
+	}}
+	g := CollectRegistrations(r, uses, func(analysis.Span) bool { return false })
+	for _, row := range g.Rows {
+		if *row.Definition == sibling && row.Tie == TieOwnLine {
+			t.Fatalf("the sibling is tied by the handler's mark: %+v", row)
+		}
+	}
+}

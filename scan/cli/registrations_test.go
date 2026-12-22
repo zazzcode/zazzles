@@ -639,6 +639,100 @@ export default handler;
 		// row; audit is on handler, which has no entries: untied.
 		"G2": {"js", map[string]string{"app.js": g2}, []string{"app.js:9 function@app.js:6 handler none []"}},
 	})
+	// True ties (06 revision V1, V2): a value ties by its own line only to the entries whose
+	// smallest origin holds it, never from inside a function written in the registration;
+	// the objects of an entry come from outside its handlers; a mark on a class gives a row
+	// of the class only, so a method that is no handler gets no row from it.
+	checkRegistrationCases(t, map[string]registrationCase{
+		"true ties javascript": {"js", map[string]string{
+			"orders.controller.ts": `import { Controller, Get, UseGuards } from '@nestjs/common';
+import { AuthGuard } from './guards';
+@Controller('orders')
+@UseGuards(AuthGuard)
+export class OrdersController {
+  constructor() {}
+  helper() { return 0; }
+  @Get('one')
+  one() { return 1; }
+}
+`,
+			"guards.ts": "export class AuthGuard { canActivate() { return true; } }\n",
+			"app.js": `const express = require('express');
+const { a, b, c, e, check, wrap, inner, helper, other, store } = require('./auth');
+const app = express();
+app.route('/x').get(a).put(check, b).delete(c);
+app.get('/e', wrap(() => { store.on(inner); }), e);
+app.get('/d', (req, res) => { store.on(helper); res.send('d'); });
+store.on(other);
+`,
+			"auth.js": `const { exec } = require('child_process');
+const store = { on() {} };
+function a(req, res) { exec(req.query.x); }
+function b(req, res) { exec(req.query.y); }
+function c(req, res) { exec(req.query.z); }
+function e(req, res) { exec(req.query.w); }
+function check(req, res, next) { next(); }
+function wrap(f) { return (req, res, next) => next(); }
+function inner() { return 3; }
+function helper() { return 1; }
+function other() { return 2; }
+module.exports = { a, b, c, e, check, wrap, inner, helper, other, store };
+`,
+		}, []string{
+			"app.js:4 function@auth.js:7 app own line [/x]", // the PUT segment only
+			"app.js:5 function@auth.js:8 result app own line [/e]",
+			"app.js:5 function@auth.js:9 store none []", // inside a function written in the registration
+			"app.js:5 inline@app.js:5 - own line [/e]",
+			"app.js:7 function@auth.js:11 store none []", // store is used inside the handler of /d only
+			"orders.controller.ts:4 class@guards.ts:1 - own line [/orders/one]",
+		}},
+		"true ties python": {"py", map[string]string{
+			"app.py": `import os
+from hooks import Pipeline
+from auth import helper, other, inner
+
+bus = Pipeline()
+store = Pipeline()
+
+
+@bus.task
+class Jobs:
+    def run(self, cmd):
+        os.system(cmd)
+
+    def helper(self):
+        return 1
+
+
+def list_a(req):
+    os.system(req.args["x"])
+
+
+bus.route("/a", list_a)
+bus.route("/c", lambda req: store.on(helper))
+bus.route("/p", list_a, before=[lambda r: store.on(inner)])
+store.on(other)
+`,
+			"auth.py": "def helper():\n    return 1\n\n\ndef other():\n    return 2\n\n\ndef inner():\n    return 3\n",
+		}, []string{
+			"app.py:24 function@auth.py:9 store none []",
+			"app.py:24 inline@app.py:24 bus own line [/p]",
+			"app.py:25 function@auth.py:5 store none []",
+			"app.py:9 class@app.py:10 bus same object [/a /c /p]", // the class only, not run or helper
+		}},
+		"true ties php": {"php", map[string]string{
+			"composer.json":                       `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"public/index.php":                    "<?php\nuse App\\Auth;\nuse Quill\\Pipeline;\n\n$bus = new Pipeline();\n$store = new Pipeline();\n$bus->route('/c', function ($req) use ($store) { $store->on([Auth::class, 'helper']); return shell_exec($req->query('x')); });\n$store->on([Auth::class, 'other']);\n",
+			"src/Auth.php":                        "<?php\nnamespace App;\n\nclass Auth\n{\n    public static function helper() { return 1; }\n    public static function other() { return 2; }\n}\n",
+			"src/Controller/OrdersController.php": "<?php\nnamespace App\\Controller;\n\nuse App\\Guard\\AuthGuard;\nuse Symfony\\Component\\Routing\\Attribute\\Route;\n\n#[UseGuard(AuthGuard::class)]\nclass OrdersController\n{\n    public function helper() { return 0; }\n\n    #[Route('/orders/one')]\n    public function one() { return 1; }\n}\n",
+			"src/Guard/AuthGuard.php":             "<?php\nnamespace App\\Guard;\n\nclass AuthGuard {}\n",
+			"src/Jobs.php":                        "<?php\nnamespace App;\n\n#[AsTask(Guard::class)]\nclass Jobs\n{\n    public function run($cmd) { shell_exec($cmd); }\n    public function helper() { return 1; }\n}\nclass Guard {}\n",
+		}, []string{
+			"public/index.php:8 method@src/Auth.php:7 $store none []",
+			"src/Controller/OrdersController.php:7 class@src/Guard/AuthGuard.php:4 - own line [/orders/one]",
+			"src/Jobs.php:4 class@src/Jobs.php:10 - own line [function App\\Jobs::run (src/Jobs.php:7)]",
+		}},
+	})
 	t.Run("graphql own line", func(t *testing.T) {
 		r, g := registrationsOf(t, "js", graphql)
 		var got []string

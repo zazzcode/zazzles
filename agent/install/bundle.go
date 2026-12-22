@@ -49,20 +49,25 @@ Keep each PR in draft through independent agent review, fixes and re-review.
 Require a passing review on the final head. Only the owner, once satisfied,
 can mark the PR ready.
 
-Run the target-local tools from the repository root.
+Run the target-local tools from the repository root. They are built for one
+computer and stay out of Git. In a fresh clone %[3]s does not exist: run
+the install command below first. Run it again after Git brings other framework files.
 
 %[1]ssh
 ./.zazzles/bin/remediate --help
 ./.zazzles/bin/audit version
 %[1]s
 
-To refresh this bundle, set ZAZZLES_INSTALLER in your shell to the absolute
+To install or refresh this bundle, set ZAZZLES_INSTALLER in your shell to the absolute
 path of agent/install/install.sh in the trusted Zazzles checkout. Run this
 command from the application directory that contains this .zazzles folder.
 
 %[1]ssh
 "${ZAZZLES_INSTALLER:?Set ZAZZLES_INSTALLER to the trusted installer path}" install%[2]s --target .
 %[1]s
+
+Commit %[4]s with the installed guides. The installer needs it to
+recognize them in a clone. Do not edit that file or the installed guides.
 `
 
 var (
@@ -123,8 +128,13 @@ func capture(source, targetDir string, compile buildFunc, separate bool) (bundle
 		name = separateSetupPath
 		flag = " --separate-setup"
 	}
-	setup := fmt.Sprintf(setupGuide, "```", flag)
+	setup := fmt.Sprintf(setupGuide, "```", flag, "`"+binDir+"/`", "`"+recordPath+"`")
 	b.add(name, []byte(setup), 0o644)
+	record, err := encodeState(newRecord(b.release.Files))
+	if err != nil {
+		return bundle{}, err
+	}
+	b.add(recordPath, record, 0o644)
 	for _, tool := range tools {
 		payload, err := compile(abs, tool)
 		if err != nil {
@@ -234,22 +244,32 @@ func (r *release) validate() error {
 	if r.ID != r.fileID() || !slices.Equal(r.Executables, executables()) {
 		return fmt.Errorf("invalid bundle ID or executable allowlist")
 	}
-	_, normal := r.Files[setupPath]
-	_, separate := r.Files[separateSetupPath]
-	if normal == separate {
-		return fmt.Errorf("expected exactly one managed setup guide")
-	}
-	for _, name := range append(executables(), skillDir+"/SKILL.md", guidesDir+"/SKILL.md") {
+	for _, name := range executables() {
 		if _, ok := r.Files[name]; !ok {
 			return fmt.Errorf("missing managed file %s", name)
 		}
 	}
+	return validateFiles(r.Files)
+}
+
+// validateFiles checks the paths, digests, modes and guide copies of a bundle.
+func validateFiles(files map[string]fingerprint) error {
+	_, normal := files[setupPath]
+	_, separate := files[separateSetupPath]
+	if normal == separate {
+		return fmt.Errorf("expected exactly one managed setup guide")
+	}
+	for _, name := range []string{skillDir + "/SKILL.md", guidesDir + "/SKILL.md"} {
+		if _, ok := files[name]; !ok {
+			return fmt.Errorf("missing managed file %s", name)
+		}
+	}
 	hasReference := false
-	for _, name := range slices.Sorted(maps.Keys(r.Files)) {
+	for _, name := range slices.Sorted(maps.Keys(files)) {
 		if strings.HasPrefix(name, skillDir+"/references/") {
 			hasReference = true
 		}
-		file := r.Files[name]
+		file := files[name]
 		want, paired, err := managedFile(name)
 		if err != nil {
 			return err
@@ -257,7 +277,7 @@ func (r *release) validate() error {
 		if !knownDigest(file.Digest) || file.Mode != want {
 			return fmt.Errorf("invalid contents or mode for %s", name)
 		}
-		if paired != "" && r.Files[paired] != file {
+		if paired != "" && files[paired] != file {
 			return fmt.Errorf("guide copies differ for %s", name)
 		}
 	}
@@ -276,7 +296,8 @@ func managedFile(name string) (fs.FileMode, string, error) {
 		return 0o644, builderGuide, nil
 	case name == builderGuide:
 		return 0o644, builderSkill, nil
-	case name == setupPath || name == separateSetupPath:
+	// Releases before the committed record lack recordPath.
+	case name == setupPath || name == separateSetupPath || name == recordPath:
 		return 0o644, "", nil
 	}
 	for _, dirs := range [][2]string{{skillDir, guidesDir}, {guidesDir, skillDir}} {

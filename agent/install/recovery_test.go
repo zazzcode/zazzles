@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -39,6 +40,8 @@ func TestRecoverPartialUpdateAndRefuseConcurrentEdit(t *testing.T) {
 		t.Fatal(err)
 	}
 	changes, err := target.changes(tx, true)
+	// The committed record changes with the two guide copies.
+	changes = slices.DeleteFunc(changes, func(c fileChange) bool { return c.path == recordPath })
 	if err != nil || len(changes) != 2 {
 		t.Fatalf("expected two guide updates, got %v (%v)", changes, err)
 	}

@@ -22,6 +22,8 @@ const (
 	maxBundleFile = 256 << 20
 )
 
+var errOtherInstallation = errors.New("the committed framework files come from another installation; run install from a trusted Zazzles checkout first")
+
 type manifest struct {
 	Version  int      `json:"version"`
 	Current  *release `json:"current"`
@@ -32,6 +34,9 @@ type transaction struct {
 	Before manifest `json:"before"`
 	After  manifest `json:"after"`
 	Keep   []string `json:"preserve,omitempty"`
+	// Adopted holds the committed files that the record names. When set, it
+	// owns the shared files in place of Before.
+	Adopted map[string]fingerprint `json:"adopted,omitempty"`
 }
 
 func (m manifest) validate() error {
@@ -45,11 +50,16 @@ func (tx transaction) validate() error {
 	if err := errors.Join(tx.Before.validate(), tx.After.validate()); err != nil {
 		return err
 	}
-	if len(tx.Keep) > 0 && (tx.After.Current != nil || tx.Before.Current == nil) {
+	for name, file := range tx.Adopted {
+		if mode, _, err := managedFile(name); err != nil || !shared(name) || file.Mode != mode || !knownDigest(file.Digest) {
+			return fmt.Errorf("cannot adopt path %q", name)
+		}
+	}
+	if len(tx.Keep) > 0 && tx.After.Current != nil {
 		return fmt.Errorf("invalid preserved paths in transaction")
 	}
 	for _, name := range tx.Keep {
-		if _, ok := tx.Before.Current.Files[name]; !ok {
+		if !slices.Contains(tx.paths(), name) {
 			return fmt.Errorf("cannot preserve unmanaged path %s", name)
 		}
 	}
@@ -58,7 +68,7 @@ func (tx transaction) validate() error {
 
 func (t target) loadManifest() (manifest, error) {
 	var m manifest
-	err := t.loadJSON(manifestPath, &m)
+	err := t.loadJSON(manifestPath, 0o600, &m)
 	if errors.Is(err, fs.ErrNotExist) {
 		return manifest{Version: schemaVersion}, nil
 	}
@@ -70,7 +80,7 @@ func (t target) loadManifest() (manifest, error) {
 
 func (t target) pending() (*transaction, error) {
 	var tx transaction
-	err := t.loadJSON(pendingPath, &tx)
+	err := t.loadJSON(pendingPath, 0o600, &tx)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -80,8 +90,8 @@ func (t target) pending() (*transaction, error) {
 	return &tx, tx.validate()
 }
 
-func (t target) loadJSON(name string, value any) error {
-	body, err := t.read(name, 0o600, maxMetadata)
+func (t target) loadJSON(name string, mode fs.FileMode, value any) error {
+	body, err := t.read(name, mode, maxMetadata)
 	if err != nil {
 		return err
 	}
@@ -139,8 +149,27 @@ func ownedFile(release *release, name string) *fingerprint {
 	return &value
 }
 
+// owned returns the file that the installer may replace or remove at name.
+func (tx transaction) owned(name string) *fingerprint {
+	if tx.Adopted == nil || !shared(name) {
+		return ownedFile(tx.Before.Current, name)
+	}
+	file, ok := tx.Adopted[name]
+	if !ok {
+		return nil
+	}
+	return &file
+}
+
+func (tx transaction) changed() bool {
+	return tx.Adopted != nil || !reflect.DeepEqual(tx.Before, tx.After)
+}
+
 func (tx transaction) paths() []string {
-	files := make(map[string]fingerprint)
+	files := maps.Clone(tx.Adopted)
+	if files == nil {
+		files = make(map[string]fingerprint)
+	}
 	if tx.Before.Current != nil {
 		maps.Copy(files, tx.Before.Current.Files)
 	}
@@ -151,8 +180,11 @@ func (tx transaction) paths() []string {
 }
 
 func (tx transaction) say(w io.Writer, prefix string) {
+	if tx.Adopted != nil {
+		fmt.Fprintf(w, "%sadopt %d committed files listed in %s\n", prefix, len(tx.Adopted), recordPath)
+	}
 	for _, name := range tx.paths() {
-		before, after := ownedFile(tx.Before.Current, name), ownedFile(tx.After.Current, name)
+		before, after := tx.owned(name), ownedFile(tx.After.Current, name)
 		switch {
 		case slices.Contains(tx.Keep, name):
 			fmt.Fprintf(w, "%spreserve %s\n", prefix, name)
@@ -168,7 +200,11 @@ func (tx transaction) say(w io.Writer, prefix string) {
 }
 
 func (t target) prepare(action string, m manifest, b bundle) (transaction, error) {
-	tx := transaction{Before: m, After: m}
+	adopted, err := t.adopted(m)
+	if err != nil {
+		return transaction{}, err
+	}
+	tx := transaction{Before: m, After: m, Adopted: adopted}
 	switch action {
 	case "install":
 		if m.Current == nil || m.Current.ID != b.release.ID {
@@ -177,6 +213,9 @@ func (t target) prepare(action string, m manifest, b bundle) (transaction, error
 	case "rollback":
 		if m.Previous == nil {
 			return tx, fmt.Errorf("no previous managed bundle to restore")
+		}
+		if adopted != nil {
+			return tx, errOtherInstallation
 		}
 		tx.After.Current, tx.After.Previous = m.Previous, m.Current
 	case "remove":
@@ -187,15 +226,40 @@ func (t target) prepare(action string, m manifest, b bundle) (transaction, error
 			return tx, err
 		}
 	}
+	conflicts := t.conflicts(tx)
+	if action == "remove" {
+		tx.Keep = slices.Sorted(maps.Keys(conflicts))
+		return tx, nil
+	}
+	if len(conflicts) == 0 {
+		return tx, nil
+	}
+	advice := "Keep your edits elsewhere and restore these files"
+	if m.Current == nil && adopted == nil {
+		advice = "The framework may be committed here without " + recordPath
+	}
+	return tx, fmt.Errorf("%d managed paths conflict and none was replaced. %s; see docs/agent/installing.md in Zazzles.\n%w",
+		len(conflicts), advice, joinConflicts(conflicts))
+}
+
+// conflicts checks every path before the first write, so that one refusal
+// names all of them.
+func (t target) conflicts(tx transaction) map[string]error {
+	found := make(map[string]error)
 	for _, name := range tx.paths() {
-		if err := t.require(name, ownedFile(m.Current, name)); err != nil {
-			if action != "remove" {
-				return tx, err
-			}
-			tx.Keep = append(tx.Keep, name)
+		if err := t.require(name, tx.owned(name)); err != nil {
+			found[name] = err
 		}
 	}
-	return tx, nil
+	return found
+}
+
+func joinConflicts(conflicts map[string]error) error {
+	var all []error
+	for _, name := range slices.Sorted(maps.Keys(conflicts)) {
+		all = append(all, conflicts[name])
+	}
+	return errors.Join(all...)
 }
 
 func (t target) stageBlobs(b bundle) error {
@@ -246,7 +310,7 @@ func (t target) changes(tx transaction, recovering bool) ([]fileChange, error) {
 		if slices.Contains(tx.Keep, name) {
 			continue
 		}
-		before, after := ownedFile(tx.Before.Current, name), ownedFile(tx.After.Current, name)
+		before, after := tx.owned(name), ownedFile(tx.After.Current, name)
 		found, err := t.fingerprint(name)
 		if err != nil {
 			return nil, err

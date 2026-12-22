@@ -156,7 +156,7 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 		return err
 	}
 	layout.say(out, "")
-	if reflect.DeepEqual(tx.Before, tx.After) {
+	if !tx.changed() {
 		if !layout.changed() {
 			fmt.Fprintf(out, "No changes to %s\n", opt.dir)
 		}
@@ -191,17 +191,23 @@ func (t target) recover(out io.Writer) error {
 }
 
 func (t target) verify(m manifest, out io.Writer) error {
-	if m.Current == nil {
+	adopted, err := t.adopted(m)
+	switch {
+	case err != nil:
+		return err
+	case m.Current == nil && adopted != nil:
+		return fmt.Errorf("the framework is committed here, but not installed on this machine; run install from a trusted Zazzles checkout (%s)", recordPath)
+	case m.Current == nil:
 		return fmt.Errorf("no installed bundle")
+	case adopted != nil:
+		return errOtherInstallation
 	}
 	if err := t.verifyLayout(); err != nil {
 		return err
 	}
 	tx := transaction{Before: m, After: m}
-	for _, name := range tx.paths() {
-		if err := t.require(name, ownedFile(m.Current, name)); err != nil {
-			return err
-		}
+	if err := joinConflicts(t.conflicts(tx)); err != nil {
+		return err
 	}
 	if err := errors.Join(t.verifyArchive(m.Current), t.verifyArchive(m.Previous)); err != nil {
 		return err

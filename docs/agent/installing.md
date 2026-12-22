@@ -37,10 +37,15 @@ Refresh the installation before sharing those guides.
 |---|---|---|
 | `.gitignore` and `specs/` | Project rules, design decisions and review history | Track with the target |
 | `settings.yaml`, `policies/` and `standards/` | Editable logging policy and implementation rules | Track with the target |
-| Setup guide and `docs/remediation/` | Generated operating instructions | Review before sharing |
+| Setup guide and `docs/remediation/` | Generated operating instructions | Review, then track |
+| `bundle.json` | List of the installed files that belong in Git | Track with those files |
 | `runs/` | Per-run inputs, evidence and resumable state, and the review log the lead creates with `remediate review init` | Ignore |
 | `ephemeral/` | Temporary experiments, scratch notes and local handoffs | Ignore |
 | `bin/` and `install-state/` | Executables, manifests and rollback state | Ignore |
+
+Track the two installed skills under `.agents/skills/` as well. Do not edit
+`bundle.json` or the generated guides, and leave them out of formatters that
+rewrite files on commit. An edited file is a conflict at the next update.
 
 The installer never creates, changes or removes a review log. A fresh clone
 does not have one: the lead restores it before agents start on a new machine.
@@ -82,6 +87,68 @@ and indexes. It rejects symbolic links and incompatible file types at the
 starter paths. An update restores missing starter documents. Verification,
 rollback and removal leave target specifications alone. Review the target's
 own Git ignore rules before committing.
+
+## Install in a clone
+
+The executables and the ownership state are not in Git, so each clone needs
+one installation. Run the usual `install` command in it, with the same or a
+newer Zazzles version:
+
+```sh
+"$installer" install --target /path/to/clone --dry-run
+"$installer" install --target /path/to/clone
+```
+
+The installer reads `.zazzles/bundle.json`, which lists the committed files
+and their SHA-256. It adopts each file that still has the listed bytes: the
+file counts as installed, and the new version can replace or remove it. The
+dry run shows how many files it adopts. Commit the changed files after an update.
+
+Do the same after a pull that brings other framework files into a checkout
+where Zazzles is already installed. Until then, `verify` and `rollback` stop
+and say so.
+
+- **Edited files.** The installer changes nothing and lists every file that
+  was edited after installation. Keep your changes elsewhere, restore the
+  committed version, then install again.
+- **File modes.** The committed files need mode `0644`. A clone made under
+  `umask 077` or `umask 002` has other modes, and the installer reports them.
+  Make a new clone under `umask 022`. If the clone is yours and its modes
+  have no other purpose, you can set them yourself:
+
+  ```sh
+  git ls-files -z .zazzles .agents/skills/remediate \
+    .agents/skills/zazzles-spec-builder | xargs -0 chmod 644
+  ```
+
+- **Rollback.** The first installation in a clone has no previous bundle, so
+  `rollback` works only after the next update. To go back earlier, run
+  `install` from the older Zazzles version.
+- **Removal.** `remove` works in a clone too. It deletes the files with the
+  listed bytes and keeps edited ones.
+
+The installer does not trust the list. It accepts only paths that it installs
+itself and refuses the whole list otherwise. In the two installed guide
+directories, a repository can still list a Markdown file of its own under
+`references/`, and the installer then removes that file as one of an older version.
+
+### Move an installation that has no list
+
+An installation made by an earlier Zazzles version has no `bundle.json`.
+In the checkout where it was installed, run `install` once and commit the
+result. If you have only a clone, first check that the managed files have no
+local changes. Then delete them, which Git can undo, and install:
+
+```sh
+git status --short .agents .zazzles
+git rm -r .agents/skills/remediate .agents/skills/zazzles-spec-builder \
+  .zazzles/docs/remediation .zazzles/SETUP.md
+"$installer" install --target .
+```
+
+Use `.zazzles/REMEDIATION.md` instead of `.zazzles/SETUP.md` for an
+installation with `--separate-setup`. Compare the result with `git diff HEAD`
+before you commit it, to see edits that someone committed earlier.
 
 ## Customize remediation policy
 
@@ -150,7 +217,7 @@ From the target root, open the installed setup guide. Agent hosts discover
 `.zazzles/docs/remediation/SKILL.md` and `.zazzles/docs/remediation/spec-builder.md`.
 Use the updated installer to verify, roll back or remove the bundle. Older
 installers cannot read the added paths in current or previous manifests,
-such as the strategy cards: refresh, rollback and remove use the newest
+such as the strategy cards and `bundle.json`: refresh, rollback and remove use the newest
 installer.
 
 Both guide copies hold the entry guide `SKILL.md` and its `references/`:

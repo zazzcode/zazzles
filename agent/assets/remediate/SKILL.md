@@ -92,10 +92,12 @@ is a last resort when planning went wrong. Publish only authorized
 agent review, fixes and passing re-review on the final head. Only the owner
 marks it ready when satisfied. Never merge or close. Preserve signed gates.
 
-Use `./.zazzles/bin/remediate --help` from the target root. Go owns repair
-eligibility, grouping, verification and local effects. Triage eligibility
-follows the source handoff, using fields that Go reports. Never approximate a missing tool or a
-rejected decision with shell commands. Retain the last accepted head independently.
+Use `./.zazzles/bin/remediate --help` from the target root. In a fresh clone
+the tools are missing: install them first with the command in
+`.zazzles/SETUP.md` or `.zazzles/REMEDIATION.md`. Go owns repair eligibility,
+grouping, verification and local effects. Triage eligibility follows the
+source handoff, using fields that Go reports. Never approximate a missing tool
+or a rejected decision with shell commands. Retain the last accepted head independently.
 
 ## Load the current task
 

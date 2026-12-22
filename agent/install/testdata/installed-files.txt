@@ -47,6 +47,7 @@
 .zazzles/bin/.remediate
 .zazzles/bin/audit
 .zazzles/bin/remediate
+.zazzles/bundle.json
 .zazzles/docs/remediation/SKILL.md
 .zazzles/docs/remediation/references/behavior.md
 .zazzles/docs/remediation/references/ci.md

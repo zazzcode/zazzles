@@ -170,10 +170,26 @@ func (t target) require(name string, expected *fingerprint) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
-	if !equalFile(found, expected) {
-		return fmt.Errorf("%s has an ownership, content or mode conflict", name)
+	switch {
+	case equalFile(found, expected):
+		return nil
+	case expected == nil:
+		return fmt.Errorf("%s exists, but the installer has no record of it", name)
+	case found == nil:
+		return fmt.Errorf("%s is missing", name)
+	case found.Digest == expected.Digest:
+		return modeConflict(name, found.Mode, expected.Mode)
+	default:
+		return fmt.Errorf("%s was edited after installation", name)
 	}
-	return nil
+}
+
+func modeConflict(name string, found, expected fs.FileMode) error {
+	mode := fmt.Sprintf("%04o", found.Perm())
+	if found != found.Perm() {
+		mode += " (" + found.String() + ")"
+	}
+	return fmt.Errorf("%s has mode %s, expected %04o", name, mode, expected)
 }
 
 // replace stages beside the destination so recovery observes either full version.

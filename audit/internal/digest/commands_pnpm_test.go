@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -194,6 +195,56 @@ func TestPnpmOverrideSet(t *testing.T) {
 	for i := range 120 {
 		if !strings.Contains(entry, fmt.Sprintf(`"@zz-scope-name/zz-forced-name-%03d":"1.0.1"`, i)) {
 			t.Fatalf("the whole command lacks member %d", i)
+		}
+	}
+}
+
+// TestPnpmRefreshDeclaredNames checks the declared names of a pnpm refresh set through the
+// builder. A name that only the lockfile graph shows declared (a member manifest's declaration
+// with no installed copy, an edge from a workspace member) keeps template_unverified and is left
+// out of the set's command; without the graph no names are known and nothing gets a command.
+func TestPnpmRefreshDeclaredNames(t *testing.T) {
+	refresh := func() *fixture {
+		f := newFixture(t)
+		f.declare("zz-r", "^1.0.0", "prod", "1.0.0")
+		var children []string
+		for _, name := range []string{"zz-c", "zz-d", "zz-e"} {
+			child := loc("zz-r/node_modules/" + name)
+			f.affected(child, name, "1.0.0", "prod", "high", "zz-r")
+			children = append(children, child)
+		}
+		f.rec("rec-r", "zz-r", "candidate-found", children...)
+		for i, name := range []string{"zz-c", "zz-d", "zz-e"} {
+			f.action("child-refresh", name, children[i], "1.0.0", "1.0.3", "patch", "rec-r")
+		}
+		f.cover(children...)
+		return f
+	}
+	f := refresh()
+	f.graph.Nodes["packages/zz-m"] = facts.Node{Location: "packages/zz-m", Name: "zz-m", Version: "1.0.0", Member: "packages/zz-m"}
+	f.graph.Edges = append(f.graph.Edges,
+		facts.Edge{Manifest: "packages/zz-m/package.json", Name: "zz-c", Range: "^1.0.0", Kind: "prod"},
+		facts.Edge{From: "packages/zz-m", Name: "zz-d", Range: "^1.0.0", Kind: "prod"})
+	records := byID(built(t, pnpmFixture(f, map[string]string{})).Records)
+	if set := records["set:.:refresh"]; set.Action == nil || !slices.Equal(set.Action.Commands, []string{"pnpm update zz-e"}) {
+		t.Errorf("refresh set %+v", set.Action)
+	}
+	for name, want := range map[string][]string{"zz-c": nil, "zz-d": nil, "zz-e": {"pnpm update zz-e"}} {
+		p := records["pkg:.:refresh:"+name]
+		if p.Action == nil || !slices.Equal(p.Action.Commands, want) || (want == nil) != (p.Action.CommandReason == commandUnverified) {
+			t.Errorf("refresh member %s %+v", name, p.Action)
+		}
+	}
+
+	in := pnpmFixture(refresh(), map[string]string{})
+	in.Projects[0].Graph = nil
+	records = byID(built(t, in).Records)
+	if set := records["set:.:refresh"]; set.Action == nil || len(set.Action.Commands) != 0 || set.Action.CommandReason != commandUnverified {
+		t.Errorf("refresh set without the lockfile graph %+v", set.Action)
+	}
+	for _, name := range []string{"zz-c", "zz-d", "zz-e"} {
+		if p := records["pkg:.:refresh:"+name]; p.Action == nil || len(p.Action.Commands) != 0 || p.Action.CommandReason != commandUnverified {
+			t.Errorf("refresh member %s without the lockfile graph %+v", name, p.Action)
 		}
 	}
 }

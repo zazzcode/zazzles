@@ -42,8 +42,8 @@ type Confirmations map[string]map[Template][]int
 //     and the tree passes the configuration gate) all passed.
 //   - remove, run on 2026-12-08 (npm 12.2.0, pnpm 12.23.0): npm uninstall and pnpm remove each
 //     dropped the declaration from the manifest and its copy from the lockfile and left the
-//     other dependencies locked, with no request beyond the local stub. A workspace member's
-//     pnpm --filter form was not exercised.
+//     other dependencies locked, with no request beyond the local stub. pnpm's workspace forms
+//     were run on 2026-12-22 (below).
 //   - npm 12, rerun on 2026-12-22 (npm 12.2.0, node 24.21.0): the version-scoped override key
 //     `npm pkg set 'overrides[<name>@<from>]=<to>'` also moved a copy at another version whose
 //     dependent asks for a range that admits <from> (a ^1.0.0 dependent installed at 1.0.1, for
@@ -55,7 +55,9 @@ type Confirmations map[string]map[Template][]int
 // each on a single project and on a workspace whose pnpm-workspace.yaml has comments and an
 // override (.zazz/specifications/audit/25-pnpm-commands.md):
 //   - install (pnpm add writes the exact target as the declared range) and remove passed on
-//     both majors.
+//     both majors, on the single project and in the workspace: pnpm add -w on the root,
+//     pnpm add --filter ./<member> and pnpm remove --filter ./<member> on a member, and
+//     pnpm remove with no filter on the root each changed only the manifest the row names.
 //   - refresh passed on both majors for names no manifest declares: pnpm update, with -r in the
 //     workspace, moved them in pnpm-lock.yaml and changed no manifest. With a declared name
 //     among them it rewrote that name's range in package.json, so a declared name gets no
@@ -98,10 +100,11 @@ type commandContext struct {
 	tool, version string
 	workspace     bool
 	confirmations Confirmations
-	// declared holds the package names any manifest of a Yarn or pnpm project declares.
+	// declared holds the package names any manifest of a Yarn or pnpm project declares; nil for
+	// a pnpm project whose lockfile graph was not read.
 	declared map[string]bool
 	// overrides are a pnpm project's overrides as its saved lockfile records them, keys and
-	// values; nil when they are not known.
+	// values; nil when they are not known or pnpm-workspace.yaml's are not the same.
 	overrides map[string]string
 }
 
@@ -128,7 +131,9 @@ func (b *projectBuilder) commandContext() commandContext {
 		}
 	}
 	if cc.tool == "pnpm" {
-		cc.declared = b.declaredNames()
+		if b.graph != nil {
+			cc.declared = b.declaredNames()
+		}
 		if b.index < len(b.in.Projects) {
 			cc.overrides = b.in.Projects[b.index].PNPMOverrides
 		}
@@ -137,7 +142,9 @@ func (b *projectBuilder) commandContext() commandContext {
 }
 
 // declaredNames are the names any manifest of the project declares: its root edges, and every
-// edge of the lockfile graph from a manifest or a workspace member, installed or not.
+// edge of the lockfile graph from a manifest or a workspace member, installed or not. It needs
+// the graph: without it a name only a member or an uninstalled declaration holds is missing,
+// so a pnpm project without one has no declared names and no refresh command.
 func (b *projectBuilder) declaredNames() map[string]bool {
 	out := map[string]bool{}
 	for _, edges := range b.roots {
@@ -145,11 +152,9 @@ func (b *projectBuilder) declaredNames() map[string]bool {
 			out[e.name] = true
 		}
 	}
-	if b.graph != nil {
-		for _, e := range b.graph.Edges {
-			if e.Name != "" && (e.From == "" && e.Manifest != "" || e.From != "" && b.graph.Nodes[e.From].Member != "") {
-				out[e.Name] = true
-			}
+	for _, e := range b.graph.Edges {
+		if e.Name != "" && (e.From == "" && e.Manifest != "" || e.From != "" && b.graph.Nodes[e.From].Member != "") {
+			out[e.Name] = true
 		}
 	}
 	return out

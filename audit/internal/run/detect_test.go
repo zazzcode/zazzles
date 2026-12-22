@@ -237,6 +237,27 @@ func TestDetectBunLockb(t *testing.T) {
 	}
 }
 
+// After Audit's pnpm override command a single project has a pnpm-workspace.yaml that holds only
+// overrides and no packages list. The file is kept here as pnpm 11.25.0 and 12.23.0 wrote it in
+// the template check (commands_integration_test.go, build tag pmintegration): discovery still
+// finds one pnpm project whose only member is its root, and the configuration gate accepts it.
+// The Agent's intake must read the same tree as a single project (agent/internal/intake).
+func TestDetectPnpmOverridesOnlyWorkspaceFile(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{
+		"package.json":        `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-parent":"^1.0.0"}}` + "\n",
+		"pnpm-lock.yaml":      "lockfileVersion: '9.0'\n\noverrides:\n  '@zz-scope/pkg': 1.0.1\n  zz-child: 2.0.0\n  zz-dot.js: 1.0.1\n\nimporters:\n\n  .:\n    dependencies:\n      zz-parent:\n        specifier: ^1.0.0\n        version: 1.0.0\n",
+		"pnpm-workspace.yaml": "overrides:\n  '@zz-scope/pkg': 1.0.1\n  zz-child: 2.0.0\n  zz-dot.js: 1.0.1\n",
+	})
+	found := Detect(root, "").Projects
+	if len(found) != 1 || found[0].Dir != "." || found[0].Ecosystem != "pnpm" || found[0].Status != "" || !slices.Equal(found[0].Workspaces, []string{"."}) {
+		t.Fatalf("discovery found %+v, want one pnpm project with only its root", found)
+	}
+	if !safeProjectConfig("pnpm", root, root) {
+		t.Fatal("the configuration gate refused the overrides-only pnpm-workspace.yaml")
+	}
+}
+
 // writeTree writes files, keyed by slash-separated relative path, under root.
 func writeTree(t *testing.T, root string, files map[string]string) {
 	t.Helper()

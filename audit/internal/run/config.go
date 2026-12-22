@@ -171,8 +171,11 @@ func safeManifest(data []byte) bool {
 		m.Engines["runtime"] == nil && (m.PNPM == nil || safePNPMManifestSettings(m.PNPM))
 }
 
-// safePNPMManifestSettings accepts a package.json pnpm object that holds only overrides, the
-// key the digest's override commands write: a flat object of plain selectors and versions.
+// safePNPMManifestSettings accepts a package.json pnpm object that holds only overrides, as a
+// flat object of plain selectors and versions. A project may still declare its overrides there
+// (pnpm before 11 reads them); Audit's own pnpm override command writes them to
+// pnpm-workspace.yaml instead, which workspaceSettings checks by the same selector and value
+// rules.
 func safePNPMManifestSettings(raw json.RawMessage) bool {
 	var settings map[string]json.RawMessage
 	if json.Unmarshal(raw, &settings) != nil {

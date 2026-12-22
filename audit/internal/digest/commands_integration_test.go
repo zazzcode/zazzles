@@ -31,8 +31,8 @@ import (
 // says (package.json, or pnpm-workspace.yaml for the pnpm override), and that the tree the
 // override template produces passes the configuration gate and is the same project to
 // discovery. For pnpm it also runs the refresh and override templates on a workspace whose
-// pnpm-workspace.yaml has comments and an override, and the override template on a single
-// project that has no pnpm-workspace.yaml. A version-scoped override must leave alone a copy at
+// pnpm-workspace.yaml has comments and an override, install and remove there on the root and
+// on a member, and the override template on a single project that has no pnpm-workspace.yaml. A version-scoped override must leave alone a copy at
 // another version, also one whose dependent asks for a range that admits the key's version.
 // Run it once per installed major, with that major's pnpm first on PATH. It sets every
 // configuration, cache and store path to the temporary directory, needs no credentials,
@@ -217,6 +217,7 @@ func TestTemplatesIntegration(t *testing.T) {
 			r.publish("@zz-scope/direct", stubRelease{version: "1.0.1"})
 			r.publish("zz-parent", stubRelease{version: "1.1.0", deps: parentDeps})
 			r.publish("zz-tool", stubRelease{version: "1.1.0"})
+			r.publish("zz-second", stubRelease{version: "1.0.1", deps: map[string]string{"zz-child": "0.9.0"}})
 			// fresh copies a base project's files, not its installed packages, to a new directory.
 			fresh := func(t *testing.T, from string) string {
 				dir := filepath.Join(t.TempDir(), "zz-app")
@@ -369,6 +370,17 @@ func TestTemplatesIntegration(t *testing.T) {
 			if dir := check(TemplateOverride, "override", base, commands, reason, overrideEdits, []string{"2.0.0"}, manifestWants); dir != "" {
 				accepted(TemplateOverride, "override", dir, []string{"."})
 				overridden(TemplateOverride, "override", dir, map[string]string{"zz-child": "2.0.0", "zz-dot.js": "1.0.1", "@zz-scope/pkg": "1.0.1"})
+				if tool == "pnpm" {
+					// The single project's new pnpm-workspace.yaml holds only overrides, no packages
+					// list; audit/internal/run's TestDetectPnpmOverridesOnlyWorkspaceFile keeps this
+					// file as pnpm wrote it.
+					settings := read(t, filepath.Join(dir, "pnpm-workspace.yaml"))
+					var top map[string]any
+					if err := yaml.Unmarshal(settings, &top); err != nil || len(top) != 1 || top["overrides"] == nil {
+						fail(TemplateOverride, "override: pnpm-workspace.yaml holds %v, want overrides only", slices.Sorted(maps.Keys(top)))
+					}
+					t.Logf("%s override: the single project's pnpm-workspace.yaml is %q", tool, settings)
+				}
 			}
 			if tool == "pnpm" {
 				ws := context(workspace, true, "zz-parent", "zz-tool", "zz-second")
@@ -382,6 +394,50 @@ func TestTemplatesIntegration(t *testing.T) {
 							fail(TemplateOverride, "workspace-override: pnpm-workspace.yaml lost %q", kept)
 						}
 					}
+				}
+			}
+
+			// Install and remove in the workspace, on the root (pnpm add -w; pnpm remove with no
+			// filter) and on a member (--filter ./<member>): only the manifest the row names may
+			// change.
+			if tool == "pnpm" {
+				ws := context(workspace, true, "zz-parent", "zz-tool", "zz-second")
+				member := "packages/zz-member/package.json"
+				// memberHas reads the member manifest as check reads the root one, indented.
+				memberHas := func(template Template, name, dir, want string, has bool) {
+					data := read(t, filepath.Join(dir, filepath.FromSlash(member)))
+					var decoded any
+					if err := json.Unmarshal(data, &decoded); err == nil {
+						data, _ = json.MarshalIndent(decoded, "", "  ")
+					}
+					if bytes.Contains(data, []byte(want)) != has {
+						fail(template, "%s: the member manifest holds %s %v, want %v", name, want, !has, has)
+					}
+				}
+				s := &subject{name: "zz-parent", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}
+				commands, reason := ws.installCommand(s, "1.1.0", ".")
+				check(TemplateInstall, "workspace-install-root", workspace, commands, reason, []string{"package.json"}, []string{"zz-parent@1.1.0"},
+					[][]string{{`"zz-parent": "^1.1.0"`, `"zz-parent": "1.1.0"`}})
+				s = &subject{name: "zz-second", section: "dependencies", declared: "1.0.0", manifest: member}
+				commands, reason = ws.installCommand(s, "1.0.1", ".")
+				if dir := check(TemplateInstall, "workspace-install-member", workspace, commands, reason, []string{member}, []string{"zz-second@1.0.1"}, nil); dir != "" {
+					memberHas(TemplateInstall, "workspace-install-member", dir, `"zz-second": "1.0.1"`, true)
+				}
+				commands, reason = ws.removeCommand(s, ".")
+				if dir := check(TemplateRemove, "workspace-remove-member", workspace, commands, reason, []string{member}, nil, nil); dir != "" {
+					memberHas(TemplateRemove, "workspace-remove-member", dir, `"zz-second"`, false)
+					if versions := installedVersions(t, tool, filepath.Join(dir, lockName), "zz-second"); len(versions) > 0 {
+						fail(TemplateRemove, "workspace-remove-member: zz-second is still locked at %v", versions)
+					}
+				}
+				s = &subject{name: "zz-tool", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}
+				commands, reason = ws.removeCommand(s, ".")
+				if dir := check(TemplateRemove, "workspace-remove-root", workspace, commands, reason, []string{"package.json"}, nil, [][]string{{`"zz-parent"`}}); dir != "" {
+					if bytes.Contains(read(t, filepath.Join(dir, "package.json")), []byte(`"zz-tool"`)) ||
+						len(installedVersions(t, tool, filepath.Join(dir, lockName), "zz-tool")) > 0 {
+						fail(TemplateRemove, "workspace-remove-root: zz-tool is still declared or locked")
+					}
+					memberHas(TemplateRemove, "workspace-remove-root", dir, `"zz-second"`, true)
 				}
 			}
 

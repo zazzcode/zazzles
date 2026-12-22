@@ -19,7 +19,7 @@ import (
 // npm one is. Any other key (`name@range`, `parent>name`) is not modelled: the package it pins,
 // the last name of a `parent>name` chain, is held as an unverified override and the rest of the
 // project is assessed. A shape pnpm does not define, or an unreadable declaration, holds the
-// project.
+// project. It also records whether the workspace file's overrides are the lockfile's.
 func (d *copyDeclarations) readPNPMOverrides(root *os.Root, project model.Project, lock []byte) {
 	d.PNPMOverridesChecked = true
 	held := func() {
@@ -48,14 +48,18 @@ func (d *copyDeclarations) readPNPMOverrides(root *os.Root, project model.Projec
 		}
 		return true
 	}
-	if !collect(pnpmLockOverrideEntries(lock)) {
+	lockEntries, lockHeld := pnpmLockOverrideEntries(lock)
+	if !collect(lockEntries, lockHeld) {
 		return
 	}
+	var fileEntries []pnpmOverride
 	config := path.Join(project.Dir, "pnpm-workspace.yaml")
 	if data, err := readBoundDeclaration(root, config); err == nil {
-		if !collect(pnpmOverrideEntries(data)) {
+		entries, held := pnpmOverrideEntries(data)
+		if !collect(entries, held) {
 			return
 		}
+		fileEntries = entries
 	} else if _, statErr := root.Lstat(config); !errors.Is(statErr, os.ErrNotExist) {
 		held()
 		return
@@ -93,6 +97,21 @@ func (d *copyDeclarations) readPNPMOverrides(root *os.Root, project model.Projec
 		}
 	}
 	d.UncapturedOverrides = slices.Sorted(maps.Keys(names))
+	lockMap, lockOK := pnpmOverrideMap(lockEntries)
+	fileMap, fileOK := pnpmOverrideMap(fileEntries)
+	d.PNPMWorkspaceOverridesMatchLock = lockOK && fileOK && maps.Equal(lockMap, fileMap)
+}
+
+// pnpmOverrideMap is an overrides mapping as keys and values; false when a key repeats.
+func pnpmOverrideMap(entries []pnpmOverride) (map[string]string, bool) {
+	out := map[string]string{}
+	for _, e := range entries {
+		if _, again := out[e.key]; again {
+			return nil, false
+		}
+		out[e.key] = e.value
+	}
+	return out, true
 }
 
 // pnpmOverrideName returns the package an override key pins: the last package of a

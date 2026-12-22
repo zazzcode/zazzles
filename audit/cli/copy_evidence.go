@@ -48,8 +48,13 @@ type copyCompanion struct {
 }
 
 type copyDeclarations struct {
-	PNPMOverridesChecked bool              `json:"pnpm_overrides_checked,omitempty"`
-	Environment          map[string]string `json:"environment,omitempty"`
+	PNPMOverridesChecked bool `json:"pnpm_overrides_checked,omitempty"`
+	// PNPMWorkspaceOverridesMatchLock records that the top-level overrides of a pnpm project's
+	// pnpm-workspace.yaml (none when it has no such file) are the lockfile's, keys and values.
+	// The digest's pnpm override command rewrites the file's whole map from the lock's, so it is
+	// written only when they match.
+	PNPMWorkspaceOverridesMatchLock bool              `json:"pnpm_workspace_overrides_match_lock,omitempty"`
+	Environment                     map[string]string `json:"environment,omitempty"`
 	// EnvironmentSources records where each bound runtime came from: "pin", "engines",
 	// "ancestor-pin:<dir>" or "ancestor-engines:<dir>" (dir relative to the target, "." for the root).
 	EnvironmentSources map[string]string `json:"environment_sources,omitempty"`

@@ -22,8 +22,8 @@ func TestConfigGateAcceptsPlanOverrides(t *testing.T) {
 		accepted  bool
 	}{
 		{name: "no settings", manifest: `{"name":"zz-app"}`, accepted: true},
-		// What `pnpm pkg set 'pnpm.overrides[<name>]=<target>'` writes, a dotted and a scoped name included.
-		{name: "plan overrides in package.json", manifest: `{"name":"zz-app","pnpm":{"overrides":{"zz-dot.js":"1.2.3","@zz-scope/pkg":"2.0.0"}}}`, accepted: true},
+		// A project's own package.json overrides, a dotted and a scoped name included.
+		{name: "plain overrides in package.json", manifest: `{"name":"zz-app","pnpm":{"overrides":{"zz-dot.js":"1.2.3","@zz-scope/pkg":"2.0.0"}}}`, accepted: true},
 		{name: "plain selectors and ranges", manifest: `{"pnpm":{"overrides":{"zz-a@<1.2.0":"^1.2.0","zz-parent>zz-child":"~3.1.0"}}}`, accepted: true},
 		{name: "workspace overrides and release-age exclusions", manifest: `{"name":"zz-app"}`,
 			workspace: "packages:\n  - 'apps/*'\noverrides:\n  zz-a: 1.2.3\n  '@zz-scope/pkg': ^2.0.0\n  \"zz-parent>zz-child\": '3.1.0'\nminimumReleaseAgeExclude:\n  - zz-a\n  - '@zz-scope/pkg'\n", accepted: true},

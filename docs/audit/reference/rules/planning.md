@@ -295,11 +295,17 @@ local test registry confirmed. Other majors get no command (`template_unverified
   file's comments and other keys; in a single project it creates the file. So `<map>` is every
   override the saved `pnpm-lock.yaml` records, keys and values, plus one flat key per set member,
   as JSON with sorted keys. The member records carry their own map and the set record the union:
-  run the set's command once, not the members' commands one after another. There is no command
-  when the lockfile's overrides cannot be read, when one of them is not a plain selector and
-  version the [configuration check](execution.md#pinned-package-manager) accepts, or when an
-  existing key forces the same package as a new key with another key or value. `manifest_edit`
-  is true; the edited file is `pnpm-workspace.yaml`.
+  run the set's command once, not the members' commands one after another; when the set
+  record's commands were cut to fit (`commands_more`), its whole line is in `digest.md`. There is
+  no command when the lockfile's overrides cannot be read, when the overrides in
+  `pnpm-workspace.yaml` are not the same keys and values as the lockfile's (the command would
+  drop or rewrite the difference; run `pnpm install` first so the lock is current), when one of
+  them is not a plain selector and version the
+  [configuration check](execution.md#pinned-package-manager) accepts, or when an existing key
+  forces the same package as a new key with another key or value. `manifest_edit` is true; the
+  edited file is `pnpm-workspace.yaml`.
+- **Shell.** The override map is single-quoted JSON, written for a POSIX shell. `cmd.exe` and
+  Windows PowerShell 5.1 strip its inner double quotes, and pnpm then fails to read the map.
 
 ## Yarn commands
 

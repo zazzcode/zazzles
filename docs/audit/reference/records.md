@@ -67,7 +67,9 @@ most 20 names each in member order. If the set record exceeds its byte budget,
 Audit drops commands from the end of `action.commands`. For override sets, it keeps
 the closing lockfile command last. `action.commands_more` counts the omitted
 commands. Each member `package` record carries its own commands, and `digest.md`
-prints the full set command.
+prints the full set command. For a pnpm override set take the whole command from
+`digest.md`: each member's `pnpm config set` line replaces the whole overrides map,
+so running the members' lines one after another keeps only the last member's key.
 
 If a record still exceeds its byte budget, Audit removes one item at a time from
 the end of a list. The order depends on the record kind.

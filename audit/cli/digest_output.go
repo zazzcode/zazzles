@@ -134,11 +134,15 @@ func (b bundle) lockGraph(i int, p model.Project) (*facts.Graph, map[string]depd
 }
 
 // pnpmOverrides are the top-level overrides a pnpm project's saved lockfile records, keys and
-// values; nil when the project is not pnpm or the lockfile is not in the bundle or cannot be
-// read.
+// values; nil when the project is not pnpm, the lockfile is not in the bundle or cannot be read,
+// or the capture did not find the project's pnpm-workspace.yaml overrides equal to the lock's
+// (the override command would rewrite the file's map from the lock's and lose the difference).
 func (b bundle) pnpmOverrides(i int, p model.Project) map[string]string {
-	lock := b.Manifest.Projects[i].Lock
-	if p.Ecosystem != "pnpm" || lock == nil {
+	lock, declared := b.Manifest.Projects[i].Lock, b.Manifest.Projects[i].CopyDeclarations
+	if p.Ecosystem != "pnpm" || lock == nil || declared == nil {
+		return nil
+	}
+	if declarations, valid := loadCopyDeclarations(b.Raw[declared.Path]); !valid || !declarations.PNPMWorkspaceOverridesMatchLock {
 		return nil
 	}
 	data, saved := b.Raw[lock.Path]

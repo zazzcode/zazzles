@@ -52,7 +52,8 @@ type ProjectInput struct {
 	YarnLock bool
 	YarnLine int
 	// PNPMOverrides are the top-level overrides a pnpm project's saved lockfile records, keys
-	// and values: nil when the project is not pnpm or its lockfile could not be read, empty
+	// and values: nil when the project is not pnpm, its lockfile could not be read, or its
+	// pnpm-workspace.yaml's overrides were not found equal to the lock's at capture; empty
 	// when the lockfile records none. Not saved: they come from the bundle.
 	PNPMOverrides map[string]string
 }

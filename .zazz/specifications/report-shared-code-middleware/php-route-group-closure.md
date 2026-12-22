@@ -111,6 +111,9 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
      built (`'/' . $name`, `['target' => 'x'] + $opts`);
    - its body holds any other statement: a kept result (`$x = $r->connect(...)`), a condition, a loop, a call of a
      function (`more_routes($r);`);
+   - an argument of a call in its body is no fixed value (section 4): `new` (`$r->registerMiddleware('csrf', new
+     Csrf([...]))`, the most common set-up form), `self::T` or `static::T`, a heredoc, a cast, a choice between
+     constants, `$this` or its own parameter as a value;
    - it registers on something that is no parameter of its own: the object of the call around it
      (`function () use ($app) { $app->register(...); }`), `$this`, a field (`$this->router`, `$app->router`), a
      class (`Gate::connect(...)`);
@@ -130,6 +133,10 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
    `Input::get('d')`, `new Clock()`, `include 'x.php'`, `yield`, an arrow function, a closure that takes a
    parameter with `use`), a call by a variable name (`$res->$m(...)`), or a variable after the path
    (`$res->render('/a.html', $data)`).
+   A handler taken for a group body inside a group makes that group a group too, so neither gives a route
+   (`$app->group('/v1', function () use ($app) { $app->register('/a', function ($res) { $res->render(...); }); })`
+   gives none, where `stage` gave `ANY /v1/a`); the handler's records are under the function. Review pass 4: before
+   this, the group around it became a route `ANY /v1`, which `stage` never gave.
 
 ## 6. Acceptance criteria
 

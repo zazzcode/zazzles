@@ -100,6 +100,8 @@ type routeReader struct {
 	module *phpModule
 	// receivers are the calls of the file that surely register a route, by their receiver.
 	receivers map[string][]uintptr
+	// groups counts the closures taken for a group body: a call that holds one is a group too.
+	groups int
 }
 
 // read returns the routes in a piece of code. prefix is the path of the groups around it.
@@ -161,9 +163,10 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 	}
 	nested := 0
 	for _, part := range parts {
+		before := r.groups
 		routes := r.read(part.value, inner)
 		if site.node == nil || part.value.Id() == site.node.Id() {
-			nested += len(routes)
+			nested += len(routes) + r.groups - before
 		}
 		out = append(out, routes...)
 	}
@@ -191,6 +194,7 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 		verbs = r.chainVerbs(call)
 	}
 	if len(verbs) == 0 && !phpRouteName(name) && r.groupBody(site.handler.fn) {
+		r.groups++
 		return out // a group whose routes are not read: X::scope('/', function ($routes) { ... })
 	}
 	return append(out, generalRoute{module: m, at: call, path: joinRoute(joinRoute(prefix, chained), site.path), handler: *site.handler, methods: verbs})

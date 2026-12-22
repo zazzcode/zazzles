@@ -127,6 +127,9 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"group with a value taken by reference", `Gate::scope('/', function ($r) use (&$o) { $r->connect('/x', ['target' => 'x', 'with' => $o]); });`, ""},
 		{"group with a target in a nowdoc text", "Gate::scope('/', function ($r) { $r->connect('/x', ['target' => <<<'T'\nArticles.index\nT]); });", ""},
 		{"group with a closure that takes a value it took with use", `Gate::scope('/', function ($r) use ($o) { $r->connect('/x', ['target' => 'x']); $r->fallback(function () use ($o) { return $o; }); });`, ""},
+		{"group with joined texts, a class name, a constant and a text in double quotes", `Gate::scope('/', function ($r) { $r->connect('/x' . '/y', ['target' => X::class, 'mode' => MODE, 'name' => "x"]); });`, ""},
+		{"group whose route is a group body", `Gate::scope('/v1', function ($r) { $r->register('/a', function ($g) { $g->connect('/b', ['target' => 'b']); }); });`, ""},
+		{"real group inside a group on the object of the call", `$app->group('/v1', function () use ($app) { $app->group('/admin', function ($a) { $a->connect('/x', ['target' => 'x']); }); });`, ""},
 		{"group with named arguments", `Gate::scope(path: '/', callback: function ($r) { $r->connect('/x', ['target' => 'x']); });`, ""},
 		{"registration followed by a chain", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x'])->setPass(['id']); });`, ""},
 		{"registration at the end of a chain", `Gate::scope('/', function ($r) { $r->prefix('v1')->connect('/x', ['target' => 'x']); });`, ""},
@@ -154,6 +157,11 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"handler with a variable call name", `Gate::register('/a', function ($res) { $m = 'render'; $res->$m('/a.html', ['d' => 1]); });`, "ANY /a"},
 		{"handler whose only call has a variable name", `Gate::register('/a', function ($res) use ($m) { $res->$m('/a.html', ['d' => 1]); });`, "ANY /a"},
 		{"handler with include in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => include 'x.php']); });`, "ANY /a"},
+		{"handler that hands its own parameter whole", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', $req); });`, "ANY /a"},
+		{"handler that hands its own parameter in an array", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['req' => $req]); });`, "ANY /a"},
+		{"handler that hands a superglobal whole", `Gate::register('/a', function ($res) { $res->render('/a.html', ['get' => $_GET]); });`, "ANY /a"},
+		{"handler that hands $this", `class K { function boot() { Gate::register('/a', function ($res) { $res->render('/a.html', ['self' => $this]); }); } }`, "ANY /a"},
+		{"handler with a variable in a text in double quotes", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['d' => "x $req"]); });`, "ANY /a"},
 		{"handler with yield in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => yield]); });`, "ANY /a"},
 
 		// A call that names a verb or a route is a route, whatever its closure calls.
@@ -251,6 +259,8 @@ func TestGeneralRouteGroupBodyLimits(t *testing.T) {
 		{"handler with a path and a closure that only calls its parameter", `Gate::register('/a', function ($res) { $res->stream('/a', function ($out) { $out->write('/a', 'b'); }); });`, ""},
 		{"handler given to a plain function", `add_route('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
 		{"handler given to a new object", `new Route('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
+		{"handler taken for a group inside a group on the object of the call", `$app->group('/v1', function () use ($app) { $app->register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); }); });`, ""},
+		{"handler taken for a group inside a group that makes another call", `Gate::scope('/v1', function ($r) { $r->use(new Auth()); $r->register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); }); });`, ""},
 
 		// Group bodies that stay the handler of a route.
 		{"group in an arrow function", `Gate::scope('/', fn ($r) => $r->connect('/x', ['target' => 'x']));`, "ANY /"},
@@ -262,6 +272,8 @@ func TestGeneralRouteGroupBodyLimits(t *testing.T) {
 });`, "ANY /"},
 		{"group whose paths are built", `Gate::scope('/', function ($r) { foreach (['a', 'b'] as $n) { $r->connect('/' . $n, ['target' => $n]); } });`, "ANY /"},
 		{"group whose target is built", `Gate::scope('/', function ($r) use ($opts) { $r->connect('/x', ['target' => 'x'] + $opts); });`, "ANY /"},
+		{"group with new in an argument", `Gate::scope('/', function ($r) { $r->registerMiddleware('csrf', new Csrf(['x' => 1])); $r->connect('/x', ['target' => 'x']); });`, "ANY /"},
+		{"group that takes the outer router with use", `Gate::scope('/', function ($r) { $r->scope('/admin', function () use ($r) { $r->connect('/x', ['target' => 'x']); }); });`, "ANY /admin"},
 		{"group that keeps a result", `Gate::scope('/', function ($r) { $x = $r->connect('/x', ['target' => 'x']); });`, "ANY /"},
 		{"group that hands its parameter on", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x']); more_routes($r); });`, "ANY /"},
 		{"group under a condition", `Gate::scope('/', function ($r) { if (DEBUG) { $r->connect('/x', ['target' => 'x']); } });`, "ANY /"},

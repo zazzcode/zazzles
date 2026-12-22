@@ -48,7 +48,7 @@ one of these calls hands over a path with a slash and after it an array, a text 
 that is a group body itself. Each call is made by a plain name, and each argument is a fixed value: a text
 without a variable in it, a number, `true`, `false`, `null`, an array of these, a constant or class name, a class
 constant, these joined or negated, a value the closure took with `use`, or a closure whose own `use` takes only
-such values. Any other statement, and any other argument (`$req->id`, `$_GET['d']`, `exec(...)`, `include`,
+such values; a text with a variable is fixed only when the variable is such a value. Any other statement, and any other argument (`$req->id`, `$_GET['d']`, `exec(...)`, `include`,
 `yield`, an arrow function), makes it a handler: an assignment, a condition, a loop, a
 `return`, an `echo`, a call of a function, or a call on anything that is no parameter of the closure (`$this`, a
 field, a class, a variable it takes over with `use`). The dangerous calls of a closure handed over in a group body
@@ -61,13 +61,15 @@ Limits of this rule:
   parameters, one of them with a path and after it an array or a text that is no path:
   `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`. The parameter can be any
   object the closure gets, such as a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`) or a validator,
-  and the call around it can be a function or `new`. A value the closure took with `use` may stand whole in the
+  and the call around it can be a function or `new`. Inside a group, such a handler makes the group a group too,
+  so neither gives a route. A value the closure took with `use` may stand whole in the
   arguments (`function ($res) use ($d) { $res->render('/a.html', ['d' => $d]); }` is taken for a group body). One
   more statement of another kind (`$id = $req->id;`, `exec(...)`, `return`) or an argument that is no fixed value
   keeps the route.
 - A group body stays the handler of a route `ANY <path>` when it is an arrow function, when its routes have no
   slash before the path or a path or target that is built (`'/' . $name`), when it holds any other statement (a
-  kept result `$x = $r->connect(...)`, a condition, a loop, `more_routes($r);`), when it registers on something
+  kept result `$x = $r->connect(...)`, a condition, a loop, `more_routes($r);`), when an argument in it is no fixed
+  value (`new Csrf([...])`, `self::T`, a heredoc, a cast, `$this`), when it registers on something
   that is no parameter of its own (the object of the call around it taken over with `use ($app)`, `$this`, a field
   such as `$this->router` or `$app->router`, a class), when its only registration is a group whose call has no
   path (`$r->resources('articles', function ($r) { ... })`), or when the call around it names a route

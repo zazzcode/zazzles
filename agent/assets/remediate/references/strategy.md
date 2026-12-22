@@ -28,7 +28,10 @@ infer clearance from projection. Let `compare` partition and reconcile.
 
 Prefer the first independently testable layer of compatible updates. Check
 parent ranges, peers and the actual installed tree. An override can conceal
-an incompatible parent pin. Rebuild native dependencies and exercise their
+an incompatible parent pin. Audit's override set applies without an owner
+decision ([plan rows](dependencies.md#apply-a-plan-row)), but its trial must
+exercise the callers of each dependent whose range it replaces and confirm
+clearance by recapture. Rebuild native dependencies and exercise their
 callers before accepting a change across a supported version boundary.
 Use [branch management](stack.md) to separate migrations from compatible work.
 
@@ -85,7 +88,8 @@ targeted trial so both comparisons start from the same versions.
 - For pnpm versions supporting update mode, try `pnpm audit --fix=update`
   only in the isolated trial with scripts and workspace hooks disabled. Inspect
   manifests too. The default fix may add overrides. Hold unsupported commands.
-- Avoid force and automatic overrides. Preserve exit status, output, changed
+- Avoid force and the overrides a native fix adds by itself; Audit's override
+  set is the planned route. Preserve exit status, output, changed
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.
 

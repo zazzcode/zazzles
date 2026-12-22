@@ -24,7 +24,7 @@ func deleteFixture(t *testing.T, dir string, names ...string) {
 // TestDeleteConflictThenInstall follows the advice of the refusal when the
 // edit is committed, so that Git cannot restore the installed bytes.
 func TestDeleteConflictThenInstall(t *testing.T) {
-	const advice = "Move or delete each listed file, then install again"
+	const advice = "Move or delete each listed file, then run the same command again"
 	edited := skillDir + recoveryCard
 	for _, installed := range []bool{false, true} {
 		name := "clone"
@@ -112,37 +112,52 @@ func TestPullKeepsInstalledFilesOwned(t *testing.T) {
 	assertNextGuides(t, dir)
 }
 
-// TestMergeOfTwoBundles follows the merge instructions of the guide.
+// guideCommand is the shell block of the installing guide that has the text.
+func guideCommand(t *testing.T, text string) string {
+	t.Helper()
+	for i, block := range strings.Split(readFixture(t, filepath.Join("..", ".."), "docs/agent/installing.md"), "```") {
+		if command, ok := strings.CutPrefix(block, "sh\n"); i%2 == 1 && ok && strings.Contains(command, text) {
+			return command
+		}
+	}
+	t.Fatalf("the installing guide has no command with %q", text)
+	return ""
+}
+
+// TestMergeOfTwoBundles runs the merge command of the guide. The branches
+// conflict in a guide that both changed, one that both added, and one that
+// "ours" changed and "theirs" removed.
 func TestMergeOfTwoBundles(t *testing.T) {
-	for _, installer := range []string{"ours", "theirs"} {
-		t.Run(installer, func(t *testing.T) {
-			dir, _ := committedInstall(t)
-			next, other := nextSource(t), fixtureSource(t)
-			writeFixture(t, other, "agent/assets/remediate"+recoveryCard, "# Other recovery\n", 0o644)
-			writeFixture(t, other, "agent/assets/remediate/references/other.md", "# Other\n", 0o644)
-			gitFixture(t, dir, "checkout", "--quiet", "-b", "theirs")
-			invoke(t, next, dir, "install", "--detected")
-			commitFixture(t, dir)
-			gitFixture(t, dir, "checkout", "--quiet", "-b", "ours", "HEAD~1")
-			invoke(t, other, dir, "install", "--detected")
-			commitFixture(t, dir)
-			shellFixture(t, dir, "! git merge --quiet theirs >/dev/null 2>&1 && git ls-files --unmerged | grep -q bundle.json")
-			invokeFailure(t, next, dir, recordPath, "install", "--detected")
-			shellFixture(t, dir, `umask 022 && git restore --source=theirs --staged --worktree -- .zazzles/bundle.json \
-				.zazzles/docs/remediation .zazzles/SETUP.md .agents/skills/remediate .agents/skills/zazzles-spec-builder`)
-			assertNextGuides(t, dir)
-			assertAbsent(t, dir, skillDir+"/references/other.md")
-			if installer == "theirs" {
+	next, other := nextSource(t), fixtureSource(t)
+	for name, body := range map[string]string{recoveryCard: "# Other recovery\n", triageCard: "# Other triage\n",
+		freshCard: "# Other fresh\n", "/references/other.md": "# Other\n"} {
+		writeFixture(t, other, "agent/assets/remediate"+name, body, 0o644)
+	}
+	command := guideCommand(t, "BRANCH")
+	for _, action := range []string{"merge --quiet theirs", "rebase --quiet theirs"} {
+		for branch, installer := range map[string]string{"ours": other, "theirs": next} {
+			t.Run(action+"/"+branch, func(t *testing.T) {
+				dir, _ := committedInstall(t)
+				gitFixture(t, dir, "checkout", "--quiet", "-b", "theirs")
 				invoke(t, next, dir, "install", "--detected")
-				assertNextGuides(t, dir)
-				shellFixture(t, dir, "git diff --quiet theirs -- .zazzles .agents")
-				return
-			}
-			invoke(t, other, dir, "install", "--detected")
-			invoke(t, other, dir, "verify", "--detected")
-			assertAbsent(t, dir, skillDir+freshCard)
-			assertContents(t, dir, skillDir+recoveryCard, "# Other recovery\n")
-		})
+				commitFixture(t, dir)
+				gitFixture(t, dir, "checkout", "--quiet", "-b", "ours", "HEAD~1")
+				invoke(t, other, dir, "install", "--detected")
+				commitFixture(t, dir)
+				shellFixture(t, dir, "umask 022; ! git "+action+" >/dev/null 2>&1")
+				for _, name := range []string{recordPath, skillDir + recoveryCard, skillDir + triageCard, guidesDir + freshCard} {
+					shellFixture(t, dir, `git ls-files --unmerged | grep -qF "$1"`, name)
+				}
+				invokeFailure(t, installer, dir, recordPath, "install", "--detected")
+
+				shellFixture(t, dir, "umask 022\n"+strings.ReplaceAll(command, "BRANCH", branch))
+				same := `test -z "$(git ls-files --unmerged)" && git diff --quiet "$1" -- .agents .zazzles && git diff --cached --quiet "$1" -- .agents .zazzles`
+				shellFixture(t, dir, same, branch)
+				invoke(t, installer, dir, "install", "--detected")
+				invoke(t, installer, dir, "verify", "--detected")
+				shellFixture(t, dir, same, branch)
+			})
+		}
 	}
 }
 
@@ -157,6 +172,23 @@ func TestLeftoverOfThisMachineIsOwned(t *testing.T) {
 	writeFixture(t, dir, skillDir+triageCard, "# Triage\n", 0o644)
 	invoke(t, next, dir, "install", "--detected")
 	assertNextGuides(t, dir)
+}
+
+// TestReplaceDamagedState follows the recovery card.
+func TestReplaceDamagedState(t *testing.T) {
+	origin, source := committedInstall(t)
+	deleteFixture(t, origin, blobDir+"/"+digest([]byte("# Triage\n")))
+	for _, action := range []string{"install", "verify"} {
+		invokeFailure(t, source, origin, "cannot verify archived", action, "--detected")
+	}
+	for _, dir := range []string{stateDir, binDir} {
+		if err := os.RemoveAll(filepath.Join(origin, dir)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	invoke(t, source, origin, "install", "--detected")
+	invoke(t, source, origin, "verify", "--detected")
+	shellFixture(t, origin, `test -z "$(git status --porcelain)"`)
 }
 
 func TestRemoveAfterPull(t *testing.T) {

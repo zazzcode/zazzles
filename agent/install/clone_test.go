@@ -327,7 +327,7 @@ func TestCloneWithoutRecord(t *testing.T) {
 	dir := cloneFixture(t, origin, "022")
 	before := snapshot(t, dir)
 	got := installError(t, source, dir, "install")
-	for _, want := range []string{skillDir + "/SKILL.md exists", setupPath + " exists", "Move or delete each listed file, then install again", "docs/agent/installing.md"} {
+	for _, want := range []string{skillDir + "/SKILL.md exists", setupPath + " exists", "Move or delete each listed file, then run the same command again", "docs/agent/installing.md"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("refusal omits %q: %s", want, got)
 		}

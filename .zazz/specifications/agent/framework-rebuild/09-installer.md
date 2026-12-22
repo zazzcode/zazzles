@@ -77,9 +77,10 @@ update.
    new bundle does not have it.
 2. A file with other bytes is a conflict. The message names the path and says
    that it was edited after installation. Install and verify list all
-   conflicts, not only the first one. One rule leads out of every refusal, also
-   when the edit is committed: move or delete each listed file, then install
-   again. So a missing managed file is no conflict for a write, in a clone and
+   conflicts, not only the first one. One rule leads out of every
+   conflict, also when the edit is committed: move or delete each listed file,
+   then run the same command again. It holds for changed rules in
+   `.zazzles/.gitignore` too. So a missing managed file is no conflict for a write, in a clone and
    in an installed checkout. It is created like a new file, which never
    replaces a file that appears meanwhile. `verify` still reports it.
 3. Executables are never adopted. Without a record, files that the ownership
@@ -105,11 +106,16 @@ and private state keep their exact modes.
 **Tracked private state.** The modes of private state are no proof that this
 machine wrote it. When the target is in a Git work tree, every action first
 asks Git for the tracked files. If one of them is in `.zazzles/bin/` or
-`.zazzles/install-state/`, without regard to case, or if one of these
-directories or `.zazzles/` is a submodule, the action stops before it reads
-that state and names the paths. The call uses no shell, and the configuration
-of the repository cannot run a hook, pager, monitor or transport. A failing
-call is a refusal. A target outside a Git work tree has no such check.
+`.zazzles/install-state/`, or if one of these directories or `.zazzles/` is a
+submodule or a link, the action stops before it reads that state and names the
+paths. The file system decides whether two names are the same: each has its
+own rules for case and Unicode, and APFS reads one ligature as two letters.
+For names that are not in the work tree, case is ignored. The call uses no
+shell, and the configuration of the repository cannot run a hook, pager,
+monitor or transport. Git gets `HOME`, so that it can expand `~` there, and
+reads no global configuration. A failing call is a refusal. A repository of
+another user is refused as well, and the message does not repeat Git's advice
+to change `safe.directory`. A target outside a Git work tree has no such check.
 
 **Hostile record.** The target repository is not trusted. The record can name
 only shareable paths of the bundle allowlist, with both copies of each guide.
@@ -132,14 +138,16 @@ Acceptance, with real Git in `agent/install/clone_test.go`:
   `install` succeeds, with a committed edit in a clone and with a pulled one in
   an installed checkout.
 - A pull installs when the target ignores `.agents/`, and when a file of the
-  older bundle stays behind. A merge of two bundles installs after the guide's
-  command. `remove` after a pull removes files of both kinds.
+  older bundle stays behind. A merge and a rebase of two bundles install
+  after the guide's command, with files that both changed, both added, or one
+  changed and the other removed. `remove` after a pull removes files of both kinds.
 - A clone under `umask 002` installs, verifies, and verifies again after Git
   writes a file. A clone under `umask 077` is refused with the way out. A clone
   without a record is refused.
 - A clone with a planted pending transaction stops every action and stays the
-  same. So do a broken index and a lost repository. Configured commands do not
-  run.
+  same. So do another spelling of the directory that the file system accepts, a
+  committed link, a broken index and a lost repository. Configured commands do
+  not run, also from a file in the home directory.
 - An interrupted adoption recovers. An edit during the build is kept.
 - Each hostile record is refused by every action, and the target stays the same.
 - The record is the same for two executables builds and two target paths.
@@ -162,4 +170,5 @@ December 22, 2026. The first review of the committed record found refusals
 without a way out: a committed edit, a target that ignores one guide directory,
 and `umask 002`. It also showed that a clone under `umask 077` can bring its
 own private state. The rules on conflicts, modes and tracked state above are
-the answer.
+the answer. The second review found a spelling that only the file system
+folds, and a merge command that failed when one branch had removed a guide.

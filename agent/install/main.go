@@ -100,7 +100,7 @@ func run(args []string, source, caller string, compile buildFunc, out io.Writer)
 }
 
 func (t target) execute(opt options, source string, compile buildFunc, out io.Writer) error {
-	if err := refuseTrackedState(opt.dir); err != nil {
+	if err := t.refuseTrackedState(opt.dir); err != nil {
 		return err
 	}
 	if _, err := t.planLayout(opt.action); err != nil {

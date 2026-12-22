@@ -230,7 +230,7 @@ func (t target) prepare(action string, m manifest, b bundle) (transaction, error
 	if len(conflicts) == 0 {
 		return tx, nil
 	}
-	return tx, fmt.Errorf("%d managed paths conflict and none was replaced. Move or delete each listed file, then install again. "+
+	return tx, fmt.Errorf("%d managed paths conflict and none was replaced. Move or delete each listed file, then run the same command again. "+
 		"See docs/agent/installing.md in Zazzles.\n%w", len(conflicts), joinConflicts(conflicts))
 }
 

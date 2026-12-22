@@ -174,7 +174,7 @@ func TestTargetLayoutIgnoreModeDiagnostic(t *testing.T) {
 	const currentRules = oldIgnoreRules + "/ephemeral/\n"
 	const changedRules = currentRules + "# private fixture rule\n"
 	const modeConflict = ".zazzles/.gitignore has mode 0600, expected 0644 for managed ignore rules; in a clone, make a new clone under umask 022"
-	const contentConflict = ".zazzles/.gitignore conflicts with managed ignore rules"
+	const contentConflict = ".zazzles/.gitignore conflicts with managed ignore rules; move or delete it, then run the same command again"
 	for _, tc := range []struct {
 		name, rules, wantError string
 		mode                   fs.FileMode

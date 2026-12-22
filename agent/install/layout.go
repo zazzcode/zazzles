@@ -44,7 +44,7 @@ func (t target) planLayout(action string) (targetLayoutPlan, error) {
 		if found.Digest == currentIgnore.Digest || found.Digest == legacyIgnore.Digest {
 			return plan, fmt.Errorf("%w for managed ignore rules; %s", modeConflict(ignore, found.Mode, currentIgnore.Mode), cloneAdvice)
 		}
-		return plan, fmt.Errorf("%s conflicts with managed ignore rules", ignore)
+		return plan, fmt.Errorf("%s conflicts with managed ignore rules; move or delete it, then run the same command again", ignore)
 	}
 	if action == "install" {
 		for _, path := range workDirs {

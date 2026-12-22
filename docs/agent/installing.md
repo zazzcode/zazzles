@@ -112,16 +112,21 @@ and say so. Files that this machine installed and nobody edited stay owned.
 - **Conflicts.** The installer changes nothing and lists every file that was
   edited after installation. Move or delete each listed file, then install
   again: `install` writes every missing file. This also works when the edit
-  was committed.
+  was committed, and for changed rules in `.zazzles/.gitignore`.
 - **Merge conflicts.** When two branches have different framework versions,
-  take all framework files from one branch, then install. Name only the paths
-  that your repository tracks:
+  take all framework files from one branch, in a merge or a rebase. Then
+  finish the merge and install. BRANCH is the name of either branch:
 
   ```sh
-  git restore --source=BRANCH --staged --worktree -- .zazzles/bundle.json \
-    .zazzles/docs/remediation .zazzles/SETUP.md \
+  set -- .zazzles/bundle.json .zazzles/docs/remediation .zazzles/SETUP.md \
     .agents/skills/remediate .agents/skills/zazzles-spec-builder
+  git rm -r -q -f -- "$@" && git checkout BRANCH -- "$@"
   ```
+
+  These are the installer's own paths. Leave out those that your repository
+  does not track, and use `.zazzles/REMEDIATION.md` if you have that guide.
+  Never add other paths: `git rm -f` deletes local edits there, and files of
+  your own that Git tracks there and BRANCH does not have.
 
 - **File modes.** Git keeps only the executable bit, so the installer reads
   mode `0664`, which `umask 002` gives, as `0644`. It refuses other modes.
@@ -139,9 +144,11 @@ guide directories, a repository can still list a Markdown file of its own under
 
 `.zazzles/bin/` and `.zazzles/install-state/` must never be in Git. If Git
 tracks a file there, every installer action stops and names it. Do not run
-those tools. Remove the files with `git rm`, commit, then install. The check
+them. Remove them with `git rm`, commit, then install again. The check
 needs `/usr/bin/git`. When Git cannot list the files of a target that is in a
-Git work tree, the installer stops as well.
+Git work tree, the installer stops as well. The repository must belong to the
+user who runs the installer. Run it as that user or make your own clone. Do
+not change `safe.directory`: the installer ignores it.
 
 ### Move an installation that has no list
 
@@ -273,7 +280,9 @@ older guide can restore local paths.
 
 Updates and rollback require every managed file on disk to match its recorded bytes and mode.
 A missing file is written again. If a path conflicts, move or delete each listed file,
-then install again. Removal deletes matching managed files
+then run the same command again. If the installer cannot verify an archived file,
+delete `.zazzles/install-state/` and `.zazzles/bin/`, then install. There is no rollback
+bundle after this. Removal deletes matching managed files
 and lists preserved files. It retains locally edited files, user rules,
 specifications, run evidence, scratch work and `.zazzles/.gitignore`. The
 installer recognizes the previous unmodified three-rule ignore file and
@@ -284,6 +293,8 @@ A restrictive checkout mask can produce `0600` with identical content.
 Install and rollback planning report the observed and required modes
 in that case. Changed rules cause a content conflict. Both refusals
 preserve the file. For a mode conflict, make a new clone under `umask 022`.
+For changed rules, move or delete the file, then run the same command again.
+Put rules of your own in another `.gitignore`.
 
 First publication requires an atomic rename that refuses an existing
 destination on macOS or Linux. Unsupported filesystems stop the installation.

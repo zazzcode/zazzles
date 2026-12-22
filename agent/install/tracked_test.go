@@ -63,6 +63,38 @@ func TestTrackedPrivateStateIsRefused(t *testing.T) {
 	})
 }
 
+// A file system can read another spelling as the same directory: APFS reads one
+// ligature as the letters "st".
+func TestTrackedPrivateStateAlias(t *testing.T) {
+	for _, alias := range []string{"in\ufb06all-state", "in\ufb05all-state", "install-\ufb06ate"} {
+		t.Run(alias, func(t *testing.T) {
+			repository, source := plantedState(t)
+			shellFixture(t, repository, `git ls-files --stage | sed "s,/install-state/,/$1/," >.git/entries &&
+				git rm -r --quiet --cached . && git update-index --index-info <.git/entries`, alias)
+			gitFixture(t, repository, "commit", "--quiet", "-m", "fixture")
+			dir := cloneFixture(t, repository, "077")
+			if _, err := os.Lstat(filepath.Join(dir, pendingPath)); err != nil {
+				t.Skip("this file system does not read the alias as the same name")
+			}
+			assertEveryActionStops(t, source, dir, alias+"/pending.json")
+		})
+	}
+}
+
+// A committed link could lead to state that the repository does not track.
+func TestTrackedPrivateLink(t *testing.T) {
+	repository, source := plantedState(t)
+	for _, name := range []string{".zazzles", binDir, stateDir} {
+		t.Run(name, func(t *testing.T) {
+			origin := fixtureTarget(t)
+			symlink(t, filepath.Join(repository, name), filepath.Join(origin, name))
+			commitFixture(t, origin)
+			dir := cloneFixture(t, origin, "077")
+			assertEveryActionStops(t, source, dir, "Git tracks 1 private installer paths")
+		})
+	}
+}
+
 func mkdirFixture(t *testing.T, elem ...string) string {
 	t.Helper()
 	dir := filepath.Join(elem...)
@@ -126,6 +158,48 @@ func TestTrackedCheckNeedsGit(t *testing.T) {
 		invoke(t, source, dir, "install", "--target", dir)
 		invoke(t, source, dir, "verify", "--target", dir)
 	})
+}
+
+// The refusal must not repeat Git's advice to change the user's configuration.
+func TestTrackedCheckOfAnotherOwner(t *testing.T) {
+	cmd := exec.Command("/usr/bin/git", "ls-files")
+	cmd.Dir = fixtureTarget(t)
+	cmd.Env = []string{"LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_TEST_ASSUME_DIFFERENT_OWNER=1"}
+	out, err := cmd.CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "--add safe.directory") {
+		t.Fatalf("Git accepts another owner: %v\n%s", err, out)
+	}
+	got := listError(cmd.Dir, err, string(out)).Error()
+	if strings.Contains(got, "git config") || !strings.Contains(got, "Run it as that user or make your own clone") ||
+		!strings.Contains(got, "safe.directory does not change this") {
+		t.Fatalf("refusal = %q", got)
+	}
+}
+
+// Git expands ~ in the repository's configuration, but reads no global file.
+func TestTrackedCheckWithHome(t *testing.T) {
+	dir, source, home := fixtureTarget(t), fixtureSource(t), t.TempDir()
+	marker := filepath.Join(t.TempDir(), "ran")
+	writeFixture(t, home, "script", "#!/bin/sh\ntouch '"+marker+"'\n", 0o755)
+	chmodFixture(t, home, "script", 0o755)
+	writeFixture(t, home, "included", "[core]\n\tfsmonitor = ~/script\n\tpager = ~/script\n\thooksPath = ~/hooks\n", 0o644)
+	symlink(t, filepath.Join(home, "script"), filepath.Join(home, "hooks", "post-index-change"))
+	writeFixture(t, dir, "app.js", "application\n", 0o644)
+	commitFixture(t, dir)
+	for name, value := range map[string]string{"include.path": "~/included", "core.excludesFile": "~/ignore", "core.attributesFile": "~/attributes"} {
+		gitFixture(t, dir, "config", name, value)
+	}
+	// Git stops at a global file that it cannot parse.
+	for _, name := range []string{".gitconfig", ".config/git/config", "xdg/git/config"} {
+		writeFixture(t, home, name, "not a configuration\n", 0o644)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
+	invoke(t, source, dir, "install", "--detected")
+	invoke(t, source, dir, "verify", "--detected")
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatalf("the Git call ran a configured command: %v", err)
+	}
 }
 
 // The repository's own configuration must not run anything.

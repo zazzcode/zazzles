@@ -1,0 +1,1368 @@
+{
+  "schema": 1,
+  "records": [
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --ignore-scripts 'zz-parent@^1.1.0'"
+      ],
+      "named": [
+        "zz-parent"
+      ],
+      "target": "1.1.0",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-parent",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "zz-parent",
+          "from": "^1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-dev",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --ignore-scripts --dev 'zz-tool@^1.1.0'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "1.1.0",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-tool",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "devDependencies",
+          "name": "zz-tool",
+          "from": "^1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-exact-scoped",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --ignore-scripts --exact '@zz-scope/pkg@1.0.1'"
+      ],
+      "named": [
+        "@zz-scope/pkg"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "@zz-scope/pkg",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "@zz-scope/pkg",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-member",
+      "fixture": "workspaces",
+      "member": "packages/a",
+      "commands": [
+        "yarn --cwd packages/a add --ignore-scripts 'zz-parent@^1.1.0'"
+      ],
+      "named": [
+        "zz-parent"
+      ],
+      "target": "1.1.0",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-parent",
+          "from": "",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "packages/a/package.json",
+          "section": "dependencies",
+          "name": "zz-parent",
+          "from": "^1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-optional",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --ignore-scripts --optional 'zz-opt@^1.0.1'"
+      ],
+      "named": [
+        "zz-opt"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-opt",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "optionalDependencies",
+          "name": "zz-opt",
+          "from": "^1.0.0",
+          "to": "^1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-workspace-root",
+      "fixture": "workspaces",
+      "member": "",
+      "commands": [
+        "yarn add --ignore-scripts -W 'zz-leaf@^1.0.1'"
+      ],
+      "named": [
+        "zz-leaf"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-leaf",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "zz-leaf",
+          "from": "^1.0.0",
+          "to": "^1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "journey-install",
+      "fixture": "journey",
+      "member": "",
+      "commands": [
+        "yarn add --ignore-scripts 'zz-tool@^1.1.0'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "1.1.0",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-tool",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "zz-tool",
+          "from": "~1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "wrong-line",
+      "template": "install",
+      "case": "wrong-line-1-on-berry",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --mode=update-lockfile 'zz-parent@^1.1.0'"
+      ],
+      "named": [
+        "zz-parent"
+      ],
+      "target": "1.1.0",
+      "result": "observed",
+      "failures": [
+        "run: command 1 exited with status 0"
+      ],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        },
+        {
+          "name": "zz-dot.js",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        },
+        {
+          "name": "zz-leaf",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        },
+        {
+          "name": "zz-opt",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        },
+        {
+          "name": "zz-parent",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        },
+        {
+          "name": "zz-tool",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "zz-parent",
+          "from": "^1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "12.2.0",
+      "kind": "template",
+      "template": "override",
+      "case": "override",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "npm pkg set 'resolutions[zz-dot.js]=1.0.1'",
+        "npm pkg set 'resolutions[zz-leaf]=1.0.1'",
+        "yarn install --ignore-scripts"
+      ],
+      "named": [
+        "zz-dot.js",
+        "zz-leaf"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-dot.js",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        },
+        {
+          "name": "zz-leaf",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "resolutions",
+          "name": "zz-dot.js",
+          "from": "",
+          "to": "1.0.1"
+        },
+        {
+          "file": "package.json",
+          "section": "resolutions",
+          "name": "zz-leaf",
+          "from": "",
+          "to": "1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "12.2.0",
+      "kind": "guard",
+      "template": "override",
+      "case": "override-declared",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "npm pkg set 'resolutions[@zz-scope/pkg]=1.0.1'",
+        "yarn install --ignore-scripts"
+      ],
+      "named": [
+        "@zz-scope/pkg"
+      ],
+      "target": "1.0.1",
+      "result": "failed",
+      "failures": [
+        "@zz-scope/pkg@1.0.1 is locked but no edge resolves to it",
+        "edge package.json → @zz-scope/pkg (1.0.0) resolves to @zz-scope/pkg@1.0.0, not the target 1.0.1"
+      ],
+      "lockfile_delta": [
+        {
+          "name": "@zz-scope/pkg",
+          "from": "",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "resolutions",
+          "name": "@zz-scope/pkg",
+          "from": "",
+          "to": "1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "12.2.0",
+      "kind": "template",
+      "template": "override",
+      "case": "override-workspaces",
+      "fixture": "workspaces",
+      "member": "",
+      "commands": [
+        "npm pkg set 'resolutions[zz-child]=1.0.1'",
+        "yarn install --ignore-scripts"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "resolutions",
+          "name": "zz-child",
+          "from": "",
+          "to": "1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "procedure",
+      "template": "refresh",
+      "case": "journey-refresh-entry-delete",
+      "fixture": "journey",
+      "member": "",
+      "commands": [
+        "yarn install --ignore-scripts --non-interactive"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "refresh",
+      "case": "refresh-declared",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn upgrade --ignore-scripts 'zz-parent'"
+      ],
+      "named": [
+        "zz-parent"
+      ],
+      "target": "",
+      "result": "failed",
+      "failures": [
+        "edge zz-parent → zz-child (^1.0.0) moved from zz-child@1.0.0 to zz-child@1.0.1"
+      ],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "",
+          "to": "1.0.1"
+        },
+        {
+          "name": "zz-parent",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "procedure",
+      "template": "refresh",
+      "case": "refresh-entry-delete",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn install --ignore-scripts --non-interactive"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "refresh",
+      "case": "refresh-transitive",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn upgrade --ignore-scripts 'zz-child'"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "",
+      "result": "failed",
+      "failures": [
+        "edge zz-other → zz-child (~1.0.0) resolves to zz-child@1.0.0, not the highest version in range, 1.0.1",
+        "edge zz-parent → zz-child (^1.0.0) resolves to zz-child@1.0.0, not the highest version in range, 1.0.1"
+      ],
+      "lockfile_delta": [],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "refresh",
+      "case": "refresh-workspaces",
+      "fixture": "workspaces",
+      "member": "",
+      "commands": [
+        "yarn upgrade --ignore-scripts 'zz-child'"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "",
+      "result": "failed",
+      "failures": [
+        "edge zz-parent → zz-child (^1.0.0) resolves to zz-child@1.0.0, not the highest version in range, 1.0.1"
+      ],
+      "lockfile_delta": [],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "remove",
+      "case": "remove",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn remove --ignore-scripts 'zz-tool'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-tool",
+          "from": "1.0.0",
+          "to": ""
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "devDependencies",
+          "name": "zz-tool",
+          "from": "^1.0.0",
+          "to": ""
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "remove",
+      "case": "remove-member",
+      "fixture": "workspaces",
+      "member": "packages/b",
+      "commands": [
+        "yarn --cwd packages/b remove --ignore-scripts 'zz-tool'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [],
+      "manifest_delta": [
+        {
+          "file": "packages/b/package.json",
+          "section": "devDependencies",
+          "name": "zz-tool",
+          "from": "^1.0.0",
+          "to": ""
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 1,
+      "yarn_version": "1.22.22",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "remove",
+      "case": "remove-workspace-root",
+      "fixture": "workspaces",
+      "member": "",
+      "commands": [
+        "yarn remove --ignore-scripts -W 'zz-tool'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "devDependencies",
+          "name": "zz-tool",
+          "from": "^1.0.0",
+          "to": ""
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --mode=update-lockfile 'zz-parent@^1.1.0'"
+      ],
+      "named": [
+        "zz-parent"
+      ],
+      "target": "1.1.0",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-parent",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "zz-parent",
+          "from": "^1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-dev",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --mode=update-lockfile -D 'zz-tool@^1.1.0'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "1.1.0",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-tool",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "devDependencies",
+          "name": "zz-tool",
+          "from": "^1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-exact-scoped",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --mode=update-lockfile -E '@zz-scope/pkg@1.0.1'"
+      ],
+      "named": [
+        "@zz-scope/pkg"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "@zz-scope/pkg",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "@zz-scope/pkg",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-member",
+      "fixture": "workspaces",
+      "member": "packages/a",
+      "commands": [
+        "yarn --cwd packages/a add --mode=update-lockfile 'zz-parent@^1.1.0'"
+      ],
+      "named": [
+        "zz-parent"
+      ],
+      "target": "1.1.0",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-parent",
+          "from": "",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "packages/a/package.json",
+          "section": "dependencies",
+          "name": "zz-parent",
+          "from": "^1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-optional",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --mode=update-lockfile -O 'zz-opt@^1.0.1'"
+      ],
+      "named": [
+        "zz-opt"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-opt",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "optionalDependencies",
+          "name": "zz-opt",
+          "from": "^1.0.0",
+          "to": "^1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "install-workspace-root",
+      "fixture": "workspaces",
+      "member": "",
+      "commands": [
+        "yarn add --mode=update-lockfile 'zz-leaf@^1.0.1'"
+      ],
+      "named": [
+        "zz-leaf"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-leaf",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "zz-leaf",
+          "from": "^1.0.0",
+          "to": "^1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "install",
+      "case": "journey-install",
+      "fixture": "journey",
+      "member": "",
+      "commands": [
+        "yarn add --mode=update-lockfile 'zz-tool@^1.1.0'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "1.1.0",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-tool",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "dependencies",
+          "name": "zz-tool",
+          "from": "~1.0.0",
+          "to": "^1.1.0"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "wrong-line",
+      "template": "install",
+      "case": "wrong-line-4-on-v1",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn add --ignore-scripts 'zz-parent@^1.1.0'"
+      ],
+      "named": [
+        "zz-parent"
+      ],
+      "target": "1.1.0",
+      "result": "observed",
+      "failures": [
+        "run: command 1 exited with status 1",
+        "run: Unknown Syntax Error: Unsupported option name (\"--ignore-scripts\")."
+      ],
+      "lockfile_delta": [],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "12.2.0",
+      "kind": "template",
+      "template": "override",
+      "case": "override",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "npm pkg set 'resolutions[zz-dot.js]=1.0.1'",
+        "npm pkg set 'resolutions[zz-leaf]=1.0.1'",
+        "yarn install --mode=update-lockfile --no-immutable"
+      ],
+      "named": [
+        "zz-dot.js",
+        "zz-leaf"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-dot.js",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        },
+        {
+          "name": "zz-leaf",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "resolutions",
+          "name": "zz-dot.js",
+          "from": "",
+          "to": "1.0.1"
+        },
+        {
+          "file": "package.json",
+          "section": "resolutions",
+          "name": "zz-leaf",
+          "from": "",
+          "to": "1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "12.2.0",
+      "kind": "template",
+      "template": "override",
+      "case": "override-declared",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "npm pkg set 'resolutions[@zz-scope/pkg]=1.0.1'",
+        "yarn install --mode=update-lockfile --no-immutable"
+      ],
+      "named": [
+        "@zz-scope/pkg"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "@zz-scope/pkg",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "resolutions",
+          "name": "@zz-scope/pkg",
+          "from": "",
+          "to": "1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "12.2.0",
+      "kind": "template",
+      "template": "override",
+      "case": "override-workspaces",
+      "fixture": "workspaces",
+      "member": "",
+      "commands": [
+        "npm pkg set 'resolutions[zz-child]=1.0.1'",
+        "yarn install --mode=update-lockfile --no-immutable"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "1.0.1",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "resolutions",
+          "name": "zz-child",
+          "from": "",
+          "to": "1.0.1"
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "refresh",
+      "case": "journey-refresh",
+      "fixture": "journey",
+      "member": "",
+      "commands": [
+        "yarn up -R --mode=update-lockfile 'zz-child'"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "refresh",
+      "case": "refresh-declared",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn up -R --mode=update-lockfile 'zz-parent'"
+      ],
+      "named": [
+        "zz-parent"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-parent",
+          "from": "1.0.0",
+          "to": "1.1.0"
+        }
+      ],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "refresh",
+      "case": "refresh-transitive",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn up -R --mode=update-lockfile 'zz-child'"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "refresh",
+      "case": "refresh-workspaces",
+      "fixture": "workspaces",
+      "member": "",
+      "commands": [
+        "yarn up -R --mode=update-lockfile 'zz-child'"
+      ],
+      "named": [
+        "zz-child"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-child",
+          "from": "1.0.0",
+          "to": "1.0.1"
+        }
+      ],
+      "manifest_delta": [],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "remove",
+      "case": "remove",
+      "fixture": "app",
+      "member": "",
+      "commands": [
+        "yarn remove --mode=update-lockfile 'zz-tool'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [
+        {
+          "name": "zz-tool",
+          "from": "1.0.0",
+          "to": ""
+        }
+      ],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "devDependencies",
+          "name": "zz-tool",
+          "from": "^1.0.0",
+          "to": ""
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "remove",
+      "case": "remove-member",
+      "fixture": "workspaces",
+      "member": "packages/b",
+      "commands": [
+        "yarn --cwd packages/b remove --mode=update-lockfile 'zz-tool'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [],
+      "manifest_delta": [
+        {
+          "file": "packages/b/package.json",
+          "section": "devDependencies",
+          "name": "zz-tool",
+          "from": "^1.0.0",
+          "to": ""
+        }
+      ],
+      "date": "2026-12-21"
+    },
+    {
+      "tool": "yarn",
+      "line": 4,
+      "yarn_version": "4.19.0",
+      "node_version": "24.21.0",
+      "npm_version": "",
+      "kind": "template",
+      "template": "remove",
+      "case": "remove-workspace-root",
+      "fixture": "workspaces",
+      "member": "",
+      "commands": [
+        "yarn remove --mode=update-lockfile 'zz-tool'"
+      ],
+      "named": [
+        "zz-tool"
+      ],
+      "target": "",
+      "result": "confirmed",
+      "failures": [],
+      "lockfile_delta": [],
+      "manifest_delta": [
+        {
+          "file": "package.json",
+          "section": "devDependencies",
+          "name": "zz-tool",
+          "from": "^1.0.0",
+          "to": ""
+        }
+      ],
+      "date": "2026-12-21"
+    }
+  ]
+}

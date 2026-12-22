@@ -79,10 +79,11 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 	})
 	for _, in := range inputs {
 		packages, gaps, err := inventory(in, scope)
+		components := sourceComponents(in, scope)
 		status := "captured"
 		if err != nil || len(in.Data) == 0 {
 			status = "unavailable"
-		} else if len(packages) == 0 {
+		} else if len(packages) == 0 && len(components) == 0 {
 			status = "no recognized versions"
 		}
 		omitted, eligible := 0, 0
@@ -91,6 +92,10 @@ func Write(w io.Writer, target, revision, scope string, inputs []Input) error {
 				continue
 			}
 			c, ok := library(in, pkg)
+			components = append(components, maybe{c, ok})
+		}
+		for _, m := range components {
+			c, ok := m.component, m.ok
 			if !ok {
 				omitted++
 				continue
@@ -153,6 +158,46 @@ func library(in Input, pkg model.LockedPackage) (component, bool) {
 	ref := fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join([]string{in.Project, in.Ecosystem, in.Source, pkg.Scope, purl}, "\x00"))))
 	return component{Type: "library", Ref: ref, Group: group, Name: name, Version: pkg.Version, PURL: purl,
 		Properties: []property{{"zazzles:project", in.Project}, {"zazzles:source", in.Source}, {"zazzles:scope", pkg.Scope}}}, true
+}
+
+// maybe is a component, or an entry that could not be represented safely.
+type maybe struct {
+	component component
+	ok        bool
+}
+
+// sourceComponents lists a Yarn project's git and URL packages of the requested scope (Audit 23
+// D-7): name and version, no package URL, which would claim a registry release, and no URL,
+// which can hold a credential; the origin and a git commit are properties. A URL tarball's
+// fragment may be its SHA-1, so no commit is written for it. The entry's digest keeps two
+// entries of one name and version apart without naming their URLs.
+func sourceComponents(in Input, scope string) []maybe {
+	if in.Ecosystem != model.EcosystemYarn || len(in.Data) == 0 {
+		return nil
+	}
+	sources, err := yarn.Sources(in.Data, in.Declarations, scope)
+	if err != nil {
+		return nil
+	}
+	out := make([]maybe, 0, len(sources))
+	for _, s := range sources {
+		if !safeName.MatchString(s.Name) || !safeVersion.MatchString(s.Version) {
+			out = append(out, maybe{})
+			continue
+		}
+		identity := s.Origin + ":" + s.Name + "@" + s.Version + "#" + s.Commit + "#" + s.ID
+		ref := fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join([]string{in.Project, in.Ecosystem, in.Source, s.Scope, identity}, "\x00"))))
+		name, group := s.Name, ""
+		if prefix, base, ok := strings.Cut(name, "/"); ok {
+			group, name = prefix, base
+		}
+		properties := []property{{"zazzles:project", in.Project}, {"zazzles:source", in.Source}, {"zazzles:scope", s.Scope}, {"zazzles:origin", s.Origin}}
+		if s.Origin == "git" && s.Commit != "" {
+			properties = append(properties, property{"zazzles:commit", s.Commit})
+		}
+		out = append(out, maybe{component{Type: "library", Ref: ref, Group: group, Name: name, Version: s.Version, Properties: properties}, true})
+	}
+	return out
 }
 
 func inventory(in Input, scope string) ([]model.LockedPackage, []string, error) {

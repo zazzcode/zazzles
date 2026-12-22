@@ -188,10 +188,27 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 				r.closures[k] = v
 			}
 		}
-		mounts := f.set.dynamicMounts(f.module, receiverName, recv)
+		var mounts, rest []pythonMount
+		all, _ := f.set.mountsOf(f.module, receiverName, recv)
+		for _, mount := range all {
+			switch {
+			case mount.kind != recv.kind:
+			case mount.literal:
+				mounts = append(mounts, mount)
+			default:
+				rest = append(rest, mount)
+			}
+		}
 		if len(mounts) == 0 {
 			f.appendRoute(r)
 		} else {
+			if len(rest) > 0 {
+				// A mount that is not read: one more entry with the path that is known.
+				reg.path, reg.mountGap = joinRoutePath(lastPrefix(recv, rest), path.text), mountOpenGap
+				gapRoute := f.set.routeFromRegistration(reg, handler, verb)
+				gapRoute.generated, gapRoute.provenance, gapRoute.closures = true, r.provenance, r.closures
+				f.appendRoute(gapRoute)
+			}
 			for _, mount := range mounts {
 				copy := r
 				copy.gaps = nil
@@ -199,72 +216,13 @@ func (f *pythonStatic) registration(call, handler, location *sitter.Node) {
 				copy.instance = mount.owner
 				copy.route.ID += ":" + mount.owner
 				copy.route.PathPattern = "/" + strings.TrimLeft(strings.TrimRight(mount.prefix, "/")+"/"+strings.TrimLeft(path.text, "/"), "/")
+				if !mount.read {
+					copy.gaps = []analysis.Gap{{Kind: "route_mount_unresolved", Detail: mountOpenGap, At: copy.route.Registration}}
+				}
 				f.appendRoute(copy)
 			}
 		}
 	}
-}
-
-type pythonDynamicMount struct {
-	owner, prefix string
-	evidence      analysis.Evidence
-}
-
-func (s *pythonSet) dynamicMounts(m *pythonModule, name string, recv pythonReceiver) []pythonDynamicMount {
-	target, key := s.resolve(m, name, 0)
-	if target == nil {
-		return nil
-	}
-	var out []pythonDynamicMount
-	for _, file := range s.files {
-		mod := s.modules[file]
-		if mod == nil {
-			continue
-		}
-		eachNode(mod.mountCalls(), func(n *sitter.Node) {
-			if n.Kind() != "call" {
-				return
-			}
-			fn := n.ChildByFieldName("function")
-			if fn == nil || fn.Kind() != "attribute" {
-				return
-			}
-			method := pyText(mod, fn.ChildByFieldName("attribute"))
-			if method != "register_blueprint" && method != "include_router" {
-				return
-			}
-			args := pyArgs(n)
-			if len(args) == 0 {
-				return
-			}
-			tm, tk := s.resolve(mod, pyText(mod, args[0]), 0)
-			if tm != target || tk != key {
-				return
-			}
-			receiverName := pyText(mod, fn.ChildByFieldName("object"))
-			base := s.receiver(mod, receiverName, 0)
-			if base.kind != recv.kind {
-				return
-			}
-			prefix := recv.prefix
-			if v := pyKeywordIn(mod, n, "url_prefix"); v != nil {
-				var ok bool
-				prefix, ok = pyLiteral(mod, v)
-				if !ok {
-					return
-				}
-			}
-			if v := pyKeywordIn(mod, n, "prefix"); v != nil {
-				text, ok := pyLiteral(mod, v)
-				if !ok {
-					return
-				}
-				prefix = text + prefix
-			}
-			out = append(out, pythonDynamicMount{owner: mod.file + ":" + mod.hash + ":" + receiverName, prefix: prefix, evidence: mod.evidence("mount_binding", n)})
-		})
-	}
-	return out
 }
 
 // Repeated factory invocations can expose one path with different captures.

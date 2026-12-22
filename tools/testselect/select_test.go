@@ -98,6 +98,39 @@ func TestChoose(t *testing.T) {
 	}
 }
 
+func TestContextToolSelection(t *testing.T) {
+	const dir = "tools/context"
+	const name = "example.com/m/" + dir
+	m := fixtureModule()
+	helper := &pkg{Dir: dir, Path: name, HasTests: true, Deps: map[string]bool{name: true}}
+	m.Pkgs = append(m.Pkgs, helper)
+	for _, files := range [][]string{
+		{"tools/context/main.go", "tools/context/README.md", ".zazz/specifications/spec-index.md"},
+		{"tools/context/README.md"}, {"tools/context/workspace_test.go"},
+	} {
+		if got := selectedNames(choose(m, files)); !slices.Equal(got, []string{dir}) {
+			t.Errorf("choose(%q) = %q, want only the helper", files, got)
+		}
+	}
+	// Other dependencies still contribute to a mixed diff.
+	m.Pkgs[0].Reads = []string{"tools/context/README.md"}
+	m.Pkgs[1].Deps[name] = true
+	files := []string{"tools/context/main.go", "tools/context/README.md", "scan/cli/main.go"}
+	if got := selectedNames(choose(m, files)); !slices.Equal(got, []string{"agent", "audit/cli", "scan/cli", dir}) {
+		t.Errorf("lost a reader, dependent or changed package: %q", got)
+	}
+	for _, other := range []string{"tools/context/build.sh", "tools/context/sub/x.go",
+		"tools/contextual/main.go", "tools/testselect/select.go", ".github/workflows/ci.yml", "go.mod"} {
+		if !choose(m, []string{"tools/context/main.go", other}).all {
+			t.Errorf("missing full suite for %s", other)
+		}
+	}
+	helper.HasTests = false
+	if !choose(m, files).all || !choose(fixtureModule(), files).all {
+		t.Fatal("a missing or untested helper must retain full coverage")
+	}
+}
+
 // TestChooseNarrowsToReadingTests: a package selected only because its tests read
 // changed non-Go files runs only the tests that read them, when the reviewed list
 // names the package for those reads. Any other reason, a read no particular test

@@ -3,25 +3,15 @@
 package digest
 
 import (
-	"archive/tar"
 	"bytes"
-	"compress/gzip"
-	"crypto/sha1"
-	"crypto/sha512"
-	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/run"
@@ -37,154 +27,8 @@ import (
 // as the class promises, that the manifest changes exactly when manifest_edit is true, and
 // that the tree the override template produces passes the configuration gate. It sets every
 // configuration, cache and store path to the temporary directory, needs no credentials,
-// contacts no public registry, and never prints configuration or environment values.
-
-type stubRelease struct {
-	version string
-	deps    map[string]string
-}
-
-// stubRegistry serves packuments and tarballs of the published releases, and records any
-// request for another host, which fails the test.
-type stubRegistry struct {
-	mu        sync.Mutex
-	server    *httptest.Server
-	published map[string][]stubRelease
-	tarballs  map[string][]byte
-	foreign   []string
-}
-
-func newStubRegistry(t *testing.T) *stubRegistry {
-	r := &stubRegistry{published: map[string][]stubRelease{}, tarballs: map[string][]byte{}}
-	r.server = httptest.NewServer(http.HandlerFunc(r.serve))
-	t.Cleanup(r.server.Close)
-	return r
-}
-
-func (r *stubRegistry) host() string {
-	u, _ := url.Parse(r.server.URL)
-	return u.Host
-}
-
-func (r *stubRegistry) publish(name string, releases ...stubRelease) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for _, release := range releases {
-		r.published[name] = append(r.published[name], release)
-		r.tarballs[tarballPath(name, release.version)] = packTarball(name, release)
-	}
-}
-
-func tarballPath(name, version string) string {
-	base := name
-	if i := strings.LastIndex(name, "/"); i >= 0 {
-		base = name[i+1:]
-	}
-	return "/" + name + "/-/" + base + "-" + version + ".tgz"
-}
-
-func packTarball(name string, release stubRelease) []byte {
-	manifest, _ := json.Marshal(map[string]any{"name": name, "version": release.version, "dependencies": release.deps})
-	var buf bytes.Buffer
-	gz := gzip.NewWriter(&buf)
-	tw := tar.NewWriter(gz)
-	_ = tw.WriteHeader(&tar.Header{Name: "package/package.json", Mode: 0o644, Size: int64(len(manifest)), Typeflag: tar.TypeReg})
-	_, _ = tw.Write(manifest)
-	_ = tw.Close()
-	_ = gz.Close()
-	return buf.Bytes()
-}
-
-func (r *stubRegistry) serve(w http.ResponseWriter, req *http.Request) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if req.Method == http.MethodConnect || req.URL.IsAbs() && req.URL.Host != r.host() || req.Host != "" && req.Host != r.host() {
-		r.foreign = append(r.foreign, req.Method)
-		http.Error(w, "forbidden", http.StatusForbidden)
-		return
-	}
-	path, _ := url.PathUnescape(req.URL.Path)
-	if data, ok := r.tarballs[path]; ok {
-		w.Header().Set("Content-Type", "application/octet-stream")
-		_, _ = w.Write(data)
-		return
-	}
-	name := strings.TrimPrefix(path, "/")
-	releases, ok := r.published[name]
-	if !ok {
-		http.NotFound(w, req)
-		return
-	}
-	versions := map[string]any{}
-	times := map[string]string{"created": "2020-01-01T00:00:00.000Z", "modified": "2020-02-01T00:00:00.000Z"}
-	latest := ""
-	for i, release := range releases {
-		data := r.tarballs[tarballPath(name, release.version)]
-		sum512 := sha512.Sum512(data)
-		sum1 := sha1.Sum(data)
-		versions[release.version] = map[string]any{"name": name, "version": release.version, "dependencies": release.deps,
-			"dist": map[string]string{"tarball": r.server.URL + tarballPath(name, release.version),
-				"integrity": "sha512-" + base64.StdEncoding.EncodeToString(sum512[:]), "shasum": hex.EncodeToString(sum1[:])}}
-		times[release.version] = fmt.Sprintf("2020-01-%02dT00:00:00.000Z", i+1)
-		latest = release.version
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"name": name, "dist-tags": map[string]string{"latest": latest}, "versions": versions, "time": times})
-}
-
-// isolated is the complete environment of a package-manager command: nothing is inherited
-// but the search path, and every configuration, cache and store path is in the temporary home.
-func isolated(t *testing.T, home string, r *stubRegistry) []string {
-	// corepack starts the cached pnpm release from its binary cache, never the network.
-	realHome, _ := os.UserHomeDir()
-	corepack := filepath.Join(realHome, ".cache", "node", "corepack")
-	for _, dir := range []string{"cache", "store", "config", "data", "state", "pnpm-home", "pnpm-cache"} {
-		if err := os.MkdirAll(filepath.Join(home, dir), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, file := range []string{"empty-userconfig", "empty-globalconfig"} {
-		if err := os.WriteFile(filepath.Join(home, file), nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return []string{
-		"PATH=" + os.Getenv("PATH"),
-		"HOME=" + home,
-		"XDG_CONFIG_HOME=" + filepath.Join(home, "config"),
-		"XDG_CACHE_HOME=" + filepath.Join(home, "cache"),
-		"XDG_DATA_HOME=" + filepath.Join(home, "data"),
-		"XDG_STATE_HOME=" + filepath.Join(home, "state"),
-		"PNPM_HOME=" + filepath.Join(home, "pnpm-home"),
-		"npm_config_userconfig=" + filepath.Join(home, "empty-userconfig"),
-		"npm_config_globalconfig=" + filepath.Join(home, "empty-globalconfig"),
-		"npm_config_cache=" + filepath.Join(home, "cache"),
-		"npm_config_store_dir=" + filepath.Join(home, "store"),
-		"npm_config_cache_dir=" + filepath.Join(home, "pnpm-cache"),
-		"npm_config_registry=" + r.server.URL + "/",
-		"pnpm_config_registry=" + r.server.URL + "/",
-		"pnpm_config_store_dir=" + filepath.Join(home, "store"),
-		"pnpm_config_cache_dir=" + filepath.Join(home, "pnpm-cache"),
-		"pnpm_config_update_notifier=false",
-		"pnpm_config_minimum_release_age=0",
-		// Any https request, the only scheme public registries serve, goes to the stub as a
-		// proxy, which refuses and records it; the plain-http stub registry is reached directly.
-		"npm_config_https_proxy=" + r.server.URL,
-		"HTTPS_PROXY=" + r.server.URL,
-		"npm_config_noproxy=127.0.0.1,localhost",
-		"NO_PROXY=127.0.0.1,localhost",
-		"npm_config_update_notifier=false",
-		"npm_config_audit=false",
-		"npm_config_fund=false",
-		"npm_config_prefer_online=true",
-		"npm_config_manage_package_manager_versions=false",
-		"npm_config_minimum_release_age=0",
-		"COREPACK_HOME=" + corepack,
-		"COREPACK_ENABLE_NETWORK=0",
-		"COREPACK_ENABLE_STRICT=0",
-		"CI=true",
-	}
-}
+// contacts no public registry, and never prints configuration or environment values. The stub
+// and the isolated environment are in registry_stub_test.go, shared with the Yarn harness.
 
 var errorCode = regexp.MustCompile(`(?m)\b(E[A-Z0-9]{3,}|ERR_PNPM_[A-Z_]+)\b`)
 
@@ -201,15 +45,6 @@ func runIn(t *testing.T, dir string, env []string, line string) bool {
 		return false
 	}
 	return true
-}
-
-func read(t *testing.T, path string) []byte {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data
 }
 
 func toolVersion(t *testing.T, tool string, env []string) string {

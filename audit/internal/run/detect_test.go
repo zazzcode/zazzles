@@ -163,6 +163,80 @@ func TestDetectMemberLockfile(t *testing.T) {
 	}
 }
 
+// Bun's binary bun.lockb (Bun before 1.2) marks a Bun project as bun.lock does: unsupported,
+// never an npm project without a lockfile. Beside another manager's lockfile it competes; beside
+// bun.lock, which a Bun 1.2 migration leaves next to it, it is the same Bun project. A member
+// that keeps one is a member lockfile. Its binary content is never parsed.
+func TestDetectBunLockb(t *testing.T) {
+	root := t.TempDir()
+	binary := "\x00\x01invented-binary-lockfile\xff\n"
+	writeTree(t, root, map[string]string{
+		"alone/package.json":        `{"name":"alone","dependencies":{"abc":"1.0.0"}}`,
+		"alone/bun.lockb":           binary,
+		"bare/bun.lockb":            binary,
+		"npm/package.json":          `{"name":"npm"}`,
+		"npm/package-lock.json":     "{}",
+		"npm/bun.lockb":             binary,
+		"migrated/package.json":     `{"name":"migrated"}`,
+		"migrated/bun.lock":         "{}",
+		"migrated/bun.lockb":        binary,
+		"migrated-yarn/yarn.lock":   "",
+		"migrated-yarn/bun.lock":    "{}",
+		"migrated-yarn/bun.lockb":   binary,
+		"pinned/package.json":       `{"packageManager":"pnpm@9.0.0"}`,
+		"pinned/bun.lockb":          binary,
+		"bun-pin/package.json":      `{"packageManager":"bun@1.1.0"}`,
+		"bun-pin/bun.lock":          "{}",
+		"bun-pin/bun.lockb":         binary,
+		"owner/package.json":        `{"workspaces":["api"]}`,
+		"owner/package-lock.json":   "{}",
+		"owner/api/package.json":    `{"dependencies":{"abc":"1.0.0"}}`,
+		"owner/api/bun.lockb":       binary,
+		"unlocked/package.json":     `{"workspaces":["api"]}`,
+		"unlocked/api/package.json": `{"dependencies":{"abc":"1.0.0"}}`,
+		"unlocked/api/bun.lockb":    binary,
+		"linked/bun.lock":           "{}",
+	})
+	if err := os.Symlink(filepath.Join(root, "alone", "bun.lockb"), filepath.Join(root, "linked", "bun.lockb")); err != nil {
+		t.Fatal(err)
+	}
+	d := Detect(root, "")
+	got := map[string]string{}
+	for _, p := range d.Projects {
+		got[p.Dir] = p.Ecosystem + "|" + p.Status + "|" + p.Reason
+		if p.Lockfile != nil && strings.HasSuffix(p.Lockfile.Path, "bun.lockb") {
+			t.Errorf("%s: bun.lockb was taken as an audited lockfile", p.Dir)
+		}
+	}
+	want := map[string]string{
+		"alone":         "bun|unsupported|Bun is not supported yet",
+		"bare":          "bun|unsupported|Bun is not supported yet",
+		"npm":           "npm|failed|competing Node lockfiles: package-lock.json, bun.lockb",
+		"migrated":      "bun|unsupported|Bun is not supported yet",
+		"migrated-yarn": "yarn|failed|competing Node lockfiles: yarn.lock, bun.lock, bun.lockb",
+		"pinned":        "bun|failed|packageManager conflicts with bun.lockb",
+		"bun-pin":       "bun|unsupported|Bun is not supported yet",
+		"owner":         "npm||",
+		"unlocked":      "npm|failed|workspace member has its own Node lockfile and the workspace root has none",
+		"linked":        "bun|unsupported|symlinked or nonregular project input",
+	}
+	for dir, value := range want {
+		if got[dir] != value {
+			t.Errorf("%s = %q, want %q", dir, got[dir], value)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("projects %v, want only %v", got, want)
+	}
+	limit := "owner (npm): workspace member api keeps its own lockfile api/bun.lockb; it is not audited"
+	if !slices.Contains(d.Limits, limit) || !d.Partial {
+		t.Errorf("limits %q, want %q", d.Limits, limit)
+	}
+	if want := []MemberLock{{Owner: "owner", Member: "owner/api", Path: "owner/api/bun.lockb"}}; !slices.Equal(d.MemberLocks, want) {
+		t.Errorf("member locks %+v, want %+v", d.MemberLocks, want)
+	}
+}
+
 // writeTree writes files, keyed by slash-separated relative path, under root.
 func writeTree(t *testing.T, root string, files map[string]string) {
 	t.Helper()

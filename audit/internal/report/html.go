@@ -80,6 +80,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"fixes":                      fixCount,
 	"clean":                      model.CleanText,
 	"groups":                     scopeGroups,
+	"yarnScope":                  yarnScope,
 	"abandoned":                  abandonedPackages,
 	"maintenanceTotals":          countMaintenance,
 	"maintenanceDate":            maintenanceDate,

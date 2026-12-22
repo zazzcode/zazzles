@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
@@ -58,8 +59,8 @@ func PrepareYarn(dir string) YarnInput {
 
 // CheckYarnTool checks OSV-Scanner for a Yarn project. It is the OSV-Scanner check of a Python
 // lockfile with --all-packages added to the required flags (D-3, D-6).
-func CheckYarnTool(ctx context.Context, target, dir string, timeout time.Duration) CheckedTool {
-	tool := CheckedTool{name: OSVScanner, dir: dir, timeout: timeout, ecosystem: model.EcosystemYarn}
+func CheckYarnTool(ctx context.Context, vars sysenv.Vars, target, dir string, timeout time.Duration) CheckedTool {
+	tool := CheckedTool{name: OSVScanner, dir: dir, timeout: timeout, ecosystem: model.EcosystemYarn, vars: vars}
 	return checkPythonTool(ctx, tool, target)
 }
 

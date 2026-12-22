@@ -17,7 +17,8 @@ import (
 // started, or one stamped by a skewed clock: replay inputs must never carry a time after the
 // assessment instant, so the entry is a miss.
 func TestCacheEntryNewerThanRunIsRefetched(t *testing.T) {
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	parallel(t)
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")

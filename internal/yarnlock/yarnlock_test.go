@@ -109,8 +109,8 @@ func TestSourceClass(t *testing.T) {
 		{"inherits@2.0.3", "inherits", Registry, Unknown},
 		{"debug@4.3.4", "debug", Registry, Public},
 		{"@my/ms-types@npm:@types/ms@0.7.31", "@types/ms", Registry, Public},
-		{"gitdep@git+ssh://git@example.com/owner/gitdep.git#v1.0.0", "gitdep", Other, ""},
-		{"tarball-dep@https://example.com/downloads/tarball-dep.tgz", "tarball-dep", Other, ""},
+		{"gitdep@git+ssh://git@example.com/owner/gitdep.git#v1.0.0", "gitdep", Git, ""},
+		{"tarball-dep@https://example.com/downloads/tarball-dep.tgz", "tarball-dep", URL, ""},
 	} {
 		e := entry(t, lock, test.descriptor)
 		if e.Name != test.name || e.Kind != test.kind || e.Source != test.source {

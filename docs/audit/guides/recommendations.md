@@ -32,7 +32,7 @@ evidence it captured.
 
 By default, Audit waits one day before recommending an npm, pnpm or Yarn release.
 This gives registries time to withdraw compromised releases.
-A project's own longer minimum, such as pnpm 11's default, `minimumReleaseAge` or Yarn's `npmMinimalAgeGate`, also applies.
+A project's own longer minimum, such as pnpm 11's default, `minimumReleaseAge`, Yarn's `npmMinimalAgeGate` or Yarn 4.15's default, also applies.
 A fix that is still too new is shown as blocked with its publish time. Use
 `--min-release-age 72h` to wait longer or `--min-release-age 0` to turn the floor off.
 [Release-age rule](../reference/rules/candidates.md#release-age)

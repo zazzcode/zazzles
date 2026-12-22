@@ -1,0 +1,10 @@
+{
+  "name": "zz-b",
+  "version": "1.0.0",
+  "dependencies": {
+    "zz-parent": "^1.0.0"
+  },
+  "devDependencies": {
+    "zz-tool": "^1.0.0"
+  }
+}

@@ -514,7 +514,8 @@ func TestConsolidatedResidualHolds(t *testing.T) {
 					t.Fatalf("%s = %+v, want hold %s and reason %s", location, got, hold, before.Reason)
 				}
 			}
-			// Lone is reached by no selected change: it keeps its individual entry and steps.
+			// Lone is reached by no selected change: it keeps its individual entry and steps. Its
+			// override step marks no selector, so a spent marking allowance does not hold it.
 			lone, _ := remainingAt(plan, "lone")
 			before, _ := remainingAt(pure, "lone")
 			if lone.Hold != "" || len(before.NextSteps) == 0 || !reflect.DeepEqual(lone, before) {
@@ -765,5 +766,111 @@ func TestConsolidatedResidualMarksStepsWithNothingPicked(t *testing.T) {
 				t.Fatalf("evaluateCandidates plan differs from the fixture run:\n%+v\n%+v", run.result.Plan, run.plan)
 			}
 		})
+	}
+}
+
+// A copy judged after the plan's marking allowance is spent is held with consolidated_limit, as
+// every other spent allowance holds a copy: it keeps its own reason, has no step that could
+// rank as clearing it, and the project reasons name the hold. An allowance that covers the
+// marking keeps the marked steps.
+func TestConsolidatedResidualHoldsStepsPastMarkingAllowance(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		lima     bool
+		composer bool
+		pnpm     bool
+	}{
+		{name: "npm, one picked", lima: true},
+		{name: "npm, nothing picked"},
+		{name: "pnpm, nothing picked", pnpm: true},
+		{name: "composer, nothing picked", composer: true},
+	} {
+		for _, spent := range []bool{true, false} {
+			name := tc.name + ", allowance covers the marking"
+			if spent {
+				name = tc.name + ", allowance spent"
+			}
+			t.Run(name, func(t *testing.T) {
+				visits := consolidatedStepVisits
+				t.Cleanup(func() { consolidatedStepVisits = visits })
+				// Marking chip scans its one release: one visit.
+				consolidatedStepVisits = 1
+				if spent {
+					consolidatedStepVisits = 0
+				}
+				graph, project, evidence := pinnedByParentFixture(tc.lima)
+				policy := round3Policy()
+				if tc.composer {
+					graph, project, evidence = composerNames(graph, project, evidence)
+					policy = composerPolicy()
+				}
+				if tc.pnpm {
+					project.Ecosystem = "pnpm"
+					for location, node := range graph.Nodes {
+						node.Ecosystem = "pnpm"
+						graph.Nodes[location] = node
+					}
+				}
+				run := runReconcile(t, graph, project, evidence, policy)
+				chip, ok := remainingAt(run.plan, "chip")
+				before, _ := remainingAt(run.pure, "chip")
+				if !ok || len(before.NextSteps) == 0 {
+					t.Fatalf("chip = %+v, individual entry %+v", chip, before)
+				}
+				// The manifest edit alone never clears chip, which kilo pins too.
+				for _, step := range chip.NextSteps {
+					if rank := StepRank(step, true, false); step.Action == "manifest-edit" && rank != RankNone {
+						t.Fatalf("manifest-edit step ranks %d as a route that clears the copy: %+v", rank, chip.NextSteps)
+					}
+				}
+				if !reflect.DeepEqual(run.result.Plan, run.plan) {
+					t.Fatalf("evaluateCandidates plan differs from the fixture run:\n%+v\n%+v", run.result.Plan, run.plan)
+				}
+				limited := slices.Contains(run.result.Reasons, holdLimit)
+				if !spent {
+					if chip.Hold != "" || len(chip.NextSteps) == 0 || limited {
+						t.Fatalf("chip = %+v, project reasons %v; want marked steps and no hold", chip, run.result.Reasons)
+					}
+					return
+				}
+				if chip.Hold != holdLimit || chip.Reason != before.Reason || len(chip.NextSteps) != 0 || !limited {
+					t.Fatalf("chip = %+v, project reasons %v; want hold %s, reason %s and no step", chip, run.result.Reasons, holdLimit, before.Reason)
+				}
+			})
+		}
+	}
+}
+
+// The marking allowance is shared by the plan: with enough for one copy, the first copy in
+// location order is marked and the next one with a parent or manifest step is held.
+func TestConsolidatedResidualSharesMarkingAllowance(t *testing.T) {
+	visits := consolidatedStepVisits
+	t.Cleanup(func() { consolidatedStepVisits = visits })
+	consolidatedStepVisits = 1
+	graph, project, evidence := pinnedByParentFixture(false)
+	graph.Nodes["dart"] = Node{Location: "dart", Name: "dart", Version: "1.0.0", Public: true}
+	graph.Edges = append(graph.Edges,
+		Edge{Manifest: "package.json", To: "dart", Name: "dart", Range: "1.0.0", Kind: "prod"},
+		Edge{From: "kilo", To: "dart", Name: "dart", Range: "1.0.0", Kind: "prod"})
+	project = round3Project(project, flaggedProject("dart", "1.0.0", "<=1.0.0"))
+	evidence.packages["dart"] = available(map[string]Release{"1.1.0": release(nil)})
+	run := runReconcile(t, graph, project, evidence, round3Policy())
+	chip, okChip := remainingAt(run.plan, "chip")
+	dart, okDart := remainingAt(run.plan, "dart")
+	before, _ := remainingAt(run.pure, "dart")
+	if !okChip || !okDart || len(before.NextSteps) == 0 {
+		t.Fatalf("chip = %+v, dart = %+v, dart individual entry %+v", chip, dart, before)
+	}
+	if chip.Hold != "" || len(chip.NextSteps) == 0 {
+		t.Fatalf("chip = %+v; want marked steps and no hold", chip)
+	}
+	for _, step := range chip.NextSteps {
+		if rank := StepRank(step, true, false); step.Action == "manifest-edit" && rank != RankNone {
+			t.Fatalf("chip manifest-edit step ranks %d: %+v", rank, chip.NextSteps)
+		}
+	}
+	if dart.Hold != holdLimit || dart.Reason != before.Reason || len(dart.NextSteps) != 0 ||
+		!slices.Contains(run.result.Reasons, holdLimit) {
+		t.Fatalf("dart = %+v, project reasons %v; want hold %s and no step", dart, run.result.Reasons, holdLimit)
 	}
 }

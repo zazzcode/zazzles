@@ -81,7 +81,7 @@ func inspectBound(repo string, req intake.Request, baseline string, versions *in
 	if err := bindErr; err != nil {
 		return r, err
 	}
-	r, err := intake.Inspect(req)
+	r, err := intake.InspectCommitted(repo, req)
 	if err == nil && !r.Qualified {
 		err = fmt.Errorf("coverage held: %v", r.Reasons)
 	}

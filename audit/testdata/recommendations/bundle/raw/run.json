@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "1800249f014691dd41f31f42fc8913f342671fd345facbdff1f3fd19621a193a"
+    "sha256": "c98112a36e4ffb5f3c2907c2809498f6c7e0080d6454900a71c315a1300a4c04"
   },
   "scope": "all",
   "layout": "single",
@@ -60,7 +60,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "848b9cb5c8738111b3196157ee87199b7c7dec768f64fe7e2ce4eee25526422e",
+    "sha256": "e610095ce33de84c541e6200a92a79a66da8ed5712191789d5d6e8bea402ded6",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -75,7 +75,7 @@
     ]
   },
   "candidate_assessed_at": "2026-11-29T12:00:00Z",
-  "candidate_evaluation_version": 11,
+  "candidate_evaluation_version": 12,
   "candidate_inputs": {
     "path": "raw/remediation-inputs.json.gz",
     "sha256": "12882ea77b4fade12263e57e5fd2e3df6bf0a189ace75b4c00ffadfa4417cded"
@@ -675,7 +675,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "2e0d5b0f7683245f10f9b3be9dfd32e8797abb295bf8b5ef378f907098a011fa"
+    "sha256": "b3a7cf7af95b501c73a29d8013810c63ed517f3f7b80fe7a05dce121a744a8bf"
   },
   "dependencies": {
     "path": "dependencies.jsonl",

@@ -75,8 +75,8 @@ of the codes below. Otherwise it is the reason of the copy's
 | Code | Meaning | Next step |
 | --- | --- | --- |
 | `no_command_for_class` | The row's class has no command of its own, such as a runtime row, `replace`, `none` or a row whose copies a set clears. | Use the set's command or the recorded target and change the declaration by hand. |
-| `template_not_implemented` | Audit writes commands only for npm and pnpm; a Yarn action always has this reason. | Use the project's package manager with the recorded target and selectors. |
-| `template_unverified` | The command template is not confirmed for this package-manager version, the name or target failed validation, the row is an npm workspace member, its override targets disagree, or the package is installed under another row. | Write the command from the recorded target and check it in a preview. |
+| `template_not_implemented` | Audit has no command for this action on this package manager or Yarn line: Python and PHP actions, a Yarn refresh on Yarn 1, a Yarn template not implemented for that line because a recorded run of it failed there, and a Yarn project replayed without its lockfile. See [Yarn commands](planning.md#yarn-commands). | Use the project's package manager with the recorded target and selectors. |
+| `template_unverified` | The command template is not confirmed for this package-manager version or Yarn line (a Yarn line not known, or other than 1 or 4), the name or target failed validation, the row is an npm workspace member, its override targets disagree, or the package is installed under another row. For Yarn also: an `npm:` alias or `workspace:` declaration, an install into `peerDependencies`, and a Yarn 1 override group naming a declared package. | Write the command from the recorded target and check it in a preview. |
 | `opaque_declaration` | The declaration has no range: a Git, URL or path source. | Change the source reference by hand; Audit has no registry route for it. |
 | `command_conflicts_earlier_row` | The command would change a copy that an earlier row moves to another version. | Apply the earlier row first, then reassess. See [override commands](planning.md#override-commands). |
 
@@ -96,7 +96,7 @@ page that left something unknown, and these project codes:
 | `route_limit` | Describing a copy's routes, or walking its ancestors, exceeded the route allowance. | Use `audit query why` for the copy; treat its controllers as incomplete. |
 | `recommendation_incomplete` | A recommendation is not complete and recorded no reason of its own. | Read that recommendation's `remaining` and `gap_ids`. |
 | `joint_limit` | More than 32 joint sets existed; the first 32 were tried. | See [plan and joint reasons](#plan-and-joint-reasons). |
-| `consolidated_limit` | The combined plan graph ran out of its allowance. | See [plan and joint reasons](#plan-and-joint-reasons). |
+| `consolidated_limit` | The combined plan graph or one of its step allowances ran out. | See [plan and joint reasons](#plan-and-joint-reasons). |
 
 `candidates[].limits` adds `projection_lookups` (the projection lookup allowance was spent) and
 `projection_time` (the projection fetch time ran out). Targets that needed a projection stay
@@ -273,7 +273,7 @@ code. A `manifest-edit` and an `override` step carry no reason.
 | `no_trial_release` | `joint[].reason` | A member controller has no release to try. | None. |
 | `consolidated_graph_unknown` | `plan.remaining[].hold` | The combined graph of all picked changes could not be built for this copy. | Preview the whole plan and audit the result. |
 | `consolidated_conflict` | `plan.remaining[].hold` | Picked recommendations want different releases at one location. | Resolve the conflicting targets, then preview. |
-| `consolidated_limit` | `plan.remaining[].hold`, project reasons | The combined plan graph or its step search spent its allowance. | Preview the plan; see [bounds](planning.md#bounds). |
+| `consolidated_limit` | `plan.remaining[].hold`, project reasons | The combined plan graph, its step search or the marking of a copy's own steps spent its allowance. | Preview the plan; see [bounds](planning.md#bounds). |
 | `consolidated_identity_ambiguous` | `plan.remaining[].hold` | A changed dependency may resolve to several copies, so the copy cannot be identified. | Preview the plan. |
 
 A joint set's `reason` can also be `introduces_affected`, `peer_incompatible` or

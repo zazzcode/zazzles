@@ -287,6 +287,30 @@ entry of `function_entries.go`; no rule ties the two.
 
 Members are in [function around an operation](../../docs/scan/findings-schema.md#function-around-an-operation).
 
+## A path that can lack a prefix
+
+`entries[].http.prefix_unread` (`analysis.HTTPEntryMetadata.PrefixUnread`) is one `router_handover` evidence: the call that
+hands a route's router to code that was not read, when no way to the router is read. `langjs/router_mounts.go`
+(`findHandovers`) sets it by three closed rules. The call names two objects of the project that hold routes: the router
+anywhere inside its arguments (`objectsIn`), and a second one there or as the object the call is made on (owner,
+2026-12-21: one object alone, as in `new http.Server(app)`, gives no fact). A function of the project reads the router
+only when every use of the parameter is the object of a member access (`followed`, `onlyMemberObject`). A name stands
+for the router as in a read mount: a member, the variable of a loop (`rowsOf`) and a parameter, which stands for each
+object that a call passes for it. A mount that is
+read, and a call that the mount reader reads as a route (`routeReceiver`), do not count. `wayHandover` gives the fact to
+each way whose outermost object is handed over, so a router mounted on such a router has it too. Python and PHP do not
+write it yet. Known limit: a package that holds the application and gets the router alone
+([issue 424](https://github.com/zazzcode/zazzles/issues/424)).
+
+- It changes no ID, status or request. The judge builds the request from a copy of `http` without it
+  (`judge/entry_context.go`); `judge/entry_prefix_unread_test.go` holds the bytes.
+- The saved reader refuses `null` and anything but source evidence of that kind (`entry_validation.go`, `saved_wire.go`); the Agent's
+  reader does the same (`wire_evidence.go`, `wire_native.go`). Both apply one corpus, `scan/cli/testdata/prefix-unread/mutations.json`.
+- The HTML and text views show `analysis.PrefixUnreadText` beside the entry (`report/entries.go`); packet v2 shows it in the
+  entry's `prefix_unread`, with the call in `locations`.
+
+Members are in [a route whose path can lack a prefix](../../docs/scan/findings-schema.md#a-route-whose-path-can-lack-a-prefix).
+
 ## List of sensitive field names
 
 `sensitive_fields` says which list of names the scan used: the project's file or the foundation list, with path, SHA-256,

@@ -15,7 +15,7 @@ order. **Reconciled 2026-12-16** against `stage` at `b1287b42` for the rows that
 **Order** is one sequence across all modules, so the numbers show what was delivered or is planned
 before what. Each module's specifications live in a folder named like its code directory:
 [`audit/`](audit/README.md), [`agent/`](agent/README.md) and [`scan/`](scan/). Repository-wide
-specifications stay in this directory's root.
+specifications stay in this directory's root or in a series folder under it.
 
 ## 1. Code Scan (`scan/`)
 
@@ -174,7 +174,8 @@ Specifications live in [`audit/`](audit/README.md).
 
 ## 4. Repository and release
 
-Layout, tooling and release work that spans modules. These specifications stay in this directory's root.
+Layout, tooling and release work that spans modules. The
+[agent tooling plan](token-optomization-tools/README.md) gives the review order for series 85.
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
@@ -185,6 +186,12 @@ Layout, tooling and release work that spans modules. These specifications stay i
 | 68 | [PR slices and file-count limits](pr-size-limits.md) | A file-class counter, a configurable cap on counted files checked in draft review and CI, and slice rules for Zazzles pull requests | 2026-12-13 | Merged (PR #180) |
 | 79 | [Documentation improvement](docs-improvement.md) | User guides, module landing pages and architecture references reorganized; kept as history | 2026-12-01 | Merged (PR #64) |
 | 83 | [Project HTML detail views](report-detail-views.md) | One project default and an offline view selector for Code Scan and Dependency Audit | 2026-12-19 | Planned after the 350 checkpoint |
+| 85.1 | [Worktree identity and baseline](token-optomization-tools/01-baseline.md) | Root checks and comparable client usage records | 2026-12-21 | In progress · live baselines pending |
+| 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify Claude, Codex and Antigravity navigation against the baseline | 2026-12-21 | Planned |
+| 85.3 | [QMD indexing](token-optomization-tools/03-qmd.md) | Persistent local search with automatic incremental refresh | 2026-12-21 | Planned |
+| 85.4 | [Active work](token-optomization-tools/04-active-work.md) | Select specs and standards for each stacked PR | 2026-12-21 | Planned |
+| 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |
+| 85.6 | [Graphicle experiment](token-optomization-tools/06-graphicle.md) | Measure added value on unresolved cross-package tasks | 2026-12-21 | Conditional on 85.5 |
 
 ## Maintaining this index
 

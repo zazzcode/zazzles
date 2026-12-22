@@ -23,24 +23,36 @@ type loopRow struct {
 	up      *loopRow // the row of the loop around this one
 }
 
+// loopAt reads a node as a loop: a for...of statement, or a function that forEach or map
+// of a list calls with each element. It is the one place that knows the loops whose
+// rounds are read; walkHandovers asks it too.
+func loopAt(m *sourceModule, p *sitter.Node) (pattern, list *sitter.Node, ok bool) {
+	if p.Kind() == "for_in_statement" {
+		return p.ChildByFieldName("left"), p.ChildByFieldName("right"), textNode(p.ChildByFieldName("operator"), m.src) == "of"
+	}
+	if !scopeFunction(p) || p.Parent() == nil {
+		return nil, nil, false
+	}
+	fn, name := memberCall(p.Parent().Parent())
+	patterns := parameterPatterns(p)
+	if name == nil || len(patterns) == 0 || name.Utf8Text(m.src) != "forEach" && name.Utf8Text(m.src) != "map" {
+		return nil, nil, false
+	}
+	return patterns[0], fn.ChildByFieldName("object"), true
+}
+
 // rowsOf lists the rounds of the loops around a call. Without a loop there is one round
 // without a row. whole is false when a list has more elements than are read.
 func (s *moduleSet) rowsOf(m *sourceModule, call *sitter.Node) (rows []*loopRow, whole bool) {
 	type loop struct{ at, pattern, list *sitter.Node }
 	var loops []loop
 	for p := call.Parent(); p != nil; p = p.Parent() {
-		if p.Kind() == "for_in_statement" && textNode(p.ChildByFieldName("operator"), m.src) == "of" {
-			loops = append(loops, loop{p, p.ChildByFieldName("left"), p.ChildByFieldName("right")})
-		}
-		if !scopeFunction(p) {
-			continue
-		}
-		fn, name := memberCall(p.Parent().Parent())
-		patterns := parameterPatterns(p)
-		if name == nil || len(patterns) == 0 || name.Utf8Text(m.src) != "forEach" && name.Utf8Text(m.src) != "map" {
+		pattern, list, ok := loopAt(m, p)
+		if ok {
+			loops = append(loops, loop{p, pattern, list})
+		} else if scopeFunction(p) {
 			break
 		}
-		loops = append(loops, loop{p, patterns[0], fn.ChildByFieldName("object")})
 	}
 	slices.Reverse(loops)
 	rows, whole = []*loopRow{nil}, true

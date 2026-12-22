@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 11
+const recommendationEvaluator = 12
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -40,7 +40,7 @@ func (b *bundle) captureRecommendationInputs(target string, detail enrichmentFla
 	defer root.Close()
 	publicPyPIDefaults := env.publicPyPIDefaults
 	if publicPyPIDefaults == nil {
-		publicPyPIDefaults = freshness.PublicPyPIDefaults
+		publicPyPIDefaults = func(project string) bool { return freshness.PublicPyPIDefaults(env.vars, project) }
 	}
 	for i := range b.Manifest.Projects {
 		pr := &b.Manifest.Projects[i]

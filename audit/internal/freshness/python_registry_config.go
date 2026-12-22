@@ -7,12 +7,14 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // PublicPyPIDefaults records whether a default-index input has a verified public
-// configuration. Explicit registry identities in a lock join separately.
-func PublicPyPIDefaults(project string) bool {
-	for _, env := range os.Environ() {
+// configuration. Explicit registry identities in a lock join separately. vars is the
+// environment it reads.
+func PublicPyPIDefaults(vars sysenv.Vars, project string) bool {
+	for _, env := range vars.Environ() {
 		key, value, _ := strings.Cut(env, "=")
 		if value == "" {
 			continue
@@ -27,11 +29,11 @@ func PublicPyPIDefaults(project string) bool {
 			return false
 		}
 	}
-	home, err := os.UserHomeDir()
+	home, err := vars.HomeDir()
 	if err != nil || !filepath.IsAbs(home) {
 		return false
 	}
-	xdg := os.Getenv("XDG_CONFIG_HOME")
+	xdg := vars.Get("XDG_CONFIG_HOME")
 	if xdg == "" {
 		xdg = filepath.Join(home, ".config")
 	}
@@ -41,7 +43,7 @@ func PublicPyPIDefaults(project string) bool {
 	files := []string{"/etc/pip.conf", "/etc/xdg/pip/pip.conf", "/etc/uv/uv.toml", filepath.Join(home, "pip", "pip.ini"),
 		filepath.Join(home, ".pip", "pip.conf"), filepath.Join(home, "Library", "Application Support", "pip", "pip.conf"),
 		filepath.Join(xdg, "pip", "pip.conf"), filepath.Join(xdg, "uv", "uv.toml"), filepath.Join(xdg, "pdm", "config.toml")}
-	if venv := os.Getenv("VIRTUAL_ENV"); venv != "" {
+	if venv := vars.Get("VIRTUAL_ENV"); venv != "" {
 		files = append(files, filepath.Join(venv, "pip.conf"))
 	}
 	for dir := project; ; dir = filepath.Dir(dir) {

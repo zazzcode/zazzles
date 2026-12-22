@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -103,6 +102,7 @@ func useServices(env *Env, services *capturedServices) {
 }
 
 func TestOffline(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	env := testEnv()
 	env.advisoryTransport = adviceTransport(func(*http.Request) (*http.Response, error) {
@@ -125,14 +125,15 @@ func TestOffline(t *testing.T) {
 }
 
 func TestEnrichCache(t *testing.T) {
+	parallel(t)
 	// The shared cache, not the output directory, carries responses between runs.
-	t.Setenv(cachedir.EnvVar, t.TempDir())
+	setenv(t, cachedir.EnvVar, t.TempDir())
 	env := testEnv()
 	services := fixtureServices(t)
 	useServices(&env, services)
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "pnpm")
-	tool := filepath.Join(os.Getenv("PATH"), "pnpm")
+	tool := filepath.Join(getenv(t, "PATH"), "pnpm")
 	script := bytes.Replace(get(t, tool), []byte("#!/bin/sh"), []byte("#!/bin/sh\n[ -z \"${NVD_API_KEY:-}\" ] || exit 97"), 1)
 	put(t, tool, script)
 	dir := t.TempDir()
@@ -189,10 +190,11 @@ func TestEnrichCache(t *testing.T) {
 }
 
 func TestEnrichedGolden(t *testing.T) {
+	parallel(t)
 	services := fixtureServices(t)
 	env := testEnv()
 	useServices(&env, services)
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
@@ -256,6 +258,7 @@ func TestEnrichedGolden(t *testing.T) {
 }
 
 func TestFailOnBand(t *testing.T) {
+	parallel(t)
 	nvdScore := 7.5
 	f := model.Findings{FailOn: "high", AdvisoryDetails: "enabled", Projects: []model.Project{
 		{Status: "audited", Libraries: []model.Library{
@@ -272,11 +275,12 @@ func TestFailOnBand(t *testing.T) {
 }
 
 func TestReplayEnrichedFindings(t *testing.T) {
+	parallel(t)
 	services := fixtureServices(t)
 	env := testEnv()
 	useServices(&env, services)
 	fakeTools(t, "pnpm")
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
 	out := filepath.Join(dir, "out")
@@ -309,6 +313,7 @@ func TestReplayEnrichedFindings(t *testing.T) {
 }
 
 func TestRefreshUsesBinaryUserAgent(t *testing.T) {
+	parallel(t)
 	services := fixtureServices(t)
 	env := testEnv()
 	useServices(&env, services)

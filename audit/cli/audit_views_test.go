@@ -24,6 +24,7 @@ func auditSample(t *testing.T) string {
 }
 
 func TestAuditReportCountingUnits(t *testing.T) {
+	parallel(t)
 	out := auditSample(t)
 	f := findings(t, out)
 	companion := reportCompanion(out, f)
@@ -74,7 +75,7 @@ func fixtureHTML(t *testing.T) string {
 	out := auditSample(t)
 	f := findings(t, out)
 	companion := reportCompanion(out, f)
-	if digest(companion) != "34400da8d58f7a85d3f5c673fda6365e1fa4c314d81a0fd5fd7c1d017a316f38" {
+	if digest(companion) != "9a248ec6209b7397cd0854fce9d83496a8f2506824c0f8b600a1b0e301f69827" {
 		t.Fatal("unexpected companion")
 	}
 	in := bundle{}.digestInputWithoutTrials(f, companion)
@@ -140,6 +141,7 @@ func TestAuditReportViewParity(t *testing.T) {
 }
 
 func TestAuditProposedPlanDetails(t *testing.T) {
+	parallel(t)
 	doc := fixtureHTML(t)
 	for _, word := range []string{`id="act-0-13"`, "7.7.8", "Why it remains", "Next decision", "Decision evidence", "Refactor likely", "remediation agent", "Remediation agent handoff", "1 additional clear · 11 related advisory IDs · 2 remaining", `id="instance-c-4715cbcb8f"`, `href="#instance-c-f7142a889f"`, `href="#instance-c-5e0a761c3b"`, "Recorded package checks"} {
 		if !strings.Contains(doc, word) {
@@ -154,6 +156,7 @@ func TestAuditProposedPlanDetails(t *testing.T) {
 }
 
 func TestAuditPlanPhases(t *testing.T) {
+	parallel(t)
 	doc := fixtureHTML(t)
 	for key, n := range map[string]int{`data-refactor="true"`: 8, `data-phase="1"`: 2, `data-phase="2"`: 9, `data-phase="3"`: 2, `Check runtime`: 1, `Support ending`: 15, `Verification required`: 18, `id="act-0-1"`: 1, `id="act-1-1"`: 1, `id="coverage"`: 1, `id="run-settings"`: 1} {
 		if got := strings.Count(doc, key); got != n {
@@ -163,6 +166,7 @@ func TestAuditPlanPhases(t *testing.T) {
 }
 
 func TestAuditFreshReportViews(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -207,6 +211,7 @@ func TestAuditImportAndDetachedReplayViews(t *testing.T) {
 }
 
 func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, title, example string
 		actions, unresolved  int
@@ -243,6 +248,7 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 // capital pairs a Python project with package recommendations and a Yarn frontend whose
 // installations are counted, so one page carries both explanations.
 func TestAuditPythonBesideYarnSample(t *testing.T) {
+	parallel(t)
 	_, page := samplePage(t, "capital")
 	for _, want := range []string{"Package recommendations", "fastapi 0.79.0 → 0.109.1", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.15.x", "Verify the deployed version", "Proposed remediation plan", "95 affected copies in computed projects", "frontend (yarn)"} {
 		if !strings.Contains(page, want) {
@@ -299,8 +305,9 @@ func samplePage(t *testing.T, name string) (model.Findings, string) {
 // Exercise the run and replay paths independently of the curated gallery. The
 // tool and registry fixtures pin every input, including the package release.
 func TestPinnedRecommendationBundleViews(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	parallel(t)
+	setenv(t, "PATH", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	dir := t.TempDir()
 	target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
 	put(t, filepath.Join(target, "requirements.txt"), []byte(recommendationChild+"==1.0.0\n"))
@@ -366,6 +373,7 @@ func completeSampleVersions(t *testing.T, in depdigest.Input, records []depdiges
 }
 
 func TestMixedReportPreservesSavedVerdict(t *testing.T) {
+	parallel(t)
 	out := auditSample(t)
 	f := findings(t, out)
 	in := bundle{}.digestInputWithoutTrials(f, reportCompanion(out, f))

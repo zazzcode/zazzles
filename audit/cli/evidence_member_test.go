@@ -210,7 +210,7 @@ func TestEvidenceMemberLock(t *testing.T) {
 		copyTree(t, member, dir)
 		lock := filepath.Join(dir, "raw", "projects", "1", "package-lock.json")
 		put(t, lock, append(get(t, lock), ' '))
-		r := queryRun("evidence", "--bundle", owner, "--link", dir)
+		r := queryRun(t, "evidence", "--bundle", owner, "--link", dir)
 		if r.code != exitNotClean || r.stdout != "" {
 			t.Errorf("tampered link: exit %d\nstdout %s\nstderr %s", r.code, r.stdout, r.stderr)
 		}

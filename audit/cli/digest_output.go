@@ -14,6 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 const (
@@ -82,6 +83,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 		if i < len(b.Manifest.Projects) {
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
+			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
 		}
 	}
 	if b.candidates != nil {
@@ -127,6 +129,25 @@ func (b bundle) lockGraph(i int, p model.Project) (*facts.Graph, map[string]depd
 		}
 	}
 	return graph, entries
+}
+
+// yarnLine reports whether a Yarn project's saved lockfile is in the bundle and, when it is,
+// the Yarn line that installs the project, from the lockfile and the packageManager pin; 0 when
+// the lockfile cannot be read or the line is not known.
+func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
+	lock := b.Manifest.Projects[i].Lock
+	if p.Ecosystem != model.EcosystemYarn || lock == nil {
+		return false, 0
+	}
+	data, ok := b.Raw[lock.Path]
+	if !ok {
+		return false, 0
+	}
+	parsed, err := yarnlock.Read(data)
+	if err != nil {
+		return true, 0
+	}
+	return true, yarnlock.Line(parsed, p.Tool.Pinned)
 }
 
 // candidateFacts reduces the saved candidate inputs to what target facts and pointers read.

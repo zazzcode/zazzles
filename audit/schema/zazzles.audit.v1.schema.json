@@ -2043,13 +2043,16 @@
           "minimum": 0
         },
         "source": {
-          "description": "The code of what set it: .npmrc, pnpm-workspace.yaml, .yarnrc.yml, pnpm-11-default or, for effective, zazzles-floor.",
+          "description": "The code of what set it: .npmrc, pnpm-workspace.yaml, .yarnrc.yml, pnpm-11-default, Yarn's default by its evidence (yarn-packagemanager-default, yarn-yarnpath-default, yarn-lockfile-default) or, for effective, zazzles-floor.",
           "type": "string",
           "enum": [
             ".npmrc",
             "pnpm-workspace.yaml",
             ".yarnrc.yml",
             "pnpm-11-default",
+            "yarn-packagemanager-default",
+            "yarn-yarnpath-default",
+            "yarn-lockfile-default",
             "zazzles-floor"
           ]
         }

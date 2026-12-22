@@ -9,7 +9,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -20,6 +19,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/yarn"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
@@ -35,10 +35,13 @@ const (
 	// yarnProtocolUnknownLimit: a .yarnrc.yml that cannot be read; the lookup is not tried either.
 	yarnProtocolUnknownLimit = ".yarnrc.yml could not be read; defaultProtocol is not known"
 	yarnMemberLimit          = "resolutions in a workspace member are not applied by Yarn"
-	// The release-age limits of D-9: a Berry project without npmMinimalAgeGate, a gate Yarn
-	// refuses or a file that cannot be read, a per-scope gate, a gate outside the repository and
-	// a file outside it that cannot be read.
+	// The release-age limits of D-9: a Berry project without npmMinimalAgeGate whose Yarn
+	// version is not known (no readable pin and a lockfile below metadata 10; #402), one with a
+	// readable pin to a Yarn earlier than 4.15 (review r1), a gate Yarn refuses or a file that
+	// cannot be read, a per-scope gate, a gate outside the repository and a file outside it that
+	// cannot be read.
 	yarnReleaseAgeDefaultLimit        = "Yarn's default release age is not applied; the Yarn version is not known from yarn.lock"
+	yarnReleaseAgeEarlierLimit        = "Yarn's default release age is not applied; the project pins a Yarn earlier than 4.15"
 	yarnReleaseAgeInvalidLimit        = ".yarnrc.yml npmMinimalAgeGate could not be read; the release age is not known"
 	yarnReleaseAgeScopeLimit          = ".yarnrc.yml sets a release age per scope; the longest is applied to every package"
 	yarnReleaseAgeOutsideLimit        = "npmMinimalAgeGate is set in a .yarnrc.yml outside the repository; it is not read"
@@ -61,7 +64,7 @@ func (b *bundle) runYarn(i int, target string, env Env, stderr io.Writer, timeou
 		return
 	}
 	dir := filepath.Join(target, p.Project.Dir)
-	tool := run.CheckYarnTool(env.Context, target, dir, timeout)
+	tool := run.CheckYarnTool(env.Context, env.vars, target, dir, timeout)
 	if !tool.Supports() {
 		toolDiagnostic(stderr, tool.Diagnostic)
 		p.Project.Status, p.Project.Reason = "failed", tool.Reason
@@ -130,14 +133,14 @@ func (b *bundle) prepareYarn(i int, target string) (run.YarnInput, bool) {
 	var ageLimits []string
 	if root, err := os.OpenRoot(target); err == nil {
 		age := new(copyDeclarations)
-		ageLimits = age.readYarnReleaseAge(root, target, p.Project, input.Lock)
+		ageLimits = age.readYarnReleaseAge(b.vars, root, target, p.Project, input.Lock)
 		root.Close()
 		if b.yarnReleaseAge == nil {
 			b.yarnReleaseAge = map[int]*copyDeclarations{}
 		}
 		b.yarnReleaseAge[i] = age
 	}
-	declarations, limits, err := captureYarnDeclarations(target, p.Project)
+	declarations, limits, err := captureYarnDeclarations(b.vars, target, p.Project)
 	if err != nil {
 		p.Project.Status, p.Project.Reason = "failed", err.Error()
 		return input, false
@@ -159,7 +162,7 @@ func (b *bundle) prepareYarn(i int, target string) (run.YarnInput, bool) {
 // settings the lookups need (D-8, D-9), and returns the limits they give. A range is kept as
 // written only when it is a selector the copy graph admits; any other range, which may hold a
 // URL, a path or a git reference, is saved as a digest.
-func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarations, []string, error) {
+func captureYarnDeclarations(vars sysenv.Vars, target string, p model.Project) (yarnlock.Declarations, []string, error) {
 	var d yarnlock.Declarations
 	root, err := os.OpenRoot(target)
 	if err != nil {
@@ -194,12 +197,12 @@ func captureYarnDeclarations(target string, p model.Project) (yarnlock.Declarati
 		limits = append(limits, fmt.Sprintf("%d package.json dependency names are not package names; they are not read", unnamed))
 	}
 	dir := filepath.Join(target, p.Dir)
-	changed, known := yarnDefaultProtocol(dir)
+	changed, known := yarnDefaultProtocol(vars, dir)
 	d.DefaultProtocolChanged = changed || !known
 	if !known {
 		limits = append(limits, yarnProtocolUnknownLimit)
 	}
-	d.RegistryPublic = freshness.PublicRegistryFor(dir, p.Ecosystem)
+	d.RegistryPublic = freshness.PublicRegistryFor(vars, dir, p.Ecosystem)
 	return d, limits, nil
 }
 
@@ -209,11 +212,11 @@ func keepYarnRange(rng string) bool { return rng != "" && pnpm.CopySelector(rng)
 // and whether that is known. Yarn reads it from YARN_DEFAULT_PROTOCOL, else from the nearest
 // .yarnrc.yml that sets it: the project, its ancestors, then the home directory, the files the
 // registry check reads. A .yarnrc.yml that cannot be read leaves it unknown.
-func yarnDefaultProtocol(project string) (changed, known bool) {
-	if value := os.Getenv("YARN_DEFAULT_PROTOCOL"); value != "" {
+func yarnDefaultProtocol(vars sysenv.Vars, project string) (changed, known bool) {
+	if value := vars.Get("YARN_DEFAULT_PROTOCOL"); value != "" {
 		return value != "npm:", true
 	}
-	home, err := os.UserHomeDir()
+	home, err := vars.HomeDir()
 	if err != nil || !filepath.IsAbs(home) {
 		return false, false
 	}
@@ -273,22 +276,19 @@ func yarnDrift(lock yarnlock.Lock, d yarnlock.Declarations) []manifestDrift {
 // format, or whose major version cannot be read; the pin's text is not repeated. The lockfile is
 // what is audited, so the project is not failed for it (D-8).
 func yarnPackageManager(pinned string, lock yarnlock.Lock) string {
-	version, ok := strings.CutPrefix(pinned, "yarn@")
-	if !ok {
+	if !strings.HasPrefix(pinned, "yarn@") {
 		return ""
 	}
-	major, err := strconv.Atoi(strings.SplitN(version, ".", 2)[0])
-	if err != nil || major < 1 {
-		return yarnPinUnknownLimit
-	}
-	format := ""
+	major, conflict := yarnlock.LineConflict(lock, pinned)
 	switch {
-	case major == 1 && lock.Format == yarnlock.Berry:
-		format = "Berry"
-	case major >= 2 && lock.Format == yarnlock.V1:
-		format = "v1"
-	default:
+	case major == 0:
+		return yarnPinUnknownLimit
+	case !conflict:
 		return ""
+	}
+	format := "v1"
+	if lock.Format == yarnlock.Berry {
+		format = "Berry"
 	}
 	return fmt.Sprintf("packageManager names Yarn %d and yarn.lock is in the %s format", major, format)
 }

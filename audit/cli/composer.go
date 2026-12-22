@@ -27,7 +27,7 @@ func (b *bundle) runComposer(i int, target string, env Env, stderr io.Writer, ti
 		return
 	}
 	b.saveComposerInput(i, snapshot)
-	tool := run.CheckTool(env.Context, run.Composer, target, "", "", timeout)
+	tool := run.CheckTool(env.Context, env.vars, run.Composer, target, "", "", timeout)
 	p.Tool.Version = tool.Version
 	if !tool.Supports() {
 		p.Status, p.Reason = "failed", tool.Reason

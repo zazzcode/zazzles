@@ -17,7 +17,6 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestRequestsCarryOnlyIdentifiers(t *testing.T) {
-	t.Setenv("NVD_API_KEY", "")
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || r.ContentLength != 0 || r.UserAgent() != "zazzles-audit/dev" {
 			t.Error("unexpected request metadata")
@@ -30,7 +29,7 @@ func TestRequestsCarryOnlyIdentifiers(t *testing.T) {
 		t.Fatal(err)
 	}
 	var seen []string
-	c := NewClient("dev", roundTripFunc(func(r *http.Request) (*http.Response, error) {
+	c := NewClient("dev", "", roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		seen = append(seen, r.URL.String())
 		local := r.Clone(r.Context())
 		local.URL.Scheme, local.URL.Host = stub.Scheme, stub.Host
@@ -127,8 +126,7 @@ func TestRetryRule(t *testing.T) {
 
 func TestNVDKeyNeverWritten(t *testing.T) {
 	const key = "fake-test-nvd-key"
-	t.Setenv("NVD_API_KEY", key)
-	c := NewClient("dev", roundTripFunc(func(r *http.Request) (*http.Response, error) {
+	c := NewClient("dev", key, roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		if r.Header.Get("apiKey") != key || strings.Contains(r.URL.String(), key) || len(r.Header) != 2 {
 			t.Error("API key leaked or missing")
 		}

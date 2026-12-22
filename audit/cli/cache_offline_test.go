@@ -17,8 +17,9 @@ import (
 )
 
 func TestOfflineReadsSharedCache(t *testing.T) {
-	t.Setenv(cachedir.EnvVar, t.TempDir())
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	parallel(t)
+	setenv(t, cachedir.EnvVar, t.TempDir())
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
@@ -65,7 +66,7 @@ func TestOfflineReadsSharedCache(t *testing.T) {
 	expect(t, 0, offlineEnv, "ingest", "--raw", filepath.Join(cached, "raw"), "--out", filepath.Join(dir, "cached-replay"))
 
 	// Without NVD entries the cache covers some lookups: those are skipped.
-	root := os.Getenv(cachedir.EnvVar)
+	root := getenv(t, cachedir.EnvVar)
 	if err := os.RemoveAll(filepath.Join(root, "v1", "advisories", "nvd")); err != nil {
 		t.Fatal(err)
 	}
@@ -100,14 +101,15 @@ func sameBand(a, b string) bool {
 }
 
 func TestOfflineCachedMatchesOnlineBands(t *testing.T) {
-	t.Setenv(cachedir.EnvVar, t.TempDir())
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	parallel(t)
+	setenv(t, cachedir.EnvVar, t.TempDir())
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
 	stubs := newAuditStubs(t)
 	onlineOut := filepath.Join(dir, "online")
-	onlineRun := invoke(stubs.env(), "run", "--target", target, "--out", onlineOut, "--fail-on", "high")
+	onlineRun := invoke(ownEnv(t, stubs.env()), "run", "--target", target, "--out", onlineOut, "--fail-on", "high")
 	online := findings(t, onlineOut)
 	offlineEnv := stubs.env()
 	stubs.fail = func(req *http.Request) { t.Errorf("offline run requested %s", req.URL) }
@@ -124,7 +126,7 @@ func TestOfflineCachedMatchesOnlineBands(t *testing.T) {
 		return out
 	}
 	cachedOut := filepath.Join(dir, "cached")
-	cachedRun := invoke(offlineEnv, "run", "--target", target, "--out", cachedOut, "--offline", "--fail-on", "high")
+	cachedRun := invoke(ownEnv(t, offlineEnv), "run", "--target", target, "--out", cachedOut, "--offline", "--fail-on", "high")
 	cached := findings(t, cachedOut)
 	if cached.AdvisoryDetails != "cached" || cachedRun.code != onlineRun.code || cachedRun.code != 1 {
 		t.Fatalf("cached offline run: %q, exit %d (online %d)", cached.AdvisoryDetails, cachedRun.code, onlineRun.code)
@@ -175,12 +177,12 @@ func TestOfflineCachedMatchesOnlineBands(t *testing.T) {
 	if picked == "" {
 		t.Fatal("fixture has no advisory whose enriched band differs from its tool label")
 	}
-	root := os.Getenv(cachedir.EnvVar)
+	root := getenv(t, cachedir.EnvVar)
 	if err := os.Remove(filepath.Join(root, "v1", "advisories", "osv", cachedir.Key(picked)+".json")); err != nil {
 		t.Fatal(err)
 	}
 	partialOut := filepath.Join(dir, "partial")
-	invoke(offlineEnv, "run", "--target", target, "--out", partialOut, "--offline", "--fail-on", "high")
+	invoke(ownEnv(t, offlineEnv), "run", "--target", target, "--out", partialOut, "--offline", "--fail-on", "high")
 	partial := findings(t, partialOut)
 	if partial.AdvisoryDetails != "partial" || partial.Totals.BandSource != "ordering" {
 		t.Fatalf("partial run: %q %+v", partial.AdvisoryDetails, partial.Totals)

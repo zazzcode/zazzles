@@ -64,8 +64,9 @@ at baseline intake, after a runtime change and on the final candidate,
 published and integrated heads. Inspect the actual assessment even if Audit
 reported no advisories. For eligible, authorized captures include
 `--remediation-facts` and, for npm, pnpm and Yarn, `--package-freshness` when
-permitted. Use only authorized registries and advisory sources. The
-offline walkthrough can return a partial plan without registry data.
+permitted. Use only authorized registries and advisory sources. An
+`--offline` capture can return a partial plan without registry data, which
+the strict check holds.
 
 Use `inspect --require-recommendations REQUEST REPO` for the combined npm,
 pnpm and Yarn inventory. The repository lets intake read a Yarn project's
@@ -106,10 +107,11 @@ directory. Its recommendations are then read as an npm project's, a plan may
 change its `yarn.lock` and `package.json` (`propose` refuses a plan without a
 design that changes any other `yarn.lock`), and the agent applies the work with
 [the Yarn steps](../../agent/assets/remediate/references/dependencies.md#apply-and-verify-yarn-work):
-it checks `yarn --version` against the `Commands: Yarn <n>` line of
-`digest.md`, runs the printed commands with scripts off, commits only
-`package.json` and `yarn.lock`, and verifies as for npm. A Yarn 1 refresh,
-which has no command, deletes the package's lockfile entries and runs
+it checks `yarn --version`, with Corepack enabled, against the
+`Commands: Yarn <n>` line of `digest.md`, runs the printed commands with
+scripts off, commits only `package.json` and `yarn.lock`, and verifies as for
+npm, unsigned on a real capture ([signed steps](#signed-steps-and-a-real-capture)).
+A Yarn 1 refresh, which has no command, deletes the package's lockfile entries and runs
 `yarn install --ignore-scripts --non-interactive`, the procedure Audit's
 harness confirmed.
 
@@ -145,20 +147,15 @@ checkout of that revision. Inspect the baseline before choosing or preparing a t
 
 Use a combined all-dependency and production capture at each revision. Supply an
 [Audit comparison context declaration](../audit/query.md#capture-context)
-as `base_context`. Record the original baseline revision, lineage, roots,
-runtime and resolver, plus the actual frozen advisory fixture name, file,
-observed digest and receipts for the saved detector responses. The context
-and isolated detector must describe the actual capture.
-
-The offline flag controls Audit enrichment. Configure the detector environment
-to use the frozen source as well. Saved registry captures can support descriptive
-investigation. Signed promotion requires the pinned frozen source and a context
-whose observed inputs match the committed files. Run the inspection blocks
-as scripts with the paths above in scope.
+as `base_context`. Set `baseline_revision` to `base`, the full commit ID;
+intake rejects a tag or a short ID. Set `project_roots` to exactly
+the project directories that `inventory` reports. Record the lineage, runtime
+and resolver. The context must describe the actual capture. Run the inspection
+blocks as scripts with the paths above in scope.
 
 ```sh
 "$audit" run --target "$base_checkout" --out "$work/before" \
-  --offline --no-input --no-cache --remediation-facts --comparison-context "$base_context"
+  --remediation-facts --package-freshness --no-input --comparison-context "$base_context"
 "$tool" inventory "$repo" "$base" "$work/before" > "$work/baseline.json"
 baseline_status=0
 "$tool" inspect --require-recommendations "$work/baseline.json" "$repo" \
@@ -173,10 +170,27 @@ jq '{qualified, recommendations_available, reasons, coverage, keys}' "$work/inta
 ```
 
 Both strict inspection examples retain the exit code with `set -e` enabled.
-For exit 0 or 2, read the JSON. The `coverage` rows give the recommendation
-actions and recovery details. Resolve or record holds before selecting a trial.
+For exit 0 or 2, read the JSON. The `coverage` rows give the candidate plan's
+actions and the recovery details. Override, `replace` and usage-based rows are
+only in Audit's digest rows (`digest.md` and `dependencies.jsonl`); read and
+apply them as [Apply a plan row](../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
+says ([issue 478](https://github.com/zazzcode/zazzles/issues/478) tracks reading
+them in the Agent). Resolve or record holds before selecting a trial.
 For exit 1 or an unexpected code, diagnose the error and repeat the inspection
 before using that capture.
+
+### Signed steps and a real capture
+
+The signed steps (`init`, `act` and `check`, so `verify` and `finish`) cannot
+bind a real capture today. They need a frozen advisory feed: its fixture name,
+file and digest, and receipts for the saved detector responses. Audit does not
+produce these for a live capture; the
+[local OSV database proposal](../../.zazz/proposals/local-osv-database.md)
+weighs the options. On a real application, run the unsigned path that
+[the skill lists](../../agent/assets/remediate/references/dependencies.md#signed-steps-and-a-real-capture)
+and report the result as unsigned. Without a frozen feed, the Agent's
+`compare` reports holds and never qualifies. The signed sections below need
+the frozen feed, which only the offline rehearsal above supplies.
 
 ## Prepare and inspect the trial
 
@@ -189,13 +203,13 @@ available in the repository. Set `trial` to that full commit ID and
 artifacts with their SHA-256 digests in private evidence storage.
 
 Set `trial_context` to the candidate's actual context. Bind the same original
-baseline, lineage and frozen fixture as `base_context`, and record the
-candidate's roots, runtime, resolver and detector receipts. Capture and inspect
-the candidate before using its evidence.
+`baseline_revision` and lineage as `base_context` (and the same frozen fixture
+when there is one), and record the candidate's roots, runtime and resolver.
+Capture and inspect the candidate before using its evidence.
 
 ```sh
 "$audit" run --target "$trial_checkout" --out "$work/after" \
-  --offline --no-input --no-cache --remediation-facts --comparison-context "$trial_context"
+  --remediation-facts --package-freshness --no-input --comparison-context "$trial_context"
 "$tool" inventory "$repo" "$trial" "$work/after" > "$work/candidate.json"
 candidate_status=0
 "$tool" inspect --require-recommendations "$work/candidate.json" "$repo" \

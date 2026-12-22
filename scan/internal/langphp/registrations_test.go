@@ -36,3 +36,33 @@ func TestRegistrationFullNames(t *testing.T) {
 		t.Fatalf("got  %q\nwant %q", got, want)
 	}
 }
+
+// TestRegistrationsBesideAGroupBody: a closure that registers routes in a class is no entry,
+// so the span rule ("inside a class whose methods are entries, its marks only") does not drop
+// the other registration lines of that class.
+func TestRegistrationsBesideAGroupBody(t *testing.T) {
+	inv, err := testInventory(phpFixture(t, map[string]string{
+		"src/H.php":    "<?php\nclass H { public static function a($r) {} }\nclass Hub { public static function attach($f) {} }\n",
+		"src/boot.php": "<?php\nHub::attach(ArticlesService::class);\n",
+		"src/Svc.php":  "<?php\nclass ArticlesService {\n    public function routes() {\n        Hub::attach([H::class, 'a']);\n        Gate::scope('/', function ($routes) {\n            $routes->connect('/articles', ['target' => 'articles']);\n        });\n    }\n}\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, g, err := RunWithRegistrations(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range r.Entries {
+		if e.HTTP != nil && e.HTTP.Framework == generalFramework {
+			t.Errorf("entry %q, want no route: the closure is a group body", e.Name)
+		}
+	}
+	var lines []string
+	for _, row := range g.Rows {
+		lines = append(lines, fmt.Sprintf("%s:%d", row.Line.File, row.Line.StartLine))
+	}
+	if !slices.Contains(lines, "src/Svc.php:4") {
+		t.Errorf("rows at %q, want the line beside the group body, src/Svc.php:4", lines)
+	}
+}

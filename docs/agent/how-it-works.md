@@ -177,9 +177,24 @@ lock refreshes inside existing ranges. Use `relations` to find controlling
 declarations and upgrades that may clear several children. A parent is identified
 by project, ecosystem, declaring manifest, and package. Its reachable targets
 come from observed paths. Its projected targets come from a full eligible
-single-controller recommendation and its action list. Shared children can
-appear under several parents. Count the association keys once and verify every
-child in the actual trial.
+recommendation whose action list moves only that package to one release. When
+several workspace members declare the package, Audit writes a recommendation per
+declaring manifest, each listing the edits it needs. Each parent's
+`shared_manifests` names the other manifests whose declaration of the package the
+recommendation also edits. An aliased declaration, under another name, drops the
+projection.
+Shared children can appear under several parents. Count the association keys
+once and verify every child in the actual trial.
+
+Audit's digest rows are the plan: the agent applies each row's commands, or
+holds a row with no command, as the
+[plan row card](../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
+says. By default it applies override rows, and removes a dependency that
+nothing in code, scripts, configuration or CI references, without an owner
+decision; trials and review still check both, and an override's trial
+exercises the callers of each dependent whose range it replaces and confirms
+clearance by recapture. Only the size of a refactor waits for the owner.
+Stricter project instructions take precedence.
 
 If upgrading requires caller or runtime changes, open design work with a caller
 and API inventory. Record coverage gaps and add tests before proposing the
@@ -314,7 +329,20 @@ lockfile is refused the same way, and a `bun` pin beside another manager's lockf
 `packageManager conflicts with ...`. A workspace member that keeps a `bun.lock` or `bun.lockb` is
 refused as an independent lockfile. The content of `bun.lockb` is never read. This is a command
 error, not a hold with a reason code, so no npm, pnpm or Yarn project in that repository is
-inventoried either. The controller consumes
+inventoried either.
+
+A local package that its owner's lockfile installs is part of the owner's project, as Audit's
+[discovery](../audit/reference/rules/discovery.md) keeps it, so it needs no lockfile of its own: a
+Yarn `file:` or `portal:` directory the lockfile records, and a directory an npm v2 or v3
+`package-lock.json` links to and records. A Yarn `link:` package, a pnpm `file:` directory, a
+directory the lockfile does not record and one that keeps its own lockfile stay projects of their
+own. Two limits remain. A local package that holds only `npm-shrinkwrap.json` is claimed by Audit,
+which does not count that file as a lockfile, but `inventory` counts it and refuses the repository
+with `requires one supported lockfile; found [npm-shrinkwrap.json]`. A claimed local package's own
+`package.json` is not a pinned input of the binding and its selectors are not reconciled with the
+lockfile; only the owner's manifests and lockfile are.
+
+The controller consumes
 observations from trusted external trial and verification environments. A
 lockfile result alone establishes neither the contents of a deployment nor
 the behavior of a running service. Work that requires an unqualified source,

@@ -60,7 +60,9 @@ lockfile [follows](ecosystems.md#yarn-local-git-and-url-packages), at the path t
 records from its own directory, and a directory an npm v2 or v3 `package-lock.json` links to and
 records with a package entry of its own. A Yarn `link:` package, whose dependencies Yarn does not
 install, a directory the lockfile does not record, a local package that keeps a lockfile of its
-own and the local packages of an owner that is not audited stay projects of their own. Discovery skips
+own and the local packages of an owner that is not audited stay projects of their own. The
+Remediation Agent's inventory claims these directories with the same shared rule, so its projects
+match the run's. Discovery skips
 symlinked directories, marks relevant symlinked inputs unsupported, and ignores package markers
 without dependency fields and generated directories such as `.next` and `node_modules`. It also
 skips `.zazzles`, where Zazzles keeps its run records and previews.

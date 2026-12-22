@@ -67,6 +67,11 @@ revision. Leave detectors and their documentation unchanged.
   `recapture`. `recommended_below_locked_minimum` alone keeps a row
   `partial` but no longer clears `recommendations_available`.
 
+- December 22, 2026. Inventory claims the local packages an owner's lockfile installs, with
+  Audit's shared rule in `internal/nodelocal`, and visits the root first, so it binds to the
+  run's project roots. Contract, tests and known limits:
+  [Audit 23 amendment](../../audit/23-yarn-local-deps.md#amendment-2026-12-22-the-agents-inventory-shares-the-local-package-rule).
+
 ## Consume Audit recommendations before planning
 
 At each [required checkpoint](../../../../agent/assets/remediate/references/recommendations.md),

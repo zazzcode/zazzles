@@ -261,28 +261,3 @@ func TestNPMSkippedEdges(t *testing.T) {
 		})
 	}
 }
-
-// LocalDirectories lists the linked directories with a package entry of their own, members
-// included; a link out of the project, into node_modules or to no entry, and a v1 or unreadable
-// lockfile list none.
-func TestLocalDirectories(t *testing.T) {
-	lock := `{"lockfileVersion":3,"packages":{
-		"":{"name":"zz-root"},
-		"node_modules/zz-member":{"resolved":"packages/zz-member","link":true},
-		"packages/zz-member":{"name":"zz-member","version":"1.0.0"},
-		"node_modules/zz-tool":{"resolved":"tools/zz-tool","link":true},
-		"tools/zz-tool":{"name":"zz-tool","version":"1.0.0","dependencies":{"zz-leaf":"^1.0.0"}},
-		"node_modules/zz-outside":{"resolved":"../zz-outside","link":true},
-		"../zz-outside":{"name":"zz-outside","version":"1.0.0"},
-		"node_modules/zz-missing":{"resolved":"tools/zz-missing","link":true},
-		"node_modules/zz-nested":{"resolved":"node_modules/zz-leaf","link":true},
-		"node_modules/zz-leaf":{"version":"1.0.0"}}}`
-	if got, want := LocalDirectories([]byte(lock)), []string{"packages/zz-member", "tools/zz-tool"}; !slices.Equal(got, want) {
-		t.Errorf("local directories %v, want %v", got, want)
-	}
-	for _, data := range []string{`{"lockfileVersion":1,"dependencies":{}}`, `{}`, `not json`} {
-		if got := LocalDirectories([]byte(data)); got != nil {
-			t.Errorf("%s: %v", data, got)
-		}
-	}
-}

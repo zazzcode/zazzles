@@ -108,10 +108,11 @@ card for package parents and branch management for draft parents. Before an impl
 | Situation | Open only the relevant card |
 |---|---|
 | New or unattended dependency objective | [Dependency loop](references/dependencies.md) |
+| Applying Audit's plan rows: commands, sets, `none` rows, rows with no command, unused removal | [Apply a plan row](references/dependencies.md#apply-a-plan-row) |
 | Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
 | Required Audit recommendations, coverage gaps or recovery | [Recommendation evidence](references/recommendations.md) |
 | Dependency upgrade, lock refresh or package parent change | [Dependency upgrade strategy](references/strategy.md) |
-| Library substitution, removal or move to a platform API | [Replacement strategy](references/substitution.md) |
+| Library substitution, removal that needs code changes, or move to a platform API | [Replacement strategy](references/substitution.md) |
 | Code Scan remediation or source refactor | [Source handoff](references/sources.md) |
 | Attempts on any Code Scan repair or triage, outcomes and the owner's report at the end of an unattended run | [Review log](references/review-log.md) |
 | Code Scan item: check, repair and prove its pattern | The card at its packet's `finding.strategy.cards` path; without a strategy or card path, the [strategy index](references/strategies/index.md) |

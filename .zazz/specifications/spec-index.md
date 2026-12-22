@@ -143,6 +143,7 @@ Specifications live in [`scan/`](scan/).
 | 81.9 | [Outbound destination question](report-shared-code-middleware/350-outbound-destination.md) | One closed question that settles outbound records whose destination no input chooses | 2026-12-21 | Proposed. Paid check after step 07 |
 | 81.10 | [A smaller report page](report-shared-code-middleware/350-page-size.md) | Each repeated text of the HTML page is printed once; only the page changes, and no detail is removed | 2026-12-21 | Proposed. No model request. Before the sample re-export |
 | 81.11 | [Logging a whole configured address](report-shared-code-middleware/350-log-configured-address.md) | A scanner rule gives Poor practice when the whole value of a configured address is written to a log, with its own strategy “log the host only”; a host-only line is Protected by rule; one closed question for a value through unread code | 2026-12-21 | Proposed. Paid check after step 07 |
+| 81.16 | [Hold triggers once](report-shared-code-middleware/363-hold-triggers-once.md) | A packet v2 response stores each distinct hold trigger once; a hold names its triggers by position | 2026-12-21 | In work |
 
 ## 2. Dependency Audit (`audit/`)
 

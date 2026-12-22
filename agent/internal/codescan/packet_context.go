@@ -8,6 +8,7 @@ package codescan
 // never grows: a context row names work, it does not assign it.
 
 import (
+	"encoding/json"
 	"maps"
 	"slices"
 	"strings"
@@ -45,6 +46,8 @@ type packetContext struct {
 	complete  bool
 	row       map[int]int
 	located   map[location]int
+	// triggered is the position of each hold trigger, by its JSON bytes.
+	triggered map[string]int
 	tables    contextTables
 }
 
@@ -57,7 +60,8 @@ type roster struct {
 
 func newPacketContext(x packetIndex, h *homeIndex, access map[string]entryAccessDetail, selected []int, requested []string) *packetContext {
 	p := &packetContext{packetIndex: x, homes: h, access: access, selected: selected, isOwn: map[int]bool{}, ownEntries: map[string]bool{},
-		entries: map[string]bool{}, records: map[int]bool{}, byUse: make(map[string]int, len(x.c.items)), complete: true, located: map[location]int{}}
+		entries: map[string]bool{}, records: map[int]bool{}, byUse: make(map[string]int, len(x.c.items)), complete: true, located: map[location]int{},
+		triggered: map[string]int{}, tables: contextTables{HoldTriggers: []HoldTrigger{}}}
 	for n, item := range x.c.items {
 		p.byUse[item.UseID] = n
 	}
@@ -216,6 +220,28 @@ func (p *packetContext) at(l *location) *int {
 	return &n
 }
 
+// holds returns packet v1's holds of an item with each trigger as its
+// position in the response's one table. Two triggers are one row when all
+// their keys are equal; a row gets the next position at its first use.
+func (p *packetContext) holds(holds []packetHold) []packetHoldV2 {
+	out := make([]packetHoldV2, len(holds))
+	for n, h := range holds {
+		out[n] = packetHoldV2{Subject: h.Subject, Reason: h.Reason, Triggers: make([]int, len(h.Triggers))}
+		for k, trigger := range h.Triggers {
+			// A trigger is plain data: only an unsupported type could fail.
+			raw, _ := json.Marshal(trigger)
+			at, ok := p.triggered[string(raw)]
+			if !ok {
+				at = len(p.tables.HoldTriggers)
+				p.triggered[string(raw)] = at
+				p.tables.HoldTriggers = append(p.tables.HoldTriggers, trigger)
+			}
+			out[n].Triggers[k] = at
+		}
+	}
+	return out
+}
+
 // item turns the packet v1 facts of a selected record into its v2 row.
 func (p *packetContext) item(record int, v packet) packetItemV2 {
 	u, home := p.c.index.uses[v.UseID], p.homes.records[record]
@@ -228,7 +254,7 @@ func (p *packetContext) item(record int, v packet) packetItemV2 {
 			p.at(evidenceLocation(p.c.index.registrations[d.RegistrationID].Origin))},
 		Operation: packetOperationV2{o.Kind, o.APIModelID, o.Name, o.ContractID, o.Context, o.SHA256, p.at(o.Location)},
 		Evidence:  make([]packetEvidenceV2, len(v.Evidence)), EvidenceOmitted: v.EvidenceOmitted, Claim: v.Claim, Blockers: make([]packetBlockerV2, len(v.Blockers)),
-		Holds: v.Holds, Judgment: v.Judgment, StatusFromAssessment: v.StatusFromAssessment, QuestionVersion: v.QuestionVersion,
+		Holds: p.holds(v.Holds), Judgment: v.Judgment, StatusFromAssessment: v.StatusFromAssessment, QuestionVersion: v.QuestionVersion,
 		ModelAnswersNote: v.ModelAnswersNote, ModelAnswersFrom: v.ModelAnswersFrom, ModelAnswers: v.ModelAnswers,
 		Group: packetGroupV2{RepresentedBy: v.Group.RepresentedBy}}
 	for n, e := range v.Evidence {

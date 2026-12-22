@@ -21,11 +21,17 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 70 counted files per unit where the prerequisites allow.
 
 - Before planning units, run the target's own checks on the unchanged base and
-  record each failure. A committed file that records outside data, such as an
-  advisory list, can already be stale there. Refresh it alone, with the
-  target's own command, in a prerequisite unit, and base every unit that
-  touches the file on it, a runtime layer included. Each unit then carries only
-  its own effect on the file, in the same commit as its change. Never
+  record each failure. A committed snapshot of outside data, such as the
+  advisories published for the locked versions, can already be stale there.
+  Refresh it alone, with the target's own command, in a prerequisite unit, and
+  base every unit that touches the file on it, a runtime layer included.
+  In its PR body, give the outside source of each changed entry, and for an
+  added advisory the unit that clears it or that it stays open. Report a change
+  you cannot explain as a failure. A list that makes a check ignore or accept
+  advisories is a gate, not a snapshot: never add to it. Each unit then carries
+  only its own effect on the file, in the same commit as its change. When the
+  data moves again during the run, refresh it in the prerequisite unit, or in a
+  new one once that has merged, and rebuild the units on it. Never
   re-record a test or behavior snapshot that fails on the base: report it as
   an existing failure and leave it.
 - For an [end-of-life release](runtimes.md), upgrade the runtime first. Use the
@@ -40,22 +46,30 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   Include any required evidence snapshot in the same commit. Explain drift
   against a fresh unchanged baseline. Skip an empty first layer.
 - Search the target's instructions, tests and expected findings for the
-  package and version a unit moves. A pin kept vulnerable on purpose, an
-  exploit probe and an expected finding assert the vulnerability itself, and
-  only such checks become false with the fix. Retire them as the target says,
-  or in the same unit when it says nothing. Never delete a probe: make it fail
+  package and version a unit moves. An exploit probe and an expected finding
+  assert the vulnerability itself, and only such checks become false with the
+  fix. Retire them as the target says, or in the same unit when it says
+  nothing. Unless the target says to delete a probe, keep it: make it fail
   on the old version and pass on the new one because the exploit was reached
-  and rejected, not because the request missed it. Any other test that fails
-  after the upgrade is a regression. Repair the caller, not the test.
+  and rejected, not because the request missed it. Any other test that passes
+  on the base and fails after the upgrade is a regression: repair the caller,
+  not the test. Revise an expectation only for a change that the library
+  documents, as the [behavior checklist](behavior.md) says, with the old and new
+  value in the PR body. A test that already fails on the base must fail the
+  same way after the upgrade. Report any difference.
 - When the target wants the retirement as a separate change, stack it on the
-  fix. The fix's head may then fail that one check and no other; name it in the
-  PR body. The stacked head passes every check. Say in both PR bodies that the
-  owner merges the stacked draft into the fix's branch first, so the base never
-  holds a false expectation.
-- When a target rule forbids moving a pin, move it only if the run's objective
-  covers that project, and disclose the deviation. Otherwise hold the unit.
-  When the fix makes a rule's text false, propose the new wording in the same
-  unit and ask the owner in the PR body to confirm it at review.
+  fix. Besides the failures already on the base, the fix's head may then fail
+  only the checks that the stacked draft retires; name them in the PR body. The
+  stacked head adds no failure to those of the base. Say in both PR bodies that
+  the owner merges the stacked draft into the fix's branch first, so the base
+  never holds a false expectation.
+- When a target rule forbids moving a pin, read why. Move it only when the rule
+  exists to keep the vulnerability and the request covers that project by name
+  or as part of the whole repository, and disclose the deviation. For any other
+  reason, or none, look for a fix that the rule allows. Without one, hold the
+  unit and report the rule. When the fix makes a rule's text false, edit the
+  wording in the same unit and ask the owner in the PR body to confirm it at
+  review.
 - Update text that states the old version as current, in documentation,
   comments and messages, in the unit that moves it. Leave changelogs, dated
   records and fixtures that need the old version. In the PR body, name a
@@ -78,7 +92,8 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   `audit compare --before BASE --after HEAD --parent PARENT --format evidence`.
   Recheck the integrated result. Never add sibling clearance counts.
 - Before calling siblings independent, trial-merge each pair in a disposable
-  checkout and discard the result. When only a manifest, the lock or a
+  checkout and discard the result. Merge a retirement draft into its fix there
+  first. When only a manifest, the lock or a
   generated file conflicts, they stay siblings: name the files and the commands
   that regenerate them after a sibling merges. When source, tests or other
   configuration conflict, make them sequential layers. For a conflict in

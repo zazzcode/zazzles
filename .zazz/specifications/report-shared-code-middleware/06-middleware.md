@@ -978,3 +978,8 @@ without a byte range.
 2026-12-22 · Owner approval (design of session 15) · The positive sign is offline only: it decides what a scan
 without the decision model saves. The lines before it are the candidates of [06c](06c-judge-candidates.md), and 08
 asks two closed questions, the role and then the placement; 08 owns them.
+
+2026-12-22 · Owner decision ("Yes, make it a fact"; review pass 2 of 06c) · Go leaves no candidate out as test
+support. That the reader took the file of a line as a file of tests, and which files import it, are facts on the
+candidate of [06c](06c-judge-candidates.md) for the decision model. Nothing of this step changes: the rows, the
+`handed_to` links and which files the collection reads are as before.

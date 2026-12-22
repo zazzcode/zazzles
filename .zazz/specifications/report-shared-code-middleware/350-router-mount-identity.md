@@ -135,7 +135,9 @@ are two real ways to one route. No refresh of published samples.
 - **Rule M, for every language.**
   1. **One entry for each way that is read.** A way is the chain of mounts from the outermost
      object to the router. The path of the entry is the prefixes of the way and then the route's own
-     path. A router with two mounts gives each route twice. That is two real addresses, not a duplicate.
+     path. In Node and PHP a router with two mounts gives each route twice. That is two real
+     addresses, not a duplicate. In Python this holds for a router with one mount: one with two or
+     more keeps one entry with the gap (below) until [issue 444](https://github.com/zazzcode/zazzles/issues/444).
   2. **No unmounted copy.** When one way to a router is read, no entry has the router's own path alone.
   3. **Never silent.** When the way is not read, or not wholly, the entry is still made, with the
      path that is known, and a saved fact says what is missing.
@@ -218,7 +220,15 @@ are two real ways to one route. No refresh of published samples.
   `function keep(r) { app.use('/v', r); }`, says the sentence at that call until the binding
   of a parameter in its own file gives it the path ([follow-ups](#follow-ups)). Without a
   path, `function keep(r) { app.use(r); }`, the call adds no prefix and gives no fact (review
-  pass 4).
+  pass 4). This rule reads the form of the call, and review pass 5 found both of its edges.
+  Too wide: the path is whole only when the object of the mount has no prefix itself, and
+  `function keep(r) { b.use(r); }` with `app.use('/api', b)` shows `/b` for `/api/b` with no
+  fact. Too narrow: `const add = (s, r) => { s.use(r); }` with `add(app, a)` and
+  `function keep(r) { app.use(mark, r); }` add no prefix and say the sentence. No third
+  condition is added: it would be one more form of pebble 4 of pass 3 and pebble 5 of pass 4.
+  The cause is the parameter that is not bound in its own file, so the three forms are pinned
+  (`NO, LIMIT` and two `LIMIT`) for that follow-up. None is worse than the parent, which shows
+  these paths with nothing.
 - **The fact is shown, never sent.** The request of a record is built from a copy of the entry's
   `http` without `prefix_unread`, and a judge test holds that the request bytes are the same with and
   without the fact.
@@ -239,6 +249,10 @@ are two real ways to one route. No refresh of published samples.
   path and the gap for the mounts that are not read; such a mount was skipped with nothing that
   said so. A dictionary splat (`**options`) at a mount or where the router is made can hold the
   prefix, so the mount is not read.
+- **Only an object that holds routes below an application can have a Python prefix that is not
+  read:** a Blueprint, a router, a namespace. An application has none, so its options
+  (`FastAPI(**settings)`) and an argument that is not text give no gap, and its routes are as
+  on the parent (review pass 5, rock 1).
 - **Owner fork 1: decided** (owner, 2026-12-21). Built first as the wide rule: any router handed
   to code that was not read got the fact, also the application handed to a web server. Counted on
   the free comparison, that was 163 of 183 HTTP entries of one sample and 17 of another, all at
@@ -256,15 +270,16 @@ are two real ways to one route. No refresh of published samples.
 ### Follow-ups
 
 Found in review pass 1, older than this step or outside [What may change](#what-may-change). Each
-is its own small pull request; none is filed as an issue except the documented limit.
+is its own small pull request. Two are filed as issues: the documented limit (424) and one entry
+per mount chain (444).
 
 | Follow-up | Today, pinned or skipped here | Why not here |
 | --- | --- | --- |
 | A generated Python route on a mounted Blueprint loses every gap of its registration (`copy.gaps = nil`) | Pinned in `TestRouteIdentity` (`langpy`): mounted, the entry has no `python_decorator_unresolved` | It adds a gap to requests of such routes: needs its own row and a Python comparison |
-| A Node route written on the parameter of a function of the same file does not get the prefix of the router that the call passes; a router that such a function mounts on its parameter with a read call keeps its own path and says the sentence at that call (review pass 3) | `TestRouteIdentityParameterInItsOwnFile` (`langjs`) holds the wanted path and is skipped; `a read mount of the parameter of a function of the same file` holds the sentence | Entry names and IDs of such routes change: needs the 15-app comparison |
+| A Node route written on the parameter of a function of the same file does not get the prefix of the router that the call passes; a router that such a function mounts on its parameter with a read call keeps its own path and says the sentence at that call (review pass 3) | `TestRouteIdentityParameterInItsOwnFile` (`langjs`) holds the wanted path and is skipped; `a read mount of the parameter of a function of the same file` holds the sentence. The edges of the mount without a path (review pass 5) are pinned in `TestRouteIdentityPrefixUnread`: `NO, LIMIT: a read mount of the parameter without a path on a router with a prefix` and the two `LIMIT` cases after it | Entry names and IDs of such routes change: needs the 15-app comparison |
 | Packet v1 `same_operation` keeps the first 64 peers by work ID, which depends on the digest of the findings file | Not changed | Changes the v1 order once |
 | The other silent prefixes: a Python router mounted once on a router, or once on an application that another one mounts (review pass 3); generated Python routes of a Blueprint that is mounted on routers, on a parameter or on a mounted application (a copy for each mount on a name of the file, no gap, while a decorated route of the same Blueprint keeps the gap; review passes 2 and 3); the Python reader without a framework; a PHP group whose prefix is not text | Pinned in `TestRouteIdentity` (`langpy`, `langphp`); the generated routes as `PIN: a generated route of a Blueprint mounted on two routers` and `PIN: a generated route of a Blueprint mounted twice on an application that another one mounts`; the single include as `PIN: a router included once on an application that another one mounts` | [Excluded](#3-scope), same saved fact |
-| **Python: one entry per mount chain** (M.8, taken out of this step by the owner, 2026-12-21) | A Python router with two or more mounts keeps one entry with the last prefix and the gap; `TestPythonRouterTwoMounts` (`langpy`) holds it | A spec of its own, opened by the lead: entries come from chains of read mounts; the path is the joined literal prefixes; the top of a chain gets the fact that the path can lack a prefix only when the project puts it together with another object that holds routes somewhere that is not read as a mount. It changes entries and IDs: needs its own rows and a Python comparison |
+| **Python: one entry per mount chain** (M.8, taken out of this step by the owner, 2026-12-21; [issue 444](https://github.com/zazzcode/zazzles/issues/444)) | A Python router with two or more mounts keeps one entry with the last prefix and the gap; `TestPythonRouterTwoMounts` (`langpy`) holds it | A spec of its own, opened by the lead: entries come from chains of read mounts; the path is the joined literal prefixes; the top of a chain gets the fact that the path can lack a prefix only when the project puts it together with another object that holds routes somewhere that is not read as a mount. It changes entries and IDs: needs its own rows and a Python comparison |
 | A package that owns the application and mounts a handed router itself | Documented limit, [issue 424](https://github.com/zazzcode/zazzles/issues/424) | Owner decision |
 
 ### What may change
@@ -276,6 +291,7 @@ is its own small pull request; none is filed as an issue except the documented l
 | Python router with two or more mounts, decorated routes | None change | Byte-identical | Nothing |
 | Python route behind a mount or a made-with prefix that is not literal, `**options` included | None change | One more entry gap; a log finding can go to Review | Listed entry by entry in the pull request |
 | Python generated routes | None change, except where a mount that was skipped with nothing that says so becomes visible: then one more entry with the gap | Same | Same |
+| Python decorated route, two forms that the one collector of mounts reads as it read them for generated routes before (review pass 5; in no sample): a mount written with a space after the dot, `app. register_blueprint(bp, url_prefix='/v1')`, is a mount (before: the own path with the gap); a mount call that names both `url_prefix` and `prefix` joins them (before: `prefix` alone) | The entry ID and path of such a route | Of such a route | Pinned in `TestRouteIdentity` (`langpy`) |
 
 Nothing else. No request golden is edited. Any other moved ID or changed byte is a stop.
 
@@ -298,7 +314,7 @@ test or contract drift. Record the issue and obtain owner direction.
 
 | ID | Observable result | Verifier |
 | --- | --- | --- |
-| M.1 | A router with one route, mounted once, gives one entry with the prefixed path and none with the own path, for three providers, one of them a package that the scanner has no code for. Mounted twice it gives two entries, nested it gives the joined path. | `TestMounts`, with a third provider |
+| M.1 | A router with one route, mounted once, gives one entry with the prefixed path and none with the own path, for three providers, one of them a package that the scanner has no code for. Mounted twice it gives two entries, nested it gives the joined path. The providers are Node packages; a Python router with two mounts is row M.8. | `TestMounts`, with a third provider |
 | M.2 | Scanned alone and scanned mounted, the route has the same records by kind and place. Each record that exists only when scanned alone is in the test's list of replacements, with the records that replace it. | `TestRouteIdentityKeepsRecords` |
 | M.3 | A router handed with the application to a function that mounts it gives one entry with its own path and `http.prefix_unread` at that call, wherever its name stands inside the arguments; a router mounted on it has the fact too. A router with a read mount, a router that nothing mounts, a router handed over alone and an application handed to a web server have no such fact (owner fork 1). A function of the project counts as read only when it uses the parameter as the object of member accesses. A member, the variable of a loop and a parameter stand for the router as in a read mount. The request of a record is byte-identical with and without the fact. | `TestRouteIdentityPrefixUnread`, the judge test of the request without the fact |
 | M.4 | The Python and PHP fixtures give one entry for a mounted route and none with the own path. A way that is not read gives the existing gap, also a Python prefix that is not literal text, at a mount or where the router is made. The prefixes left for the follow-up are pinned with today's behavior. | `TestRouteIdentity` in `langpy` and `langphp` |
@@ -475,3 +491,12 @@ that is not literal text or behind `**options`, one collector of mounts, and the
 gap for a generated route at a mount that is not read. New follow-up: “Python: one entry per
 mount chain”. Node: a read mount of a parameter without a path gives no fact, since the call
 adds no prefix (pebble 5); the guide says how wide “an object of the package” is (sand 7).
+
+2026-12-21 · Review pass 5 · Sections 4 and 6. Rock 1: the Python application and the router
+shared one case, so `FastAPI(**options)` opened a prefix and every route of such an application
+got the gap `route_mount_unresolved`. The application reads a literal prefix as on the parent
+and never opens one; only an object that holds routes below an application can. Pebble 2: the
+Node rule for a read mount of a parameter without a path decides by the form of the call; its
+three edges are pinned as limits and get no third condition, the guide says when `/list` is the
+whole path. Sand: What may change names two Python forms that the one collector reads
+differently; rule M.1 is worded per language; the follow-up of M.8 links issue 444.

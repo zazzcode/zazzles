@@ -71,7 +71,8 @@ Django `include` adds the prefix of the including file.
 The prefix must be a literal text. A prefix that is not literal, at the mount or where the Blueprint or router is
 made, such as `url_prefix=os.environ.get('API_PREFIX')`, is left out of the path, and the route has the gap
 `route_mount_unresolved`: a part of the prefix is not read and the path is shown without it. Options passed as
-`**options`, at the mount or where the Blueprint or router is made, can hold a prefix and count the same. On a Blueprint mount it
+`**options`, at the mount or where the Blueprint or router is made, can hold a prefix and count the same. Options of the
+application itself, `app = FastAPI(**settings)`, hold no prefix of its routes and give no gap. On a Blueprint mount it
 also takes away the Blueprint's own prefix, so `/own/list` is shown as `/list`. On `include_router` the router's own
 prefix stays. Compare the paths of such routes with your application.
 
@@ -79,7 +80,8 @@ A Blueprint or router must be mounted exactly once. When it is mounted twice or 
 its routes is listed once and has the gap `route_mount_unresolved`. A Blueprint mounted at `/v1` and at `/v2` gives
 `/v2/list` only: the path has the prefix of the last mount that names one. One that is never mounted keeps its own
 prefix: `Blueprint('files', __name__, url_prefix='/files')` gives `/files/list`. Compare such routes with your
-application. One entry for each mount is planned as a step of its own, which follows each chain of mounts that is read.
+application. One entry for each mount is planned as a step of its own, which follows each chain of mounts that is read
+([issue 444](https://github.com/zazzcode/zazzles/issues/444)).
 
 Four prefixes are still left out with nothing that says so: the prefix of a Blueprint mounted once on a Blueprint, the
 path below which an application is mounted when its Blueprint or router is mounted once
@@ -392,8 +394,9 @@ time, an unresolved callback or a member from another package leaves a gap.
   shared objects, template inheritance, macros and extensions of libraries. A call that could not be
   read and a limit that was reached stay visible as gaps and never count as protection.
 - A [mount prefix](#mounts-and-prefixes) that is not a literal text is left out of the path, with the gap
-  `route_mount_unresolved`. The prefix of a Blueprint mounted on a Blueprint, of a router of an unknown framework
-  and of a Django `include` below a path that is not text is left out with nothing that says so.
+  `route_mount_unresolved`. Four prefixes are left out with nothing that says so: that of a Blueprint mounted on a
+  Blueprint, the path below which an application is mounted, that of a router of an unknown framework, and that of a
+  Django `include` below a path that is not text.
 - Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
   64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
   members, 8 factory levels and 10,000 steps per module.

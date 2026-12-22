@@ -208,8 +208,14 @@ Two smaller limits show no sentence either:
 
 A router that a function of the same file gets as a parameter and mounts with a call that the scan reads does not get the prefix yet:
 `function keep(r) { app.use('/v1', r); }` with `keep(orders)` shows `/list` and not `/v1/list`. Its routes say the sentence with the
-place of `app.use('/v1', r)`. Without a path, `function keep(r) { app.use(r); }`, the call adds no prefix: `/list` is the whole
-path and no sentence is shown. A function of another file gives the full path.
+place of `app.use('/v1', r)`. Without a path, `function keep(r) { app.use(r); }`, the call adds no prefix and no sentence is
+shown. `/list` is then the whole path only when the object of the mount has no prefix itself. When it has one,
+`function keep(r) { api.use(r); }` with `app.use('/api', api)`, the route shows `/list` while the real address is `/api/list`, and
+nothing says so. The rule looks at the form of the call, so two calls that add no prefix still say the sentence: a function that
+mounts one parameter on the other, `const add = (s, r) => { s.use(r); }` with `add(app, orders)`, and a mount with a middleware
+before the parameter, `function keep(r) { app.use(auth, r); }`. All three end when a parameter is bound to the router in its own
+file, which is a planned step of its own.
+A function of another file gives the full path.
 
 What is **not** read:
 

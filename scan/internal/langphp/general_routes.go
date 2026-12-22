@@ -201,8 +201,11 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 // targets name no function of the project. It is asked only for a call that names no verb
 // and no route. Every statement of the body is one chain of calls on one of the closure's
 // own parameters, with nothing done with what it gives, and one of these calls registers a
-// route. Any other statement, and a call on anything else, leaves the closure a handler: what
-// a handler reads is not looked for. Only a closure is asked, never a function with a name.
+// route. The arguments of these calls read nothing when the code runs: outside a closure
+// handed over, they hold no call, no new object and no variable other than one the closure
+// takes with use (a value fixed when the closure is made): texts, numbers, arrays, names of
+// constants or classes, and those values. Any other statement, a call on anything else, and an argument that reads leave
+// the closure a handler. Only a closure is asked, never a function with a name.
 // An arrow function has no statements: it returns what its call gives, as a handler returns
 // its response, so it is never a group body here.
 func (r *routeReader) groupBody(fn *sitter.Node) bool {
@@ -212,6 +215,14 @@ func (r *routeReader) groupBody(fn *sitter.Node) bool {
 	own := map[string]bool{}
 	for _, p := range phpParameters(fn) {
 		own[phpText(r.module, phpField(p, "name"))] = true
+	}
+	taken := map[string]bool{}
+	for i := uint(0); i < fn.NamedChildCount(); i++ {
+		if c := fn.NamedChild(i); c.Kind() == "anonymous_function_use_clause" {
+			for j := uint(0); j < c.NamedChildCount(); j++ {
+				taken[phpText(r.module, c.NamedChild(j))] = true
+			}
+		}
 	}
 	found := false
 	body := phpField(fn, "body")
@@ -225,6 +236,9 @@ func (r *routeReader) groupBody(fn *sitter.Node) bool {
 		}
 		n := statement.NamedChild(0)
 		for ; strings.HasSuffix(n.Kind(), "member_call_expression"); n = phpField(n, "object") {
+			if phpArgumentsRead(r.module, phpField(n, "arguments"), taken) {
+				return false
+			}
 			found = found || r.registers(n)
 		}
 		if !own[phpText(r.module, n)] {
@@ -232,6 +246,28 @@ func (r *routeReader) groupBody(fn *sitter.Node) bool {
 		}
 	}
 	return found
+}
+
+// phpArgumentsRead reports arguments that read a value when the code runs: a variable that
+// the closure did not take with use, a call, a new object or a command, outside a closure
+// that is handed over (a closure is its own function; a group body in it is asked by the
+// same rule).
+func phpArgumentsRead(m *phpModule, n *sitter.Node, taken map[string]bool) bool {
+	if n == nil || phpIsFunction(n) {
+		return false
+	}
+	switch k := n.Kind(); {
+	case k == "variable_name":
+		return !taken[phpText(m, n)]
+	case k == "object_creation_expression", k == "shell_command_expression", strings.HasSuffix(k, "call_expression"):
+		return true
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if phpArgumentsRead(m, n.NamedChild(i), taken) {
+			return true
+		}
+	}
+	return false
 }
 
 // registers reports a call that hands over a path text and after it a target: an array, a

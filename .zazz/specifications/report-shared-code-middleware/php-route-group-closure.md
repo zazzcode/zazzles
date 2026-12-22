@@ -79,8 +79,10 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
   registers a route, so its closure is the handler. Review pass 1: without this, ordinary response calls in a
   handler (`$res->setCookie(..., '/', 'example.com')`, `$res->download('/f.pdf', 'f.pdf')`) took the route away.
 - **One rule of form, no search for reads.** A group body is made only of calls on the router it gets as a
-  parameter. The rule looks at the statements of the body and at nothing inside them but the path and the target
-  of each call of the chain. Review passes 1 and 2: a rule that looked for what a handler reads ("a group body
+  parameter, and their arguments read nothing when the code runs: outside a closure handed over they hold no
+  variable other than one the closure takes with `use`, no call, no new object and no command. That is a closed
+  rule of the language (a value is read at run time only through a variable, a call, `new` or a command), not a
+  list of ways to read an object. Review passes 1 and 2: a rule that looked for what a handler reads ("a group body
   tells, a handler reads") needed every way to read an object (a field, `self`, a closure inside, another spelling
   of a class, `compact`), and each pass found one more. That is the warning sign of the owner rules, so the
   search for reads is gone.
@@ -116,10 +118,11 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
    path, or a closure that is such a body itself. The parameter can be any object the closure gets: a response
    (`Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`, a cookie with a path and a
    domain), a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`), a validator
-   (`$req->validate('/rules', ['d' => 'required'])`). What stands in the arguments does not count, so a read there
-   (`$res->render('/a.html', ['id' => $req->id])`) or a dangerous call there does not keep the route. Its dangerous
-   calls are then found under the function, without the route. One statement of another kind keeps the route, and
-   so does a variable after the path (`$res->render('/a.html', $data)`), which is no target.
+   (`$req->validate('/rules', ['d' => 'required'])`), and the arguments read nothing at run time except values
+   the closure took with `use` (`function ($res) use ($req) { $res->render('/a.html', ['id' => $req->id]); }`).
+   Such a body has no dangerous call of its own outside a closure it hands over. One statement of another kind
+   keeps the route, and so does an argument that reads (`['id' => $req->id]` on a parameter, `$_GET['d']`,
+   `exec(...)`, `Input::get('d')`, `new Clock()`) or a variable after the path (`$res->render('/a.html', $data)`).
 
 ## 6. Acceptance criteria
 
@@ -131,7 +134,7 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
 | G.4 | A route inside a group that the reader records keeps its prefix. | `TestGeneralRouteGroupBody/group_with_a_read_route_keeps_its_prefix` |
 | G.5 | A handler closure stays a route: its body holds a statement that is no call on its own parameters (an assignment, a condition, a `return`, an `echo`, a call of a function, a call on a field, a class, `self`, `$this` or a variable taken over), or its calls on its parameters hand over no path and target. | `TestGeneralRouteGroupBody/handler_*` |
 | G.6 | A registration line beside a group body in a class is saved (the span rule no longer drops it). | `TestRegistrationsBesideAGroupBody` |
-| G.7 | A group body's own dangerous call keeps a record under the function. | `TestGeneralRouteGroupBodyKeepsItsRecords` |
+| G.7 | A group body's arguments read nothing; a closure handed over in it keeps the records of its dangerous calls under the function. | `TestGeneralRouteGroupBodyKeepsItsRecords` |
 | G.8 | A call that names a verb or a route is a route, whatever its closure calls. The two rows whose closure is made only of a call on its parameter fail without the rule "only a call without a verb is asked". | `TestGeneralRouteGroupBody/verb*`, `/word_for_a_route*` |
 | G.9 | NO, LIMIT: each form of limits 1 to 3 has the stated result. | `TestGeneralRouteGroupBodyLimits` |
 | G.D | The PHP guide states the rule and its limits. | Docs diff |

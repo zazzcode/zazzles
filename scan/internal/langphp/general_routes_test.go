@@ -138,6 +138,14 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"handler that returns what its parameter gives", `Gate::register('/a', function ($req, $res) { exec('ls ' . $req->d); return $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
 		{"handler that registers on another object", `Gate::register('/a', function ($r) use ($hub) { $hub->connect('/b', ['target' => 'b']); exec('ls ' . $r->d); });`, "ANY /a"},
 
+		// An argument that reads when the code runs makes a handler, without a verb too.
+		{"handler that only calls its parameters and reads one in an argument", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['id' => $req->id]); });`, "ANY /a"},
+		{"handler with a dangerous call in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['out' => exec('ls ' . $_GET['d'])]); });`, "ANY /a"},
+		{"handler with a new object in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['at' => new Clock()]); });`, "ANY /a"},
+		{"handler with a command in an argument", "Gate::register('/a', function ($res) { $res->render('/a.html', ['ls' => `ls`]); });", "ANY /a"},
+		{"handler with a superglobal in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => $_GET['d']]); });`, "ANY /a"},
+		{"handler with a static call in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => Input::get('d')]); });`, "ANY /a"},
+
 		// A call that names a verb or a route is a route, whatever its closure calls.
 		{"verb: cookie with a path and a domain", `$app->post('/login', function ($req, $res) { exec('ls ' . $req->d); $res->setCookie('sid', $req->sid, 0, '/', 'example.com'); });`, "POST /login"},
 		{"verb: download of a path under a name", `$app->get('/dl', function ($req, $res) { exec('ls ' . $req->d); $res->download('/files/report.pdf', 'report.pdf'); });`, "GET /dl"},
@@ -226,8 +234,7 @@ func TestGeneralRouteGroupBodyLimits(t *testing.T) {
 		// Handlers that are taken for a group body: no verb, no word for a route, a body made
 		// only of calls on its own parameters, and one of them with a path and a target.
 		{"handler that only calls its parameter", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
-		{"handler that only calls its parameters and reads one in an argument", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['id' => $req->id]); });`, ""},
-		{"handler with a dangerous call in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['out' => exec('ls ' . $_GET['d'])]); });`, ""},
+		{"handler that only calls its parameters and reads a value it took with use", `Gate::register('/a', function ($res) use ($req) { $res->render('/a.html', ['id' => $req->id]); });`, ""},
 		{"handler that only sets a cookie with a path and a domain", `Gate::register('/a', function ($res) { $res->setCookie('sid', 'x', 0, '/', 'example.com'); });`, ""},
 		{"handler that only writes a log line", `Gate::register('/a', function ($log) { $log->info('/a', ['ip' => 1]); });`, ""},
 		{"handler that only checks and renders", `Gate::register('/a', function ($req, $res) { $req->validate('/rules', ['d' => 'required']); $res->send('ok'); });`, ""},
@@ -265,10 +272,11 @@ func TestGeneralRouteGroupBodyLimits(t *testing.T) {
 	}
 }
 
-// A group body is no route, but its own dangerous calls keep a record: under the function,
-// as a closure handed to a call that was not read.
+// A group body is no route and its arguments read nothing, but a closure handed over in it
+// keeps the records of its dangerous calls: under the function, as a closure handed to a
+// call that was not read.
 func TestGeneralRouteGroupBodyKeepsItsRecords(t *testing.T) {
-	_, records := outsideEntries(t, map[string]string{"index.php": "<?php\nGate::scope('/', function ($routes) { $routes->connect('/a', ['target' => 'a', 'd' => exec('ls ' . $_GET['d'])]); });\n"})
+	_, records := outsideEntries(t, map[string]string{"index.php": "<?php\nGate::scope('/', function ($routes) { $routes->connect('/a', ['target' => 'a']); $routes->fallback(function () { exec('ls ' . $_GET['d']); }); });\n"})
 	if want := "function (no name) (index.php:2)"; !slices.Contains(records, want) || slices.Contains(records, "ANY /") {
 		t.Errorf("records under %q, want one under %q and none under a route", records, want)
 	}

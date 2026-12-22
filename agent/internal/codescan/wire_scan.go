@@ -56,14 +56,20 @@ type entry struct {
 	Kind            string           `json:"kind"`
 	InstanceID      string           `json:"instance_id"`
 	Location        evidence         `json:"location"`
-	HTTP            *struct {
-		Method     string   `json:"method"`
-		Path       string   `json:"path"`
-		SourcePath string   `json:"source_path"`
-		Surface    string   `json:"surface"`
-		Framework  string   `json:"framework"`
-		Aliases    []string `json:"aliases"`
-	} `json:"http"`
+	HTTP            *savedHTTP       `json:"http"`
+}
+
+// savedHTTP is the delivery of a route.
+type savedHTTP struct {
+	Method     string   `json:"method"`
+	Path       string   `json:"path"`
+	SourcePath string   `json:"source_path"`
+	Surface    string   `json:"surface"`
+	Framework  string   `json:"framework"`
+	Aliases    []string `json:"aliases"`
+	// PrefixUnread is the call that hands the route's router to code that was not
+	// read: the path can lack a prefix.
+	PrefixUnread *evidence `json:"prefix_unread"`
 }
 
 type registration struct {

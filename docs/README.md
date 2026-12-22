@@ -18,8 +18,8 @@ The tools also work independently.
 
 | Area | Guide | Availability |
 | --- | --- | --- |
-| Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Python and Composer |
-| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Signed workflows for qualified locked npm and pnpm projects |
+| Dependency Audit | [Audit the repository and save a bundle](#dependency-audit) | Available for npm, pnpm, Yarn, Python and Composer |
+| Remediation Framework | [Install the tools and verify fixes](#remediation-framework) | Signed workflows for qualified locked npm, pnpm and Yarn projects |
 | Code Scan | [Scan source and review findings](#code-scan) | Available for JavaScript, TypeScript, Python and PHP |
 | Recurring security maintenance | [Run Audit and Code Scan in CI or on a schedule](#recurring-security-maintenance) | Your own CI or scheduler |
 

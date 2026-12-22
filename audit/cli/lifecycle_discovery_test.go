@@ -59,7 +59,7 @@ func TestLifecycleDiscoverySharedLocations(t *testing.T) {
 			expect(t, 0, lifecycleEnv(), "run", "--target", target, "--out", out, "--no-input")
 			tc.check(t, findings(t, out))
 			for _, command := range []string{"runtime", "validate"} {
-				if got := queryRun(command, "--bundle", out); got.code != 0 {
+				if got := queryRun(t, command, "--bundle", out); got.code != 0 {
 					t.Errorf("%s = %d: %s", command, got.code, got.stderr)
 				}
 			}

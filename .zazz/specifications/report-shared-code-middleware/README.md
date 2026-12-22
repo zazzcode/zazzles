@@ -234,6 +234,7 @@ and caller membership.
 | [04 · Saved cards](04-saved-cards-and-sarif.md) | Tools need the same membership and counts as the page. | Rule 2 publishes the same memberships. Both readers reject broken references and incomplete cards. | SARIF groups across outcomes and preserves caller detail. HTML uses validated saved membership. |
 | [05 · Packet](05-agent-packet.md) | Repeated peers obscure which callers need separate checks. | A v2 request brings homes, callers, scope and existing access facts into a compact response. Keep v1. | Installed guidance explains the evidence, limits and one-by-one checks. |
 | [350 · Result columns](350-result-columns.md) | A proven disclosure can disappear into Poor practice. | Rule 3 adds six counts and one final status per claim. | Exposed and Vulnerable share repair priority and SARIF error severity. |
+| [363 · Hold triggers once](363-hold-triggers-once.md) | A v2 response repeats the full text of every hold trigger on every item. | The v2 response stores each distinct trigger once in `hold_triggers`; a hold names its triggers by position. Packet v1 is unchanged. | Both guides resolve the positions in their reading rule. |
 | [06 · Registered functions](06-middleware.md) | A function can run for many entries that never call it. A reader for each framework is a list that never ends. | One collector for three languages saves the line, the object and the tie as rule 4. It names no framework. Existing readers add order where they already know it. | Nothing yet. The JSON reference explains the fields. |
 | [07 · Registered functions in the report](07-middleware-report.md) | A problem inside a registered function looks local, though many entries may stand behind it. | The v2 packet carries registrations, objects and the entries behind each function. | Three homes across four sections. A registered function with a problem inside and known entries is a card. Route records show the functions registered for them and those that similar routes have. One repair list. |
 | [08 · Question, optional](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each open row, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
@@ -244,6 +245,17 @@ the ambiguity of assigned functions. 02 is stacked on 01 and 03 on 02, so 03 has
 projection before persisting it. This separates navigation review from compatibility review.
 05 consumes that index. [Issue 350](350-result-columns.md#review-model) adds six outcomes and a
 single check answer. 06 adds registrations to the saved facts. 07 presents them. Optional 08 follows 07.
+
+**Two proposals from the checkpoint** (2026-12-21, not yet approved for building).
+[350 M · One entry for each way to a route](350-router-mount-identity.md) pins how a mounted route is
+identified and sends no request. [350 O · Who chooses the destination of an outbound request](350-outbound-destination.md)
+adds one closed question for outbound records, such as the `notify()` example above. Like 08 it is an
+exception to [rule 1](#rules-for-every-implementation). Middleware (06 and 07) is completed before any
+paid run, so the paid check of 350 O runs after 07.
+[350 H · A smaller report page](350-page-size.md) prints each repeated text of the HTML page once; it is
+built before the published samples are exported again, which happens after 07.
+[350 L · Logging a whole configured address](350-log-configured-address.md) gives Poor practice by a
+scanner rule, with the repair “log the host only”; it sends no request.
 
 **Checkpoint on 350 C.** Keep 06–08 on hold pending the owner's decision.
 
@@ -342,6 +354,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 05 | `report-packet` | `stage` | 41 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 350 plan | `report-columns-spec` | `report-packet` | 17 originally, 29 with both reporting packages | 05 | Independent review of the standard, plans and HTML mockups | Implementation contract and plans |
 | [350](350-result-columns.md#review-model) | A, A2, B, E, P1, P2, C1, C2, D1, D2 | `stage` then immediate parent | Per slice | Reviewed plan | Six outcomes, impact order and one saved protection answer | C supplies the checkpoint build |
+| [363](363-hold-triggers-once.md) | `packet-hold-triggers` | `stage` | 16 | 05 merged | Exact reconstruction of every v2 item, refused older saved responses, sizes before and after | Each hold trigger stands once in a v2 response |
 | 06 | `report-registrations` | `stage` after the approved predecessor | 44 | 350 and owner checkpoint approval, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 50 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 5), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
@@ -515,7 +528,7 @@ defines the transfer to the installed skill.
    a report of another version or rule gets one message that asks for a rescan, never a conversion.
    The Agent cannot import `scan/internal`. A malformed known rule never silently downgrades.
 3. Test with synthetic source and local stubs. Sample names and counts belong only to
-   independent acceptance measurements. No application is held out today. Follow the
+   independent acceptance measurements. The held-out application is pinned (owner, 2026-12-21). Follow the
    [held-out check](00-performance.md#held-out-check) and never call a result held out
    when it is not. Keep pinned sources read-only and results private. Do not infer a
    judged split from unjudged output. Preserve original reports for replay.
@@ -551,6 +564,15 @@ defines the transfer to the installed skill.
    acceptance row: the existing Agent tests pass unchanged, apart from a refused future
    version number moved out of the way (`/v2` to `/v99` in 05), and today's requests give
    byte-identical responses on identical accepted inputs. Use [350 section 7](350-result-columns.md#comparison-with-the-parent) for regenerated captures.
+9. **Each step documents what it supports for users** (owner, 2026-12-21). The user docs keep one
+   [Supported scenarios](../../../docs/scan/detection-capabilities.md) table: one row per scenario,
+   such as a helper shared by many routes, middleware handed to the server, a middleware factory,
+   a mounted router, a guard mark, a middleware list in settings or an outbound request, and one
+   column per language, each cell supported, partial (stays in Review, with the reason) or not
+   covered. A step that changes what a scenario does updates its rows, the language page
+   ([Node.js](../../../docs/scan/analysis/node-inputs.md), [Python](../../../docs/scan/python-support.md),
+   [PHP](../../../docs/scan/php-support.md)) and [How Code Scan works](../../../docs/scan/how-it-works.md)
+   when needed, in the same pull request. Its acceptance row `.U` checks this.
 
 ## Implementation gates
 

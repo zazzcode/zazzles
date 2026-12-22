@@ -61,7 +61,31 @@ The compiled command exits 0 on success, 2 for invalid arguments, scope or input
 output failure. `go run` can wrap a nonzero exit code. Build a binary to check exact exit
 statuses. Run `go test -race ./tools/context/...` for the offline checks.
 
-## Collect a live baseline before changing navigation
+## Record one Sol baseline attempt
+
+For [Phase 01B](../../.zazz/specifications/token-optomization-tools/01b-live-baselines.md),
+run only Codex CLI with `--model gpt-6.2-sol -c 'model_reasoning_effort="medium"'`,
+`--no-subagents --sandbox read-only --ephemeral --json`. Before and after every run, use
+`doctor` to verify the assigned root, compare `git rev-parse HEAD` with the pinned commit
+and require empty `git status --porcelain` output. Stop on any mismatch.
+Review the final answer in memory and compare the single terminal usage
+with the helper output before retaining the record. The example below uses synthetic data.
+
+```sh
+printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":700,"output_tokens":11}}' |
+  go run ./tools/context collect -task G1 -revision "$(git rev-parse HEAD)" -cli 0.179.0 \
+    -model gpt-6.2-sol -effort medium -ms 1200 -exit 0 -grade pass
+```
+
+Supply each option once with a separate value. Use the actual producer version, elapsed
+milliseconds and exit code. Both numbers use decimal notation. The reviewer supplies
+`pass` or `fail` on exit 0. Both retain usage. For a nonzero exit use `error` with empty
+stdin and retain the attempt without counts. Unknown settings or malformed successful
+streams yield no record. Keep one private JSON line per attempt in the ignored worktree
+directory `.zazz/ephemeral/`. Each record has a random ID and condition A. Use G1 once for
+the initial check and keep it if verified, then G2, M1, M2, X1 and X2 once each.
+
+## Reference for future client comparisons
 
 Live client calls can consume account quota. For an authorized trial use one new session
 per task in the assigned checkout. Verify the source revision, client version, model, effort,

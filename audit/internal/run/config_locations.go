@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // outsideFile is one configuration file a package manager reads from outside the audited
@@ -26,21 +28,21 @@ var ResolveInstallConfig = resolveInstallConfig
 // ResolveInstallConfig. reason is set when a location cannot be determined: the gate then fails
 // closed, as it does when the home directory cannot be verified. npm's global file is
 // redirected to os.DevNull by the caller, so it is not on the list.
-func outsideConfigFiles(name, toolPath, target string) (files []outsideFile, reason string) {
-	home, err := os.UserHomeDir()
+func outsideConfigFiles(vars sysenv.Vars, name, toolPath, target string) (files []outsideFile, reason string) {
+	home, err := vars.HomeDir()
 	if err != nil || !filepath.IsAbs(home) {
 		return nil, name + " user configuration directory could not be verified"
 	}
 	files = []outsideFile{{path: filepath.Join(home, ".npmrc")}}
 	if name == "pnpm" {
-		config, ok := PNPMConfigDir(home)
+		config, ok := PNPMConfigDir(vars, home)
 		if !ok {
 			return nil, "pnpm user configuration directory could not be verified"
 		}
 		files = append(files, outsideFile{path: filepath.Join(config, "rc")}, outsideFile{path: filepath.Join(config, ".npmrc")},
 			outsideFile{path: filepath.Join(config, "auth.ini")}, outsideFile{path: filepath.Join(config, "config.yaml"), yaml: true})
 	}
-	install, ok := ResolveInstallConfig(name, toolPath, target)
+	install, ok := ResolveInstallConfig(vars, name, toolPath, target)
 	if !ok {
 		return nil, name + " installation configuration could not be verified"
 	}
@@ -53,8 +55,8 @@ func outsideConfigFiles(name, toolPath, target string) (files []outsideFile, rea
 // checkOutsideConfig reads every file outsideConfigFiles lists. A release-age key in any of
 // them gives configReleaseAgeScope; anything else the gate refuses elsewhere is configUnsafe,
 // with a reason when the verdict is not about a file's content.
-func checkOutsideConfig(name, toolPath, target string) (int, string) {
-	files, reason := outsideConfigFiles(name, toolPath, target)
+func checkOutsideConfig(vars sysenv.Vars, name, toolPath, target string) (int, string) {
+	files, reason := outsideConfigFiles(vars, name, toolPath, target)
 	if reason != "" {
 		return configUnsafe, reason
 	}
@@ -89,7 +91,7 @@ func checkOutsideConfig(name, toolPath, target string) (int, string) {
 // pnpm's npm-style global file is etc/npmrc under the Node prefix: PREFIX when set (it must be
 // absolute), else the directory two above the resolved node executable, as npm-conf computes
 // it. Without a Node on the trusted PATH there is no prefix and nothing to read.
-func resolveInstallConfig(name, toolPath, target string) ([]string, bool) {
+func resolveInstallConfig(vars sysenv.Vars, name, toolPath, target string) ([]string, bool) {
 	if name == "npm" {
 		resolved, err := filepath.EvalSymlinks(toolPath)
 		if err != nil {
@@ -108,13 +110,13 @@ func resolveInstallConfig(name, toolPath, target string) ([]string, bool) {
 		}
 		return nil, false
 	}
-	if prefix := os.Getenv("PREFIX"); prefix != "" {
+	if prefix := vars.Get("PREFIX"); prefix != "" {
 		if !filepath.IsAbs(prefix) {
 			return nil, false
 		}
 		return []string{filepath.Join(prefix, "etc", "npmrc")}, true
 	}
-	node, _ := trustedTool("node", target)
+	node, _ := trustedTool(vars, "node", target)
 	if node == "" {
 		return nil, true
 	}

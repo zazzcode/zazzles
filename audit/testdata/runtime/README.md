@@ -87,7 +87,7 @@ symlinked `.php-version` and 2,001 Dockerfile stages in a temporary copy.
 ## Maintenance rows (`TestMaintenanceRuntimeRowsPythonPHP`)
 
 `--package-freshness` on `eol-python` and `eol-php`: `packages: []`, the notice
-`Package freshness covers npm and pnpm.` and these runtime rows, in this order. No request is
+`Package freshness covers npm, pnpm and Yarn.` and these runtime rows, in this order. No request is
 sent. `source` is the runtime's first schedule source.
 
 | Fixture | `file` | `declaration` | `version` | `status` | `eol` |

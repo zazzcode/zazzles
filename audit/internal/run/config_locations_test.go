@@ -6,12 +6,14 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // TestMain keeps every test in this package off the installation files of the machine's own npm
 // and pnpm: a test that exercises them names its locations with installConfig.
 func TestMain(m *testing.M) {
-	ResolveInstallConfig = func(string, string, string) ([]string, bool) { return nil, true }
+	ResolveInstallConfig = func(sysenv.Vars, string, string, string) ([]string, bool) { return nil, true }
 	os.Exit(m.Run())
 }
 
@@ -20,7 +22,7 @@ func TestMain(m *testing.M) {
 func installConfig(t *testing.T, files ...string) {
 	t.Helper()
 	previous := ResolveInstallConfig
-	ResolveInstallConfig = func(string, string, string) ([]string, bool) { return files, true }
+	ResolveInstallConfig = func(sysenv.Vars, string, string, string) ([]string, bool) { return files, true }
 	t.Cleanup(func() { ResolveInstallConfig = previous })
 }
 
@@ -60,7 +62,7 @@ func TestInstallConfigGate(t *testing.T) {
 			install := filepath.Join(t.TempDir(), "install", "npmrc")
 			writeFile(t, install, tc.content)
 			installConfig(t, install)
-			_, _, reason := validatedConfig(tc.manager, dir, dir, os.Getenv("PATH"), "")
+			_, _, reason := validatedConfig(sysenv.Vars{}, tc.manager, dir, dir, os.Getenv("PATH"), "")
 			if tc.reason == "" && reason != "" || !strings.HasPrefix(reason, tc.reason) {
 				t.Fatalf("reason %q, want prefix %q", reason, tc.reason)
 			}
@@ -75,10 +77,10 @@ func TestInstallConfigUnresolved(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "package.json"), `{"name":"zz-app"}`)
 	previous := ResolveInstallConfig
-	ResolveInstallConfig = func(string, string, string) ([]string, bool) { return nil, false }
+	ResolveInstallConfig = func(sysenv.Vars, string, string, string) ([]string, bool) { return nil, false }
 	t.Cleanup(func() { ResolveInstallConfig = previous })
 	for _, manager := range []string{"npm", "pnpm"} {
-		if _, _, reason := validatedConfig(manager, dir, dir, os.Getenv("PATH"), ""); reason == "" {
+		if _, _, reason := validatedConfig(sysenv.Vars{}, manager, dir, dir, os.Getenv("PATH"), ""); reason == "" {
 			t.Errorf("%s: unresolved installation accepted", manager)
 		}
 	}
@@ -112,13 +114,13 @@ func TestResolveInstallConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Run("npm symlink to its CLI", func(t *testing.T) {
-		got, ok := resolveInstallConfig("npm", filepath.Join(prefix, "bin", "npm"), "")
+		got, ok := resolveInstallConfig(sysenv.Vars{}, "npm", filepath.Join(prefix, "bin", "npm"), "")
 		if !ok || len(got) != 1 || got[0] != filepath.Join(npmDir, "npmrc") {
 			t.Fatalf("got %v %v", got, ok)
 		}
 	})
 	t.Run("npm corepack shim finds the bundled npm", func(t *testing.T) {
-		got, ok := resolveInstallConfig("npm", filepath.Join(prefix, "bin", "npm-shim"), "")
+		got, ok := resolveInstallConfig(sysenv.Vars{}, "npm", filepath.Join(prefix, "bin", "npm-shim"), "")
 		if !ok || len(got) != 1 || got[0] != filepath.Join(npmDir, "npmrc") {
 			t.Fatalf("got %v %v", got, ok)
 		}
@@ -126,7 +128,7 @@ func TestResolveInstallConfig(t *testing.T) {
 	t.Run("npm that cannot be located", func(t *testing.T) {
 		stray := filepath.Join(resolve(t, t.TempDir()), "bin", "npm")
 		writeFile(t, stray, "#!/bin/sh\n")
-		if got, ok := resolveInstallConfig("npm", stray, ""); ok {
+		if got, ok := resolveInstallConfig(sysenv.Vars{}, "npm", stray, ""); ok {
 			t.Fatalf("resolved %v", got)
 		}
 	})
@@ -136,28 +138,28 @@ func TestResolveInstallConfig(t *testing.T) {
 		if err := os.Chmod(filepath.Join(prefix, "bin"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		got, ok := resolveInstallConfig("pnpm", "", "")
+		got, ok := resolveInstallConfig(sysenv.Vars{}, "pnpm", "", "")
 		if !ok || len(got) != 1 || got[0] != filepath.Join(prefix, "etc", "npmrc") {
 			t.Fatalf("got %v %v", got, ok)
 		}
 	})
 	t.Run("pnpm honours PREFIX", func(t *testing.T) {
 		t.Setenv("PREFIX", "/opt/zz-prefix")
-		got, ok := resolveInstallConfig("pnpm", "", "")
+		got, ok := resolveInstallConfig(sysenv.Vars{}, "pnpm", "", "")
 		if !ok || len(got) != 1 || got[0] != filepath.Join("/opt/zz-prefix", "etc", "npmrc") {
 			t.Fatalf("got %v %v", got, ok)
 		}
 	})
 	t.Run("pnpm refuses a relative PREFIX", func(t *testing.T) {
 		t.Setenv("PREFIX", "relative")
-		if got, ok := resolveInstallConfig("pnpm", "", ""); ok {
+		if got, ok := resolveInstallConfig(sysenv.Vars{}, "pnpm", "", ""); ok {
 			t.Fatalf("resolved %v", got)
 		}
 	})
 	t.Run("pnpm without Node reads no prefix file", func(t *testing.T) {
 		t.Setenv("PREFIX", "")
 		t.Setenv("PATH", t.TempDir())
-		got, ok := resolveInstallConfig("pnpm", "", "")
+		got, ok := resolveInstallConfig(sysenv.Vars{}, "pnpm", "", "")
 		if !ok || len(got) != 0 {
 			t.Fatalf("got %v %v", got, ok)
 		}

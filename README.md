@@ -246,15 +246,30 @@ source into a tracker that more people can read. A coding agent can read
 
 ### How Code Scan differs from traditional SAST
 
-Like other static analysis (SAST), Code Scan follows values through source without running it. Three
-things differ:
+Like other static analysis (SAST), Code Scan follows values through source without running it. What differs
+is how the work is split: **the scanner records facts from the code, and a decision model judges what they
+mean.**
 
-- **The judgment.** Rule-based scanners decide with rules that someone wrote. Code Scan asks a decision
-  model whether the code around the operation, such as your own validator, protects it.
-- **The libraries.** It records SQL text that reaches any call, and in JavaScript and TypeScript calls on a
-  MongoDB client traced to the package, without a list of drivers or methods. Other operations still need a library or
-  framework that it knows.
-- **The report.** Open questions and protections are shown beside the findings, each with its source.
+- **The scanner does the reliable part.** It parses the code, follows values to an operation, and records the
+  checks on the way and everything that it could not follow. It records SQL text that reaches any call, and in
+  JavaScript and TypeScript calls on a MongoDB client traced to the package, without a list of drivers or methods.
+  Other operations still need a library or framework that it knows.
+- **The model judges the project's own code.** Whether your own validator stops an attack depends on reading
+  the code the way a reviewer does, and a validator that the project wrote is on no list of rules.
+- **Closed questions keep it checkable.** The model chooses from a fixed set of answers, and the scanner sets
+  the result from the answer and the evidence. "Cannot tell" becomes Review, never Protected, and code that the
+  scan did not read never counts as a protection. Open questions and protections are shown beside the findings,
+  each with its source.
+- **Missing protections (planned, no result today).** The same split is planned for controls that are absent,
+  such as a limit on login attempts or an XML parser that loads external entities: the scanner will record what
+  is registered and which options a call gets, and the model will judge whether the control is missing. The
+  design needs no list of the libraries that provide a control.
+  [The design and the planned checks](docs/technical-approach.md#missing-protections)
+- **A better model can improve it without new detection rules.** The judgment is in the model, not in
+  hand-written rules, so a better model can raise accuracy with the same facts and questions. That is not
+  automatic: a new model is measured on the same requests before it becomes the standard, the provider's adapter
+  must accept its name ([which names](docs/scan/decision-models.md#credentials-and-local-environment)), and one
+  scan always uses one model. [Decision models](docs/scan/decision-models.md)
 
 The model can be wrong and its answers can vary between runs. Mature tools read more languages and
 frameworks. [Technical approach](docs/technical-approach.md)

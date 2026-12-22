@@ -103,7 +103,7 @@ func (o *enrichmentFlags) validate(stderr io.Writer) bool {
 
 func enrichFindings(f *model.Findings, o enrichmentFlags, env Env, rc *runContext, stderr io.Writer) {
 	rc.measure("advisories", func() {
-		client := enrich.NewClient(version, env.advisoryTransport, env.advisoryClock, env.advisoryWait)
+		client := enrich.NewClient(version, env.vars.Get("NVD_API_KEY"), env.advisoryTransport, env.advisoryClock, env.advisoryWait)
 		rc.advisory = client
 		cache := enrich.NewCache(rc.store, env.Now, client, enrich.CacheOptions{
 			Offline: o.offline, Workers: env.fetchWorkers,

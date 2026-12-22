@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 // The parsers treat an npm entry without `resolved` and a pnpm integrity-only entry as copies
@@ -100,7 +102,7 @@ func TestYarnRegistry(t *testing.T) {
 			if tc.env != "" {
 				t.Setenv("YARN_NPM_REGISTRY_SERVER", tc.env)
 			}
-			if got := PublicRegistryFor(project, "yarn"); got != tc.public {
+			if got := PublicRegistryFor(sysenv.Vars{}, project, "yarn"); got != tc.public {
 				t.Fatalf("PublicRegistryFor = %v, want %v", got, tc.public)
 			}
 		})
@@ -110,7 +112,7 @@ func TestYarnRegistry(t *testing.T) {
 		if err := os.Mkdir(filepath.Join(project, ".yarnrc.yml"), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		if PublicRegistryFor(project, "yarn") {
+		if PublicRegistryFor(sysenv.Vars{}, project, "yarn") {
 			t.Fatal("an unreadable .yarnrc.yml is public")
 		}
 	})
@@ -132,14 +134,14 @@ func TestYarnSettingsIgnoredForNPM(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, ecosystem := range []string{"npm", "pnpm"} {
-		if !PublicRegistryFor(project, ecosystem) {
+		if !PublicRegistryFor(sysenv.Vars{}, project, ecosystem) {
 			t.Errorf("%s project is not public because of Yarn settings", ecosystem)
 		}
 	}
 	if !PublicRegistryDefaults(project) {
 		t.Error("PublicRegistryDefaults reads Yarn settings")
 	}
-	if PublicRegistryFor(project, "yarn") {
+	if PublicRegistryFor(sysenv.Vars{}, project, "yarn") {
 		t.Error("a Yarn project ignores its settings")
 	}
 }

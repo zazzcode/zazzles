@@ -114,17 +114,18 @@ assets, fixtures, sample artifacts, schema mirrors, workflows, tools or file mod
 usual checks.
 
 Other pull requests test the packages that own a changed file, link affected code, or read a
-changed path. Changes to `go.mod`, `go.sum`, `.github/` or `tools/`, and files the selector
-cannot place, test every package. On pushes to `stage` or `main`, any change outside the
+changed path. The standalone CLI's Go files and README directly under `tools/context/`
+follow this rule when the selector finds the package and its tests. Other changes under
+`tools/`, changes to `go.mod`, `go.sum` or `.github/`, and files the selector cannot
+place test every package. On pushes to `stage` or `main`, any change outside the
 documentation lane or an unverifiable comparison triggers the full suite.
 
 A package normally runs whole. A package on the reviewed list `reviewedNarrowing` in
 `tools/testselect/select.go` runs only the tests that read the changed files, still under the
 race detector, when the only reason it was selected is that its tests read changed files that
 are not Go files and the list covers those files. The list holds `audit/cli` for the root
-`README.md` and `docs`: the whole package takes about 10 minutes, and a README change needs one
-of its tests. Because `audit/cli` comes close to `go test`'s default ten-minute limit per package
-under the race detector, the test steps run with `-timeout 20m`.
+`README.md` and `docs`: the whole package takes 3 to 4 minutes, and a README change needs one
+of its tests. The test steps run with `-timeout 20m` as a safety margin for slow runners.
 
 The selector finds the reading tests by following each path written in a package's test files
 to the tests that use it, through helpers, variables and methods. That shows which tests name a

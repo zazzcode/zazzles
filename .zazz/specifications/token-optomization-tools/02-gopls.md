@@ -1,51 +1,48 @@
-# 02 · Verify Go navigation separately in Claude Code, Codex and Antigravity
+# 02 · Verify direct Go language-server navigation
 
-**Branch** `token-tools-gopls` · **Deliverable** Reproducible local navigation and an A/B
-comparison for each client with a valid [baseline](01-baseline.md).
-
-Read [the stack gates](README.md#verification-and-handoff),
-[the gopls guide](../../docs/gopls-setup.md) and
-[the proposed checks](../../proposals/agent-context-tools.md#acceptance-for-all-three-clients).
+**Branch** `token-tools-gopls`. The owner selected direct LSP for Go navigation.
+Use the [setup guide](../../docs/gopls-setup.md), [worktree checks](../../docs/agent-tool-integrations.md#worktree-checks-for-go-sessions)
+and [live baseline](01b-live-baselines.md) ([PR #438](https://github.com/zazzcode/zazzles/pull/438),
+pending integration). The [routing trial](02b-go-routing.md) owns the focused follow-up.
 
 ## Execution and decisions
 
-1. Locate gopls. If absent or incompatible, install a compatible pinned release using
-   `go install golang.org/x/tools/gopls@VERSION` with the selected version. Record `gopls version`, `go version`, `go env GOMOD GOWORK` and the helper's identity
-   result in the assigned checkout. Check available client tools before changing anything.
-   A globally installed executable is insufficient evidence of a working integration.
-2. Update the existing gopls guide's stale Claude example. Use the two scan commands as a
-   stable definition test and the discovery verifier as a reference test. Keep registration in
-   user settings. Preserve existing integrations and document how to reverse this trial.
-3. Preserve working registrations. Install and enable the official Go LSP plugin in Claude
-   Code if missing. Register `gopls mcp` in Codex user configuration when absent per the guide.
-   In Antigravity verify agent-side Go navigation, adding a local stdio server for `gopls mcp`
-   via [the client's MCP settings](https://antigravity.google/docs/mcp/) only when needed.
-   Record the prior settings privately, preserve unrelated entries and use no fixed sibling path.
-   Restart each client at the assigned root. In Claude verify definition, hover and references.
-   Avoid a second server through MCP. In Codex verify the gopls MCP registration, workspace,
-   symbol references and diagnostics. Start each client at the correct checkout with no fixed
-   shared working directory. Test each independently.
-4. Run the same Go questions and score key as A, changing only Go navigation. Replay a direct
-   known-path lookup to measure startup cost. Record B even when it performs worse. Leave an unmeasured client pending for comparison. Hold
-   the chosen configuration constant for the document trial.
+1. Check the assigned physical worktree, revision and module with `doctor` and
+   `go env GOMOD GOWORK`. Record Go and gopls versions. Use the pinned install in
+   the guide only when necessary. Keep executable paths and caches out of Git.
+2. Use Claude Code's official Go LSP plugin. Codex uses the gopls command-line
+   client to call language-server methods directly. In Antigravity verify agent-side
+   LSP or use the same local commands if terminal access is available. Avoid duplicate
+   indexes and shared working directories. Protect unrelated user settings.
+3. Test each client independently at the assigned root. Record the call, outcome and
+   returned source locations. CLI checks by an operator cannot verify agent behavior.
+   The owner limited live sessions to Codex. Keep Claude and Antigravity pending.
+4. Compare only matching tasks and settings. Distinguish correctness and observed
+   tool use from savings. Keep Go navigation fixed before measuring document lookup.
 
 ## Tests and acceptance
 
-- Both the [canonical scan command](../../../scan/cmd/scan/main.go) and the
-  [compatibility command](../../../cmd/scan/main.go) must resolve to
-  [scan/cli/main.go](../../../scan/cli/main.go), never the Audit CLI. Verify
-  `VerifyDiscovery` references include [the Node tests](../../../scan/internal/langjs/node_discovery_test.go).
-- Check each client's actual returned paths against the verified root. If setup fails, a missing server must
-  lead to scoped text search with the same correct result. A different root stops the session.
-  Mark a client without a working plugin or MCP call pending. CLI-only success cannot pass it.
-- Record input, non-read input, pass rate, tool calls and warm elapsed time per client using
-  [the comparison rules](../../proposals/agent-context-tools.md#calculate-and-decide).
-  Explicitly distinguish improved accuracy from confirmed token savings.
-- Run the shared documentation checks. The parent diff leaves 01's accounting, client
-  configuration files, application code and the Markdown search workflow untouched.
+- Resolve both [canonical](../../../scan/cmd/scan/main.go) and
+  [compatibility](../../../cmd/scan/main.go) commands to [the shared implementation](../../../scan/cli/main.go).
+  Verify references to `VerifyDiscovery` include all five [Node test calls](../../../scan/internal/langjs/node_discovery_test.go).
+  Use the commands in the guide. Verify hover where supported and saved-file diagnostics.
+- Reject a wrong root. On a missing tool or package load error verify the bounded
+  fallback. Keep diagnostics unrelated to the assignment out of the change.
+- Run [shared checks](README.md#verification-and-handoff) including docguard and
+  the stage Markdown linter. Preserve application code and Phase 01 accounting.
+
+## Verification record
+
+The earlier six-task Codex screen used `c39e3ac5`. Both conditions scored 6/6. The
+two Go tasks missed the proposed 15% median input saving and used more non-read
+input overall. Complete call counts and paired warm timings were unavailable.
+That screen cannot establish savings for the new direct path. Keep the historical
+measurements separate. The official Claude plugin is enabled. No live Claude or
+Antigravity model calls were made.
 
 ## Implementation prompt and stop rule
 
-Correct and test the guide with each available client. Record the exact missing capability
-when a live check cannot run. Restore only the trial's local setting if it causes regressions.
-Leave QMD and Graphicle disabled during this phase.
+Follow the client guide and verify real navigation before repeating a comparison.
+Record failures, preserve the scoped fallback and stop on a different checkout.
+Use the guide's rollback steps if a trial regresses. Leave document and graph
+search unchanged.

@@ -23,8 +23,10 @@ func run(args []string, in io.Reader, out, diagnostics io.Writer) int {
 		result, err = inspect(root, execute)
 	case len(args) == 2 && args[0] == "usage":
 		result, err = readUsage(args[1], in)
+	case len(args) > 0 && args[0] == "collect":
+		result, err = collect(args[1:], in)
 	default:
-		fmt.Fprintln(diagnostics, "usage: zazz-context doctor --json [--root PATH] | usage codex | usage claude")
+		fmt.Fprintln(diagnostics, "usage: zazz-context doctor --json [--root PATH] | usage codex | usage claude | collect [options]")
 		return 2
 	}
 	if err != nil {

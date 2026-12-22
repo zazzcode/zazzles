@@ -145,6 +145,21 @@ func TestReviewPacketVersions(t *testing.T) {
 		{"changed offset", whole, func(d map[string]any) {
 			first(d, "protections")["start_byte"] = first(d, "protections")["start_byte"].(float64) + 1
 		}, "protection ID differs"},
+		{"no hold_triggers", saved, func(d map[string]any) { delete(d, "hold_triggers") },
+			"invalid_schema: this saved packet has no hold_triggers; request scan-packet again from its bound capture"},
+		{"dangling hold trigger", saved, func(d map[string]any) { heldItem(d, 1) }, "invalid_schema: a saved hold names a trigger that the packet does not hold"},
+		{"unused hold trigger", saved, func(d map[string]any) {
+			heldItem(d, 0)
+			d["hold_triggers"] = append(d["hold_triggers"].([]any), holdTrigger("row_unmeasured"))
+		}, "invalid_schema: a saved hold trigger belongs to no hold"},
+		{"repeated hold trigger", saved, func(d map[string]any) {
+			heldItem(d, 0, 1)
+			d["hold_triggers"] = append(d["hold_triggers"].([]any), holdTrigger("coverage_missing"))
+		}, "invalid_schema: a hold trigger stands twice in the saved packet"},
+		{"incomplete hold trigger", saved, func(d map[string]any) {
+			heldItem(d, 0)
+			delete(d["hold_triggers"].([]any)[0].(map[string]any), "to_verify")
+		}, "invalid_schema: a saved hold trigger is incomplete"},
 		{"another version", saved, func(d map[string]any) { d["schema"] = "zazzles.agent.scan-packet/v3" }, "invalid_schema: "},
 		{"the index", saved, func(d map[string]any) { d["schema"], d["kind"] = indexSchemaID, "index" }, "invalid_schema: "},
 	} {
@@ -155,10 +170,36 @@ func TestReviewPacketVersions(t *testing.T) {
 		}
 	}
 
+	// A held item: its hold names one row of hold_triggers, which both
+	// readers take.
+	held := decodeSaved(t, saved)
+	heldItem(held, 0)
+	if _, err := codescan.ReadSavedPacket(saveBytes(t, scanJSON(t, held)), nil); err != nil {
+		t.Errorf("a held item is refused: %v", err)
+	}
+
 	// A word this build does not know is kept and read as not judged.
 	partly := builtRecord{line: 12, like: likeConfirmed, change: func(use, _ map[string]any) { use["assessment"].(map[string]any)["protection"] = "partly" }}
 	odd := writeScanPair(t, scanJSON(t, buildReport(t, nil, [][]builtRecord{{partly}})), nil)
 	if _, err := codescan.ReadSavedPacket(saveBytes(t, ask(intakeRequest(odd), "v2", sortedValues(intakeWorkIDs(t, odd))...)), nil); err != nil {
 		t.Errorf("an unknown saved word is refused: %v", err)
 	}
+}
+
+// holdTrigger is a complete trigger row of hold_triggers.
+func holdTrigger(name string) map[string]any {
+	return map[string]any{"trigger": name, "row_id": nil, "state": nil, "check_id": nil, "failed": []any{}, "reasons": []any{}, "kind": nil,
+		"ref": nil, "detail": nil, "at": nil, "meaning": "The claim lists no coverage row.", "to_verify": []any{}}
+}
+
+// heldItem holds the first item of a saved response by one trigger row,
+// named at the given positions.
+func heldItem(doc map[string]any, positions ...int) {
+	item := doc["packets"].([]any)[0].(map[string]any)
+	at := []any{}
+	for _, n := range positions {
+		at = append(at, n)
+	}
+	item["holds"] = []any{map[string]any{"subject": item["work_id"], "reason": "coverage_incomplete", "triggers": at}}
+	doc["hold_triggers"] = []any{holdTrigger("coverage_missing")}
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -23,6 +24,7 @@ var packetVersionRules = map[string][]string{
 		"can have no row: find its route by that `id` in the `entries` records of `findings.json`",
 		"say it only with the record's status and its reason or limit. It closes nothing.",
 		"Say “runs here”, never that the line protects or that a route is protected.",
+		"A hold names its triggers by position in `hold_triggers`, where each trigger stands once, whole; the command above resolves them.",
 	},
 	"references/shared-code.md": {
 		"Only `selected: true` is your work.",
@@ -65,5 +67,36 @@ func TestInstalledPacketVersions(t *testing.T) {
 		if !strings.Contains(readFixture(t, source, "references/sources.md"), heading) {
 			t.Errorf("sources.md lacks the section %q", strings.TrimSpace(heading))
 		}
+	}
+}
+
+// readingRule returns the jq command of the reading rule for packet v2 in a
+// guide: from its first line to the closing quote, without the file name.
+func readingRule(t *testing.T, name, guide string) string {
+	t.Helper()
+	const first, last = "jq '. as $r | .packets[] | . as $p | {", "}' "
+	_, rest, found := strings.Cut(guide, first)
+	body, _, closed := strings.Cut(rest, last)
+	if !found || !closed {
+		t.Fatalf("%s has no reading rule for packet v2", name)
+	}
+	return first + body + "}'"
+}
+
+// TestReadingRuleResolvesHolds is 363.D: the public and the installed guide
+// give one command to read an item of packet v2, and it resolves each
+// position of a hold to its whole trigger. A guide that hands out the bare
+// item shows numbers without meaning or to_verify.
+func TestReadingRuleResolvesHolds(t *testing.T) {
+	public, err := os.ReadFile(filepath.Join("..", "..", "docs", "agent", "code-scan-evidence.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	installed := readingRule(t, "sources.md", readFixture(t, filepath.Join("..", "assets", "remediate"), "references/sources.md"))
+	if got := readingRule(t, "the public guide", string(public)); got != installed {
+		t.Errorf("the public guide's reading rule differs from the installed one:\n%s\n%s", got, installed)
+	}
+	if !strings.Contains(installed, "item: ($p | .holds |= map(.triggers |= map($r.hold_triggers[.]))),") {
+		t.Errorf("the reading rule does not resolve the hold triggers:\n%s", installed)
 	}
 }

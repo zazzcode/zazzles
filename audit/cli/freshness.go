@@ -62,7 +62,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		}
 		if p.Ecosystem == "python" || p.Ecosystem == "php" {
 			p.Maintenance = &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
-				Runtime: lifecycleMaintenanceRows(b.Manifest.RuntimeLifecycle, *p, schedule, now), Notice: "Package freshness covers npm and pnpm."}
+				Runtime: lifecycleMaintenanceRows(b.Manifest.RuntimeLifecycle, *p, schedule, now), Notice: "Package freshness covers npm, pnpm and Yarn."}
 			continue
 		}
 		if !model.NodeEcosystem(p.Ecosystem) {
@@ -94,7 +94,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		inventories[i] = slices.DeleteFunc(inventories[i], func(p model.LockedPackage) bool {
 			return !p.Direct && !packages.include[p.Name]
 		})
-		if !freshness.PublicRegistryFor(dir, p.Ecosystem) {
+		if !freshness.PublicRegistryFor(env.vars, dir, p.Ecosystem) {
 			m.Notice = "Public npm registry provenance could not be established."
 			for j := range inventories[i] {
 				inventories[i][j].Public = false

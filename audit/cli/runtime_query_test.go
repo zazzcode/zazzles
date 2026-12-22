@@ -102,7 +102,7 @@ func TestQueryRuntime(t *testing.T) {
 			{[]string{"--scope", "prod"}, "--scope does not apply to runtime"},
 			{[]string{"--format", "table"}, "--format must be jsonl for runtime"},
 		} {
-			r := queryRun(append([]string{"runtime", "--bundle", out}, tc.args...)...)
+			r := queryRun(t, append([]string{"runtime", "--bundle", out}, tc.args...)...)
 			if r.code != 2 || !strings.Contains(r.stderr, tc.want) {
 				t.Errorf("%v: exit %d, stderr %s", tc.args, r.code, r.stderr)
 			}
@@ -121,7 +121,7 @@ func TestQueryRuntime(t *testing.T) {
 			queryOK(t, "validate", "--bundle", bundle)
 			swapRunObject(t, bundle, tc.from, tc.key)
 			for _, sub := range []string{"validate", "runtime"} {
-				if r := queryRun(sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "runtime") {
+				if r := queryRun(t, sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "runtime") {
 					t.Errorf("%s swapped, query %s: exit %d\n%s%s", tc.key, sub, r.code, r.stdout, r.stderr)
 				}
 			}
@@ -135,7 +135,7 @@ func TestQueryRuntime(t *testing.T) {
 			raw["assessed_at"], raw["algorithm"] = "2020-01-01T00:00:00Z", "audit-lifecycle-0"
 		})
 		for _, sub := range []string{"validate", "runtime"} {
-			if r := queryRun(sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "algorithm") {
+			if r := queryRun(t, sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "algorithm") {
 				t.Errorf("query %s: exit %d\n%s%s", sub, r.code, r.stdout, r.stderr)
 			}
 		}

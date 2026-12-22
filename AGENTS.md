@@ -29,6 +29,12 @@ before editing and MUST preserve unrelated user changes.
 
 ## Load context by task
 
+Read known lines directly. When tracing Go entry points to their implementation or
+listing callers, use Go LSP. With a shell, run `gopls definition FILE:LINE:COLUMN`
+at each call or `gopls references -d FILE:LINE:COLUMN` at the declaration. Use
+one-based positions from this checkout. Stop on a wrong root. On errors or empty
+results, verify imports and test callers with scoped search and report the fallback.
+
 | Task | Load |
 |---|---|
 | Run zazzles or configure a decision provider | [README](README.md), then [decision-model user guide](docs/scan/decision-models.md) when needed |
@@ -42,7 +48,7 @@ before editing and MUST preserve unrelated user changes.
 | Author or refine a spec | Relevant [plan](.zazz/project/implementation-plan.md) and contract, `spec-builder`, and [spec hygiene](.zazz/standards/spec-hygiene.md) |
 | Implement, test, resume, or verify work | Assigned contract and local run log, [execution discipline](.zazz/docs/agent-execution-discipline.md), `spec-driven`, and matched [standards](.zazz/standards/index.yaml) |
 | Create or manage a worktree | [Worktree setup](.zazz/docs/worktree-setup.md); [Worktrunk cheat sheet](.zazz/docs/wt-cheat-sheet.md) only when using Worktrunk |
-| Set up or troubleshoot gopls for Claude Code or Codex | [gopls setup](.zazz/docs/gopls-setup.md) |
+| Set up or troubleshoot Go navigation in Claude Code, Codex or Antigravity | [gopls setup](.zazz/docs/gopls-setup.md) |
 | Use a coding tool that can create its own worktrees, branches, sessions or subagents | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
 | Refine SDLC or ownership/process rules | [Zazz methodology](.zazz/docs/zazz-methodology.md) |
 | Edit documentation or standards | Matched [standards](.zazz/standards/index.yaml) and `doc-check` |

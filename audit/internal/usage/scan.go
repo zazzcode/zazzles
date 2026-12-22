@@ -15,6 +15,16 @@ import (
 // lockfileNames are never scanned.
 var lockfileNames = []string{"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb", "bun.lock"}
 
+// pnpFileNames are the files Yarn Plug'n'Play generates on install (.pnp.js before Yarn 3).
+// Like lockfiles they name every installed package and are never scanned, at any level: a
+// nested Yarn project writes its own.
+var pnpFileNames = []string{".pnp.cjs", ".pnp.js", ".pnp.loader.mjs", ".pnp.data.json"}
+
+// generatedInstallFile reports a lockfile or Plug'n'Play file name.
+func generatedInstallFile(name string) bool {
+	return slices.Contains(lockfileNames, name) || slices.Contains(pnpFileNames, name)
+}
+
 // binaryExtensions are files over the size limit that are skipped without making the scan
 // incomplete, because they cannot hold a text reference.
 var binaryExtensions = []string{"png", "jpg", "jpeg", "gif", "ico", "bmp", "webp", "avif", "tif", "tiff", "psd", "woff", "woff2",
@@ -59,7 +69,7 @@ func (s *scanner) walk(fsys fs.FS, dir string, keep func(string) bool) {
 			s.symlink(fsys, name)
 			return nil
 		}
-		if !entry.Type().IsRegular() || slices.Contains(lockfileNames, entry.Name()) || s.excluded(name) || !keep(name) {
+		if !entry.Type().IsRegular() || generatedInstallFile(entry.Name()) || s.excluded(name) || !keep(name) {
 			return nil
 		}
 		return s.read(fsys, name, entry)

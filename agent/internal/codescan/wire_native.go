@@ -76,6 +76,8 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 		return oneOf(key, "grouped_into", "grouped_use_ids", "linked_use_ids", "related_findings", "strategy")
 	case reflect.TypeFor[assessment]():
 		return oneOf(key, "deduplicated_from", "request_digest", "finding_status", "protection_answer")
+	case reflect.TypeFor[savedHTTP]():
+		return key == "prefix_unread"
 	case reflect.TypeFor[map[string]string](), reflect.TypeFor[map[string]int64]():
 		return true
 	}

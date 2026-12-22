@@ -75,7 +75,7 @@ func Routes(inv parse.Inventory) ([]analysis.Route, []analysis.Gap, error) {
 		probe := &moduleSet{root: root, allowed: map[string]bool{}}
 		probe.detectNextProjects(jsFiles)
 		for _, f := range jsFiles {
-			if p := probe.nextProjectFor(f); p != nil && p.nextExcluded(f) {
+			if probe.scopeExcluded(f) {
 				excluded[f] = true
 			}
 		}

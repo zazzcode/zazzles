@@ -10,7 +10,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -118,9 +117,10 @@ type response struct {
 	cached bool
 }
 
-// NewClient creates the advisory client with the configured NVD key.
-func NewClient(version string, transport http.RoundTripper, now func() time.Time, wait func(context.Context, time.Duration) error) *Client {
-	c := newClient(version, os.Getenv("NVD_API_KEY"), transport)
+// NewClient creates the advisory client with nvdKey, the configured NVD key; an empty key
+// makes unkeyed NVD requests.
+func NewClient(version, nvdKey string, transport http.RoundTripper, now func() time.Time, wait func(context.Context, time.Duration) error) *Client {
+	c := newClient(version, nvdKey, transport)
 	if now != nil {
 		c.now = now
 	}

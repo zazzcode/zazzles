@@ -212,7 +212,7 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 			field.kind = ty.Elem()
 		}
 		required := savedFieldRequired(ty, key) || ty == reflect.TypeFor[map[string]string]() ||
-			ty == reflect.TypeFor[map[string]int64]()
+			ty == reflect.TypeFor[map[string]int64]() || ty == reflect.TypeFor[HTTPEntryMetadata]() && key == "prefix_unread"
 		if r.runManifest && runCoverageWirePath(path) {
 			required = required || known && field.kind.Kind() != reflect.Pointer || ty == reflect.TypeFor[map[string]int]()
 		}

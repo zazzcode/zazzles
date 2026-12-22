@@ -1,130 +1,113 @@
 # gopls for coding agents
 
-This guide owns why and how coding agents use [gopls](https://go.dev/gopls/), the Go language
-server, in this repository: the benefits, the shared install, and the per-harness setup for Claude
-Code and Codex. gopls is optional tooling. [AGENTS.md](../../AGENTS.md#verification) and the
-[contributor guide](../../docs/contributing.md#verification) own the required checks.
-
-## Benefits
-
-- **Symbol-accurate navigation.** gopls answers definition, reference, and hover questions from the
-  type checker instead of text search. A lookup follows imports across the `scan/cli` and
-  `scan/internal/` package boundary, separates identically named symbols in different packages, and
-  ignores matches in comments and strings.
-- **Complete impact lists before an edit.** A reference lookup returns every use of a symbol,
-  including test files, so an agent changing a signature sees all call sites first.
-- **Diagnostics without a build.** After an edit gopls reports compile errors, missing imports,
-  unused parameters and functions, analyzer findings, and `go.mod` tidiness, before `go build` or
-  `go test` runs.
-- **Smaller context.** One hover returns a full signature; one definition lookup replaces reading
-  several files to find a declaration.
-
-gopls is not a gate. Agents MUST still run the assigned contract's scoped build, vet, test, and
-format checks. Agents MUST NOT fix diagnostics outside the task's scope; hint- and info-level
-diagnostics in untouched files are not part of the active change.
+Use [gopls](https://go.dev/gopls/) for Go definitions, references across packages and
+diagnostics in the assigned worktree. Read a known line directly. A type-aware lookup is
+most useful when several packages use the same name or callers include tests. Confirm
+references against the current build configuration. Files behind other build tags can be
+absent. Keep the [required checks](../../AGENTS.md#verification) even when diagnostics pass.
 
 ## Install gopls
 
-Both harnesses start the `gopls` binary from `PATH`. Neither bundles it.
+Check the existing installation before changing it. In the physical worktree root, run
 
-```bash
-go install golang.org/x/tools/gopls@latest
+```sh
+pwd -P
+go version
+go env GOMOD GOWORK
+command -v gopls
 gopls version
+go run ./tools/context doctor --json
 ```
 
-- `go install` writes to `$(go env GOPATH)/bin`. That directory MUST be on the `PATH` of the shell
-  or app that starts the agent.
-- The Codex setup needs gopls v0.20 or newer, the first release with the MCP server.
-- Reinstall gopls after raising the `go` line in `go.mod`. A gopls built with an older Go toolchain
-  may fail to load the module.
+Match the root, branch and commit to the assignment. `GOMOD` must point at this root's
+`go.mod`. Stop if a workspace includes a sibling checkout. The module path alone cannot
+identify a worktree. All checkouts of this repository share the same module name.
+
+The trial uses gopls v0.24.0 with Go 1.27.3. If needed, install the tested release with
+`go install golang.org/x/tools/gopls@v0.24.0`. Put the directory from `go env GOBIN` on the client
+PATH, using `$(go env GOPATH)/bin` when GOBIN is empty. A GUI may need the absolute
+executable path in user settings. Keep machine paths out of the repository.
+
+## Verify the checkout
+
+Run these small checks from the root. The positions below refer to the `Run` and
+`VerifyDiscovery` identifiers. Relocate the identifiers if the files change.
+
+```sh
+gopls definition scan/cmd/scan/main.go:11:14
+gopls definition cmd/scan/main.go:12:14
+gopls references scan/internal/langjs/discovery_verify.go:136:7
+```
+
+Both calls must resolve to `scan/cli/main.go` at `Run`. The references must include
+the five calls in `scan/internal/langjs/node_discovery_test.go`. Check the physical
+root of each path. These commands check the binary. Repeat the checks through each
+agent's own tools before recording that client as working.
 
 ## Claude Code
 
-Claude Code connects to gopls through the Language Server Protocol with the `gopls-lsp` plugin from
-Anthropic's official marketplace. Anthropic's
-[code intelligence guide](https://code.claude.com/docs/en/plugins/code-intelligence) owns the
-install flow and troubleshooting.
+Use [Claude Code's official Go plugin](https://code.claude.com/docs/en/plugins/code-intelligence).
+Check `claude plugin list` first. If absent, install with
+`claude plugin install gopls-lsp@claude-plugins-official --scope user`. Enable it in
+`/plugin` and start a fresh session in the assigned root. Keep a single Go language
+server per session.
 
-1. Install gopls as above.
-2. Install the plugin. In a terminal session enter
-   `/plugin install gopls-lsp@claude-plugins-official`. In the desktop app or the VS Code
-   extension, install `gopls-lsp` from the app's plugin screen.
-3. Start a new session in the assigned worktree.
-
-The plugin provides two things:
-
-- An `LSP` tool for read-only lookups: definition, references, hover, document and workspace
-  symbols, implementations, and call hierarchy. The tool may be deferred; load it before the first
-  call.
-- Diagnostics pushed into the conversation after Claude edits or opens a Go file. The `LSP` tool
-  has no operation that requests diagnostics for a named file, so the absence of a file from a
-  pushed batch is not an explicit clean result.
-
-Cloud sessions do not start plugin language servers. A session there has no `LSP` tool and no
-pushed diagnostics; use `go build` and `go vet` instead.
-
-To verify, ask Claude to use the `LSP` tool to go to the definition of
-`langjs.NewDiscoveryVerifier` from `scan/cli/discovery.go`. It MUST resolve to
-`scan/internal/langjs/discovery_verify.go`. If the tool is missing, run `/plugin` and read the
-**Errors** tab; `Executable not found in $PATH: "gopls"` means the `PATH` rule above is not met.
+Ask the agent to follow both calls with its LSP tool, hover over the shared function
+and list references to the verifier. Check paths and callers. Inspect plugin errors if
+the tool is missing. Silence from pushed diagnostics does not verify a clean build.
 
 ## Codex
 
-Codex has no documented language-server client. It reaches gopls through the experimental
-[gopls MCP server](https://go.dev/gopls/features/mcp), started with `gopls mcp`. OpenAI's
-[MCP guide](https://developers.openai.com/codex/mcp) owns the Codex configuration format.
+Use the built-in [gopls command-line client](https://go.dev/gopls/). Its default mode
+calls the language server's definition and references methods in process. There is no
+separate background daemon or editor connection. Results reflect saved files.
 
-Register the server once per user, either with the CLI:
+1. Start at the assigned root. For an isolated trial select a local Go profile that omits
+   unrelated tools. On a machine with a `zazz-go` profile, use `codex -p zazz-go`.
+   Keep profiles and machine paths outside Git. Verify the active tool inventory
+   before measuring. The profile controls tool availability. Cache write permissions
+   must be checked separately. Normal editing sessions may need other integrations.
+2. Find the call or declaration in a bounded read. Use one-based line and byte column
+   positions. Run `gopls definition FILE:LINE:COLUMN` at the called identifier.
+   For callers use `gopls references -d FILE:LINE:COLUMN` at the declaration. The
+   `-d` result includes the declaration. Exclude it when counting calls.
+3. Inspect the agent's actual command and output. Check exit status, errors on stderr
+   and the returned locations. Confirm the import and inspect small source ranges.
+   Empty output after a package load failure cannot establish zero references.
+4. After a Go edit, use `gopls check FILE` on the saved files and run the assigned
+   verification gates. Leave unrelated findings alone.
 
-```bash
-codex mcp add gopls -- gopls mcp
+### Read-only sessions
+
+Keep source read-only. When system cache paths are blocked, provide an empty private
+scratch directory for this worktree, writable only by the current user. Set `GOCACHE`
+and `GOPLSCACHE` to separate subdirectories and `TMPDIR` to an existing writable child
+for this session. Restrict writes to that scratch root. Use local dependencies and
+disable network access for the benchmark. Confirm both a definition and a reference
+lookup before starting a trial. A successful definition alone can mask a broken build
+cache. Remove temporary caches when the trial ends.
+
+## Antigravity
+
+Check the agent's own navigation tools in the active workspace. If the agent can use
+LSP directly, verify both definitions and references. Otherwise use the same gopls
+commands via [terminal access](https://antigravity.google/docs/cli/features/) when
+available. Check the active root and returned paths. Editor navigation alone does
+not verify the agent. Mark a surface without a tested agent lookup pending.
+
+## Switching branches and rollback
+
+Start a separate session in each checkout. When switching stacked branches confirm
+the new HEAD and repeat a lookup against the checked-out files. Restart a stale
+language server. Stop if a result belongs to a sibling checkout.
+
+If navigation is unavailable, report the failure and use bounded text search in the
+verified checkout. Check imports and test callers. For the examples above run
+
+```sh
+git grep -n -F 'cli.Run(' -- scan/cmd/scan/main.go cmd/scan/main.go
+git grep -n -F 'VerifyDiscovery(' -- 'scan/*.go'
 ```
 
-or in `~/.codex/config.toml`, which the Codex CLI, IDE extension, and ChatGPT desktop app share:
-
-```toml
-[mcp_servers.gopls]
-command = "gopls"
-args = ["mcp"]
-```
-
-- Keep this in user configuration. A project-scoped `.codex/config.toml` MUST NOT be committed to
-  this repository without an owner decision.
-- If the desktop app cannot find `gopls`, set `command` to the absolute path that
-  `command -v gopls` prints. Machine-specific paths belong in user configuration only.
-- `gopls mcp` uses the directory Codex starts it in as the workspace. Start Codex in the assigned
-  worktree and do not set a fixed `cwd`.
-- The server runs detached: it sees files saved on disk, not unsaved editor buffers.
-
-The `gopls` MCP server in gopls v0.24 exposes these tools. The server is experimental, so confirm
-the current names with `/mcp` in a Codex session.
-
-| Tool | Use |
-| --- | --- |
-| `go_workspace` | Summarize the module and workspace layout |
-| `go_search` | Fuzzy symbol search across the workspace |
-| `go_file_context` | Summarize a file's dependencies on other files in its package |
-| `go_package_api` | Summarize a package's exported API |
-| `go_symbol_references` | List references to a package-level symbol before changing it |
-| `go_diagnostics` | Report build and analysis errors for named files or the workspace |
-| `go_rename_symbol` | Rename a symbol across the workspace |
-| `go_vulncheck` | Check dependencies against the Go vulnerability database (network call) |
-
-After each Go edit, call the `go_diagnostics` tool exposed by the `gopls` MCP server with the
-edited file paths. If the tool is unavailable, run `go build` and `go vet` on the changed packages.
-
-`gopls mcp -instructions` prints gopls's own workflow text. Agents MUST NOT load it as standing
-instructions: it directs a `go_vulncheck` run at every session start, and this repository's rules
-in [AGENTS.md](../../AGENTS.md) take precedence. Run `go_vulncheck` only when a task adds or
-updates a dependency. To switch it off, add `disabled_tools = ["go_vulncheck"]` to the
-`[mcp_servers.gopls]` table.
-
-To verify, run `codex mcp list` and confirm `gopls` is listed, then ask Codex to call
-`go_symbol_references` for `VerifyDiscovery` in `scan/internal/langjs/discovery_verify.go`. The
-result MUST include the call sites in `scan/internal/langjs/node_discovery_test.go`.
-
-## Choosing one integration
-
-Claude Code can also register the MCP server with `claude mcp add gopls -- gopls mcp`. Use the
-`gopls-lsp` plugin instead: it pushes diagnostics without a tool call. Do not enable both in the
-same Claude Code session; two gopls processes would index the same worktree.
+To roll back, start the next session with the previous profile or disable the new
+plugin in that client. Keep unrelated settings and sibling worktrees unchanged.

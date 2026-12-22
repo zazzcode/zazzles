@@ -107,6 +107,11 @@ Keep paid request counts small and explicit
 ([AGENTS.md](../../AGENTS.md#credentials-and-live-model-calls)). An approval the owner gives for one session is not a
 standing rule.
 
+**Real scans always use a decision model** (owner, 2026-12-21). A scan without a model is a development tool:
+free comparisons, parity checks and tests. Judge a design by its result in a judged scan. That a change also
+works, or changes nothing, in a scan without a model is no reason to choose it. A change to free output is a
+cost only for development checks, which the comparison explains.
+
 ## Writing
 
 Use plain words and short sentences, and say what a change means for the reader (owner direction, recorded

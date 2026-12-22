@@ -60,6 +60,9 @@ func (s *moduleSet) functionRoots(out *analysis.AnalysisReport, selected []strin
 	}
 	x.unfollowed(calls)
 	x.finish(calls)
+	if s.valueUses != nil {
+		s.valueUses.search = x // the collection of value uses reads it after the report
+	}
 }
 
 // maxFunctionRoots bounds the entries and the functions that are read for them. It is a

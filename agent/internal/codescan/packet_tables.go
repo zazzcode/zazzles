@@ -20,6 +20,17 @@ type contextTables struct {
 	SettingGroups     []packetSettingGroupV2
 	RepairOrder       []packetRepairV2
 	Protections       []packetProtection
+	// HoldTriggers holds each distinct trigger of the items' holds once, in
+	// order of first use; a hold names its triggers by position.
+	HoldTriggers []HoldTrigger
+}
+
+// packetHoldV2 is a hold of a packet v2 item: packet v1's hold, with each
+// trigger as its position in hold_triggers, in the same order.
+type packetHoldV2 struct {
+	Subject  string `json:"subject"`
+	Reason   string `json:"reason"`
+	Triggers []int  `json:"triggers"`
 }
 
 type packetMemberV2 struct {
@@ -42,6 +53,14 @@ type packetEntryV2 struct {
 	Registration    *int          `json:"registration"`
 	Access          *packetAccess `json:"access"`
 	RegistrationIDs reserved      `json:"registration_ids"`
+	// PrefixUnread says that the path can lack a prefix, at the call that hands the
+	// route's router to code that was not read. Left out when the report has no such fact.
+	PrefixUnread *packetPrefixUnread `json:"prefix_unread,omitempty"`
+}
+
+type packetPrefixUnread struct {
+	Text     string `json:"text"`
+	Location *int   `json:"location"`
 }
 
 type packetPlaceV2 struct {

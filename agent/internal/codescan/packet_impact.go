@@ -182,8 +182,12 @@ func (p *packetContext) fillEntries() {
 	p.tables.Entries = make([]packetEntryV2, 0, len(ids))
 	for _, id := range ids {
 		e := p.c.index.entries[id]
-		p.tables.Entries = append(p.tables.Entries, packetEntryV2{descriptorEntry: deriveDescriptorEntry(e, id),
-			Registration: p.at(evidenceLocation(registrations[id].Origin)), Access: lines.access(id, e.Access, p.access[id])})
+		row := packetEntryV2{descriptorEntry: deriveDescriptorEntry(e, id),
+			Registration: p.at(evidenceLocation(registrations[id].Origin)), Access: lines.access(id, e.Access, p.access[id])}
+		if e.HTTP != nil && e.HTTP.PrefixUnread != nil {
+			row.PrefixUnread = &packetPrefixUnread{Text: prefixUnreadText, Location: p.at(evidenceLocation(*e.HTTP.PrefixUnread))}
+		}
+		p.tables.Entries = append(p.tables.Entries, row)
 	}
 	work := map[string][]string{}
 	for _, n := range slices.Sorted(maps.Keys(p.records)) {

@@ -15,6 +15,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
@@ -134,7 +135,7 @@ const yarnSettings = ".yarnrc.yml"
 // the key, Yarn's default applies when the project uses Yarn 4.15 or later (yarnDefaultSource,
 // #402). YARN_NPM_MINIMAL_AGE_GATE is not read; a gate in a .yarnrc.yml outside the repository
 // is stated, not read.
-func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, project model.Project, lock []byte) []string {
+func (d *copyDeclarations) readYarnReleaseAge(vars sysenv.Vars, root *os.Root, target string, project model.Project, lock []byte) []string {
 	d.ReleaseAgeChecked = true
 	parsed, err := yarnlock.Read(lock)
 	if err != nil || parsed.Format != yarnlock.Berry {
@@ -167,7 +168,7 @@ func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, proj
 			pathSet, yarnPath = true, gate.YarnPath
 		}
 	}
-	limits = append(limits, yarnGateOutside(target, project.Dir)...)
+	limits = append(limits, yarnGateOutside(vars, target, project.Dir)...)
 	source := yarnSettings
 	if !found {
 		if evidence, limit := yarnDefaultSource(project.Tool.Pinned, yarnPath, parsed.Version); evidence != "" {
@@ -234,8 +235,8 @@ func yarnDefaultSource(pin, yarnPath string, metadata int) (source, limit string
 // repository (in the home directory or above the target): a gate set there is stated and not
 // read, and a file there that cannot be read (not a regular file, too large, not valid YAML or a
 // gate Yarn refuses) leaves the gate there unknown.
-func yarnGateOutside(target, dir string) []string {
-	home, err := os.UserHomeDir()
+func yarnGateOutside(vars sysenv.Vars, target, dir string) []string {
+	home, err := vars.HomeDir()
 	if err != nil || !filepath.IsAbs(home) {
 		return nil
 	}

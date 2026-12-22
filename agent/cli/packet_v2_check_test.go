@@ -3,6 +3,7 @@ package cli_test
 import (
 	"cmp"
 	"maps"
+	"math"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -89,6 +90,7 @@ func checkPacketV2(t *testing.T, doc map[string]any) {
 	c.checkCounts()
 	c.checkComplete()
 	c.checkProtections()
+	c.checkHoldTriggers()
 }
 
 // packetV2Check is one response with its tables by ID.
@@ -305,6 +307,46 @@ func (c packetV2Check) checkProtections() {
 	}
 }
 
+// checkHoldTriggers holds the one table of hold triggers (issue 363): it is
+// always a list, every position of a hold names one of its rows, the rows
+// stand in order of first use (items in response order, each item's holds
+// and triggers in their order), every row is named and no two are equal.
+func (c packetV2Check) checkHoldTriggers() {
+	c.t.Helper()
+	rows, ok := c.doc["hold_triggers"].([]any)
+	if !ok {
+		c.t.Fatalf("hold_triggers is %v, not a list", c.doc["hold_triggers"])
+	}
+	next := 0
+	for _, p := range tableRows(c.doc, "packets") {
+		for _, v := range p["holds"].([]any) {
+			for _, x := range v.(map[string]any)["triggers"].([]any) {
+				n, ok := x.(float64)
+				if !ok || n != math.Trunc(n) || n < 0 || int(n) >= len(rows) {
+					c.t.Fatalf("a hold of %v names %v, which is no row of hold_triggers", p["work_id"], x)
+				}
+				switch {
+				case int(n) > next:
+					c.t.Errorf("hold_triggers is not in order of first use: %v names row %v before row %d", p["work_id"], n, next)
+				case int(n) == next:
+					next++
+				}
+			}
+		}
+	}
+	if next != len(rows) {
+		c.t.Errorf("%d of %d hold triggers are named by a hold", next, len(rows))
+	}
+	seen := map[string]bool{}
+	for _, row := range rows {
+		key := string(scanJSON(c.t, row))
+		if seen[key] {
+			c.t.Errorf("a hold trigger stands twice: %s", key)
+		}
+		seen[key] = true
+	}
+}
+
 func listOf(v any) []any { list, _ := v.([]any); return list }
 
 func textOf(v any) string { s, _ := v.(string); return s }
@@ -328,7 +370,8 @@ func checkAnswerRow(t *testing.T, row map[string]any) {
 }
 
 // expandV2 writes a packet v2 item as packet v1 gives it, out of the
-// response's tables.
+// response's tables: each hold's trigger positions become the rows of
+// hold_triggers they name.
 func expandV2(doc map[string]any, p map[string]any) map[string]any {
 	members, entries := tableRows(doc, "members"), rowsBy(doc, "entries", "id")
 	location := func(v any) any {
@@ -402,5 +445,16 @@ func expandV2(doc map[string]any, p map[string]any) map[string]any {
 		out["same_operation_omitted"] = tableRows(doc, "sites")[int(n)]["members_total"].(float64) - 1 - float64(len(peers))
 	}
 	out["same_operation"] = peers
+	triggers, holds := listOf(doc["hold_triggers"]), []any{}
+	for _, v := range p["holds"].([]any) {
+		hold := maps.Clone(v.(map[string]any))
+		rows := []any{}
+		for _, at := range indexList(hold["triggers"]) {
+			rows = append(rows, triggers[at])
+		}
+		hold["triggers"] = rows
+		holds = append(holds, hold)
+	}
+	out["holds"] = holds
 	return out
 }

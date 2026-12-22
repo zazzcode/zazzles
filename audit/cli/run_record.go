@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -199,7 +198,7 @@ func (rc *runContext) openCache(o enrichmentFlags, target, out string, env Env) 
 	rc.recordCache = true
 	limits := o.sourceLimits()
 	rc.store = cachedir.Disabled(env.Now, limits)
-	rc.kind = cachedir.Kind(o.cacheDir, os.Getenv)
+	rc.kind = cachedir.Kind(o.cacheDir, env.vars.Get)
 	rc.sources = nil
 	for _, source := range o.selected {
 		rc.sources = append(rc.sources, string(source))
@@ -208,7 +207,7 @@ func (rc *runContext) openCache(o enrichmentFlags, target, out string, env Env) 
 		rc.disabled = cachedir.DisabledFlag
 		return nil
 	}
-	root, kind, err := cachedir.Resolve(o.cacheDir, os.Getenv, userCacheDir)
+	root, kind, err := cachedir.Resolve(o.cacheDir, env.vars.Get, userCacheDir)
 	rc.kind = kind
 	if err == nil && kind != cachedir.KindUser {
 		resolved := resolvedPath(root)

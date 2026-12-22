@@ -11,7 +11,7 @@ No extra switch, registry request or decision model is required.
 Use the inventory to exchange package versions with other tools. It includes packages
 without reported advisories. For example, Capital's inventory contains 1,482 component
 records: 16 from its Python requirements and 1,466 from its Yarn lockfile. Its saved audit
-reports 98 affected package versions, 95 of them in the Yarn frontend. These quantities
+reports 97 affected package versions, 94 of them in the Yarn frontend. These quantities
 answer different questions.
 
 | Question | File to use |

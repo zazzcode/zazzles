@@ -169,6 +169,17 @@
         "location": {"$ref": "#/$defs/index"}
       }
     },
+    "hold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "reason", "triggers"],
+      "description": "A hold of packet v1, with each trigger as its position in hold_triggers, in the same order.",
+      "properties": {
+        "subject": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/hold/properties/subject"},
+        "reason": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/hold/properties/reason"},
+        "triggers": {"type": "array", "items": {"type": "integer", "minimum": 0}, "description": "Positions in hold_triggers."}
+      }
+    },
     "blocker": {
       "type": "object",
       "additionalProperties": false,
@@ -224,7 +235,7 @@
         "evidence_omitted": {"$ref": "#/$defs/count"},
         "claim": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/claim"},
         "blockers": {"type": "array", "items": {"$ref": "#/$defs/blocker"}},
-        "holds": {"type": "array", "items": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/hold"}},
+        "holds": {"type": "array", "items": {"$ref": "#/$defs/hold"}},
         "judgment": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/judgment"},
         "status_from_assessment": {"type": "boolean"},
         "question_version": {"$ref": "#/$defs/label"},
@@ -319,7 +330,17 @@
         "event": {"$ref": "#/$defs/label"},
         "registration": {"$ref": "#/$defs/index"},
         "access": {"description": "Null when no access is recorded, which proves nothing.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/access"}]},
-        "registration_ids": {"type": "null"}
+        "registration_ids": {"type": "null"},
+        "prefix_unread": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "location"],
+          "description": "Left out when the report has no such fact. The route's router is handed, with a second router or application of the project, to code that was not read, and no way to it is read: the path can lack a prefix. location is the call that hands it over.",
+          "properties": {
+            "text": {"const": "The path can lack a prefix: the router is handed to code that was not read."},
+            "location": {"$ref": "#/$defs/index"}
+          }
+        }
       }
     },
     "placeEntry": {
@@ -567,7 +588,7 @@
     "packetResponse": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema", "kind", "binding", "pins", "path_base", "holds", "judgment_ledger", "unassessed", "entries_without_items", "context_complete", "next_cursor", "packets", "members", "entries", "locations", "answer_meanings", "shared_code_recorded", "shared_code_notes", "cards_recorded", "functions_recorded", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "repair_order", "protections", "registrations", "objects", "registration_context"],
+      "required": ["schema", "kind", "binding", "pins", "path_base", "holds", "judgment_ledger", "unassessed", "entries_without_items", "context_complete", "next_cursor", "packets", "members", "entries", "locations", "answer_meanings", "shared_code_recorded", "shared_code_notes", "cards_recorded", "functions_recorded", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "repair_order", "protections", "hold_triggers", "registrations", "objects", "registration_context"],
       "properties": {
         "schema": {"$ref": "#/$defs/schema"},
         "kind": {"const": "packet"},
@@ -607,6 +628,11 @@
         "setting_groups": {"type": "array", "items": {"$ref": "#/$defs/settingGroup"}},
         "repair_order": {"type": "array", "items": {"$ref": "#/$defs/repairItem"}},
         "protections": {"type": "array", "items": {"$ref": "#/$defs/protection"}},
+        "hold_triggers": {
+          "type": "array",
+          "items": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/trigger"},
+          "description": "Each distinct trigger of the items' holds once, whole, in order of first use. A hold names its triggers by position."
+        },
         "registrations": {"type": "null"},
         "objects": {"type": "null"},
         "registration_context": {"type": "null"}

@@ -1,6 +1,11 @@
 # Agent tooling implementation plan
 
-**Decision requested.** Start with [01 · Baseline and worktree identity](01-baseline.md).
+**First checkpoint.** Follow [01 · Baseline and worktree identity](01-baseline.md) with
+[01B · GPT Sol baseline](01b-live-baselines.md). Run one fresh Codex session for each of six
+tasks using GPT-6.2 Sol at medium effort. Review the first run before continuing with five more.
+After verifying gopls, [02B · Go lookup instructions](02b-go-routing.md) repeats only
+the two Go questions with evidence of direct language-server use. Keep Claude Code,
+Antigravity and the 54-session matrix on hold.
 Measure the current workflow before changing any client. Deliver Go navigation first, then
 add keyword search and active-spec routing. Use the tools on real feature work for a week
 before deciding whether to try a graph. No step requires a feature team to wait for the next one.
@@ -13,7 +18,7 @@ owns status. The human Deliverable Owner decides scope, adoption per client and 
 ## One long-lived worktree
 
 Keep the assigned `token-optomization-tools` worktree for the whole initiative. Each checked-out
-branch has a single purpose. A planning layer and six small contracts let reviewers evaluate
+branch has a single purpose. A planning layer and eight small contracts let reviewers evaluate
 measurement, navigation, retrieval and adoption separately. One large change would make it
 difficult to attribute savings or to roll back a single tool. Separate feature work continues
 in its existing checkouts. Enroll three active roots explicitly, counting the tooling checkout
@@ -28,10 +33,12 @@ earlier layers have landed. The optional last phase starts only after the observ
 | Slice | Branch | Base | Est. counted | Prerequisite | Boundary check and usable state on stage |
 | --- | --- | --- | ---: | --- | --- |
 | Proposal | `token-optomization-tools` | `stage` | 2 | Existing workflow | Proposal and summary only |
-| Plan | `token-tools-plan` | `token-optomization-tools` | 9 | Proposal | Six linked contracts, no tooling enabled |
+| Plan | `token-tools-plan` | `token-optomization-tools` | 9 | Proposal | Initial contracts, no tooling enabled |
 | [01 · Baseline](01-baseline.md) | `token-tools-baseline` | `token-tools-plan` | 12 | Agreed measurements | Offline identity and usage checks work without any client |
-| [02 · Go](02-gopls.md) | `token-tools-gopls` | `token-tools-baseline` | 5 | A measured per client | Optional Go navigation verified independently of QMD |
-| [03 · Index](03-qmd.md) | `token-tools-qmd` | `token-tools-gopls` | 14 | B frozen, root checks pass | Explicit keyword lookup in one enrolled checkout, automatic refresh |
+| [01B · Smoke and baseline](01b-live-baselines.md) | `token-tools-smoke` | `token-tools-baseline` | 12 | Verified 01 | Six single-run Codex measurements with verified counters and grades |
+| [02 · Go](02-gopls.md) | `token-tools-gopls` | `token-tools-smoke` | 5 | Valid A for the selected client | Optional Go navigation verified independently of QMD |
+| [02B · Go lookup instructions](02b-go-routing.md) | `token-tools-go-routing` | `token-tools-gopls` | 9 | Direct gopls preflight | Two Sol tasks graded separately for accuracy and observed tool use |
+| [03 · Index](03-qmd.md) | `token-tools-qmd` | `token-tools-go-routing` | 14 | Go configuration and instructions frozen, root checks pass | Explicit keyword lookup in one enrolled checkout, automatic refresh |
 | [04 · Active work](04-active-work.md) | `token-tools-active-work` | `token-tools-qmd` | 10 | Fresh, bounded search | Current layer and standards selected in all three clients, direct reads preserved |
 | [05 · Field trial](05-rollout.md) | `token-tools-rollout` | `token-tools-active-work` | 6 | Single-root checks green | Three-root trial, measured C vs B, documented per-client decision |
 | [06 · Graph pilot](06-graphicle.md) | `token-tools-graphicle` | `stage` | 10 | 05 merged and graph trial justified | Isolated, removable graph lookup or record a decision to skip |
@@ -45,7 +52,9 @@ configuration outside Git. Record extra files and reasons in the owning contract
 | Phase | Planned new or modified files | Purpose |
 | --- | --- | --- |
 | 01 | New `tools/context/{main,workspace,usage}.go` and `tools/context/README.md` | CLI, identity, counters and offline examples |
+| 01B | New `tools/context/collect.go` and `collect_test.go`. Modify dispatch, CLI guide, plan and index. | Fresh-turn validation, private ledger records and baseline instructions |
 | 02 | Modify `.zazz/docs/gopls-setup.md` and `.zazz/docs/agent-tool-integrations.md` | Local setup, smoke checks and reversal per client |
+| 02B | Modify `AGENTS.md`, this plan, the Go contract, both setup guides, proposal and summary | Use direct LSP across clients and retain a bounded fallback |
 | 03 | New `tools/context/{qmd,refresh}.go` and `.zazz/docs/context-tools.md`. Modify CLI dispatch in `tools/context/main.go`. | Named collections, incremental refresh and pilot setup |
 | 04 | New `tools/context/active.go`. Modify dispatch, `AGENTS.md` and the context tools guide. | Resolve the layer and relevant standards |
 | 05 | New `tools/context/compare.go` and `.zazz/evaluation/context-tools.md`. Modify dispatch and the context tools guide. | Validate trial ledgers and report adoption |
@@ -56,7 +65,9 @@ configuration outside Git. Record extra files and reasons in the owning contract
 ```text
 Claude Code, Codex or Antigravity
     → 01 verify root, record counters for the task
+    → 01B reconcile G1 → collect five more Sol tasks → review results
     → 02 Go question → client-specific gopls → inspect source
+    → 02B verify the agent uses the appropriate lookup on two Go questions
     → 04 current PR → assigned specification and matched standards
                      → 03 unresolved documentation question → local QMD
                      → 06 unresolved cross-package question → optional graph
@@ -71,7 +82,9 @@ Treat every command below as planned until its phase passes.
 | Owner | Stable boundary used by later phases |
 | --- | --- |
 | 01 | `doctor --json` returns version 1 with `root`, `key`, `branch`, `head`, `module`. A private workspace key survives branch changes. The usage record is separate. |
-| 02 | Claude Code uses LSP, Codex uses gopls MCP, and Antigravity uses verified agent navigation or local gopls MCP. Each client runs independently. |
+| 01B | `collect` validates one graded Codex attempt. The first task doubles as the smoke check only when the frozen protocol is met. |
+| 02 | Use direct Go LSP. Claude Code uses its plugin. Codex invokes gopls directly. Antigravity uses verified agent navigation or the same gopls commands. |
+| 02B | Trace Go definitions and callers with the language server. Read known lines directly. Verify successful lookups separately from answer correctness. |
 | 03 | `docs COLLECTION QUERY` returns bounded relative paths, headings, line ranges and excerpts. The refresh lock and verified snapshot belong to this phase. |
 | 04 | `active` returns the current layer's parent, contracts, headings and applicable standards. Direct required reading precedes optional search. |
 | 05 | Aggregate comparisons consume the 01 ledger and 03 refresh counters. Raw prompts and returned text stay out of exported summaries. |

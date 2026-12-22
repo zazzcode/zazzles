@@ -32,7 +32,8 @@ complete baseline for remediation. Public samples and SBOMs omit required run ev
   and skill.
 
 The integrated dependency workflow covers locked npm and pnpm projects with
-both detector scopes and qualified frozen Audit evidence. Candidate preparation,
+both detector scopes, and locked Yarn 1 and Yarn 4 projects with their one all-scope pass,
+with qualified frozen Audit evidence. Candidate preparation,
 test execution, and any hosted publication require separately authorized actors
 or tools. The included offline rehearsal exercises the controller with real
 Audit capture and comparison over synthetic evidence. Code Scan repairs use an

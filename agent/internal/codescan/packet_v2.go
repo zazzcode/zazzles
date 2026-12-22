@@ -49,7 +49,8 @@ type packetResponseV2 struct {
 }
 
 // packetItemV2 is one selected item. Every location is an index into
-// locations, and every peer an index into members.
+// locations, every peer an index into members, and every trigger of a hold
+// an index into hold_triggers.
 type packetItemV2 struct {
 	WorkID          string              `json:"work_id"`
 	FindingID       string              `json:"finding_id"`
@@ -72,7 +73,7 @@ type packetItemV2 struct {
 	EvidenceOmitted      int                 `json:"evidence_omitted"`
 	Claim                packetClaim         `json:"claim"`
 	Blockers             []packetBlockerV2   `json:"blockers"`
-	Holds                []packetHold        `json:"holds"`
+	Holds                []packetHoldV2      `json:"holds"`
 	Judgment             *packetJudgment     `json:"judgment"`
 	StatusFromAssessment bool                `json:"status_from_assessment"`
 	QuestionVersion      *string             `json:"question_version"`
@@ -150,17 +151,32 @@ func runPacketV2(raw []byte, out io.Writer) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	intake, err := intakeFromCapture(request, c, false, b)
+	result, err := packetV2Result(req, request, c, prose, access, b)
 	if err != nil {
 		return 1, err
+	}
+	response, err := encodePacketV2(result, maxResponse)
+	if err != nil {
+		return 1, err
+	}
+	return writePacket(response, result.Binding, out)
+}
+
+// packetV2Result selects the items of a request in a loaded capture and
+// builds the response: the packet v1 facts of each item and the tables of
+// its context.
+func packetV2Result(req packetRequestV2, request Request, c capture, prose map[string]packetProse, access map[string]entryAccessDetail, b *budget) (packetResponseV2, error) {
+	intake, err := intakeFromCapture(request, c, false, b)
+	if err != nil {
+		return packetResponseV2{}, err
 	}
 	homes, err := newHomeIndex(c, prose)
 	if err != nil {
-		return 1, err
+		return packetResponseV2{}, err
 	}
 	selected, empty, cursor, err := selectPacketRecords(c, homes, req)
 	if err != nil {
-		return 1, err
+		return packetResponseV2{}, err
 	}
 	result := packetResponseV2{NextCursor: cursor}
 	var judgments []intakeJudgment
@@ -171,19 +187,13 @@ func runPacketV2(raw []byte, out io.Writer) (int, error) {
 	for _, record := range selected {
 		p := x.facts(c.items[record], prose[c.items[record].FindingID])
 		if err := b.add(1 + len(p.Evidence) + len(p.ModelAnswers) + len(p.Holds)); err != nil {
-			return 1, err
+			return packetResponseV2{}, err
 		}
 		result.Packets = append(result.Packets, p)
 	}
 	result.AnswerMeanings = responseAnswerMeanings(result.Packets)
-	if err := newPacketContext(x, homes, access, selected, empty).fill(&result, b); err != nil {
-		return 1, err
-	}
-	response, err := encodePacketV2(result, maxResponse)
-	if err != nil {
-		return 1, err
-	}
-	return writePacket(response, result.Binding, out)
+	err = newPacketContext(x, homes, access, selected, empty).fill(&result, b)
+	return result, err
 }
 
 // readPacketRequestV2 checks the form of the selector, then the capture, so
@@ -294,6 +304,7 @@ func encodePacketV2(result packetResponseV2, limit int) ([]byte, error) {
 	responseTable(b, "functions", result.Functions)
 	field("functions_recorded", result.FunctionsRecorded)
 	responseTable(b, "groups", result.Groups)
+	responseTable(b, "hold_triggers", result.HoldTriggers)
 	field("holds", result.Holds)
 	field("judgment_ledger", result.JudgmentLedger)
 	field("kind", "packet")

@@ -373,7 +373,8 @@ that a `placement` has a known source and values, and that every location in a f
 
 **Eligible for a card, one definition.** Under rules 2 to 4 an operation is eligible when two or more entries reach it. Under rule 5
 ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) the unit is the **function**: the innermost recorded function that holds the
-operation, or the operation itself when none is recorded. A function is eligible when two or more distinct entries stand behind it, the union over its
+operation, or the operation itself when none is recorded. A function without a name that is not handed to the server, such as a callback, is part of the
+function around it (07.16). A function is eligible when two or more distinct entries stand behind it, the union over its
 operations of three sources: `roster`, the entries that reach them with a record that is no setting; and, by the registered definitions behind each
 operation, `ties`, the rows' `entry_ids`, and `model`, the entries that a saved model placement settles
 ([section 2.4](#24-registered-functions)). The definitions behind an operation are the innermost registered definition that holds it and the registered

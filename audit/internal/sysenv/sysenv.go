@@ -15,11 +15,15 @@ import (
 	"strings"
 )
 
-// Vars is one environment, in os.Environ form. The zero Vars is the process environment.
+// Vars is one environment, in os.Environ form. The zero Vars is the process environment; a
+// Vars made by Of is meant for tests, and its PATH search follows Unix rules.
 type Vars struct {
 	list []string
 	own  bool
 }
+
+// Own reports whether v holds its own variables rather than reading the process environment.
+func (v Vars) Own() bool { return v.own }
 
 // Of returns an environment holding exactly list, in os.Environ form. A later entry for a
 // name overrides an earlier one, as it does for a child process.

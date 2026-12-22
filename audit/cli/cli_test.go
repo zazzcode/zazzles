@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"reflect"
 	"runtime/debug"
 	"slices"
 	"strconv"
@@ -128,7 +127,8 @@ type testVars struct {
 // parallel marks t parallel, as t.Parallel does, and gives it its own environment, a copy of
 // its parent test's or of the process environment. From then on fakeTools and setenv change
 // that environment instead of the process's, which t.Parallel forbids, and expect runs commands
-// in it. A command run by invoke or Run takes it through ownEnv.
+// in it, as queryRun does. A test that calls invoke or Run itself passes its Env through
+// ownEnv, and one that calls a function taking a sysenv.Vars passes testVarsOf(t).
 func parallel(t *testing.T) {
 	t.Helper()
 	t.Parallel()
@@ -190,10 +190,19 @@ func getenv(t *testing.T, name string) string {
 
 // ownEnv returns env with t's own environment when t has one and env names none.
 func ownEnv(t *testing.T, env Env) Env {
-	if v := inherited(t); v != nil && reflect.ValueOf(env.vars).IsZero() {
-		env.vars = sysenv.Of(v.list)
+	if !env.vars.Own() {
+		env.vars = testVarsOf(t)
 	}
 	return env
+}
+
+// testVarsOf returns t's own environment, or the zero Vars, the process environment, when t
+// has none.
+func testVarsOf(t *testing.T) sysenv.Vars {
+	if v := inherited(t); v != nil {
+		return sysenv.Of(v.list)
+	}
+	return sysenv.Vars{}
 }
 
 // fakeTools puts only the named fake tools on PATH, with empty home and configuration

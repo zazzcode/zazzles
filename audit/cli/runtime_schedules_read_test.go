@@ -104,7 +104,7 @@ func TestQueryReadsSavedRuntimeSchedules(t *testing.T) {
 		bundle := filepath.Join(t.TempDir(), name)
 		copyTree(t, out, bundle)
 		rewriteManifest(t, bundle, edit)
-		if r := queryRun("summary", "--project", ".", "--bundle", bundle); r.code != 3 || !strings.Contains(r.stderr, "schedule") {
+		if r := queryRun(t, "summary", "--project", ".", "--bundle", bundle); r.code != 3 || !strings.Contains(r.stderr, "schedule") {
 			t.Errorf("%s snapshot: exit %d, stderr %s", name, r.code, r.stderr)
 		}
 	}

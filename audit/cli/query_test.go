@@ -154,7 +154,7 @@ func TestQueryErrors(t *testing.T) {
 		{"no bundle", []string{"summary", "--bundle", filepath.Join(t.TempDir(), "absent")}, 3, `"error":"unreadable"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r := queryRun(tc.args...)
+			r := queryRun(t, tc.args...)
 			if r.code != tc.exit || r.stdout != "" || !strings.Contains(r.stderr, tc.stderr) {
 				t.Fatalf("exit %d (want %d)\nstdout: %q\nstderr: %s", r.code, tc.exit, r.stdout, r.stderr)
 			}
@@ -396,7 +396,7 @@ func TestQueryReleaseMatchesTrace(t *testing.T) {
 		{evaluatorFourBundle(t, t.TempDir()), `{"error":"evaluator_mismatch","saved":4,"current":` + itoa(recommendationEvaluator) + "}\n"},
 		{queryWorkspace(t), `{"error":"inputs_missing"}` + "\n"},
 	} {
-		r := queryRun("release", "zq-alpha", "1.1.0", "--bundle", tc.bundle)
+		r := queryRun(t, "release", "zq-alpha", "1.1.0", "--bundle", tc.bundle)
 		if r.code != 3 || r.stdout != "" || r.stderr != tc.want {
 			t.Errorf("release: exit %d, stdout %q, stderr %q, want %q", r.code, r.stdout, r.stderr, tc.want)
 		}

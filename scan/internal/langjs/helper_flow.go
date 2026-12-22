@@ -178,6 +178,9 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 		unbound = true
 		child.env[p.name] = value{gaps: []analysis.Gap{{Kind: "unknown_value", Detail: "helper parameter has no argument: " + p.name, At: parse.Span(hm.file, p.node)}}}
 	}
+	if x := f.outside; x != nil && x.reached != nil {
+		x.passes(f, call, hm, helper, args) // function_roots.go
+	}
 	child.statements(helper.ChildByFieldName("body"))
 	f.uses = append(f.uses, child.uses...)
 	for _, g := range child.gaps[before:] {

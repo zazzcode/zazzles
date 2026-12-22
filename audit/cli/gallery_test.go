@@ -27,7 +27,7 @@ func TestAuditPlanningGallery(t *testing.T) {
 	}{
 		{"juice-shop", "https://github.com/juice-shop/juice-shop", 59, 162, 193},
 		{"vuln-nextjs", "https://github.com/zazzcode/vuln-nextjs", 10, 79, 107},
-		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 29, 131, 131},
+		{"vuln-symfony", "https://github.com/zazzcode/vuln-symfony", 29, 135, 135},
 		{"ThreatByte", "https://github.com/anotherik/ThreatByte", 4, 22, 22},
 		{"capital", "https://github.com/Checkmarx/capital", 97, 235, 286},
 		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2},

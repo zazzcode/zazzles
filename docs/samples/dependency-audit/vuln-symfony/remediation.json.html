@@ -22,7 +22,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>vuln-symfony · Recommendations</h1>
-<small>Original file SHA-256 <code>16a1f1b2dd0d0ca41738834aad20e46d69ad5c062a76ec39fb68fc79b4d623c0</code></small>
+<small>Original file SHA-256 <code>ee9e8b2efd70c98a63008613fdebe7c7fc8f298d5b74e8e99ff36ab122ab4105</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
   "candidate_evaluation_version": 13,
@@ -54,7 +54,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         },
         {
           "name": "NVD",
-          "status": "fetched, not_applicable"
+          "status": "fetched, not_applicable, unavailable (not_found)"
         },
         {
           "name": "OSV",
@@ -7471,7 +7471,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "id": "2256085a26ef7c5aabe3cce017485403c21c3d76b7a3a954f38b1b2f63d55722",
+          "id": "e0a55bf59ebac80dc0d20478c34886fa913d584bc2e3b9cc48ed9f0ad78169f7",
           "controller": {
             "to": "symfony/debug-bundle",
             "manifest": "composer.json",
@@ -7578,7 +7578,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "twig/twig",
               "location": "twig/twig",
               "current": "v3.21.1",
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "manifest_edit": false,
               "selectors": [
                 {
@@ -7624,7 +7624,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "resolves_to": "v3.32.0",
+              "resolves_to": "v3.32.1",
               "resolves_status": "clears",
               "change_size": "minor"
             }
@@ -7745,22 +7745,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "PKSA-5k7f-wvjj-jrgw",
                 "PKSA-dpx1-78wg-1kqs",
                 "PKSA-dq27-x2jc-ksbp",
+                "PKSA-f86z-x44d-xqqr",
                 "PKSA-fbvq-z33h-r2np",
                 "PKSA-g9zw-qxh8-pq8w",
                 "PKSA-gw7n-z4yx-7xjt",
                 "PKSA-h8hf-ytnd-5t9q",
                 "PKSA-hjpc-r7p2-zyfx",
                 "PKSA-hs2m-ms65-2zgg",
+                "PKSA-hw1r-dr9r-zdcm",
                 "PKSA-k9x8-rxqp-rkb4",
                 "PKSA-kvv6-36cr-fkzb",
                 "PKSA-n14z-jjjg-g8vd",
+                "PKSA-rgff-47cp-r7qy",
                 "PKSA-sjvz-tbbr-vwth",
                 "PKSA-szz8-81wy-3x8z",
                 "PKSA-tfq6-ydd8-dhbf",
                 "PKSA-v6ry-d7gg-9dnc",
                 "PKSA-wwb1-81rc-pd65",
                 "PKSA-xx6c-6d96-db2w",
-                "PKSA-yd6k-t2gh-1m43"
+                "PKSA-yd6k-t2gh-1m43",
+                "PKSA-z3tt-2wwq-j9dq"
               ],
               "selectors": [
                 {
@@ -7806,7 +7810,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "reason": "requires_resolution"
             }
           ],
@@ -7967,7 +7971,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "package": "twig/twig",
-              "version": "v3.31.1",
+              "version": "v3.32.1",
               "source": "repo.packagist.org",
               "engines": {
                 "php": "&gt;=8.1.0"
@@ -18436,7 +18440,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "id": "19940a48a28a909dfd496238efd7783f55165f2d702399328b61a6b1b9e98164",
+          "id": "21e683482d03fd135358f412bd73bf6af419d6066123a0565de2f74488aa7ab9",
           "controller": {
             "to": "symfony/twig-bundle",
             "manifest": "composer.json",
@@ -18660,7 +18664,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "twig/twig",
               "location": "twig/twig",
               "current": "v3.21.1",
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "manifest_edit": false,
               "selectors": [
                 {
@@ -18706,7 +18710,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "resolves_to": "v3.32.0",
+              "resolves_to": "v3.32.1",
               "resolves_status": "clears",
               "change_size": "minor"
             }
@@ -18936,22 +18940,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "PKSA-5k7f-wvjj-jrgw",
                 "PKSA-dpx1-78wg-1kqs",
                 "PKSA-dq27-x2jc-ksbp",
+                "PKSA-f86z-x44d-xqqr",
                 "PKSA-fbvq-z33h-r2np",
                 "PKSA-g9zw-qxh8-pq8w",
                 "PKSA-gw7n-z4yx-7xjt",
                 "PKSA-h8hf-ytnd-5t9q",
                 "PKSA-hjpc-r7p2-zyfx",
                 "PKSA-hs2m-ms65-2zgg",
+                "PKSA-hw1r-dr9r-zdcm",
                 "PKSA-k9x8-rxqp-rkb4",
                 "PKSA-kvv6-36cr-fkzb",
                 "PKSA-n14z-jjjg-g8vd",
+                "PKSA-rgff-47cp-r7qy",
                 "PKSA-sjvz-tbbr-vwth",
                 "PKSA-szz8-81wy-3x8z",
                 "PKSA-tfq6-ydd8-dhbf",
                 "PKSA-v6ry-d7gg-9dnc",
                 "PKSA-wwb1-81rc-pd65",
                 "PKSA-xx6c-6d96-db2w",
-                "PKSA-yd6k-t2gh-1m43"
+                "PKSA-yd6k-t2gh-1m43",
+                "PKSA-z3tt-2wwq-j9dq"
               ],
               "selectors": [
                 {
@@ -18997,7 +19005,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "reason": "requires_resolution"
             }
           ],
@@ -19176,7 +19184,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "package": "twig/twig",
-              "version": "v3.31.1",
+              "version": "v3.32.1",
               "source": "repo.packagist.org",
               "engines": {
                 "php": "&gt;=8.1.0"
@@ -19921,7 +19929,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "id": "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7",
+          "id": "6d2d7c51499e023c78b5f22abba71043a28bc9f386e506403ecf630483408703",
           "controller": {
             "to": "symfony/web-profiler-bundle",
             "manifest": "composer.json",
@@ -20192,7 +20200,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "twig/twig",
               "location": "twig/twig",
               "current": "v3.21.1",
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "manifest_edit": false,
               "selectors": [
                 {
@@ -20238,7 +20246,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "resolves_to": "v3.32.0",
+              "resolves_to": "v3.32.1",
               "resolves_status": "clears",
               "change_size": "minor"
             }
@@ -20544,22 +20552,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "PKSA-5k7f-wvjj-jrgw",
                 "PKSA-dpx1-78wg-1kqs",
                 "PKSA-dq27-x2jc-ksbp",
+                "PKSA-f86z-x44d-xqqr",
                 "PKSA-fbvq-z33h-r2np",
                 "PKSA-g9zw-qxh8-pq8w",
                 "PKSA-gw7n-z4yx-7xjt",
                 "PKSA-h8hf-ytnd-5t9q",
                 "PKSA-hjpc-r7p2-zyfx",
                 "PKSA-hs2m-ms65-2zgg",
+                "PKSA-hw1r-dr9r-zdcm",
                 "PKSA-k9x8-rxqp-rkb4",
                 "PKSA-kvv6-36cr-fkzb",
                 "PKSA-n14z-jjjg-g8vd",
+                "PKSA-rgff-47cp-r7qy",
                 "PKSA-sjvz-tbbr-vwth",
                 "PKSA-szz8-81wy-3x8z",
                 "PKSA-tfq6-ydd8-dhbf",
                 "PKSA-v6ry-d7gg-9dnc",
                 "PKSA-wwb1-81rc-pd65",
                 "PKSA-xx6c-6d96-db2w",
-                "PKSA-yd6k-t2gh-1m43"
+                "PKSA-yd6k-t2gh-1m43",
+                "PKSA-z3tt-2wwq-j9dq"
               ],
               "selectors": [
                 {
@@ -20605,7 +20617,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "reason": "requires_resolution"
             }
           ],
@@ -20878,7 +20890,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "package": "twig/twig",
-              "version": "v3.31.1",
+              "version": "v3.32.1",
               "source": "repo.packagist.org",
               "engines": {
                 "php": "&gt;=8.1.0"
@@ -21193,7 +21205,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "id": "e3d9a19cb7a1a3c97a743ade81aba73c610879fe6b656b2c316ae664baea088a",
+          "id": "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
           "controller": {
             "to": "twig/extra-bundle",
             "manifest": "composer.json",
@@ -21464,7 +21476,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "twig/twig",
               "location": "twig/twig",
               "current": "v3.21.1",
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "manifest_edit": false,
               "selectors": [
                 {
@@ -21510,7 +21522,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "resolves_to": "v3.32.0",
+              "resolves_to": "v3.32.1",
               "resolves_status": "clears",
               "change_size": "minor"
             }
@@ -21816,22 +21828,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "PKSA-5k7f-wvjj-jrgw",
                 "PKSA-dpx1-78wg-1kqs",
                 "PKSA-dq27-x2jc-ksbp",
+                "PKSA-f86z-x44d-xqqr",
                 "PKSA-fbvq-z33h-r2np",
                 "PKSA-g9zw-qxh8-pq8w",
                 "PKSA-gw7n-z4yx-7xjt",
                 "PKSA-h8hf-ytnd-5t9q",
                 "PKSA-hjpc-r7p2-zyfx",
                 "PKSA-hs2m-ms65-2zgg",
+                "PKSA-hw1r-dr9r-zdcm",
                 "PKSA-k9x8-rxqp-rkb4",
                 "PKSA-kvv6-36cr-fkzb",
                 "PKSA-n14z-jjjg-g8vd",
+                "PKSA-rgff-47cp-r7qy",
                 "PKSA-sjvz-tbbr-vwth",
                 "PKSA-szz8-81wy-3x8z",
                 "PKSA-tfq6-ydd8-dhbf",
                 "PKSA-v6ry-d7gg-9dnc",
                 "PKSA-wwb1-81rc-pd65",
                 "PKSA-xx6c-6d96-db2w",
-                "PKSA-yd6k-t2gh-1m43"
+                "PKSA-yd6k-t2gh-1m43",
+                "PKSA-z3tt-2wwq-j9dq"
               ],
               "selectors": [
                 {
@@ -21877,7 +21893,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "reason": "requires_resolution"
             }
           ],
@@ -22150,7 +22166,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "package": "twig/twig",
-              "version": "v3.31.1",
+              "version": "v3.32.1",
               "source": "repo.packagist.org",
               "engines": {
                 "php": "&gt;=8.1.0"
@@ -22262,7 +22278,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "id": "1396ad149d2a534e6966ddbe8f461b248538b0186c8c52343c47ac0263d351fe",
+          "id": "6258c529acce904d5207465ca1879fad2171f01b3a7bfa40236b3873d6e7d057",
           "controller": {
             "to": "twig/string-extra",
             "manifest": "composer.json",
@@ -22294,7 +22310,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "twig/twig",
               "location": "twig/twig",
               "current": "v3.21.1",
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "manifest_edit": false,
               "selectors": [
                 {
@@ -22340,7 +22356,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "resolves_to": "v3.32.0",
+              "resolves_to": "v3.32.1",
               "resolves_status": "clears",
               "change_size": "minor"
             }
@@ -22367,22 +22383,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "PKSA-5k7f-wvjj-jrgw",
                 "PKSA-dpx1-78wg-1kqs",
                 "PKSA-dq27-x2jc-ksbp",
+                "PKSA-f86z-x44d-xqqr",
                 "PKSA-fbvq-z33h-r2np",
                 "PKSA-g9zw-qxh8-pq8w",
                 "PKSA-gw7n-z4yx-7xjt",
                 "PKSA-h8hf-ytnd-5t9q",
                 "PKSA-hjpc-r7p2-zyfx",
                 "PKSA-hs2m-ms65-2zgg",
+                "PKSA-hw1r-dr9r-zdcm",
                 "PKSA-k9x8-rxqp-rkb4",
                 "PKSA-kvv6-36cr-fkzb",
                 "PKSA-n14z-jjjg-g8vd",
+                "PKSA-rgff-47cp-r7qy",
                 "PKSA-sjvz-tbbr-vwth",
                 "PKSA-szz8-81wy-3x8z",
                 "PKSA-tfq6-ydd8-dhbf",
                 "PKSA-v6ry-d7gg-9dnc",
                 "PKSA-wwb1-81rc-pd65",
                 "PKSA-xx6c-6d96-db2w",
-                "PKSA-yd6k-t2gh-1m43"
+                "PKSA-yd6k-t2gh-1m43",
+                "PKSA-z3tt-2wwq-j9dq"
               ],
               "selectors": [
                 {
@@ -22428,7 +22448,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "reason": "requires_resolution"
             }
           ],
@@ -22466,7 +22486,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "release_evidence": [
             {
               "package": "twig/twig",
-              "version": "v3.31.1",
+              "version": "v3.32.1",
               "source": "repo.packagist.org",
               "engines": {
                 "php": "&gt;=8.1.0"
@@ -22488,7 +22508,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           ]
         },
         {
-          "id": "c07f14a7d653070e4aead36f0700cdb3b9f568b60cdf95296ebfed7d7023b4e9",
+          "id": "10dbbcf5e184c35d5b8e45931f89f7e46daa52dd1e3b9c96be0a5ad07cf6ca7b",
           "controller": {
             "to": "twig/twig",
             "manifest": "composer.json",
@@ -22503,7 +22523,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "package": "twig/twig",
               "location": "twig/twig",
               "current": "v3.21.1",
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "declaration": "^2.12|^3.0",
               "manifest_edit": false,
               "selectors": [
@@ -22550,7 +22570,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "resolves_to": "v3.32.0",
+              "resolves_to": "v3.32.1",
               "resolves_status": "clears",
               "change_size": "minor"
             }
@@ -22577,22 +22597,26 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "PKSA-5k7f-wvjj-jrgw",
                 "PKSA-dpx1-78wg-1kqs",
                 "PKSA-dq27-x2jc-ksbp",
+                "PKSA-f86z-x44d-xqqr",
                 "PKSA-fbvq-z33h-r2np",
                 "PKSA-g9zw-qxh8-pq8w",
                 "PKSA-gw7n-z4yx-7xjt",
                 "PKSA-h8hf-ytnd-5t9q",
                 "PKSA-hjpc-r7p2-zyfx",
                 "PKSA-hs2m-ms65-2zgg",
+                "PKSA-hw1r-dr9r-zdcm",
                 "PKSA-k9x8-rxqp-rkb4",
                 "PKSA-kvv6-36cr-fkzb",
                 "PKSA-n14z-jjjg-g8vd",
+                "PKSA-rgff-47cp-r7qy",
                 "PKSA-sjvz-tbbr-vwth",
                 "PKSA-szz8-81wy-3x8z",
                 "PKSA-tfq6-ydd8-dhbf",
                 "PKSA-v6ry-d7gg-9dnc",
                 "PKSA-wwb1-81rc-pd65",
                 "PKSA-xx6c-6d96-db2w",
-                "PKSA-yd6k-t2gh-1m43"
+                "PKSA-yd6k-t2gh-1m43",
+                "PKSA-z3tt-2wwq-j9dq"
               ],
               "selectors": [
                 {
@@ -22638,7 +22662,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "target": "v3.31.1",
+              "target": "v3.32.1",
               "reason": "requires_resolution"
             }
           ],
@@ -22676,7 +22700,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "release_evidence": [
             {
               "package": "twig/twig",
-              "version": "v3.31.1",
+              "version": "v3.32.1",
               "source": "repo.packagist.org",
               "engines": {
                 "php": "&gt;=8.1.0"
@@ -22700,7 +22724,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       ],
       "plan": {
         "recommendations": [
-          "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7",
+          "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
           "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
           "135ebfd61d19e19d0229f59a7eb8cdc1dba3dcd3160a375fa667fec1b994306f",
           "23aa53c1df62e1c90ddc60c05963db1270e484ed8ffd2e37b5078b3520d43040",
@@ -22759,7 +22783,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "patch",
             "recommendations": [
-              "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7"
+              "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c"
             ]
           },
           {
@@ -22831,7 +22855,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "patch",
             "recommendations": [
-              "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7",
+              "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
               "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
               "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
             ]
@@ -22863,7 +22887,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "patch",
             "recommendations": [
-              "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7",
+              "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
               "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
               "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
             ]
@@ -22902,7 +22926,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "patch",
             "recommendations": [
-              "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7",
+              "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
               "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
               "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
             ]
@@ -22955,7 +22979,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "patch",
             "recommendations": [
-              "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7",
+              "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c",
               "ebd7d8d7831269c98bb76af5fdf486eba16d3205616a2f44a8abfd4c5451b540",
               "c096b8c3d98215529b7ac31292765f7241a13ace47ba9490a21b84561b1d5f6b"
             ]
@@ -22987,7 +23011,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "resolves_status": "clears",
             "change_size": "patch",
             "recommendations": [
-              "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7"
+              "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c"
             ]
           },
           {
@@ -22995,7 +23019,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "package": "twig/twig",
             "location": "twig/twig",
             "current": "v3.21.1",
-            "target": "v3.31.1",
+            "target": "v3.32.1",
             "manifest_edit": false,
             "selectors": [
               {
@@ -23041,11 +23065,11 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "kind": "prod"
               }
             ],
-            "resolves_to": "v3.32.0",
+            "resolves_to": "v3.32.1",
             "resolves_status": "clears",
             "change_size": "minor",
             "recommendations": [
-              "6820c845807bd4448d035444cf038a2215283087b9b201dd6abed028e0e7c2f7"
+              "07668c6b957280b4a865921a83df60f280fbbdddffd3e8138f32b1f5c70f270c"
             ]
           },
           {
@@ -23849,19 +23873,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         ],
         "excluded": [
           {
-            "recommendation": "1396ad149d2a534e6966ddbe8f461b248538b0186c8c52343c47ac0263d351fe",
+            "recommendation": "10dbbcf5e184c35d5b8e45931f89f7e46daa52dd1e3b9c96be0a5ad07cf6ca7b",
             "reason": "no_added_coverage"
           },
           {
-            "recommendation": "19940a48a28a909dfd496238efd7783f55165f2d702399328b61a6b1b9e98164",
+            "recommendation": "21e683482d03fd135358f412bd73bf6af419d6066123a0565de2f74488aa7ab9",
             "reason": "no_added_coverage"
           },
           {
             "recommendation": "2254abaaf5731a66814454c05f81f41385a4429f2e53f3521aafd8b6b6999fcf",
-            "reason": "no_added_coverage"
-          },
-          {
-            "recommendation": "2256085a26ef7c5aabe3cce017485403c21c3d76b7a3a954f38b1b2f63d55722",
             "reason": "no_added_coverage"
           },
           {
@@ -23877,11 +23897,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "no_added_coverage"
           },
           {
-            "recommendation": "99a913e095b8a420261ab18c8e6dc8cbaa83e37dbbdff4e5c0910c0da6f9fc95",
+            "recommendation": "6258c529acce904d5207465ca1879fad2171f01b3a7bfa40236b3873d6e7d057",
             "reason": "no_added_coverage"
           },
           {
-            "recommendation": "c07f14a7d653070e4aead36f0700cdb3b9f568b60cdf95296ebfed7d7023b4e9",
+            "recommendation": "6d2d7c51499e023c78b5f22abba71043a28bc9f386e506403ecf630483408703",
+            "reason": "no_added_coverage"
+          },
+          {
+            "recommendation": "99a913e095b8a420261ab18c8e6dc8cbaa83e37dbbdff4e5c0910c0da6f9fc95",
             "reason": "no_added_coverage"
           },
           {
@@ -23889,7 +23913,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             "reason": "no_added_coverage"
           },
           {
-            "recommendation": "e3d9a19cb7a1a3c97a743ade81aba73c610879fe6b656b2c316ae664baea088a",
+            "recommendation": "e0a55bf59ebac80dc0d20478c34886fa913d584bc2e3b9cc48ed9f0ad78169f7",
             "reason": "no_added_coverage"
           }
         ],

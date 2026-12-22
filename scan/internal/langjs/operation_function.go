@@ -40,7 +40,7 @@ func (s *moduleSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 // gives none. A callable without a name of its own that is written in a
 // call's arguments, in an array, after a logical or other compound
 // assignment (x ||= ...), after export = or in any other place has no label.
-// One that is returned (jsReturned) has none either and says so, so that
+// One that is returned (jsReturnGrammar) has none either and says so, so that
 // parse names it after the function that returns it.
 func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
@@ -63,40 +63,36 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 		if id := n.ChildByFieldName("name"); c.Label == "" && id != nil && n.Kind() != "arrow_function" {
 			c.Label = jsText(id, src)
 		}
-		c.Returned = c.Label == "" && jsReturned(n)
+		c.Returned = c.Label == "" && parse.Returned(n, jsReturnGrammar)
 	default:
 		return parse.Callable{}, false
 	}
 	return c, true
 }
 
-// jsReturned reports a function expression or arrow function that is the
-// value the callable around it returns: the operand of a return statement or
-// the body of an arrow function, read through parentheses, type wrappers,
-// either branch of a conditional and either operand of &&, || and ??, whose
-// value is one of their operands.
-func jsReturned(n *sitter.Node) bool {
-	value := n
-	for p := n.Parent(); p != nil; value, p = p, p.Parent() {
-		switch p.Kind() {
-		case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "type_assertion":
-		case "ternary_expression":
-			if jsSame(p.ChildByFieldName("condition"), value) {
-				return false
-			}
-		case "binary_expression":
-			if op := p.ChildByFieldName("operator"); op == nil || op.Kind() != "&&" && op.Kind() != "||" && op.Kind() != "??" {
-				return false
-			}
-		case "return_statement":
-			return true
-		case "arrow_function":
-			return jsSame(p.ChildByFieldName("body"), value)
-		default:
-			return false
-		}
-	}
-	return false
+// jsReturnGrammar is the grammar table of parse.Returned for JavaScript and
+// TypeScript: the operand of a return statement or the body of an arrow
+// function, read through parentheses, type wrappers, either branch of a
+// conditional and either operand of &&, || and ??, whose value is one of
+// their operands.
+var jsReturnGrammar = &parse.ReturnGrammar{
+	Return: "return_statement",
+	Body:   map[string]bool{"arrow_function": true},
+	Value: map[string][]parse.Operand{
+		"parenthesized_expression": parse.AnyOperand,
+		"as_expression":            parse.AnyOperand,
+		"satisfies_expression":     parse.AnyOperand,
+		"non_null_expression":      parse.AnyOperand,
+		"type_assertion":           parse.AnyOperand,
+		"ternary_expression":       {{Field: "consequence"}, {Field: "alternative"}},
+	},
+	Operators: map[string]map[string][]parse.Operand{
+		"binary_expression": {
+			"&&": {{Field: "left"}, {Field: "right"}},
+			"||": {{Field: "left"}, {Field: "right"}},
+			"??": {{Field: "left"}, {Field: "right"}},
+		},
+	},
 }
 
 // jsDecorator reports a decorator, attached to a class, a member or a
@@ -104,10 +100,6 @@ func jsReturned(n *sitter.Node) bool {
 func jsDecorator(n *sitter.Node) bool { return n.Kind() == "decorator" }
 
 func jsText(n *sitter.Node, src []byte) string { return string(src[n.StartByte():n.EndByte()]) }
-
-func jsSame(a, b *sitter.Node) bool {
-	return a != nil && b != nil && a.StartByte() == b.StartByte() && a.EndByte() == b.EndByte() && a.Kind() == b.Kind()
-}
 
 // jsBinding returns the name that a function expression is bound to, or "".
 func jsBinding(n *sitter.Node, src []byte) string {
@@ -125,19 +117,19 @@ func jsBinding(n *sitter.Node, src []byte) string {
 	}
 	switch p.Kind() {
 	case "variable_declarator":
-		if jsSame(p.ChildByFieldName("value"), value) {
+		if parse.SameNode(p.ChildByFieldName("value"), value) {
 			return jsTarget(p.ChildByFieldName("name"), src)
 		}
 	case "assignment_expression":
-		if jsSame(p.ChildByFieldName("right"), value) {
+		if parse.SameNode(p.ChildByFieldName("right"), value) {
 			return jsTarget(p.ChildByFieldName("left"), src)
 		}
 	case "pair":
-		if jsSame(p.ChildByFieldName("value"), value) {
+		if parse.SameNode(p.ChildByFieldName("value"), value) {
 			return jsTarget(p.ChildByFieldName("key"), src)
 		}
 	case "field_definition", "public_field_definition":
-		if !jsSame(p.ChildByFieldName("value"), value) {
+		if !parse.SameNode(p.ChildByFieldName("value"), value) {
 			return ""
 		}
 		k := p.ChildByFieldName("property")
@@ -148,7 +140,7 @@ func jsBinding(n *sitter.Node, src []byte) string {
 			return jsClassOwner(p.Parent(), src) + key
 		}
 	case "export_statement":
-		if jsSame(p.ChildByFieldName("value"), value) {
+		if parse.SameNode(p.ChildByFieldName("value"), value) {
 			return "default"
 		}
 	}

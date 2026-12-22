@@ -21,11 +21,126 @@ import (
 // function or a lambda, read through the expressions whose value can be it
 // (parentheses, type wrappers, a branch of a conditional, an operand of an
 // operator whose value is one of its operands). A call of it, an argument
-// and any other place are not.
+// and any other place are not. The adapter sets it with Returned and its
+// ReturnGrammar; the walk has that one owner.
 type Callable struct {
 	Label            string
 	Parameters, Body *sitter.Node
 	Returned         bool
+}
+
+// ReturnGrammar is what an adapter says of its grammar for Returned. It is a
+// table of node kinds and field names of the language's syntax and names no
+// framework or library. Every form that Returned reads is one entry here,
+// with one row in the adapter's TestReturnedFunctionReference.
+//
+//   - Return is the kind of a return statement: an expression that reaches
+//     it is its operand.
+//   - Body holds the kinds of a callable with an expression body, under the
+//     field "body" (an arrow function, a lambda).
+//   - Value holds the kinds of an expression whose value is, or can be, the
+//     value of one of its operands, with the places of those operands:
+//     parentheses, a type wrapper, a conditional and its branches, a comma
+//     expression and its last operand.
+//   - Operators holds the kinds of an operator expression, whose operator
+//     token stands under the field "operator", and for each operator token
+//     whose value can be an operand the places of those operands. An
+//     operator that is not listed gives another value, such as a boolean.
+//
+// A place is listed only when the node's value can be a callable standing
+// there. A callable is truthy, so the left operand of an operator that
+// gives its right operand when the left one is truthy (a && b, a and b) is
+// no place, and neither is the condition of a conditional.
+type ReturnGrammar struct {
+	Return    string
+	Body      map[string]bool
+	Value     map[string][]Operand
+	Operators map[string]map[string][]Operand
+}
+
+// Operand is a place of an operand in its node: any child (Any), the child
+// under a field (Field), or the first or the last named child, comments
+// aside (First, Last). Without, when set, limits the place to a node that
+// has no child under that field (the condition of PHP's a ?: b, which has no
+// middle branch).
+type Operand struct {
+	Any, First, Last bool
+	Field, Without   string
+}
+
+// AnyOperand is the place list of a kind with one operand, such as
+// parentheses.
+var AnyOperand = []Operand{{Any: true}}
+
+// Returned is the one walk behind Callable.Returned: it reports whether the
+// callable n is the value that the callable around it returns, by the
+// adapter's grammar g. It climbs from n while each node around it has the
+// value of the node below (ReturnGrammar.Value, ReturnGrammar.Operators)
+// and says yes at a return statement or at the expression body of a
+// callable. Any other node, such as a call, an argument list, an array or
+// an assignment, ends the climb with no. The test of the body field is
+// defence: a callable in a parameter default or a return type ends the
+// climb at its parameter or type node before it reaches the callable.
+func Returned(n *sitter.Node, g *ReturnGrammar) bool {
+	value := n
+	for p := n.Parent(); p != nil; value, p = p, p.Parent() {
+		kind := p.Kind()
+		switch {
+		case kind == g.Return:
+			return true
+		case g.Body[kind]:
+			return SameNode(p.ChildByFieldName("body"), value)
+		}
+		places, listed := g.Value[kind]
+		if operators, operator := g.Operators[kind]; operator {
+			op := p.ChildByFieldName("operator")
+			if op == nil {
+				return false
+			}
+			places, listed = operators[op.Kind()]
+		}
+		if !listed || !operandAt(p, value, places) {
+			return false
+		}
+	}
+	return false
+}
+
+// operandAt reports whether the child value of p stands at one of places.
+func operandAt(p, value *sitter.Node, places []Operand) bool {
+	for _, place := range places {
+		if place.Without != "" && p.ChildByFieldName(place.Without) != nil {
+			continue
+		}
+		switch {
+		case place.Any:
+			return true
+		case place.Field != "":
+			if SameNode(p.ChildByFieldName(place.Field), value) {
+				return true
+			}
+		case place.First, place.Last:
+			var first, last *sitter.Node
+			for i := uint(0); i < p.NamedChildCount(); i++ {
+				if child := p.NamedChild(i); !child.IsExtra() {
+					if first == nil {
+						first = child
+					}
+					last = child
+				}
+			}
+			if place.First && SameNode(first, value) || place.Last && SameNode(last, value) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// SameNode reports whether a and b are the same syntax node of one tree:
+// the same kind over the same bytes. It is false for a nil node.
+func SameNode(a, b *sitter.Node) bool {
+	return a != nil && b != nil && a.StartByte() == b.StartByte() && a.EndByte() == b.EndByte() && a.Kind() == b.Kind()
 }
 
 // CallableLabel returns the callable that a syntax node is, or false. Each

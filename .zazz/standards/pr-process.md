@@ -215,10 +215,10 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   `[boulder]`, `[rock]` or `[pebble]` is never called ready, whatever the number of passes.
 - **Opus reviews, implements and fixes** (owner, 2026-12-22, with Opus 5.6, replacing the rule of 2026-12-17). Every
   independent review pass runs on Opus, by an agent that did not write the change. The reviewer also says whether the
-  approach is right, not only whether the code is. Fable is for strategy analysis, or for a task Opus 5.6 struggles with;
-  the agent table says which. A lower-cost model MAY take fully specified, scoped work as
-  [AGENTS.md](../../AGENTS.md#delegated-agents) allows. Any other use of Fable needs the owner's word. This rule takes
-  precedence over a review model named in an older specification.
+  approach is right, not only whether the code is. Fable is for strategy analysis, or for a task Opus 5.6 struggles with.
+  A lower-cost model MAY take fully specified, scoped work as [AGENTS.md](../../AGENTS.md#delegated-agents) allows. Any
+  other use of Fable needs the owner's word. This rule takes precedence over a review model named in an older
+  specification.
 - **When a third pass finds one more form of the same problem, do not fix that form: change the approach.** Use a
   simpler rule that accepts only known safe forms, record less, or split that part off, and post the decision. A fix that had to prove
   what a function's result contains lost one more form in each of three passes; the version that stopped proving it lost none in the

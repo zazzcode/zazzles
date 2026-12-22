@@ -591,6 +591,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			commands = append(commands, span(command))
 		}
 		parts = append(parts, strings.Join(commands, ", then ")+".")
+		if gap := newCommandGap(r, v.packages); gap != nil {
+			parts = append(parts, gap.text(span))
+		}
 	case a != nil && a.CommandReason == commandNoClass:
 		parts = append(parts, "No package-manager command.")
 	case a != nil:
@@ -702,6 +705,77 @@ func more(n int) string {
 		return ""
 	}
 	return fmt.Sprintf(" and %d more", n)
+}
+
+// CommandGap names the packages of a set row that its printed commands leave out.
+type CommandGap struct {
+	// Packages is how many packages the row has, Without how many of them have no command.
+	Packages, Without int
+	// Reasons lists the packages without a command, sorted by reason and then by name.
+	Reasons []CommandGapReason
+}
+
+// CommandGapReason is one command_reason and the packages that carry it.
+type CommandGapReason struct {
+	Reason string
+	Names  []string
+}
+
+// SetCommandGap is the gap of a set row among a digest's records, or nil when the row is not a
+// set, has no commands, or every member has its own.
+func SetCommandGap(r Record, records []Record) *CommandGap {
+	if r.Kind != KindSet {
+		return nil
+	}
+	packages := map[string]Record{}
+	for _, p := range records {
+		if p.Kind == KindPackage && p.Project == r.Project {
+			packages[p.ID] = p
+		}
+	}
+	return newCommandGap(r, packages)
+}
+
+func newCommandGap(r Record, packages map[string]Record) *CommandGap {
+	if r.Kind != KindSet || r.Action == nil || len(r.Action.Commands) == 0 {
+		return nil
+	}
+	gap := &CommandGap{}
+	names := map[string][]string{}
+	for _, p := range packages {
+		if p.Package == nil || p.Package.SetID != r.ID {
+			continue
+		}
+		gap.Packages++
+		if p.Action != nil && len(p.Action.Commands) == 0 {
+			gap.Without++
+			names[p.Action.CommandReason] = append(names[p.Action.CommandReason], p.Package.Name)
+		}
+	}
+	if gap.Without == 0 {
+		return nil
+	}
+	for _, reason := range slices.Sorted(maps.Keys(names)) {
+		slices.Sort(names[reason])
+		gap.Reasons = append(gap.Reasons, CommandGapReason{Reason: reason, Names: names[reason]})
+	}
+	return gap
+}
+
+// String is the gap as plain text.
+func (g *CommandGap) String() string { return g.text(func(s string) string { return s }) }
+
+func (g *CommandGap) text(code func(string) string) string {
+	var reasons []string
+	for _, r := range g.Reasons {
+		names := make([]string, len(r.Names))
+		for i, name := range r.Names {
+			names[i] = code(name)
+		}
+		reasons = append(reasons, strings.Join(names, ", ")+" ("+code(r.Reason)+")")
+	}
+	return fmt.Sprintf("Partial: these commands do not clear the whole row. No command for %d of its %d packages: %s.",
+		g.Without, g.Packages, strings.Join(reasons, "; "))
 }
 
 // wholeCommands is a row's whole command sequence. A set record whose list was cut to fit

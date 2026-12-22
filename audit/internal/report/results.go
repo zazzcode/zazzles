@@ -58,6 +58,8 @@ type change struct {
 	Flags, Attributions, Related         []string
 	Requires                             []stepLink
 	Refactor                             bool
+	// Gap names a set's packages that its commands leave out; nil when there are none.
+	Gap *digest.CommandGap
 }
 
 type installation struct {
@@ -194,7 +196,7 @@ func (p *resultsPage) indexSteps(d *Digest, x resultIndex) {
 		if pr.First == "" {
 			pr.First = dest
 		}
-		ch := &change{Record: r, Anchor: dest, Source: source, Title: r.Name, Label: label, Phase: 2, Refactor: r.CodeChange != nil && r.CodeChange.Hint == "likely"}
+		ch := &change{Record: r, Anchor: dest, Source: source, Title: r.Name, Label: label, Phase: 2, Refactor: r.CodeChange != nil && r.CodeChange.Hint == "likely", Gap: digest.SetCommandGap(r, d.Records)}
 		switch r.Action.Class {
 		case digest.ClassRefresh:
 			ch.Phase = 1

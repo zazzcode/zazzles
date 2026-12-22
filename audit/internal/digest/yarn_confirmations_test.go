@@ -250,9 +250,6 @@ func checkYarnConfirmations(t *testing.T, root string, data []byte) {
 			t.Errorf("the digest confirms the Yarn %s template for lines %v; the records confirm %v", template, confirmed["yarn"][template], lines)
 		}
 	}
-	if _, scoped := confirmed["yarn"][TemplateOverrideScoped]; scoped {
-		t.Error("Yarn has no version-scoped resolutions key")
-	}
 	checkYarnLockfiles(t, root, records)
 }
 

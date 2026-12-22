@@ -13,8 +13,8 @@ import (
 )
 
 var allConfirmed = Confirmations{
-	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
-	"pnpm": {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
+	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateRemove: {12}},
+	"pnpm": {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateRemove: {12}},
 }
 
 func TestDigestMergesRefreshes(t *testing.T) {
@@ -261,7 +261,7 @@ func TestDigestRoutePreference(t *testing.T) {
 			if pkg.Package == nil || row.Clears == nil || row.Clears.Copies != 1 {
 				t.Fatalf("excluded %v: package %+v set %+v", excluded, pkg.Package, row.Clears)
 			}
-			if excluded && (pkg.Basis != basisStep || !slices.Equal(row.Action.Commands, []string{"npm pkg set 'overrides[zz-mid@1.0.0]=1.1.0'", "npm install --package-lock-only"})) {
+			if excluded && (pkg.Basis != basisStep || !slices.Equal(row.Action.Commands, []string{"npm pkg set 'overrides[zz-mid]=1.1.0'", "npm install --package-lock-only"})) {
 				t.Fatalf("override member: basis %s commands %v", pkg.Basis, row.Action.Commands)
 			}
 			if !excluded && !slices.Equal(row.Action.Commands, []string{"npm update zz-mid"}) {

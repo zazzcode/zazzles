@@ -47,7 +47,7 @@ Decision set: rows 5, 6, 7, 8, 9, 10; left-open groups `res:.:vendored:zz-arc`, 
 2. `dep:package.json:zz-lib`: `npm install zz-lib@1.0.1`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line. Leaves 1 (see Left open). Notes: `partial_replace`, `vendored_owner_kept`.
 3. `dep:package.json:zz-q`: `npm install zz-q@1.0.1`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line.
 4. `dep:package.json:zz-tool`: `npm install zz-tool@2.1.0`. Used at `Gruntfile.js:111`. Code change unlikely: within the installed line. Leaves 1 (see Left open).
-5. `set:.:override`: `npm pkg set 'overrides[zz-pm@3.10.10]=6.14.18'`, then `npm install --package-lock-only`.
+5. `set:.:override`: `npm pkg set 'overrides[zz-pm]=6.14.18'`, then `npm install --package-lock-only`.
 6. `dep:package.json:zz-plugin`: No package-manager command. Used at `Gruntfile.js:111`. Its copies not left open are cleared by row 5 (`set:.:override`). Leaves 2 (see Left open). Notes: `partial_replace`.
 7. `dep:package.json:zz-runner`: No package-manager command. Used at `Gruntfile.js:111`. Leaves 1 (see Left open). Notes: `vendored_owner_no_later_release`.
 8. `dep:package.json:zz-p`: No package-manager command. Used at `Gruntfile.js:111`. Leaves 1 (see Left open). Notes: `vendored_owner_no_later_release`.

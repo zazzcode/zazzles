@@ -25,12 +25,11 @@ import (
 // a dot in its name, one scoped) from a local registry stub that is also the only proxy, runs
 // each command template with the installed npm and pnpm, and asserts that the lockfile changes
 // as the class promises, that the manifest changes exactly when manifest_edit is true, and
-// that the tree the override template produces passes the configuration gate. A
-// version-scoped override must leave alone a copy at another version, also one whose dependent
-// asks for a range that admits the key's version. It sets every
-// configuration, cache and store path to the temporary directory, needs no credentials,
-// contacts no public registry, and never prints configuration or environment values. The stub
-// and the isolated environment are in registry_stub_test.go, shared with the Yarn harness.
+// that the tree the override template produces passes the configuration gate. It also
+// logs what a version-scoped override key moves, the evidence for having no such template. It
+// sets every configuration, cache and store path to the temporary directory, needs no
+// credentials, contacts no public registry, and never prints configuration or environment
+// values. The stub and the isolated environment are in registry_stub_test.go, shared with the Yarn harness.
 
 var errorCode = regexp.MustCompile(`(?m)\b(E[A-Z0-9]{3,}|ERR_PNPM_[A-Z_]+)\b`)
 
@@ -87,7 +86,7 @@ func installedVersions(t *testing.T, tool, lockfile, name string) []string {
 // TestTemplatesIntegration runs each template with each installed package manager.
 func TestTemplatesIntegration(t *testing.T) {
 	majors := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}
-	every := map[Template][]int{TemplateInstall: majors, TemplateRefresh: majors, TemplateOverride: majors, TemplateOverrideScoped: majors,
+	every := map[Template][]int{TemplateInstall: majors, TemplateRefresh: majors, TemplateOverride: majors,
 		TemplateRemove: majors}
 	all := Confirmations{"npm": every, "pnpm": every}
 	for _, tool := range []string{"npm", "pnpm"} {
@@ -139,7 +138,8 @@ func TestTemplatesIntegration(t *testing.T) {
 			r.publish("zz-loose", stubRelease{version: "1.0.0", deps: map[string]string{"zz-child": "^1.0.0"}})
 			// It installs with caches of its own, which hold no zz-child metadata from phase one.
 			// pnpm installs both at once; npm, which would place one zz-child 1.0.0 for both,
-			// installs zz-loose first and then adds zz-exact.
+			// installs zz-loose first and then adds zz-exact. The order matters: zz-exact first
+			// would leave a 1.0.0 at the top that zz-loose reuses.
 			reach := filepath.Join(t.TempDir(), "zz-reach")
 			reachEnv := isolated(t, t.TempDir(), r)
 			steps := []string{install}
@@ -178,7 +178,7 @@ func TestTemplatesIntegration(t *testing.T) {
 				return dir
 			}
 			// failures collects, per template, every way it did not do what the table promises.
-			failures := map[Template][]string{TemplateInstall: nil, TemplateRefresh: nil, TemplateOverride: nil, TemplateOverrideScoped: nil,
+			failures := map[Template][]string{TemplateInstall: nil, TemplateRefresh: nil, TemplateOverride: nil,
 				TemplateRemove: nil}
 			fail := func(template Template, format string, args ...any) {
 				failures[template] = append(failures[template], fmt.Sprintf(format, args...))
@@ -252,23 +252,22 @@ func TestTemplatesIntegration(t *testing.T) {
 					fail(TemplateOverride, "override: the tree does not pass the configuration gate")
 				}
 			}
-			// The version-scoped key must force only the copies at that version. In the base project
-			// the other copy is pinned exactly; in the reach project its dependent asks for a range
-			// that admits the key's version.
+			// The evidence for having no version-scoped template, logged only: the key
+			// zz-child@1.0.0 leaves alone a copy at another version that its dependent pins exactly
+			// (the base project), and moves one whose dependent asks for a range that admits 1.0.0
+			// (the reach project).
 			if versions := installedVersions(t, tool, filepath.Join(reach, lockName), "zz-child"); !slices.Equal(versions, []string{"1.0.0", "1.0.1"}) {
 				t.Fatalf("the reach project installs zz-child %v, want 1.0.0 and 1.0.1", versions)
 			}
-			for _, c := range []struct{ name, from, other string }{{"override-scoped", base, "0.9.0"}, {"override-scoped-reach", reach, "1.0.1"}} {
-				commands, reason = cc.scopedOverrideCommands([]OverrideMove{{Name: "zz-child", From: "1.0.0", To: "2.0.0"}})
-				if dir := check(TemplateOverrideScoped, c.name, c.from, commands, reason, true, []string{"2.0.0"}, [][]string{{`"zz-child@1.0.0": "2.0.0"`}}); dir != "" {
-					versions := installedVersions(t, tool, filepath.Join(dir, lockName), "zz-child")
-					if !slices.Contains(versions, "2.0.0") || !slices.Contains(versions, c.other) || slices.Contains(versions, "1.0.0") {
-						fail(TemplateOverrideScoped, "%s: installed zz-child versions %v, want 2.0.0 and %s only", c.name, versions, c.other)
-					}
-					t.Logf("%s %s: installed zz-child versions %v", tool, c.name, versions)
-					if !run.ReadOnlyConfigAccepted(tool, dir) {
-						fail(TemplateOverrideScoped, "%s: the tree does not pass the configuration gate", c.name)
-					}
+			scopedKey := map[string][]string{"npm": {"npm pkg set 'overrides[zz-child@1.0.0]=2.0.0'", "npm install --package-lock-only"}}
+			for _, c := range []struct{ name, from string }{{"scoped-key", base}, {"scoped-key-reach", reach}} {
+				if scopedKey[tool] == nil {
+					continue
+				}
+				dir := fresh(t, c.from)
+				if !slices.ContainsFunc(scopedKey[tool], func(line string) bool { return !runIn(t, dir, env, line) }) {
+					t.Logf("%s %s, not a template: installed zz-child versions %v, before %v", tool, c.name,
+						installedVersions(t, tool, filepath.Join(dir, lockName), "zz-child"), installedVersions(t, tool, filepath.Join(c.from, lockName), "zz-child"))
 				}
 			}
 			// The remove template must drop the declaration and its locked copy, and nothing else.
@@ -284,7 +283,7 @@ func TestTemplatesIntegration(t *testing.T) {
 				}
 			}
 			major, _ := toolMajor(version)
-			for _, template := range []Template{TemplateInstall, TemplateRefresh, TemplateOverride, TemplateOverrideScoped, TemplateRemove} {
+			for _, template := range []Template{TemplateInstall, TemplateRefresh, TemplateOverride, TemplateRemove} {
 				problems := failures[template]
 				switch {
 				case len(problems) == 0:

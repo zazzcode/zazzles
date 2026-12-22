@@ -39,7 +39,7 @@ Decision set: rows 1, 2, 3, 4. Open their records; every other row is complete h
 
 1. `dep:package.json:zz-host`: `npm install zz-host@2.0.0`. Code change likely: crosses a breaking boundary (lines `2`); usage not assessed. Notes: `no_within_line_evaluated`, `joint_clears_counted_at_last`.
 2. `dep:package.json:zz-kit`: `npm install zz-kit@2.0.0`. Code change likely: crosses a breaking boundary (lines `2`); usage not assessed. Notes: `no_within_line_evaluated`, `joint_clears_counted_here`.
-3. `set:.:override`: `npm pkg set 'overrides[zz-sp@1.0.0]=1.0.1'`, then `npm install --package-lock-only`.
+3. `set:.:override`: `npm pkg set 'overrides[zz-sp]=1.0.1'`, then `npm install --package-lock-only`.
 4. `dep:package.json:zz-solo`: No package-manager command. Its copies are cleared by row 3 (`set:.:override`).
 
 ## Override set

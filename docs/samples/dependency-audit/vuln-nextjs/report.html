@@ -10,35 +10,35 @@
 </head>
 <body data-default-view="rows">
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vuln-nextjs <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>335a717c9ac43b47595a4c78fdb44c80b9ee2fba</code> · <time>2026-12-20T22:46:46.13325Z</time> · all scope</p>
-<nav><a href="#actions">Proposed changes (6)</a> <a href="#decisions">Needs a decision (0)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>335a717c9ac43b47595a4c78fdb44c80b9ee2fba</code> · <time>2026-12-22T13:12:34.277235Z</time> · all scope</p>
+<nav><a href="#actions">Proposed changes (5)</a> <a href="#decisions">Needs a decision (0)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
 <h2>Remediation overview</h2>
 <a href="#actions">Proposed remediation plan</a> · Some upgrade options could not be verified. Assumes every proposed step succeeds. Changes are unverified.
 
 <div class="metrics">
-<a href="#instances">Affected dependency instances<b>12</b></a>
-<a href="#actions">Covered by proposed plan<b>12</b></a>
+<a href="#instances">Affected dependency instances<b>10</b></a>
+<a href="#actions">Covered by proposed plan<b>10</b></a>
 <a class="warn" href="#decisions">Remaining after proposed changes<b>0</b><small>Still affected if all steps succeed</small></a>
-<a href="#refactors" data-filter-plan="refactor">Refactor likely<b>4</b></a>
-<a href="#advisories">Security advisories<b>72</b><small>Distinct advisory IDs</small></a></div>
+<a href="#refactors" data-filter-plan="refactor">Refactor likely<b>3</b></a>
+<a href="#advisories">Security advisories<b>71</b><small>Distinct advisory IDs</small></a></div>
 <div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
-<span>Production</span><b>4</b><b>4</b><b>0</b><b>0</b><b>0</b><b>8</b><span>Development</span><b>1</b><b>1</b><b>2</b><b>0</b><b>0</b><b>4</b><span>All scopes</span><b>5</b><b>5</b><b>2</b><b>0</b><b>0</b><b>12</b></div>
+<span>Production</span><b>4</b><b>4</b><b>0</b><b>0</b><b>0</b><b>8</b><span>Development</span><b>1</b><b>1</b><b>0</b><b>0</b><b>0</b><b>2</b><span>All scopes</span><b>5</b><b>5</b><b>0</b><b>0</b><b>0</b><b>10</b></div>
 <details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
 <details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-<p>12 affected copies in 1 project: 8 production, 4 development.</p><p>Planned: 12 cleared by 6 rows. Left: 0 in 0 lines. Code change likely: 3 rows.</p><p>Decision set: rows 4, 5, 6, 7, 8. Open their records; every other row is complete here.</p>
-<div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>4</td><td>4</td><td>0</td><td>0</td><td>8</td></tr><tr><td>dev</td><td>1</td><td>1</td><td>2</td><td>0</td><td>4</td></tr></tbody></table></div>
+<p>10 affected copies in 1 project: 8 production, 2 development.</p><p>Planned: 10 cleared by 5 rows. Left: 0 in 0 lines. Code change likely: 2 rows.</p><p>Decision set: rows 5, 6, 7, 8. Open their records; every other row is complete here.</p>
+<div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>4</td><td>4</td><td>0</td><td>0</td><td>8</td></tr><tr><td>dev</td><td>1</td><td>1</td><td>0</td><td>0</td><td>2</td></tr></tbody></table></div>
 </section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Some upgrade options could not be verified · Usage and test coverage require verification. </small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
-<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>335a717c</code>.</dd><dt>Project root (pnpm)</dt><dd>tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24.0.0</code> (supported); target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>12 affected package versions; 72 advisories; 80 advisory ID sets; 109 occurrences.</dd></dl>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>335a717c</code>.</dd><dt>Project root (pnpm)</dt><dd>tool <code>pnpm 11.25.0</code>, lockfile <code>pnpm-lock.yaml</code> <code>sha256:bbff30fb</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24.0.0</code> (supported); target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable, unavailable (not_found)</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>10 affected package versions; 71 advisories; 79 advisory ID sets; 107 occurrences.</dd></dl>
 <ul class="release-age"><li><code>.</code> (pnpm): Release age: declared 1440 minutes (<code>pnpm-11-default</code>); effective 1440 minutes (<code>pnpm-11-default</code>).</li></ul>
-<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (3 <code>supported</code> of 3 rows).</li><li>Lifecycle assessed <code>2026-12-20T22:46:46.13325Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 8 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (3 <code>supported</code> of 3 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:12:34.277235Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records · 8 rows</summary>
 <section class="scope"><h2>Workspace members of <code>.</code> (pnpm)</h2>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
-<tr><td><code>.</code></td><td>2/3/0/0/0</td><td>1/1/2/0/0</td><td>9</td></tr><tr><td><code>targets/react2shell</code></td><td>2/1/0/0/0</td><td>0/0/0/0/0</td><td>3</td></tr></tbody></table></div></section>
+<tr><td><code>.</code></td><td>2/3/0/0/0</td><td>1/1/0/0/0</td><td>7</td></tr><tr><td><code>targets/react2shell</code></td><td>2/1/0/0/0</td><td>0/0/0/0/0</td><td>3</td></tr></tbody></table></div></section>
 <section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
 <p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
 <div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
@@ -47,15 +47,23 @@
 <h3>Actions in order: <code>.</code> (pnpm, <code>package.json</code>)</h3>
 <div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
 <tbody class="action" data-id="set:.:refresh" data-scope="prod" data-class="refresh-in-range">
-<tr class="action-row"><td>1</td><td>set:.:refresh</td><td><a href="#d-c8ac0d249a">refresh set</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>1/1/0/0/0</td><td>refresh-in-range</td><td>-</td><td>2</td><td>2</td><td>0</td><td>10</td><td>-</td><td></td></tr>
+<tr class="action-row"><td>1</td><td>set:.:refresh</td><td><a href="#d-c8ac0d249a">refresh set</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>1/1/0/0/0</td><td>refresh-in-range</td><td>-</td><td>2</td><td>2</td><td>0</td><td>8</td><td>-</td><td></td></tr>
 <tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Packages: <code>cross-spawn</code>, <code>dompurify</code>.</p>
 
 
 
-<p>Clears:</p><ul><li>dompurify 3.4.18 · dompurify@3.4.18 → 3.5.1</li><li>cross-spawn 7.0.6 · cross-spawn@7.0.6 → 7.1.2</li></ul>
+<p>Clears:</p><ul><li>dompurify 3.4.18 · dompurify@3.4.18 → 3.5.2</li><li>cross-spawn 7.0.6 · cross-spawn@7.0.6 → 7.1.2</li></ul>
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:package.json:eslint" data-scope="dev" data-class="refresh-in-range" data-flags="deprecated-installed">
+<tr class="action-row"><td>2</td><td>dep:package.json:eslint</td><td><a href="#d-3c10ad48a3">eslint</a></td><td>8.48.0</td><td>8.48.0</td><td>dev</td><td>n/a</td><td>1/0/0/0/0</td><td>refresh-in-range</td><td>-</td><td>0</td><td>in #1</td><td>0</td><td>8</td><td>-</td><td>deprecated-installed</td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 1 (<code>set:.:refresh</code>).</p>
+
+
+
+
 </details></td></tr></tbody>
 <tbody class="action" data-id="dep:package.json:isomorphic-dompurify" data-scope="prod" data-class="refresh-in-range">
-<tr class="action-row"><td>2</td><td>dep:package.json:isomorphic-dompurify</td><td><a href="#d-766e4d974a">isomorphic-dompurify</a></td><td>4.7.0</td><td>4.7.0</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>refresh-in-range</td><td>-</td><td>0</td><td>in #1</td><td>0</td><td>10</td><td>-</td><td></td></tr>
+<tr class="action-row"><td>3</td><td>dep:package.json:isomorphic-dompurify</td><td><a href="#d-766e4d974a">isomorphic-dompurify</a></td><td>4.7.0</td><td>4.7.0</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>refresh-in-range</td><td>-</td><td>0</td><td>in #1</td><td>0</td><td>8</td><td>-</td><td></td></tr>
 <tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 1 (<code>set:.:refresh</code>).</p>
 
 
@@ -63,7 +71,7 @@
 
 </details></td></tr></tbody>
 <tbody class="action" data-id="dep:targets/react2shell/package.json:next" data-scope="prod" data-class="bump" data-flags="deprecated-installed exploited">
-<tr class="action-row"><td>3</td><td>dep:targets/react2shell/package.json:next</td><td><a href="#d-c1f9cb8076">next</a></td><td>15.0.4</td><td>15.0.4</td><td>prod</td><td>n/a</td><td>2/1/0/0/0</td><td>bump</td><td>15.5.31</td><td>2</td><td>2</td><td>0</td><td>8</td><td>node ^18.18.0 || ^19.8.0 || &gt;= 20.0.0</td><td>deprecated-installed exploited</td></tr>
+<tr class="action-row"><td>4</td><td>dep:targets/react2shell/package.json:next</td><td><a href="#d-c1f9cb8076">next</a></td><td>15.0.4</td><td>15.0.4</td><td>prod</td><td>n/a</td><td>2/1/0/0/0</td><td>bump</td><td>15.5.31</td><td>2</td><td>2</td><td>0</td><td>6</td><td>node ^18.18.0 || ^19.8.0 || &gt;= 20.0.0</td><td>deprecated-installed exploited</td></tr>
 <tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Code change unlikely: within the installed line.</p>
 
 
@@ -71,23 +79,15 @@
 <p>Clears:</p><ul><li>sharp 0.33.5 · sharp@0.33.5</li><li>next 15.0.4 · next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0) → 15.5.31</li></ul>
 </details></td></tr></tbody>
 <tbody class="action" data-id="dep:package.json:next" data-scope="prod" data-class="major" data-flags="code-change deprecated-installed exploited">
-<tr class="action-row"><td>4</td><td>dep:package.json:next</td><td><a href="#d-e080e050be">next</a></td><td>13.4.19</td><td>13.4.19</td><td>prod</td><td>n/a</td><td>2/1/0/0/0</td><td>major</td><td>15.5.31</td><td>2</td><td>2</td><td>0</td><td>6</td><td>node ^18.18.0 || ^19.8.0 || &gt;= 20.0.0</td><td>code-change deprecated-installed exploited</td></tr>
+<tr class="action-row"><td>5</td><td>dep:package.json:next</td><td><a href="#d-e080e050be">next</a></td><td>13.4.19</td><td>13.4.19</td><td>prod</td><td>n/a</td><td>2/1/0/0/0</td><td>major</td><td>15.5.31</td><td>2</td><td>2</td><td>0</td><td>4</td><td>node ^18.18.0 || ^19.8.0 || &gt;= 20.0.0</td><td>code-change deprecated-installed exploited</td></tr>
 <tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary (lines <code>14</code>, <code>15</code>); usage not assessed. Notes: <code>no_within_line_candidate</code>, <code>alternative_leaves_unknown</code>.</p>
 
 
 <p>Alternatives:</p><ul><li>minimum <code>15.5.29</code> (major): clears 2 · partial</li><li>full-coverage <code>16.4.6</code> (major): clears 3 · partial</li></ul>
 <p>Clears:</p><ul><li>zod 3.21.4 · zod@3.21.4</li><li>next 13.4.19 · next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0) → 15.5.31</li></ul>
 </details></td></tr></tbody>
-<tbody class="action" data-id="dep:package.json:eslint-config-next" data-scope="dev" data-class="major" data-flags="code-change peers">
-<tr class="action-row"><td>5</td><td>dep:package.json:eslint-config-next</td><td><a href="#d-8ab1568193">eslint-config-next</a></td><td>13.4.19</td><td>13.4.19</td><td>dev</td><td>n/a</td><td>1/1/2/0/0</td><td>major</td><td>15.5.31</td><td>2</td><td>1</td><td>0</td><td>5</td><td>-</td><td>code-change peers</td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary; usage not assessed. Notes: <code>no_within_line_candidate</code>, <code>alternative_leaves_unknown</code>.</p>
-
-
-<p>Alternatives:</p><ul><li>minimum <code>13.5.0</code> (unknown): clears 0 · complete</li></ul>
-<p>Clears:</p><ul><li>glob 7.1.7 · glob@7.1.7</li></ul>
-</details></td></tr></tbody>
 <tbody class="action" data-id="dep:package.json:mongodb-memory-server" data-scope="prod" data-class="major" data-flags="code-change">
-<tr class="action-row"><td>6</td><td>dep:package.json:mongodb-memory-server</td><td><a href="#d-ff22e8f4d9">mongodb-memory-server</a></td><td>11.4.0</td><td>11.4.0</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>major</td><td>12.0.0</td><td>1</td><td>1</td><td>0</td><td>4</td><td>node &gt;=20.19.0</td><td>code-change</td></tr>
+<tr class="action-row"><td>6</td><td>dep:package.json:mongodb-memory-server</td><td><a href="#d-ff22e8f4d9">mongodb-memory-server</a></td><td>11.4.0</td><td>11.4.0</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>major</td><td>12.0.0</td><td>1</td><td>1</td><td>0</td><td>3</td><td>node &gt;=20.19.0</td><td>code-change</td></tr>
 <tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary; usage not assessed. Notes: <code>no_within_line_candidate</code>.</p>
 
 
@@ -95,15 +95,15 @@
 <p>Clears:</p><ul><li>mongodb 7.5.0 · mongodb@7.5.0</li></ul>
 </details></td></tr></tbody>
 <tbody class="action" data-id="set:.:override" data-scope="prod" data-class="override" data-flags="step">
-<tr class="action-row"><td>7</td><td>set:.:override</td><td><a href="#d-d325e01dc9">override set</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>2/1/1/0/0</td><td>override</td><td>-</td><td>3</td><td>4</td><td>0</td><td>0</td><td>-</td><td>step</td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Packages: <code>glob</code>, <code>minimatch</code>, <code>postcss</code>.</p>
+<tr class="action-row"><td>7</td><td>set:.:override</td><td><a href="#d-d325e01dc9">override set</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>2/1/0/0/0</td><td>override</td><td>-</td><td>2</td><td>3</td><td>0</td><td>0</td><td>-</td><td>step</td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Packages: <code>minimatch</code>, <code>postcss</code>.</p>
 
 
 
-<p>Clears:</p><ul><li>postcss 8.4.14 · postcss@8.4.14</li><li>minimatch 9.0.3 · minimatch@9.0.3 → 11.0.19</li><li>glob 7.2.3 · glob@7.2.3 → 14.0.9</li><li>postcss 8.4.31 · postcss@8.4.31 → 8.5.35</li></ul>
+<p>Clears:</p><ul><li>postcss 8.4.14 · postcss@8.4.14</li><li>minimatch 9.0.3 · minimatch@9.0.3 → 11.0.20</li><li>postcss 8.4.31 · postcss@8.4.31 → 8.5.35</li></ul>
 </details></td></tr></tbody>
-<tbody class="action" data-id="dep:package.json:eslint" data-scope="dev" data-class="override" data-flags="deprecated-installed">
-<tr class="action-row"><td>8</td><td>dep:package.json:eslint</td><td><a href="#d-3c10ad48a3">eslint</a></td><td>8.48.0</td><td>8.48.0</td><td>dev</td><td>n/a</td><td>1/0/1/0/0</td><td>override</td><td>-</td><td>0</td><td>in #7</td><td>0</td><td>0</td><td>-</td><td>deprecated-installed</td></tr>
+<tbody class="action" data-id="dep:package.json:eslint-config-next" data-scope="dev" data-class="override">
+<tr class="action-row"><td>8</td><td>dep:package.json:eslint-config-next</td><td><a href="#d-8ab1568193">eslint-config-next</a></td><td>13.4.19</td><td>13.4.19</td><td>dev</td><td>n/a</td><td>1/1/0/0/0</td><td>override</td><td>-</td><td>0</td><td>in #7</td><td>0</td><td>0</td><td>-</td><td></td></tr>
 <tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 7 (<code>set:.:override</code>).</p>
 
 
@@ -343,7 +343,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <section id="actions" class="scope">
 <h2>Proposed remediation plan</h2>
-<p class="project-effect"><strong>Root</strong> · <code>package.json</code> · 12 affected · 12 projected clears · 0 remaining <a href="#act-0-1">First change</a> </p>
+<p class="project-effect"><strong>Root</strong> · <code>package.json</code> · 10 affected · 10 projected clears · 0 remaining <a href="#act-0-1">First change</a> </p>
 
 <details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
 <span>Declared Node.js 24.0.0 <b class="badge supported">● Supported</b></span><span>Root · Node.js · 3 places checked <b class="badge supported">● Supported</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
@@ -354,17 +354,17 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>3 places checked are supported.</p>
 <a href="#runtime">Runtime lifecycle and sources</a></details>
 <h3>Suggested remediation sequence</h3>
-<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Lockfile refresh<strong>2 instances</strong>1 change · 0 refactor likely</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Dependency upgrades<strong>6 instances</strong>4 changes · 3 refactor likely</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Grouped overrides<strong>4 instances</strong>1 change · 1 refactor likely</a></li></ol>
+<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Lockfile refresh<strong>2 instances</strong>1 change · 0 refactor likely</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Dependency upgrades<strong>5 instances</strong>3 changes · 2 refactor likely</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Grouped overrides<strong>3 instances</strong>1 change · 1 refactor likely</a></li></ol>
 <a class="decision" href="#decisions">Needs a decision<strong>0 instances</strong>Review before or during any phase</a></div>
 <p>Each change counts only additional instances in its project’s saved order. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
 <details class="no-print"><summary>Change groups and saved steps</summary>
-<p id="phase-1">Lockfile refresh · <a href="#act-0-1">Root step 1</a> </p><p id="phase-2">Dependency upgrades · <a href="#act-0-3">Root step 3</a> <a href="#act-0-4">Root step 4</a> <a href="#act-0-5">Root step 5</a> <a href="#act-0-6">Root step 6</a> </p><p id="phase-3">Grouped overrides · <a href="#act-0-7">Root step 7</a> </p>
-<p id="refactors">Refactor likely · <a href="#act-0-4">Root step 4</a> <a href="#act-0-5">Root step 5</a> <a href="#act-0-6">Root step 6</a> <a href="#act-0-7">Root step 7</a> </p></details></section>
+<p id="phase-1">Lockfile refresh · <a href="#act-0-1">Root step 1</a> </p><p id="phase-2">Dependency upgrades · <a href="#act-0-4">Root step 4</a> <a href="#act-0-5">Root step 5</a> <a href="#act-0-6">Root step 6</a> </p><p id="phase-3">Grouped overrides · <a href="#act-0-7">Root step 7</a> </p>
+<p id="refactors">Refactor likely · <a href="#act-0-5">Root step 5</a> <a href="#act-0-6">Root step 6</a> <a href="#act-0-7">Root step 7</a> </p></details></section>
 <details class="scope"><summary>Package maintenance · 3 installed-version deprecation notices</summary>
 <p>Publication activity · <a href="#maintenance">Recorded package checks</a></p>
 <p data-deprecated>. · <a href="#d-3c10ad48a3">eslint 8.48.0</a> · dev · Installed release deprecated</p><p data-deprecated>. · <a href="#d-c1f9cb8076">next 15.0.4</a> · prod · Installed release deprecated</p><p data-deprecated>. · <a href="#d-c1f9cb8076">next 15.0.4</a> · prod · Installed release deprecated</p></details>
 
-<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 6</h2>
+<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 5</h2>
 <div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 
@@ -372,12 +372,12 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <summary><strong>Lockfile refresh</strong> <span>Root step 1</span> <small>prod dev</small>
 <span class="bands"><span>Severity by instance</span><b class="critical">Critical 1</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
 <b>2 clears</b><small>Check compatibility</small></summary>
-<h4>Why this step</h4><p>Refresh within the declared ranges. · 2 affected · 2 standalone clears · 2 additional clears · 4 related advisory IDs · 0 remaining for this dependency · 10 open in project after step</p>
+<h4>Why this step</h4><p>Refresh within the declared ranges. · 2 affected · 2 standalone clears · 2 additional clears · 4 related advisory IDs · 0 remaining for this dependency · 8 open in project after step</p>
 
 <p>Further compatibility rationale unavailable.</p>
 
 
-<details><summary>Grouped attributions · 1</summary>#2 isomorphic-dompurify</details>
+<details><summary>Grouped attributions · 2</summary>#2 eslint, #3 isomorphic-dompurify</details>
 
 
 <p class="links"><a data-group="instance" href="#copies-act-0-1">View 2 instances</a> <a data-group="package" href="#packages-act-0-1">View 2 packages</a></p>
@@ -386,11 +386,11 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details><summary>Saved assessment</summary><a href="#d-c8ac0d249a">set:.:refresh</a> · declared  · installed  · usage unassessed
 <p>No command recorded · template_unverified</p></details>
 </details>
-<details data-record="change" id="act-0-3" data-phase="2">
-<summary><strong>next 15.0.4 → 15.5.31</strong> <span>Root step 3</span> <small>prod</small>
+<details data-record="change" id="act-0-4" data-phase="2">
+<summary><strong>next 15.0.4 → 15.5.31</strong> <span>Root step 4</span> <small>prod</small>
 <span class="bands"><span>Severity by instance</span><b class="critical">Critical 1</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
 <b>2 clears</b><small>Check compatibility</small></summary>
-<h4>Why this step</h4><p>Review the proposed bump change. · 3 affected · 2 standalone clears · 2 additional clears · 49 related advisory IDs · 0 remaining for this dependency · 8 open in project after step</p>
+<h4>Why this step</h4><p>Review the proposed bump change. · 3 affected · 2 standalone clears · 2 additional clears · 49 related advisory IDs · 0 remaining for this dependency · 6 open in project after step</p>
 
 <p>within_line</p>
 
@@ -398,17 +398,17 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 
-<p class="links"><a data-group="instance" href="#copies-act-0-3">View 2 instances</a> <a data-group="package" href="#packages-act-0-3">View 2 packages</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-3"><a href="#instance-c-7c7c9f2734">Root · sharp@0.33.5</a><br><a href="#instance-c-991778639b">Root · next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</a><br></div>
-<div id="packages-act-0-3"><a href="#lib-0-sharp_400.33.5_40prod">sharp 0.33.5</a> <a href="#lib-0-next_4015.0.4_40prod">next 15.0.4</a> </div></details>
+<p class="links"><a data-group="instance" href="#copies-act-0-4">View 2 instances</a> <a data-group="package" href="#packages-act-0-4">View 2 packages</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-4"><a href="#instance-c-7c7c9f2734">Root · sharp@0.33.5</a><br><a href="#instance-c-991778639b">Root · next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</a><br></div>
+<div id="packages-act-0-4"><a href="#lib-0-sharp_400.33.5_40prod">sharp 0.33.5</a> <a href="#lib-0-next_4015.0.4_40prod">next 15.0.4</a> </div></details>
 <details><summary>Saved assessment</summary><a href="#d-c1f9cb8076">dep:targets/react2shell/package.json:next</a> · declared 15.0.4 · installed 15.0.4 · usage not-assessed
 <p>No command recorded · template_unverified</p></details>
 </details>
-<details data-record="change" id="act-0-4" data-phase="2" data-refactor="true">
-<summary><strong>next 13.4.19 → 15.5.31</strong> <span>Root step 4</span> <small>prod</small>
+<details data-record="change" id="act-0-5" data-phase="2" data-refactor="true">
+<summary><strong>next 13.4.19 → 15.5.31</strong> <span>Root step 5</span> <small>prod</small>
 <span class="bands"><span>Severity by instance</span><b class="critical">Critical 1</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
 <b>2 clears</b><em>Refactor likely</em></summary>
-<h4>Why this step</h4><p>Review the proposed major change. · 3 affected · 2 standalone clears · 2 additional clears · 46 related advisory IDs · 0 remaining for this dependency · 6 open in project after step</p>
+<h4>Why this step</h4><p>Review the proposed major change. · 3 affected · 2 standalone clears · 2 additional clears · 46 related advisory IDs · 0 remaining for this dependency · 4 open in project after step</p>
 
 <p>crosses_breaking_boundary, usage_not_assessed · boundaries 14, 15</p>
 <details><summary>Remediation agent handoff</summary>
@@ -417,36 +417,17 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 
 <details><summary>Alternatives evaluated</summary><p>minimum · 15.5.29 · partial · 2 potential clears · becomes_locked_copy</p><p>full-coverage · 16.4.6 · partial · 3 potential clears · requires_resolution</p></details>
-<p class="links"><a data-group="instance" href="#copies-act-0-4">View 2 instances</a> <a data-group="package" href="#packages-act-0-4">View 2 packages</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-4"><a href="#instance-c-45161e29af">Root · zod@3.21.4</a><br><a href="#instance-c-e76d51d501">Root · next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</a><br></div>
-<div id="packages-act-0-4"><a href="#lib-0-zod_403.21.4_40prod">zod 3.21.4</a> <a href="#lib-0-next_4013.4.19_40prod">next 13.4.19</a> </div></details>
+<p class="links"><a data-group="instance" href="#copies-act-0-5">View 2 instances</a> <a data-group="package" href="#packages-act-0-5">View 2 packages</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-5"><a href="#instance-c-45161e29af">Root · zod@3.21.4</a><br><a href="#instance-c-e76d51d501">Root · next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</a><br></div>
+<div id="packages-act-0-5"><a href="#lib-0-zod_403.21.4_40prod">zod 3.21.4</a> <a href="#lib-0-next_4013.4.19_40prod">next 13.4.19</a> </div></details>
 <details><summary>Saved assessment</summary><a href="#d-e080e050be">dep:package.json:next</a> · declared 13.4.19 · installed 13.4.19 · usage not-assessed
-<p>No command recorded · template_unverified</p></details>
-</details>
-<details data-record="change" id="act-0-5" data-phase="2" data-refactor="true">
-<summary><strong>eslint-config-next 13.4.19 → 15.5.31</strong> <span>Root step 5</span> <small>dev</small>
-<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 0</b><b class="moderate">Moderate 1</b><b class="low">Low 0</b></span>
-<b>1 clear</b><em>Refactor likely</em></summary>
-<h4>Why this step</h4><p>Review the proposed major change. · 4 affected · 2 standalone clears · 1 additional clear · 9 related advisory IDs · 0 remaining for this dependency · 5 open in project after step</p>
-
-<p>crosses_breaking_boundary, usage_not_assessed</p>
-<details><summary>Remediation agent handoff</summary>
-<p>Check eslint-config-next compatibility and affected callers. If a refactor is needed, document the migration and rollback in <code>.zazzles/specs/</code>, review the plan and establish test coverage before editing. Verify behavior and resolved versions afterward. This estimate remains unverified.</p></details>
-
-
-
-<details><summary>Alternatives evaluated</summary><p>minimum · 13.5.0 · complete · 0 potential clears · separate_controller</p></details>
-<p class="links"><a data-group="instance" href="#copies-act-0-5">View 1 instance</a> <a data-group="package" href="#packages-act-0-5">View 1 package</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-5"><a href="#instance-c-8bcf9027cf">Root · glob@7.1.7</a><br></div>
-<div id="packages-act-0-5"><a href="#lib-0-glob_407.1.7_40dev">glob 7.1.7</a> </div></details>
-<details><summary>Saved assessment</summary><a href="#d-8ab1568193">dep:package.json:eslint-config-next</a> · declared 13.4.19 · installed 13.4.19 · usage not-assessed
 <p>No command recorded · template_unverified</p></details>
 </details>
 <details data-record="change" id="act-0-6" data-phase="2" data-refactor="true">
 <summary><strong>mongodb-memory-server 11.4.0 → 12.0.0</strong> <span>Root step 6</span> <small>prod</small>
 <span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
 <b>1 clear</b><em>Refactor likely</em></summary>
-<h4>Why this step</h4><p>Review the proposed major change. · 1 affected · 1 standalone clear · 1 additional clear · 3 related advisory IDs · 0 remaining for this dependency · 4 open in project after step</p>
+<h4>Why this step</h4><p>Review the proposed major change. · 1 affected · 1 standalone clear · 1 additional clear · 3 related advisory IDs · 0 remaining for this dependency · 3 open in project after step</p>
 
 <p>crosses_breaking_boundary, usage_not_assessed</p>
 <details><summary>Remediation agent handoff</summary>
@@ -463,20 +444,20 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </details>
 <details data-record="change" id="act-0-7" data-phase="3" data-refactor="true">
 <summary><strong>Grouped overrides</strong> <span>Root step 7</span> <small>prod dev</small>
-<span class="bands"><span>Severity by instance</span><b class="critical">Critical 2</b><b class="high">High 1</b><b class="moderate">Moderate 1</b><b class="low">Low 0</b></span>
-<b>4 clears</b><em>Refactor likely</em></summary>
-<h4>Why this step</h4><p>Review the selected overrides together. · 4 affected · 3 standalone clears · 4 additional clears · 11 related advisory IDs · 0 remaining for this dependency · 0 open in project after step</p>
+<span class="bands"><span>Severity by instance</span><b class="critical">Critical 2</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
+<b>3 clears</b><em>Refactor likely</em></summary>
+<h4>Why this step</h4><p>Review the selected overrides together. · 3 affected · 2 standalone clears · 3 additional clears · 10 related advisory IDs · 0 remaining for this dependency · 0 open in project after step</p>
 
 <p>Further compatibility rationale unavailable.</p>
 <details><summary>Remediation agent handoff</summary>
 <p>Check Grouped overrides compatibility and affected callers. If a refactor is needed, document the migration and rollback in <code>.zazzles/specs/</code>, review the plan and establish test coverage before editing. Verify behavior and resolved versions afterward. This estimate remains unverified.</p></details>
-<details><summary>Flagged members</summary><p>minimatch 9.0.3 → 11.0.19 · minimatch@9.0.3</p><p>glob 7.2.3 → 14.0.9 · glob@7.2.3</p></details>
-<details><summary>Grouped attributions · 1</summary>#8 eslint</details>
+<details><summary>Flagged members</summary><p>minimatch 9.0.3 → 11.0.20 · minimatch@9.0.3</p></details>
+<details><summary>Grouped attributions · 1</summary>#8 eslint-config-next</details>
 
 
-<p class="links"><a data-group="instance" href="#copies-act-0-7">View 4 instances</a> <a data-group="package" href="#packages-act-0-7">View 4 packages</a></p>
-<details><summary>Installed locations and packages</summary><div id="copies-act-0-7"><a href="#instance-c-4b661dd894">Root · postcss@8.4.14</a><br><a href="#instance-c-bccdd3b123">Root · minimatch@9.0.3</a><br><a href="#instance-c-d8013631b9">Root · glob@7.2.3</a><br><a href="#instance-c-df86a97c20">Root · postcss@8.4.31</a><br></div>
-<div id="packages-act-0-7"><a href="#lib-0-postcss_408.4.14_40prod">postcss 8.4.14</a> <a href="#lib-0-minimatch_409.0.3_40dev">minimatch 9.0.3</a> <a href="#lib-0-glob_407.2.3_40dev">glob 7.2.3</a> <a href="#lib-0-postcss_408.4.31_40prod">postcss 8.4.31</a> </div></details>
+<p class="links"><a data-group="instance" href="#copies-act-0-7">View 3 instances</a> <a data-group="package" href="#packages-act-0-7">View 3 packages</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-7"><a href="#instance-c-4b661dd894">Root · postcss@8.4.14</a><br><a href="#instance-c-bccdd3b123">Root · minimatch@9.0.3</a><br><a href="#instance-c-df86a97c20">Root · postcss@8.4.31</a><br></div>
+<div id="packages-act-0-7"><a href="#lib-0-postcss_408.4.14_40prod">postcss 8.4.14</a> <a href="#lib-0-minimatch_409.0.3_40dev">minimatch 9.0.3</a> <a href="#lib-0-postcss_408.4.31_40prod">postcss 8.4.31</a> </div></details>
 <details><summary>Saved assessment</summary><a href="#d-d325e01dc9">set:.:override</a> · declared  · installed  · usage unassessed
 <p>No command recorded · template_unverified</p></details>
 </details></section>
@@ -485,23 +466,23 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 </section>
 <h2 id="findings">All findings</h2>
-<nav class="indexes"><a href="#instances">Dependency instances (12)</a> <a href="#packages">Affected packages (12)</a> <a href="#advisories">Security advisories (72)</a></nav>
+<nav class="indexes"><a href="#instances">Dependency instances (10)</a> <a href="#packages">Affected packages (10)</a> <a href="#advisories">Security advisories (71)</a></nav>
 <section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
 <details data-record="instance" id="instance-c-102e7303f1"><summary><strong>dompurify 3.4.18</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-dompurify_403.4.18_40prod">Package</a></h4><pre>dompurify@3.4.18</pre>
-<p>Plan coverage · Covered → 3.5.1
- · <a href="#act-0-1">Root step 1</a> · <a href="#d-766e4d974a">Root step 2</a></p>
+<p>Plan coverage · Covered → 3.5.2
+ · <a href="#act-0-1">Root step 1</a> · <a href="#d-766e4d974a">Root step 3</a></p>
 <details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-hrxw-jjj6-2g2j">DOMPurify SAFE_FOR_TEMPLATES bypass: nested &lt;form&gt; makes a template expression reassemble when sanitized output is reparsed · GHSA-hrxw-jjj6-2g2j</a> npm-advisory:1251537, CVE-2026-144292</p></details>
 </details><details data-record="instance" id="instance-c-45161e29af"><summary><strong>zod 3.21.4</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-zod_403.21.4_40prod">Package</a></h4><pre>zod@3.21.4</pre>
 <p>Plan coverage · Covered · version not predicted
- · <a href="#act-0-4">Root step 4</a></p>
+ · <a href="#act-0-5">Root step 5</a></p>
 <details class="linked"><summary>Security advisories (2)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-m95q-7qp3-xv42">Zod denial of service vulnerability · GHSA-m95q-7qp3-xv42</a> npm-advisory:1099462, CVE-2023-4316</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mrhx-c7xc-m3w5">Zod can exhaust memory while validating oversized constrained collections · GHSA-mrhx-c7xc-m3w5</a> npm-advisory:1243066, CVE-2023-54404</p></details>
 </details><details data-record="instance" id="instance-c-4b661dd894"><summary><strong>postcss 8.4.14</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-postcss_408.4.14_40prod">Package</a></h4><pre>postcss@8.4.14</pre>
 <p>Plan coverage · Covered · version not predicted
- · <a href="#act-0-7">Root step 7</a> · <a href="#act-0-4">Root step 4</a></p>
+ · <a href="#act-0-7">Root step 7</a> · <a href="#act-0-5">Root step 5</a></p>
 <details class="linked"><summary>Security advisories (5)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-6g55-p6wh-862q">PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · GHSA-6g55-p6wh-862q</a> npm-advisory:1124252, CVE-2026-45623</p><p><b class="badge high">high</b> <a href="#adv-GHSA-r28c-9q8g-f849">PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · GHSA-r28c-9q8g-f849</a> npm-advisory:1139510, CVE-2026-73646</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7fh5-64p2-3v2j">PostCSS line return parsing error · GHSA-7fh5-64p2-3v2j</a> npm-advisory:1109574, CVE-2023-44270</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-qx2v-qp2m-jg93">PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · GHSA-qx2v-qp2m-jg93</a> npm-advisory:1117015, CVE-2026-41305</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-fxqj-rqcc-2cmp">PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · GHSA-fxqj-rqcc-2cmp</a> npm-advisory:1130709, CVE-2026-69153</p></details>
 </details><details data-record="instance" id="instance-c-69e6f3a732"><summary><strong>mongodb 7.5.0</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-mongodb_407.5.0_40prod">Package</a></h4><pre>mongodb@7.5.0</pre>
@@ -511,42 +492,32 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </details><details data-record="instance" id="instance-c-7c7c9f2734"><summary><strong>sharp 0.33.5</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-sharp_400.33.5_40prod">Package</a></h4><pre>sharp@0.33.5</pre>
 <p>Plan coverage · Covered · version not predicted
- · <a href="#act-0-3">Root step 3</a></p>
+ · <a href="#act-0-4">Root step 4</a></p>
 <details class="linked"><summary>Security advisories (3)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-f88m-g3jw-g9cj">sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591 · GHSA-f88m-g3jw-g9cj</a> npm-advisory:1124066, CVE-2026-114113</p><p><b class="badge high">high</b> <a href="#adv-GHSA-rgj7-g3m4-5g8c">sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545 · GHSA-rgj7-g3m4-5g8c</a> npm-advisory:1193725, CVE-2026-114112</p><p><b class="badge high">high</b> <a href="#adv-GHSA-wq5f-xc86-pv6w">sharp : Vulnerability in librsvg dependency CVE-2026-96889 · GHSA-wq5f-xc86-pv6w</a> npm-advisory:1241331, CVE-2026-114111</p></details>
-</details><details data-record="instance" id="instance-c-8bcf9027cf"><summary><strong>glob 7.1.7</strong> <span>Root · pnpm</span> <small>dev</small> <b class="badge moderate">moderate</b></summary>
-<h4>Installed location · <a href="#lib-0-glob_407.1.7_40dev">Package</a></h4><pre>glob@7.1.7</pre>
-<p>Plan coverage · Covered · version not predicted
- · <a href="#act-0-5">Root step 5</a></p>
-<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-c6wh-w8c3-cv3g">Glob: Absolute `ignore` pattern silently bypassed when `root`[local path] path contains braces · GHSA-c6wh-w8c3-cv3g</a> npm-advisory:1251594, CVE-2026-144291</p></details>
 </details><details data-record="instance" id="instance-c-991778639b"><summary><strong>next 15.0.4</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-next_4015.0.4_40prod">Package</a></h4><pre>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</pre>
 <p>Plan coverage · Covered → 15.5.31
- · <a href="#act-0-3">Root step 3</a></p>
+ · <a href="#act-0-4">Root step 4</a></p>
 <details class="linked"><summary>Security advisories (42)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-9qr9-h5gf-34mp">Next.js is vulnerable to RCE in React flight protocol · GHSA-9qr9-h5gf-34mp</a> npm-advisory:1111372</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-f82v-jwr5-mffw">Authorization Bypass in Next.js Middleware · GHSA-f82v-jwr5-mffw</a> npm-advisory:1113688, CVE-2025-29927</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-p293-qw3h-jr36">Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · GHSA-p293-qw3h-jr36</a> npm-advisory:1193677, CVE-2026-75604</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2xp9-vwfh-vxw4">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · GHSA-2xp9-vwfh-vxw4</a> npm-advisory:1193733</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2464-fhr4-w9xw">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · GHSA-2464-fhr4-w9xw</a> npm-advisory:1242817</p><p><b class="badge high">high</b> <a href="#adv-GHSA-67rr-84xm-4c7r">Next.JS vulnerability can lead to DoS via cache poisoning  · GHSA-67rr-84xm-4c7r</a> npm-advisory:1105948, CVE-2025-49826</p><p><b class="badge high">high</b> <a href="#adv-GHSA-4342-x723-ch2f">Next.js Improper Middleware Redirect Handling Leads to SSRF · GHSA-4342-x723-ch2f</a> npm-advisory:1107515, CVE-2025-57822</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mwv6-3258-q52c">Next Vulnerable to Denial of Service with Server Components · GHSA-mwv6-3258-q52c</a> npm-advisory:1111390</p><p><b class="badge high">high</b> <a href="#adv-GHSA-9g9p-9gw9-jx7f">Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · GHSA-9g9p-9gw9-jx7f</a> npm-advisory:1112593, CVE-2025-59471</p><p><b class="badge high">high</b> <a href="#adv-GHSA-h25m-26qc-wcjf">Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · GHSA-h25m-26qc-wcjf</a> npm-advisory:1112653</p><p><b class="badge high">high</b> <a href="#adv-GHSA-3x4c-7xq6-9pq8">Next.js: Unbounded next/image disk cache growth can exhaust storage · GHSA-3x4c-7xq6-9pq8</a> npm-advisory:1114940, CVE-2026-27980</p><p><b class="badge high">high</b> <a href="#adv-GHSA-q4gf-8mx6-v5v3">Next.js has a Denial of Service with Server Components · GHSA-q4gf-8mx6-v5v3</a> npm-advisory:1116376</p><p><b class="badge high">high</b> <a href="#adv-GHSA-8h8q-6873-q5fj">Next.js Vulnerable to Denial of Service with Server Components · GHSA-8h8q-6873-q5fj</a> npm-advisory:1117931</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mg66-mrh9-m8jx">Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components · GHSA-mg66-mrh9-m8jx</a> npm-advisory:1118950, CVE-2026-44579</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c4j6-fc7j-m34r">Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · GHSA-c4j6-fc7j-m34r</a> npm-advisory:1118954, CVE-2026-44578</p><p><b class="badge high">high</b> <a href="#adv-GHSA-36qx-fr4f-26g5">Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · GHSA-36qx-fr4f-26g5</a> npm-advisory:1118962, CVE-2026-44573</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m99w-x7hq-7vfj">Next.js: Denial of Service in App Router using Server Actions · GHSA-m99w-x7hq-7vfj</a> npm-advisory:1124172, CVE-2026-64641</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p3m5-59mp-jv5r">Next.js: Denial of Service in App Router using Server Actions · GHSA-p3m5-59mp-jv5r</a> npm-advisory:1242819, CVE-2026-94482</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7m27-7ghc-44w9">Next.js Allows a Denial of Service (DoS) with Server Actions · GHSA-7m27-7ghc-44w9</a> npm-advisory:1101437, CVE-2024-56332</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3h52-269p-cp9r">Information exposure in Next.js dev server due to lack of origin verification · GHSA-3h52-269p-cp9r</a> npm-advisory:1105462, CVE-2025-48068</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g5qg-72qw-gw5v">Next.js Affected by Cache Key Confusion for Image Optimization API Routes · GHSA-g5qg-72qw-gw5v</a> npm-advisory:1107228, CVE-2025-57752</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xv57-4mr9-wg8v">Next.js Content Injection Vulnerability for Image Optimization · GHSA-xv57-4mr9-wg8v</a> npm-advisory:1107514, CVE-2025-55173</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-w37m-7fhw-fmv9">Next Server Actions Source Code Exposure  · GHSA-w37m-7fhw-fmv9</a> npm-advisory:1111381</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ggv3-7p47-pfv8">Next.js: HTTP request smuggling in rewrites · GHSA-ggv3-7p47-pfv8</a> npm-advisory:1114897, CVE-2026-29057</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3g8h-86w9-wvmq">Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · GHSA-3g8h-86w9-wvmq</a> npm-advisory:1118942, CVE-2026-44572</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ffhc-5mcf-pf4q">Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · GHSA-ffhc-5mcf-pf4q</a> npm-advisory:1118944, CVE-2026-44581</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-gx5p-jg67-6x7h">Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · GHSA-gx5p-jg67-6x7h</a> npm-advisory:1118948, CVE-2026-44580</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h64f-5h5j-jqjh">Next.js has a Denial of Service in the Image Optimization API · GHSA-h64f-5h5j-jqjh</a> npm-advisory:1118952, CVE-2026-44577</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-wfc6-r584-vfw7">Next.js vulnerable to cache poisoning in React Server Component responses · GHSA-wfc6-r584-vfw7</a> npm-advisory:1118958, CVE-2026-44576</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-89xv-2m56-2m9x">Next.js: Server-Side Request Forgery in Server Actions on custom servers · GHSA-89xv-2m56-2m9x</a> npm-advisory:1124185, CVE-2026-64649</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-68g3-v927-f742">Next.js: Cache confusion of response bodies for requests with bodies · GHSA-68g3-v927-f742</a> npm-advisory:1124187, CVE-2026-64648</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4633-3j49-mh5q">Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · GHSA-4633-3j49-mh5q</a> npm-advisory:1124189, CVE-2026-64647</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4c39-4ccg-62r3">Next.js: Unbounded Server Action payload in Edge runtime · GHSA-4c39-4ccg-62r3</a> npm-advisory:1124191, CVE-2026-64646</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-p9j2-gv94-2wf4">Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · GHSA-p9j2-gv94-2wf4</a> npm-advisory:1124193, CVE-2026-64645</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-955p-x3mx-jcvp">Next.js: Unauthenticated disclosure of internal Server Function endpoints · GHSA-955p-x3mx-jcvp</a> npm-advisory:1124197, CVE-2026-64643</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4jqv-mc3x-m676">Next.js has cache poisoning of SSG and ISR pages in self-hosted applications · GHSA-4jqv-mc3x-m676</a> npm-advisory:1241491, CVE-2026-94543</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-mcj8-r9mp-w47p">Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service · GHSA-mcj8-r9mp-w47p</a> npm-advisory:1241494, CVE-2026-94484</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7qx7-33qx-rqx2">Next.js: SVG rejection bypass in the image optimization · GHSA-7qx7-33qx-rqx2</a> npm-advisory:1248079, CVE-2026-119347</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-f3mh-rxg3-f5g2">Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes · GHSA-f3mh-rxg3-f5g2</a> npm-advisory:1248081, CVE-2026-119346</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pc58-hwjq-p385">Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · GHSA-pc58-hwjq-p385</a> npm-advisory:1248082, CVE-2026-119348</p><p><b class="badge low">low</b> <a href="#adv-GHSA-qpjv-v59x-3qc4">Next.js Race Condition to Cache Poisoning · GHSA-qpjv-v59x-3qc4</a> npm-advisory:1108410, CVE-2025-32421</p><p><b class="badge low">low</b> <a href="#adv-GHSA-vfv6-92ff-j949">Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · GHSA-vfv6-92ff-j949</a> npm-advisory:1118946, CVE-2026-44582</p></details>
 </details><details data-record="instance" id="instance-c-bccdd3b123"><summary><strong>minimatch 9.0.3</strong> <span>Root · pnpm</span> <small>dev</small> <b class="badge high">high</b></summary>
 <h4>Installed location · <a href="#lib-0-minimatch_409.0.3_40dev">Package</a></h4><pre>minimatch@9.0.3</pre>
-<p>Plan coverage · Covered → 11.0.19
- · <a href="#act-0-7">Root step 7</a> · <a href="#act-0-5">Root step 5</a></p>
+<p>Plan coverage · Covered → 11.0.20
+ · <a href="#act-0-7">Root step 7</a> · <a href="#d-8ab1568193">Root step 8</a></p>
 <details class="linked"><summary>Security advisories (5)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-3ppc-4f35-3m26">minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern · GHSA-3ppc-4f35-3m26</a> npm-advisory:1113465, CVE-2026-26996</p><p><b class="badge high">high</b> <a href="#adv-GHSA-7r86-cg39-jmmj">minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments · GHSA-7r86-cg39-jmmj</a> npm-advisory:1113544, CVE-2026-27903</p><p><b class="badge high">high</b> <a href="#adv-GHSA-23c5-xmqv-rm74">minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions · GHSA-23c5-xmqv-rm74</a> npm-advisory:1113552, CVE-2026-27904</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g3hv-75wg-m249">minimatch has potential denial of service via globparts amplification · GHSA-g3hv-75wg-m249</a> npm-advisory:1244623, CVE-2026-118764</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-c859-jr93-m5j4">minimatch: minimatch.escape() output matches more or less than the literal input · GHSA-c859-jr93-m5j4</a> npm-advisory:1251034, CVE-2026-140006</p></details>
 </details><details data-record="instance" id="instance-c-c2d3d247ad"><summary><strong>cross-spawn 7.0.6</strong> <span>Root · pnpm</span> <small>dev</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-cross-spawn_407.0.6_40dev">Package</a></h4><pre>cross-spawn@7.0.6</pre>
 <p>Plan coverage · Covered → 7.1.2
- · <a href="#act-0-1">Root step 1</a> · <a href="#d-3c10ad48a3">Root step 8</a> · <a href="#act-0-5">Root step 5</a></p>
+ · <a href="#act-0-1">Root step 1</a> · <a href="#d-3c10ad48a3">Root step 2</a> · <a href="#d-8ab1568193">Root step 8</a></p>
 <details class="linked"><summary>Security advisories (3)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-ghv9-86vm-4v8m">cross-spawn: Command injection on Windows when spawning batch files · GHSA-ghv9-86vm-4v8m</a> npm-advisory:1250823, CVE-2026-137199</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m6qr-m48x-3xhh">cross-spawn: Argument injection on Windows via backslashes before a double quote · GHSA-m6qr-m48x-3xhh</a> npm-advisory:1251546, CVE-2026-137198</p><p><b class="badge high">high</b> <a href="#adv-GHSA-w3gc-668g-rf8f">cross-spawn: Command injection on Windows when the command is not a plain program name or path · GHSA-w3gc-668g-rf8f</a> npm-advisory:1251581, CVE-2026-137197</p></details>
-</details><details data-record="instance" id="instance-c-d8013631b9"><summary><strong>glob 7.2.3</strong> <span>Root · pnpm</span> <small>dev</small> <b class="badge moderate">moderate</b></summary>
-<h4>Installed location · <a href="#lib-0-glob_407.2.3_40dev">Package</a></h4><pre>glob@7.2.3</pre>
-<p>Plan coverage · Covered → 14.0.9
- · <a href="#act-0-7">Root step 7</a> · <a href="#d-3c10ad48a3">Root step 8</a> · <a href="#act-0-5">Root step 5</a></p>
-<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-c6wh-w8c3-cv3g">Glob: Absolute `ignore` pattern silently bypassed when `root`[local path] path contains braces · GHSA-c6wh-w8c3-cv3g</a> npm-advisory:1251594, CVE-2026-144291</p></details>
 </details><details data-record="instance" id="instance-c-df86a97c20"><summary><strong>postcss 8.4.31</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-postcss_408.4.31_40prod">Package</a></h4><pre>postcss@8.4.31</pre>
 <p>Plan coverage · Covered → 8.5.35
- · <a href="#act-0-7">Root step 7</a> · <a href="#act-0-3">Root step 3</a></p>
+ · <a href="#act-0-7">Root step 7</a> · <a href="#act-0-4">Root step 4</a></p>
 <details class="linked"><summary>Security advisories (4)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-6g55-p6wh-862q">PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · GHSA-6g55-p6wh-862q</a> npm-advisory:1124252, CVE-2026-45623</p><p><b class="badge high">high</b> <a href="#adv-GHSA-r28c-9q8g-f849">PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · GHSA-r28c-9q8g-f849</a> npm-advisory:1139510, CVE-2026-73646</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-qx2v-qp2m-jg93">PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · GHSA-qx2v-qp2m-jg93</a> npm-advisory:1117015, CVE-2026-41305</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-fxqj-rqcc-2cmp">PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · GHSA-fxqj-rqcc-2cmp</a> npm-advisory:1130709, CVE-2026-69153</p></details>
 </details><details data-record="instance" id="instance-c-e76d51d501"><summary><strong>next 13.4.19</strong> <span>Root · pnpm</span> <small>prod</small> <b class="badge critical">critical</b></summary>
 <h4>Installed location · <a href="#lib-0-next_4013.4.19_40prod">Package</a></h4><pre>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</pre>
 <p>Plan coverage · Covered → 15.5.31
- · <a href="#act-0-4">Root step 4</a></p>
+ · <a href="#act-0-5">Root step 5</a></p>
 <details class="linked"><summary>Security advisories (39)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-f82v-jwr5-mffw">Authorization Bypass in Next.js Middleware · GHSA-f82v-jwr5-mffw</a> npm-advisory:1113688, CVE-2025-29927</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-p293-qw3h-jr36">Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · GHSA-p293-qw3h-jr36</a> npm-advisory:1193677, CVE-2026-75604</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2xp9-vwfh-vxw4">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · GHSA-2xp9-vwfh-vxw4</a> npm-advisory:1193733</p><p><b class="badge critical">critical</b> <a href="#adv-GHSA-2464-fhr4-w9xw">Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · GHSA-2464-fhr4-w9xw</a> npm-advisory:1242817</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c59h-r6p8-q9wc">Next.js missing cache-control header may lead to CDN caching empty reply · GHSA-c59h-r6p8-q9wc</a> npm-advisory:1094729, CVE-2023-46298</p><p><b class="badge high">high</b> <a href="#adv-GHSA-fr5h-rqp8-mj6g">Next.js Server-Side Request Forgery in Server Actions · GHSA-fr5h-rqp8-mj6g</a> npm-advisory:1097295, CVE-2024-34351</p><p><b class="badge high">high</b> <a href="#adv-GHSA-77r5-gw3j-2mpf">Next.js Vulnerable to HTTP Request Smuggling · GHSA-77r5-gw3j-2mpf</a> npm-advisory:1098118, CVE-2024-34350</p><p><b class="badge high">high</b> <a href="#adv-GHSA-fq54-2j52-jc42">Next.js Denial of Service (DoS) condition · GHSA-fq54-2j52-jc42</a> npm-advisory:1100393, CVE-2024-39693</p><p><b class="badge high">high</b> <a href="#adv-GHSA-g77x-44xx-532m">Denial of Service condition in Next.js image optimization · GHSA-g77x-44xx-532m</a> npm-advisory:1100421, CVE-2024-47831</p><p><b class="badge high">high</b> <a href="#adv-GHSA-7gfc-8cq8-jh5f">Next.js authorization bypass vulnerability · GHSA-7gfc-8cq8-jh5f</a> npm-advisory:1107420, CVE-2024-51479</p><p><b class="badge high">high</b> <a href="#adv-GHSA-4342-x723-ch2f">Next.js Improper Middleware Redirect Handling Leads to SSRF · GHSA-4342-x723-ch2f</a> npm-advisory:1107515, CVE-2025-57822</p><p><b class="badge high">high</b> <a href="#adv-GHSA-mwv6-3258-q52c">Next Vulnerable to Denial of Service with Server Components · GHSA-mwv6-3258-q52c</a> npm-advisory:1111390</p><p><b class="badge high">high</b> <a href="#adv-GHSA-5j59-xgg2-r9c4">Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up · GHSA-5j59-xgg2-r9c4</a> npm-advisory:1112182</p><p><b class="badge high">high</b> <a href="#adv-GHSA-9g9p-9gw9-jx7f">Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · GHSA-9g9p-9gw9-jx7f</a> npm-advisory:1112593, CVE-2025-59471</p><p><b class="badge high">high</b> <a href="#adv-GHSA-h25m-26qc-wcjf">Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · GHSA-h25m-26qc-wcjf</a> npm-advisory:1112653</p><p><b class="badge high">high</b> <a href="#adv-GHSA-3x4c-7xq6-9pq8">Next.js: Unbounded next/image disk cache growth can exhaust storage · GHSA-3x4c-7xq6-9pq8</a> npm-advisory:1114940, CVE-2026-27980</p><p><b class="badge high">high</b> <a href="#adv-GHSA-q4gf-8mx6-v5v3">Next.js has a Denial of Service with Server Components · GHSA-q4gf-8mx6-v5v3</a> npm-advisory:1116376</p><p><b class="badge high">high</b> <a href="#adv-GHSA-8h8q-6873-q5fj">Next.js Vulnerable to Denial of Service with Server Components · GHSA-8h8q-6873-q5fj</a> npm-advisory:1117931</p><p><b class="badge high">high</b> <a href="#adv-GHSA-c4j6-fc7j-m34r">Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · GHSA-c4j6-fc7j-m34r</a> npm-advisory:1118954, CVE-2026-44578</p><p><b class="badge high">high</b> <a href="#adv-GHSA-36qx-fr4f-26g5">Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · GHSA-36qx-fr4f-26g5</a> npm-advisory:1118962, CVE-2026-44573</p><p><b class="badge high">high</b> <a href="#adv-GHSA-m99w-x7hq-7vfj">Next.js: Denial of Service in App Router using Server Actions · GHSA-m99w-x7hq-7vfj</a> npm-advisory:1124172, CVE-2026-64641</p><p><b class="badge high">high</b> <a href="#adv-GHSA-p3m5-59mp-jv5r">Next.js: Denial of Service in App Router using Server Actions · GHSA-p3m5-59mp-jv5r</a> npm-advisory:1242819, CVE-2026-94482</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-7m27-7ghc-44w9">Next.js Allows a Denial of Service (DoS) with Server Actions · GHSA-7m27-7ghc-44w9</a> npm-advisory:1101437, CVE-2024-56332</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3h52-269p-cp9r">Information exposure in Next.js dev server due to lack of origin verification · GHSA-3h52-269p-cp9r</a> npm-advisory:1105462, CVE-2025-48068</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-g5qg-72qw-gw5v">Next.js Affected by Cache Key Confusion for Image Optimization API Routes · GHSA-g5qg-72qw-gw5v</a> npm-advisory:1107228, CVE-2025-57752</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-xv57-4mr9-wg8v">Next.js Content Injection Vulnerability for Image Optimization · GHSA-xv57-4mr9-wg8v</a> npm-advisory:1107514, CVE-2025-55173</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ggv3-7p47-pfv8">Next.js: HTTP request smuggling in rewrites · GHSA-ggv3-7p47-pfv8</a> npm-advisory:1114897, CVE-2026-29057</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-3g8h-86w9-wvmq">Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · GHSA-3g8h-86w9-wvmq</a> npm-advisory:1118942, CVE-2026-44572</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-ffhc-5mcf-pf4q">Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · GHSA-ffhc-5mcf-pf4q</a> npm-advisory:1118944, CVE-2026-44581</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-gx5p-jg67-6x7h">Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · GHSA-gx5p-jg67-6x7h</a> npm-advisory:1118948, CVE-2026-44580</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-h64f-5h5j-jqjh">Next.js has a Denial of Service in the Image Optimization API · GHSA-h64f-5h5j-jqjh</a> npm-advisory:1118952, CVE-2026-44577</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-68g3-v927-f742">Next.js: Cache confusion of response bodies for requests with bodies · GHSA-68g3-v927-f742</a> npm-advisory:1124187, CVE-2026-64648</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4633-3j49-mh5q">Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · GHSA-4633-3j49-mh5q</a> npm-advisory:1124189, CVE-2026-64647</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-4c39-4ccg-62r3">Next.js: Unbounded Server Action payload in Edge runtime · GHSA-4c39-4ccg-62r3</a> npm-advisory:1124191, CVE-2026-64646</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-p9j2-gv94-2wf4">Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · GHSA-p9j2-gv94-2wf4</a> npm-advisory:1124193, CVE-2026-64645</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-955p-x3mx-jcvp">Next.js: Unauthenticated disclosure of internal Server Function endpoints · GHSA-955p-x3mx-jcvp</a> npm-advisory:1124197, CVE-2026-64643</p><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pc58-hwjq-p385">Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · GHSA-pc58-hwjq-p385</a> npm-advisory:1248082, CVE-2026-119348</p><p><b class="badge low">low</b> <a href="#adv-GHSA-qpjv-v59x-3qc4">Next.js Race Condition to Cache Poisoning · GHSA-qpjv-v59x-3qc4</a> npm-advisory:1108410, CVE-2025-32421</p><p><b class="badge low">low</b> <a href="#adv-GHSA-vfv6-92ff-j949">Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · GHSA-vfv6-92ff-j949</a> npm-advisory:1118946, CVE-2026-44582</p></details>
 </details></section>
 
@@ -556,7 +527,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 <h3>Repository overview</h3><p>Layout: workspace · Ecosystems: pnpm · Scope: all</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
-<tbody><tr><td><a href="#project-0-pnpm">.</a></td><td>zazzles-vuln-lab</td><td>JavaScript</td><td>pnpm 11.25.0</td><td>audited</td><td>8 critical · 36 high · 33 moderate · 3 low · 0 info · 0 unknown</td><td>12</td></tr></tbody></table></div>
+<tbody><tr><td><a href="#project-0-pnpm">.</a></td><td>zazzles-vuln-lab</td><td>JavaScript</td><td>pnpm 11.25.0</td><td>audited</td><td>8 critical · 36 high · 32 moderate · 3 low · 0 info · 0 unknown</td><td>10</td></tr></tbody></table></div>
 
 <section class="dependency-group" id="project-0-pnpm">
 <h3>zazzles-vuln-lab <small>. · pnpm</small></h3>
@@ -765,7 +736,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
 <h4 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h4>
 
-<p class="sub">Advisories by severity · 1 critical · 5 high · 3 moderate · 0 low · 0 info · 0 unknown</p>
+<p class="sub">Advisories by severity · 1 critical · 5 high · 2 moderate · 0 low · 0 info · 0 unknown</p>
 
 
 <div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-dev">
@@ -819,50 +790,6 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of 5 paths: <code>. · eslint-config-next &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></p>
 <details><summary>All paths</summary><ul><li><code>. · eslint-config-next &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li></ul></details></section>
-
-</details></td></tr></tbody><tbody>
-<tr class="library-row" data-record="package" id="lib-0-glob_407.1.7_40dev" data-name="glob" data-severity="-11" data-rank="11">
-<td class="library-column"><code>glob</code><span class="dependency-kind">Transitive</span></td>
-<td class="version-column">7.1.7</td>
-<td class="scope-column">dev</td><td class="severity-column">moderate</td>
-<td class="fix-column">
-
-<span class="fix-target"><code>glob 14.0.6</code></span>
-<span class="fix-note">major</span>
-
-
-
-</td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-2" hidden>1 advisory · 1 path</button></td>
-</tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-2"><summary>1 advisory · 1 path</summary>
-<h5>Advisories</h5>
-<ul class="advisory-list"><li><a href="#adv-GHSA-c6wh-w8c3-cv3g">GHSA-c6wh-w8c3-cv3g</a> · <span class="advisory-severity">moderate</span> · Glob: Absolute `ignore` pattern silently bypassed when `root`[local path] path contains braces</li></ul>
-<section class="dependency-paths"><h5>Dependency paths</h5>
-<p>Shortest of 1 path: <code>. · eslint-config-next &gt; @next/eslint-plugin-next &gt; glob</code></p>
-<details><summary>All paths</summary><ul><li><code>. · eslint-config-next &gt; @next/eslint-plugin-next &gt; glob</code></li></ul></details></section>
-
-</details></td></tr></tbody><tbody>
-<tr class="library-row" data-record="package" id="lib-0-glob_407.2.3_40dev" data-name="glob" data-severity="-12" data-rank="12">
-<td class="library-column"><code>glob</code><span class="dependency-kind">Transitive</span></td>
-<td class="version-column">7.2.3</td>
-<td class="scope-column">dev</td><td class="severity-column">moderate</td>
-<td class="fix-column">
-
-<span class="fix-target"><code>glob 14.0.6</code></span>
-<span class="fix-note">major</span>
-
-
-
-</td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-3" hidden>1 advisory · 16 paths</button></td>
-</tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-3"><summary>1 advisory · 16 paths</summary>
-<h5>Advisories</h5>
-<ul class="advisory-list"><li><a href="#adv-GHSA-c6wh-w8c3-cv3g">GHSA-c6wh-w8c3-cv3g</a> · <span class="advisory-severity">moderate</span> · Glob: Absolute `ignore` pattern silently bypassed when `root`[local path] path contains braces</li></ul>
-<section class="dependency-paths"><h5>Dependency paths</h5>
-<p>Shortest of 16 paths: <code>. · eslint &gt; file-entry-cache &gt; flat-cache &gt; rimraf &gt; glob</code></p>
-<details><summary>All paths</summary><ul><li><code>. · eslint &gt; file-entry-cache &gt; flat-cache &gt; rimraf &gt; glob</code></li><li><code>. · eslint-config-next &gt; eslint &gt; file-entry-cache &gt; flat-cache &gt; rimraf &gt; glob</code></li><li><code>. · eslint-config-next &gt; @typescript-eslint/parser &gt; eslint &gt; file-entry-cache &gt; flat-cache &gt; rimraf &gt; glob</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint &gt; file-entry-cache &gt; flat-cache &gt; rimraf &gt; glob</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; eslint &gt; file-entry-cache &gt; flat-cache &gt; rimraf &gt; glob</code></li></ul><p>11 more paths in <code>findings.json</code>.</p></details></section>
 
 </details></td></tr></tbody></table></div>
 
@@ -1772,7 +1699,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">With SAFE_FOR_TEMPLATES: true, DOMPurify 3.4.18 returns a string that contains no {{ or }}, yet becomes a live {{…}} expression as soon as it is assigned to innerHTML. A template engine that compiles that DOM (verified with Vue 3 in-DOM templates and AngularJS 1.8.3) evaluates the attacker&#39;s expression, giving arbitrary JavaScript execution.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> <a href="https://cwe.mitre.org/data/definitions/1336.html">CWE-1336</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;3.5.0</code>; first fixed <code>3.5.0</code></p><p>NVD <code>CVE-2026-144292</code>: fixed release <code>3.5.0</code></p>
-<ul><li><code>dompurify 3.4.18</code> at <code>dompurify@3.4.18</code>: plan installs <code>3.5.1</code>, outside every affected range; at or above the fixed version <code>3.5.0</code></li></ul>
+<ul><li><code>dompurify 3.4.18</code> at <code>dompurify@3.4.18</code>: plan installs <code>3.5.2</code>, outside every affected range; at or above the fixed version <code>3.5.0</code></li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-dompurify_403.4.18_40prod"><code>dompurify 3.4.18</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hrxw-jjj6-2g2j">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-144292">NVD CVE-2026-144292</a> · <a href="https://github.com/cure53/DOMPurify/commit/d05b24333a25f6f2e949493749523563f15230e2">Commit</a> · <a href="https://github.com/cure53/DOMPurify/pull/1744">Pull request</a> · <a href="https://github.com/cure53/DOMPurify/releases/tag/3.5.0">Release</a></p>
@@ -1814,7 +1741,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">matchOne() performs unbounded recursive backtracking when a glob pattern contains multiple non-adjacent (GLOBSTAR) segments and the input path does not match. The time complexity is O(C(n, k)) -- binomial -- where n is the number of path segments and k is the number of globstars. With k=11 and n=30, a call to the default minimatch() API stalls for roughly 5 seconds.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/407.html">CWE-407</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=10.0.0 &lt;10.2.3</code>, <code>&gt;=9.0.0 &lt;9.0.7</code>, <code>&gt;=8.0.0 &lt;8.0.6</code>, <code>&gt;=7.0.0 &lt;7.4.8</code>, <code>&gt;=6.0.0 &lt;6.2.2</code>, <code>&gt;=5.0.0 &lt;5.1.8</code>, <code>&gt;=4.0.0 &lt;4.2.5</code>, <code>&lt;3.1.3</code>; first fixed <code>10.2.3</code>, <code>9.0.7</code>, <code>8.0.6</code>, <code>7.4.8</code>, <code>6.2.2</code>, <code>5.1.8</code>, <code>4.2.5</code>, <code>3.1.3</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.19</code>, outside every affected range; at or above the fixed version <code>10.2.3</code></li></ul>
+<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.20</code>, outside every affected range; at or above the fixed version <code>10.2.3</code></li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-7r86-cg39-jmmj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-27903">NVD CVE-2026-27903</a> · <a href="https://github.com/isaacs/minimatch/commit/0bf499aa45f5059b56809cc3b75ff3eafeb8d748">Commit</a></p>
@@ -1828,7 +1755,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">minimatch is vulnerable to Regular Expression Denial of Service (ReDoS) when a glob pattern contains many consecutive * wildcards followed by a literal character that doesn&#39;t appear in the test string. Each * compiles to a separate [^/]*? regex group, and when the match fails, V8&#39;s regex engine backtracks exponentially across all possible splits.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=10.0.0 &lt;10.2.1</code>, <code>&gt;=9.0.0 &lt;9.0.6</code>, <code>&gt;=8.0.0 &lt;8.0.5</code>, <code>&gt;=7.0.0 &lt;7.4.7</code>, <code>&gt;=6.0.0 &lt;6.2.1</code>, <code>&gt;=5.0.0 &lt;5.1.7</code>, <code>&gt;=4.0.0 &lt;4.2.4</code>, <code>&lt;3.1.3</code>; first fixed <code>10.2.1</code>, <code>9.0.6</code>, <code>8.0.5</code>, <code>7.4.7</code>, <code>6.2.1</code>, <code>5.1.7</code>, <code>4.2.4</code>, <code>3.1.3</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.19</code>, outside every affected range; at or above the fixed version <code>10.2.1</code></li></ul>
+<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.20</code>, outside every affected range; at or above the fixed version <code>10.2.1</code></li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3ppc-4f35-3m26">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-26996">NVD CVE-2026-26996</a> · <a href="https://github.com/isaacs/minimatch/commit/2e111f3a79abc00fa73110195de2c0f2351904f5">Commit</a></p>
@@ -1842,7 +1769,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">Nested () extglobs produce regexps with nested unbounded quantifiers (e.g. (?:(?:a|b))*), which exhibit catastrophic backtracking in V8. With a 12-byte pattern *(*(*(a|b))) and an 18-byte non-matching input, minimatch() stalls for over 7 seconds. Adding a single nesting level or a few input characters pushes this to minutes.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=10.0.0 &lt;10.2.3</code>, <code>&gt;=9.0.0 &lt;9.0.7</code>, <code>&gt;=8.0.0 &lt;8.0.6</code>, <code>&gt;=7.0.0 &lt;7.4.8</code>, <code>&gt;=6.0.0 &lt;6.2.2</code>, <code>&gt;=5.0.0 &lt;5.1.8</code>, <code>&gt;=4.0.0 &lt;4.2.5</code>, <code>&lt;3.1.4</code>; first fixed <code>10.2.3</code>, <code>9.0.7</code>, <code>8.0.6</code>, <code>7.4.8</code>, <code>6.2.2</code>, <code>5.1.8</code>, <code>4.2.5</code>, <code>3.1.4</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.19</code>, outside every affected range; at or above the fixed version <code>10.2.3</code></li></ul>
+<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.20</code>, outside every affected range; at or above the fixed version <code>10.2.3</code></li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-23c5-xmqv-rm74">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-27904">NVD CVE-2026-27904</a> · <a href="https://github.com/isaacs/minimatch/commit/11d0df6165d15a955462316b26d52e5efae06fce">Commit</a></p>
@@ -1856,7 +1783,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">minimatch 10.2.6 contains an attacker-controlled pattern amplification in firstPhasePreProcess() when optimizationLevel &gt;= 2. researcher: Reid Downing (b1nv0id) files: - src/index.ts: 690-770 - src/index.ts: 780-796 issue: input-controlled growth of globParts during first-phase preprocessing, followed by quadratic second-phase processing. the /../ transformation clones a globparts entry and…</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/405.html">CWE-405</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=7.0.0 &lt;11.0.1</code>; first fixed <code>11.0.1</code></p><p>NVD <code>CVE-2026-118764</code>: fixed release <code>11.0.1</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.19</code>, outside every affected range; at or above the fixed version <code>11.0.1</code></li></ul>
+<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.20</code>, outside every affected range; at or above the fixed version <code>11.0.1</code></li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g3hv-75wg-m249">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-118764">NVD CVE-2026-118764</a> · <a href="https://github.com/isaacs/minimatch/commit/297b6c1a01f2410b3ba1ebed14ba222d0c3c1033">Commit</a> · <a href="https://github.com/isaacs/minimatch/commit/77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8">Commit</a> · <a href="https://github.com/isaacs/minimatch/commit/fd0b3ab9cbc5bf1aff1c99f1f46e413c2b3340da">Commit</a></p>
@@ -1870,32 +1797,18 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-description">minimatch.escape() is documented to &#34;Escape all magic characters in a glob pattern, so that it will only ever match literal strings.&#34; (README, section minimatch.escape(pattern, options = {})).</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/116.html">CWE-116</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=7.4.0 &lt;11.0.8</code>; first fixed <code>11.0.8</code></p><p>NVD <code>CVE-2026-140006</code>: fixed release <code>11.0.8</code></p>
-<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.19</code>, outside every affected range; at or above the fixed version <code>11.0.8</code></li></ul>
+<ul><li><code>minimatch 9.0.3</code> at <code>minimatch@9.0.3</code>: plan installs <code>11.0.20</code>, outside every affected range; at or above the fixed version <code>11.0.8</code></li></ul>
 </div>
 <p class="advisory-libraries">Affects: <a href="#lib-0-minimatch_409.0.3_40dev"><code>minimatch 9.0.3</code></a></p>
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-c859-jr93-m5j4">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-140006">NVD CVE-2026-140006</a> · <a href="https://github.com/isaacs/minimatch/commit/784603e09641970d2ba2caf8c73a95d1015cc67d">Commit</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-bccdd3b123">Root · c-bccdd3b123</a> </p>
 <p class="advisory-query"><code>audit query advisories --id GHSA-c859-jr93-m5j4</code></p></article>
-<article class="advisory" data-record="advisory" data-title="Glob: Absolute `ignore` pattern silently bypassed when `root`[local path] path contains braces" id="adv-GHSA-c6wh-w8c3-cv3g" data-advisory="GHSA-c6wh-w8c3-cv3g">
-<h4>GHSA-c6wh-w8c3-cv3g</h4>
-<p class="sub">Aliases: npm-advisory:1251594, CVE-2026-144291</p>
-<p><strong class="advisory-severity">moderate</strong> · Glob: Absolute `ignore` pattern silently bypassed when `root`[local path] path contains braces · CVSS 6.3 (nvd cvss 4.0) · EPSS 0.90%</p>
-<p class="advisory-description">glob&#39;s ignore option composes an absolute ignore pattern by pasting the resolved root[local path] path into a glob string, then re-parsing that string with minimatch. The path is escaped with minimatch&#39;s escape(), but escape() only escapes { and } when magicalBraces is enabled — which glob does not do.</p>
-<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/20.html">CWE-20</a> <a href="https://cwe.mitre.org/data/definitions/693.html">CWE-693</a> </p>
-<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;14.0.6</code>; first fixed <code>14.0.6</code></p>
-<ul><li><code>glob 7.1.7</code> at <code>glob@7.1.7</code>: cleared by <code>dep:package.json:eslint-config-next</code>; version not predicted</li><li><code>glob 7.2.3</code> at <code>glob@7.2.3</code>: plan installs <code>14.0.9</code>, outside every affected range; at or above the fixed version <code>14.0.6</code></li></ul>
-</div>
-<p class="advisory-libraries">Affects: <a href="#lib-0-glob_407.1.7_40dev"><code>glob 7.1.7</code></a>, <a href="#lib-0-glob_407.2.3_40dev"><code>glob 7.2.3</code></a></p>
-<p class="advisory-links"><a href="https://github.com/advisories/GHSA-c6wh-w8c3-cv3g">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-144291">NVD CVE-2026-144291</a> · <a href="https://github.com/isaacs/node-glob/commit/17cb20749bc65a64ec44d40de2736cc587564866">Commit</a> · <a href="https://github.com/isaacs/node-glob/releases/tag/v14.0.6">Release</a></p>
-
-<p class="affected">2 of 2 covered · <a href="#instance-c-8bcf9027cf">Root · c-8bcf9027cf</a> <a href="#instance-c-d8013631b9">Root · c-d8013631b9</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-c6wh-w8c3-cv3g</code></p></article>
 
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
-<p>Lifecycle assessed <code>2026-12-20T22:46:46.13325Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 8 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p>
+<p>Lifecycle assessed <code>2026-12-22T13:12:34.277235Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p>
 <div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="project" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>project</td>
 <td><code>package.json:43 engines.node &gt;=24.0.0 (engines, direct)</code></td>
@@ -1917,7 +1830,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="dependency-group">
 <h3 class="dependency-heading">Runtime and dependency maintenance</h3>
 
-<p>As of 2026-12-20 · 15 locked package versions · 8 locked releases at least 365 days old · 0 with no npm release in 365 days · 7 updates overdue · 3 deprecated · 0 unknown release ages</p>
+<p>As of 2026-12-22 · 15 locked package versions · 8 locked releases at least 365 days old · 0 with no npm release in 365 days · 7 updates overdue · 3 deprecated · 0 unknown release ages</p>
 
 
 <div class="scroll maintenance-scroll"><table class="maintenance-table runtime-table">
@@ -1933,165 +1846,165 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <div class="scroll maintenance-scroll"><table class="maintenance-table" data-maintenance>
 <colgroup><col style="width:23%"><col style="width:8%"><col style="width:16%"><col style="width:13%"><col style="width:16%"><col></colgroup>
 <thead><tr><th scope="col">Package</th><th scope="col">Scope</th><th scope="col">Locked publish date</th><th scope="col"><button data-release-age disabled>Release age <span>↕</span></button></th><th scope="col">Available update</th><th scope="col">Maintenance evidence</th></tr></thead>
-<tbody><tr data-age="41">
+<tbody><tr data-age="42">
 <td><code class="package-name">@electric-sql/pglite</code><span class="maintenance-note"><code>0.5.16</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2026-11-09T16:30:42.576Z" title="2026-11-09T16:30:42.576Z">2026-11-09</time></td>
-<td class="compact-data">41 days</td>
-<td><code>0.6.3</code><span class="maintenance-note">Change declared range</span></td>
+<td class="compact-data">42 days</td>
+<td><code>0.6.4</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence">
 
-<span class="maintenance-note">Last published <time datetime="2026-12-08T18:14:02.125Z" title="2026-12-08T18:14:02.125Z">2026-12-08</time> · <code>0.6.3</code></span>
+<span class="maintenance-note">Last published <time datetime="2026-12-21T16:20:39.999Z" title="2026-12-21T16:20:39.999Z">2026-12-21</time> · <code>0.6.4</code></span>
 <span class="maintenance-note">Available since <time datetime="2026-11-19T11:17:03.254Z" title="2026-11-19T11:17:03.254Z">2026-11-19</time></span>
 
-</td></tr><tr data-age="37">
+</td></tr><tr data-age="38">
 <td><code class="package-name">@playwright/test</code><span class="maintenance-note"><code>1.65.1</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2026-11-13T21:12:37.61Z" title="2026-11-13T21:12:37.61Z">2026-11-13</time></td>
-<td class="compact-data">37 days</td>
+<td class="compact-data">38 days</td>
 <td><code>1.66.1</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence">
 
-<span class="maintenance-note">Last published <time datetime="2026-12-20T05:15:32.395Z" title="2026-12-20T05:15:32.395Z">2026-12-20</time> · <code>1.67.0-alpha-2026-12-20</code></span>
+<span class="maintenance-note">Last published <time datetime="2026-12-22T05:18:21.024Z" title="2026-12-22T05:18:21.024Z">2026-12-22</time> · <code>1.67.0-alpha-2026-12-22</code></span>
 <span class="maintenance-note">Available since <time datetime="2026-12-01T17:55:19.157Z" title="2026-12-01T17:55:19.157Z">2026-12-01</time></span>
 
-</td></tr><tr data-age="1213">
+</td></tr><tr data-age="1214">
 <td><code class="package-name">eslint</code><span class="maintenance-note"><code>8.48.0</code> · Direct</span></td>
 <td class="compact-data">dev</td>
 <td class="compact-data"><time datetime="2023-08-25T20:02:06.946Z" title="2023-08-25T20:02:06.946Z">2023-08-25</time></td>
-<td class="compact-data">1213 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
+<td class="compact-data">1214 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
 <td><code>10.17.0</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence">
 
 <span class="maintenance-note">Last published <time datetime="2026-12-11T19:40:36.107Z" title="2026-12-11T19:40:36.107Z">2026-12-11</time> · <code>10.17.0</code></span>
 <span class="maintenance-note">Available since <time datetime="2026-02-06T22:30:47.92Z" title="2026-02-06T22:30:47.92Z">2026-02-06</time></span>
 <p><strong class="maintenance-flag" data-category="package-deprecation">Deprecated</strong> This version is no longer supported. Please see https://eslint.org/version-support for other options.</p>
-</td></tr><tr data-age="1219">
+</td></tr><tr data-age="1221">
 <td><code class="package-name">eslint-config-next</code><span class="maintenance-note"><code>13.4.19</code> · Direct</span></td>
 <td class="compact-data">dev</td>
 <td class="compact-data"><time datetime="2023-08-19T00:30:24.43Z" title="2023-08-19T00:30:24.43Z">2023-08-19</time></td>
-<td class="compact-data">1219 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
+<td class="compact-data">1221 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
 <td><code>16.5.3</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence"><strong class="maintenance-flag">Update overdue</strong>
 
-<span class="maintenance-note">Last published <time datetime="2026-12-19T23:39:47.914Z" title="2026-12-19T23:39:47.914Z">2026-12-19</time> · <code>16.6.0-canary.27</code></span>
+<span class="maintenance-note">Last published <time datetime="2026-12-20T23:41:18.94Z" title="2026-12-20T23:41:18.94Z">2026-12-20</time> · <code>16.6.0-canary.28</code></span>
 <span class="maintenance-note">Available since <time datetime="2023-09-19T15:46:27.416Z" title="2023-09-19T15:46:27.416Z">2023-09-19</time></span>
 
-</td></tr><tr data-age="43">
+</td></tr><tr data-age="45">
 <td><code class="package-name">isomorphic-dompurify</code><span class="maintenance-note"><code>4.7.0</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2026-11-07T06:19:44.527Z" title="2026-11-07T06:19:44.527Z">2026-11-07</time></td>
-<td class="compact-data">43 days</td>
+<td class="compact-data">45 days</td>
 <td><code>4.10.0</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence">
 
 <span class="maintenance-note">Last published <time datetime="2026-12-04T12:09:37.158Z" title="2026-12-04T12:09:37.158Z">2026-12-04</time> · <code>4.10.0</code></span>
 <span class="maintenance-note">Available since <time datetime="2026-11-18T16:28:38.125Z" title="2026-11-18T16:28:38.125Z">2026-11-18</time></span>
 
-</td></tr><tr data-age="31">
+</td></tr><tr data-age="32">
 <td><code class="package-name">mongodb</code><span class="maintenance-note"><code>7.9.1</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2026-11-19T16:47:03.354Z" title="2026-11-19T16:47:03.354Z">2026-11-19</time></td>
-<td class="compact-data">31 days</td>
-<td><code>7.10.1</code><span class="maintenance-note">Change declared range</span></td>
+<td class="compact-data">32 days</td>
+<td><code>8.0.0</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence">
 
-<span class="maintenance-note">Last published <time datetime="2026-12-20T00:19:50.619Z" title="2026-12-20T00:19:50.619Z">2026-12-20</time> · <code>8.0.0-alpha-dev.20261220.sha.628a57f0</code></span>
+<span class="maintenance-note">Last published <time datetime="2026-12-22T00:17:40.445Z" title="2026-12-22T00:17:40.445Z">2026-12-22</time> · <code>8.0.0-dev.20261222.sha.642b3597</code></span>
 <span class="maintenance-note">Available since <time datetime="2026-12-03T22:42:56.254Z" title="2026-12-03T22:42:56.254Z">2026-12-03</time></span>
 
-</td></tr><tr data-age="29">
+</td></tr><tr data-age="30">
 <td><code class="package-name">mongodb-memory-server</code><span class="maintenance-note"><code>11.4.0</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2026-11-21T21:04:52.791Z" title="2026-11-21T21:04:52.791Z">2026-11-21</time></td>
-<td class="compact-data">29 days</td>
+<td class="compact-data">30 days</td>
 <td><code>12.1.0</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence">
 
 <span class="maintenance-note">Last published <time datetime="2026-12-18T16:44:04.733Z" title="2026-12-18T16:44:04.733Z">2026-12-18</time> · <code>11.6.0</code></span>
 <span class="maintenance-note">Available since <time datetime="2026-12-08T12:49:50.708Z" title="2026-12-08T12:49:50.708Z">2026-12-08</time></span>
 
-</td></tr><tr data-age="1219">
+</td></tr><tr data-age="1221">
 <td><code class="package-name">next</code><span class="maintenance-note"><code>13.4.19</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2023-08-19T00:31:05.699Z" title="2023-08-19T00:31:05.699Z">2023-08-19</time></td>
-<td class="compact-data">1219 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
+<td class="compact-data">1221 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
 <td><code>16.5.3</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence"><strong class="maintenance-flag">Update overdue</strong>
 
-<span class="maintenance-note">Last published <time datetime="2026-12-19T23:52:58.952Z" title="2026-12-19T23:52:58.952Z">2026-12-19</time> · <code>16.6.0-canary.27</code></span>
+<span class="maintenance-note">Last published <time datetime="2026-12-20T23:52:29.452Z" title="2026-12-20T23:52:29.452Z">2026-12-20</time> · <code>16.6.0-canary.28</code></span>
 <span class="maintenance-note">Available since <time datetime="2025-03-27T00:37:41.772Z" title="2025-03-27T00:37:41.772Z">2025-03-27</time></span>
 <p><strong class="maintenance-flag" data-category="package-deprecation">Deprecated</strong> This version has a security vulnerability. Please upgrade to a patched version. See https://nextjs.org/blog/security-update-2025-12-11 for more details.</p>
-</td></tr><tr data-age="744">
+</td></tr><tr data-age="746">
 <td><code class="package-name">next</code><span class="maintenance-note"><code>15.0.4</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2024-12-05T23:46:32.312Z" title="2024-12-05T23:46:32.312Z">2024-12-05</time></td>
-<td class="compact-data">744 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
+<td class="compact-data">746 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
 <td><code>16.5.3</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence"><strong class="maintenance-flag">Update overdue</strong>
 
-<span class="maintenance-note">Last published <time datetime="2026-12-19T23:52:58.952Z" title="2026-12-19T23:52:58.952Z">2026-12-19</time> · <code>16.6.0-canary.27</code></span>
+<span class="maintenance-note">Last published <time datetime="2026-12-20T23:52:29.452Z" title="2026-12-20T23:52:29.452Z">2026-12-20</time> · <code>16.6.0-canary.28</code></span>
 <span class="maintenance-note">Available since <time datetime="2025-12-11T22:56:05.023Z" title="2025-12-11T22:56:05.023Z">2025-12-11</time></span>
 <p><strong class="maintenance-flag" data-category="package-deprecation">Deprecated</strong> This version has a security vulnerability. Please upgrade to a patched version. See https://nextjs.org/blog/CVE-2025-66478 for more details.</p>
-</td></tr><tr data-age="1650">
+</td></tr><tr data-age="1651">
 <td><code class="package-name">react</code><span class="maintenance-note"><code>18.2.0</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2022-06-14T19:46:38.369Z" title="2022-06-14T19:46:38.369Z">2022-06-14</time></td>
-<td class="compact-data">1650 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
+<td class="compact-data">1651 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
 <td><code>19.3.1</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence"><strong class="maintenance-flag">Update overdue</strong>
 
 <span class="maintenance-note">Last published <time datetime="2026-12-18T16:21:13.006Z" title="2026-12-18T16:21:13.006Z">2026-12-18</time> · <code>0.0.0-experimental-ad68f00c-20261219</code></span>
 <span class="maintenance-note">Available since <time datetime="2024-04-25T16:45:54.126Z" title="2024-04-25T16:45:54.126Z">2024-04-25</time></span>
 
-</td></tr><tr data-age="745">
+</td></tr><tr data-age="746">
 <td><code class="package-name">react</code><span class="maintenance-note"><code>19.0.0</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2024-12-05T18:10:21.804Z" title="2024-12-05T18:10:21.804Z">2024-12-05</time></td>
-<td class="compact-data">745 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
+<td class="compact-data">746 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
 <td><code>19.3.1</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence"><strong class="maintenance-flag">Update overdue</strong>
 
 <span class="maintenance-note">Last published <time datetime="2026-12-18T16:21:13.006Z" title="2026-12-18T16:21:13.006Z">2026-12-18</time> · <code>0.0.0-experimental-ad68f00c-20261219</code></span>
 <span class="maintenance-note">Available since <time datetime="2025-03-28T19:59:42.053Z" title="2025-03-28T19:59:42.053Z">2025-03-28</time></span>
 
-</td></tr><tr data-age="1650">
+</td></tr><tr data-age="1651">
 <td><code class="package-name">react-dom</code><span class="maintenance-note"><code>18.2.0</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2022-06-14T19:46:48.37Z" title="2022-06-14T19:46:48.37Z">2022-06-14</time></td>
-<td class="compact-data">1650 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
+<td class="compact-data">1651 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
 <td><code>19.3.1</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence"><strong class="maintenance-flag">Update overdue</strong>
 
 <span class="maintenance-note">Last published <time datetime="2026-12-18T16:21:25.169Z" title="2026-12-18T16:21:25.169Z">2026-12-18</time> · <code>0.0.0-experimental-ad68f00c-20261219</code></span>
 <span class="maintenance-note">Available since <time datetime="2024-04-25T16:46:07.95Z" title="2024-04-25T16:46:07.95Z">2024-04-25</time></span>
 
-</td></tr><tr data-age="745">
+</td></tr><tr data-age="746">
 <td><code class="package-name">react-dom</code><span class="maintenance-note"><code>19.0.0</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2024-12-05T18:10:30.516Z" title="2024-12-05T18:10:30.516Z">2024-12-05</time></td>
-<td class="compact-data">745 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
+<td class="compact-data">746 days<div><strong class="maintenance-flag">Old locked release</strong></div></td>
 <td><code>19.3.1</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence"><strong class="maintenance-flag">Update overdue</strong>
 
 <span class="maintenance-note">Last published <time datetime="2026-12-18T16:21:25.169Z" title="2026-12-18T16:21:25.169Z">2026-12-18</time> · <code>0.0.0-experimental-ad68f00c-20261219</code></span>
 <span class="maintenance-note">Available since <time datetime="2025-03-28T19:59:53.229Z" title="2025-03-28T19:59:53.229Z">2025-03-28</time></span>
 
-</td></tr><tr data-age="48">
+</td></tr><tr data-age="49">
 <td><code class="package-name">vitest</code><span class="maintenance-note"><code>5.1.0</code> · Direct</span></td>
 <td class="compact-data">dev</td>
 <td class="compact-data"><time datetime="2026-11-02T16:12:37.77Z" title="2026-11-02T16:12:37.77Z">2026-11-02</time></td>
-<td class="compact-data">48 days</td>
+<td class="compact-data">49 days</td>
 <td><code>5.1.2</code><span class="maintenance-note">Change declared range</span></td>
 <td class="maintenance-evidence">
 
 <span class="maintenance-note">Last published <time datetime="2026-12-16T10:40:34.866Z" title="2026-12-16T10:40:34.866Z">2026-12-16</time> · <code>5.2.0-beta.3</code></span>
 <span class="maintenance-note">Available since <time datetime="2026-11-18T07:35:25.218Z" title="2026-11-18T07:35:25.218Z">2026-11-18</time></span>
 
-</td></tr><tr data-age="69">
+</td></tr><tr data-age="70">
 <td><code class="package-name">zod</code><span class="maintenance-note"><code>4.6.7</code> · Direct</span></td>
 <td class="compact-data">prod</td>
 <td class="compact-data"><time datetime="2026-10-12T16:29:37.778Z" title="2026-10-12T16:29:37.778Z">2026-10-12</time></td>
-<td class="compact-data">69 days</td>
+<td class="compact-data">70 days</td>
 <td>—</td>
 <td class="maintenance-evidence">
 
@@ -2109,7 +2022,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 
 <div aria-label="Database and image declarations">
 <h3>Database and image declarations</h3>
-<p>Assessment date <time>2026-12-20</time> · 0 image declarations · 2 locked driver records</p>
+<p>Assessment date <time>2026-12-22</time> · 0 image declarations · 2 locked driver records</p>
 
 
 <h3>Locked database drivers</h3>
@@ -2131,7 +2044,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li></ul>
 <details><summary>Assessment details</summary>
 <p>. (pnpm) · Candidate coverage partial · candidate evidence incomplete, alternate route, becomes another installed copy once the plan is applied, minimum unknown, range excludes, search limit reached, release limit, requires resolution</p>
-<ul><li>candidate evidence incomplete · 10</li></ul>
+<ul><li>candidate evidence incomplete · 8</li></ul>
 
 </details>
 
@@ -2140,19 +2053,19 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
 <p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
 <ul>
-<li><strong>80 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 8 critical · 36 high · 33 moderate · 3 low · 0 info · 0 unknown</li>
-<li>By tool severity · 8 critical · 31 high · 34 moderate · 7 low · 0 info · 0 unknown</li>
-<li>12 affected package-version records (distinct package name and version with an advisory)</li>
-<li>109 advisory occurrences (advisory and package-version pairs)</li>
-<li>12 affected installed copys</li>
-<li>Production records: 8 · 71 distinct advisory IDs · Development-only records: 4 · 9 distinct advisory IDs</li>
-<li>Records with a fix: 12 · Records without a fix: 0</li>
+<li><strong>79 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 8 critical · 36 high · 32 moderate · 3 low · 0 info · 0 unknown</li>
+<li>By tool severity · 8 critical · 31 high · 33 moderate · 7 low · 0 info · 0 unknown</li>
+<li>10 affected package-version records (distinct package name and version with an advisory)</li>
+<li>107 advisory occurrences (advisory and package-version pairs)</li>
+<li>10 affected installed copys</li>
+<li>Production records: 8 · 71 distinct advisory IDs · Development-only records: 2 · 8 distinct advisory IDs</li>
+<li>Records with a fix: 10 · Records without a fix: 0</li>
 </ul>
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
-<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-20T22:46:46.13325Z · Audit dev · pnpm 11.25.0</p>
-<p>Command run · build 1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d</p>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-22T13:12:34.277235Z · Audit dev · pnpm 11.25.0</p>
+<p>Command run · build 255e5e59c47b371ea035ee3f0017b72e663ac0a5</p>
 <p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
 <p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Enabled · archive inspection Enabled</p>
 </details>
@@ -2162,19 +2075,31 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
-<details id="plan-9f130e6dd1"><summary>Consolidated plan · . (pnpm)</summary><p>9 actions serving 5 recommendations · 8 covered · 4 remaining</p>
-<ol><li title="recommendation 3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e · location eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)">parent-upgrade eslint-config-next · 13.4.19 → 15.5.31 (major change: refactor specification; unmet peers: @typescript-eslint/eslint-plugin 8.76.0 → @typescript-eslint/parser ^8.76.0 (installed 6.21.0); @typescript-eslint/eslint-plugin 8.76.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0); @typescript-eslint/eslint-plugin 8.76.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)) · manifest edit · package.json → eslint-config-next 13.4.19 (dev) · serves eslint-config-next</li><li title="recommendation 3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e">child-refresh cross-spawn · 7.0.6 → 7.1.1 (resolves to 7.1.2, clears) · serves eslint-config-next</li><li title="recommendation 6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac · location next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)">direct-upgrade next · 15.0.4 → 15.5.31 · manifest edit · targets/react2shell/package.json → next 15.0.4 (prod) · serves next (targets/react2shell/package.json)</li><li title="recommendation 6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac">child-refresh sharp · 0.33.5 → 0.35.5 (resolves to 0.35.6, clears) · serves next (targets/react2shell/package.json)</li><li title="recommendation 5db4196e0989549e6f7f9358c96e4b6224eef65ae8eb16601f7e4fd2454d8c9d · location next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)">direct-upgrade next · 13.4.19 → 15.5.31 (major change: refactor specification) · manifest edit · package.json → next 13.4.19 (prod) · serves next (package.json)</li><li title="recommendation 9d148e577cb211003d910f6a6c3c522fdf301643877c19b5d501389d75953448">child-refresh dompurify · 3.4.18 → 3.5.0 (resolves to 3.5.1, clears) · serves isomorphic-dompurify</li><li title="recommendation c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1 · location mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)">parent-upgrade mongodb-memory-server · 11.4.0 → 12.0.0 (major change: refactor specification) · manifest edit · package.json → mongodb-memory-server 11.4.0 (prod) · serves mongodb-memory-server</li><li title="recommendation c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1 · location mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)">intermediate-refresh mongodb-memory-server-core · 11.4.0 → 12.0.0 · serves mongodb-memory-server</li><li title="recommendation c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1">child-refresh mongodb · 7.5.0 → 7.9.0 (resolves to 7.10.1, clears) · serves mongodb-memory-server</li></ol>
-<ul><li title="recommendation 4ce29e9984dc499db8370c0d52fbde6200b3a674c6750d1d6c3e9db078592f19">Not in the plan: eslint — adds no coverage</li><li>Remaining <code>glob@7.2.3</code> · range excludes<ul><li>Next step: override glob at glob@7.2.3 → 14.0.9 (blocked by rimraf@3.0.2 → glob ^7.1.3 (prod)) · major change: refactor specification</li></ul></li><li>Remaining <code>minimatch@9.0.3</code> · range excludes<ul><li>Next step: override minimatch at minimatch@9.0.3 → 11.0.19 (blocked by @typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2) → minimatch 9.0.3 (prod)) · major change: refactor specification</li></ul></li><li>Remaining <code>postcss@8.4.14</code> · becomes another installed copy once the plan is applied → postcss@8.4.31</li><li>Remaining <code>postcss@8.4.31</code> · range excludes<ul><li>Next step: upgrade parent next at next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0) → 16.4.5 (admits 8.5.23) · major change: refactor specification</li><li>Next step: override postcss at postcss@8.4.31 → 8.5.35 (blocked by next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0) → postcss 8.4.31 (prod))</li></ul></li></ul>
+<details id="plan-9f130e6dd1"><summary>Consolidated plan · . (pnpm)</summary><p>8 actions serving 5 recommendations · 7 covered · 3 remaining</p>
+<ol><li title="recommendation 6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac · location next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)">direct-upgrade next · 15.0.4 → 15.5.31 · manifest edit · targets/react2shell/package.json → next 15.0.4 (prod) · serves next (targets/react2shell/package.json)</li><li title="recommendation 6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac">child-refresh sharp · 0.33.5 → 0.35.5 (resolves to 0.35.6, clears) · serves next (targets/react2shell/package.json)</li><li title="recommendation 5db4196e0989549e6f7f9358c96e4b6224eef65ae8eb16601f7e4fd2454d8c9d · location next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)">direct-upgrade next · 13.4.19 → 15.5.31 (major change: refactor specification) · manifest edit · package.json → next 13.4.19 (prod) · serves next (package.json)</li><li title="recommendation 27035a704f7c7ff3f91e91509fdbad07c1dd24dbb602845eaff1db385fc47cfc">child-refresh dompurify · 3.4.18 → 3.5.0 (resolves to 3.5.2, clears) · serves isomorphic-dompurify</li><li title="recommendation 36e1ddeafa2875adc1235164e2dc4984013f194785f67553732d2bb1275e4c8a">child-refresh cross-spawn · 7.0.6 → 7.1.1 (resolves to 7.1.2, clears) · serves eslint-config-next</li><li title="recommendation c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1 · location mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)">parent-upgrade mongodb-memory-server · 11.4.0 → 12.0.0 (major change: refactor specification) · manifest edit · package.json → mongodb-memory-server 11.4.0 (prod) · serves mongodb-memory-server</li><li title="recommendation c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1 · location mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3)(supports-color@7.2.0)">intermediate-refresh mongodb-memory-server-core · 11.4.0 → 12.0.0 · serves mongodb-memory-server</li><li title="recommendation c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1">child-refresh mongodb · 7.5.0 → 7.9.0 (resolves to 7.10.1, clears) · serves mongodb-memory-server</li></ol>
+<ul><li title="recommendation 4ce29e9984dc499db8370c0d52fbde6200b3a674c6750d1d6c3e9db078592f19">Not in the plan: eslint — adds no coverage</li><li>Remaining <code>minimatch@9.0.3</code> · range excludes<ul><li>Next step: override minimatch at minimatch@9.0.3 → 11.0.20 (blocked by @typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2) → minimatch 9.0.3 (prod)) · major change: refactor specification</li></ul></li><li>Remaining <code>postcss@8.4.14</code> · becomes another installed copy once the plan is applied → postcss@8.4.31</li><li>Remaining <code>postcss@8.4.31</code> · range excludes<ul><li>Next step: upgrade parent next at next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0) → 16.4.5 (admits 8.5.23) · major change: refactor specification</li><li>Next step: override postcss at postcss@8.4.31 → 8.5.35 (blocked by next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0) → postcss 8.4.31 (prod))</li></ul></li></ul>
 <p>For grouped remaining instances, see the <a href="#left-open">Left open</a> table.</p></details>
 <section class="dependency-detail" id="d-c8ac0d249a"><h3><code>refresh set</code> <small><code>set:.:refresh</code></small></h3>
 <p>No command (<code>template_unverified</code>). Packages: <code>cross-spawn</code>, <code>dompurify</code>.</p>
 <p><a href="#act-0-1">Root step 1</a> · <a href="#packages-act-0-1" data-group="package">View 2 packages</a></p>
+</section><section class="dependency-detail" id="d-3c10ad48a3"><h3><code>eslint</code> <small><code>dep:package.json:eslint</code></small></h3>
+<p>No package-manager command. Its copies are cleared by row 1 (<code>set:.:refresh</code>).</p>
+
+<details class="controller"><summary><code>eslint</code> · . (pnpm) · Refresh within <code>8.48.0</code> · partial coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
+<p>package.json <code>8.48.0</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · requires resolution · installed eslint release is deprecated</p>
+<p>Proposed actions</p><ul><li title="package.json → eslint 8.48.0 (dev), @eslint-community/eslint-utils@4.10.1(eslint@8.48.0(supports-color@7.2.0)) → eslint ^6.0.0 || ^7.0.0 || &gt;=8.0.0 (peer), @typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2) → eslint ^7.0.0 || ^8.0.0 (peer), eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2) → eslint ^7.23.0 || ^8.0.0 (peer), eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0) → eslint * (peer), eslint-module-utils@2.14.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-node@0.3.10(supports-color@7.2.0))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0) → eslint * (peer), eslint-plugin-import@2.32.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0) → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9 (peer), eslint-plugin-jsx-a11y@6.10.2(eslint@8.48.0(supports-color@7.2.0)) → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9 (peer), eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705(eslint@8.48.0(supports-color@7.2.0)) → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 (peer), eslint-plugin-react@7.37.5(eslint@8.48.0(supports-color@7.2.0)) → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7 (peer)">range-refresh <code>eslint</code> at <code title="eslint@8.48.0(supports-color@7.2.0)">eslint@8.48.0</code> · <code>8.48.0</code> · package.json → eslint 8.48.0 (dev), @eslint-community/eslint-utils@4.10.1 → eslint ^6.0.0 || ^7.0.0 || &gt;=8.0.0 (peer), @typescript-eslint/parser@6.21.0 → eslint ^7.0.0 || ^8.0.0 (peer), eslint-config-next@13.4.19 → eslint ^7.23.0 || ^8.0.0 (peer), eslint-import-resolver-typescript@3.10.1 → eslint * (peer), eslint-module-utils@2.14.0 → eslint * (peer), eslint-plugin-import@2.32.0 → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9 (peer), eslint-plugin-jsx-a11y@6.10.2 → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9 (peer), eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705 → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 (peer), eslint-plugin-react@7.37.5 → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7 (peer)</li><li title="eslint@8.48.0(supports-color@7.2.0) → cross-spawn ^7.0.2 (prod)">child-refresh <code>cross-spawn</code> at <code>cross-spawn@7.0.6</code> · <code>7.0.6 → 7.1.1</code> (resolves to 7.1.2, clears) · eslint@8.48.0 → cross-spawn ^7.0.2 (prod)</li></ul>
+
+<ul><li>Covered <code>cross-spawn@7.0.6</code> · requires resolution · <code>7.1.1</code> · npm-advisory:1250823, npm-advisory:1251546, npm-advisory:1251581 · eslint@8.48.0 → cross-spawn ^7.0.2 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details>
 </section><section class="dependency-detail" id="d-766e4d974a"><h3><code>isomorphic-dompurify</code> <small><code>dep:package.json:isomorphic-dompurify</code></small></h3>
 <p>No package-manager command. Its copies are cleared by row 1 (<code>set:.:refresh</code>).</p>
 
 <details class="controller"><summary><code>isomorphic-dompurify</code> · . (pnpm) · Refresh within <code>4.7.0</code> · partial coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
 <p>package.json <code>4.7.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · requires resolution</p>
-<p>Proposed actions</p><ul><li>range-refresh <code>isomorphic-dompurify</code> at <code>isomorphic-dompurify@4.7.0</code> · <code>4.7.0</code> · package.json → isomorphic-dompurify 4.7.0 (prod)</li><li>child-refresh <code>dompurify</code> at <code>dompurify@3.4.18</code> · <code>3.4.18 → 3.5.0</code> (resolves to 3.5.1, clears) · isomorphic-dompurify@4.7.0 → dompurify ^3.4.17 (prod)</li></ul>
+<p>Proposed actions</p><ul><li>range-refresh <code>isomorphic-dompurify</code> at <code>isomorphic-dompurify@4.7.0</code> · <code>4.7.0</code> · package.json → isomorphic-dompurify 4.7.0 (prod)</li><li>child-refresh <code>dompurify</code> at <code>dompurify@3.4.18</code> · <code>3.4.18 → 3.5.0</code> (resolves to 3.5.2, clears) · isomorphic-dompurify@4.7.0 → dompurify ^3.4.17 (prod)</li></ul>
 
 <ul><li>Covered <code>dompurify@3.4.18</code> · requires resolution · <code>3.5.0</code> · npm-advisory:1251537 · isomorphic-dompurify@4.7.0 → dompurify ^3.4.17 (prod)</li></ul>
 
@@ -2183,7 +2108,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </details>
 </section><section class="dependency-detail" id="d-c1f9cb8076"><h3><code>next</code> <small><code>dep:targets/react2shell/package.json:next</code></small></h3>
 <p>No command (<code>template_unverified</code>). Code change unlikely: within the installed line.</p>
-<p><a href="#act-0-3">Root step 3</a> · <a href="#packages-act-0-3" data-group="package">View 2 packages</a></p>
+<p><a href="#act-0-4">Root step 4</a> · <a href="#packages-act-0-4" data-group="package">View 2 packages</a></p>
 <details class="controller"><summary><code>next</code> · . (pnpm) · <code>13.4.19 → 15.5.31</code> · partial coverage · 2 covered · 0 require a named child resolution · 3 remaining · Check postcss 8.4.14</summary>
 <p>package.json <code>13.4.19</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · becomes another installed copy once the plan is applied · installed next release is deprecated</p>
 <p>Proposed actions</p><ul><li>direct-upgrade <code>next</code> at <code title="next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)">next@13.4.19</code> · <code>13.4.19 → 15.5.31</code> (major change: refactor specification) · Manifest edit · package.json → next 13.4.19 (prod)</li><li>Resolved afresh by the package manager: @next/env 15.5.31, @swc/helpers 0.5.15, caniuse-lite ^1.0.30001579, styled-jsx 5.1.6, @next/swc-darwin-arm64 15.5.31, @next/swc-darwin-x64 15.5.31, @next/swc-linux-arm64-gnu 15.5.31, @next/swc-linux-arm64-musl 15.5.31, @next/swc-linux-x64-gnu 15.5.31, @next/swc-linux-x64-musl 15.5.31, @next/swc-win32-arm64-msvc 15.5.31, @next/swc-win32-x64-msvc 15.5.31, sharp ^0.34.3 || ^0.35.5</li></ul>
@@ -2204,19 +2129,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </details>
 </section><section class="dependency-detail" id="d-e080e050be"><h3><code>next</code> <small><code>dep:package.json:next</code></small></h3>
 <p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary (lines <code>14</code>, <code>15</code>); usage not assessed. Notes: <code>no_within_line_candidate</code>, <code>alternative_leaves_unknown</code>.</p>
-<p><a href="#act-0-4">Root step 4</a> · <a href="#packages-act-0-4" data-group="package">View 2 packages</a></p>
-</section><section class="dependency-detail" id="d-8ab1568193"><h3><code>eslint-config-next</code> <small><code>dep:package.json:eslint-config-next</code></small></h3>
-<p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary; usage not assessed. Notes: <code>no_within_line_candidate</code>, <code>alternative_leaves_unknown</code>.</p>
-<p><a href="#act-0-5">Root step 5</a> · <a href="#packages-act-0-5" data-group="package">View 1 package</a></p>
-<details class="controller"><summary><code>eslint-config-next</code> · . (pnpm) · <code>13.4.19 → 15.5.31</code> · partial coverage · 2 covered · 1 require a named child resolution · 2 remaining · Check glob 7.2.3, minimatch 9.0.3</summary>
-<p>package.json <code>13.4.19</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · search limit reached · Minimum unknown</p>
-<p>Proposed actions</p><ul><li>parent-upgrade <code>eslint-config-next</code> at <code title="eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)">eslint-config-next@13.4.19</code> · <code>13.4.19 → 15.5.31</code> (major change: refactor specification; unmet peers: @typescript-eslint/eslint-plugin 8.76.0 → @typescript-eslint/parser ^8.76.0 (installed 6.21.0); @typescript-eslint/eslint-plugin 8.76.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0); @typescript-eslint/eslint-plugin 8.76.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)) · Manifest edit · package.json → eslint-config-next 13.4.19 (dev)</li><li>Resolved afresh by the package manager: @next/eslint-plugin-next 15.5.31, @rushstack/eslint-patch ^1.10.3, @typescript-eslint/eslint-plugin ^5.4.2 || ^6.0.0 || ^7.0.0 || ^8.0.0, @typescript-eslint/parser ^5.4.2 || ^6.0.0 || ^7.0.0 || ^8.0.0, eslint-plugin-import ^2.31.0, eslint-plugin-jsx-a11y ^6.10.0, eslint-plugin-react ^7.37.0, eslint-plugin-react-hooks ^5.0.0</li><li title="eslint@8.48.0(supports-color@7.2.0) → cross-spawn ^7.0.2 (prod)">child-refresh <code>cross-spawn</code> at <code>cross-spawn@7.0.6</code> · <code>7.0.6 → 7.1.1</code> (resolves to 7.1.2, clears) · eslint@8.48.0 → cross-spawn ^7.0.2 (prod)</li></ul>
-<p>Minimum clearing release: 13.5.0 (covers 0, change size minor)</p><p>held by eslint-config-next → eslint &gt;=9.0.0 (peer; installed 8.48.0), eslint-config-next → typescript &gt;=4.8.4 &lt;6.1.0 (peer; installed 7.0.2)</p>
-<ul><li>Covered <code>cross-spawn@7.0.6</code> · requires resolution · <code>7.1.1</code> · npm-advisory:1250823, npm-advisory:1251546, npm-advisory:1251581 · eslint@8.48.0 → cross-spawn ^7.0.2 (prod)</li><li>Covered <code>glob@7.1.7</code> · removed by the target · npm-advisory:1251594</li></ul>
-<p>2 remaining: listed once in <a href="#left-open">Left open</a>.</p>
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
+<p><a href="#act-0-5">Root step 5</a> · <a href="#packages-act-0-5" data-group="package">View 2 packages</a></p>
 </section><section class="dependency-detail" id="d-ff22e8f4d9"><h3><code>mongodb-memory-server</code> <small><code>dep:package.json:mongodb-memory-server</code></small></h3>
 <p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary; usage not assessed. Notes: <code>no_within_line_candidate</code>.</p>
 <p><a href="#act-0-6">Root step 6</a> · <a href="#packages-act-0-6" data-group="package">View 1 package</a></p>
@@ -2230,17 +2143,17 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
 </details>
 </section><section class="dependency-detail" id="d-d325e01dc9"><h3><code>override set</code> <small><code>set:.:override</code></small></h3>
-<p>No command (<code>template_unverified</code>). Packages: <code>glob</code>, <code>minimatch</code>, <code>postcss</code>.</p>
-<p><a href="#act-0-7">Root step 7</a> · <a href="#packages-act-0-7" data-group="package">View 4 packages</a></p>
-</section><section class="dependency-detail" id="d-3c10ad48a3"><h3><code>eslint</code> <small><code>dep:package.json:eslint</code></small></h3>
+<p>No command (<code>template_unverified</code>). Packages: <code>minimatch</code>, <code>postcss</code>.</p>
+<p><a href="#act-0-7">Root step 7</a> · <a href="#packages-act-0-7" data-group="package">View 3 packages</a></p>
+</section><section class="dependency-detail" id="d-8ab1568193"><h3><code>eslint-config-next</code> <small><code>dep:package.json:eslint-config-next</code></small></h3>
 <p>No package-manager command. Its copies are cleared by row 7 (<code>set:.:override</code>).</p>
 
-<details class="controller"><summary><code>eslint</code> · . (pnpm) · Refresh within <code>8.48.0</code> · partial coverage · 1 covered · 1 require a named child resolution · 2 remaining · Check glob 7.2.3</summary>
-<p>package.json <code>8.48.0</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · range excludes · Minimum unknown · installed eslint release is deprecated</p>
-<p>Proposed actions</p><ul><li title="package.json → eslint 8.48.0 (dev), @eslint-community/eslint-utils@4.10.1(eslint@8.48.0(supports-color@7.2.0)) → eslint ^6.0.0 || ^7.0.0 || &gt;=8.0.0 (peer), @typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2) → eslint ^7.0.0 || ^8.0.0 (peer), eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2) → eslint ^7.23.0 || ^8.0.0 (peer), eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0) → eslint * (peer), eslint-module-utils@2.14.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-node@0.3.10(supports-color@7.2.0))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0) → eslint * (peer), eslint-plugin-import@2.32.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0) → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9 (peer), eslint-plugin-jsx-a11y@6.10.2(eslint@8.48.0(supports-color@7.2.0)) → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9 (peer), eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705(eslint@8.48.0(supports-color@7.2.0)) → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 (peer), eslint-plugin-react@7.37.5(eslint@8.48.0(supports-color@7.2.0)) → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7 (peer)">range-refresh <code>eslint</code> at <code title="eslint@8.48.0(supports-color@7.2.0)">eslint@8.48.0</code> · <code>8.48.0</code> · package.json → eslint 8.48.0 (dev), @eslint-community/eslint-utils@4.10.1 → eslint ^6.0.0 || ^7.0.0 || &gt;=8.0.0 (peer), @typescript-eslint/parser@6.21.0 → eslint ^7.0.0 || ^8.0.0 (peer), eslint-config-next@13.4.19 → eslint ^7.23.0 || ^8.0.0 (peer), eslint-import-resolver-typescript@3.10.1 → eslint * (peer), eslint-module-utils@2.14.0 → eslint * (peer), eslint-plugin-import@2.32.0 → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9 (peer), eslint-plugin-jsx-a11y@6.10.2 → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9 (peer), eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705 → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0 (peer), eslint-plugin-react@7.37.5 → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7 (peer)</li><li title="eslint@8.48.0(supports-color@7.2.0) → cross-spawn ^7.0.2 (prod)">child-refresh <code>cross-spawn</code> at <code>cross-spawn@7.0.6</code> · <code>7.0.6 → 7.1.1</code> (resolves to 7.1.2, clears) · eslint@8.48.0 → cross-spawn ^7.0.2 (prod)</li></ul>
-<p>held by @typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0, eslint-config-next → eslint ^7.23.0 || ^8.0.0, eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7, eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0, eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9, eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9, &#43;1 more</p>
+<details class="controller"><summary><code>eslint-config-next</code> · . (pnpm) · Refresh within <code>13.4.19</code> · partial coverage · 1 covered · 1 require a named child resolution · 1 remaining · Check minimatch 9.0.3</summary>
+<p>package.json <code>13.4.19</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · search limit reached · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>eslint-config-next</code> at <code title="eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)">eslint-config-next@13.4.19</code> · <code>13.4.19</code> · package.json → eslint-config-next 13.4.19 (dev)</li><li title="eslint@8.48.0(supports-color@7.2.0) → cross-spawn ^7.0.2 (prod)">child-refresh <code>cross-spawn</code> at <code>cross-spawn@7.0.6</code> · <code>7.0.6 → 7.1.1</code> (resolves to 7.1.2, clears) · eslint@8.48.0 → cross-spawn ^7.0.2 (prod)</li></ul>
+<p>Minimum clearing release: 13.5.0 (covers 1, change size minor)</p><p>held by eslint-config-next → eslint &gt;=9.0.0 (peer; installed 8.48.0), eslint-config-next → typescript &gt;=4.8.4 &lt;6.1.0 (peer; installed 7.0.2)</p>
 <ul><li>Covered <code>cross-spawn@7.0.6</code> · requires resolution · <code>7.1.1</code> · npm-advisory:1250823, npm-advisory:1251546, npm-advisory:1251581 · eslint@8.48.0 → cross-spawn ^7.0.2 (prod)</li></ul>
-<p>2 remaining: listed once in <a href="#left-open">Left open</a>.</p>
+<p>1 remaining: listed once in <a href="#left-open">Left open</a>.</p>
 
 <p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
 </details>
@@ -2249,10 +2162,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details id="candidate-groups"><summary>2 exact-version candidate groups</summary>
 <div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
 <tbody><tr><td>.</td><td>range-refresh</td><td><code>cross-spawn</code></td><td><code>7.0.6 → 7.1.1</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>range-refresh</td><td><code>dompurify</code></td><td><code>3.4.18 → 3.5.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
-<p>0 copies without an available candidate · 10 copies with unknown candidate coverage</p>
+<p>0 copies without an available candidate · 8 copies with unknown candidate coverage</p>
 </section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
-<p><strong>vuln-nextjs</strong> · <a href="https://github.com/zazzcode/vuln-nextjs">Source repository</a> · <code>335a717c9ac43b47595a4c78fdb44c80b9ee2fba</code> · <time>2026-12-20T22:46:46.13325Z</time> · Scope: all</p>
+<p><strong>vuln-nextjs</strong> · <a href="https://github.com/zazzcode/vuln-nextjs">Source repository</a> · <code>335a717c9ac43b47595a4c78fdb44c80b9ee2fba</code> · <time>2026-12-22T13:12:34.277235Z</time> · Scope: all</p>
 <p>Audit dev · pnpm 11.25.0</p>
 
 <p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>

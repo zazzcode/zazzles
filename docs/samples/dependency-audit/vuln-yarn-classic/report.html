@@ -10,7 +10,7 @@
 </head>
 <body data-default-view="rows">
 <header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vuln-yarn-classic <small>Dependency Audit</small></h1>
-<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-22T11:53:54.044954Z</time> · all scope</p>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-22T13:07:32.249187Z</time> · all scope</p>
 <nav><a href="#actions">Proposed changes (5)</a> <a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 <section class="scope" id="verdict">
 
@@ -34,7 +34,7 @@
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
 <dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>8430e794</code>.</dd><dt>Project root (yarn)</dt><dd>tool <code>osv-scanner 2.7.1</code>, lockfile <code>yarn.lock</code> <code>sha256:1fba9425</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24.0.0</code> (supported); target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 4 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>6 affected package versions; 9 advisories; 9 advisory ID sets; 9 occurrences.</dd></dl>
 <ul class="release-age"><li><code>.</code> (yarn): Release age: declared none; effective 1440 minutes (<code>zazzles-floor</code>).</li></ul>
-<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (2 <code>supported</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-22T11:53:54.044954Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (2 <code>supported</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:07:32.249187Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records · 10 rows</summary>
 <section class="scope"><h2>Workspace members of <code>.</code> (yarn)</h2><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
@@ -866,7 +866,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
 <p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
-<p>Lifecycle assessed <code>2026-12-22T11:53:54.044954Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p><p>Not available: package freshness not requested.</p>
+<p>Lifecycle assessed <code>2026-12-22T13:07:32.249187Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p><p>Not available: package freshness not requested.</p>
 <div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
 <tr data-runtime-row data-project="." data-runtime="node" data-environment="project" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>project</td>
 <td><code>package.json:9 engines.node 24 (engines, direct)</code></td>
@@ -912,8 +912,8 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
-<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-22T11:53:54.044954Z · Audit dev · osv-scanner 2.7.1</p>
-<p>Command run · build dbbf68e88a0823960027b0ea6447146239792b28</p>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-22T13:07:32.249187Z · Audit dev · osv-scanner 2.7.1</p>
+<p>Command run · build 255e5e59c47b371ea035ee3f0017b72e663ac0a5</p>
 <p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
 <p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Disabled · archive inspection Enabled</p>
 </details>
@@ -1028,7 +1028,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>2 copies without an available candidate · 0 copies with unknown candidate coverage</p>
 </section>
 </details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
-<p><strong>vuln-yarn-classic</strong> · <a href="https://github.com/zazzcode/vuln-yarn-classic">Source repository</a> · <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-22T11:53:54.044954Z</time> · Scope: all</p>
+<p><strong>vuln-yarn-classic</strong> · <a href="https://github.com/zazzcode/vuln-yarn-classic">Source repository</a> · <code>8430e794839efe2c513f3afd4e3910d8989a9d53</code> · <time>2026-12-22T13:07:32.249187Z</time> · Scope: all</p>
 <p>Audit dev · osv-scanner 2.7.1</p>
 
 <p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>

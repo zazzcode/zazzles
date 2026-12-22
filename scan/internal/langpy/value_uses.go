@@ -964,6 +964,20 @@ func (s *pythonSet) packageName(m *pythonModule, name string) bool {
 // pyGrammarLiteral reports a literal of the grammar: a text, a number, a constant, or a list, a
 // tuple, a set or a dictionary written in place. A value of a literal is read where it
 // stands; a definition in it is a use of the collection already.
+// pyModuleAttribute says that n is a name that the import system binds in every module, as
+// __name__ in Flask(__name__): a value of the language, so no value of the project that
+// names no definition (06, lead decision 5).
+func pyModuleAttribute(m *pythonModule, n *sitter.Node) bool {
+	if n.Kind() != "identifier" {
+		return false
+	}
+	switch pyText(m, n) {
+	case "__name__", "__file__", "__package__", "__spec__", "__loader__", "__cached__", "__doc__", "__builtins__":
+		return true
+	}
+	return false
+}
+
 func pyGrammarLiteral(n *sitter.Node) bool {
 	switch n.Kind() {
 	case "string", "concatenated_string", "integer", "float", "true", "false", "none", "ellipsis",
@@ -1070,7 +1084,7 @@ func (s *pythonSet) noteValuesOf(m *pythonModule, call *sitter.Node, objects map
 	}
 	known := objects[*at]
 	for _, a := range args {
-		if pyGrammarLiteral(a) || holdsUse(held, parse.Span(m.file, a)) {
+		if pyGrammarLiteral(a) || pyModuleAttribute(m, a) || holdsUse(held, parse.Span(m.file, a)) {
 			continue
 		}
 		value := parse.CallValue{Value: parse.Span(m.file, a), Line: parse.Span(m.file, call), Receiver: receiver, ReceiverAt: at, Conditional: pyConditional(call)}

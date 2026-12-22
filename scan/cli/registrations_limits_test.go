@@ -207,10 +207,10 @@ this.app.post('/b', audit, (req, res) => { exec(req.query.c); res.send('b'); });
 		t.Errorf("app.py:6, a row of the application beside an unread test: %+v, want no limit", row)
 	}
 	object := slices.IndexFunc(py.Objects, func(o analysis.RegistrationObject) bool { return o.Span.File == "app.py" && o.Span.StartLine == 5 })
-	// Three: handlers[0], *more, and __name__ in Flask(__name__), whose result is bound to
-	// the object (a value on the call whose result is the object counts like one on it).
-	if object < 0 || py.Objects[object].UnresolvedValues != 3 {
-		t.Errorf("the object app: %+v, want 3 values that name no definition counted", py.Objects)
+	// Two: handlers[0] and *more. __name__ in Flask(__name__), a name that the language
+	// binds in every module, is no value of the project.
+	if object < 0 || py.Objects[object].UnresolvedValues != 2 {
+		t.Errorf("the object app: %+v, want 2 values that name no definition counted", py.Objects)
 	}
 	for _, s := range []*analysis.SharedCodeReport{py, js} {
 		for _, row := range s.Registrations {

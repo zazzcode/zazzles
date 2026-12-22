@@ -69,7 +69,9 @@ not call (`return function (App $app, array $settings) { ... }`).
 A closure that a function returns, such as the middleware of `$app->add(auth())`, is such an entry, `(no name)` with its
 file and line. Its code is a function of its own: [Shared code and middleware](interpreting-results.md#shared-code) and
 the [JSON reference](findings-schema.md#function-around-an-operation) name it `function returned by auth`, with its own
-lines, never those of `auth`. Nothing links it to `$app->add(...)` or to the routes yet.
+lines, never those of `auth`. Nothing links it to `$app->add(...)` or to the routes yet. A closure that a file returns
+(`return function (App $app, array $settings) { ... }` at the top of a file) has no function with a name around it: it
+and a closure it returns stay without a function name in the report.
 
 Such a function is one that the project does not call, or that it also hands over: as an argument, in an array
 (`[$this, 'run']`, `[Job::class, 'run']`), by its name in a text, by a mark, or as a method of a class whose base

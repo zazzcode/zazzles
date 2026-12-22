@@ -244,10 +244,14 @@ A function without a name of its own that another function returns is named afte
 factory: in `function isAuthorized() { return (req, res, next) => { ... } }` the arrow function is
 `function returned by isAuthorized`. Returned means the value of a `return` statement or the body of
 an arrow function or `lambda`, also inside parentheses, a type wrapper, a branch of a conditional, or an
-operand of an operator whose value is one of its operands: `??`, and also `||` and `&&` in JavaScript
-and `or` and `and` in Python. Its range is its own, so its work is never the factory's. A returned
-function inside another returned one counts as the nearest, named after the nearest function with a
-name around it. A returned inner function with a name of its own keeps that name.
+operand of an operator whose value can be that operand: `??` and PHP's `?:`, `||` and the right side of
+`&&` in JavaScript, `or` and the right side of `and` in Python, the last operand of JavaScript's comma
+operator, the value of Python's `:=`, and the result of an arm of PHP's `match`. The left side of `&&` or
+`and` does not count: a function is truthy, so the value is the right side. Its range is its own, so its
+work is never the factory's. A returned function inside another returned one counts as the nearest, named
+after the nearest function with a name around it. A returned inner function with a name of its own keeps
+that name. A closure that a PHP file itself returns (`<?php return function ($app) { ... };`) has no
+function with a name around it, so neither it nor a closure it returns gets a name.
 
 A use has no `function_id` in exactly these cases:
 

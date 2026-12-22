@@ -265,7 +265,8 @@ entry of `function_entries.go`; no rule ties the two.
 - `parse.AttachFunctions` asks each parsed tree once per operation: from the smallest node around it, climb to the first callable.
   The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). A callable
   without a name ends the climb with none, and so does code outside any callable. The one exception is a callable that the
-  adapter reads as returned by the callable around it (`parse.Callable.Returned`, by its grammar): the climb goes on to that
+  adapter reads as returned by the callable around it (`parse.Callable.Returned`, set by the one walk `parse.Returned` from the
+  adapter's grammar table, `parse.ReturnGrammar`): the climb goes on to that
   factory only for a label, `function returned by` the nearest labelled factory (`analysis.ReturnedFunctionLabel`), and the row
   keeps the returned callable's own range. There is no list of library methods or of call forms: a callable without a name of
   its own in a call's arguments has none, whatever the call is; a function expression with its own name keeps it there.

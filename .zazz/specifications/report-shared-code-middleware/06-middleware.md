@@ -127,7 +127,7 @@ one line of why. M means modify and N means new.
 | N | `scan/internal/{langjs,langpy,langphp}/{registrations,registrations_test}.go` | The table of full names of the language's definitions and the run of the scan with registrations. No walk. |
 | M | `scan/internal/parse/{value_uses,value_uses_test}.go`, `scan/internal/{langjs,langpy,langphp}/{value_uses,value_uses_test}.go` | The additions of section 2 to the collection, in its own files. |
 | M | `scan/internal/pipeline/pipeline.go` | The scan runs with the collection. |
-| M | `scan/internal/parse/operation_function.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `A/functions.go`, [02](02-functions.md), `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md` | 06.R, and the rule in the JSON reference and the architecture page. Only these captures may change: `scan/cli/testdata/operation-function/`, `scan/internal/langjs/testdata/string-flow/{analysis,checked-analysis}.json`, `scan/cli/testdata/architecture-baseline.json` and `agent/cli/testdata/no-loss/pins.json`. |
+| M | `scan/internal/parse/operation_function.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `scan/internal/report/dynamic_http_test.go`, `A/functions.go`, [02](02-functions.md), `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md` | 06.R, and the rule in the JSON reference and the architecture page. `dynamic_http_test.go` is added by review pass 1: it holds the one test of the text and the page of a card on a returned function. Only these captures may change: `scan/cli/testdata/operation-function/`, `scan/internal/langjs/testdata/string-flow/{analysis,checked-analysis}.json`, `scan/cli/testdata/architecture-baseline.json` and `agent/cli/testdata/no-loss/pins.json`. |
 | M | `C/wire_native.go` | Native presence of the two arrays. |
 | M | `docs/scan/detection-capabilities.md`, `docs/scan/analysis/node-inputs.md`, `docs/scan/{python-support,php-support}.md` | 06.U. |
 | M | `.zazz/specifications/scan/328-form-route-uses.md` | What 06 added to the collection (its section 2, “What 06 gets”). |
@@ -372,8 +372,10 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     returned callable is `function returned by` and the label of its nearest labelled factory; no
     reference when none has a label or the label passes 120 characters. Returned is the value of a
     `return` or the expression body of an arrow function or lambda, through the expressions whose value
-    can be it. A callable stored in a variable and returned by name keeps its name. A row of
-    `app.use(make())` has the returned callable as its definition, with `result_handed`, when the
+    can be it; one walk (`parse.Returned`) reads them from a grammar table of each adapter, and a
+    place where a callable cannot be the value (the left side of `&&` or `and`) is none. A closure
+    that a PHP file itself returns has no labelled factory: a stated limit. A callable stored in a
+    variable and returned by name keeps its name. A row of `app.use(make())` has the returned callable as its definition, with `result_handed`, when the
     factory returns exactly one own callable; otherwise the factory, with `result_handed`.
 - **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
   on each object the entries it removed, `entries_outside_selection`. A row that loses every
@@ -701,3 +703,11 @@ today's readers do not record, each listed with its clause. 06 never sets `entri
 only through a target that holds the handler, or when it holds the registration itself
 (`TestRegistrationTiesWholeClassOrigin`). Function entries are known by their kind; a file
 that a server opens by its path has no registration of its own.
+
+2026-12-21 · Review pass 1 of 06.R · "Returned" has one owner: `parse.Returned` walks by a grammar table that each adapter
+supplies (`parse.ReturnGrammar`), in place of three hand-written walks. Read in addition, each as one table entry with test
+rows: the last operand of JavaScript's comma operator, the value of Python's `:=`, the result of an arm of PHP's `match`. The left
+side of `&&` (JavaScript) and `and` (Python) is no longer read as returned, as a function is truthy. A closure that a PHP file
+itself returns stays without a label, pinned as a limit and named in the JSON reference and on the PHP page (section 4). Section 3
+admits `scan/internal/report/dynamic_http_test.go` for the test of the card's text and page. The Python page says that the entry
+and the function of one operation have different names.

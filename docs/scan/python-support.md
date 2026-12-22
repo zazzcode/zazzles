@@ -113,6 +113,13 @@ decision model is asked who can set the values that the dangerous call of the re
 ([question](findings-schema.md)). Each parameter can hold data from outside, and so can a value that the
 constructor keeps (`self.host = host`) and a parameter of the function around a nested function.
 
+A `lambda` that a function returns, such as the hook of `app.before_request(require_role('admin'))` with
+`def require_role(role): return lambda: ...`, is recorded under the entry `require_role`, the function that the project
+hands over. Its code is a function of its own: [Shared code and middleware](interpreting-results.md#shared-code) and the
+[JSON reference](findings-schema.md#function-around-an-operation) name it `function returned by require_role`, with its
+own lines, never those of `require_role`. So the entry and the function of one operation have different names here. A
+returned inner `def` keeps its own name. Nothing links it to `app.before_request(...)` or to the routes yet.
+
 Such a function is one that the project does not call, or that it also hands over: by a mark, as an argument, as a
 method of a class whose base comes from a package (`_run` of a tool as well as `run`, also when the class calls it
 itself), or by its module and name in a text (`send_task('tasks.job')`). A call that is not resolved but can be the

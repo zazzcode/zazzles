@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 
+	"gopkg.in/yaml.v3"
+
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -75,8 +77,17 @@ func installedVersions(t *testing.T, tool, lockfile, name string) []string {
 			}
 		}
 	} else {
-		for _, match := range regexp.MustCompile(`(?m)^  `+regexp.QuoteMeta(name)+`@([0-9][^:(]*)`).FindAllStringSubmatch(string(data), -1) {
-			out = append(out, match[1])
+		// The packages mapping only: the overrides mapping has keys of the same form.
+		var lock struct {
+			Packages map[string]any `yaml:"packages"`
+		}
+		if err := yaml.Unmarshal(data, &lock); err != nil {
+			t.Fatal(err)
+		}
+		for key := range lock.Packages {
+			if version, ok := strings.CutPrefix(key, name+"@"); ok {
+				out = append(out, version)
+			}
 		}
 	}
 	slices.Sort(out)
@@ -259,11 +270,11 @@ func TestTemplatesIntegration(t *testing.T) {
 			if versions := installedVersions(t, tool, filepath.Join(reach, lockName), "zz-child"); !slices.Equal(versions, []string{"1.0.0", "1.0.1"}) {
 				t.Fatalf("the reach project installs zz-child %v, want 1.0.0 and 1.0.1", versions)
 			}
-			scopedKey := map[string][]string{"npm": {"npm pkg set 'overrides[zz-child@1.0.0]=2.0.0'", "npm install --package-lock-only"}}
+			scopedKey := map[string][]string{
+				"npm":  {"npm pkg set 'overrides[zz-child@1.0.0]=2.0.0'", "npm install --package-lock-only"},
+				"pnpm": {`pnpm config set --location=project --json overrides '{"zz-child@1.0.0":"2.0.0"}'`, "pnpm install --lockfile-only"},
+			}
 			for _, c := range []struct{ name, from string }{{"scoped-key", base}, {"scoped-key-reach", reach}} {
-				if scopedKey[tool] == nil {
-					continue
-				}
 				dir := fresh(t, c.from)
 				if !slices.ContainsFunc(scopedKey[tool], func(line string) bool { return !runIn(t, dir, env, line) }) {
 					t.Logf("%s %s, not a template: installed zz-child versions %v, before %v", tool, c.name,

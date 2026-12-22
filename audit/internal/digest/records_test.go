@@ -301,6 +301,34 @@ func TestSetCommandsRenderWhole(t *testing.T) {
 	if strings.Count(entry, "npm pkg set") != 120 || !strings.HasSuffix(entry, "`npm install --package-lock-only`.") {
 		t.Fatalf("the override set's whole command is not printed: %d pkg set", strings.Count(entry, "npm pkg set"))
 	}
+	// Yarn 4 quotes each name. The first case cuts part of the list, the second all of it.
+	for _, tc := range []struct {
+		format string
+		count  int
+		kept   bool
+	}{{"zz-package-%03d", 90, true}, {"@zz-scope-name/zz-package-name-%03d", 120, false}} {
+		f := newFixture(t)
+		f.declare("zz-big", "^1.0.0", "prod", "1.0.0")
+		f.rec("rec-big", "zz-big", "candidate-found")
+		var quoted []string
+		for i := range tc.count {
+			name := fmt.Sprintf(tc.format, i)
+			location := loc("zz-big/node_modules/" + name)
+			f.affected(location, name, "1.0.0", "prod", "high", "zz-big")
+			f.action("child-refresh", name, location, "1.0.0", "1.0.1", "patch", "rec-big")
+			f.cover(location)
+			quoted = append(quoted, "'"+name+"'")
+		}
+		res := built(t, yarnBuilderInput(f, true, 4))
+		set := byID(res.Records)["set:.:refresh"]
+		if set.Action.CommandsMore == 0 || (len(set.Action.Commands) > 0) != tc.kept {
+			t.Fatalf("Yarn fixture kept %d, cut %d", len(set.Action.Commands), set.Action.CommandsMore)
+		}
+		md, _ := Render(res.Header, res.Records)
+		if want := "`yarn up -R --mode=update-lockfile " + strings.Join(quoted, " ") + "`."; !strings.Contains(entryLine(string(md), set.ID), want) {
+			t.Errorf("the Yarn refresh set of %d is not printed whole", tc.count)
+		}
+	}
 }
 
 func TestDigestCommands(t *testing.T) {

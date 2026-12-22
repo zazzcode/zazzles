@@ -41,7 +41,8 @@ type Confirmations map[string]map[Template][]int
 //     dependent asks for a range that admits <from> (a ^1.0.0 dependent installed at 1.0.1, for
 //     the key <name>@1.0.0): npm matches the key against the range a dependent asks for, not the
 //     installed version. So there is no template for such a key; an override member gets the flat
-//     key under its guards. The check keeps the case as evidence.
+//     key under its guards. The key written with pnpm config set moved the same copy on pnpm
+//     11.25.0 and 12.23.0. The check keeps both cases as evidence.
 //   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
 //     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
 //     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).

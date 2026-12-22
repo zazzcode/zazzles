@@ -584,6 +584,7 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	var parts []string
 	a := r.Action
 	whole := wholeCommands(r, v)
+	gap := newCommandGap(r, v.packages)
 	switch {
 	case a != nil && len(whole) > 0:
 		var commands []string
@@ -591,18 +592,20 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			commands = append(commands, span(command))
 		}
 		parts = append(parts, strings.Join(commands, ", then ")+".")
-		if gap := newCommandGap(r, v.packages); gap != nil {
+		if gap != nil {
 			parts = append(parts, gap.text(span))
 		}
 	case a != nil && a.CommandReason == commandNoClass:
 		parts = append(parts, "No package-manager command.")
+	case gap != nil:
+		parts = append(parts, gap.text(span))
 	case a != nil:
 		parts = append(parts, "No command ("+span(a.CommandReason)+").")
 	}
 	if a != nil && len(whole) == 0 && len(a.Edits) > 0 {
 		parts = append(parts, "Also edit "+strings.Join(spans(a.Edits), ", ")+".")
 	}
-	if r.Kind == KindSet && r.Set != nil && len(whole) == 0 {
+	if r.Kind == KindSet && r.Set != nil && len(whole) == 0 && gap == nil {
 		var names []string
 		for _, id := range r.Set.Members {
 			if p, ok := v.packages[id]; ok && p.Package != nil {
@@ -707,12 +710,15 @@ func more(n int) string {
 	return fmt.Sprintf(" and %d more", n)
 }
 
-// CommandGap names the packages of a set row that its printed commands leave out.
+// CommandGap names the packages of a set row that have no command, by reason: those its printed
+// commands leave out, or all of them when the set has no command and the reasons differ.
 type CommandGap struct {
 	// Packages is how many packages the row has, Without how many of them have no command.
 	Packages, Without int
 	// Reasons lists the packages without a command, sorted by reason and then by name.
 	Reasons []CommandGapReason
+	// none: the set itself has no command.
+	none bool
 }
 
 // CommandGapReason is one command_reason and the packages that carry it.
@@ -722,7 +728,7 @@ type CommandGapReason struct {
 }
 
 // SetCommandGap is the gap of a set row among a digest's records, or nil when the row is not a
-// set, has no commands, or every member has its own.
+// set, every member has its own commands, or the set has none for one reason (command_reason).
 func SetCommandGap(r Record, records []Record) *CommandGap {
 	if r.Kind != KindSet {
 		return nil
@@ -737,8 +743,7 @@ func SetCommandGap(r Record, records []Record) *CommandGap {
 }
 
 func newCommandGap(r Record, packages map[string]Record) *CommandGap {
-	// A list cut to nothing still has its commands in digest.md (wholeCommands).
-	if r.Kind != KindSet || r.Action == nil || len(r.Action.Commands)+r.Action.CommandsMore == 0 {
+	if r.Kind != KindSet || r.Action == nil {
 		return nil
 	}
 	gap := &CommandGap{}
@@ -760,6 +765,11 @@ func newCommandGap(r Record, packages map[string]Record) *CommandGap {
 		slices.Sort(names[reason])
 		gap.Reasons = append(gap.Reasons, CommandGapReason{Reason: reason, Names: names[reason]})
 	}
+	// A list cut to nothing still has its commands in digest.md (wholeCommands).
+	gap.none = len(r.Action.Commands)+r.Action.CommandsMore == 0
+	if gap.none && (gap.Without < gap.Packages || len(gap.Reasons) < 2) {
+		return nil
+	}
 	return gap
 }
 
@@ -774,6 +784,9 @@ func (g *CommandGap) text(code func(string) string) string {
 			names[i] = code(name)
 		}
 		reasons = append(reasons, strings.Join(names, ", ")+" ("+code(r.Reason)+")")
+	}
+	if g.none {
+		return fmt.Sprintf("No command for any of its %d packages: %s.", g.Packages, strings.Join(reasons, "; "))
 	}
 	return fmt.Sprintf("Partial: these commands do not clear the whole row. No command for %d of its %d packages: %s.",
 		g.Without, g.Packages, strings.Join(reasons, "; "))
@@ -815,10 +828,12 @@ func wholeCommands(r Record, v view) []string {
 	prefix := ""
 	var names []string
 	for _, m := range members {
-		command := m.Action.Commands[0]
-		if p, ok := strings.CutSuffix(command, " "+m.Package.Name); ok {
-			prefix = p
-			names = append(names, m.Package.Name)
+		// Yarn 4's template single-quotes each name; the quotes stay.
+		for _, name := range []string{m.Package.Name, "'" + m.Package.Name + "'"} {
+			if p, ok := strings.CutSuffix(m.Action.Commands[0], " "+name); ok {
+				prefix = p
+				names = append(names, name)
+			}
 		}
 	}
 	if prefix == "" {

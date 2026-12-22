@@ -58,7 +58,7 @@ type change struct {
 	Flags, Attributions, Related         []string
 	Requires                             []stepLink
 	Refactor                             bool
-	// Gap names a set's packages that its commands leave out; nil when there are none.
+	// Gap names a set's packages without a command (digest.SetCommandGap).
 	Gap *digest.CommandGap
 }
 

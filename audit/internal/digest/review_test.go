@@ -128,6 +128,40 @@ func TestSetNamesMembersWithoutCommand(t *testing.T) {
 	}
 }
 
+// A set with no command at all names its packages by reason when the reasons differ, and keeps
+// its one reason when they do not.
+func TestSetWithoutCommandGroupsReasons(t *testing.T) {
+	entry := func(conflict bool) (string, *CommandGap) {
+		f := newFixture(t)
+		f.confirm = &confirmed
+		f.declare("zz-h", "^1.0.0", "prod", "1.0.0")
+		stray := loc("zz-h/node_modules/zz-stray")
+		f.affected(stray, "zz-stray", "1.0.0", "prod", "high", "zz-h")
+		f.remain(stray, "range_excludes", step("override", "zz-stray", stray, "1.0.0", "2.0.0", "major"))
+		f.node(loc("zz-h"), loc("zz-h/node_modules/zz-k/node_modules/zz-stray"), "zz-stray", "1.5.0", "1.5.0")
+		if conflict {
+			refreshed, forced := loc("zz-h/node_modules/zz-moved"), loc("zz-h/node_modules/zz-k/node_modules/zz-moved")
+			f.affected(refreshed, "zz-moved", "1.0.0", "prod", "high", "zz-h")
+			f.affected(forced, "zz-moved", "1.0.0", "prod", "high", "zz-h")
+			f.rec("rec-h", "zz-h", "candidate-found", refreshed)
+			f.action("child-refresh", "zz-moved", refreshed, "1.0.0", "1.1.0", "minor", "rec-h")
+			f.cover(refreshed)
+			f.remain(forced, "range_excludes", step("override", "zz-moved", forced, "1.0.0", "2.0.0", "major"))
+		}
+		res := built(t, f.input())
+		md, _ := Render(res.Header, res.Records)
+		return entryLine(string(md), "set:.:override"), SetCommandGap(byID(res.Records)["set:.:override"], res.Records)
+	}
+	mixed, gap := entry(true)
+	if want := "No command for any of its 2 packages: `zz-moved` (`command_conflicts_earlier_row`); `zz-stray` (`template_unverified`)."; !strings.Contains(mixed, want) ||
+		strings.Contains(mixed, "Packages:") || gap == nil || gap.String() != strings.ReplaceAll(want, "`", "") {
+		t.Errorf("mixed reasons: %s, gap %v", mixed, gap)
+	}
+	if one, gap := entry(false); !strings.Contains(one, "No command (`template_unverified`). Packages: `zz-stray`.") || gap != nil {
+		t.Errorf("one reason: %s, gap %v", one, gap)
+	}
+}
+
 // R1c: a later override command never changes a copy an earlier row moves elsewhere.
 func TestCrossSetCommandGuard(t *testing.T) {
 	f := newFixture(t)

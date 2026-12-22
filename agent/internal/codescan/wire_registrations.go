@@ -142,7 +142,7 @@ func compareSavedSpan(a, b span) int {
 // validateRegistrations checks the rows and objects of rule 4: well formed, unique and
 // sorted IDs derived from their coordinates; line spans of safe paths with the digest of
 // the file where files lists it; every object and entry reference resolved; no object
-// without a use; closed site kinds, limits and placements; the budgets kept, a row with
+// that no row names; closed site kinds, limits and placements; the budgets kept, a row with
 // entries of its own lines or an object with entries not being counted as untied.
 func validateRegistrations(r report, i reportIndex) error {
 	s := r.SharedCode

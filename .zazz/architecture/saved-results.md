@@ -202,8 +202,8 @@ can compute it again.
   (`langjs`, `langpy`, `langphp` `RunWithRegistrations`, which production always runs), ties each line to entries and
   objects, applies the budgets and `parse.SavedRegistrations` interns the rows. They travel on
   `AnalysisReport.Registered`, which is not serialized: `MergeEntries` merges the languages (`AddRegistered`, one row
-  and one object for each ID), `SelectEntries` keeps only present entry IDs (`selectRegistered`), and `SharedCode`
-  copies them into the list. `langjs/registrations_readers.go` is the one bridge from the Express and Next.js readers:
+  and one object for each ID), `SelectEntries` keeps only present entry IDs (`selectRegistered`), both keep only the
+  objects that a row names (`objectsOfRows`), and `SharedCode` copies them into the list. `langjs/registrations_readers.go` is the one bridge from the Express and Next.js readers:
   a `placement` with the source `reader`, further tied entries, and the row of the site kind `reader`; it adds no
   reading rule. A row is a fact: it enters no ID, status, request, access, gap or stage, and no page, text or packet
   reads it yet (07). The scanner's reader validates the rows and objects first (`validateSavedRegistrations`), then

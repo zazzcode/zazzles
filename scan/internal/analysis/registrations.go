@@ -221,8 +221,8 @@ func (r *AnalysisReport) AddRegistered(other *RegisteredFunctions) {
 	r.Registered.Canonical()
 }
 
-// Canonical sorts the rows and objects by ID, joins rows and objects of one ID and sorts
-// every list in them.
+// Canonical sorts the rows and objects by ID, joins rows and objects of one ID, sorts
+// every list in them and keeps only the objects that a row names (objectsOfRows).
 func (g *RegisteredFunctions) Canonical() {
 	slices.SortStableFunc(g.Registrations, func(a, b Registration) int { return strings.Compare(a.ID, b.ID) })
 	rows := g.Registrations[:0]
@@ -430,7 +430,7 @@ const (
 // validateSavedRegistrations checks the rows and objects of rule 4 (design 2.5): IDs that
 // are well formed, unique, sorted and derived from their sites, definitions and places;
 // spans and digests that the readers accept, the digest equal to the file's where files
-// lists it; every object and entry reference resolved; no object without a use; sorted
+// lists it; every object and entry reference resolved; no object that no row names; sorted
 // lists; known site kinds, limits and placements; and the budgets kept, a row with
 // entries of its own lines or an object with entries not being counted as untied.
 func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {

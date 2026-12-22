@@ -222,7 +222,9 @@ and no page shows it yet. The rows are found by the grammar, with no list of fra
 A row is tied to the entries that have the line as their own, and else to the entries registered
 on the same object, such as the routes of `app`. A tie is not a call: it says that the function is
 registered beside the routes, not that it runs for them. A value under a keyword, `sender=Model`,
-is no row of its own, and a decorator of a package gives none.
+is no row of its own, and a decorator of a package gives none. A value that names no definition is
+counted on the object (`unresolved_values`); a name that Python binds in every module, as `__name__`
+in `Flask(__name__)`, is no such value.
 
 ### WSGI applications
 

@@ -700,24 +700,24 @@
         "cards": {"description": "One card for each function whose operation places two or more entries reach with a record that is no setting, or for one such place without a function. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
         "included_pages": {"description": "An operation place in a file that one page includes and one other entry opens directly, instead of a card. Sorted by place ID.", "type": "array", "items": {"$ref": "#/$defs/sharedIncludedPage"}},
         "registrations": {"description": "The registered functions, sorted by ID. A row with entry_ids is tied by its own lines; a row without them and with an object that has entries is tied by that object; any other row is untied, kept only by the rules of an untied row and never shown beside a route.", "type": "array", "items": {"$ref": "#/$defs/registeredFunction"}},
-        "objects": {"description": "The objects that rows name or on which entries are registered, sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/registeredObject"}},
+        "objects": {"description": "The objects that rows name, sorted by ID. An object that no row names is not saved.", "type": "array", "items": {"$ref": "#/$defs/registeredObject"}},
         "untied_left_out": {"description": "Untied rows that the budget of the scan left out.", "type": "integer", "minimum": 0},
         "untied_without_object": {"description": "Untied candidates without a positive sign: counted, not saved.", "type": "integer", "minimum": 0}
       },
       "if": {"properties": {"version": {"const": 4}}}, "then": {"required": ["cards", "included_pages"]}
     },
     "registeredFunction": {
-      "description": "reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site digest, site start byte, site end byte, definition file or null, definition start byte or null, definition end byte or null].",
+      "description": "reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte].",
       "type": "object",
       "required": ["id", "site", "definition", "object_id", "entry_ids", "placement", "limits", "lines_left_out"],
       "properties": {
         "id": {"type": "string", "pattern": "^reg:v1:[0-9a-f]{64}$"},
         "site": {"$ref": "#/$defs/registeredSite"},
-        "definition": {"description": "Null exactly with the limit definition_unresolved.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/registeredDefinition"}]},
+        "definition": {"$ref": "#/$defs/registeredDefinition"},
         "object_id": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"}]},
         "entry_ids": {"description": "The entries whose own lines are this line, sorted; empty for a row tied by its object or untied.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
         "placement": {"description": "When the function runs for its entries: only from an existing reader in this build; step 08 writes the source model.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/registeredPlacement"}]},
-        "limits": {"type": "array", "uniqueItems": true, "items": {"enum": ["conditional", "definition_unresolved", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"]}},
+        "limits": {"type": "array", "uniqueItems": true, "items": {"enum": ["conditional", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"]}},
         "lines_left_out": {"description": "Further lines of the same definition that the budget of 64 lines left out; above zero exactly with the limit lines_left_out.", "type": "integer", "minimum": 0}
       }
     },

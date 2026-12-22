@@ -186,11 +186,11 @@ saved input changed; that input records OSV-Scanner's temporary path.
 | --- | --- | --- | --- |
 | Package versions, advisory sets, occurrences | 29, 131, 131 | 29, 135, 135 | Packagist reported four new `twig/twig` advisories on December 21 (one high, one moderate and two low), fixed in 3.32.1. |
 | Twig target | 3.31.1 | 3.32.1 | The new advisories. The plan still has 23 actions and seven open items. |
-| Other | | | Dates, EPSS percentiles, NVD has no record yet for some new CVEs, and the evaluator version. |
+| Other | | | Dates, EPSS percentiles, and NVD has no record yet for some new CVEs. |
 
 **capital** (previous run `c625adb`, earlier the same day): the recommendations are
-byte-identical. In the findings, two `node-forge` advisories swap places, and dates, EPSS
-percentiles and NVD details changed.
+byte-identical. In the findings, two `node-forge` advisories swap places, and dates and EPSS
+percentiles changed; so did the digests of the saved pip-audit and OSV-Scanner outputs.
 
 **ThreatByte, DVWA and Damn-Vulnerable-GraphQL-Application** (previous runs `1ccfef2`,
 December 20): the recommendations are byte-identical. Only dates, EPSS percentiles, the build

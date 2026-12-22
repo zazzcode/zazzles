@@ -340,11 +340,12 @@ func safeProjectWorkspaceSettings(data []byte) bool {
 	return workspaceSettings(data, true) == configSafe
 }
 
-// workspaceEntry is one overrides entry. An unquoted value may not start with > or |: YAML reads
-// >1 as a block header and the more indented lines below as the value, which the gate would check as
-// entries. pnpm quotes both. A file with another YAML indicator there either fails the name or range
+// workspaceEntry is one overrides entry. Its colon needs a space after it: YAML reads link:1 as more
+// of the value above. An unquoted value may not start with > or |: YAML reads >1 as a block header
+// and the more indented lines below as the value, which the gate would check as entries. pnpm quotes
+// both. A file with another YAML indicator there either fails the name or range
 // check or is not valid YAML, which WorkspaceReleaseAge refuses.
-var workspaceEntry = regexp.MustCompile(`^ +(?:'([^']*)'|"([^"]*)"|([^'"\s:][^:]*?)) *: *(?:'([^']*)'|"([^"]*)"|([^'"\s#>|][^#]*?)) *$`)
+var workspaceEntry = regexp.MustCompile(`^ +(?:'([^']*)'|"([^"]*)"|([^'"\s:][^:]*?)) *: +(?:'([^']*)'|"([^"]*)"|([^'"\s#>|][^#]*?)) *$`)
 var workspaceListItem = regexp.MustCompile(`^ +- +(?:'([^']*)'|"([^"]*)"|([^'"\s#][^#]*?)) *$`)
 
 // workspaceSettings checks a pnpm YAML configuration file; outside a project (the user's

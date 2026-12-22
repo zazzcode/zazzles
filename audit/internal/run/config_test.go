@@ -38,6 +38,8 @@ func TestConfigGateAcceptsPlanOverrides(t *testing.T) {
 		{name: "a value without its long key", workspace: "overrides:\n  : 1.6.0\n"},
 		{name: "a block scalar that hides a link", workspace: "overrides:\n  zz-a: >1\n   link: 1.0.0\n"},
 		{name: "the same after a long key", workspace: "overrides:\n  ? zz-a\n  : >1\n   link: 1.0.0\n"},
+		{name: "a colon without a space continues the value above", workspace: "overrides:\n  zz-a: 1.0.0\n   link:1\n"},
+		{name: "the same after a long key and value", workspace: "overrides:\n  ? zz-a\n  : 1.0.0\n   link:1\n"},
 		{name: "a literal block header", workspace: "overrides:\n  zz-a: || 1\n"},
 		{name: "the same after a long key, literal", workspace: "overrides:\n  ? zz-a\n  : || 1\n"},
 		{name: "an unquoted alias as a value", workspace: "overrides:\n  zz-a: *\n"},

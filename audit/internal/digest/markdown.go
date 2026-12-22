@@ -737,7 +737,8 @@ func SetCommandGap(r Record, records []Record) *CommandGap {
 }
 
 func newCommandGap(r Record, packages map[string]Record) *CommandGap {
-	if r.Kind != KindSet || r.Action == nil || len(r.Action.Commands) == 0 {
+	// A list cut to nothing still has its commands in digest.md (wholeCommands).
+	if r.Kind != KindSet || r.Action == nil || len(r.Action.Commands)+r.Action.CommandsMore == 0 {
 		return nil
 	}
 	gap := &CommandGap{}

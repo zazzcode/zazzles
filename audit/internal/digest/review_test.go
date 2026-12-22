@@ -115,6 +115,14 @@ func TestSetNamesMembersWithoutCommand(t *testing.T) {
 	if !strings.Contains(entry, line) {
 		t.Fatalf("entry %s", entry)
 	}
+	// A command list cut to nothing keeps the note: digest.md still prints the whole command.
+	cut := records["set:.:override"]
+	action := *cut.Action
+	action.Commands, action.CommandsMore = nil, 2
+	cut.Action = &action
+	if gap := SetCommandGap(cut, res.Records); gap == nil || gap.String() != want {
+		t.Fatalf("gap of a cut set %v", gap)
+	}
 	if gap := SetCommandGap(records["set:.:refresh"], res.Records); gap != nil {
 		t.Fatalf("a set with every command has the gap %s", gap)
 	}

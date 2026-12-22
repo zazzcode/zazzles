@@ -235,8 +235,9 @@ func (r *reconciler) memberActions(m jointMember) ([]RecommendationAction, strin
 	for _, edge := range selectors {
 		edit := edge.From == "" && edge.Manifest != ""
 		outcome, detail := r.checkSelector(node, m.version, edge, edit)
+		// A root edge is always editable in a joint trial, so the member's own manifest edge,
+		// also a selector, carries the edit and no allowEdit gate is needed here.
 		if outcome == rejected && r.memberRedeclaration(edge, selectors) {
-			// The member's own manifest edge, also a selector, carries the edit.
 			outcome, detail = clears, "member_manifest_edit"
 		}
 		switch {

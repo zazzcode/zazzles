@@ -31,7 +31,7 @@ importers:
   .: {}
   packages/common:
     dependencies:
-      jar-parser: {specifier: 1.4.6, version: 1.4.6}
+      jar-parser: {specifier: 1.0.0, version: 1.0.0}
   packages/server:
     dependencies:
       '@demo/common': {specifier: 'workspace:*', version: 'link:../common'}
@@ -40,16 +40,16 @@ EXTRA_IMPORTER
     dependencies:
       '@demo/common': {specifier: 'workspace:*', version: 'link:../common'}
 packages:
-  jar-parser@1.4.6:
+  jar-parser@1.0.0:
     resolution: {integrity: 'sha512-placeholder'}
-  jar@0.4.1:
+  jar@0.1.0:
     resolution: {integrity: 'sha512-placeholder'}
 EXTRA_PACKAGE
 snapshots:
-  jar-parser@1.4.6:
+  jar-parser@1.0.0:
     dependencies:
-      jar: 0.4.1
-  jar@0.4.1: {}
+      jar: 0.1.0
+  jar@0.1.0: {}
 EXTRA_SNAPSHOT`
 
 // A member that pins a parent exactly, and that other members link through workspace:*, is one
@@ -57,23 +57,23 @@ EXTRA_SNAPSHOT`
 // the linked importer's edge shares. A package that pins the parent on its own still excludes it.
 func TestPNPMLinkedMemberParentUpgrade(t *testing.T) {
 	releases := memberParentSource{
-		"jar-parser": {"1.4.6": {"jar": "0.4.1"}, "1.4.7": {"jar": "0.7.2"}},
-		"jar":        {"0.4.1": {}, "0.7.2": {}},
-		"jar-kit":    {"1.0.0": {"jar-parser": "1.4.6"}},
+		"jar-parser": {"1.0.0": {"jar": "0.1.0"}, "1.0.1": {"jar": "0.2.0"}},
+		"jar":        {"0.1.0": {}, "0.2.0": {}},
+		"jar-kit":    {"1.0.0": {"jar-parser": "1.0.0"}},
 	}
 	recommend := func(independent bool) facts.Recommendation {
 		importer, pkg, snapshot := "", "", ""
 		if independent {
 			importer = "      jar-kit: {specifier: 1.0.0, version: 1.0.0}"
 			pkg = "  jar-kit@1.0.0:\n    resolution: {integrity: 'sha512-placeholder'}"
-			snapshot = "  jar-kit@1.0.0:\n    dependencies:\n      jar-parser: 1.4.6"
+			snapshot = "  jar-kit@1.0.0:\n    dependencies:\n      jar-parser: 1.0.0"
 		}
 		lock := strings.NewReplacer("EXTRA_IMPORTER", importer, "EXTRA_PACKAGE", pkg, "EXTRA_SNAPSHOT", snapshot).Replace(memberParentLock)
 		graph, err := CopyGraph([]byte(lock), []string{".", "packages/common", "packages/server", "packages/web"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Contains(graph.Edges, facts.Edge{From: ImporterPrefix + "packages/common", To: "jar-parser@1.4.6", Name: "jar-parser", Range: "1.4.6", Kind: "prod"}) {
+		if !slices.Contains(graph.Edges, facts.Edge{From: ImporterPrefix + "packages/common", To: "jar-parser@1.0.0", Name: "jar-parser", Range: "1.0.0", Kind: "prod"}) {
 			t.Fatalf("the linked importer does not declare the parent: %+v", graph.Edges)
 		}
 		// A snapshot keeps no selector; the run recovers it from the installed release.
@@ -82,8 +82,8 @@ func TestPNPMLinkedMemberParentUpgrade(t *testing.T) {
 				graph.Edges[i].Range = releases[parent.Name][parent.Version][edge.Name]
 			}
 		}
-		libraries := []model.Library{{Name: "jar", Version: "0.4.1", Scope: "prod",
-			Advisories: []model.Advisory{{IDs: []string{"GHSA-demo"}, Affected: "<0.7.0"}}}}
+		libraries := []model.Library{{Name: "jar", Version: "0.1.0", Scope: "prod",
+			Advisories: []model.Advisory{{IDs: []string{"GHSA-demo"}, Affected: "<0.2.0"}}}}
 		project := model.Project{Dir: ".", Ecosystem: "pnpm", Status: "audited", Libraries: libraries}
 		policy := facts.VersionPolicy{NPM: true, Match: npm.MatchRange, Valid: model.IsVersion,
 			Stable: model.IsStableVersion, Compare: model.CompareVersions, ChangeSize: model.VersionChange}
@@ -101,19 +101,19 @@ func TestPNPMLinkedMemberParentUpgrade(t *testing.T) {
 
 	rec := recommend(false)
 	action := rec.Actions[0]
-	if rec.Eligibility != "eligible" || action.Action != "parent-upgrade" || action.Target != "1.4.7" || !action.ManifestEdit ||
+	if rec.Eligibility != "eligible" || action.Action != "parent-upgrade" || action.Target != "1.0.1" || !action.ManifestEdit ||
 		len(action.ManifestEdits) != 1 || action.ManifestEdits[0].Manifest != "packages/common/package.json" || len(rec.Covered) != 1 {
 		t.Fatalf("recommendation %s %s %s, action %+v, covered %+v", rec.Status, rec.Eligibility, rec.Reason, action, rec.Covered)
 	}
 
-	// Negative control: a registry package's own exact pin of the parent excludes 1.4.7.
+	// Negative control: a registry package's own exact pin of the parent excludes 1.0.1.
 	rec = recommend(true)
 	if rec.Status != "none-available" || rec.Reason != "range_excludes" {
 		t.Fatalf("independent pin: %s %s %s, actions %+v", rec.Status, rec.Eligibility, rec.Reason, rec.Actions)
 	}
 	// The linked member's edge is no blocker: only the independent pin is named.
-	if i := slices.IndexFunc(rec.Evaluated, func(trial facts.RecommendationTrial) bool { return trial.Target == "1.4.7" }); i < 0 ||
-		!slices.Equal(rec.Evaluated[i].Blockers, []string{"jar-kit → jar-parser 1.4.6"}) {
+	if i := slices.IndexFunc(rec.Evaluated, func(trial facts.RecommendationTrial) bool { return trial.Target == "1.0.1" }); i < 0 ||
+		!slices.Equal(rec.Evaluated[i].Blockers, []string{"jar-kit → jar-parser 1.0.0"}) {
 		t.Fatalf("blockers %+v", rec.Evaluated)
 	}
 }

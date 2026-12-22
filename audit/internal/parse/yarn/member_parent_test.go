@@ -29,9 +29,9 @@ func (memberParentSource) Inspect(facts.Node, string) facts.ArchiveSnapshot {
 
 // The parent pinned by the shared member moves to its next patch release, whose child is fixed.
 var memberParentReleases = memberParentSource{
-	"jar-parser": {"1.4.6": {"jar": "0.4.1"}, "1.4.7": {"jar": "0.7.2"}},
-	"jar":        {"0.4.1": {}, "0.7.2": {}},
-	"jar-kit":    {"1.0.0": {"jar-parser": "1.4.6"}},
+	"jar-parser": {"1.0.0": {"jar": "0.1.0"}, "1.0.1": {"jar": "0.2.0"}},
+	"jar":        {"0.1.0": {}, "0.2.0": {}},
+	"jar-kit":    {"1.0.0": {"jar-parser": "1.0.0"}},
 }
 
 const memberParentBerry = `__metadata:
@@ -42,7 +42,7 @@ const memberParentBerry = `__metadata:
   version: 0.0.0-use.local
   resolution: "@demo/common@workspace:packages/common"
   dependencies:
-    jar-parser: "npm:1.4.6"
+    jar-parser: "npm:1.0.0"
   languageName: unknown
   linkType: soft
 
@@ -69,17 +69,17 @@ EXTRA_BERRY_MEMBER
   languageName: unknown
   linkType: soft
 
-"jar-parser@npm:1.4.6":
-  version: 1.4.6
-  resolution: "jar-parser@npm:1.4.6"
+"jar-parser@npm:1.0.0":
+  version: 1.0.0
+  resolution: "jar-parser@npm:1.0.0"
   dependencies:
-    jar: "npm:0.4.1"
+    jar: "npm:0.1.0"
   languageName: node
   linkType: hard
 
-"jar@npm:0.4.1":
-  version: 0.4.1
-  resolution: "jar@npm:0.4.1"
+"jar@npm:0.1.0":
+  version: 0.1.0
+  resolution: "jar@npm:0.1.0"
   languageName: node
   linkType: hard
 EXTRA_BERRY_ENTRY`
@@ -87,15 +87,15 @@ EXTRA_BERRY_ENTRY`
 const memberParentV1 = `# yarn lockfile v1
 
 
-jar-parser@1.4.6:
-  version "1.4.6"
-  resolved "https://registry.yarnpkg.com/jar-parser/-/jar-parser-1.4.6.tgz"
+jar-parser@1.0.0:
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/jar-parser/-/jar-parser-1.0.0.tgz"
   dependencies:
-    jar "0.4.1"
+    jar "0.1.0"
 
-jar@0.4.1:
-  version "0.4.1"
-  resolved "https://registry.yarnpkg.com/jar/-/jar-0.4.1.tgz"
+jar@0.1.0:
+  version "0.1.0"
+  resolved "https://registry.yarnpkg.com/jar/-/jar-0.1.0.tgz"
 EXTRA_V1_ENTRY`
 
 // memberParentGraph builds a workspace whose member packages/common pins jar-parser exactly and
@@ -109,7 +109,7 @@ func memberParentGraph(t *testing.T, berry, independent bool) facts.Graph {
 	}
 	manifests := map[string]string{
 		".":               `{"name": "demo-root", "private": true, "workspaces": ["packages/*"]}`,
-		"packages/common": `{"name": "@demo/common", "version": "1.0.0", "dependencies": {"jar-parser": "1.4.6"}}`,
+		"packages/common": `{"name": "@demo/common", "version": "1.0.0", "dependencies": {"jar-parser": "1.0.0"}}`,
 		"packages/server": `{"name": "@demo/server", "version": "1.0.0", "dependencies": {"@demo/common": ` + link + `}}`,
 		"packages/web":    `{"name": "@demo/web", "version": "1.0.0", "dependencies": {"@demo/common": ` + link + `}}`,
 	}
@@ -126,7 +126,7 @@ func memberParentGraph(t *testing.T, berry, independent bool) facts.Graph {
   version: 1.0.0
   resolution: "jar-kit@npm:1.0.0"
   dependencies:
-    jar-parser: "npm:1.4.6"
+    jar-parser: "npm:1.0.0"
   languageName: node
   linkType: hard
 `
@@ -135,7 +135,7 @@ jar-kit@1.0.0:
   version "1.0.0"
   resolved "https://registry.yarnpkg.com/jar-kit/-/jar-kit-1.0.0.tgz"
   dependencies:
-    jar-parser "1.4.6"
+    jar-parser "1.0.0"
 `
 	}
 	lock = strings.NewReplacer("\nEXTRA_BERRY_MEMBER", "\n"+extraMember, "EXTRA_BERRY_ENTRY", extraBerry, "EXTRA_V1_ENTRY", extraV1).Replace(lock)
@@ -164,8 +164,8 @@ jar-kit@1.0.0:
 // is the parent.
 func memberParentRecommendation(t *testing.T, graph facts.Graph, ecosystem string) facts.Recommendation {
 	t.Helper()
-	libraries := []model.Library{{Name: "jar", Version: "0.4.1", Scope: "prod",
-		Advisories: []model.Advisory{{IDs: []string{"GHSA-demo"}, Affected: "<0.7.0"}}}}
+	libraries := []model.Library{{Name: "jar", Version: "0.1.0", Scope: "prod",
+		Advisories: []model.Advisory{{IDs: []string{"GHSA-demo"}, Affected: "<0.2.0"}}}}
 	project := model.Project{Dir: ".", Ecosystem: ecosystem, Status: "audited", Libraries: libraries}
 	copies := facts.Assess(graph, project, "all", nil, npm.MatchRange)
 	policy := facts.VersionPolicy{NPM: true, Match: npm.MatchRange, Valid: model.IsVersion,
@@ -194,24 +194,24 @@ func TestYarnLinkedMemberParentUpgrade(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			graph := memberParentGraph(t, berry, false)
-			if !slices.Contains(edgeLines(graph), memberPrefix+"packages/common|jar-parser|1.4.6|prod|jar-parser@1.4.6|") {
+			if !slices.Contains(edgeLines(graph), memberPrefix+"packages/common|jar-parser|1.0.0|prod|jar-parser@1.0.0|") {
 				t.Fatalf("the linked member node does not declare the parent: %q", edgeLines(graph))
 			}
 			rec := memberParentRecommendation(t, graph, model.EcosystemYarn)
 			action := rec.Actions[0]
-			if rec.Eligibility != "eligible" || action.Action != "parent-upgrade" || action.Target != "1.4.7" || !action.ManifestEdit ||
+			if rec.Eligibility != "eligible" || action.Action != "parent-upgrade" || action.Target != "1.0.1" || !action.ManifestEdit ||
 				len(action.ManifestEdits) != 1 || action.ManifestEdits[0].Manifest != "packages/common/package.json" || len(rec.Covered) != 1 {
 				t.Fatalf("recommendation %s %s %s, action %+v, covered %+v", rec.Status, rec.Eligibility, rec.Reason, action, rec.Covered)
 			}
 
-			// Negative control: a registry package's own exact pin of the parent excludes 1.4.7.
+			// Negative control: a registry package's own exact pin of the parent excludes 1.0.1.
 			rec = memberParentRecommendation(t, memberParentGraph(t, berry, true), model.EcosystemYarn)
 			if rec.Status != "none-available" || rec.Reason != "range_excludes" {
 				t.Fatalf("independent pin: %s %s %s, actions %+v", rec.Status, rec.Eligibility, rec.Reason, rec.Actions)
 			}
 			// The linked member's edge is no blocker: only the independent pin is named.
-			if i := slices.IndexFunc(rec.Evaluated, func(trial facts.RecommendationTrial) bool { return trial.Target == "1.4.7" }); i < 0 ||
-				!slices.Equal(rec.Evaluated[i].Blockers, []string{"jar-kit → jar-parser 1.4.6"}) {
+			if i := slices.IndexFunc(rec.Evaluated, func(trial facts.RecommendationTrial) bool { return trial.Target == "1.0.1" }); i < 0 ||
+				!slices.Equal(rec.Evaluated[i].Blockers, []string{"jar-kit → jar-parser 1.0.0"}) {
 				t.Fatalf("blockers %+v", rec.Evaluated)
 			}
 		})

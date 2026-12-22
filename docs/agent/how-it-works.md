@@ -177,9 +177,14 @@ lock refreshes inside existing ranges. Use `relations` to find controlling
 declarations and upgrades that may clear several children. A parent is identified
 by project, ecosystem, declaring manifest, and package. Its reachable targets
 come from observed paths. Its projected targets come from a full eligible
-single-controller recommendation and its action list. Shared children can
-appear under several parents. Count the association keys once and verify every
-child in the actual trial.
+recommendation whose action list moves only that package to one release. When
+several workspace members declare the package, Audit writes a recommendation per
+declaring manifest, each listing the edits it needs. Each parent's
+`shared_manifests` names the other manifests whose declaration of the package the
+recommendation also edits. An aliased declaration, under another name, drops the
+projection.
+Shared children can appear under several parents. Count the association keys
+once and verify every child in the actual trial.
 
 If upgrading requires caller or runtime changes, open design work with a caller
 and API inventory. Record coverage gaps and add tests before proposing the

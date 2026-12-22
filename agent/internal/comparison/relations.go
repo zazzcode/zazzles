@@ -21,7 +21,8 @@ type RelationRequest struct {
 	ExpectedTargets []string `json:"expected_targets"`
 }
 
-// RelationReport lists observed declaration paths and single-controller projections.
+// RelationReport lists observed declaration paths and the projections of recommendations that
+// move one declared package to one release, including a declaration shared by several members.
 type RelationReport struct {
 	BeforeID             string   `json:"before_id"`
 	ObjectiveID          string   `json:"objective_id"`
@@ -32,6 +33,8 @@ type RelationReport struct {
 }
 
 // Parent identifies a declaration and the exact copies a path or recommendation relates to it.
+// SharedManifests lists the other manifests whose declaration of the package the
+// recommendation also edits.
 type Parent struct {
 	Dir              string            `json:"dir"`
 	Ecosystem        string            `json:"ecosystem"`
@@ -43,6 +46,7 @@ type Parent struct {
 	SuggestedRelease string            `json:"suggested_release,omitempty"`
 	ProjectedCopies  []string          `json:"projected_copies,omitempty"`
 	ProjectedTargets []string          `json:"projected_targets,omitempty"`
+	SharedManifests  []string          `json:"shared_manifests,omitempty"`
 	Actions          []json.RawMessage `json:"actions,omitempty"`
 }
 
@@ -205,12 +209,13 @@ func loadRelations(s snapshot, o objective) (relationships, error) {
 				return r, fmt.Errorf("duplicate Audit recommendation %s", rec.ID)
 			}
 			seen[identity] = true
-			release := controllerRelease(rec)
+			release, shared := controllerRelease(rec)
 			if release == "" {
 				continue
 			}
 			projected := *reach
 			projected.RecommendationID, projected.SuggestedRelease, projected.Actions = rec.ID, release, rec.Actions
+			projected.SharedManifests = shared
 			for _, covered := range rec.Covered {
 				key := copyKey(p.Dir, p.Ecosystem, covered.Copy)
 				copy := copies[key]
@@ -335,8 +340,11 @@ func hasControllerPath(copy relationCopy, c controller) bool {
 	return false
 }
 
-func controllerRelease(r recommendation) string {
+// controllerRelease returns the release a recommendation moves its controller to and the
+// other manifests whose declaration of the package the recommendation also edits.
+func controllerRelease(r recommendation) (string, []string) {
 	var release string
+	var shared []string
 	for _, raw := range r.Actions {
 		var a struct {
 			Action        string       `json:"action"`
@@ -348,25 +356,37 @@ func controllerRelease(r recommendation) string {
 			ManifestEdits []controller `json:"manifest_edits"`
 		}
 		if json.Unmarshal(raw, &a) != nil {
-			return ""
+			return "", nil
 		}
+		// Audit lists a declaration in manifest_edits only when its range excludes the target,
+		// and a declaration shared by several workspace members gets one recommendation per
+		// declaring manifest, each listing the edits it needs. The controller's own manifest is
+		// absent when its range already admits the target. Each edit must move the controller's
+		// package at the controller's location in a safe path; an aliased declaration, which
+		// names another package, drops the projection.
 		for _, edit := range a.ManifestEdits {
-			if edit.Manifest != r.Controller.Manifest || edit.Name != r.Controller.Name || edit.To != r.Controller.To {
-				return ""
+			if edit.Name != r.Controller.Name || edit.To != r.Controller.To || !safePath(edit.Manifest) {
+				return "", nil
+			}
+			if edit.Manifest != r.Controller.Manifest {
+				shared = append(shared, edit.Manifest)
 			}
 		}
 		if a.ManifestEdit && len(a.ManifestEdits) == 0 {
-			return ""
+			return "", nil
 		}
 		if a.Action != "parent-upgrade" && a.Action != "direct-upgrade" && a.Action != "range-refresh" {
 			continue
 		}
 		if a.Package != r.Controller.Name || a.Location != r.Controller.To || a.Target == "" || a.Target == a.Current || (release != "" && a.Target != release) {
-			return ""
+			return "", nil
 		}
 		release = a.Target
 	}
-	return release
+	if release == "" {
+		return "", nil
+	}
+	return release, sortedUnique(shared)
 }
 
 func copyKey(dir, ecosystem, id string) string { return projectKey(dir, ecosystem) + "|" + id }

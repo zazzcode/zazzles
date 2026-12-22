@@ -18,10 +18,14 @@ var updateRegistrationsCapture = flag.Bool("update-registrations-capture", false
 
 // registrationCaptures are the rule 4 captures that both readers read: a free scan of each
 // blind fixture of step 06, whose rows are listed in its expected-rows.json.
-var registrationCaptures = []struct{ language, file string }{
-	{"js", "testdata/registrations/capture/js/findings.json"},
-	{"py", "testdata/registrations/capture/py/findings.json"},
-	{"php", "testdata/registrations/capture/php/findings.json"},
+var registrationCaptures = []struct{ root, language, file string }{
+	{"blind", "js", "testdata/registrations/capture/js/findings.json"},
+	{"blind", "py", "testdata/registrations/capture/py/findings.json"},
+	{"blind", "php", "testdata/registrations/capture/php/findings.json"},
+	// The fixtures of the readers of the last phase (06.6): placements and a row of the
+	// site kind reader.
+	{"readers", "express", "testdata/registrations/capture/express/findings.json"},
+	{"readers", "next", "testdata/registrations/capture/next/findings.json"},
 }
 
 // scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with
@@ -38,10 +42,15 @@ func scanRegistrationFixture(t *testing.T, blind, language string) []byte {
 // TestRegistrationCapture pins the rule 4 captures. Each is a report that both readers
 // accept, with rows of each tie.
 func TestRegistrationCapture(t *testing.T) {
-	blind, err := filepath.Abs(filepath.Join("testdata", "registrations", "blind"))
-	if err != nil {
-		t.Fatal(err)
+	roots := map[string]string{}
+	for _, root := range []string{"blind", "readers"} {
+		abs, err := filepath.Abs(filepath.Join("testdata", "registrations", root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		roots[root] = abs
 	}
+	var err error
 	paths := map[string]string{}
 	for _, c := range registrationCaptures {
 		if paths[c.file], err = filepath.Abs(c.file); err != nil {
@@ -50,12 +59,12 @@ func TestRegistrationCapture(t *testing.T) {
 	}
 	for _, c := range registrationCaptures {
 		path := paths[c.file]
-		raw := scanRegistrationFixture(t, blind, c.language)
+		raw := scanRegistrationFixture(t, roots[c.root], c.language)
 		saved, err := analysis.ReadSaved(raw)
 		if err != nil {
 			t.Fatalf("%s: %v", c.file, err)
 		}
-		if saved.SharedCode == nil || len(saved.SharedCode.Registrations) == 0 || len(saved.SharedCode.Objects) == 0 {
+		if saved.SharedCode == nil || len(saved.SharedCode.Registrations) == 0 || len(saved.SharedCode.Objects) == 0 && c.language != "next" {
 			t.Fatalf("%s: no registered function", c.file)
 		}
 		if *updateRegistrationsCapture {
@@ -282,6 +291,8 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		{Name: "JavaScript capture", Capture: "js"},
 		{Name: "Python capture", Capture: "py"},
 		{Name: "PHP capture", Capture: "php"},
+		{Name: "Express capture, the placements of the reader", Capture: "express"},
+		{Name: "Next.js capture, a row of the site kind reader", Capture: "next"},
 		{Name: "empty rule 4", Capture: "js", Edits: []registrationEdit{set([]any{}, "registrations"), set([]any{}, "objects")}},
 		{Name: "untied row without an object", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
 			out[byObject].ObjectID = nil
@@ -400,9 +411,10 @@ func cloneDefinition(d *analysis.RegisteredDefinition) *analysis.RegisteredDefin
 }
 
 // savedTies reads the entries of a saved row as a reader of the report does (design 2.4):
-// the row's own entry_ids when it has them; else the entries of its object, less the
-// function entries when the row's definition holds the function of a function entry on an
-// object (two function entries are never tied to each other, nor one to itself).
+// the row's entry_ids when it has them (its own lines, and the entries an existing reader
+// adds); else the entries of its object, less the function entries when the row's
+// definition holds the function of a function entry on an object (two function entries
+// are never tied to each other, nor one to itself).
 func savedTies(r *analysis.AnalysisReport, s *analysis.SharedCodeReport, g analysis.Registration) []string {
 	if len(g.EntryIDs) > 0 || g.ObjectID == nil {
 		return g.EntryIDs

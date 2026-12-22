@@ -14,6 +14,14 @@
    "capture": "php"
   },
   {
+   "name": "Express capture, the placements of the reader",
+   "capture": "express"
+  },
+  {
+   "name": "Next.js capture, a row of the site kind reader",
+   "capture": "next"
+  },
+  {
    "name": "empty rule 4",
    "capture": "js",
    "edits": [

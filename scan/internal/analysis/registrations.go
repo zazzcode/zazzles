@@ -235,6 +235,9 @@ func (g *RegisteredFunctions) Canonical() {
 			last.LinesLeftOut += row.LinesLeftOut
 			last.untied = last.untied && row.untied
 			last.ownFunction = last.ownFunction || row.ownFunction
+			if last.Placement == nil {
+				last.Placement = row.Placement
+			}
 			continue
 		}
 		rows = append(rows, row)

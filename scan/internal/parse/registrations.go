@@ -59,9 +59,13 @@ type RegistrationRow struct {
 	// (LimitDefinitionUnresolved).
 	Definition     *analysis.Span
 	DefinitionKind string
-	// Site is the site of the use (SiteValue, SiteMark, SiteBase, SiteInline, SiteText).
+	// Site is the site of the use (SiteValue, SiteMark, SiteBase, SiteInline, SiteText), or
+	// SiteReader for a row that an existing reader supplies.
 	Site string
 	Line analysis.Span
+	// Value is the value itself, as the use has it (ValueUse.Value): the name, the call or
+	// the inline function. Empty for a mark or a base.
+	Value analysis.Span
 	// ResultHanded says that the result of a call of the definition is handed over.
 	ResultHanded bool
 	// Object is the receiver, ObjectAt the binding the reader resolves it to. A receiver
@@ -82,6 +86,11 @@ type RegistrationRow struct {
 	// says that its definition holds the function of a function entry, which ties it to no
 	// function entry.
 	Untied, OwnFunction bool
+	// ReaderEntries and Placement are what an existing reader passes on, last
+	// (registrations_readers.go of a language): the entries that it records the line for,
+	// beyond Tied, and the placement with the source reader. Empty without the readers.
+	ReaderEntries []int
+	Placement     *analysis.RegistrationPlacement
 }
 
 // RegistrationObject is an object on which lines hand functions over.
@@ -143,6 +152,10 @@ type RegistrationFacts struct {
 	// language read. Both are asked only by SavedRegistrations.
 	Name   func(definition analysis.Span) *string
 	Digest func(file string) (string, bool)
+	// Readers passes on what the existing readers of the language know, after the
+	// collector and before SavedRegistrations: placements, further tied entries and rows
+	// of the site SiteReader. nil: none.
+	Readers func(r *analysis.AnalysisReport, g *Registrations)
 }
 
 // browserEntryKind is the ingress kind of code that runs in the browser: it runs for no
@@ -248,7 +261,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		if copies.of(u) || dropped(u, entries, classes) {
 			continue
 		}
-		row := RegistrationRow{Definition: &u.Definition, DefinitionKind: u.DefinitionKind, Site: u.Site, Line: u.Line, ResultHanded: u.ResultHanded,
+		row := RegistrationRow{Definition: &u.Definition, DefinitionKind: u.DefinitionKind, Site: u.Site, Line: u.Line, Value: u.Value, ResultHanded: u.ResultHanded,
 			TopLevel: u.Within.File == ""}
 		row.Object, row.ObjectAt, row.Limits = objectOf(u.Receiver, u.ReceiverAt, u.ReceiverPackage, u.Conditional)
 		fn := functionEntryOf(u.Definition, entries)
@@ -990,6 +1003,8 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 			kind = analysis.RegistrationSiteInline
 		case SiteText:
 			kind = analysis.RegistrationSiteText
+		case SiteReader:
+			kind = analysis.RegistrationSiteReader
 		}
 		sha, ok := digest(row.Line.File)
 		if !ok {
@@ -1015,9 +1030,15 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 			}
 			out.ObjectID = &id
 		}
-		if row.Tie == TieOwnLine {
+		switch {
+		case len(row.ReaderEntries) > 0:
+			// A reader adds entries: the row then lists every entry it is tied to, those of
+			// the collector included, so that entry_ids alone says what it reaches.
+			out.EntryIDs = ids(slices.Concat(row.Tied, row.ReaderEntries))
+		case row.Tie == TieOwnLine:
 			out.EntryIDs = ids(row.Tied)
 		}
+		out.Placement = row.Placement
 		out.ID = analysis.RegistrationID(kind, row.Line, sha, definition)
 		out.SetUntied(row.Untied, row.OwnFunction)
 		saved.Registrations = append(saved.Registrations, out)

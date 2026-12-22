@@ -20,6 +20,9 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 	var regs parse.Registrations
 	r, _, err := runValueUses(inv, entry, checks, options, func(r *analysis.AnalysisReport, uses *parse.ValueUses, facts parse.RegistrationFacts) {
 		regs = parse.CollectRegistrations(r, uses, facts)
+		if facts.Readers != nil {
+			facts.Readers(r, &regs)
+		}
 		parse.SavedRegistrations(r, regs, facts)
 	})
 	return r, regs, err

@@ -37,6 +37,9 @@ const (
 	// dotted module path of its file and its name in Python, its namespaced name in PHP
 	// (step 06, the third case). JavaScript has no full name of a definition.
 	SiteText = "text"
+	// SiteReader: the function comes from an existing reader, with no line that hands it
+	// over (registrations_readers.go of a language); no use of the collection has it.
+	SiteReader = "reader"
 )
 
 // What gets a value at its line.

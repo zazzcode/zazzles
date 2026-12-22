@@ -343,6 +343,16 @@ func TestValueUsesCost(t *testing.T) {
 			if count(got); different != "" {
 				t.Errorf("%s: the report changed with the collection: %s", r.name, different)
 			}
+			// 06.3: the collection of registered functions, as production runs it,
+			// changes nothing but the rows it adds to the shared code.
+			rows, different, err := registrationReportsDiffer(r, inv, entry)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if different != "" {
+				t.Errorf("%s: the report changed with the registered functions: %s", r.name, different)
+			}
+			t.Logf("%s equal entry %q: %d registered rows, %d objects", r.name, entry, rows.rows, rows.objects)
 		default:
 			t.Fatalf("mode %q, want plain, values or equal", mode)
 		}
@@ -384,6 +394,95 @@ func valueReportsDiffer(r valueRunner, inv parse.Inventory, entry string) (uses 
 	}
 	around := func(x []byte) string { return string(x[max(0, at-80):min(len(x), at+80)]) }
 	return uses, fmt.Sprintf("%d and %d bytes, first difference at byte %d: %q against %q", len(a), len(b), at, around(a), around(b)), nil
+}
+
+// registeredCounts are the rows and objects that a registration runner saved.
+type registeredCounts struct{ rows, objects int }
+
+// registrationReportsDiffer runs one language without the collection and with the
+// collection of registered functions, as production runs it, and compares the two reports
+// as JSON, byte for byte, then their shared code with the rows of rule 4 left out: the
+// original IDs, statuses, request bytes, access, gaps, stages and evidence are in the
+// report, the card links of rule 3 in the shared code (06.3).
+func registrationReportsDiffer(r valueRunner, inv parse.Inventory, entry string) (counts registeredCounts, different string, err error) {
+	plain, err := r.plain(inv, entry)
+	if err != nil {
+		return counts, "", err
+	}
+	with, _, err := registrationRunners[r.name](inv, entry)
+	if err != nil {
+		return counts, "", err
+	}
+	if different, err = jsonDiffer(plain, with); err != nil || different != "" {
+		return counts, different, err
+	}
+	a, b := analysis.SharedCode(plain), analysis.SharedCode(with)
+	counts = registeredCounts{len(b.Registrations), len(b.Objects)}
+	for _, s := range []*analysis.SharedCodeReport{a, b} {
+		s.Registrations, s.Objects, s.UntiedLeftOut, s.UntiedWithoutObject = nil, nil, 0, 0
+	}
+	different, err = jsonDiffer(a, b)
+	if different != "" {
+		different = "shared code: " + different
+	}
+	return counts, different, err
+}
+
+// jsonDiffer compares two values as JSON, byte for byte, as valueReportsDiffer does.
+func jsonDiffer(x, y any) (string, error) {
+	a, err := json.Marshal(x)
+	if err != nil {
+		return "", err
+	}
+	b, err := json.Marshal(y)
+	if err != nil {
+		return "", err
+	}
+	if string(a) == string(b) {
+		return "", nil
+	}
+	at := 0
+	for at < len(a) && at < len(b) && a[at] == b[at] {
+		at++
+	}
+	around := func(x []byte) string { return string(x[max(0, at-80):min(len(x), at+80)]) }
+	return fmt.Sprintf("%d and %d bytes, first difference at byte %d: %q against %q", len(a), len(b), at, around(a), around(b)), nil
+}
+
+// TestRegistrationsChangeNothingElse is 06.3 on the fixture trees of this package and the
+// blind fixtures: the collection of registered functions changes no report and no card
+// link of rule 3; it only adds rows. On whole applications, TestValueUsesCost with the
+// mode "equal" checks the same.
+func TestRegistrationsChangeNothingElse(t *testing.T) {
+	roots := []string{"testdata/value-uses", "testdata/registrations/blind/js", "testdata/registrations/blind/py", "testdata/registrations/blind/php"}
+	for _, pattern := range []string{"testdata/shared-code/*", "testdata/operation-function/*", "testdata/setting-scope/*", "testdata/data-exposure/app"} {
+		found, err := filepath.Glob(pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, dir := range found {
+			if info, err := os.Stat(dir); err == nil && info.IsDir() {
+				roots = append(roots, dir)
+			}
+		}
+	}
+	rows := 0
+	for _, root := range roots {
+		inv := valueInventory(t, root)
+		for _, r := range valueRunners {
+			counts, different, err := registrationReportsDiffer(r, inv, "")
+			if err != nil {
+				t.Fatalf("%s %s: %v", root, r.name, err)
+			}
+			rows += counts.rows
+			if different != "" {
+				t.Errorf("%s %s: the report changed with the registered functions: %s", root, r.name, different)
+			}
+		}
+	}
+	if rows < 25 {
+		t.Errorf("%d registered rows in all, want the rows of the blind fixtures at least", rows)
+	}
 }
 
 // TestValueReportsDiffer checks the comparison of the "equal" mode: equal reports give no

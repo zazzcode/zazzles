@@ -220,3 +220,48 @@ this.app.post('/b', audit, (req, res) => { exec(req.query.c); res.send('b'); });
 		}
 	}
 }
+
+// TestRegistrationObjectNotHandedToItself: a call on an object that passes the object
+// itself, app.add_middleware(Trace, original_app=app) with Trace of a package, hands it to
+// no other object, so the
+// object has no handed_to row that names itself; a router handed to the application has one.
+func TestRegistrationObjectNotHandedToItself(t *testing.T) {
+	r, _ := registrationsOf(t, "py", map[string]string{
+		"app.py": `import os
+from fastapi import FastAPI, APIRouter, Request
+from tracing.middleware import Trace
+
+app = FastAPI()
+orders = APIRouter()
+app.add_middleware(Trace, original_app=app)
+
+
+@app.get("/health")
+def health(request: Request):
+    os.system(request.query_params["c"])
+    return "h"
+
+
+@orders.get("/orders")
+def list_orders(request: Request):
+    os.system(request.query_params["c"])
+    return "o"
+
+
+app.include_router(orders)
+`,
+	})
+	s := analysis.SharedCode(r)
+	handed := 0
+	for _, o := range s.Objects {
+		for _, h := range o.HandedTo {
+			if h.ObjectID == o.ID {
+				t.Errorf("object %v is handed to itself at line %d", o.Label, h.Span.StartLine)
+			}
+			handed++
+		}
+	}
+	if handed != 1 {
+		t.Errorf("%d handed_to rows, want the one of orders to app", handed)
+	}
+}

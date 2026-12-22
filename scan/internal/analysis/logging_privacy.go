@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"bytes"
 	"cmp"
 	"crypto/sha256"
 	"encoding/json"
@@ -79,7 +80,7 @@ func (c Check) ValidLoggingPrivacy() bool {
 // CheckLoggingDeclarationsJSON rejects duplicate or aliased JSON members
 // without altering the legacy check decoder.
 func CheckLoggingDeclarationsJSON(data []byte) bool {
-	return runJSONTokens(data, reflect.TypeFor[[]Check](), true) == nil
+	return runJSONTokens(bytes.NewReader(data), reflect.TypeFor[[]Check](), true) == nil
 }
 
 func validLoggingFields(fields []string) bool {

@@ -4,11 +4,16 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"reflect"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/internal/reportversion"
 )
 
 const (
@@ -132,14 +137,14 @@ func CheckRunJSON(data []byte, findings bool) (code string, err error) {
 	if findings {
 		kind = savedReportType
 	}
-	if err := runJSONTokens(data, kind, false); err != nil {
+	if err := runJSONTokens(bytes.NewReader(data), kind, false); err != nil {
 		if code := runTokenFailure(err); code != "invalid_schema" {
 			return code, err
 		}
 		// A shape failure can precede a wire error. Keep the declared
 		// field context on the fallback walk so aliases and indexed
 		// ceilings still take precedence over schema failures.
-		if wire := runJSONTokens(data, kind, true); wire != nil {
+		if wire := runJSONTokens(bytes.NewReader(data), kind, true); wire != nil {
 			return runTokenFailure(wire), wire
 		}
 		return "invalid_schema", err
@@ -147,9 +152,9 @@ func CheckRunJSON(data []byte, findings bool) (code string, err error) {
 	return "", nil
 }
 
-func runJSONTokens(data []byte, kind reflect.Type, wireOnly bool) error {
+func runJSONTokens(data io.Reader, kind reflect.Type, wireOnly bool) error {
 	r := savedWireReader{
-		decoder:     json.NewDecoder(bytes.NewReader(data)),
+		decoder:     json.NewDecoder(data),
 		fields:      map[reflect.Type]map[string]savedWireField{},
 		wireOnly:    wireOnly,
 		runManifest: kind == reflect.TypeFor[RunManifest](),
@@ -181,6 +186,70 @@ func DecodeRunFindings(data []byte) (*AnalysisReport, error) {
 		return nil, errors.New("invalid analysis record field type")
 	}
 	return &r, nil
+}
+
+// The stream checks of a run's findings are for a writer that checks the
+// file it has just published without holding its bytes. Each reads one pass
+// over the bytes and accepts only what the byte checks accept for the same
+// bytes. They give no codes: on any failure the caller reads the bytes and
+// runs the byte checks, which give the code and the message.
+
+// RunFindingsHeadFrom reports whether CheckSavedVersion and the document
+// checks of CheckRunJSON(data, true) (JSON, UTF-8 and surrogate escapes)
+// accept the bytes of r.
+func RunFindingsHeadFrom(r io.Reader) bool {
+	var text savedText
+	tee := io.TeeReader(r, &text)
+	header, err := reportversion.ReadHeaderFrom(tee)
+	if err != nil || CheckReportVersion(header) != nil {
+		return false
+	}
+	// The header reader reads to the end; this only makes sure.
+	if _, err := io.Copy(io.Discard, tee); err != nil {
+		return false
+	}
+	return text.end()
+}
+
+// RunFindingsWireFrom reports whether the token checks of
+// CheckRunJSON(data, true) accept the bytes of r. RunFindingsHeadFrom checks
+// the document.
+func RunFindingsWireFrom(r io.Reader) bool {
+	return runJSONTokens(r, savedReportType, false) == nil
+}
+
+// DecodeRunFindingsFrom is DecodeRunFindings on a stream: the same decoder
+// and options, without one buffer of the whole document. Legacy error
+// reporting is off because it checks the whole value before decoding it,
+// which holds the whole document. Off, it changes only errors: some are
+// raised at once instead of after the value, and none is dropped. The
+// report types use no option that it changes otherwise (`string` tags).
+// Equal strings share one copy: a report repeats the same texts many times.
+func DecodeRunFindingsFrom(r io.Reader) (*AnalysisReport, error) {
+	var report AnalysisReport
+	texts := map[string]string{}
+	shared := jsonv2.UnmarshalFromFunc(func(d *jsontext.Decoder, s *string) error {
+		if d.PeekKind() != '"' {
+			return errors.ErrUnsupported // the default: null and type errors as before
+		}
+		token, err := d.ReadToken()
+		if err != nil {
+			return err
+		}
+		text := token.String()
+		if known, ok := texts[text]; ok {
+			text = known
+		} else {
+			texts[text] = text
+		}
+		*s = text
+		return nil
+	})
+	if err := jsonv2.UnmarshalRead(r, &report, json.DefaultOptionsV1(), json.ReportErrorsWithLegacySemantics(false),
+		jsonv2.WithUnmarshalers(shared)); err != nil {
+		return nil, errors.New("invalid analysis record field type")
+	}
+	return &report, nil
 }
 
 // RunCanonicalJSON writes compact, key-sorted JSON with a final LF.

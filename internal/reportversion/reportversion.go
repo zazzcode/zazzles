@@ -10,8 +10,10 @@ package reportversion
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 )
@@ -192,20 +194,122 @@ func eachMember(data []byte, visit func(key string, raw []byte) error) error {
 	return nil
 }
 
+// ReadHeaderFrom is ReadHeader for a reader that does not hold the whole
+// report: it reads r to its end and keeps only the marks. For the same bytes
+// it returns what ReadHeader returns.
+func ReadHeaderFrom(r io.Reader) (Header, error) {
+	var header Header
+	d := jsontext.NewDecoder(r, jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
+	// ReadHeader checks the whole document before any mark, so a mark error
+	// counts only once the rest has been read as valid JSON.
+	markErr, err := streamMarks(d, &header)
+	if err == nil {
+		if _, err = d.ReadToken(); err == io.EOF {
+			return header, markErr
+		}
+	}
+	return Header{}, errors.New("$: malformed saved analysis JSON")
+}
+
+// streamMarks is eachMember with recordMark on a stream. It skips every
+// value but the marks, and after the first mark error it only reads on.
+func streamMarks(d *jsontext.Decoder, h *Header) (markErr, err error) {
+	if d.PeekKind() != '{' {
+		return errors.New("$: expected saved analysis object"), d.SkipValue()
+	}
+	if _, err := d.ReadToken(); err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for d.PeekKind() != '}' {
+		name, err := d.ReadToken()
+		if err != nil {
+			return nil, err
+		}
+		key, mark := name.String(), false
+		if markErr == nil {
+			mark, markErr = checkMark(seen, key)
+		}
+		switch {
+		case !mark || markErr != nil:
+			err = d.SkipValue()
+		case key == "shared_code":
+			markErr, err = streamRule(d, h)
+		default:
+			var raw jsontext.Value
+			if raw, err = d.ReadValue(); err == nil {
+				markErr = recordNumber(h, key, raw)
+			}
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	_, err = d.ReadToken()
+	return markErr, err
+}
+
+// streamRule is recordRule on a stream: it reads only the version of the
+// shared_code object and skips its other members.
+func streamRule(d *jsontext.Decoder, h *Header) (markErr, err error) {
+	if d.PeekKind() != '{' {
+		return nil, d.SkipValue()
+	}
+	h.HasSharedCode = true
+	if _, err := d.ReadToken(); err != nil {
+		return nil, err
+	}
+	seen := false
+	for d.PeekKind() != '}' {
+		name, err := d.ReadToken()
+		if err != nil {
+			return nil, err
+		}
+		key := name.String()
+		if markErr != nil || FoldKey(key) != "version" {
+			if err := d.SkipValue(); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		raw, err := d.ReadValue()
+		if err != nil {
+			return nil, err
+		}
+		markErr = recordRuleMember(h, &seen, key, raw)
+	}
+	_, err = d.ReadToken()
+	return markErr, err
+}
+
 func recordMark(h *Header, seen map[string]bool, key string, raw []byte) error {
+	if mark, err := checkMark(seen, key); !mark || err != nil {
+		return err
+	}
+	if key == "shared_code" {
+		return recordRule(h, raw)
+	}
+	return recordNumber(h, key, raw)
+}
+
+// checkMark reports whether key names a mark, with an error for a case alias
+// or a repeated mark. It records the mark as seen.
+func checkMark(seen map[string]bool, key string) (bool, error) {
 	canonical := FoldKey(key)
 	switch canonical {
 	case "schema_version", "presentation_version", "source_schema_version", "shared_code":
 	default:
-		return nil
+		return false, nil
 	}
 	if canonical != key || seen[canonical] {
-		return fmt.Errorf("%s: duplicate discriminator or case alias", canonical)
+		return true, fmt.Errorf("%s: duplicate discriminator or case alias", canonical)
 	}
 	seen[key] = true
-	if key == "shared_code" {
-		return recordRule(h, raw)
-	}
+	return true, nil
+}
+
+// recordNumber records a schema, presentation or source schema mark.
+func recordNumber(h *Header, key string, raw []byte) error {
 	n, err := strconv.Atoi(string(raw))
 	if key == "source_schema_version" {
 		// The key is the mark, whatever its value. Only an integer value
@@ -240,17 +344,22 @@ func recordRule(h *Header, raw []byte) error {
 		if FoldKey(key) != "version" {
 			return nil
 		}
-		if key != "version" || seen {
-			return errors.New("shared_code.version: duplicate discriminator or case alias")
-		}
-		seen = true
-		n, err := strconv.Atoi(string(value))
-		if err != nil {
-			return errors.New("shared_code.version: expected integer version")
-		}
-		h.SharedCodeRule = &n
-		return nil
+		return recordRuleMember(h, &seen, key, value)
 	})
+}
+
+// recordRuleMember records the version member of a shared_code object.
+func recordRuleMember(h *Header, seen *bool, key string, value []byte) error {
+	if key != "version" || *seen {
+		return errors.New("shared_code.version: duplicate discriminator or case alias")
+	}
+	*seen = true
+	n, err := strconv.Atoi(string(value))
+	if err != nil {
+		return errors.New("shared_code.version: expected integer version")
+	}
+	h.SharedCodeRule = &n
+	return nil
 }
 
 // FoldKey is the key that encoding/json matches a member name to.

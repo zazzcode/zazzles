@@ -128,6 +128,9 @@ type Registrations struct {
 	// of the project (a parameter counts only when a call hands it one) and no full name
 	// in text. They are not saved (06, the owner's revision of 2026-12-21).
 	UntiedWithoutObject int
+	// Candidates are the lines that the judged phase asks the decision model about (06c,
+	// registration_candidates.go), in source order, before any budget.
+	Candidates []RegistrationCandidate
 	// Part, Unclear and TextName count the uses that give no row by 328 A's limits
 	// (HandedPart, LimitUnclear, LimitTextName), for the free measurement.
 	Part     int
@@ -158,6 +161,9 @@ type RegistrationFacts struct {
 	// written above the mark that registers an entry then wraps the function after it was
 	// registered: it does not run for that entry and is no own line of it (review pass 1).
 	MarksWrapUpward bool
+	// Importers gives the files of the language that import a file, by the reader's own
+	// module resolution (06c, the rule of test support). nil: none is known.
+	Importers func(file string) []string
 }
 
 // browserEntryKind is the ingress kind of code that runs in the browser: it runs for no
@@ -189,7 +195,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	if r == nil || uses == nil {
 		return out
 	}
-	uses = withBases(uses)
+	uses, bases := withBases(uses)
 	entries := registrationEntries(r)
 	classes := classSpans(uses)
 	for i := range entries {
@@ -257,7 +263,20 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	units := unitsOf(r, facts.Unit)
 
 	var rows []RegistrationRow
-	for _, u := range uses.Uses {
+	// pending are the candidates for the judge (06c), with the definitions of their uses:
+	// every row below that is tied by its object only or untied, before the positive sign.
+	// A base in a class header and a function written in a mark (a type thunk) are none.
+	type pendingCandidate struct {
+		row        RegistrationRow
+		definition analysis.Span
+	}
+	var pending []pendingCandidate
+	candidate := func(i int, u ValueUse, row RegistrationRow) {
+		if !bases[i] && !(u.Site == SiteInline && u.HandedTo == HandedMark) {
+			pending = append(pending, pendingCandidate{row, u.Definition})
+		}
+	}
+	for i, u := range uses.Uses {
 		if !selected(u, &out) {
 			continue
 		}
@@ -277,12 +296,16 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 			if !browserOnly(r, row.Tied) {
 				row.Untied = keepUntied(row, fn, facts.Called) && !units.browserOnly(row.Line.File) && positive(row, u.Within, parameters, linked)
 				rows = append(rows, row)
+				if row.Tie == TieSameObject {
+					candidate(i, u, row)
+				}
 			}
 			continue
 		}
 		if !keepUntied(row, fn, facts.Called) || units.browserOnly(row.Line.File) {
 			continue
 		}
+		candidate(i, u, row) // the positive sign below decides only what a scan without the model saves
 		if !positive(row, u.Within, parameters, linked) {
 			out.UntiedWithoutObject++
 			continue
@@ -327,24 +350,27 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		}
 	}
 
+	// The candidates read the objects before the saved rows add theirs, so that a
+	// candidate changes no object.
+	if len(pending) > 0 {
+		cf := newCandidateFacts(r, entries, objects, supportFiles{test: uses.TestFile, importers: facts.Importers})
+		for _, p := range pending {
+			if cf.support.of(p.row.Line.File) {
+				continue // test support: a test harness is not the deployed application
+			}
+			c := cf.candidate(p.row, p.definition)
+			c.Row.Limits = withFilesUnread(c.Row, r, uses)
+			out.Candidates = append(out.Candidates, c)
+		}
+	}
+
 	out.Rows = budget(rows, &out)
 	for i := range out.Rows {
 		row := &out.Rows[i]
 		if row.ObjectAt != nil {
 			object(row.Object, *row.ObjectAt) // one roster for each object that a row names
 		}
-		files := []string{}
-		if row.Definition != nil {
-			files = append(files, row.Definition.File)
-		}
-		for _, e := range row.Tied {
-			files = append(files, r.Entries[e].Location.Span.File)
-		}
-		if len(uses.FilesHidingUsesOf(files...)) > 0 {
-			row.Limits = append(row.Limits, LimitFilesUnread)
-		}
-		slices.Sort(row.Limits)
-		row.Limits = slices.Compact(row.Limits)
+		row.Limits = withFilesUnread(*row, r, uses)
 	}
 	for _, o := range objects {
 		slices.Sort(o.Entries)
@@ -354,6 +380,25 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	}
 	slices.SortFunc(out.Objects, func(a, b RegistrationObject) int { return compareSpan(a.At, b.At) })
 	return out
+}
+
+// withFilesUnread gives the limits of a row with files_unread when FilesHidingUsesOf, asked
+// with the file of its definition and the files of its tied entries, gives a file (06
+// section 4), sorted and each once.
+func withFilesUnread(row RegistrationRow, r *analysis.AnalysisReport, uses *ValueUses) []string {
+	limits := slices.Clone(row.Limits)
+	files := []string{}
+	if row.Definition != nil {
+		files = append(files, row.Definition.File)
+	}
+	for _, e := range row.Tied {
+		files = append(files, r.Entries[e].Location.Span.File)
+	}
+	if len(uses.FilesHidingUsesOf(files...)) > 0 {
+		limits = append(limits, LimitFilesUnread)
+	}
+	slices.Sort(limits)
+	return slices.Compact(limits)
 }
 
 // registrationEntries reads the handlers and the registration origins of each entry from
@@ -402,23 +447,26 @@ func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
 // nothing gets) is a value that the header gets as a mark gets one. Its row is the row of
 // the base, an own line of the entries whose handler the class holds, like a mark on the
 // handler's class; the class itself gives no row for its header (06, the owner's revision
-// of 2026-12-21). The collection itself is not changed.
-func withBases(uses *ValueUses) *ValueUses {
+// of 2026-12-21). The collection itself is not changed. bases are the indexes of the uses
+// so read: a class header is no candidate for the judge (06c).
+func withBases(uses *ValueUses) (view *ValueUses, bases map[int]bool) {
 	headers := map[analysis.Span]bool{}
 	for _, u := range uses.Uses {
 		if u.Site == SiteBase {
 			headers[u.Line] = true
 		}
 	}
-	view := *uses
-	view.Uses = slices.Clone(uses.Uses)
-	for i, u := range view.Uses {
+	clone := *uses
+	clone.Uses = slices.Clone(uses.Uses)
+	bases = map[int]bool{}
+	for i, u := range clone.Uses {
 		if u.Site == SiteValue && u.HandedTo == "" && u.Receiver == "" && headers[u.Line] {
-			view.Uses[i].HandedTo = HandedMark
-			view.Uses[i].MarkSubject = true // the base is what the header is about
+			clone.Uses[i].HandedTo = HandedMark
+			clone.Uses[i].MarkSubject = true // the base is what the header is about
+			bases[i] = true
 		}
 	}
-	return &view
+	return &clone, bases
 }
 
 // readEntry reads, from the collection, the own lines and the objects of an entry. The
@@ -940,17 +988,19 @@ func AddFullNameLines(uses *ValueUses, table map[string]FullName, inv Inventory)
 // RegistrationListing is one line of the listing that the free measurement reads.
 type RegistrationListing struct {
 	Language string
-	// Row, Object or Scan is set.
+	// Row, Object, Candidate or Scan is set.
 	Row    *RegistrationRow
 	Object *RegistrationObject
-	Scan   *Registrations
+	// Candidate is a candidate for the judge (06c), as the judged phase reads it.
+	Candidate *analysis.RegistrationCandidate
+	Scan      *Registrations
 	// Entries are the labels of the tied entries of a row, or of the entries of an object:
 	// the method and path of an HTTP entry, else the name, else the identifier.
 	Entries []string
 }
 
-// Listing returns the rows, the objects and the counts of the scan, one by one, for the
-// free measurement of section 7.
+// Listing returns the rows, the objects, the candidates for the judge (06c) and the counts
+// of the scan, one by one, for the free measurement of section 7.
 func (g Registrations) Listing(language string, r *analysis.AnalysisReport) []RegistrationListing {
 	var out []RegistrationListing
 	labels := func(indexes []int) []string {
@@ -965,6 +1015,20 @@ func (g Registrations) Listing(language string, r *analysis.AnalysisReport) []Re
 	}
 	for i := range g.Objects {
 		out = append(out, RegistrationListing{Language: language, Object: &g.Objects[i], Entries: labels(g.Objects[i].Entries)})
+	}
+	if r.Registered != nil {
+		byID := map[string]int{}
+		for i, e := range r.Entries {
+			byID[e.ID] = i
+		}
+		for i := range r.Registered.Candidates {
+			c := &r.Registered.Candidates[i]
+			var tied []int
+			for _, id := range c.SameObject {
+				tied = append(tied, byID[id])
+			}
+			out = append(out, RegistrationListing{Language: language, Candidate: c, Entries: labels(tied)})
+		}
 	}
 	counts := Registrations{UntiedLeftOut: g.UntiedLeftOut, UntiedWithoutObject: g.UntiedWithoutObject, Part: g.Part, Unclear: g.Unclear, TextName: g.TextName}
 	return append(out, RegistrationListing{Language: language, Scan: &counts})
@@ -1113,8 +1177,86 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		out.SetUntied(row.Untied)
 		saved.Registrations = append(saved.Registrations, out)
 	}
+	saved.Candidates = savedCandidates(g, digest, name, ids)
 	saved.Canonical()
 	r.Registered = saved
+}
+
+// savedCandidates gives the candidates of 06c in the form the judged phase reads them,
+// with entry IDs and the digests of their locations. The location rule of the saved rows
+// holds for them: a candidate whose site, definition or object is in a file without a
+// digest, or whose path fails the readers' path rule, is left out, as the row it could
+// become could not be saved; a named object or a folder so placed gives no set. A line
+// that an existing reader placed is settled and is left out too (08 section 4: the reader
+// already knows the order).
+func savedCandidates(g Registrations, digest func(string) (string, bool), name func(analysis.Span) *string, ids func([]int) []string) []analysis.RegistrationCandidate {
+	type key struct{ line, definition analysis.Span }
+	placed := map[key]bool{}
+	for _, row := range g.Rows {
+		if row.Placement != nil && row.Definition != nil {
+			placed[key{row.Line, *row.Definition}] = true
+		}
+	}
+	objectID := func(at *analysis.Span) (*string, bool) {
+		if at == nil {
+			return nil, true
+		}
+		sha, ok := digest(at.File)
+		if !ok {
+			return nil, false
+		}
+		id := analysis.ObjectID(*at, sha)
+		return &id, true
+	}
+	out := []analysis.RegistrationCandidate{}
+	for _, c := range g.Candidates {
+		row := c.Row
+		if row.Definition == nil || placed[key{row.Line, *row.Definition}] {
+			continue
+		}
+		siteSHA, ok := digest(row.Line.File)
+		definitionSHA, defined := digest(row.Definition.File)
+		object, known := objectID(row.ObjectAt)
+		if !ok || !defined || !known {
+			continue
+		}
+		kind := analysis.RegistrationSiteValue
+		switch row.Site {
+		case SiteInline:
+			kind = analysis.RegistrationSiteInline
+		case SiteText:
+			kind = analysis.RegistrationSiteText
+		}
+		saved := analysis.RegistrationCandidate{SiteKind: kind, Site: analysis.Location{Span: row.Line, SHA256: siteSHA},
+			Definition: analysis.Location{Span: *row.Definition, SHA256: definitionSHA}, Name: name(*row.Definition), ResultHanded: row.ResultHanded,
+			Object: row.Object, ObjectID: object, SameObject: []string{}, Limits: slices.Clone(row.Limits), FunctionEntries: ids(c.Functions), Sets: []analysis.EntrySet{}}
+		if row.Tie == TieSameObject {
+			saved.SameObject = ids(row.Tied)
+		}
+		if saved.Limits == nil {
+			saved.Limits = []string{}
+		}
+		for _, set := range c.Sets {
+			s := analysis.EntrySet{By: set.By, Kind: set.Kind, EntryIDs: ids(set.Entries)}
+			switch set.By {
+			case analysis.EntrySetNamedObject:
+				id, ok := objectID(set.Object)
+				if !ok {
+					continue
+				}
+				s.ObjectID = id
+			case analysis.EntrySetFolder:
+				if set.Path != "." && !analysis.SafeInputPath(set.Path) {
+					continue
+				}
+				folder := set.Path
+				s.Path = &folder
+			}
+			saved.Sets = append(saved.Sets, s)
+		}
+		out = append(out, saved)
+	}
+	return out
 }
 
 // objectTie is the object tie of a row tied by the same object (design 2.4): the value

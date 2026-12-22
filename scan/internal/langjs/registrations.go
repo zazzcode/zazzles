@@ -1,6 +1,8 @@
 package langjs
 
 import (
+	"slices"
+
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
@@ -46,4 +48,38 @@ func (s *moduleSet) fileDigest(file string) (string, bool) {
 		return m.hash, true
 	}
 	return "", false
+}
+
+// importersOf gives the files of files that import a file, by the module resolution of the
+// set (moduleSpecifiers and moduleCandidates): a static import, an export-from statement
+// or a require call of a literal specifier that resolves to the file (step 06c, the rule
+// of test support). The index is built once, when it is first asked, from the modules that
+// the scan has loaded: it loads none, so it reads no input that the scan did not read. A
+// whole scan loads every file of the language; a file that a scan of one entry did not
+// load imports nothing here, which keeps a candidate (the rule then cannot see that only
+// files of tests import a file).
+func (s *moduleSet) importersOf(files []string) func(file string) []string {
+	var index map[string][]string
+	return func(file string) []string {
+		if index == nil {
+			index = map[string][]string{}
+			for _, from := range files {
+				m := s.modules[from]
+				if m == nil || m.tree == nil || m.tree.RootNode().HasError() {
+					continue
+				}
+				for _, spec := range moduleSpecifiers(m) {
+					for _, p := range s.moduleCandidates(m, spec) {
+						if s.allowed[p] {
+							if p != from && !slices.Contains(index[p], from) {
+								index[p] = append(index[p], from)
+							}
+							break
+						}
+					}
+				}
+			}
+		}
+		return index[file]
+	}
 }

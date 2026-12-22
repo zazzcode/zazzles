@@ -339,6 +339,12 @@ func (v *ValueUses) OutOfScope(file string, read bool) {
 	}
 }
 
+// TestFile reports a file that the language reader took as a file of tests (InScope): the
+// reader's own decision, kept once, which the rule of test support of step 06c reads.
+func (v *ValueUses) TestFile(file string) bool {
+	return v.kinds[UnreadTestWithoutEntry][file]
+}
+
 func (v *ValueUses) ofKind(file, why string) {
 	if v.kinds == nil {
 		v.kinds = map[string]map[string]bool{}

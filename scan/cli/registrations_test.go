@@ -321,7 +321,7 @@ func renderRegistrationRows(r *analysis.AnalysisReport, g parse.Registrations) [
 // TestValueUsesNameNothing (328 A.4): the packages that the fixtures of the readers import
 // and the frameworks that the readers record.
 func TestRegistrationCollectorNamesNothing(t *testing.T) {
-	files := []string{"../internal/parse/registrations.go", "../internal/langjs/registrations.go", "../internal/langpy/registrations.go", "../internal/langphp/registrations.go",
+	files := []string{"../internal/parse/registrations.go", "../internal/parse/registration_candidates.go", "../internal/langjs/registrations.go", "../internal/langpy/registrations.go", "../internal/langphp/registrations.go",
 		"../internal/parse/value_uses.go", "../internal/langjs/value_uses.go", "../internal/langpy/value_uses.go", "../internal/langphp/value_uses.go"}
 	names := packageNamesOfFixtures(t)
 	for name := range readerFrameworks(t) {

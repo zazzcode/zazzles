@@ -25,7 +25,9 @@ import (
 // a dot in its name, one scoped) from a local registry stub that is also the only proxy, runs
 // each command template with the installed npm and pnpm, and asserts that the lockfile changes
 // as the class promises, that the manifest changes exactly when manifest_edit is true, and
-// that the tree the override template produces passes the configuration gate. It sets every
+// that the tree the override template produces passes the configuration gate. A
+// version-scoped override must leave alone a copy at another version, also one whose dependent
+// asks for a range that admits the key's version. It sets every
 // configuration, cache and store path to the temporary directory, needs no credentials,
 // contacts no public registry, and never prints configuration or environment values. The stub
 // and the isolated environment are in registry_stub_test.go, shared with the Yarn harness.
@@ -129,18 +131,47 @@ func TestTemplatesIntegration(t *testing.T) {
 			if !runIn(t, base, env, install) {
 				t.Fatal("initial install failed")
 			}
-			// Phase two: newer releases appear.
-			r.publish("zz-child", stubRelease{version: "1.0.1"}, stubRelease{version: "2.0.0"})
+			// Phase two: newer releases appear. The reach project is installed while zz-child 1.0.1
+			// is the latest release: zz-loose asks for ^1.0.0, which installs 1.0.1, a range that
+			// admits 1.0.0, and zz-exact pins 1.0.0.
+			r.publish("zz-child", stubRelease{version: "1.0.1"})
+			r.publish("zz-exact", stubRelease{version: "1.0.0", deps: map[string]string{"zz-child": "1.0.0"}})
+			r.publish("zz-loose", stubRelease{version: "1.0.0", deps: map[string]string{"zz-child": "^1.0.0"}})
+			// It installs with caches of its own, which hold no zz-child metadata from phase one.
+			// pnpm installs both at once; npm, which would place one zz-child 1.0.0 for both,
+			// installs zz-loose first and then adds zz-exact.
+			reach := filepath.Join(t.TempDir(), "zz-reach")
+			reachEnv := isolated(t, t.TempDir(), r)
+			steps := []string{install}
+			declared := `"zz-exact":"1.0.0","zz-loose":"1.0.0"`
+			if tool == "npm" {
+				steps, declared = []string{install, install + " --save-exact zz-exact@1.0.0"}, `"zz-loose":"1.0.0"`
+			}
+			if err := os.MkdirAll(reach, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			reachManifest := `{"name":"zz-reach","version":"1.0.0","private":true,"dependencies":{` + declared + `}}` + "\n"
+			if err := os.WriteFile(filepath.Join(reach, "package.json"), []byte(reachManifest), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			for _, line := range steps {
+				if !runIn(t, reach, reachEnv, line) {
+					t.Fatal("the reach project's install failed")
+				}
+			}
+			r.publish("zz-child", stubRelease{version: "2.0.0"})
 			r.publish("zz-dot.js", stubRelease{version: "1.0.1"})
 			r.publish("zz-other.lib", stubRelease{version: "1.0.1"})
 			r.publish("@zz-scope/pkg", stubRelease{version: "1.0.1"})
 			r.publish("@zz-scope/direct", stubRelease{version: "1.0.1"})
 			r.publish("zz-parent", stubRelease{version: "1.1.0", deps: parentDeps})
 			r.publish("zz-tool", stubRelease{version: "1.1.0"})
-			fresh := func(t *testing.T) string {
+			// fresh copies a base project's manifest and lockfile, not its installed packages, to a
+			// new directory.
+			fresh := func(t *testing.T, from string) string {
 				dir := setup(t)
 				for _, name := range []string{"package.json", lockName} {
-					if err := os.WriteFile(filepath.Join(dir, name), read(t, filepath.Join(base, name)), 0o644); err != nil {
+					if err := os.WriteFile(filepath.Join(dir, name), read(t, filepath.Join(from, name)), 0o644); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -152,13 +183,14 @@ func TestTemplatesIntegration(t *testing.T) {
 			fail := func(template Template, format string, args ...any) {
 				failures[template] = append(failures[template], fmt.Sprintf(format, args...))
 			}
-			check := func(template Template, name string, commands []string, reason string, wantManifestEdit bool, lockWants []string,
+			// check runs a template's commands on a fresh copy of a base project.
+			check := func(template Template, name, from string, commands []string, reason string, wantManifestEdit bool, lockWants []string,
 				manifestWants [][]string) string {
 				if reason != "" {
 					fail(template, "%s produced no command: %s", name, reason)
 					return ""
 				}
-				dir := fresh(t)
+				dir := fresh(t, from)
 				beforeManifest, beforeLock := read(t, filepath.Join(dir, "package.json")), read(t, filepath.Join(dir, lockName))
 				for _, line := range commands {
 					if !runIn(t, dir, env, line) {
@@ -201,18 +233,18 @@ func TestTemplatesIntegration(t *testing.T) {
 			// The refresh set may name a declared dependency (zz-tool) beside transitive ones; a
 			// rewritten declared range would make the template unconfirmed.
 			commands, reason := cc.refreshCommand([]string{"zz-other.lib", "zz-child", "zz-tool"})
-			check(TemplateRefresh, "refresh", commands, reason, false, refreshWant, nil)
+			check(TemplateRefresh, "refresh", base, commands, reason, false, refreshWant, nil)
 			s := &subject{name: "zz-parent", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}
 			commands, reason = cc.installCommand(s, "1.1.0", ".")
-			check(TemplateInstall, "install", commands, reason, true, []string{"1.1.0"}, [][]string{{`"zz-parent": "^1.1.0"`, `"zz-parent": "1.1.0"`}})
+			check(TemplateInstall, "install", base, commands, reason, true, []string{"1.1.0"}, [][]string{{`"zz-parent": "^1.1.0"`, `"zz-parent": "1.1.0"`}})
 			s = &subject{name: "@zz-scope/direct", section: "dependencies", declared: "1.0.0", manifest: "package.json"}
 			commands, reason = cc.installCommand(s, "1.0.1", ".")
-			check(TemplateInstall, "install-exact-scoped", commands, reason, true, []string{"1.0.1"}, [][]string{{`"@zz-scope/direct": "1.0.1"`}})
+			check(TemplateInstall, "install-exact-scoped", base, commands, reason, true, []string{"1.0.1"}, [][]string{{`"@zz-scope/direct": "1.0.1"`}})
 			s = &subject{name: "zz-tool", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}
 			commands, reason = cc.installCommand(s, "1.1.0", ".")
-			check(TemplateInstall, "install-dev", commands, reason, true, []string{"1.1.0"}, [][]string{{`"zz-tool": "^1.1.0"`, `"zz-tool": "1.1.0"`}})
+			check(TemplateInstall, "install-dev", base, commands, reason, true, []string{"1.1.0"}, [][]string{{`"zz-tool": "^1.1.0"`, `"zz-tool": "1.1.0"`}})
 			commands, reason = cc.overrideCommands([][2]string{{"zz-child", "2.0.0"}, {"zz-dot.js", "1.0.1"}, {"@zz-scope/pkg", "1.0.1"}})
-			if dir := check(TemplateOverride, "override", commands, reason, true, []string{"2.0.0"},
+			if dir := check(TemplateOverride, "override", base, commands, reason, true, []string{"2.0.0"},
 				[][]string{{`"zz-dot.js": "1.0.1"`}, {`"@zz-scope/pkg": "1.0.1"`}, {`"zz-child": "2.0.0"`}}); dir != "" {
 				t.Setenv("HOME", home)
 				t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
@@ -220,22 +252,29 @@ func TestTemplatesIntegration(t *testing.T) {
 					fail(TemplateOverride, "override: the tree does not pass the configuration gate")
 				}
 			}
-			// The version-scoped key must force only the copies at that version.
-			commands, reason = cc.scopedOverrideCommands([]OverrideMove{{Name: "zz-child", From: "1.0.0", To: "2.0.0"}})
-			if dir := check(TemplateOverrideScoped, "override-scoped", commands, reason, true, []string{"2.0.0"}, [][]string{{`"zz-child@1.0.0": "2.0.0"`}}); dir != "" {
-				versions := installedVersions(t, tool, filepath.Join(dir, lockName), "zz-child")
-				if !slices.Contains(versions, "2.0.0") || !slices.Contains(versions, "0.9.0") || slices.Contains(versions, "1.0.0") {
-					fail(TemplateOverrideScoped, "override-scoped: installed zz-child versions %v, want 2.0.0 and 0.9.0 only", versions)
-				}
-				t.Logf("%s override-scoped: installed zz-child versions %v", tool, versions)
-				if !run.ReadOnlyConfigAccepted(tool, dir) {
-					fail(TemplateOverrideScoped, "override-scoped: the tree does not pass the configuration gate")
+			// The version-scoped key must force only the copies at that version. In the base project
+			// the other copy is pinned exactly; in the reach project its dependent asks for a range
+			// that admits the key's version.
+			if versions := installedVersions(t, tool, filepath.Join(reach, lockName), "zz-child"); !slices.Equal(versions, []string{"1.0.0", "1.0.1"}) {
+				t.Fatalf("the reach project installs zz-child %v, want 1.0.0 and 1.0.1", versions)
+			}
+			for _, c := range []struct{ name, from, other string }{{"override-scoped", base, "0.9.0"}, {"override-scoped-reach", reach, "1.0.1"}} {
+				commands, reason = cc.scopedOverrideCommands([]OverrideMove{{Name: "zz-child", From: "1.0.0", To: "2.0.0"}})
+				if dir := check(TemplateOverrideScoped, c.name, c.from, commands, reason, true, []string{"2.0.0"}, [][]string{{`"zz-child@1.0.0": "2.0.0"`}}); dir != "" {
+					versions := installedVersions(t, tool, filepath.Join(dir, lockName), "zz-child")
+					if !slices.Contains(versions, "2.0.0") || !slices.Contains(versions, c.other) || slices.Contains(versions, "1.0.0") {
+						fail(TemplateOverrideScoped, "%s: installed zz-child versions %v, want 2.0.0 and %s only", c.name, versions, c.other)
+					}
+					t.Logf("%s %s: installed zz-child versions %v", tool, c.name, versions)
+					if !run.ReadOnlyConfigAccepted(tool, dir) {
+						fail(TemplateOverrideScoped, "%s: the tree does not pass the configuration gate", c.name)
+					}
 				}
 			}
 			// The remove template must drop the declaration and its locked copy, and nothing else.
 			s = &subject{name: "zz-tool", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}
 			commands, reason = cc.removeCommand(s, ".")
-			if dir := check(TemplateRemove, "remove", commands, reason, true, nil, [][]string{{`"zz-parent"`}}); dir != "" {
+			if dir := check(TemplateRemove, "remove", base, commands, reason, true, nil, [][]string{{`"zz-parent"`}}); dir != "" {
 				manifest, lockfile := read(t, filepath.Join(dir, "package.json")), read(t, filepath.Join(dir, lockName))
 				if bytes.Contains(manifest, []byte(`"zz-tool"`)) || len(installedVersions(t, tool, filepath.Join(dir, lockName), "zz-tool")) > 0 {
 					fail(TemplateRemove, "remove: zz-tool is still declared or locked")

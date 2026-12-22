@@ -425,6 +425,13 @@ Every copy stays counted. A record that still does not fit writes neither file a
 limit `digest_record_over_cap`, which, like `digest_unbalanced`, is dropped when a bundle is
 read (AC29).
 
+Amended 2026-12-22: `override-scoped` is confirmed for no tool. npm matches a
+`<name>@<from>` key against the range a dependent asks for, so it also moves a copy at another
+version whose dependent's range admits `<from>`; the npm 12 confirmation of 2026-12-08 is
+withdrawn, and an override member gets the flat key under its guards
+([override commands](../../../../docs/audit/reference/rules/planning.md#override-commands);
+the run is in section 13).
+
 **Targets per location and override commands.** A package record keeps each location's target:
 `package.to` when every moved location has the same target, otherwise `package.moves` (`from`,
 `to`, `locations`; cap 20, `moves_more`) and no `to` or `action.target`. Set sections of
@@ -604,6 +611,9 @@ declining a refactor leaves anything critical or high. `reason` is a code, never
   release` ([05](05-audit-query.md)) uses it.
 
 ### Command templates
+
+Amended 2026-12-22: `override-scoped` is confirmed for no tool (see the amendment under
+targets per location and override commands above).
 
 `commands.go` holds one table. A template is emitted only when its row in the table is marked
 confirmed, for the tool's major version, by the integration check described in section 7.
@@ -1013,3 +1023,9 @@ integration results.
     behind a framework file. The candidate is only a recommendation that the framework's usage
     gate and the build must confirm; making it `inconclusive` instead would need a new guard
     (closed schema list), left to the owner.
+- 2026-12-22, `override-scoped` withdrawn for npm 12. A second project in the template check
+  installs one copy of a package pinned exactly at 1.0.0 and another at 1.0.1 under a dependent
+  that asks for `^1.0.0`; `npm pkg set 'overrides[<name>@1.0.0]=2.0.0'` moved both copies to
+  2.0.0 (npm 12.2.0, node 24.21.0, local registry stub). The 2026-12-08 run passed only because
+  its other copy was pinned exactly. The template's npm row is removed from `confirmed`; an npm
+  override member falls back to the flat key under its guards.

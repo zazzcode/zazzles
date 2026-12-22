@@ -19,7 +19,9 @@ const (
 	TemplateRefresh  Template = "refresh"
 	TemplateOverride Template = "override"
 	// TemplateOverrideScoped writes one override key per name and installed version,
-	// `overrides[<name>@<from>]=<to>`, so it forces only the copies at that version.
+	// `overrides[<name>@<from>]=<to>`. npm matches the key against the range a dependent asks
+	// for, so it also forces a copy at another version whose dependent's range admits <from>;
+	// it is not confirmed for npm (the table below).
 	TemplateOverrideScoped Template = "override-scoped"
 )
 
@@ -35,13 +37,16 @@ type Confirmations map[string]map[Template][]int
 //     refresh (npm update rewrote no declared range, a declared dependency among the names
 //     included) and override (the bracket form wrote flat keys for a dotted and a scoped name,
 //     and the tree passes the configuration gate) all passed.
-//   - npm 12, rerun on 2026-12-08: the version-scoped override key
-//     `npm pkg set 'overrides[<name>@<from>]=<to>'` forced only the copies at that version and
-//     left another installed version of the same name alone; the tree passes the gate.
 //   - remove, run on 2026-12-08 (npm 12.2.0, pnpm 12.23.0): npm uninstall and pnpm remove each
 //     dropped the declaration from the manifest and its copy from the lockfile and left the
 //     other dependencies locked, with no request beyond the local stub. A workspace member's
 //     pnpm --filter form was not exercised.
+//   - npm 12, rerun on 2026-12-22 (npm 12.2.0, node 24.21.0): the version-scoped override key
+//     `npm pkg set 'overrides[<name>@<from>]=<to>'` also moved a copy at another version whose
+//     dependent asks for a range that admits <from> (a ^1.0.0 dependent installed at 1.0.1, for
+//     the key <name>@1.0.0): npm matches the key against the range a dependent asks for, not the
+//     installed version. It passed on 2026-12-08 only because the other copy was pinned exactly.
+//     It is no longer confirmed; an npm member gets the flat key under its guards.
 //   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
 //     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
 //     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
@@ -53,7 +58,7 @@ type Confirmations map[string]map[Template][]int
 // upgrade of a transitive package changed nothing and of a declared one also moved its
 // dependencies. Yarn has no version-scoped resolutions key.
 var confirmed = Confirmations{
-	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
+	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateRemove: {12}},
 	"pnpm": {TemplateInstall: {12}, TemplateRemove: {12}},
 	"yarn": {TemplateInstall: {1, 4}, TemplateRemove: {1, 4}, TemplateOverride: {1, 4}, TemplateRefresh: {4}},
 }

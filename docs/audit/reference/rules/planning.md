@@ -264,12 +264,16 @@ reached from, and when none is it is left with `own_action_removed`.
 
 ## Override commands
 
-With npm 12 an override member writes one key per installed version,
-`overrides[<name>@<from>]=<to>`, so it forces only the copies the record covers. Without that
-confirmed template a flat key is written only when every installed copy of the name is a
-member copy with one target and no other row moves the name. A command that would change a
-copy an earlier row moves to another version is withheld (`command_conflicts_earlier_row`)
-and counted in the run conditions.
+An override member writes a flat key, `<name>` to its target, only when every installed copy of
+the name is a member copy with one target and no other row moves the name; otherwise it has no
+command (`template_unverified`). A command that would change a copy an earlier row moves to
+another version is withheld (`command_conflicts_earlier_row`) and counted in the run
+conditions.
+
+**Why no version-scoped key.** A key `<name>@<from>` looks as if it forced only the copies
+installed at `<from>`, but npm matches it against the range each dependent asks for. In a
+recorded run with npm 12, the key `<name>@1.0.0` also moved a copy installed at 1.0.1 whose
+dependent asks for `^1.0.0`. Audit writes no such key.
 
 ## Yarn commands
 

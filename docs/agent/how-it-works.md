@@ -307,7 +307,13 @@ coverage require independent qualification. Bun projects are not supported yet
 ([issue 398](https://github.com/zazzcode/zazzles/issues/398)). `inventory`, and every command
 that reads the committed tree again, such as `inspect`, refuses the whole repository when that
 tree holds a `bun.lock` or Bun's older binary `bun.lockb`, or a `package.json` outside a claimed
-workspace that declares dependencies or workspaces with no npm, pnpm or Yarn lockfile beside it. It
+workspace that declares dependencies or workspaces with no npm, pnpm or Yarn lockfile beside it. A
+local package that its owner's lockfile installs is part of the owner's project, as Audit's
+[discovery](../audit/reference/rules/discovery.md) keeps it, so it needs no lockfile of its own: a
+Yarn `file:` or `portal:` directory the lockfile records, and a directory an npm v2 or v3
+`package-lock.json` links to and records. A Yarn `link:` package, a pnpm `file:` directory, a
+directory the lockfile does not record and one that keeps its own lockfile stay projects of their
+own. It
 exits 1 with an error that names the project and the lockfiles it found, for example
 `project "." requires one supported lockfile; found [bun.lockb]`; a Bun lockfile beside another
 lockfile is refused the same way, and a `bun` pin beside another manager's lockfile is refused as

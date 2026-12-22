@@ -338,6 +338,9 @@ claims a member or local package whose name sorts before `.`. A lockfile from a 
 before 1.0, which may record a member's path as declared, is read the same way.
 No saved field changes (`TestDetectLocalPackages`, `TestDetectRootClaimsFirst` in
 `audit/internal/run`; `docs/audit/reference/rules/discovery.md`).
+*Added 2026-12-22:* the rule lives in the shared `internal/nodelocal` package, which the
+Remediation Agent's inventory also calls, so the Agent claims the same directories and binds to
+the run's project roots (`TestInventoryLocalPackages` in `agent/internal/intake`).
 
 ### Yarn 1 path rewrite (2026-12-21)
 

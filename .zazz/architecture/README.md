@@ -220,6 +220,13 @@ Packages such as `flow`, `trace`, `policy` or `findings` do not exist. A new pac
 | `internal/reportversion` | The version marks of a saved report and the rescan messages. It imports neither tool |
 | `internal/scanmeaning` | The meanings the Agent reads: outcomes, check answers, problem keys, setting groups. It imports neither tool ([one owner for each meaning](decisions.md#one-owner-for-each-meaning)) |
 
+### Shared by Dependency Audit and the Remediation Agent
+
+| Package | Responsibility |
+| --- | --- |
+| `internal/yarnlock` | The one reader of Yarn 1 and Berry `yarn.lock` files, and the Yarn line of a project |
+| `internal/nodelocal` | The local packages a Node lockfile installs, which belong to its owner's project in Audit's discovery and the Agent's inventory |
+
 ### Dependency Audit
 
 | Package | Responsibility |

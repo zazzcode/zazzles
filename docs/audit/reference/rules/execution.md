@@ -66,9 +66,12 @@ The read-only configuration check rejects any `pnpm` setting in `package.json` e
 `autoInstallPeers` with a Boolean value. In a workspace the gate reads configuration at the
 workspace root and applicable ancestors. The member's own `package.json` settings and
 `.npmrc` are outside that check. Override keys may be a package name, `name@range` or
-`parent>name`, with a version or range as the value. Link, file, workspace and npm alias
-values, URLs and `-` are rejected. A tree that carries the override set the digest recommends
-can therefore be audited again. Each `minimumReleaseAgeExclude` item accepts a package name
+`parent>name`, with a version or range as the value. In `parent>name` either side may have a
+range. A `>` that follows a space, `|` or `@` belongs to a range, as in pnpm, so
+`name@>=1.0.0 <1.6.0`, the form `pnpm audit --fix` writes, is one package. A long key that
+pnpm 12 writes on two lines (`? key`, then `: value`) is read as one entry. Link, file,
+workspace and npm alias values, URLs and `-` are rejected. A tree that carries the override set
+the digest recommends can therefore be audited again. Each `minimumReleaseAgeExclude` item accepts a package name
 or pattern and optionally an `@` followed by one or more exact versions joined by `||`.
 Audit removes whitespace before validating and recording the exclusion. An invalid item fails
 the project's configuration check.

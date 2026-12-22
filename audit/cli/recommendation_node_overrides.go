@@ -7,7 +7,6 @@ import (
 	"os"
 	"path"
 	"slices"
-	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -117,18 +116,17 @@ func pnpmOverrideMap(entries []pnpmOverride) (map[string]string, bool) {
 // pnpmOverrideName returns the package an override key pins: the last package of a
 // `parent>child` chain, without its version range. It reports false for any other shape.
 func pnpmOverrideName(key string) (string, bool) {
-	var last string
-	for _, segment := range strings.Split(key, ">") {
-		name := segment
-		if at := strings.LastIndexByte(segment, '@'); at > 0 {
-			name = segment[:at]
+	for {
+		parent, target := pnpm.SplitOverride(key)
+		if parent == "" {
+			name, _, _ := pnpm.OverrideRange(target)
+			return name, model.IsNPMPackageName(name)
 		}
-		if !model.IsNPMPackageName(name) {
+		if name, _, _ := pnpm.OverrideRange(parent); !model.IsNPMPackageName(name) {
 			return "", false
 		}
-		last = name
+		key = target
 	}
-	return last, last != ""
 }
 
 func hasPNPMOverrides(data []byte) bool {

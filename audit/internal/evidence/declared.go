@@ -33,7 +33,7 @@ func readDeclared(ecosystem string, data []byte) declared {
 		}
 		d.specs = lock.Importers
 		for _, selector := range lock.Overrides {
-			d.overrides = append(d.overrides, overriddenName(selector))
+			d.overrides = append(d.overrides, pnpm.OverriddenName(selector))
 		}
 		return d
 	}
@@ -46,18 +46,6 @@ func readDeclared(ecosystem string, data []byte) declared {
 		d.specs[location] = entry.Specs
 	}
 	return d
-}
-
-// overriddenName is the package a pnpm override selector pins: the last name of a parent
-// chain, without its version range.
-func overriddenName(selector string) string {
-	if i := strings.LastIndexByte(selector, '>'); i >= 0 {
-		selector = selector[i+1:]
-	}
-	if at := strings.LastIndexByte(selector, '@'); at > 0 {
-		selector = selector[:at]
-	}
-	return selector
 }
 
 // declarer is the lock key that records an edge's declarations: the member of a manifest

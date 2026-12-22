@@ -12,6 +12,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
@@ -204,16 +205,16 @@ func SafeOverride(selector, value string) bool {
 	return safeOverrideSelector(selector) && safeOverrideValue(value)
 }
 
-// safeOverrideSelector accepts a package name, name@range or parent>name.
+// safeOverrideSelector accepts a package name, name@range or parent>name, where either side of
+// the last may have a range.
 func safeOverrideSelector(selector string) bool {
-	if model.IsNPMPackageName(selector) {
-		return true
-	}
-	if parent, child, ok := strings.Cut(selector, ">"); ok {
-		return safeOverrideSelector(parent) && model.IsNPMPackageName(child)
-	}
-	at := strings.LastIndexByte(selector, '@')
-	return at > 0 && model.IsNPMPackageName(selector[:at]) && safeOverrideValue(selector[at+1:])
+	parent, target := pnpm.SplitOverride(selector)
+	return (parent == "" || safeOverridePackage(parent)) && safeOverridePackage(target)
+}
+
+func safeOverridePackage(pkg string) bool {
+	name, rng, ranged := pnpm.OverrideRange(pkg)
+	return model.IsNPMPackageName(name) && (!ranged || safeOverrideValue(rng))
 }
 
 // safeOverrideValue accepts a version or range in the npm grammar, never a link, file,
@@ -346,7 +347,7 @@ var workspaceListItem = regexp.MustCompile(`^ +- +(?:'([^']*)'|"([^"]*)"|([^'"\s
 // config.yaml) minimumReleaseAge gives configReleaseAgeScope.
 func workspaceSettings(data []byte, project bool) int {
 	scope := false
-	topKey := ""
+	topKey, longKey, longValue := "", "", ""
 	for _, line := range ConfigLines(data) {
 		value := strings.TrimSpace(line)
 		if value == "" || strings.HasPrefix(value, "#") {
@@ -360,7 +361,22 @@ func workspaceSettings(data []byte, project bool) int {
 		if line[0] == ' ' && (topKey == "packages" || topKey == "allowBuilds" || topKey == "onlyBuiltDependencies") {
 			continue
 		}
+		// pnpm 12 writes a long overrides key on a line of its own, "? key", and its value at the
+		// same indent on the next, ": value". Read the two as one entry.
 		if line[0] == ' ' && project && topKey == "overrides" {
+			indent := line[:len(line)-len(strings.TrimLeft(line, " "))]
+			if key, ok := strings.CutPrefix(value, "? "); ok && longKey == "" {
+				longKey = indent + strings.TrimSpace(key)
+				longValue = indent + ": "
+				continue
+			}
+			if longKey != "" {
+				text, ok := strings.CutPrefix(line, longValue)
+				if !ok {
+					return configUnsafe
+				}
+				line, longKey = longKey+": "+text, ""
+			}
 			match := workspaceEntry.FindStringSubmatch(line)
 			if match == nil || !safeOverrideSelector(match[1]+match[2]+match[3]) || !safeOverrideValue(match[4]+match[5]+match[6]) {
 				return configUnsafe
@@ -373,6 +389,9 @@ func workspaceSettings(data []byte, project bool) int {
 				return configUnsafe
 			}
 			continue
+		}
+		if longKey != "" {
+			return configUnsafe
 		}
 		match := workspaceKey.FindString(line)
 		if match == "" {
@@ -404,6 +423,9 @@ func workspaceSettings(data []byte, project bool) int {
 		default:
 			return configUnsafe
 		}
+	}
+	if longKey != "" {
+		return configUnsafe
 	}
 	if scope {
 		return configReleaseAgeScope

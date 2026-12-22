@@ -32,7 +32,8 @@ import (
 // override template produces passes the configuration gate and is the same project to
 // discovery. For pnpm it also runs the refresh and override templates on a workspace whose
 // pnpm-workspace.yaml has comments and an override, install and remove there on the root and
-// on a member, and the override template on a single project that has no pnpm-workspace.yaml.
+// on a member, and the override template on a single project that has no pnpm-workspace.yaml and on a
+// workspace whose overrides already have range keys.
 // It also logs what a version-scoped override key moves, the evidence for having no such
 // template. Run it once per installed major, with that major's pnpm first on PATH. It sets every
 // configuration, cache and store path to the temporary directory, needs no credentials,
@@ -395,6 +396,42 @@ func TestTemplatesIntegration(t *testing.T) {
 							fail(TemplateOverride, "workspace-override: pnpm-workspace.yaml lost %q", kept)
 						}
 					}
+				}
+			}
+
+			// A workspace whose overrides hold the keys pnpm audit --fix writes, name@>=a <b, also
+			// scoped and under a parent: pnpm forces the package the capture reads from each key,
+			// the gate accepts the tree, and the template keeps the keys and refuses a new key for
+			// one of their packages.
+			if tool == "pnpm" {
+				ranged := maps.Clone(workspaceFiles)
+				// Long enough for pnpm 12 to write the key as "? key" and ": value".
+				longKey := "zz-child@>=1.0.0 <1.6.0" + strings.Repeat(" || >=3.0.0 <3.4.5", 8)
+				keys := map[string]string{longKey: "2.0.0", "@zz-scope/pkg@>=1.0.0 <1.0.1": ">=1.0.1", "zz-parent@>=1.0.0 <2.0.0>zz-other.lib@<1.0.1": "1.0.1"}
+				ranged["pnpm-workspace.yaml"] = "packages:\n  - packages/*\noverrides:\n"
+				for _, key := range slices.Sorted(maps.Keys(keys)) {
+					ranged["pnpm-workspace.yaml"] += fmt.Sprintf("  '%s': '%s'\n", key, keys[key])
+				}
+				from := project(t, ranged)
+				accepted(TemplateOverride, "range-keys", from, []string{".", "packages/zz-member"})
+				overridden(TemplateOverride, "range-keys", from, keys)
+				for name, want := range map[string][]string{"zz-child": {"0.9.0", "2.0.0"}, "@zz-scope/pkg": {"1.0.1"}, "zz-other.lib": {"1.0.1"}} {
+					if got := installedVersions(t, tool, filepath.Join(from, lockName), name); !slices.Equal(got, want) {
+						fail(TemplateOverride, "range-keys: %s is installed at %v, want %v", name, got, want)
+					}
+				}
+				ws := context(from, true, "zz-parent", "zz-tool", "zz-second")
+				for _, name := range []string{"zz-child", "@zz-scope/pkg", "zz-other.lib"} {
+					if commands, _ := ws.overrideCommands([][2]string{{name, "9.0.0"}}); commands != nil {
+						fail(TemplateOverride, "range-keys: a new key for %s got a command", name)
+					}
+				}
+				commands, reason = ws.overrideCommands([][2]string{{"zz-dot.js", "1.0.1"}})
+				if dir := check(TemplateOverride, "range-keys", from, commands, reason, overrideEdits, []string{"zz-dot.js@1.0.1"}, nil); dir != "" {
+					accepted(TemplateOverride, "range-keys", dir, []string{".", "packages/zz-member"})
+					want := maps.Clone(keys)
+					want["zz-dot.js"] = "1.0.1"
+					overridden(TemplateOverride, "range-keys", dir, want)
 				}
 			}
 

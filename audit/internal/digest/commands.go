@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -342,7 +343,7 @@ func (cc commandContext) pnpmOverride(keys map[string]string) ([]string, string)
 	}
 	for key, value := range keys {
 		for selector, existing := range cc.overrides {
-			if overriddenName(selector) == overriddenName(key) && (selector != key || existing != value) {
+			if pnpm.OverriddenName(selector) == pnpm.OverriddenName(key) && (selector != key || existing != value) {
 				return nil, commandUnverified
 			}
 		}
@@ -398,18 +399,6 @@ func mergePnpmOverrides(lines []string) (string, bool) {
 		}
 	}
 	return pnpmOverrideLine(merged)
-}
-
-// overriddenName is the package an override selector forces: the last name of a parent>name
-// chain, without a @range.
-func overriddenName(selector string) string {
-	if i := strings.LastIndexByte(selector, '>'); i >= 0 {
-		selector = selector[i+1:]
-	}
-	if at := strings.LastIndexByte(selector, '@'); at > 0 {
-		return selector[:at]
-	}
-	return selector
 }
 
 // pnpmMember reports whether the pnpm forms can name a member directory ("" is the project

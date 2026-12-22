@@ -24,6 +24,19 @@ func TestConfigGateAcceptsPlanOverrides(t *testing.T) {
 		{name: "no settings", manifest: `{"name":"zz-app"}`, accepted: true},
 		// A project's own package.json overrides, a dotted and a scoped name included.
 		{name: "plain overrides in package.json", manifest: `{"name":"zz-app","pnpm":{"overrides":{"zz-dot.js":"1.2.3","@zz-scope/pkg":"2.0.0"}}}`, accepted: true},
+		{name: "the keys pnpm audit --fix writes", accepted: true,
+			workspace: "overrides:\n  zz-a@>=1.0.0 <1.6.0: '>=1.6.0'\n  '@zz-scope/a@>=1.0.0 <1.6.0': ^1.6.0\n  zz-b@<=1.5.0: '>=1.5.1'\n"},
+		{name: "the same keys in package.json", manifest: `{"pnpm":{"overrides":{"zz-a@>=1.0.0 <1.6.0":">=1.6.0"}}}`, accepted: true},
+		{name: "a long key as pnpm 12 writes it", accepted: true,
+			workspace: "overrides:\n  ? zz-a@>=1.0.0 <1.6.0 || >=2.0.0 <2.3.4\n  : '>=2.3.4'\n  ? '@zz-scope/a@>=1.0.0 <1.6.0'\n  : ^1.6.0\n  zz-b: 1.0.0\nregistry: https://registry.npmjs.org/\n"},
+		{name: "a long key with other text", workspace: "overrides:\n  ? zz-a@>=1.0.0 zz;zz\n  : 1.6.0\n"},
+		{name: "a long key with a link", workspace: "overrides:\n  ? zz-a@>=1.0.0 <1.6.0\n  : link:../zz\n"},
+		{name: "a long key without a value", workspace: "overrides:\n  ? zz-a@>=1.0.0 <1.6.0\n"},
+		{name: "a long key before a plain entry", workspace: "overrides:\n  ? zz-a@>=1.0.0 <1.6.0\n  zz-b: 1.0.0\n"},
+		{name: "a long key before another key", workspace: "overrides:\n  ? zz-a@>=1.0.0 <1.6.0\nregistry: https://registry.npmjs.org/\n"},
+		{name: "a long key and a value at another indent", workspace: "overrides:\n  ? zz-a@>=1.0.0 <1.6.0\n    : 1.6.0\n"},
+		{name: "a value without its long key", workspace: "overrides:\n  : 1.6.0\n"},
+		{name: "a range key with other text", workspace: "overrides:\n  zz-a@>=1.0.0 zz;zz: 1.6.0\n"},
 		{name: "plain selectors and ranges", manifest: `{"pnpm":{"overrides":{"zz-a@<1.2.0":"^1.2.0","zz-parent>zz-child":"~3.1.0"}}}`, accepted: true},
 		{name: "workspace overrides and release-age exclusions", manifest: `{"name":"zz-app"}`,
 			workspace: "packages:\n  - 'apps/*'\noverrides:\n  zz-a: 1.2.3\n  '@zz-scope/pkg': ^2.0.0\n  \"zz-parent>zz-child\": '3.1.0'\nminimumReleaseAgeExclude:\n  - zz-a\n  - '@zz-scope/pkg'\n", accepted: true},
@@ -66,6 +79,21 @@ func TestConfigGateAcceptsPlanOverrides(t *testing.T) {
 	}
 }
 
+// TestConfigGateLeavesNPMOverrides: the gate reads override keys for pnpm only. An npm
+// overrides key with a range does not refuse the project.
+func TestConfigGateLeavesNPMOverrides(t *testing.T) {
+	home, dir := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	manifest := `{"overrides":{"zz-a@>=1.0.0 <1.6.0":">=1.6.0"}}`
+	if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !safeProjectConfig("npm", dir, dir) {
+		t.Fatal("the npm gate refused a range key")
+	}
+}
+
 func TestWorkspaceSettingsGate(t *testing.T) {
 	for _, tc := range []struct {
 		data string
@@ -99,6 +127,13 @@ func TestSafeOverride(t *testing.T) {
 	}{
 		{"zz-a", "1.0.0", true}, {"zz-a", "* || ^2", true}, {"zz-a", ">=1.0.0 <2 || 1.0 - 1.2", true}, {"zz-a@* || ^2", "1.0.0", true},
 		{"zz-p>zz-a", "~1.2", true},
+		{"zz-a@>=1.0.0 <1.6.0", ">=1.6.0", true}, {"@zz-scope/a@>=1.0.0 <1.6.0", "^1.6.0", true}, {"zz-a@>1 <2 || >=3.0.0 <3.1.0", "3.1.0", true},
+		{"zz-a@<=1.5.0", "1.6.0", true}, {"zz-p@>=1.0.0 <2>zz-a", "1.0.0", true}, {"zz-p>zz-a@>=1.0.0 <1.6.0", "1.6.0", true},
+		{"@zz-scope/p@>=1 <2 || >3>@zz-scope/a@>=1.0.0 <1.6.0", "1.6.0", true},
+		{"zz-a@>=1.0.0 zz;zz", "1.0.0", false}, {"zz-a@>=1.0.0 <1.6.0 || $(zz)", "1.0.0", false}, {"zz-a@>`zz`", "1.0.0", false},
+		{"zz-p>zz-a@>=1 || zz;zz", "1.0.0", false}, {"zz-p@>=1 zz;zz>zz-a", "1.0.0", false}, {"zz-p>zz-q>zz-a", "1.0.0", false},
+		{"zz-a@", "1.0.0", false}, {"zz-a@>", "1.0.0", false}, {"zz-p>", "1.0.0", false}, {">zz-a", "1.0.0", false}, {"zz-p >zz-a", "1.0.0", false},
+		{"zz-a@npm:zz-b@1", "1.0.0", false}, {"zz-a@>=1.0.0 <1.6.0", "link:../zz", false},
 		{"zz-a", "* || zz;zz", false}, {"zz-a", "zz;zz || *", false}, {"zz-a", "0.0.0 || `zz`", false}, {"zz-a", "* || $(zz)", false},
 		{"zz-a@* || zz;zz", "1.0.0", false}, {"zz-p@* || zz;zz>zz-a", "1.0.0", false},
 	} {

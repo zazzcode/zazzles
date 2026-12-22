@@ -30,6 +30,8 @@ func TestPNPMOverridesHoldOnlyThePackagesTheyPin(t *testing.T) {
 	}{
 		{name: "parent edge", workspace: "overrides:\n  parent>child: 1.0.0\n  '@scope/pkg@^2': 2.1.0\n  plain: ^3\n", names: []string{"@scope/pkg", "child"},
 			plain: map[string]string{"plain": "^3"}},
+		{name: "range keys", workspace: "overrides:\n  zz-a@>=1.0.0 <1.6.0: '>=1.6.0'\n  '@zz-scope/a@>1 <2 || >3': 3.1.0\n  zz-p@>=1 <2>zz-q@>=1.0.0 <1.6.0: 1.6.0\n  plain: ^3\n",
+			names: []string{"@zz-scope/a", "zz-a", "zz-q"}, plain: map[string]string{"plain": "^3"}},
 		{name: "lock", lock: "overrides:\n  a@1>b@2: 3.0.0\n  plain: ~1.2.0\n", names: []string{"b"}, plain: map[string]string{"plain": "~1.2.0"}},
 		{name: "manifest", package_json: `{"pnpm":{"overrides":{"x>y":"1.0.0","qs":"^6.16.0"}}}`, names: []string{"y"}, plain: map[string]string{"qs": "^6.16.0"},
 			match: true},

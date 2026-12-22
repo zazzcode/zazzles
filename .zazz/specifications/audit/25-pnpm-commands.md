@@ -95,7 +95,8 @@ has plus the set's keys:
   value the lock records differently (`$name` recorded as a version), would be dropped or
   rewritten without an error.
 - Each existing entry must pass the configuration gate's override rule (`run.SafeOverride`: a
-  package name, `name@range` or `parent>name`, and a version or range; no link, file,
+  package name, `name@range` or `parent>name`, each side with or without a range, and a version
+  or range; no link, file,
   workspace, alias, URL, removal or empty value). Every `||` alternative of a range must be
   valid, not only the first that matches. Otherwise no command.
 - Known characters only: every selector and value of the written map, existing and new, holds
@@ -104,7 +105,10 @@ has plus the set's keys:
   allowed, not what is dangerous.
 - Collision: an existing key that forces the same package as a new key (the last name of a
   `parent>name` chain, without its `@range`) gives no command, unless it is the same key with the
-  same value.
+  same value. The parent ends at the first `>` that does not follow a space, `|` or `@`, which is
+  pnpm's rule; a `>` after one of those belongs to a range (`<name>@>=1.0.0 <1.6.0`, the form
+  `pnpm audit --fix` writes). The configuration gate, the capture, the evidence reader and this
+  check use one reader of that rule (`pnpm.SplitOverride`).
 - New keys are flat, `<name>`, one per set member, with the member's single target; names and
   versions pass `validName` and `validVersion`. The map is JSON with sorted keys, no HTML
   escaping, single-quoted.
@@ -169,6 +173,7 @@ before this deliverable.
 | AC10 | From a saved capture whose overrides hold hostile text (a value and a `name@range` key, after an alternative that matches), through the builder, `digest.md` and `report.html` print no pnpm override command; the same capture with a plain map prints the command exactly as its record holds it | `TestHostileOverridesReachNoCommand` in `audit/cli` |
 | AC11 | For every tool and template, a backtick in any field that reaches a command (name, target, member directory, override key or value) gives no command that holds it, and every printed command equals its record | `TestHostileFieldsReachNoCommand`, `TestSettleCommands` in `audit/internal/digest`; `TestPrintableCommandsRenderUnchanged` in `audit/internal/report` |
 | AC12 | The configuration gate and the capture refuse a range with an invalid alternative, wherever it stands | `TestSafeOverride` in `audit/internal/run`; `TestValidRange` in `audit/internal/parse/npm`; `TestPNPMOverridesHoldOnlyThePackagesTheyPin` |
+| AC13 | A key with a `>` inside a range, scoped or not, alone or on either side of `parent>name`, passes the gate, is captured as the package it forces, collides with a new key for that package and is kept in the map for any other; a long key as pnpm 12 writes it (`? <key>` and `: <value>` on two lines) is read as one entry; a key with other text in the range is refused; the npm gate does not read these keys, and the npm capture holds the package they name | `TestSafeOverride`, `TestConfigGateAcceptsPlanOverrides`, `TestConfigGateLeavesNPMOverrides`; `TestOverrideSelector`; `TestPnpmCommands`; `TestReadDeclaredOverrideNames`; `TestPNPMOverridesHoldOnlyThePackagesTheyPin`; the check of section 4 |
 
 ## 4. The hand-run check
 
@@ -190,6 +195,9 @@ Besides the earlier cases it now checks, for pnpm:
   `pnpm-workspace.yaml` changed, the lock records exactly the template's map, the workspace file
   keeps its comments and `packages`, the configuration gate accepts the tree and discovery finds
   the same project and members. In the single project the new file holds only `overrides`.
+- a workspace whose overrides hold range keys (`<name>@>=1.0.0 <1.6.0`, scoped, and under a
+  parent with a range): pnpm forces the package the reader names, the gate accepts the tree, the
+  override template keeps the keys, and a new key for one of their packages gets no command.
 - install and remove in the workspace: `pnpm add -w` on the root, `pnpm add --filter
   ./<member>` and `pnpm remove --filter ./<member>` on a member, and `pnpm remove` with no
   filter on the root. Only the manifest the row names changed; a removed name left the lock.

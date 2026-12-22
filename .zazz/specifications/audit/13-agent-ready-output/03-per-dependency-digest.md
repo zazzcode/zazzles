@@ -667,7 +667,7 @@ override set this specification recommends cannot be audited again. The gate acc
 
 | Location | Accepted | Still rejected |
 | --- | --- | --- |
-| `package.json` `pnpm` object | Only the key `overrides`, a flat object whose keys are a package name, `name@range` or `parent>name`, and whose values are a version or range in the npm grammar | Any other `pnpm` key; values that are `link:`, `file:`, `workspace:`, `npm:` aliases, URLs or `-` (removal) |
+| `package.json` `pnpm` object | Only the key `overrides`, a flat object whose keys are a package name, `name@range` or `parent>name` (either side may have a range), and whose values are a version or range in the npm grammar | Any other `pnpm` key; values that are `link:`, `file:`, `workspace:`, `npm:` aliases, URLs or `-` (removal) |
 | `pnpm-workspace.yaml` | Top-level `overrides` with the same key and value rules; top-level `minimumReleaseAgeExclude` as a list of package names | Anchors, tags and any other new key, as today |
 | `package.json` `overrides` (npm) | Unchanged: already accepted for auditing | Unchanged |
 

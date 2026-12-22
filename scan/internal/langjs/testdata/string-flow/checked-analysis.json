@@ -98,7 +98,20 @@
       }
     }
   ],
-  "functions": [],
+  "functions": [
+    {
+      "id": "fn:v1:40bc76c3b251bf5e465bcf62c0c4b51589a0824bcf2edcebb08fc2b57049ccc0",
+      "name": "function returned by login",
+      "span": {
+        "file": "handler.ts",
+        "start_line": 2,
+        "end_line": 6,
+        "start_byte": 35,
+        "end_byte": 197
+      },
+      "sha256": "598706290a8d051e5ac73ace1d64ffa0d5f097ca44103d0194cc9109b19c73cd"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:9df29f853aaae156284a56d6d2a2cd7603bb763569688f5bf872c6dfbd5e7ec8",
@@ -691,6 +704,7 @@
       "id": "candidate:v1:462b5857d935f50d3fac3db7385bf3bfaa80bcef711bc97bf2b122877ab3ba33",
       "entry_id": "entry:v1:a0a8a4f6787db87f0f4b65e7698f7ee9efe745cc909d2eb38463b469369b9b21",
       "invocation_context_id": "invocation:v1:9df29f853aaae156284a56d6d2a2cd7603bb763569688f5bf872c6dfbd5e7ec8",
+      "function_id": "fn:v1:40bc76c3b251bf5e465bcf62c0c4b51589a0824bcf2edcebb08fc2b57049ccc0",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",

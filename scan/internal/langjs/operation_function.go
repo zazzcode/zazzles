@@ -38,8 +38,10 @@ func (s *moduleSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 // Every key and left side is read by the one rule parse.NameTarget, so a key
 // names a callable only when it is a name: a string, number or computed key
 // gives none. A callable without a name of its own that is written in a
-// call's arguments, returned, in an array, after a logical or other compound
+// call's arguments, in an array, after a logical or other compound
 // assignment (x ||= ...), after export = or in any other place has no label.
+// One that is returned (jsReturned) has none either and says so, so that
+// parse names it after the function that returns it.
 func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
 	if c.Parameters == nil {
@@ -61,10 +63,40 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 		if id := n.ChildByFieldName("name"); c.Label == "" && id != nil && n.Kind() != "arrow_function" {
 			c.Label = jsText(id, src)
 		}
+		c.Returned = c.Label == "" && jsReturned(n)
 	default:
 		return parse.Callable{}, false
 	}
 	return c, true
+}
+
+// jsReturned reports a function expression or arrow function that is the
+// value the callable around it returns: the operand of a return statement or
+// the body of an arrow function, read through parentheses, type wrappers,
+// either branch of a conditional and either operand of &&, || and ??, whose
+// value is one of their operands.
+func jsReturned(n *sitter.Node) bool {
+	value := n
+	for p := n.Parent(); p != nil; value, p = p, p.Parent() {
+		switch p.Kind() {
+		case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "type_assertion":
+		case "ternary_expression":
+			if jsSame(p.ChildByFieldName("condition"), value) {
+				return false
+			}
+		case "binary_expression":
+			if op := p.ChildByFieldName("operator"); op == nil || op.Kind() != "&&" && op.Kind() != "||" && op.Kind() != "??" {
+				return false
+			}
+		case "return_statement":
+			return true
+		case "arrow_function":
+			return jsSame(p.ChildByFieldName("body"), value)
+		default:
+			return false
+		}
+	}
+	return false
 }
 
 // jsDecorator reports a decorator, attached to a class, a member or a

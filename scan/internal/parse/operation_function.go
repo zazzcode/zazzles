@@ -14,9 +14,18 @@ import (
 // the body hold the callable's own code; its name, its decorators or
 // attributes and a computed key are written outside them and run with the
 // definition, not with the callable.
+//
+// Returned says, for a callable without a name, that it is the value that
+// the callable around it returns, by the grammar of its language: the
+// operand of a return statement, or the expression body of an arrow
+// function or a lambda, read through the expressions whose value can be it
+// (parentheses, type wrappers, a branch of a conditional, an operand of an
+// operator whose value is one of its operands). A call of it, an argument
+// and any other place are not.
 type Callable struct {
 	Label            string
 	Parameters, Body *sitter.Node
+	Returned         bool
 }
 
 // CallableLabel returns the callable that a syntax node is, or false. Each
@@ -82,11 +91,14 @@ func NameTarget(left *sitter.Node, src []byte, name func(kind, prev string) bool
 // it is the callable itself, lies in its body, or lies in its parameters and
 // not in a decorator attached to one of them. An operation in the callable's
 // name, its decorators or attributes, or a computed key is not, so the climb
-// goes on past that callable to the one around the definition. ok is false
+// goes on past that callable to the one around the definition. A callable
+// without a name that is returned (Callable.Returned) is found with its own
+// range and the label of a returned function (returnedLabel). ok is false
 // when the callable found has no label, a label that cannot be saved or a
-// syntax error: the search never goes further up, because the work of an
-// unnamed callable is not its wrapper's. It is false too for code outside any
-// callable and past the step bound. steps counts the nodes visited.
+// syntax error: the search never returns a callable further up, because the
+// work of an unnamed callable is not its wrapper's. It is false too for code
+// outside any callable and past the step bound. steps counts the nodes
+// visited.
 func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, decorator Decorator) (fn *sitter.Node, name string, ok bool, steps int) {
 	n := root.NamedDescendantForByteRange(start, end)
 	var decorators []*sitter.Node
@@ -99,12 +111,54 @@ func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, 
 		if !callable || !ownCode(n, c, start, end, decorators) {
 			continue
 		}
-		if c.Label == "" || !analysis.ValidFunctionLabel(c.Label) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
+		name := c.Label
+		if name == "" && c.Returned {
+			name, steps = returnedLabel(n, label, decorator, steps)
+		}
+		if name == "" || !analysis.ValidFunctionLabel(name) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
 			return nil, "", false, steps
 		}
-		return n, c.Label, true, steps
+		return n, name, true, steps
 	}
 	return nil, "", false, steps
+}
+
+// returnedLabel is the label of a returned callable fn without a name
+// (analysis.ReturnedFunctionLabel): the climb goes on from fn to the
+// callable that holds it as its own code, its factory. A factory with a
+// label names fn. A factory without one that is itself returned passes the
+// climb on to its own factory, so a returned callable inside another one is
+// named after the nearest labelled factory and keeps its own range. Any
+// other factory, a factory with a syntax error, no factory, a label that
+// cannot be saved and the step bound give "". steps goes on counting the
+// nodes visited.
+func returnedLabel(fn *sitter.Node, label CallableLabel, decorator Decorator, steps int) (string, int) {
+	inner := fn
+	var decorators []*sitter.Node
+	for n := fn.Parent(); n != nil && steps < enclosingStepLimit; n = n.Parent() {
+		steps++
+		if decorator != nil && decorator(n) {
+			decorators = append(decorators, n)
+		}
+		c, callable := label(n)
+		if !callable || !ownCode(n, c, inner.StartByte(), inner.EndByte(), decorators) {
+			continue
+		}
+		switch {
+		case n.HasError():
+			return "", steps
+		case c.Label != "":
+			name, ok := analysis.ReturnedFunctionLabel(c.Label)
+			if !ok {
+				return "", steps
+			}
+			return name, steps
+		case !c.Returned:
+			return "", steps
+		}
+		inner, decorators = n, nil
+	}
+	return "", steps
 }
 
 // ownCode reports whether the bytes [start, end) are the callable n's own

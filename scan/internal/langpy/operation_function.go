@@ -27,10 +27,11 @@ func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 // around it is a class; a lambda by the left side of the plain assignment
 // whose value it is, by parse.NameTarget: one identifier in the same way as a
 // def, or an attribute of names (obj.cb, self.handler) as written. Any other
-// lambda, such as one in a call's arguments, a returned one or one after :=,
-// has no label. Python writes a decorator before the def, outside its
-// parameters and body, and has none on a parameter, so the adapter gives
-// parse no decorator test.
+// lambda, such as one in a call's arguments or one after :=, has no label;
+// a returned one (pyReturned) says so, so that parse names it after the
+// function that returns it. Python writes a decorator before the def,
+// outside its parameters and body, and has none on a parameter, so the
+// adapter gives parse no decorator test.
 func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
 	switch n.Kind() {
@@ -39,26 +40,81 @@ func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 			c.Label = pyOwner(n, src) + pyNodeText(name, src)
 		}
 	case "lambda":
-		value, p := n, n.Parent()
-		for p != nil && p.Kind() == "parenthesized_expression" {
-			value, p = p, p.Parent()
-		}
-		if p == nil || p.Kind() != "assignment" {
-			break
-		}
-		right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
-		if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
-			break
-		}
-		label, ok := parse.NameTarget(left, src, pyNameToken)
-		if ok && left.Kind() == "identifier" {
-			label = pyOwner(n, src) + label
-		}
-		c.Label = label
+		c.Label = pyLambdaLabel(n, src)
+		c.Returned = c.Label == "" && pyReturned(n)
 	default:
 		return parse.Callable{}, false
 	}
 	return c, true
+}
+
+// pyLambdaLabel is the label of a lambda by the left side of the plain
+// assignment whose value it is, or "".
+func pyLambdaLabel(n *sitter.Node, src []byte) string {
+	value, p := n, n.Parent()
+	for p != nil && p.Kind() == "parenthesized_expression" {
+		value, p = p, p.Parent()
+	}
+	if p == nil || p.Kind() != "assignment" {
+		return ""
+	}
+	right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
+	if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
+		return ""
+	}
+	label, ok := parse.NameTarget(left, src, pyNameToken)
+	if ok && left.Kind() == "identifier" {
+		label = pyOwner(n, src) + label
+	}
+	return label
+}
+
+// pyReturned reports a lambda that is the value the callable around it
+// returns: the operand of a return statement or the body of a lambda, read
+// through parentheses, either branch of a conditional expression and either
+// operand of and and or, whose value is one of their operands.
+func pyReturned(n *sitter.Node) bool {
+	value := n
+	for p := n.Parent(); p != nil; value, p = p, p.Parent() {
+		switch p.Kind() {
+		case "parenthesized_expression":
+		case "conditional_expression":
+			if pySame(pyCondition(p), value) {
+				return false
+			}
+		case "boolean_operator":
+			if op := p.ChildByFieldName("operator"); op == nil || op.Kind() != "and" && op.Kind() != "or" {
+				return false
+			}
+		case "return_statement":
+			return true
+		case "lambda":
+			return pySame(p.ChildByFieldName("body"), value)
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+// pyCondition is the condition of a conditional expression (a if c else b):
+// the expression after if.
+func pyCondition(n *sitter.Node) *sitter.Node {
+	after := false
+	for i := uint(0); i < n.ChildCount(); i++ {
+		child := n.Child(i)
+		switch {
+		case child.Kind() == "if":
+			after = true
+		case after && child.IsNamed() && !child.IsExtra():
+			return child
+		}
+	}
+	return nil
+}
+
+func pySame(a, b *sitter.Node) bool {
+	return a != nil && b != nil && a.StartByte() == b.StartByte() && a.EndByte() == b.EndByte() && a.Kind() == b.Kind()
 }
 
 func pyNodeText(n *sitter.Node, src []byte) string { return string(src[n.StartByte():n.EndByte()]) }

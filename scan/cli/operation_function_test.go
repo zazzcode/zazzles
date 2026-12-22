@@ -438,8 +438,8 @@ func TestOperationFunctionJourney(t *testing.T) {
 				}
 			}
 		}
-		if n := len(saved.Functions); n != 2 {
-			t.Fatalf("rows %d, want relay and sendDigest", n)
+		if n := len(saved.Functions); n != 3 {
+			t.Fatalf("rows %d, want relay, sendDigest and the function returned by guard", n)
 		}
 		// The judged records keep the reference of their use.
 		judged := 0

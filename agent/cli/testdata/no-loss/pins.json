@@ -134,37 +134,37 @@
   "operation-function/capture-ts inspect": {
     "exit": 0,
     "stdout_bytes": 24638,
-    "stdout_sha256": "19457c976f683334abf49ac020640fc6b21c3afca7d4ccdb20f504fdf9386cdd",
+    "stdout_sha256": "32f1489ce622066e71f472f167b8cf00d8345e27340c54a11bc0ca3986bc57dd",
     "stderr": ""
   },
   "operation-function/capture-ts inspect evidence": {
     "exit": 0,
     "stdout_bytes": 24638,
-    "stdout_sha256": "19457c976f683334abf49ac020640fc6b21c3afca7d4ccdb20f504fdf9386cdd",
+    "stdout_sha256": "32f1489ce622066e71f472f167b8cf00d8345e27340c54a11bc0ca3986bc57dd",
     "stderr": ""
   },
   "operation-function/capture-ts packet all entries": {
     "exit": 0,
     "stdout_bytes": 158212,
-    "stdout_sha256": "8c9caa0f4bc092491212d04bfbd974b22b4695970d1916f63e63432c5491c521",
+    "stdout_sha256": "22463a3cce549deb6e99e11209962be715240577108bfb2fcba28472e6b8b002",
     "stderr": ""
   },
   "operation-function/capture-ts packet all work": {
     "exit": 0,
     "stdout_bytes": 158137,
-    "stdout_sha256": "12a4d1f491d74b8e04a6f29305ecd08f7eb78543009ca545c6e25ee32fe3a6ac",
+    "stdout_sha256": "0354776c2024b47f8a152f43b8877012dfa285016b2f6c879dad3ffbce3e0756",
     "stderr": ""
   },
   "operation-function/capture-ts packet one entry": {
     "exit": 0,
     "stdout_bytes": 23669,
-    "stdout_sha256": "306d0896d50c971d32264be71dc6426a59d179c0221ba20f3421db4d46957c92",
+    "stdout_sha256": "9985ea653773913341ed82bf14d52e5c2557d65e33a5c3935322485eabe83adc",
     "stderr": ""
   },
   "operation-function/capture-ts packet one work": {
     "exit": 0,
-    "stdout_bytes": 8755,
-    "stdout_sha256": "ba4b6e5715bd757fc88b7470c86dc6c531a497f9d3e57198020fccd94030f802",
+    "stdout_bytes": 17954,
+    "stdout_sha256": "3a1636c1b5ebdcbc49f251ef9b4df1da9bea1f90f2059a0aed588a38c0ec59e4",
     "stderr": ""
   },
   "pair compare": {

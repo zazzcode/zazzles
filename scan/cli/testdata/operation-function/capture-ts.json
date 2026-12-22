@@ -1704,6 +1704,18 @@
       "sha256": "203e5eb48467e348a703e308f4871d371ec9b7d971e40c5d3daa98b2bec6dff7"
     },
     {
+      "id": "fn:v1:b74f1693ef437045d5ba0a6e82eacaa494e2c4e22b9663b76c87e17930ee55f8",
+      "name": "function returned by guard",
+      "span": {
+        "file": "lib/tasks.ts",
+        "start_line": 9,
+        "end_line": 12,
+        "start_byte": 231,
+        "end_byte": 340
+      },
+      "sha256": "a4d8fb6de2d06e912ccd4cd9e8fc08e3723d2fce58e4b7491ba4f8ab868d200a"
+    },
+    {
       "id": "fn:v1:f70525def152ac849e864809406bd587757429b83193f90e99ed44a517e49cea",
       "name": "relay",
       "span": {
@@ -7952,6 +7964,7 @@
       "id": "candidate:v1:3712d10d28966c907403459c2da52212f3afd71693c081ae00d594455bf4059b",
       "entry_id": "entry:v1:f5815c07427a620b53a1cb637e8af163e41bd8433471aa981e9524180c2f67bb",
       "invocation_context_id": "invocation:v1:d014c2d33b09d5350ba22e8719608559272319863d51cbf04ee267a244ac3ed2",
+      "function_id": "fn:v1:b74f1693ef437045d5ba0a6e82eacaa494e2c4e22b9663b76c87e17930ee55f8",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",

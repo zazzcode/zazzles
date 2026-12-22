@@ -274,10 +274,14 @@ func pyPrefixPart(m *pythonModule, v *sitter.Node) (string, bool) {
 	return text, !ok
 }
 
-// pyPrefixArg reads the prefix that a call names with a keyword. A dictionary splat
-// (**options) can hold the keyword: without the keyword itself the prefix is then open.
+// pyPrefixArg reads the prefix that a call names with a keyword where a router is made. A
+// dictionary splat (**options) can hold the keyword: without the keyword itself the prefix
+// is then open. The value None is the literal "no prefix" there.
 func pyPrefixArg(m *pythonModule, call *sitter.Node, key string) (string, bool) {
 	if v := pyKeywordIn(m, call, key); v != nil {
+		if v.Kind() == "none" {
+			return "", false
+		}
 		return pyPrefixPart(m, v)
 	}
 	return "", pySplat(call)
@@ -303,7 +307,7 @@ type pythonMount struct {
 // receiver, in file and source order. router is true when the receiver is made as a
 // Blueprint or an APIRouter. A part of a prefix that is not literal text counts as "" and
 // leaves the mount unread; so do the receiver's own prefix when the mount keeps it, and
-// options (**kw) that can hold a prefix.
+// options (**kw) of a mount that names no prefix, which can hold one.
 func (s *pythonSet) mountsOf(m *pythonModule, name string, r pythonReceiver) (mounts []pythonMount, router bool) {
 	target, key := s.resolve(m, name, 0)
 	if target == nil {
@@ -341,8 +345,10 @@ func (s *pythonSet) mountsOf(m *pythonModule, name string, r pythonReceiver) (mo
 				mount.prefix, mount.keyword = text+mount.prefix, true
 				mount.literal, mount.read = mount.literal && !open, mount.read && !open
 			}
-			if pySplat(n) {
-				mount.read = false // the options can hold a prefix
+			if pySplat(n) && !mount.keyword {
+				// The options can hold a prefix. Beside a prefix that the call names they
+				// cannot: Python refuses a keyword that is given twice.
+				mount.read = false
 			}
 			mounts = append(mounts, mount)
 		})

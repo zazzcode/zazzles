@@ -19,7 +19,14 @@
    ],
    "limits": [],
    "inventory_tie": "same object",
-   "clause": "Line is a call on the object that the entries' own registration lines name (section 4, same object). Saved: every tied line is saved."
+   "clause": "Line is a call on the object that the entries' own registration lines name (section 4, same object). Saved: every tied line is saved.",
+   "tied_function_entries": [
+    {
+     "function": "audit_request",
+     "defined_at": "auth.py:12"
+    }
+   ],
+   "amendment": "AMENDED 2026-12-21 by the lead after the collector existed (C1): contract row 06.2 and section 4 say a definition on an object that is no entry is tied to the function entries handed to that object too ('a definition on that object that is no entry is tied to both'). The lead's first reading tied this row to the route entries only; the contract decides, not the collector. The function entry here is the definition named in tied_function_entries (it holds a dangerous call and the project never calls it)."
   },
   {
    "inventory_index": 1,
@@ -55,7 +62,14 @@
    ],
    "limits": [],
    "inventory_tie": "same object",
-   "clause": "Control (for_requests no): syntax cannot tell a start callback from a per-request one, so the row exists and is tied like any line on the object. It stays out of the found count (section 7 point 1); 07 says whether and when it runs is not established."
+   "clause": "Control (for_requests no): syntax cannot tell a start callback from a per-request one, so the row exists and is tied like any line on the object. It stays out of the found count (section 7 point 1); 07 says whether and when it runs is not established.",
+   "tied_function_entries": [
+    {
+     "function": "audit_request",
+     "defined_at": "auth.py:12"
+    }
+   ],
+   "amendment": "AMENDED 2026-12-21 by the lead after the collector existed (C1): contract row 06.2 and section 4 say a definition on an object that is no entry is tied to the function entries handed to that object too ('a definition on that object that is no entry is tied to both'). The lead's first reading tied this row to the route entries only; the contract decides, not the collector. The function entry here is the definition named in tied_function_entries (it holds a dangerous call and the project never calls it)."
   },
   {
    "inventory_index": 3,
@@ -142,5 +156,16 @@
   "The handlers (list/pay/ReportsHandler/inline) give no row: at an entry's registration line its handler gives no row, and a class whose methods are entries gives none.",
   "install(<object>) at the last line is a call of a project function, not a hand-over to an object: no handed_to link, no row (06 saves links between objects only, never a chain; issue 444).",
   "Found count (section 7 point 1) over the inventory minus controls (warm start callback) and expected misses (JS full name): rows that exist with the inventory's object; ties may differ only where a clause says so (rate_limit: inventory says same object through install; expected untied + object_unresolved)."
+ ],
+ "amendments": [
+  {
+   "date": "2026-12-21",
+   "by": "lead [opus] claude-opus-5-5",
+   "rows": [
+    "app.py:13",
+    "app.py:15"
+   ],
+   "clause": "AMENDED 2026-12-21 by the lead after the collector existed (C1): contract row 06.2 and section 4 say a definition on an object that is no entry is tied to the function entries handed to that object too ('a definition on that object that is no entry is tied to both'). The lead's first reading tied this row to the route entries only; the contract decides, not the collector. The function entry here is the definition named in tied_function_entries (it holds a dangerous call and the project never calls it)."
+  }
  ]
 }

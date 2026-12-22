@@ -1,0 +1,60 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "yarn.lock",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "zz-out",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-out@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-reg-out",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-reg-out@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-reg-shared",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-reg-shared@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-reg-util",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-reg-util@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-shared",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-shared@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-util",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-util@1.0.0"
+          }
+        }
+      ]
+    }
+  ]
+}

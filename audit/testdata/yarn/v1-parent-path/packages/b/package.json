@@ -1,0 +1,7 @@
+{
+  "name": "zz-b",
+  "version": "1.0.0",
+  "devDependencies": {
+    "zz-shared": "file:../shared"
+  }
+}

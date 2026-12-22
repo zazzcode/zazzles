@@ -138,6 +138,13 @@ the Python `projections`.
 Evaluator version 12 adds no field. It covers the output changes made since version 11, so a
 version 11 bundle needs `ingest --raw --reevaluate`.
 
+Evaluator version 13 adds the optional `action.edits` of a
+[dependency record](records.md#digest-and-dependency-records), the other declarations one
+action edits. It covers the output changes made since version 12: a linked workspace member's
+repeat of its own declaration is judged as its manifest edit, not as a pin that blocks the
+parent's release, and a shared declaration's bump has one command for each manifest it edits.
+A version 12 bundle needs `ingest --raw --reevaluate`.
+
 ## Planned graph
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and

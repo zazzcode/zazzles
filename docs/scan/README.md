@@ -32,7 +32,7 @@ the evidence and what the scanner's own rules settle.
 | [Where each problem is shown](interpreting-results.md#where-each-problem-is-shown) | The one place in the report where each problem is shown with all its records: settings, shared code and middleware, or its entry, and what links to it |
 | [Shared code and middleware](interpreting-results.md#shared-code) | Places that two or more entries reach, their problems and the list of callers with each one's own result. Middleware is not listed yet |
 | [Glossary](glossary.md) | Short meanings of the labels and words in a report |
-| [Sample reports](../samples/README.md) | Seven project repositories, five saved Code Scan reports and how to verify a finding |
+| [Sample reports](../samples/README.md) | Nine project repositories, five saved Code Scan reports and how to verify a finding |
 | [Saved evidence for remediation](../agent/code-scan-evidence.md) | Inspecting, comparing and verifying saved runs with `remediate` |
 | [Rescan one caller](running-scans.md#rescan-one-caller-during-a-repair) | Scanning one route or resolver while you repair it |
 | [Saved findings JSON](findings-schema.md) | The fields of `findings.json` and `scan-run.json`, for tools that read them |

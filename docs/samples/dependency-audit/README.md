@@ -15,6 +15,8 @@ below assume every proposed change succeeds. Actual results require verification
 | [capital](https://github.com/Checkmarx/capital) · [`70c0bfd`](https://github.com/Checkmarx/capital/tree/70c0bfd93d83b266f8e85fb7b21509718b657ac0) | Python and Yarn · root and frontend | [Report](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/capital/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/capital/remediation.json.html) | [1,482 components](https://zazzcode.github.io/zazzles/dependency-audit/capital/inventory.html) · [JSON](capital/sbom.cdx.json) | Four Yarn changes cover 90 of 94 affected installations, and two upgrades cover 2 of 3 affected Python packages. Five need a decision. |
 | [DVWA](https://github.com/digininja/DVWA) · [`a1978a2`](https://github.com/digininja/DVWA/tree/a1978a2fed195acd093010af6395f86a281537ca) | Composer · API directory only | [Report](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/remediation.json.html) | [6 components](https://zazzcode.github.io/zazzles/dependency-audit/DVWA/inventory.html) · [JSON](DVWA/sbom.cdx.json) | A PHP upgrade and one refresh cover the affected package. |
 | [Damn-Vulnerable-GraphQL-Application](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application) · [`a961308`](https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application/tree/a961308c02d1fb462b192681c336b0739e432da7) | Python · 46 PyPI pins only | [Report](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/remediation.json.html) | [46 components](https://zazzcode.github.io/zazzles/dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html) · [JSON](Damn-Vulnerable-GraphQL-Application/sbom.cdx.json) | 12 upgrades cover 12 of 13 affected packages. One needs a decision. |
+| [vuln-yarn-berry](https://github.com/zazzcode/vuln-yarn-berry) · [`f2d6f1c`](https://github.com/zazzcode/vuln-yarn-berry/tree/f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f) | Yarn 4 · workspace | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/remediation.json.html) | [15 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-berry/inventory.html) · [JSON](vuln-yarn-berry/sbom.cdx.json) | The run plans all 7 affected installations in 7 rows, one per Yarn remediation path. This report shows 6 of them; [see why](#vuln-yarn-berry). |
+| [vuln-yarn-classic](https://github.com/zazzcode/vuln-yarn-classic) · [`8430e79`](https://github.com/zazzcode/vuln-yarn-classic/tree/8430e794839efe2c513f3afd4e3910d8989a9d53) | Yarn 1 · workspace | [Report](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/report.html) · [Findings](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/findings.json.html) · [Recommendations](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/remediation.json.html) | [14 components](https://zazzcode.github.io/zazzles/dependency-audit/vuln-yarn-classic/inventory.html) · [JSON](vuln-yarn-classic/sbom.cdx.json) | The run plans all 6 affected installations in 6 rows. This report shows 5 of them; [see why](#vuln-yarn-classic). |
 
 ## Apps with matching Code Scan reports
 
@@ -23,6 +25,7 @@ have both reports at the same revision. The [juice-shop](../juice-shop/README.md
 [vuln-nextjs](../vuln-nextjs/README.md) Scan reports use different revisions.
 [DVWA](../dvwa/README.md) Scan and Audit use the same upstream revision; Audit covers the
 API Composer project. capital's Audit covers the Python requirements and the Yarn frontend.
+The two Yarn samples have no Code Scan report.
 
 ## Read the evidence
 
@@ -34,11 +37,79 @@ The Python and Composer projects have no installation-level projections in these
 Component totals in the SBOM include unaffected packages. Separate projects and scopes
 can repeat a package version.
 
+## Yarn samples
+
+zazzcode built vuln-yarn-berry and vuln-yarn-classic as small Yarn workspaces that are
+vulnerable on purpose: a private root and three members, `packages/api`, `packages/shared` and
+`packages/web`, with `resolutions` at the root. Each plants one vulnerable package for every
+remediation path Audit plans for its Yarn line. The planted findings are recorded in each
+sample's `expected-findings.json`, committed before the sample's first audit.
+`go test -count=1 ./audit/cli -run TestYarnSampleCatalogs` matches the published findings
+and recommendations with it.
+
+The gallery rebuilds each report from the two public JSON files, without the run's raw
+lockfile and usage scan. So these reports differ from the report of a run on the repository
+in two ways:
+
+- No row has a Yarn command ([#448](https://github.com/zazzcode/zazzles/issues/448)). The
+  findings do not save the Yarn line, which Audit reads from the lockfile. The run's own
+  report prints `Commands: Yarn 4` or `Commands: Yarn 1` and a command for each row.
+- `node-serialize` needs a decision here, a replacement. The run plans its removal, because
+  its usage scan found no reference to it, and the usage scan is not published.
+
+### vuln-yarn-berry
+
+A Yarn 4.19.0 workspace with a `patch:` dependency and a `.yarnrc.yml` that sets a three-day
+release-age gate. Its catalog is [expected-findings.json](vuln-yarn-berry/expected-findings.json).
+
+**Provenance.** A fresh live audit on December 22, 2026 (UTC) of
+[`f2d6f1c`](https://github.com/zazzcode/vuln-yarn-berry/tree/f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f),
+with the Audit build
+[`dbbf68e`](https://github.com/zazzcode/zazzles/commit/dbbf68e88a0823960027b0ea6447146239792b28),
+evaluator version 12 and OSV-Scanner 2.7.1. The checkout was installed by Yarn 4.19.0 from
+Corepack, with `yarn install --immutable` and scripts off. No `.npmrc`, `.yarnrc` or
+`.yarnrc.yml` in the home directory or above the checkout set a registry or a gate.
+
+**What the run planned.** All 7 affected installations, in 7 rows, with Yarn 4 commands:
+
+- upgrades of `ws` and of the development dependency `minimist`, each in its member;
+- one upgrade of `json5` that edits both members that declare it; the other member's row
+  points to it;
+- a parent upgrade of `cookie-parser` to 1.4.7 in `shared`, which clears `cookie` for all three
+  members;
+- an override of `path-to-regexp` to 1.9.0 in `resolutions`;
+- a lockfile refresh of `ansi-regex` inside its parent's range, with `yarn up -R`;
+- the removal of the unused `node-serialize`, which has no fixed release.
+
+The release-age policy is 4,320 minutes from `.yarnrc.yml`. The run finds nothing beyond the
+catalog. Besides the planted limit for the patched copy of `escape-html`, it records that
+repository discovery skipped 2 directories: the checkout's `.git` and `node_modules`.
+
+### vuln-yarn-classic
+
+A Yarn 1.22.22 workspace whose root has a development dependency on a local package,
+`file:./tools/manifest-check`. Audit follows that package as part of the Yarn project. It has
+no refresh case, because Yarn 1 has no command for an in-range refresh. Its catalog is
+[expected-findings.json](vuln-yarn-classic/expected-findings.json).
+
+**Provenance.** A fresh live audit on December 22, 2026 (UTC) of
+[`8430e79`](https://github.com/zazzcode/vuln-yarn-classic/tree/8430e794839efe2c513f3afd4e3910d8989a9d53),
+with the same Audit build and OSV-Scanner version. The checkout was installed by Yarn
+1.22.22 from Corepack, with `yarn install --frozen-lockfile --ignore-scripts`. No settings file
+in the home directory or above the checkout set a registry or a gate.
+
+**What the run planned.** All 6 affected installations, in 6 rows, with Yarn 1 commands: the
+same upgrades, parent upgrade, override and removal as vuln-yarn-berry. No release-age policy
+is declared. The run finds nothing beyond the catalog, and records that repository discovery
+skipped 4 directories: the checkout's `.git` and three `node_modules`.
+
 ## Provenance
 
 Six reports come from fresh live audits on December 20, 2026, and capital's from one on
 December 22, 2026 (UTC), at the linked revisions. They ran with all scopes, remediation
-recommendations, artifact inspection and live advisory queries. The npm and pnpm runs also
+recommendations, artifact inspection and live advisory queries. The two
+[Yarn samples](#yarn-samples) ran the same way; their sections give their provenance and
+the differences between their runs and these reports. The npm and pnpm runs also
 checked package publication activity in the registry. The Audit build was
 [`1ccfef2`](https://github.com/zazzcode/zazzles/commit/1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d),
 and for capital
@@ -70,8 +141,8 @@ separately from the linked revisions. Except for the Damn-Vulnerable-GraphQL-App
 match the saved findings, with ThreatByte line endings normalized to LF.
 
 To reproduce the inventories, point `ZAZZLES_SAMPLE_SOURCES` at a directory of local Git
-repositories named after the seven sample folders, which use the repository names. The test reads only the pinned files.
+repositories named after the nine sample folders, which use the repository names. The test reads only the pinned files.
 Run `go test -count=1 ./audit/internal/sbom -run TestSBOMGallery` to compare the resulting
-bytes. Set `ZAZZLES_UPDATE_SBOMS=1` as well to replace the seven JSON files.
+bytes. Set `ZAZZLES_UPDATE_SBOMS=1` as well to replace the nine JSON files.
 Then run `python3 docs/samples/inventory.py` to refresh the inventory pages. These pages
 display package names, versions, scopes and sources from the SBOM alone.

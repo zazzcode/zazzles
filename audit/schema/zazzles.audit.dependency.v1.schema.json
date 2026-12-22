@@ -338,7 +338,7 @@
           "type": "boolean"
         },
         "commands": {
-          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies.",
+          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies. npm and pnpm commands are confirmed per major version; Yarn commands per Yarn line (1 or 4), which digest.md names in the project's Commands run condition.",
           "type": "array",
           "items": {
             "type": "string"
@@ -350,7 +350,7 @@
           "minimum": 0
         },
         "command_reason": {
-          "description": "Why commands is empty.",
+          "description": "Why commands is empty. template_not_implemented: Audit has no command for this action on this package manager or Yarn line (a Yarn refresh on Yarn 1, a template with a failed recorded case, or a Yarn project replayed without its lockfile); template_unverified: Audit has the template but not for this version, Yarn line or declaration.",
           "type": "string",
           "enum": [
             "no_command_for_class",

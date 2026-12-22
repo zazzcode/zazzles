@@ -6,7 +6,8 @@
    Capture Audit at that clean revision in isolation with [recommendation evidence](recommendations.md)
    where supported and authorized. Retain the original runtime evidence and the dependency
    baselines for all and production scopes. Require both native detector passes for package
-   coverage. For npm, pnpm and Yarn, use the [control interface](control.md) to run inventory and inspect.
+   coverage. For npm, pnpm and Yarn, use the [control interface](control.md) to run inventory and
+   inspect, passing the repository so a Yarn project's committed settings are read.
    Read the recommendation evidence at baseline intake, even with zero package findings.
    Record any gaps for the affected project and scope.
    A missing project, unsupported source or failed detector is an open coverage gap.
@@ -63,6 +64,37 @@
 A Composer lock needs platform, plugin and advisory matcher proof. A Python environment
 needs exact resolved groups and immutable origins. Keep these projects held for
 separate [ecosystem qualification](ecosystems.md). A lockfile result alone cannot certify an image or runtime.
+
+## Apply and verify Yarn work
+
+Do this only for a Yarn project that inspect admitted (see
+[Yarn projects](recommendations.md#yarn-projects)); a held one gets no plan.
+
+1. In the trial checkout, run `yarn --version` in the project directory. Its
+   major must equal the line in the project's `Commands: Yarn <n>` sentence of
+   `digest.md`. If it does not, run nothing: record the mismatch and hold the
+   row.
+2. Run the row's commands exactly as printed, from the row's `cwd`, with
+   `YARN_ENABLE_SCRIPTS=0` and `YARN_ENABLE_IMMUTABLE_INSTALLS=false` in the
+   environment and stdin closed. Add `--non-interactive` to any Yarn 1 command
+   you run yourself. The printed commands already keep scripts off.
+3. A Yarn 1 refresh row has no command. Delete from `yarn.lock` each entry
+   block whose key descriptors all name the package: every descriptor's name,
+   the text before its last `@`, equals it. Never delete a block with any
+   alias descriptor. Then run `yarn install --ignore-scripts --non-interactive`.
+   This is the procedure Audit's harness confirmed (`refresh-entry-delete`).
+4. Commit only `package.json` and `yarn.lock` files. Leave any other changed
+   file, such as `.yarn/install-state.gz`, out of the trial commit. A plan that
+   changes `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs` or anything
+   under `.yarn/`, or the `yarn.lock` of a held project, needs a reviewed
+   design; `propose` refuses it otherwise.
+5. Verify as for npm: capture Audit on the trial commit, run `outcome` on both
+   inventory requests, reconcile with `audit compare` and check that only the
+   row's package moved. Check the landed version against the row's target and
+   the project's release-age policy, as for an npm refresh row. Then `verify`
+   and, when every association is cleared, `finish`. Audit saves one detector
+   pass for a Yarn project, with scope `all`; intake and the comparison accept
+   it for both scopes.
 
 ## Investigate a pnpm inventory hold
 

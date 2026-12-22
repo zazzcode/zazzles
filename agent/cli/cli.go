@@ -33,8 +33,9 @@ const usage = `remediate commands
   retain DIR FILE
   inventory REPOSITORY REVISION BUNDLE
   coverage [--require-recommendations] REPOSITORY REVISION BUNDLE
-  inspect [--require-recommendations] REQUEST.json
+  inspect [--require-recommendations] REQUEST.json [REPOSITORY]
     --require-recommendations returns JSON and exits 2 on a planning hold
+    REPOSITORY lets a Yarn project be admitted from its committed settings
   stack REPOSITORY PLAN.json
   trials REPOSITORY PLAN.json
   ci PLAN.json OBSERVED.json
@@ -145,6 +146,8 @@ func execute(args []string, in io.Reader) (any, error) {
 				return nil, errors.New("regular sanitized file required")
 			}
 			return control.Retain(f, file)
+		case "inspect":
+			return request(f, func(r intake.Request) (intake.Result, error) { return intake.InspectCommitted(args[2], r) })
 		case "init":
 			return initialize(f, args[2])
 		case "status":

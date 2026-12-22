@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -29,7 +31,14 @@ var yarnReleases = map[string]map[string]map[string]string{
 }
 
 // yarnRegistry answers registry requests from yarnReleases and records the names asked for.
+// It gives no publish times.
 func yarnRegistry(asked *[]string, mu *sync.Mutex) func(*http.Request) (*http.Response, error) {
+	return yarnAgedRegistry(asked, mu, nil)
+}
+
+// yarnAgedRegistry is yarnRegistry with publish times when published is not nil: a release it
+// names was published then, any other a year before fixedTime.
+func yarnAgedRegistry(asked *[]string, mu *sync.Mutex, published map[string]time.Time) func(*http.Request) (*http.Response, error) {
 	return func(req *http.Request) (*http.Response, error) {
 		name := strings.TrimPrefix(req.URL.Path, "/")
 		mu.Lock()
@@ -39,12 +48,17 @@ func yarnRegistry(asked *[]string, mu *sync.Mutex) func(*http.Request) (*http.Re
 		if !ok {
 			return noAdvisoryLookup(req)
 		}
-		releases := map[string]any{}
+		releases, times := map[string]any{}, map[string]string{}
 		for version, deps := range versions {
 			releases[version] = map[string]any{"name": name, "version": version, "dependencies": deps,
 				"dist": map[string]string{"tarball": "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz"}}
+			times[version] = cmp.Or(published[name+"@"+version], fixedTime.AddDate(-1, 0, 0)).Format(time.RFC3339)
 		}
-		data, _ := json.Marshal(map[string]any{"name": name, "versions": releases})
+		document := map[string]any{"name": name, "versions": releases}
+		if published != nil {
+			document["time"] = times
+		}
+		data, _ := json.Marshal(document)
 		return releaseReply(data)
 	}
 }
@@ -136,14 +150,21 @@ const (
 )
 
 // AC17: with saved candidate inputs a Yarn project's candidate coverage is not unsupported, it
-// has a recommendation with a target, every action has command_reason template_not_implemented
-// and no commands, `audit query release` answers, and the digest, summary and report render it.
+// has a recommendation with a target, every action with a target writes the yarn add command of
+// the project's Yarn line (Audit 22, D-6), `audit query release` answers, and the digest, summary
+// and report render it.
 // With registry_public false no package name reaches the registry and candidates are held as
 // for npm.
 func TestYarnRecommendations(t *testing.T) {
 	for _, name := range []string{"v1-basic", "berry-basic"} {
 		t.Run(name, func(t *testing.T) {
-			out, asked := yarnCandidateRun(t, yarnTarget(t, name), name)
+			target := yarnTarget(t, name)
+			if name == "berry-basic" {
+				// The test registry gives no publish times: at metadata 8 the lockfile does not
+				// apply Yarn's default release age (#402), so --min-release-age=0 leaves none.
+				put(t, filepath.Join(target, "yarn.lock"), get(t, filepath.Join(target, "yarn-metadata-8.lock")))
+			}
+			out, asked := yarnCandidateRun(t, target, name)
 			if !slices.Contains(asked, "minimist") {
 				t.Fatalf("registry asked for %q", asked)
 			}
@@ -161,6 +182,7 @@ func TestYarnRecommendations(t *testing.T) {
 			if i < 0 {
 				t.Fatalf("no minimist recommendation with a target: %+v", *c.Recommendations)
 			}
+			add := map[string]string{"v1-basic": "yarn add --ignore-scripts --exact '", "berry-basic": "yarn add --mode=update-lockfile -E '"}[name]
 			actions := 0
 			for _, r := range digestRecords(t, out) {
 				for _, a := range []*depdigest.Action{r.Action, r.Fallback} {
@@ -168,12 +190,19 @@ func TestYarnRecommendations(t *testing.T) {
 						continue
 					}
 					actions++
-					if len(a.Commands) != 0 || a.CommandReason != "template_not_implemented" && a.CommandReason != "no_command_for_class" {
-						t.Errorf("record %s action %+v has a command or another reason", r.ID, a)
-					}
 					// A runtime prerequisite has no command in any ecosystem.
-					if a.Target != "" && a.Class != "runtime-prerequisite" && a.CommandReason != "template_not_implemented" {
-						t.Errorf("record %s action %+v: reason %q", r.ID, a, a.CommandReason)
+					if a.Class == "runtime-prerequisite" {
+						if len(a.Commands) != 0 || a.CommandReason != "no_command_for_class" {
+							t.Errorf("record %s action %+v", r.ID, a)
+						}
+						continue
+					}
+					// Every declaration of these fixtures is an exact pin.
+					if a.Target != "" && (!slices.Equal(a.Commands, []string{add + r.Name + "@" + a.Target + "'"}) || a.CommandReason != "") {
+						t.Errorf("record %s action %+v: commands %q, reason %q", r.ID, a, a.Commands, a.CommandReason)
+					}
+					if a.Target == "" && (len(a.Commands) != 0 || a.CommandReason == "") {
+						t.Errorf("record %s action %+v without a target: commands %q, reason %q", r.ID, a, a.Commands, a.CommandReason)
 					}
 				}
 			}
@@ -215,24 +244,6 @@ func TestYarnRecommendations(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-// The command templates are keyed on the npm and pnpm tools: a Yarn project's tool,
-// osv-scanner, gets template_not_implemented with no new code (D-10).
-func TestYarnNoCommand(t *testing.T) {
-	out, _ := yarnCandidateRun(t, yarnTarget(t, "v1-basic"), "v1-basic")
-	found := false
-	for _, r := range digestRecords(t, out) {
-		if r.Action != nil && r.Action.Target != "" && r.Action.Class != "runtime-prerequisite" {
-			found = true
-			if r.Action.CommandReason != "template_not_implemented" || len(r.Action.Commands) != 0 {
-				t.Errorf("%s: %+v", r.ID, r.Action)
-			}
-		}
-	}
-	if !found {
-		t.Fatal("no action with a target")
 	}
 }
 
@@ -408,8 +419,9 @@ func TestYarnUnreachedCopy(t *testing.T) {
 
 // AC26: npmMinimalAgeGate in .yarnrc.yml is the declared minimum with source .yarnrc.yml; a value
 // Yarn refuses is not read as absent; a longer per-scope gate wins with its limit; a Berry
-// project without the key records none with the default limit and the environment changes
-// nothing; a v1 project records none with no limit.
+// project without the key and without evidence of Yarn 4.15 or later records none with the
+// default limit and the environment changes nothing; a v1 project records none with no limit.
+// The metadata 8 cases keep the berry-basic lockfile from applying Yarn's default (#402).
 func TestYarnReleaseAgeCLI(t *testing.T) {
 	scoped := ".yarnrc.yml sets a release age per scope; the longest is applied to every package"
 	for _, tc := range []struct {
@@ -417,30 +429,71 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 		state                   string
 		minutes                 int
 		limits                  []string
+		// metadata8 replaces yarn.lock with the same lockfile at metadata 8; pin is the root
+		// packageManager; source is the declared source when it is not .yarnrc.yml.
+		metadata8   bool
+		pin, source string
 	}{
-		{"3d", "berry-basic", "npmMinimalAgeGate: 3d\n", "", 4320, nil},
-		{"quoted", "berry-basic", "npmMinimalAgeGate: \"4320\"\n", "", 4320, nil},
-		{"number", "berry-basic", "npmMinimalAgeGate: 4320\n", "", 4320, nil},
-		{"decimal days", "berry-basic", "npmMinimalAgeGate: 1.5d\n", "", 2160, nil},
-		{"seconds", "berry-basic", "npmMinimalAgeGate: 45s\n", "", 1, nil},
-		{"zero", "berry-basic", "npmMinimalAgeGate: 0\n", "disabled", 0, nil},
-		{"negative", "berry-basic", "npmMinimalAgeGate: -1\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
-		{"upper unit", "berry-basic", "npmMinimalAgeGate: 3D\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
-		{"words", "berry-basic", "npmMinimalAgeGate: \"3 days\"\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
-		{"text", "berry-basic", "npmMinimalAgeGate: abc\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
-		{"per scope", "berry-basic", "npmMinimalAgeGate: 1d\nnpmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n", "", 4320, []string{scoped}},
-		{"absent", "berry-basic", "", "none", 0, []string{yarnReleaseAgeDefaultLimit}},
+		{"3d", "berry-basic", "npmMinimalAgeGate: 3d\n", "", 4320, nil, false, "", ""},
+		{"quoted", "berry-basic", "npmMinimalAgeGate: \"4320\"\n", "", 4320, nil, false, "", ""},
+		{"number", "berry-basic", "npmMinimalAgeGate: 4320\n", "", 4320, nil, false, "", ""},
+		{"decimal days", "berry-basic", "npmMinimalAgeGate: 1.5d\n", "", 2160, nil, false, "", ""},
+		{"seconds", "berry-basic", "npmMinimalAgeGate: 45s\n", "", 1, nil, false, "", ""},
+		{"zero", "berry-basic", "npmMinimalAgeGate: 0\n", "disabled", 0, nil, false, "", ""},
+		{"negative", "berry-basic", "npmMinimalAgeGate: -1\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}, false, "", ""},
+		{"upper unit", "berry-basic", "npmMinimalAgeGate: 3D\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}, false, "", ""},
+		{"words", "berry-basic", "npmMinimalAgeGate: \"3 days\"\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}, false, "", ""},
+		{"text", "berry-basic", "npmMinimalAgeGate: abc\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}, false, "", ""},
+		{"per scope", "berry-basic", "npmMinimalAgeGate: 1d\nnpmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n", "", 4320, []string{scoped}, false, "", ""},
+		{name: "absent", fixture: "berry-basic", state: "none", limits: []string{yarnReleaseAgeDefaultLimit}, metadata8: true},
 		// Review r1: a per-scope gate of zero with no top-level gate sets nothing.
-		{"scope zero", "berry-basic", "npmScopes:\n  acme:\n    npmMinimalAgeGate: 0\n", "none", 0, []string{yarnReleaseAgeDefaultLimit, scoped}},
-		{"scope only", "berry-basic", "npmScopes:\n  acme:\n    npmMinimalAgeGate: 2h\n", "", 120, []string{yarnReleaseAgeDefaultLimit, scoped}},
-		{"two documents", "berry-basic", "npmMinimalAgeGate: 1d\n---\nnpmMinimalAgeGate: 2d\n", "unknown", 0, []string{yarnReleaseAgeInvalidLimit}},
-		{"v1", "v1-basic", "npmMinimalAgeGate: 3d\n", "none", 0, nil},
+		{"scope zero", "berry-basic", "npmScopes:\n  acme:\n    npmMinimalAgeGate: 0\n", "none", 0, []string{yarnReleaseAgeDefaultLimit, scoped}, true, "", ""},
+		{"scope only", "berry-basic", "npmScopes:\n  acme:\n    npmMinimalAgeGate: 2h\n", "", 120, []string{yarnReleaseAgeDefaultLimit, scoped}, true, "", ""},
+		{name: "two documents", fixture: "berry-basic", settings: "npmMinimalAgeGate: 1d\n---\nnpmMinimalAgeGate: 2d\n", state: "unknown", limits: []string{yarnReleaseAgeInvalidLimit}},
+		{name: "v1", fixture: "v1-basic", settings: "npmMinimalAgeGate: 3d\n", state: "none"},
+		// #402: Yarn's default release age (1,440 minutes since 4.15.0) when the Yarn version is
+		// known. The packageManager pin and the yarnPath release name the Yarn that runs; without
+		// either, a metadata 10 lockfile shows Yarn 4.15 or later wrote it. A pin to an earlier
+		// Yarn wins over the metadata, and the key itself wins over every pin.
+		{name: "packageManager 4.19.0", fixture: "berry-basic", minutes: 1440, pin: "yarn@4.19.0", source: model.YarnDefaultPackageManager},
+		{name: "packageManager with hash", fixture: "berry-basic", minutes: 1440, metadata8: true, pin: "yarn@4.19.0+sha512.0123abcd", source: model.YarnDefaultPackageManager},
+		{name: "packageManager 4.15.0", fixture: "berry-basic", minutes: 1440, metadata8: true, pin: "yarn@4.15.0", source: model.YarnDefaultPackageManager},
+		{name: "packageManager 4.14.0", fixture: "berry-basic", state: "none", limits: []string{yarnReleaseAgeEarlierLimit}, pin: "yarn@4.14.0"},
+		{name: "packageManager 3", fixture: "berry-basic", state: "none", limits: []string{yarnReleaseAgeEarlierLimit}, pin: "yarn@3.8.7"},
+		{name: "packageManager prerelease", fixture: "berry-basic", state: "none", limits: []string{yarnReleaseAgeDefaultLimit}, metadata8: true, pin: "yarn@4.15.0-rc.1"},
+		// Review r1: a prerelease past 4.15 applies the default.
+		{name: "packageManager prerelease past 4.15", fixture: "berry-basic", minutes: 1440, metadata8: true, pin: "yarn@4.16.0-rc.1", source: model.YarnDefaultPackageManager},
+		// Review r1: Yarn 1 cannot have written a Berry lockfile; its pin is skipped and the
+		// lockfile decides.
+		{name: "Yarn 1 pin, metadata 10", fixture: "berry-basic", minutes: 1440, pin: "yarn@1.22.22", source: model.YarnDefaultLockfile},
+		{name: "Yarn 1 pin, metadata 8", fixture: "berry-basic", state: "none", limits: []string{yarnReleaseAgeDefaultLimit}, metadata8: true, pin: "yarn@1.22.22"},
+		{name: "packageManager without a version", fixture: "berry-basic", minutes: 1440, limits: []string{yarnPinUnknownLimit}, pin: "yarn@berry", source: model.YarnDefaultLockfile},
+		{name: "metadata 10", fixture: "berry-basic", minutes: 1440, source: model.YarnDefaultLockfile},
+		{name: "metadata 8", fixture: "berry-basic", state: "none", limits: []string{yarnReleaseAgeDefaultLimit}, metadata8: true},
+		{name: "yarnPath 4.19.0", fixture: "berry-basic", settings: "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n", minutes: 1440, metadata8: true, source: model.YarnDefaultYarnPath},
+		{name: "yarnPath 4.14.1", fixture: "berry-basic", settings: "yarnPath: .yarn/releases/yarn-4.14.1.cjs\n", state: "none", limits: []string{yarnReleaseAgeEarlierLimit}},
+		{name: "yarnPath over packageManager", fixture: "berry-basic", settings: "yarnPath: .yarn/releases/yarn-4.14.0.cjs\n", state: "none", limits: []string{yarnReleaseAgeEarlierLimit}, pin: "yarn@4.19.0"},
+		{name: "yarnPath over an earlier pin", fixture: "berry-basic", settings: "yarnPath: .yarn/releases/yarn-4.19.0.cjs\n", minutes: 1440, metadata8: true, pin: "yarn@4.14.0", source: model.YarnDefaultYarnPath},
+		{name: "yarnPath without a version", fixture: "berry-basic", settings: "yarnPath: .yarn/releases/yarn-berry.cjs\n", state: "none", limits: []string{yarnReleaseAgeEarlierLimit}, pin: "yarn@4.14.0"},
+		{name: "yarnPath without a version, metadata 10", fixture: "berry-basic", settings: "yarnPath: .yarn/releases/yarn-berry.cjs\n", minutes: 1440, source: model.YarnDefaultLockfile},
+		{name: "key over a pin", fixture: "berry-basic", settings: "npmMinimalAgeGate: 0\n", state: "disabled", pin: "yarn@4.19.0"},
+		{name: "key over an earlier pin", fixture: "berry-basic", settings: "npmMinimalAgeGate: 3d\n", minutes: 4320, pin: "yarn@4.14.0"},
+		{name: "scope over the default", fixture: "berry-basic", settings: "npmScopes:\n  acme:\n    npmMinimalAgeGate: 3d\n", minutes: 4320, limits: []string{scoped}, pin: "yarn@4.19.0"},
+		{name: "default over a scope", fixture: "berry-basic", settings: "npmScopes:\n  acme:\n    npmMinimalAgeGate: 2h\n", minutes: 1440, limits: []string{scoped}, pin: "yarn@4.19.0", source: model.YarnDefaultPackageManager},
+		{name: "v1 with a Yarn 4 pin", fixture: "v1-basic", state: "none", pin: "yarn@4.19.0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			target := yarnTarget(t, tc.fixture)
 			if tc.settings != "" {
 				put(t, filepath.Join(target, ".yarnrc.yml"), []byte(tc.settings))
 			}
+			if tc.metadata8 {
+				put(t, filepath.Join(target, "yarn.lock"), get(t, filepath.Join(target, "yarn-metadata-8.lock")))
+			}
+			if tc.pin != "" {
+				editText(t, filepath.Join(target, "package.json"), "{\n", "{\n  \"packageManager\": \""+tc.pin+"\",\n")
+			}
+			source := cmp.Or(tc.source, ".yarnrc.yml")
 			yarnScanner(t, fixture(t, filepath.Join("yarn", tc.fixture), "all.json"), 1, "")
 			t.Setenv("YARN_NPM_MINIMAL_AGE_GATE", "10d")
 			out := filepath.Join(t.TempDir(), "out")
@@ -452,12 +505,12 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 				t.Fatal("no release-age policy")
 			}
 			d := policy.Declared
-			if d.State != tc.state || tc.state == "" && (d.Minutes == nil || *d.Minutes != tc.minutes || d.Source != ".yarnrc.yml") ||
-				tc.state == "disabled" && d.Source != ".yarnrc.yml" {
+			if d.State != tc.state || tc.state == "" && (d.Minutes == nil || *d.Minutes != tc.minutes || d.Source != source) ||
+				tc.state == "disabled" && d.Source != source {
 				t.Fatalf("declared %+v", d)
 			}
 			limits := projectLimits(f, p)
-			for _, limit := range []string{yarnReleaseAgeInvalidLimit, yarnReleaseAgeDefaultLimit, scoped, yarnReleaseAgeOutsideLimit, yarnReleaseAgeOutsideUnknownLimit} {
+			for _, limit := range []string{yarnReleaseAgeInvalidLimit, yarnReleaseAgeDefaultLimit, yarnReleaseAgeEarlierLimit, scoped, yarnReleaseAgeOutsideLimit, yarnReleaseAgeOutsideUnknownLimit, yarnPinUnknownLimit} {
 				if slices.Contains(limits, limit) != slices.Contains(tc.limits, limit) {
 					t.Errorf("limits %q, want %q", limits, tc.limits)
 				}
@@ -469,6 +522,145 @@ func TestYarnReleaseAgeCLI(t *testing.T) {
 			expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
 			if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
 				t.Fatal("replay changed findings.json")
+			}
+		})
+	}
+}
+
+// #402: the evidence that applies Yarn's default release age, in order: yarnPath, the Yarn that
+// runs; the packageManager pin; a metadata 10 or later lockfile. A pin whose version cannot be
+// read, or a Yarn 1 pin (which cannot write a Berry lockfile), is skipped and the next evidence
+// decides; a pin of another manager is no Yarn pin. A readable pin to an earlier Yarn gives its
+// own limit (review r1).
+func TestYarnDefaultSource(t *testing.T) {
+	const unknown, earlier = yarnReleaseAgeDefaultLimit, yarnReleaseAgeEarlierLimit
+	for _, tc := range []struct {
+		name, pin, yarnPath string
+		metadata            int
+		want, limit         string
+	}{
+		{"packageManager", "yarn@4.19.0", "", 8, model.YarnDefaultPackageManager, ""},
+		{"packageManager with hash", "yarn@4.19.0+sha224.0123abcd", "", 8, model.YarnDefaultPackageManager, ""},
+		{"earlier packageManager", "yarn@4.14.0", "", 10, "", earlier},
+		{"Yarn 3 pin", "yarn@3.8.7", "", 10, "", earlier},
+		{"Yarn 1 pin, metadata 10", "yarn@1.22.22", "", 10, model.YarnDefaultLockfile, ""},
+		{"Yarn 1 pin, metadata 8", "yarn@1.22.22", "", 8, "", unknown},
+		{"metadata 10", "", "", 10, model.YarnDefaultLockfile, ""},
+		{"metadata 9", "", "", 9, "", unknown},
+		{"metadata 8", "", "", 8, "", unknown},
+		{"npm pin", "npm@10.8.0", "", 8, "", unknown},
+		{"pnpm pin", "pnpm@9.15.0", "", 8, "", unknown},
+		{"pnpm pin, metadata 10", "pnpm@9.15.0", "", 10, model.YarnDefaultLockfile, ""},
+		{"pin without a version", "yarn@4", "", 10, model.YarnDefaultLockfile, ""},
+		{"pin as a URL", "yarn@https://example.test/yarn.tgz", "", 8, "", unknown},
+		{"prerelease of 4.15.0", "yarn@4.15.0-rc.1", "", 8, "", unknown},
+		{"prerelease past 4.15", "yarn@4.16.0-rc.1", "", 8, model.YarnDefaultPackageManager, ""},
+		{"yarnPath", "", ".yarn/releases/yarn-4.19.0.cjs", 8, model.YarnDefaultYarnPath, ""},
+		{"yarnPath .js", "", "releases/yarn-4.15.0.js", 8, model.YarnDefaultYarnPath, ""},
+		{"earlier yarnPath", "yarn@4.19.0", ".yarn/releases/yarn-4.14.0.cjs", 10, "", earlier},
+		{"Yarn 1 yarnPath", "yarn@4.19.0", ".yarn/releases/yarn-1.22.22.cjs", 8, model.YarnDefaultPackageManager, ""},
+		{"yarnPath over an earlier pin", "yarn@4.14.0", ".yarn/releases/yarn-4.19.0.cjs", 8, model.YarnDefaultYarnPath, ""},
+		{"yarnPath without a version", "yarn@4.19.0", ".yarn/releases/yarn-berry.cjs", 8, model.YarnDefaultPackageManager, ""},
+		{"yarnPath that is not text", "", "", 10, model.YarnDefaultLockfile, ""},
+	} {
+		if got, limit := yarnDefaultSource(tc.pin, tc.yarnPath, tc.metadata); got != tc.want || limit != tc.limit {
+			t.Errorf("%s: %q %q, want %q %q", tc.name, got, limit, tc.want, tc.limit)
+		}
+	}
+}
+
+// #402: yarnPath is read from the nearest .yarnrc.yml that sets it in the project or a parent
+// inside the repository, as the gate is.
+func TestYarnDefaultYarnPathNearest(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	target := t.TempDir()
+	lock := get(t, filepath.Join("..", "testdata", "yarn", "berry-basic", "yarn-metadata-8.lock"))
+	put(t, filepath.Join(target, ".yarnrc.yml"), []byte("yarnPath: .yarn/releases/yarn-4.19.0.cjs\n"))
+	put(t, filepath.Join(target, "app", ".yarnrc.yml"), []byte("enableTelemetry: false\n"))
+	for _, tc := range []struct {
+		name, nearer string
+		minutes      int
+		source       string
+	}{
+		{"parent", "", 1440, model.YarnDefaultYarnPath},
+		{"nearer earlier release", "yarnPath: ../.yarn/releases/yarn-4.14.0.cjs\n", 0, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.nearer != "" {
+				put(t, filepath.Join(target, "app", ".yarnrc.yml"), []byte(tc.nearer))
+			}
+			root, err := os.OpenRoot(target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer root.Close()
+			var d copyDeclarations
+			limits := d.readYarnReleaseAge(root, target, model.Project{Dir: "app", Ecosystem: model.EcosystemYarn}, lock)
+			switch {
+			case tc.source == "" && (d.ReleaseAge != nil || !slices.Equal(limits, []string{yarnReleaseAgeEarlierLimit})):
+				t.Fatalf("%+v %q, want none with the earlier-pin limit", d.ReleaseAge, limits)
+			case tc.source != "" && (d.ReleaseAge == nil || d.ReleaseAge.Minutes != tc.minutes || d.ReleaseAge.Source != tc.source || len(limits) != 0):
+				t.Fatalf("%+v %q, want %d %s", d.ReleaseAge, limits, tc.minutes, tc.source)
+			}
+		})
+	}
+}
+
+// Review r1 (#402): Yarn's default release age reaches candidate evaluation. With Audit's floor
+// off, a metadata 10 lockfile or a Yarn 4.19.0 pin makes the default the effective minimum: the
+// companion's candidates[].release_age and the policy name the evidence, the clearing release
+// published two hours before the run is held as release_too_new and is no target, and the raw
+// replay reproduces findings.json and the companion byte for byte.
+func TestYarnDefaultReleaseAgeCandidates(t *testing.T) {
+	for _, tc := range []struct {
+		name, pin, source string
+		metadata8         bool
+	}{
+		{"metadata 10", "", model.YarnDefaultLockfile, false},
+		{"packageManager pin", "yarn@4.19.0", model.YarnDefaultPackageManager, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target := yarnTarget(t, "berry-basic")
+			if tc.metadata8 {
+				put(t, filepath.Join(target, "yarn.lock"), get(t, filepath.Join(target, "yarn-metadata-8.lock")))
+			}
+			if tc.pin != "" {
+				editText(t, filepath.Join(target, "package.json"), "{\n", "{\n  \"packageManager\": \""+tc.pin+"\",\n")
+			}
+			yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
+			var asked []string
+			var mu sync.Mutex
+			env := testEnv()
+			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+			env.packageTransport = adviceTransport(yarnAgedRegistry(&asked, &mu, map[string]time.Time{"minimist@1.2.6": fixedTime.Add(-2 * time.Hour)}))
+			out := filepath.Join(t.TempDir(), "out")
+			expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
+
+			policy := yarnProject(t, findings(t, out)).ReleaseAgePolicy
+			age := companionCandidates(t, out)[0].ReleaseAge
+			if policy == nil || policy.Declared.Minutes == nil || *policy.Declared.Minutes != 1440 || policy.Declared.Source != tc.source ||
+				policy.Effective.Minutes == nil || *policy.Effective.Minutes != 1440 || policy.Effective.Source != tc.source ||
+				age == nil || age.Minutes != 1440 || age.Source != tc.source {
+				t.Fatalf("policy %+v, candidates[].release_age %+v", policy, age)
+			}
+			companion := get(t, filepath.Join(out, companionName))
+			if !bytes.Contains(companion, []byte(`"release_too_new:`)) {
+				t.Fatal("the clearing release two hours old was not held as release_too_new")
+			}
+			c := readRecommendationCompanion(t, out).Candidates[0]
+			if c.Recommendations != nil && slices.ContainsFunc(*c.Recommendations, func(r facts.Recommendation) bool {
+				return slices.ContainsFunc(r.Actions, func(a facts.RecommendationAction) bool { return a.Package == "minimist" && a.Target == "1.2.6" })
+			}) {
+				t.Fatal("a release younger than Yarn's default is a target")
+			}
+
+			env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+			replay := filepath.Join(t.TempDir(), "replay")
+			expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+			for _, name := range []string{"findings.json", companionName} {
+				if !bytes.Equal(get(t, filepath.Join(out, name)), get(t, filepath.Join(replay, name))) {
+					t.Errorf("raw replay did not reproduce %s", name)
+				}
 			}
 		})
 	}
@@ -525,6 +717,8 @@ func TestYarnReleaseAgeOutside(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			target := yarnTarget(t, "berry-basic")
+			// At metadata 8 the lockfile does not apply Yarn's default (#402).
+			put(t, filepath.Join(target, "yarn.lock"), get(t, filepath.Join(target, "yarn-metadata-8.lock")))
 			yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
 			tc.write(filepath.Join(os.Getenv("HOME"), ".yarnrc.yml"))
 			out := filepath.Join(t.TempDir(), "out")

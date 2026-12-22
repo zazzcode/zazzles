@@ -1,11 +1,15 @@
 package comparison
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	auditcli "github.com/zazzcode/zazzles/audit/cli"
 )
 
 func TestSnapshotUsesOnlyReferencedRawEvidence(t *testing.T) {
@@ -170,5 +174,96 @@ func TestUnpinnedFrozenComparisonIsDescriptive(t *testing.T) {
 	out, err := Compare(req)
 	if err != nil || out.Qualified || len(out.Cleared) != 1 {
 		t.Fatalf("unpinned comparison: error=%v, qualified=%v, clears=%v", err, out.Qualified, out.Cleared)
+	}
+}
+
+// A Yarn project's bundle references its declarations file, which Audit needs to read the
+// lockfile's copies; the snapshot copies it, so Audit's check of the copied bundle passes.
+func TestSnapshotCopiesYarnDeclarations(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	journey := filepath.Join(auditTestData, "yarn-commands", "journey")
+	for name, source := range map[string]string{"package.json": "package.json", "yarn.lock": filepath.Join("4", "yarn.lock")} {
+		if err := os.MkdirAll(target, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(target, name), mustRead(t, filepath.Join(journey, source)), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var packages []string
+	for _, name := range []string{"zz-child", "zz-parent", "zz-tool"} {
+		packages = append(packages, `{"package":{"name":"`+name+`","version":"1.0.0","ecosystem":"npm","purl":"pkg:npm/`+name+`@1.0.0"}}`)
+	}
+	osv := filepath.Join(dir, "all.json")
+	if err := os.WriteFile(osv, []byte(`{"results":[{"source":{"path":"yarn.lock","type":"lockfile"},"packages":[`+strings.Join(packages, ",")+`]}]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", dir)
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("XDG_CACHE_HOME", dir)
+	bundle := filepath.Join(dir, "bundle")
+	var stdout, stderr bytes.Buffer
+	args := []string{"ingest", "--target", target, "--out", bundle, "--offline", "--osv-yarn", ".=" + osv, "--tool-version", "osv-scanner=2.7.1"}
+	if exit := auditcli.Run(args, auditcli.Env{}, &stdout, &stderr); exit != 0 {
+		t.Fatalf("Audit ingest exit %d: %s %s", exit, stdout.String(), stderr.String())
+	}
+	var manifest struct {
+		Projects []struct {
+			YarnDeclarations *fileRef `json:"yarn_declarations"`
+		} `json:"projects"`
+	}
+	if err := json.Unmarshal(mustRead(t, filepath.Join(bundle, "raw", "run.json")), &manifest); err != nil || len(manifest.Projects) != 1 || manifest.Projects[0].YarnDeclarations == nil {
+		t.Fatalf("the bundle references no Yarn declarations: %+v, %v", manifest, err)
+	}
+	ref := manifest.Projects[0].YarnDeclarations
+	s, err := captureBundle(bundle, t.TempDir())
+	if err != nil || s.digests[ref.Path] != ref.SHA256 {
+		t.Fatalf("snapshot of %s: digest %q, want %q, %v", ref.Path, s.digests[ref.Path], ref.SHA256, err)
+	}
+	if before, after, err := Discover(bundle, bundle); err != nil || before != after {
+		t.Fatalf("Audit's check of the copied Yarn bundle: %q %q %v", before, after, err)
+	}
+}
+
+// A manager whose detector saves one pass for every scope (intake's one-pass rule, today Yarn's
+// OSV-Scanner pass with scope all) proves both scopes with that one successful pass; npm and
+// pnpm still need an all and a prod pass, and a failed or missing all pass still holds.
+func TestScopeHoldsOnePass(t *testing.T) {
+	pass := func(scope string, exit int, reason string) map[string]any {
+		return map[string]any{"scope": scope, "exit": exit, "reason": reason, "input": map[string]string{"path": "x", "sha256": "y"}}
+	}
+	for _, tc := range []struct {
+		name, ecosystem string
+		passes          []map[string]any
+		held            bool
+	}{
+		{"yarn one all pass", "yarn", []map[string]any{pass("all", 1, "")}, false},
+		{"yarn clean all pass", "yarn", []map[string]any{pass("all", 0, "")}, false},
+		{"yarn failed all pass", "yarn", []map[string]any{pass("all", 255, "")}, true},
+		{"yarn all pass with a reason", "yarn", []map[string]any{pass("all", 1, "timeout")}, true},
+		{"yarn no pass", "yarn", nil, true},
+		{"yarn prod pass only", "yarn", []map[string]any{pass("prod", 1, "")}, true},
+		{"npm all pass only", "npm", []map[string]any{pass("all", 1, "")}, true},
+		{"pnpm all pass only", "pnpm", []map[string]any{pass("all", 0, "")}, true},
+		{"npm both passes", "npm", []map[string]any{pass("all", 1, ""), pass("prod", 0, "")}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw, err := json.Marshal(map[string]any{"projects": []any{map[string]any{
+				"project": map[string]any{"dir": ".", "ecosystem": tc.ecosystem}, "passes": tc.passes,
+			}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var s snapshot
+			if err := json.Unmarshal(raw, &s.manifest); err != nil {
+				t.Fatal(err)
+			}
+			holds := s.scopeHolds("after", []project{{Dir: ".", Ecosystem: tc.ecosystem}})
+			want := []string{"after_scope_pair_unproven:" + projectKey(".", tc.ecosystem)}
+			if tc.held != (len(holds) != 0) || tc.held && !slices.Equal(holds, want) {
+				t.Errorf("holds %v, held %t", holds, tc.held)
+			}
+		})
 	}
 }

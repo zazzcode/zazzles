@@ -9,7 +9,7 @@ describe incomplete evidence.
 |---|---|
 | `retain DIR FILE` | Store a sanitized artifact by digest in an existing private directory. |
 | `inventory REPO SHA BUNDLE` | Generate the combined capture request from the committed Git inventory. |
-| `inspect [--require-recommendations] REQUEST` | Validate both scopes and report keys, coverage, strategy and associations. |
+| `inspect [--require-recommendations] REQUEST [REPO]` | Validate both scopes and report keys, coverage, strategy and associations. Pass `REPO` so a Yarn project's committed settings are read; without it every Yarn project is held. |
 | `coverage [--require-recommendations] REPO SHA BUNDLE` | Read one Python or Composer scope. Use the [recommendation check](recommendations.md) at planning and verification checkpoints. |
 | `outcome REPO BEFORE AFTER` | Compare both inventory requests, including locked versions, affected copies and holds. |
 | `ci PLAN.json OBSERVED.json` | Reconcile [expected and observed CI jobs](ci.md#reconcile-saved-job-evidence). |

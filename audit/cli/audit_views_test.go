@@ -74,7 +74,7 @@ func fixtureHTML(t *testing.T) string {
 	out := auditSample(t)
 	f := findings(t, out)
 	companion := reportCompanion(out, f)
-	if digest(companion) != "34400da8d58f7a85d3f5c673fda6365e1fa4c314d81a0fd5fd7c1d017a316f38" {
+	if digest(companion) != "9a248ec6209b7397cd0854fce9d83496a8f2506824c0f8b600a1b0e301f69827" {
 		t.Fatal("unexpected companion")
 	}
 	in := bundle{}.digestInputWithoutTrials(f, companion)

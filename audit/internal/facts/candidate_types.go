@@ -98,7 +98,9 @@ type ProjectCandidates struct {
 }
 
 // ReleaseAgeRecord names the effective minimum release age and the source that set it:
-// "zazzles-floor", "pnpm-workspace.yaml", ".npmrc" or "pnpm-11-default".
+// "zazzles-floor", "pnpm-workspace.yaml", ".npmrc", "pnpm-11-default", ".yarnrc.yml" or one of
+// Yarn's defaults, "yarn-packagemanager-default", "yarn-yarnpath-default" or
+// "yarn-lockfile-default".
 type ReleaseAgeRecord struct {
 	Minutes int    `json:"minutes"`
 	Source  string `json:"source"`

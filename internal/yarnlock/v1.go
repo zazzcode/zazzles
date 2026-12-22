@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -154,30 +155,24 @@ func (raw *v1Entry) entry() (Entry, error) {
 		e.Name = name
 	}
 	resolved, hasResolved := raw.fields["resolved"]
-	switch {
-	case hasResolved:
-		name, registry, public := tarball(resolved, version)
-		if !registry {
-			e.Kind, e.Commit = Other, commit(resolved)
-			break
+	if hasResolved {
+		if name, registry, public := tarball(resolved, version); registry {
+			e.Kind, e.Name, e.Source = Registry, name, Private
+			if public {
+				e.Source = Public
+			}
+			return e, nil
 		}
-		e.Kind, e.Name, e.Source = Registry, name, Private
-		if public {
-			e.Source = Public
-		}
-	default:
+	} else if !slices.ContainsFunc(raw.specs, func(spec string) bool { _, r := SplitSpecifier(spec); return !registryRange(r) }) {
 		// An offline mirror writes no resolved URL. The entry is a registry copy only when every
 		// specifier can only name a registry package.
-		e.Kind, e.Source = Registry, Unknown
-		for _, spec := range raw.specs {
-			if _, r := SplitSpecifier(spec); !registryRange(r) {
-				e.Kind, e.Source = Other, ""
-			}
-		}
-		if e.Kind == Registry && !ValidName(e.Name) {
+		if !ValidName(e.Name) {
 			return Entry{}, fmt.Errorf("invalid package name %q", e.Name)
 		}
+		e.Kind, e.Source = Registry, Unknown
+		return e, nil
 	}
+	e.v1Source(resolved, raw.specs)
 	return e, nil
 }
 

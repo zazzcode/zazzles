@@ -22,11 +22,14 @@ const (
 	Berry = "berry"
 )
 
-// Entry kinds (D-5).
+// Entry kinds (D-5, Audit 23).
 const (
 	Registry  = "registry"
 	Workspace = "workspace"
 	Patch     = "patch"
+	Local     = "local" // a file:, portal: or link: package in a directory of the project
+	Git       = "git"
+	URL       = "url" // an http(s) source that is no registry tarball
 	Other     = "other"
 )
 
@@ -68,11 +71,15 @@ type boundKey struct {
 type Entry struct {
 	Descriptors   []string // every specifier of the entry, as written, sorted
 	Name, Version string   // the real package name and its locked version
-	Kind          string   // Registry, Workspace, Patch or Other
+	Kind          string   // Registry, Workspace, Patch, Local, Git, URL or Other
 	Member        string   // directory, for a workspace entry
-	Base          string   // the locator a patch entry patches, for example "name@npm:1.0.0"
-	BuiltinPatch  bool     // a patch Yarn applies to every project
-	Commit        string   // the commit of a git entry, which OSV-Scanner reports it by
+	Protocol      string   // file, portal or link, for a local entry
+	// Path is a local entry's directory: in Berry joined to its declarer's directory, in v1, whose
+	// lockfile does not record the declarer, as written. Clean and inside the project.
+	Path         string
+	Base         string // the locator a patch entry patches, for example "name@npm:1.0.0"
+	BuiltinPatch bool   // a patch Yarn applies to every project
+	Commit       string // the commit of a git entry, which OSV-Scanner reports it by
 	// Resolution is a Berry entry's resolution as written: its locator, which Yarn names in
 	// "::locator=" when it binds a dependency's relative range to this entry.
 	Resolution string
@@ -85,6 +92,8 @@ type Entry struct {
 	OptionalPeers []string
 	Platforms     []string
 	Architectures []string
+
+	parent string // a Berry local entry's declarer, from the locator= of its resolution
 }
 
 // Read recognizes the format strictly and returns an error for anything else.
@@ -120,6 +129,7 @@ func Read(data []byte) (Lock, error) {
 	if err := lock.index(); err != nil {
 		return Lock{}, err
 	}
+	lock.locate()
 	return lock, nil
 }
 

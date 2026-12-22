@@ -123,16 +123,24 @@ type candidateAssessment struct {
 	Groups          []json.RawMessage `json:"groups"`
 }
 
-// heldEcosystem reports an ecosystem the intake binds but whose recommendations it holds: Yarn,
-// until a later specification verifies Yarn commands (Audit 06 D-10, D-11). Its evidence is
-// unsupported and its candidates are withheld from the strategy.
-func heldEcosystem(ecosystem string) bool { return ecosystem == "yarn" }
-
 func missingRecommendations(reason string) RecommendationEvidence {
 	return RecommendationEvidence{Status: "missing", Reasons: []string{reason}, Recovery: "recapture"}
 }
 
+// recommendations reads a project's evidence without the committed files, as Inspect does: a
+// Yarn project is held with yarn_line_unconfirmed.
 func (s *capture) recommendations(id string, bound bool) RecommendationEvidence {
+	held := ""
+	if p := s.reports[id]; p != nil && p.Ecosystem == "yarn" {
+		held = yarnLineUnconfirmed
+	}
+	return s.evidence(id, bound, held)
+}
+
+// evidence reads a project's evidence. held is the second reason that holds a Yarn project
+// (Audit 22 D-11), "" for any other project and for an admitted Yarn project, whose
+// recommendations are read as an npm project's.
+func (s *capture) evidence(id string, bound bool, held string) RecommendationEvidence {
 	p := s.reports[id]
 	if p == nil || s.projects[id] == nil {
 		return missingRecommendations("project_missing")
@@ -147,12 +155,12 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 	// base is the companion's runtime baseline, read only from an assessment intake uses.
 	var base *runtimeBaseline
 	switch {
-	case heldEcosystem(p.Ecosystem):
-		// The Agent does no Yarn work until a later specification verifies Yarn commands
-		// (Audit 06 D-10, D-11): the project is bound and its recommendations are held,
-		// whichever evaluator wrote them.
+	case held != "":
+		// A Yarn project whose line, Yarn release or install layout the gate does not admit
+		// (Audit 22 D-11) is bound and its recommendations are held, whichever evaluator wrote
+		// them. Its affected copies stay in the objective.
 		r.Status, r.Recovery = "unsupported", "review_capability"
-		r.Reasons = append([]string{"yarn_commands_unverified"}, c.Reasons...)
+		r.Reasons = append([]string{yarnCommandsUnverified, held}, c.Reasons...)
 	case assessed && s.outdated != 0:
 		// The companion's evaluator is older than this build's. Its assessment is never read as
 		// recommendation evidence; an offline reevaluation of a private copy replaces it.
@@ -163,7 +171,7 @@ func (s *capture) recommendations(id string, bound bool) RecommendationEvidence 
 		// only a capture with a matching Audit build gives recommendation evidence.
 		r.Status, r.Recovery = "missing", "recapture"
 		r.Reasons = []string{"candidate_evaluator_newer:" + strconv.Itoa(s.newer)}
-	case !slices.Contains([]string{"npm", "pnpm", "php", "python"}, p.Ecosystem) || c.Status == "unsupported":
+	case !slices.Contains([]string{"npm", "pnpm", "yarn", "php", "python"}, p.Ecosystem) || c.Status == "unsupported":
 		r.Status, r.Recovery = "unsupported", "review_capability"
 		r.Reasons = append([]string{"unsupported_assessment"}, c.Reasons...)
 	case c.Recommendations == nil || r.Evaluator == 0:

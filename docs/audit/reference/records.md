@@ -18,8 +18,9 @@ records by ID, then `residual-group` records by ID.
 
 Records describe installed copies, which npm, pnpm and Yarn graphs give. A Yarn copy is one
 locked resolution, located as `name@version`. A Yarn record has its action, as an npm or pnpm
-record does, with `command_reason: template_not_implemented` and no `commands`: no Yarn command
-has been verified yet, so the next step is prose.
+record does, with `commands` for the project's Yarn line where a recorded run of real Yarn
+confirmed the template, and `command_reason` otherwise; digest.md names the line
+([Yarn commands](rules/planning.md#yarn-commands)).
 A Composer or Python project has no copy rows: the digest marks its copies not computed, and its plan is in
 `remediation.json`, as `candidates[].plan` when recommendations were computed and as
 `candidates[].groups` for flat Python requirements.

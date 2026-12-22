@@ -133,11 +133,11 @@ func TestYarnDriftCopies(t *testing.T) {
 
 // Review r1: two members declaring one link: and one relative patch: range each get their own
 // key from Yarn, bound by the member's locator. Each edge resolves to its member's key, so
-// nothing is drift, the link is unsupported_resolution and the patched copy is attributed to both
-// members.
+// nothing is drift, the link is one followed local package (Audit 23 D-3) and the patched copy
+// is attributed to both members.
 func TestYarnTwoParents(t *testing.T) {
 	p, out := yarnCopies(t, yarnTarget(t, "berry-two-parents"), "berry-two-parents", 0)
-	if p.Status != "partial" || !slices.Equal(p.Reasons, []string{"unsupported_resolution"}) {
+	if p.Status != "computed" || len(p.Reasons) != 0 {
 		t.Fatalf("assessment %s %q", p.Status, p.Reasons)
 	}
 	i := slices.IndexFunc(p.Copies, func(c facts.Copy) bool { return c.Location == "minimist@1.2.5" })

@@ -23,6 +23,16 @@ func TestReleaseAgePolicyValid(t *testing.T) {
 		{"Yarn's .yarnrc.yml", ReleaseAgePolicy{Declared: value(4320, ".yarnrc.yml"), FloorMinutes: agePtr(1440), Effective: value(4320, ".yarnrc.yml")}, true},
 		{"Yarn disabled", ReleaseAgePolicy{Declared: ReleaseAgeValue{State: "disabled", Source: ".yarnrc.yml"}, FloorMinutes: agePtr(0), Effective: value(0, "zazzles-floor")}, true},
 		{"not applied", ReleaseAgePolicy{Declared: value(60, ".npmrc"), Effective: ReleaseAgeValue{State: "not_applied"}}, true},
+		// #402: Yarn's default, by the evidence that applied it; a default is never disabled.
+		{"Yarn default by packageManager", ReleaseAgePolicy{Declared: value(1440, YarnDefaultPackageManager), FloorMinutes: agePtr(1440), Effective: value(1440, YarnDefaultPackageManager)}, true},
+		{"Yarn default by yarnPath", ReleaseAgePolicy{Declared: value(1440, YarnDefaultYarnPath), FloorMinutes: agePtr(0), Effective: value(1440, YarnDefaultYarnPath)}, true},
+		{"Yarn default by the lockfile", ReleaseAgePolicy{Declared: value(1440, YarnDefaultLockfile), Effective: ReleaseAgeValue{State: "not_applied"}}, true},
+		{"Yarn default disabled", ReleaseAgePolicy{Declared: ReleaseAgeValue{State: "disabled", Source: YarnDefaultLockfile}, FloorMinutes: agePtr(0), Effective: value(0, "zazzles-floor")}, false},
+		{"pnpm default disabled", ReleaseAgePolicy{Declared: ReleaseAgeValue{State: "disabled", Source: "pnpm-11-default"}, FloorMinutes: agePtr(0), Effective: value(0, "zazzles-floor")}, false},
+		// Review r1: a default holds its own minutes.
+		{"Yarn default with other minutes", ReleaseAgePolicy{Declared: value(999, YarnDefaultLockfile), FloorMinutes: agePtr(0), Effective: value(999, YarnDefaultLockfile)}, false},
+		{"pnpm default with other minutes", ReleaseAgePolicy{Declared: value(999, "pnpm-11-default"), FloorMinutes: agePtr(0), Effective: value(999, "pnpm-11-default")}, false},
+		{"unknown Yarn default", ReleaseAgePolicy{Declared: value(1440, "yarn-default"), FloorMinutes: agePtr(0), Effective: value(1440, "yarn-default")}, false},
 		{"effective without a declaration", ReleaseAgePolicy{Declared: none, FloorMinutes: agePtr(0), Effective: value(9999999, ".npmrc")}, false},
 		{"effective above the floor from nowhere", ReleaseAgePolicy{Declared: none, FloorMinutes: agePtr(1440), Effective: value(2000, "zazzles-floor")}, false},
 		{"declaration lost to a lower floor", ReleaseAgePolicy{Declared: value(4320, ".npmrc"), FloorMinutes: agePtr(1440), Effective: value(1440, "zazzles-floor")}, false},

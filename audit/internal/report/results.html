@@ -25,8 +25,8 @@
 {{with .Results}}
 {{if or .Badges .Planned .PackagePlan}}<section id="actions" class="scope">
 <h2>{{if or .Planned .PackagePlan}}Proposed remediation plan{{else}}Runtime prerequisites{{end}}</h2>
-{{range .Projects}}{{if .Planned}}<p class="project-effect"><strong>{{.Label}}</strong> · <code>{{.Manifest}}</code> · {{.Affected}} affected · {{quantity .Covered "projected clear"}} · {{.Left}} remaining {{with .First}}<a href="#{{.}}">First change</a>{{end}} {{with .Prerequisite}}<a href="#{{.}}">Prerequisite</a>{{end}}</p>{{end}}{{end}}
-{{with .PackagePlan}}{{range .Projects}}<p class="project-effect"><strong>{{.Label}}</strong> · <code>{{.Source}}</code> · {{.Summary}} {{with .First}}<a href="#{{.}}">First change</a>{{end}}</p>{{end}}
+{{range .Projects}}{{if .Planned}}<p class="project-effect"><strong>{{.Label}}</strong> · <code>{{.Manifest}}</code> · {{.Affected}} affected · {{quantity .Covered "projected clear"}} · {{.Left}} remaining {{with .First}}<a href="#{{.}}">First change</a>{{end}} {{with .Prerequisite}}<a href="#{{.}}">Prerequisite</a>{{end}}</p>{{if .YarnScope}}{{template "yarnScopeNote"}}{{end}}{{end}}{{end}}
+{{with .PackagePlan}}{{range .Projects}}<p class="project-effect"><strong>{{.Label}}</strong> · <code>{{.Source}}</code> · {{.Summary}} {{with .First}}<a href="#{{.}}">First change</a>{{end}}</p>{{if .YarnScope}}{{template "yarnScopeNote"}}{{end}}{{end}}
 {{if .Independent}}<p>Package recommendations are individual candidates. Verify direct dependencies and compatibility together before applying changes.</p>{{end}}{{end}}
 {{if .Badges}}<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
 {{range .Badges}}<span>{{.Scope}} <b class="badge {{.Status}}">● {{runtimeStatus .Status}}</b></span>{{end}}

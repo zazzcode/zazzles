@@ -44,6 +44,9 @@ const memberPrefix = pnpm.ImporterPrefix
 type node struct {
 	key, name, version       string
 	member                   bool
+	local, link              bool   // a followed file:, portal: or link: package (Audit 23 D-5)
+	source                   bool   // a git or URL package: reached for its scope, never a copy
+	origin, commit, id       string // a source's kind, commit and entry digest
 	public                   bool
 	patched                  bool // a project patch: advisories are matched on the unpatched version
 	platforms, architectures []string
@@ -79,10 +82,17 @@ type graph struct {
 	renamed map[string]bool // copies whose lockfile key names another package
 	roots   []root
 	links   []link
-	// unlisted counts entries that are no copy: git, file, link or URL entries and patches
-	// whose base entry is absent. They are in no record, the inventory or the SBOM.
+	locals  []string // local package keys, sorted
+	sources []string // git and URL package keys, in lockfile order
+	// unlisted counts entries that are not read: exec:, a file: tarball, a local path that is
+	// not followed, another protocol and a patch whose base entry is absent (Audit 23 D-8).
 	unlisted int
+	// entryNode is the node key of each lockfile entry, "" for an entry with no node.
+	entryNode []string
 }
+
+// copy reports a registry copy: a node that is no member, local package or source.
+func (n *node) copy() bool { return !n.member && !n.local && !n.source }
 
 func read(lockData, declData []byte) (*graph, error) {
 	lock, err := yarnlock.Read(lockData)
@@ -94,44 +104,9 @@ func read(lockData, declData []byte) (*graph, error) {
 		return nil, err
 	}
 	g := &graph{lock: lock, decl: decl, nodes: map[string]*node{}, renamed: map[string]bool{}}
-	nodeOf := make([]string, len(lock.Entries))
-	for i, e := range lock.Entries {
-		if e.Kind != yarnlock.Registry {
-			continue
-		}
-		key := e.Name + "@" + e.Version
-		if name, _ := yarnlock.SplitSpecifier(e.Descriptors[0]); lock.Format == yarnlock.V1 && name != e.Name && !aliased(e.Descriptors[0]) {
-			g.renamed[key] = true
-		}
-		public := decl.RegistryPublic && (e.Source == yarnlock.Public || lock.Format == yarnlock.Berry && e.Source == yarnlock.Unknown)
-		n := g.nodes[key]
-		if n == nil {
-			n = &node{key: key, name: e.Name, version: e.Version, public: public, platforms: e.Platforms, architectures: e.Architectures}
-			g.nodes[key] = n
-			g.copies = append(g.copies, key)
-		}
-		n.public = n.public && public
-		nodeOf[i] = key
-	}
-	// A patch is the same copy as the entry it patches; a project patch makes it not public.
-	for i, e := range lock.Entries {
-		if e.Kind != yarnlock.Patch {
-			continue
-		}
-		name, ref := yarnlock.SplitSpecifier(e.Base)
-		version, ok := strings.CutPrefix(ref, "npm:")
-		if n := g.nodes[name+"@"+version]; ok && n != nil && !n.member {
-			nodeOf[i] = n.key
-			if !e.BuiltinPatch {
-				n.patched, n.public = true, false
-			}
-		}
-	}
-	for i, e := range lock.Entries {
-		if e.Kind == yarnlock.Other || e.Kind == yarnlock.Patch && nodeOf[i] == "" {
-			g.unlisted++
-		}
-	}
+	nodeOf := g.addCopies()
+	g.entryNode = nodeOf
+	g.addLocals(nodeOf)
 	for _, m := range decl.Members {
 		key := memberPrefix + m.Dir
 		g.nodes[key] = &node{key: key, name: m.Name, member: true}
@@ -154,7 +129,7 @@ func read(lockData, declData []byte) (*graph, error) {
 		case target.Entry < 0 || lock.Entries[target.Entry].Kind == yarnlock.Workspace && nodeOf[target.Entry] == "":
 			return "", "unsupported_workspace_link"
 		case nodeOf[target.Entry] == "":
-			// A git, file, link, portal or URL entry, or a patch without its base: no copy.
+			// An entry that is not read: no node.
 			return "", "unsupported_resolution"
 		}
 		return nodeOf[target.Entry], ""
@@ -171,7 +146,8 @@ func read(lockData, declData []byte) (*graph, error) {
 		declare("", m.Dir, m.Locator(), kindDev, m.Development)
 	}
 	for i, e := range lock.Entries {
-		if n := g.nodes[nodeOf[i]]; n != nil && !n.member {
+		// A link: package's dependencies are not installed and a source's are not walked.
+		if n := g.nodes[nodeOf[i]]; n != nil && !n.member && !n.link && !n.source {
 			declare(n.key, "", e.Resolution, kindProd, e.Dependencies)
 			declare(n.key, "", e.Resolution, kindOptional, e.Optional)
 		}
@@ -199,7 +175,47 @@ func read(lockData, declData []byte) (*graph, error) {
 			cmp.Compare(boolInt(a.dev), boolInt(b.dev)), strings.Compare(a.rng, b.rng))
 	})
 	slices.Sort(g.copies)
+	slices.Sort(g.locals)
 	return g, nil
+}
+
+// addCopies adds one node per registry name and version, and maps each registry entry, and each
+// patch whose base is present, to its copy. It returns the node key of each entry.
+func (g *graph) addCopies() []string {
+	nodeOf := make([]string, len(g.lock.Entries))
+	for i, e := range g.lock.Entries {
+		if e.Kind != yarnlock.Registry {
+			continue
+		}
+		key := e.Name + "@" + e.Version
+		if name, _ := yarnlock.SplitSpecifier(e.Descriptors[0]); g.lock.Format == yarnlock.V1 && name != e.Name && !aliased(e.Descriptors[0]) {
+			g.renamed[key] = true
+		}
+		public := g.decl.RegistryPublic && (e.Source == yarnlock.Public || g.lock.Format == yarnlock.Berry && e.Source == yarnlock.Unknown)
+		n := g.nodes[key]
+		if n == nil {
+			n = &node{key: key, name: e.Name, version: e.Version, public: public, platforms: e.Platforms, architectures: e.Architectures}
+			g.nodes[key] = n
+			g.copies = append(g.copies, key)
+		}
+		n.public = n.public && public
+		nodeOf[i] = key
+	}
+	// A patch is the same copy as the entry it patches; a project patch makes it not public.
+	for i, e := range g.lock.Entries {
+		if e.Kind != yarnlock.Patch {
+			continue
+		}
+		name, ref := yarnlock.SplitSpecifier(e.Base)
+		version, ok := strings.CutPrefix(ref, "npm:")
+		if n := g.nodes[name+"@"+version]; ok && n != nil && !n.member {
+			nodeOf[i] = n.key
+			if !e.BuiltinPatch {
+				n.patched, n.public = true, false
+			}
+		}
+	}
+	return nodeOf
 }
 
 // aliased reports whether a v1 specifier is an npm: alias, whose key names the alias.
@@ -239,8 +255,9 @@ func (g *graph) reach(roots []root) map[string]bool {
 	return seen
 }
 
-// scopes classifies every copy: prod when a production or optional root reaches it, dev when
-// only development roots do, and prod when no root reaches it (recall first, D-7).
+// scopes classifies every node but the members: prod when a production or optional root reaches
+// it, dev when only development roots do, and prod when no root reaches it (recall first, D-7).
+// It counts the copies no root reaches.
 func (g *graph) scopes() (map[string]string, int) {
 	var prodRoots, devRoots []root
 	for _, r := range g.roots {
@@ -253,15 +270,18 @@ func (g *graph) scopes() (map[string]string, int) {
 	prod, dev := g.reach(prodRoots), g.reach(devRoots)
 	scope := map[string]string{}
 	unreached := 0
-	for _, key := range g.copies {
+	for key, n := range g.nodes {
 		switch {
+		case n.member:
 		case prod[key]:
 			scope[key] = "prod"
 		case dev[key]:
 			scope[key] = "dev"
 		default:
 			scope[key] = "prod"
-			unreached++
+			if n.copy() {
+				unreached++
+			}
 		}
 	}
 	return scope, unreached
@@ -398,19 +418,23 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 		limits = append(limits, fmt.Sprintf("%d locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production", unreached))
 	}
 	if g.unlisted > 0 {
-		limits = append(limits, fmt.Sprintf("%d locked packages are not registry copies (git, file, link, a patch without its base or an unrecognized URL); they are not in the inventory", g.unlisted))
+		limits = append(limits, fmt.Sprintf("%d locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory", g.unlisted))
+	}
+	if len(g.sources) > 0 {
+		limits = append(limits, fmt.Sprintf("%d locked packages come from git or a URL; their own dependencies are not followed", len(g.sources)))
 	}
 	if patched := len(slices.DeleteFunc(slices.Clone(g.copies), func(k string) bool { return !g.nodes[k].patched })); patched > 0 {
 		limits = append(limits, fmt.Sprintf("%d patched copies: advisories are matched on the unpatched version", patched))
 	}
 	libraries := []model.Library{}
 	other := 0
+	reached := g.reach(g.roots)
 	for _, row := range rows {
 		if len(row.Advisories) == 0 {
 			continue
 		}
 		key := row.Name + "@" + row.Version
-		if n := g.nodes[key]; row.Ecosystem == "npm" && n != nil && !n.member {
+		if n := g.nodes[key]; row.Ecosystem == "npm" && n != nil && n.copy() {
 			l := model.Library{Name: n.name, Version: n.version, Scope: scopes[key], Direct: direct[key], Advisories: row.Advisories}
 			p, count := g.paths(roots, key)
 			l.SetPaths(p)
@@ -418,13 +442,21 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 			libraries = append(libraries, l)
 			continue
 		}
-		e, ok := g.otherEntry(row)
+		i, ok := g.otherEntry(row)
 		if !ok {
 			return nil, nil, fmt.Errorf("OSV-Scanner reported a vulnerable package that yarn.lock does not lock: %s", model.CleanText(row.Name))
 		}
-		other++
-		libraries = append(libraries, model.Library{Name: e.Name, Version: e.Version, Scope: "prod", Paths: []model.Path{},
-			DirectnessUnknown: true, Advisories: row.Advisories})
+		e := g.lock.Entries[i]
+		l := model.Library{Name: e.Name, Version: e.Version, Scope: "prod", Paths: []model.Path{}, DirectnessUnknown: true, Advisories: row.Advisories}
+		// A git, URL or followed local package a declared root reaches is placed by the walk.
+		if key := g.entryNode[i]; key != "" && reached[key] && !g.nodes[key].member {
+			p, count := g.paths(roots, key)
+			l.Scope, l.Direct, l.DirectnessUnknown, l.PathCount = scopes[key], direct[key], false, count
+			l.SetPaths(p)
+		} else {
+			other++
+		}
+		libraries = append(libraries, l)
 	}
 	if other > 0 {
 		limits = append(limits, fmt.Sprintf("%d vulnerable packages are not registry copies; their scope and paths are not known", other))
@@ -440,17 +472,17 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 
 // otherEntry finds the lockfile entry of a vulnerable row that is not a registry copy: a git row
 // by its commit, an npm row by name and version.
-func (g *graph) otherEntry(row osvscanner.NPMPackage) (yarnlock.Entry, bool) {
-	for _, e := range g.lock.Entries {
+func (g *graph) otherEntry(row osvscanner.NPMPackage) (int, bool) {
+	for i, e := range g.lock.Entries {
 		if e.Kind == yarnlock.Registry {
 			continue
 		}
 		if row.Ecosystem == "GIT" && e.Commit != "" && e.Commit == row.Commit ||
 			row.Ecosystem == "npm" && e.Name == row.Name && e.Version == row.Version && model.IsVersion(e.Version) {
-			return e, true
+			return i, true
 		}
 	}
-	return yarnlock.Entry{}, false
+	return 0, false
 }
 
 // Inventory lists every registry copy with its scope, for the SBOM, freshness and drivers.

@@ -174,3 +174,5 @@ Record implementation and verification per the [execution records convention](..
 ## 13. Implementation and review change log
 
 2026-12-06 — Draft review refined Python input coverage, separated evidence statuses, and defined versioned replay and coordinated intermediate or override actions.
+
+2026-12-21 — Owner decision: `candidate_evaluation_version` is raised at least once before each release when any output changed since the last raise, not on every output change. Evaluator 12 covers every output change made since 11. The rule is stated in [contributing](../../../docs/contributing.md#is-it-a-rule-and-which-layer).

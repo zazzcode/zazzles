@@ -21,7 +21,9 @@ list: it never enters `node_modules`, `.git`, `.hg`, `.svn`, `.zazzles`, `--out`
 repository root, `__pycache__`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.cache`,
 `.parcel-cache`, `coverage`, `.nyc_output`, `.pnpm-store` or `.yarn`, and it walks directories
 with ambiguous names such as `build`, `out`, `dist`, `vendor`, `bin`, `target` and `tmp`, where
-hand-written source also lives. It reads regular files only and follows no symlink: a link whose
+hand-written source also lives. At any level it never reads lockfiles or the files Yarn
+Plug'n'Play generates on install: `.pnp.cjs`, `.pnp.js`, `.pnp.loader.mjs` and `.pnp.data.json`.
+It reads regular files only and follows no symlink: a link whose
 target is inside the scan root is skipped because the target is read on its own path, and any
 other link (out of the scan root, into a skipped directory, dangling) makes the scan incomplete
 with the limit `symlink`.

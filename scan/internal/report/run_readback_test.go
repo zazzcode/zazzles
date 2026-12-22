@@ -17,37 +17,58 @@ import (
 // TestRunPublicationReadBack: the check of a published findings.json gives
 // the error it always gave when the file changed after it was written and
 // before it was checked, and publishes no marker; an unchanged file, or one
-// replaced by the same bytes, is published.
+// replaced by the same bytes, is published. A case marked recorded also
+// records the size and digest of the new bytes, as a writer that wrote them
+// itself would: only the head pass, the wire pass or the checks of the
+// decoded pair can refuse it.
 func TestRunPublicationReadBack(t *testing.T) {
 	m := fixedRunTestManifest()
 	written := readRunTestFile(t, mustRunBundle(t, m), analysis.RunFindingsName)
 	const digest = "digest_mismatch: recorded findings size or digest differs"
 	const document = "invalid_json: invalid JSON document or Unicode"
 	for _, tc := range []struct {
-		name   string
-		limit  int64
-		change func(raw []byte) []byte
-		want   string
+		name     string
+		limit    int64
+		change   func(raw []byte) []byte
+		want     string
+		recorded bool
 	}{
-		{"unchanged", 0, nil, ""},
-		{"replaced by the same bytes", 0, func(raw []byte) []byte { return raw }, ""},
-		{"truncated by the last byte", 0, func(raw []byte) []byte { return raw[:len(raw)-1] }, digest},
-		{"truncated to half", 0, func(raw []byte) []byte { return raw[:len(raw)/2] }, document},
-		{"emptied", 0, func(raw []byte) []byte { return nil }, document},
+		{"unchanged", 0, nil, "", false},
+		{"replaced by the same bytes", 0, func(raw []byte) []byte { return raw }, "", false},
+		{"truncated by the last byte", 0, func(raw []byte) []byte { return raw[:len(raw)-1] }, digest, false},
+		{"truncated to half", 0, func(raw []byte) []byte { return raw[:len(raw)/2] }, document, false},
+		{"emptied", 0, func(raw []byte) []byte { return nil }, document, false},
 		{"one byte changed, still valid", 0, func(raw []byte) []byte {
 			return replaceOnce(t, raw, "synthetic-private-source", "synthetic-private-sourcf")
-		}, digest},
-		{"one byte appended", 0, func(raw []byte) []byte { return append(raw, ' ') }, digest},
+		}, digest, false},
+		{"one byte appended", 0, func(raw []byte) []byte { return append(raw, ' ') }, digest, false},
 		{"grown past the byte limit", int64(len(written)), func(raw []byte) []byte { return append(raw, ' ') },
-			"size_limit: artifact exceeds byte limit"},
+			"size_limit: artifact exceeds byte limit", false},
 		{"an unpaired surrogate", 0, func(raw []byte) []byte {
 			return replaceOnce(t, raw, "synthetic-private-source", `\ud800nthetic-private-source`)
-		}, document},
+		}, document, false},
 		{"another schema version", 0, func(raw []byte) []byte {
 			return replaceOnce(t, raw, `"schema_version": 4`, `"schema_version": 3`)
-		}, "this report has schema_version 3; this build reads schema_version 4: rescan the application with this build"},
+		}, "this report has schema_version 3; this build reads schema_version 4: rescan the application with this build", false},
 		{"a case alias", 0, func(raw []byte) []byte { return replaceOnce(t, raw, `"uses":`, `"USES":`) },
-			"invalid_json: $.uses: case alias of a contract field"},
+			"invalid_json: $.uses: case alias of a contract field", false},
+		// The wire pass alone refuses these: the decode accepts them.
+		{"a case alias, recorded", 0, func(raw []byte) []byte { return replaceOnce(t, raw, `"uses":`, `"USES":`) },
+			"invalid_json: $.uses: case alias of a contract field", true},
+		{"a duplicate member, recorded", 0, func(raw []byte) []byte {
+			return replaceOnce(t, raw, `"uses": [],`, `"uses": [], "uses": [],`)
+		}, "invalid_json: $.uses: duplicate object member", true},
+		// The head pass alone refuses an unpaired surrogate.
+		{"an unpaired surrogate, recorded", 0, func(raw []byte) []byte {
+			return replaceOnce(t, raw, "synthetic-private-source", `\ud800nthetic-private-source`)
+		}, document, true},
+		// Only the checks of the decoded pair (boundRun) refuse a context
+		// whose entry and dispatch binding are not in the report.
+		{"a dangling reference, recorded", 0, func(raw []byte) []byte {
+			return reencodeRunTestReport(t, raw, func(r *analysis.AnalysisReport) {
+				r.InvocationContexts = []analysis.InvocationContext{{ID: "context", EntryID: "absent", DispatchBindingID: "absent"}}
+			})
+		}, "invalid_reference: invocation_contexts[0]: invalid dispatch, entry or input association", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			base := t.TempDir()
@@ -70,6 +91,11 @@ func TestRunPublicationReadBack(t *testing.T) {
 					t.Fatal(err)
 				}
 				writeRunTestFile(t, runs[0], ".findings.json.partial", raw)
+				if tc.recorded {
+					p.findings.Reset()
+					p.findings.Write(raw)
+					p.count = int64(len(raw))
+				}
 				return nil
 			}
 			dir, err := writeBundle(base, PrepareFresh(newRunTestReport()), p)
@@ -84,11 +110,27 @@ func TestRunPublicationReadBack(t *testing.T) {
 			} else if !os.IsNotExist(markerErr) {
 				t.Fatalf("a failed check left a marker: %v", markerErr)
 			}
-			if p.wholeRead != (tc.want != "") { // read whole only when the passes refuse
-				t.Fatalf("wholeRead = %v", p.wholeRead)
+			if p.wholeRead != (tc.want != "") || p.wholeReadAccepted { // read whole only when the passes refuse
+				t.Fatalf("wholeRead = %v, wholeReadAccepted = %v", p.wholeRead, p.wholeReadAccepted)
 			}
 		})
 	}
+}
+
+// reencodeRunTestReport decodes raw, edits the report and encodes it as the
+// writer does.
+func reencodeRunTestReport(t *testing.T, raw []byte, edit func(*analysis.AnalysisReport)) []byte {
+	t.Helper()
+	saved, err := analysis.DecodeRunFindings(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit(saved)
+	var out bytes.Buffer
+	if err := WriteIndentedJSON(&out, saved); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
 }
 
 func mustRunBundle(t *testing.T, m analysis.RunManifest) string {

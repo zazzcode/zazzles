@@ -105,6 +105,10 @@ type runPublication struct {
 	// wholeRead records that the check read findings.json whole, after
 	// the passes did not accept it; tests read it.
 	wholeRead bool
+	// wholeReadAccepted records that the whole read accepted a file the
+	// passes refused: a valid report that costs the old peak. The scanner
+	// has no verbose or debug output to name it in, so tests read it.
+	wholeReadAccepted bool
 }
 
 func newRunPublication(m analysis.RunManifest) *runPublication {
@@ -188,6 +192,7 @@ func (p *runPublication) prepareFiles(files runFiles, manifest []byte) (prepared
 	if err != nil {
 		return preparedRun{}, err
 	}
+	p.wholeReadAccepted = true
 	// The bytes have been decoded and bound. The final check needs identity,
 	// size and timestamps, so the raw buffer can be reclaimed before HTML.
 	findings.data = nil
@@ -219,6 +224,7 @@ func (p *runPublication) streamedRun(files runFiles, manifest []byte) (runFile, 
 	if err != nil {
 		return runFile{}, validatedRun{}, false
 	}
+	// stream bound the size and digest; here boundRun checks only the decoded pair.
 	pair, err := boundRun(manifest, m, saved, m.Artifact.Bytes, m.Artifact.SHA256)
 	return findings, pair, err == nil
 }

@@ -1,0 +1,153 @@
+{
+ "language": "typescript",
+ "entries": [
+  {
+   "label": "/orders",
+   "registered_at": "server.ts:16",
+   "handler": "listOrders",
+   "handler_at": "handlers.ts:5"
+  },
+  {
+   "label": "/pay",
+   "registered_at": "server.ts:17",
+   "handler": "pay",
+   "handler_at": "handlers.ts:9"
+  },
+  {
+   "label": "/reports",
+   "registered_at": "server.ts:18",
+   "handler": "ReportsHandler",
+   "handler_at": "handlers.ts:14"
+  },
+  {
+   "label": "/echo",
+   "registered_at": "server.ts:19",
+   "handler": "(inline arrow function)",
+   "handler_at": "server.ts:19"
+  }
+ ],
+ "registrations": [
+  {
+   "line": "server.ts:11",
+   "text": "hub.attach(checkToken)",
+   "function": "checkToken",
+   "defined_at": "auth.ts:3",
+   "object": "hub",
+   "object_bound_at": "server.ts:8",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": ""
+  },
+  {
+   "line": "server.ts:12",
+   "text": "hub.attach(\"auth.auditRequest\")",
+   "function": "auditRequest",
+   "defined_at": "auth.ts:13",
+   "object": "hub",
+   "object_bound_at": "server.ts:8",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "function named by its full name in a text"
+  },
+  {
+   "line": "server.ts:13",
+   "text": "hub.onBoot(warmCache)",
+   "function": "warmCache",
+   "defined_at": "ops.ts:3",
+   "object": "hub",
+   "object_bound_at": "server.ts:8",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "no",
+   "note": "start callback, runs once at start-up"
+  },
+  {
+   "line": "server.ts:14",
+   "text": "feed.listen(notifyOps)",
+   "function": "notifyOps",
+   "defined_at": "ops.ts:7",
+   "object": "feed",
+   "object_bound_at": "server.ts:9",
+   "tie": "none",
+   "tied_entries": [],
+   "for_requests": "unsure",
+   "note": "feed has no entries; a tie to hub would be false"
+  },
+  {
+   "line": "server.ts:17",
+   "text": "hub.route(\"/pay\", checkQuota, pay)",
+   "function": "checkQuota",
+   "defined_at": "auth.ts:8",
+   "object": "hub",
+   "object_bound_at": "server.ts:8",
+   "tie": "own line",
+   "tied_entries": [
+    "/pay"
+   ],
+   "for_requests": "yes",
+   "note": "handed in the call that registers /pay; the call is also made on hub"
+  },
+  {
+   "line": "server.ts:21",
+   "text": "res.once(\"finish\", logFinish)",
+   "function": "logFinish",
+   "defined_at": "auth.ts:22",
+   "object": "res",
+   "object_bound_at": "server.ts:19",
+   "tie": "own line",
+   "tied_entries": [
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "inside the inline handler of /echo (an argument of the route call at server.ts:19); handed to the request's own object, not the router"
+  },
+  {
+   "line": "handlers.ts:13",
+   "text": "@Guarded(AdminGuard)",
+   "function": "AdminGuard",
+   "defined_at": "auth.ts:26",
+   "object": null,
+   "object_bound_at": null,
+   "tie": "own line",
+   "tied_entries": [
+    "/reports"
+   ],
+   "for_requests": "yes",
+   "note": "mark on the handler class registered as /reports at server.ts:18; tied through that handler, not the same physical line"
+  },
+  {
+   "line": "wiring.ts:4",
+   "text": "app.attach(rateLimit)",
+   "function": "rateLimit",
+   "defined_at": "auth.ts:17",
+   "object": "app",
+   "object_bound_at": "wiring.ts:3",
+   "tie": "same object",
+   "tied_entries": [
+    "/orders",
+    "/pay",
+    "/reports",
+    "/echo"
+   ],
+   "for_requests": "yes",
+   "note": "made inside install(app); app is hub through install(hub) at server.ts:25"
+  }
+ ]
+}

@@ -146,6 +146,12 @@ type rootSearch struct {
 	handsFn    map[uintptr]bool
 	stmtWrites map[uintptr][]string // the names that a statement writes (writtenNames)
 	lineStarts map[*sourceModule][]uint
+	// callPlaces are the places of names that calledInProject has read, with what they
+	// call, and defaults the functions that a module exports by default (exportsAlone):
+	// each is read once in a scan, whatever definition is asked about (06.P).
+	callPlaces map[calledPlaceKey]*callPlace
+	defaults   map[*sourceModule][]originRef
+	targetsOf  map[calledPlaceKey]resolvedTargets // valueTargets, once for each node
 }
 
 // placeKey is the place of a node.

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -777,7 +778,16 @@ func patternPath(p *sitter.Node, name string, src []byte) ([]string, bool) {
 // nameDefs lists the definitions of the name an identifier reads: the binding
 // of the nearest enclosing scope, and every assignment to it in that scope.
 func (s *moduleSet) nameDefs(m *sourceModule, id *sitter.Node) []originDef {
-	return defsOf(m, id, id.Utf8Text(m.src))
+	if s.defsMemo == nil {
+		return defsOf(m, id, id.Utf8Text(m.src))
+	}
+	key := calledPlaceKey{m, id.Id()}
+	if defs, ok := s.defsMemo[key]; ok {
+		return defs
+	}
+	defs := slices.Clip(defsOf(m, id, id.Utf8Text(m.src)))
+	s.defsMemo[key] = defs
+	return defs
 }
 
 // defsOf is nameDefs for a name that stands at id.

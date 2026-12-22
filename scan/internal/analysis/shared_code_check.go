@@ -32,7 +32,15 @@ func validateSavedSharedCode(r *AnalysisReport) error {
 	if err := validateSharedCodeShape(r, s); err != nil {
 		return err
 	}
-	want, err := json.Marshal(SharedCode(r))
+	if err := validateSavedRegistrations(r, s); err != nil {
+		return err
+	}
+	// The registrations are facts of the scan that no reader can compute again from the
+	// report: the recompute takes them as saved, checked above.
+	recomputed := SharedCode(r)
+	recomputed.Registrations, recomputed.Objects, recomputed.FileDigests = s.Registrations, s.Objects, s.FileDigests
+	recomputed.UntiedLeftOut, recomputed.UntiedWithoutObject = s.UntiedLeftOut, s.UntiedWithoutObject
+	want, err := json.Marshal(recomputed)
 	if err != nil {
 		return errors.New("shared_code: cannot recompute")
 	}

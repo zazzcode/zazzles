@@ -4968,7 +4968,7 @@
     "xss"
   ],
   "shared_code": {
-    "version": 3,
+    "version": 4,
     "places": [
       {
         "id": "place:v1:250e05bb5856d5fc9af7df48d615da3ce86d0fa6d8984a2f67d0aa13b86b9534",
@@ -5138,7 +5138,12 @@
         ]
       }
     ],
-    "included_pages": []
+    "included_pages": [],
+    "registrations": [],
+    "objects": [],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0
   },
   "sensitive_fields": {
     "source": "foundation",

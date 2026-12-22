@@ -14,9 +14,133 @@ import (
 // the body hold the callable's own code; its name, its decorators or
 // attributes and a computed key are written outside them and run with the
 // definition, not with the callable.
+//
+// Returned says, for a callable without a name, that it is the value that
+// the callable around it returns, by the grammar of its language: the
+// operand of a return statement, or the expression body of an arrow
+// function or a lambda, read through the expressions whose value can be it
+// (parentheses, type wrappers, a branch of a conditional, an operand of an
+// operator whose value is one of its operands). A call of it, an argument
+// and any other place are not. The adapter sets it with Returned and its
+// ReturnGrammar; the walk has that one owner.
 type Callable struct {
 	Label            string
 	Parameters, Body *sitter.Node
+	Returned         bool
+}
+
+// ReturnGrammar is what an adapter says of its grammar for Returned. It is a
+// table of node kinds and field names of the language's syntax and names no
+// framework or library. Every form that Returned reads is one entry here,
+// with one row in the adapter's TestReturnedFunctionReference.
+//
+//   - Return is the kind of a return statement: an expression that reaches
+//     it is its operand.
+//   - Body holds the kinds of a callable with an expression body, under the
+//     field "body" (an arrow function, a lambda).
+//   - Value holds the kinds of an expression whose value is, or can be, the
+//     value of one of its operands, with the places of those operands:
+//     parentheses, a type wrapper, a conditional and its branches, a comma
+//     expression and its last operand.
+//   - Operators holds the kinds of an operator expression, whose operator
+//     token stands under the field "operator", and for each operator token
+//     whose value can be an operand the places of those operands. An
+//     operator that is not listed gives another value, such as a boolean.
+//
+// A place is listed only when the node's value can be a callable standing
+// there. A callable is truthy, so the left operand of an operator that
+// gives its right operand when the left one is truthy (a && b, a and b) is
+// no place, and neither is the condition of a conditional.
+type ReturnGrammar struct {
+	Return    string
+	Body      map[string]bool
+	Value     map[string][]Operand
+	Operators map[string]map[string][]Operand
+}
+
+// Operand is a place of an operand in its node: any child (Any), the child
+// under a field (Field), or the first or the last named child, comments
+// aside (First, Last). Without, when set, limits the place to a node that
+// has no child under that field (the condition of PHP's a ?: b, which has no
+// middle branch).
+type Operand struct {
+	Any, First, Last bool
+	Field, Without   string
+}
+
+// AnyOperand is the place list of a kind with one operand, such as
+// parentheses.
+var AnyOperand = []Operand{{Any: true}}
+
+// Returned is the one walk behind Callable.Returned: it reports whether the
+// callable n is the value that the callable around it returns, by the
+// adapter's grammar g. It climbs from n while each node around it has the
+// value of the node below (ReturnGrammar.Value, ReturnGrammar.Operators)
+// and says yes at a return statement or at the expression body of a
+// callable. Any other node, such as a call, an argument list, an array or
+// an assignment, ends the climb with no. The test of the body field is
+// defence: a callable in a parameter default or a return type ends the
+// climb at its parameter or type node before it reaches the callable.
+func Returned(n *sitter.Node, g *ReturnGrammar) bool {
+	value := n
+	for p := n.Parent(); p != nil; value, p = p, p.Parent() {
+		kind := p.Kind()
+		switch {
+		case kind == g.Return:
+			return true
+		case g.Body[kind]:
+			return SameNode(p.ChildByFieldName("body"), value)
+		}
+		places, listed := g.Value[kind]
+		if operators, operator := g.Operators[kind]; operator {
+			op := p.ChildByFieldName("operator")
+			if op == nil {
+				return false
+			}
+			places, listed = operators[op.Kind()]
+		}
+		if !listed || !operandAt(p, value, places) {
+			return false
+		}
+	}
+	return false
+}
+
+// operandAt reports whether the child value of p stands at one of places.
+func operandAt(p, value *sitter.Node, places []Operand) bool {
+	for _, place := range places {
+		if place.Without != "" && p.ChildByFieldName(place.Without) != nil {
+			continue
+		}
+		switch {
+		case place.Any:
+			return true
+		case place.Field != "":
+			if SameNode(p.ChildByFieldName(place.Field), value) {
+				return true
+			}
+		case place.First, place.Last:
+			var first, last *sitter.Node
+			for i := uint(0); i < p.NamedChildCount(); i++ {
+				if child := p.NamedChild(i); !child.IsExtra() {
+					if first == nil {
+						first = child
+					}
+					last = child
+				}
+			}
+			if place.First && SameNode(first, value) || place.Last && SameNode(last, value) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// SameNode reports whether a and b are the same syntax node of one tree:
+// the same kind over the same bytes. It is false for a nil node.
+func SameNode(a, b *sitter.Node) bool {
+	return a != nil && b != nil && a.StartByte() == b.StartByte() && a.EndByte() == b.EndByte() && a.Kind() == b.Kind()
 }
 
 // CallableLabel returns the callable that a syntax node is, or false. Each
@@ -82,11 +206,14 @@ func NameTarget(left *sitter.Node, src []byte, name func(kind, prev string) bool
 // it is the callable itself, lies in its body, or lies in its parameters and
 // not in a decorator attached to one of them. An operation in the callable's
 // name, its decorators or attributes, or a computed key is not, so the climb
-// goes on past that callable to the one around the definition. ok is false
+// goes on past that callable to the one around the definition. A callable
+// without a name that is returned (Callable.Returned) is found with its own
+// range and the label of a returned function (returnedLabel). ok is false
 // when the callable found has no label, a label that cannot be saved or a
-// syntax error: the search never goes further up, because the work of an
-// unnamed callable is not its wrapper's. It is false too for code outside any
-// callable and past the step bound. steps counts the nodes visited.
+// syntax error: the search never returns a callable further up, because the
+// work of an unnamed callable is not its wrapper's. It is false too for code
+// outside any callable and past the step bound. steps counts the nodes
+// visited.
 func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, decorator Decorator) (fn *sitter.Node, name string, ok bool, steps int) {
 	n := root.NamedDescendantForByteRange(start, end)
 	var decorators []*sitter.Node
@@ -99,12 +226,59 @@ func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, 
 		if !callable || !ownCode(n, c, start, end, decorators) {
 			continue
 		}
-		if c.Label == "" || !analysis.ValidFunctionLabel(c.Label) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
+		name := c.Label
+		if name == "" && c.Returned {
+			name, steps = returnedLabel(n, label, decorator, steps)
+		}
+		if name == "" || !analysis.ValidFunctionLabel(name) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
 			return nil, "", false, steps
 		}
-		return n, c.Label, true, steps
+		return n, name, true, steps
 	}
 	return nil, "", false, steps
+}
+
+// returnedLabel is the label of a returned callable fn without a name
+// (analysis.ReturnedFunctionLabel): the climb goes on from fn to the
+// callable that holds it as its own code, its factory. A factory with a
+// label names fn. A factory without one that is itself returned passes the
+// climb on to its own factory, so a returned callable inside another one is
+// named after the nearest labelled factory and keeps its own range. Any
+// other factory, a factory with a syntax error, no factory, a label that
+// cannot be saved and the step bound give "". steps goes on counting the
+// nodes visited. The own-code test and the list of decorators are defence:
+// the nearest callable around a return statement or an expression body
+// always holds it in its body, so the test cannot fail today; it is kept so
+// that a later grammar entry cannot credit a callable for code in its name
+// or decorators. Rule: contract 06, section 4, "a function returned without
+// a name".
+func returnedLabel(fn *sitter.Node, label CallableLabel, decorator Decorator, steps int) (string, int) {
+	inner := fn
+	var decorators []*sitter.Node
+	for n := fn.Parent(); n != nil && steps < enclosingStepLimit; n = n.Parent() {
+		steps++
+		if decorator != nil && decorator(n) {
+			decorators = append(decorators, n)
+		}
+		c, callable := label(n)
+		if !callable || !ownCode(n, c, inner.StartByte(), inner.EndByte(), decorators) {
+			continue
+		}
+		switch {
+		case n.HasError():
+			return "", steps
+		case c.Label != "":
+			name, ok := analysis.ReturnedFunctionLabel(c.Label)
+			if !ok {
+				return "", steps
+			}
+			return name, steps
+		case !c.Returned:
+			return "", steps
+		}
+		inner, decorators = n, nil
+	}
+	return "", steps
 }
 
 // ownCode reports whether the bytes [start, end) are the callable n's own

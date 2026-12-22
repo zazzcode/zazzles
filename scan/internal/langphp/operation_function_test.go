@@ -57,7 +57,84 @@ func TestOperationFunctionPHP(t *testing.T) {
 		{"array element", "<?php\n$a = [function () { sink(); }];\n", "", ""},
 		{"subscript target", "<?php\n$a['k'] = function () { sink(); };\n", "", ""},
 		{"bare static arrow function", "<?php\nstatic fn() => sink();\n", "", ""},
-		{"returned closure", "<?php\nfunction make() { return function () { sink(); }; }\n", "", ""},
+		{"returned closure", "<?php\nfunction make() { return function () { sink(); }; }\n", "function returned by make", "function () { sink(); }"},
+		// NO, LIMIT: a file that returns a closure has no function with a name
+		// around it, so neither that closure nor one it returns gets a label.
+		{"returned by the file", "<?php\nreturn function ($app) { sink(); };\n", "", ""},
+		{"returned by a closure that the file returns", "<?php\nreturn function ($app) { return function () { sink(); }; };\n", "", ""},
+		{"file-level code", "<?php\nsink();\n", "", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			src := []byte(c.src)
+			tree := parser.Parse(src, nil)
+			defer tree.Close()
+			start := strings.Index(c.src, "sink()")
+			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (parse.Callable, bool) {
+				return phpCallable(n, src)
+			}, phpAttribute)
+			got := ""
+			if ok {
+				got = c.src[fn.StartByte():fn.EndByte()]
+			}
+			if label != c.label || got != c.fn {
+				t.Fatalf("label %q bytes %q, want %q %q", label, got, c.label, c.fn)
+			}
+		})
+	}
+}
+
+// TestReturnedFunctionReference names a closure or arrow function that its
+// factory returns (contract 06, 06.R): the operand of a return statement or
+// the body of an arrow function, through parentheses, a branch of a
+// conditional, the condition of a short conditional, an operand of ?? and the
+// result of an arm of match, the places where the value can be the closure;
+// || gives a boolean. It gets
+// its own bytes and the label "function returned by" its nearest labelled
+// factory, never the factory's bytes. A returned closure inside another one
+// takes the nearest. An argument, an IIFE, file-level code, the subject of
+// match and the condition of an arm, a factory without a label and a syntax
+// error in the factory or in the closure give none. A closure that the file
+// itself returns has no factory with a label: none, a stated limit.
+func TestReturnedFunctionReference(t *testing.T) {
+	parser, err := parse.OpenParser(php.LanguagePHP())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parser.Close()
+	cases := []struct {
+		name, src, label, fn string
+	}{
+		{"middleware factory", "<?php\nfunction require_role($role) { return function ($request, $next) { sink(); }; }\n", "function returned by require_role", "function ($request, $next) { sink(); }"},
+		{"returned arrow function", "<?php\nfunction make() { return fn($r) => sink(); }\n", "function returned by make", "fn($r) => sink()"},
+		{"returned static closure", "<?php\nfunction make() { return static function () { sink(); }; }\n", "function returned by make", "static function () { sink(); }"},
+		{"method factory", "<?php\nclass Auth { public function guard() { return function () { sink(); }; } }\n", "function returned by Auth::guard", "function () { sink(); }"},
+		{"body of a bound arrow function", "<?php\n$make = fn() => fn($r) => sink();\n", "function returned by $make", "fn($r) => sink()"},
+		{"returned in parentheses", "<?php\nfunction make() { return (function () { sink(); }); }\n", "function returned by make", "function () { sink(); }"},
+		{"branch of a conditional", "<?php\nfunction make($c) { return $c ? function () { sink(); } : null; }\n", "function returned by make", "function () { sink(); }"},
+		{"short conditional", "<?php\nfunction make($h) { return $h ?: function () { sink(); }; }\n", "function returned by make", "function () { sink(); }"},
+		{"condition of a short conditional", "<?php\nfunction make($h) { return (function () { sink(); }) ?: $h; }\n", "function returned by make", "function () { sink(); }"},
+		{"null fallback", "<?php\nfunction make($h) { return $h ?? function () { sink(); }; }\n", "function returned by make", "function () { sink(); }"},
+		{"arm of a match", "<?php\nfunction make($x) { return match($x) { 1, 2 => function () { sink(); }, default => null }; }\n", "function returned by make", "function () { sink(); }"},
+		{"default arm of a match", "<?php\nfunction make($x) { return match($x) { 1 => null, default => fn() => sink() }; }\n", "function returned by make", "fn() => sink()"},
+		{"subject of a match", "<?php\nfunction make($x) { return match(function () { sink(); }) { default => $x }; }\n", "", ""},
+		{"condition of a match arm", "<?php\nfunction make($x) { return match($x) { fn() => sink() => 1, default => 2 }; }\n", "", ""},
+		{"nested returns take the nearest", "<?php\nfunction make() { return function () { return fn($r) => sink(); }; }\n", "function returned by make", "fn($r) => sink()"},
+		{"operation in the factory itself", "<?php\nfunction make() { sink(); return function () {}; }\n", "make", "function make() { sink(); return function () {}; }"},
+		{"factory label of 99 characters", "<?php\nfunction " + strings.Repeat("a", 99) + "() { return function () { sink(); }; }\n", "function returned by " + strings.Repeat("a", 99), "function () { sink(); }"},
+		{"factory label of 100 characters", "<?php\nfunction " + strings.Repeat("a", 100) + "() { return function () { sink(); }; }\n", "", ""},
+		{"condition of a conditional", "<?php\nfunction make($a) { return (function () { sink(); }) ? $a : null; }\n", "", ""},
+		{"or operand", "<?php\nfunction make($h) { return $h || function () { sink(); }; }\n", "", ""},
+		{"argument of a returned call", "<?php\nfunction make() { return wrap(function () { sink(); }); }\n", "", ""},
+		{"returned by an IIFE", "<?php\n$h = (function () { return function () { sink(); }; })();\n", "", ""},
+		{"returned by an argument", "<?php\nuse_it(function () { return function () { sink(); }; });\n", "", ""},
+		{"returned by a callback", "<?php\nfunction make($items) { return array_map(fn($i) => function () { sink(); }, $items); }\n", "", ""},
+		{"factory with a syntax error", "<?php\nfunction make() { $a = ; return function () { sink(); }; }\n", "", ""},
+		{"syntax error in the returned closure", "<?php\nfunction make() { return function () { $a = ; sink(); }; }\n", "", ""},
+		// NO, LIMIT: a file that returns a closure has no function with a name
+		// around it, so neither that closure nor one it returns gets a label.
+		{"returned by the file", "<?php\nreturn function ($app) { sink(); };\n", "", ""},
+		{"returned by a closure that the file returns", "<?php\nreturn function ($app) { return function () { sink(); }; };\n", "", ""},
 		{"file-level code", "<?php\nsink();\n", "", ""},
 	}
 	for _, c := range cases {

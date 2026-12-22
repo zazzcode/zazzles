@@ -2315,7 +2315,9 @@
   },
   "shared_code": {
     "cards": [],
+    "file_digests": [],
     "included_pages": [],
+    "objects": [],
     "places": [
       {
         "counts": {
@@ -2375,7 +2377,10 @@
         "title": "public function setBody(string $body): void"
       }
     ],
-    "version": 3
+    "registrations": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0,
+    "version": 4
   },
   "uses": [
     {

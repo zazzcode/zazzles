@@ -1,0 +1,4349 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:e133315ac7109b673ebde460c45fe3b37e677b44e85aef02516a9bbba442d05d",
+      "use_id": "candidate:v1:e133315ac7109b673ebde460c45fe3b37e677b44e85aef02516a9bbba442d05d",
+      "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
+      "invocation_context_id": "invocation:v1:4c93f5de489945a6704d342575157eba345739a96552c5c239d71b1c34753219",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at server.js:7: exec(req.query.c). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          }
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:b23b2ab1cbf9d9e285152bd56acede6e822210e1fc72a13f89d28202ce98ac3a",
+      "use_id": "candidate:v1:b23b2ab1cbf9d9e285152bd56acede6e822210e1fc72a13f89d28202ce98ac3a",
+      "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
+      "invocation_context_id": "invocation:v1:4c93f5de489945a6704d342575157eba345739a96552c5c239d71b1c34753219",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Request-field validation needs review",
+      "summary": "Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection.",
+      "input_validation": "The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: a call receives req.query.c before the sink, and that call is not a proven validator",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. input-validation analyzer not used for this run (--only-family sql,xss,command).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at server.js:7: req.query.c. Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives req.query.c before the sink, and that call is not a proven validator",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 247,
+            "end_byte": 258
+          }
+        },
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          }
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:fd6e7f414adc01b9441ad7af865220a108a47fd7b68d798cdb39c5adec758019",
+      "use_id": "candidate:v1:fd6e7f414adc01b9441ad7af865220a108a47fd7b68d798cdb39c5adec758019",
+      "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
+      "invocation_context_id": "invocation:v1:b974d7195cedc21caf5917f408f2f06d56aef0bf8ec8a5c22b8397e4782ae4a1",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at server.js:11: exec(req.query.c). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          }
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:94a48c244425264335766c40816690b261ffce6ac825ada874740a7923efffec",
+      "use_id": "candidate:v1:94a48c244425264335766c40816690b261ffce6ac825ada874740a7923efffec",
+      "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
+      "invocation_context_id": "invocation:v1:b974d7195cedc21caf5917f408f2f06d56aef0bf8ec8a5c22b8397e4782ae4a1",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Request-field validation needs review",
+      "summary": "Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection.",
+      "input_validation": "The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: a call receives req.query.c before the sink, and that call is not a proven validator",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. input-validation analyzer not used for this run (--only-family sql,xss,command).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at server.js:11: req.query.c. Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives req.query.c before the sink, and that call is not a proven validator",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 382,
+            "end_byte": 393
+          }
+        },
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          }
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:f5c21a6963bf5710901a03bed1823e9ab61f5dc168086a781b6cf26c3ab97c7f",
+      "use_id": "candidate:v1:f5c21a6963bf5710901a03bed1823e9ab61f5dc168086a781b6cf26c3ab97c7f",
+      "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+      "invocation_context_id": "invocation:v1:9f6419a1100576f09f0311b7c45b98e5ea23ae93010776f322a6ddd84fc07837",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at server.js:13: exec(req.query.c). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          }
+        }
+      ]
+    },
+    {
+      "type_ids": [
+        "input-validation"
+      ],
+      "id": "finding:candidate:v1:ca58c52cd3276dcc3955a4ffe412306c905b163e3a60295f82efacc29ce02f5d",
+      "use_id": "candidate:v1:ca58c52cd3276dcc3955a4ffe412306c905b163e3a60295f82efacc29ce02f5d",
+      "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+      "invocation_context_id": "invocation:v1:9f6419a1100576f09f0311b7c45b98e5ea23ae93010776f322a6ddd84fc07837",
+      "record_type": "analysis",
+      "status": "needs_review",
+      "title": "Request-field validation needs review",
+      "summary": "Scan identified a request field used by the handler. Review it against the route's actual business requirements, separately from database protection.",
+      "input_validation": "The value reaches a call or middleware whose validation effect has not been established. Inspect the actual check and whether it runs before this use. Evidence: a call receives req.query.c before the sink, and that call is not a proven validator",
+      "use_protection": "Not established from the supplied evidence.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. Semantic assessment was not run. input-validation analyzer not used for this run (--only-family sql,xss,command).",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at server.js:13: req.query.c. Its current Review status does not establish a code defect.",
+          "Identify the actual field requirement and the enforced guard before this operation, including rejection/return behavior and any helper body. Assess that requirement separately from the destination's protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "enforce-the-field-policy",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "not_run",
+      "blocking_evidence": [
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives req.query.c before the sink, and that call is not a proven validator",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 492,
+            "end_byte": 503
+          }
+        },
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "source": "scanner",
+          "at": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          }
+        }
+      ]
+    }
+  ],
+  "selected_scope": {},
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "declared_handler": {
+        "name": "",
+        "kind": "anonymous",
+        "span": {
+          "file": "server.js",
+          "start_line": 13,
+          "end_line": 13,
+          "start_byte": 471,
+          "end_byte": 522
+        }
+      },
+      "syntax_steps": [
+        {
+          "kind": "registration",
+          "symbol": {
+            "name": "app.get",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 441,
+              "end_byte": 448
+            }
+          }
+        },
+        {
+          "kind": "handler",
+          "symbol": {
+            "name": "rateLimit",
+            "kind": "identifier",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 460,
+              "end_byte": 469
+            }
+          }
+        },
+        {
+          "kind": "handler",
+          "symbol": {
+            "name": "",
+            "kind": "anonymous",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 471,
+              "end_byte": 522
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "exec",
+            "kind": "identifier",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 487,
+              "end_byte": 504
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "res.send",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 506,
+              "end_byte": 519
+            }
+          }
+        }
+      ],
+      "id": "registration:v1:3f24d39fe5c45ed45d1fdec535140d4b8d41a05ea3b7e0fca4af94b6c1073269",
+      "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+        "span": {
+          "file": "server.js",
+          "start_line": 13,
+          "end_line": 13,
+          "start_byte": 441,
+          "end_byte": 523
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "framework": "express"
+    },
+    {
+      "declared_handler": {
+        "name": "",
+        "kind": "anonymous",
+        "span": {
+          "file": "server.js",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 361,
+          "end_byte": 412
+        }
+      },
+      "syntax_steps": [
+        {
+          "kind": "registration",
+          "symbol": {
+            "name": "admin.get",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 341,
+              "end_byte": 350
+            }
+          }
+        },
+        {
+          "kind": "handler",
+          "symbol": {
+            "name": "",
+            "kind": "anonymous",
+            "span": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 361,
+              "end_byte": 412
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "exec",
+            "kind": "identifier",
+            "span": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 377,
+              "end_byte": 394
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "res.send",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 396,
+              "end_byte": 409
+            }
+          }
+        }
+      ],
+      "id": "registration:v1:a3ef33f1085b969f4d8f6d733a26a5b24fe4d28f996007a5551fb88696d1a053",
+      "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+        "span": {
+          "file": "server.js",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 341,
+          "end_byte": 413
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "framework": "express",
+      "derived_from": [
+        {
+          "kind": "router_mount",
+          "text": "app.use('/admin', admin)",
+          "span": {
+            "file": "server.js",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 415,
+            "end_byte": 439
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        }
+      ]
+    },
+    {
+      "declared_handler": {
+        "name": "",
+        "kind": "anonymous",
+        "span": {
+          "file": "server.js",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 226,
+          "end_byte": 277
+        }
+      },
+      "syntax_steps": [
+        {
+          "kind": "registration",
+          "symbol": {
+            "name": "app.get",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 208,
+              "end_byte": 215
+            }
+          }
+        },
+        {
+          "kind": "handler",
+          "symbol": {
+            "name": "",
+            "kind": "anonymous",
+            "span": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 226,
+              "end_byte": 277
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "exec",
+            "kind": "identifier",
+            "span": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 242,
+              "end_byte": 259
+            }
+          }
+        },
+        {
+          "kind": "call",
+          "symbol": {
+            "name": "res.send",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 261,
+              "end_byte": 274
+            }
+          }
+        }
+      ],
+      "id": "registration:v1:be6ec71a1bfc3b4c5217cc95457a50b145234da652583a1c5e4d2468e04d1ca5",
+      "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+        "span": {
+          "file": "server.js",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 208,
+          "end_byte": 278
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "framework": "express"
+    },
+    {
+      "declared_handler": {
+        "name": "admin",
+        "kind": "identifier",
+        "span": {
+          "file": "server.js",
+          "start_line": 12,
+          "end_line": 12,
+          "start_byte": 433,
+          "end_byte": 438
+        }
+      },
+      "syntax_steps": [
+        {
+          "kind": "registration",
+          "symbol": {
+            "name": "app.use",
+            "kind": "method",
+            "span": {
+              "file": "server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 415,
+              "end_byte": 422
+            }
+          }
+        },
+        {
+          "kind": "handler",
+          "symbol": {
+            "name": "admin",
+            "kind": "identifier",
+            "span": {
+              "file": "server.js",
+              "start_line": 12,
+              "end_line": 12,
+              "start_byte": 433,
+              "end_byte": 438
+            }
+          }
+        }
+      ],
+      "id": "registration:v1:d48395533f88506e2f2395691c7ac1596a8699f19a12ed8ef3b947902f72521d",
+      "entry_id": "entry:v1:9098799234047bee00cbb8a8c6b27b01aa662434c8458b98502bf220e7228b38",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "app.use('/admin', admin)",
+        "span": {
+          "file": "server.js",
+          "start_line": 12,
+          "end_line": 12,
+          "start_byte": 415,
+          "end_byte": 439
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "framework": "express",
+      "gaps": [
+        {
+          "kind": "unresolved_handler",
+          "detail": "handler is not a directly resolved function",
+          "at": {
+            "file": "server.js",
+            "start_line": 1,
+            "end_line": 15,
+            "start_byte": 0,
+            "end_byte": 543
+          }
+        }
+      ]
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:0a5998b6757f4aac0910d8dd8e5019d8a751b1e5426dd206542e7ac247624fe5",
+      "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+      "registration_id": "registration:v1:3f24d39fe5c45ed45d1fdec535140d4b8d41a05ea3b7e0fca4af94b6c1073269",
+      "callable_id": "callable:v1:c0307eb73d7b8fcec52621a4073ca6a6832e84a5ad71bce9cc9af4fea6dc1265",
+      "mechanism": "direct_registration",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:231378be46385464019bc8e1ea82d4a9da5576fc64615398d95d1ba6a437e797",
+      "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
+      "registration_id": "registration:v1:be6ec71a1bfc3b4c5217cc95457a50b145234da652583a1c5e4d2468e04d1ca5",
+      "callable_id": "callable:v1:49749a605defe40b498b9cd737e1ef7f74a41434e7537c7fa65b4d49d01a14cf",
+      "mechanism": "direct_registration",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:78226b17eba67155be5f68e305414a5d825523e9e0e5592ad70e7423e23100dc",
+      "entry_id": "entry:v1:9098799234047bee00cbb8a8c6b27b01aa662434c8458b98502bf220e7228b38",
+      "registration_id": "registration:v1:d48395533f88506e2f2395691c7ac1596a8699f19a12ed8ef3b947902f72521d",
+      "mechanism": "direct_registration",
+      "resolution": "unresolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "unresolved_handler",
+          "detail": "handler is not a directly resolved function",
+          "at": {
+            "file": "server.js",
+            "start_line": 1,
+            "end_line": 15,
+            "start_byte": 0,
+            "end_byte": 543
+          }
+        }
+      ]
+    },
+    {
+      "id": "dispatch:v1:852cfa5feda8caa263d583cff82861b1da35db55190ca7149e6b4ea0b61465ee",
+      "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
+      "registration_id": "registration:v1:a3ef33f1085b969f4d8f6d733a26a5b24fe4d28f996007a5551fb88696d1a053",
+      "callable_id": "callable:v1:b41b80c5564542d43e36bcecc5f97be1f97a30c59cdf692fc5583700e0cadf09",
+      "mechanism": "direct_registration",
+      "resolution": "resolved",
+      "stage": 0
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:49749a605defe40b498b9cd737e1ef7f74a41434e7537c7fa65b4d49d01a14cf",
+      "language": "javascript",
+      "definition": {
+        "kind": "handler",
+        "text": "{ exec(req.query.c); res.send('e'); }",
+        "span": {
+          "file": "server.js",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 240,
+          "end_byte": 277
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      }
+    },
+    {
+      "id": "callable:v1:b41b80c5564542d43e36bcecc5f97be1f97a30c59cdf692fc5583700e0cadf09",
+      "language": "javascript",
+      "definition": {
+        "kind": "handler",
+        "text": "{ exec(req.query.c); res.send('s'); }",
+        "span": {
+          "file": "server.js",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 375,
+          "end_byte": 412
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      }
+    },
+    {
+      "id": "callable:v1:c0307eb73d7b8fcec52621a4073ca6a6832e84a5ad71bce9cc9af4fea6dc1265",
+      "language": "javascript",
+      "definition": {
+        "kind": "handler",
+        "text": "{ exec(req.query.c); res.send('o'); }",
+        "span": {
+          "file": "server.js",
+          "start_line": 13,
+          "end_line": 13,
+          "start_byte": 485,
+          "end_byte": 522
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      }
+    }
+  ],
+  "functions": [],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:1eeb57c2561e42112f771bb4cb4f7144b4ff41e211c4d2446e6c72c470f8a72a",
+      "entry_id": "entry:v1:9098799234047bee00cbb8a8c6b27b01aa662434c8458b98502bf220e7228b38",
+      "dispatch_binding_id": "dispatch:v1:78226b17eba67155be5f68e305414a5d825523e9e0e5592ad70e7423e23100dc",
+      "gaps": [
+        {
+          "kind": "unresolved_handler",
+          "detail": "handler is not a directly resolved function",
+          "at": {
+            "file": "server.js",
+            "start_line": 1,
+            "end_line": 15,
+            "start_byte": 0,
+            "end_byte": 543
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:4c93f5de489945a6704d342575157eba345739a96552c5c239d71b1c34753219",
+      "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
+      "dispatch_binding_id": "dispatch:v1:231378be46385464019bc8e1ea82d4a9da5576fc64615398d95d1ba6a437e797",
+      "inputs": [
+        {
+          "role": "http.request",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 7,
+                  "end_line": 7,
+                  "start_byte": 227,
+                  "end_byte": 230
+                },
+                "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+              }
+            ]
+          }
+        },
+        {
+          "role": "http.response",
+          "parameter": "res",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "res",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 7,
+                  "end_line": 7,
+                  "start_byte": 232,
+                  "end_byte": 235
+                },
+                "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:9f6419a1100576f09f0311b7c45b98e5ea23ae93010776f322a6ddd84fc07837",
+      "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+      "dispatch_binding_id": "dispatch:v1:0a5998b6757f4aac0910d8dd8e5019d8a751b1e5426dd206542e7ac247624fe5",
+      "inputs": [
+        {
+          "role": "http.request",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 13,
+                  "end_line": 13,
+                  "start_byte": 472,
+                  "end_byte": 475
+                },
+                "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+              }
+            ]
+          }
+        },
+        {
+          "role": "http.response",
+          "parameter": "res",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "res",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 13,
+                  "end_line": 13,
+                  "start_byte": 477,
+                  "end_byte": 480
+                },
+                "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:b974d7195cedc21caf5917f408f2f06d56aef0bf8ec8a5c22b8397e4782ae4a1",
+      "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
+      "dispatch_binding_id": "dispatch:v1:852cfa5feda8caa263d583cff82861b1da35db55190ca7149e6b4ea0b61465ee",
+      "inputs": [
+        {
+          "role": "http.request",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "req",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 11,
+                  "end_line": 11,
+                  "start_byte": 362,
+                  "end_byte": 365
+                },
+                "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+              }
+            ]
+          }
+        },
+        {
+          "role": "http.response",
+          "parameter": "res",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_binding",
+                "text": "res",
+                "span": {
+                  "file": "server.js",
+                  "start_line": 11,
+                  "end_line": 11,
+                  "start_byte": 367,
+                  "end_byte": 370
+                },
+                "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+      "kind": "http",
+      "name": "GET /orders",
+      "instance_id": "server.js:b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb:app",
+      "location": {
+        "kind": "entry_registration",
+        "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+        "span": {
+          "file": "server.js",
+          "start_line": 13,
+          "end_line": 13,
+          "start_byte": 441,
+          "end_byte": 523
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "http": {
+        "source_path": "/orders",
+        "framework": "express",
+        "method": "GET",
+        "path": "/orders",
+        "receiver": "app"
+      },
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          }
+        }
+      ],
+      "access": {
+        "authentication": "unresolved",
+        "sources": [
+          {
+            "kind": "access_middleware",
+            "text": "requireLogin",
+            "span": {
+              "file": "server.js",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 304,
+              "end_byte": 316
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          {
+            "kind": "access_middleware",
+            "text": "rateLimit",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 460,
+              "end_byte": 469
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "access_guard_unmodeled",
+            "detail": "A local middleware ends the response on one branch and calls next() on another; its condition is not modeled as an authentication contract",
+            "at": {
+              "file": "server.js",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 304,
+              "end_byte": 316
+            }
+          },
+          {
+            "kind": "access_guard_unmodeled",
+            "detail": "A local middleware ends the response on one branch and calls next() on another; its condition is not modeled as an authentication contract",
+            "at": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 460,
+              "end_byte": 469
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
+      "kind": "http",
+      "name": "GET /early",
+      "instance_id": "server.js:b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb:app",
+      "location": {
+        "kind": "entry_registration",
+        "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+        "span": {
+          "file": "server.js",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 208,
+          "end_byte": 278
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "http": {
+        "source_path": "/early",
+        "framework": "express",
+        "method": "GET",
+        "path": "/early",
+        "receiver": "app"
+      },
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
+      "kind": "http",
+      "name": "GET /admin/stats",
+      "instance_id": "server.js:b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb:admin",
+      "location": {
+        "kind": "entry_registration",
+        "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+        "span": {
+          "file": "server.js",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 341,
+          "end_byte": 413
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "http": {
+        "source_path": "/stats",
+        "framework": "express",
+        "method": "GET",
+        "path": "/admin/stats",
+        "mount": "/admin",
+        "receiver": "admin"
+      },
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          }
+        }
+      ],
+      "access": {
+        "authentication": "unresolved",
+        "sources": [
+          {
+            "kind": "access_middleware",
+            "text": "requireLogin",
+            "span": {
+              "file": "server.js",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 304,
+              "end_byte": 316
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          {
+            "kind": "access_middleware",
+            "text": "adminOnly",
+            "span": {
+              "file": "server.js",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 329,
+              "end_byte": 338
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "access_guard_unmodeled",
+            "detail": "A local middleware ends the response on one branch and calls next() on another; its condition is not modeled as an authentication contract",
+            "at": {
+              "file": "server.js",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 304,
+              "end_byte": 316
+            }
+          },
+          {
+            "kind": "access_guard_unmodeled",
+            "detail": "A local middleware ends the response on one branch and calls next() on another; its condition is not modeled as an authentication contract",
+            "at": {
+              "file": "server.js",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 329,
+              "end_byte": 338
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "entry:v1:9098799234047bee00cbb8a8c6b27b01aa662434c8458b98502bf220e7228b38",
+      "kind": "http",
+      "name": "USE /admin",
+      "instance_id": "server.js:b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb:app",
+      "location": {
+        "kind": "entry_registration",
+        "text": "app.use('/admin', admin)",
+        "span": {
+          "file": "server.js",
+          "start_line": 12,
+          "end_line": 12,
+          "start_byte": 415,
+          "end_byte": 439
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "http": {
+        "source_path": "/admin",
+        "framework": "express",
+        "method": "USE",
+        "path": "/admin",
+        "receiver": "app"
+      },
+      "gaps": [
+        {
+          "kind": "router_container",
+          "detail": "Imported router endpoints are listed separately; effective middleware remains unresolved.",
+          "at": {
+            "file": "server.js",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 415,
+            "end_byte": 439
+          }
+        }
+      ]
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 247,
+                "end_byte": 258
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.node-child-process-shell-v1",
+            "version": "1",
+            "digest": "df13d91fc599e1c7b96d1611288d8f8e309b0c39aa58177fcb2751503994da95"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.javascript",
+            "version": "1",
+            "digest": "b667191e308bcf13f0192424f8ceeebc349c0a3e908252b7e7eab5da0ffc0fff"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "29cc3ec0e7cc443789bd49fa387144b83b1a8cf521642f9489356d4059b912c7"
+          }
+        ],
+        "digest": "377fe05df0bd26c454cdd3cee44c4758e6570647dad0445c7e77ba907d07f8a2",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "child_process.exec",
+        "contract_id": "node-child-process-shell-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              5
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "node-child-process-shell-v1",
+        "library": "child_process",
+        "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
+        "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
+      },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(req.query.c);",
+            "span": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 242,
+              "end_byte": 260
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "res.send('e');",
+            "span": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 261,
+              "end_byte": 275
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "kind": "NEXT"
+        }
+      ],
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (req.query.c) -\u003e shell_command: raw."
+        ],
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 247,
+                "end_byte": 258
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "handler",
+              "text": "{ exec(req.query.c); res.send('e'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 240,
+                "end_byte": 277
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 208,
+                "end_byte": 278
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 208,
+                "end_byte": 278
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "execution_configuration",
+              "text": "exec(req.query.c)",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 242,
+                "end_byte": 259
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "handler": [
+            {
+              "kind": "handler",
+              "text": "{ exec(req.query.c); res.send('e'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 240,
+                "end_byte": 277
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 247,
+                "end_byte": 258
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "req",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 227,
+                "end_byte": 230
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "input_binding",
+              "text": "res",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 232,
+                "end_byte": 235
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "command_invoked_callable",
+              "text": "{ exec(req.query.c); res.send('e'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 240,
+                "end_byte": 277
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "registration": [
+            {
+              "kind": "registration",
+              "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 208,
+                "end_byte": 278
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 208,
+                "end_byte": 278
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "{ exec } = require('child_process')",
+              "span": {
+                "file": "server.js",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 42,
+                "end_byte": 77
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "exec",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 242,
+                "end_byte": 246
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "middleware_unresolved",
+            "detail": "effective middleware/guard chain is not modeled",
+            "at": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 208,
+              "end_byte": 278
+            }
+          }
+        ],
+        "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
+      },
+      "id": "candidate:v1:e133315ac7109b673ebde460c45fe3b37e677b44e85aef02516a9bbba442d05d",
+      "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
+      "invocation_context_id": "invocation:v1:4c93f5de489945a6704d342575157eba345739a96552c5c239d71b1c34753219",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "exec(req.query.c)",
+        "span": {
+          "file": "server.js",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 242,
+          "end_byte": 259
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.c",
+            "span": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 247,
+              "end_byte": 258
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "handler",
+          "text": "{ exec(req.query.c); res.send('e'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 240,
+            "end_byte": 277
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "{ exec } = require('child_process')",
+          "span": {
+            "file": "server.js",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 42,
+            "end_byte": 77
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "exec",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 242,
+            "end_byte": 246
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "execution_configuration",
+          "text": "exec(req.query.c)",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 242,
+            "end_byte": 259
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "command_operand",
+          "text": "req.query.c",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 247,
+            "end_byte": 258
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "command_invoked_callable",
+          "text": "{ exec(req.query.c); res.send('e'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 240,
+            "end_byte": 277
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "9d29ebc546d070c625c0f6fb54c0ce2185c51feff9d036220596406fa056c3c2",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 7,
+                "end_line": 7,
+                "start_byte": 247,
+                "end_byte": 258
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.validation",
+          "version": "1",
+          "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+        },
+        "components": [
+          {
+            "id": "claim.validation",
+            "version": "1",
+            "digest": "ce8a43e91a7efff1e17141aa1c1179c110558251ef09eca870c24ce96892b739"
+          },
+          {
+            "id": "evidence.validation",
+            "version": "1",
+            "digest": "115f0bb3b39b75e97d270fbb2aee1e1edc7fe4fd5b0b61b47e9e96e2e2746837"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "5190a2242f7c42ec8d1cf9607167fd285661b35d94364c28b96319acca4260dc"
+          },
+          {
+            "id": "language.validation.javascript",
+            "version": "5",
+            "digest": "36e1ac2fad9e4553fb0e9a3122945717dbe8288a87cccbb45552af356a9eae8a"
+          },
+          {
+            "id": "pack.validation",
+            "version": "1",
+            "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "b16cac11af41da5e3bc82b7e7191b4cb47975b674e647e61c38c8c4a890a9c6b"
+          }
+        ],
+        "digest": "40c07ff3bdd7860701db2012660a4f46a067ab8acd57d702eeced3eca4f6efca",
+        "required": [
+          "control_flow",
+          "field_policy",
+          "input_source",
+          "invoked_callable"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "id": "candidate:v1:b23b2ab1cbf9d9e285152bd56acede6e822210e1fc72a13f89d28202ce98ac3a",
+      "entry_id": "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
+      "invocation_context_id": "invocation:v1:4c93f5de489945a6704d342575157eba345739a96552c5c239d71b1c34753219",
+      "kind": "input_validation_candidate",
+      "sink": {
+        "kind": "input_source",
+        "text": "req.query.c",
+        "span": {
+          "file": "server.js",
+          "start_line": 7,
+          "end_line": 7,
+          "start_byte": 247,
+          "end_byte": 258
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.c",
+            "span": {
+              "file": "server.js",
+              "start_line": 7,
+              "end_line": 7,
+              "start_byte": 247,
+              "end_byte": 258
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "app.get('/early', (req, res) =\u003e { exec(req.query.c); res.send('e'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "handler",
+          "text": "{ exec(req.query.c); res.send('e'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 240,
+            "end_byte": 277
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 208,
+            "end_byte": 278
+          }
+        },
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives req.query.c before the sink, and that call is not a proven validator",
+          "at": {
+            "file": "server.js",
+            "start_line": 7,
+            "end_line": 7,
+            "start_byte": 247,
+            "end_byte": 258
+          }
+        }
+      ],
+      "assessment": {
+        "status": "not_run",
+        "protection_answer": "not_judged",
+        "reason": "input-validation analyzer not used for this run (--only-family sql,xss,command)"
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 382,
+                "end_byte": 393
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          }
+        ],
+        "controls": [
+          {
+            "kind": "middleware_handler",
+            "text": "{ console.log(req.path); next(); }",
+            "span": {
+              "file": "auth.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 339,
+              "end_byte": 373
+            },
+            "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+          },
+          {
+            "kind": "middleware_handler",
+            "text": "{ if (!req.user) { return res.status(401).end(); } next(); }",
+            "span": {
+              "file": "auth.js",
+              "start_line": 1,
+              "end_line": 1,
+              "start_byte": 38,
+              "end_byte": 98
+            },
+            "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+          },
+          {
+            "kind": "middleware_handler",
+            "text": "{ if (!req.user.admin) { return res.status(403).end(); } next(); }",
+            "span": {
+              "file": "auth.js",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 134,
+              "end_byte": 200
+            },
+            "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.node-child-process-shell-v1",
+            "version": "1",
+            "digest": "df13d91fc599e1c7b96d1611288d8f8e309b0c39aa58177fcb2751503994da95"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.javascript",
+            "version": "1",
+            "digest": "b667191e308bcf13f0192424f8ceeebc349c0a3e908252b7e7eab5da0ffc0fff"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "29cc3ec0e7cc443789bd49fa387144b83b1a8cf521642f9489356d4059b912c7"
+          }
+        ],
+        "digest": "377fe05df0bd26c454cdd3cee44c4758e6570647dad0445c7e77ba907d07f8a2",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "child_process.exec",
+        "contract_id": "node-child-process-shell-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              6
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "node-child-process-shell-v1",
+        "library": "child_process",
+        "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
+        "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
+      },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(req.query.c);",
+            "span": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 377,
+              "end_byte": 395
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "res.send('s');",
+            "span": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 396,
+              "end_byte": 410
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "kind": "NEXT"
+        }
+      ],
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (req.query.c) -\u003e shell_command: raw."
+        ],
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 382,
+                "end_byte": 393
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "handler",
+              "text": "{ exec(req.query.c); res.send('s'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 375,
+                "end_byte": 412
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 341,
+                "end_byte": 413
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 341,
+                "end_byte": 413
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "execution_configuration",
+              "text": "exec(req.query.c)",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 377,
+                "end_byte": 394
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "handler": [
+            {
+              "kind": "handler",
+              "text": "{ exec(req.query.c); res.send('s'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 375,
+                "end_byte": 412
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 382,
+                "end_byte": 393
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "req",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 362,
+                "end_byte": 365
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "input_binding",
+              "text": "res",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 367,
+                "end_byte": 370
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "command_invoked_callable",
+              "text": "{ exec(req.query.c); res.send('s'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 375,
+                "end_byte": 412
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "middleware_handler": [
+            {
+              "kind": "middleware_handler",
+              "text": "{ console.log(req.path); next(); }",
+              "span": {
+                "file": "auth.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 339,
+                "end_byte": 373
+              },
+              "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+            },
+            {
+              "kind": "middleware_handler",
+              "text": "{ if (!req.user) { return res.status(401).end(); } next(); }",
+              "span": {
+                "file": "auth.js",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 38,
+                "end_byte": 98
+              },
+              "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+            },
+            {
+              "kind": "middleware_handler",
+              "text": "{ if (!req.user.admin) { return res.status(403).end(); } next(); }",
+              "span": {
+                "file": "auth.js",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 134,
+                "end_byte": 200
+              },
+              "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+            }
+          ],
+          "middleware_registration": [
+            {
+              "kind": "middleware_registration",
+              "text": "app.use(audit)",
+              "span": {
+                "file": "server.js",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 280,
+                "end_byte": 294
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "middleware_registration",
+              "text": "app.use(requireLogin)",
+              "span": {
+                "file": "server.js",
+                "start_line": 9,
+                "end_line": 9,
+                "start_byte": 296,
+                "end_byte": 317
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "middleware_registration",
+              "text": "admin.use(adminOnly)",
+              "span": {
+                "file": "server.js",
+                "start_line": 10,
+                "end_line": 10,
+                "start_byte": 319,
+                "end_byte": 339
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "registration": [
+            {
+              "kind": "registration",
+              "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 341,
+                "end_byte": 413
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 341,
+                "end_byte": 413
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "router_mount": [
+            {
+              "kind": "router_mount",
+              "text": "app.use('/admin', admin)",
+              "span": {
+                "file": "server.js",
+                "start_line": 12,
+                "end_line": 12,
+                "start_byte": 415,
+                "end_byte": 439
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "{ exec } = require('child_process')",
+              "span": {
+                "file": "server.js",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 42,
+                "end_byte": 77
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "exec",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 377,
+                "end_byte": 381
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "middleware_unresolved",
+            "detail": "effective middleware/guard chain is not modeled",
+            "at": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 341,
+              "end_byte": 413
+            }
+          }
+        ],
+        "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
+      },
+      "id": "candidate:v1:fd6e7f414adc01b9441ad7af865220a108a47fd7b68d798cdb39c5adec758019",
+      "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
+      "invocation_context_id": "invocation:v1:b974d7195cedc21caf5917f408f2f06d56aef0bf8ec8a5c22b8397e4782ae4a1",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "exec(req.query.c)",
+        "span": {
+          "file": "server.js",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 377,
+          "end_byte": 394
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.c",
+            "span": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 382,
+              "end_byte": 393
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "handler",
+          "text": "{ exec(req.query.c); res.send('s'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 375,
+            "end_byte": 412
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "router_mount",
+          "text": "app.use('/admin', admin)",
+          "span": {
+            "file": "server.js",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 415,
+            "end_byte": 439
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "{ exec } = require('child_process')",
+          "span": {
+            "file": "server.js",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 42,
+            "end_byte": 77
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "exec",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 377,
+            "end_byte": 381
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "execution_configuration",
+          "text": "exec(req.query.c)",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 377,
+            "end_byte": 394
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "command_operand",
+          "text": "req.query.c",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 382,
+            "end_byte": 393
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "middleware_registration",
+          "text": "app.use(audit)",
+          "span": {
+            "file": "server.js",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 280,
+            "end_byte": 294
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "middleware_handler",
+          "text": "{ console.log(req.path); next(); }",
+          "span": {
+            "file": "auth.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 339,
+            "end_byte": 373
+          },
+          "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+        },
+        {
+          "kind": "middleware_registration",
+          "text": "app.use(requireLogin)",
+          "span": {
+            "file": "server.js",
+            "start_line": 9,
+            "end_line": 9,
+            "start_byte": 296,
+            "end_byte": 317
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "middleware_handler",
+          "text": "{ if (!req.user) { return res.status(401).end(); } next(); }",
+          "span": {
+            "file": "auth.js",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 38,
+            "end_byte": 98
+          },
+          "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+        },
+        {
+          "kind": "middleware_registration",
+          "text": "admin.use(adminOnly)",
+          "span": {
+            "file": "server.js",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 319,
+            "end_byte": 339
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "middleware_handler",
+          "text": "{ if (!req.user.admin) { return res.status(403).end(); } next(); }",
+          "span": {
+            "file": "auth.js",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 134,
+            "end_byte": 200
+          },
+          "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+        },
+        {
+          "kind": "route_registration",
+          "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "command_invoked_callable",
+          "text": "{ exec(req.query.c); res.send('s'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 375,
+            "end_byte": 412
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "86433e6d0685e25c85438be28aa0edf4bd8009ad4969a496b93aa7c1406a4053",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 382,
+                "end_byte": 393
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.validation",
+          "version": "1",
+          "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+        },
+        "components": [
+          {
+            "id": "claim.validation",
+            "version": "1",
+            "digest": "ce8a43e91a7efff1e17141aa1c1179c110558251ef09eca870c24ce96892b739"
+          },
+          {
+            "id": "evidence.validation",
+            "version": "1",
+            "digest": "115f0bb3b39b75e97d270fbb2aee1e1edc7fe4fd5b0b61b47e9e96e2e2746837"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "5190a2242f7c42ec8d1cf9607167fd285661b35d94364c28b96319acca4260dc"
+          },
+          {
+            "id": "language.validation.javascript",
+            "version": "5",
+            "digest": "36e1ac2fad9e4553fb0e9a3122945717dbe8288a87cccbb45552af356a9eae8a"
+          },
+          {
+            "id": "pack.validation",
+            "version": "1",
+            "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "b16cac11af41da5e3bc82b7e7191b4cb47975b674e647e61c38c8c4a890a9c6b"
+          }
+        ],
+        "digest": "40c07ff3bdd7860701db2012660a4f46a067ab8acd57d702eeced3eca4f6efca",
+        "required": [
+          "control_flow",
+          "field_policy",
+          "input_source",
+          "invoked_callable"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "id": "candidate:v1:94a48c244425264335766c40816690b261ffce6ac825ada874740a7923efffec",
+      "entry_id": "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758",
+      "invocation_context_id": "invocation:v1:b974d7195cedc21caf5917f408f2f06d56aef0bf8ec8a5c22b8397e4782ae4a1",
+      "kind": "input_validation_candidate",
+      "sink": {
+        "kind": "input_source",
+        "text": "req.query.c",
+        "span": {
+          "file": "server.js",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 382,
+          "end_byte": 393
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.c",
+            "span": {
+              "file": "server.js",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 382,
+              "end_byte": 393
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "admin.get('/stats', (req, res) =\u003e { exec(req.query.c); res.send('s'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "handler",
+          "text": "{ exec(req.query.c); res.send('s'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 375,
+            "end_byte": 412
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "router_mount",
+          "text": "app.use('/admin', admin)",
+          "span": {
+            "file": "server.js",
+            "start_line": 12,
+            "end_line": 12,
+            "start_byte": 415,
+            "end_byte": 439
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 341,
+            "end_byte": 413
+          }
+        },
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives req.query.c before the sink, and that call is not a proven validator",
+          "at": {
+            "file": "server.js",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 382,
+            "end_byte": 393
+          }
+        }
+      ],
+      "assessment": {
+        "status": "not_run",
+        "protection_answer": "not_judged",
+        "reason": "input-validation analyzer not used for this run (--only-family sql,xss,command)"
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 492,
+                "end_byte": 503
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          }
+        ],
+        "controls": [
+          {
+            "kind": "middleware_handler",
+            "text": "{ console.log(req.path); next(); }",
+            "span": {
+              "file": "auth.js",
+              "start_line": 4,
+              "end_line": 4,
+              "start_byte": 339,
+              "end_byte": 373
+            },
+            "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+          },
+          {
+            "kind": "middleware_handler",
+            "text": "{ if (!req.user) { return res.status(401).end(); } next(); }",
+            "span": {
+              "file": "auth.js",
+              "start_line": 1,
+              "end_line": 1,
+              "start_byte": 38,
+              "end_byte": 98
+            },
+            "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.node-child-process-shell-v1",
+            "version": "1",
+            "digest": "df13d91fc599e1c7b96d1611288d8f8e309b0c39aa58177fcb2751503994da95"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.javascript",
+            "version": "1",
+            "digest": "b667191e308bcf13f0192424f8ceeebc349c0a3e908252b7e7eab5da0ffc0fff"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "29cc3ec0e7cc443789bd49fa387144b83b1a8cf521642f9489356d4059b912c7"
+          }
+        ],
+        "digest": "377fe05df0bd26c454cdd3cee44c4758e6570647dad0445c7e77ba907d07f8a2",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invocation_binding",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "child_process.exec",
+        "contract_id": "node-child-process-shell-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              5
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "node-child-process-shell-v1",
+        "library": "child_process",
+        "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
+        "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
+      },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "exec(req.query.c);",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 487,
+              "end_byte": 505
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "res.send('o');",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 506,
+              "end_byte": 520
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "kind": "NEXT"
+        }
+      ],
+      "completeness": {
+        "model_facts": [
+          "Operand path facts: dependency 0 (req.query.c) -\u003e shell_command: raw."
+        ],
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding",
+          "invocation_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 492,
+                "end_byte": 503
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "handler",
+              "text": "{ exec(req.query.c); res.send('o'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 485,
+                "end_byte": 522
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 441,
+                "end_byte": 523
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 441,
+                "end_byte": 523
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "execution_configuration",
+              "text": "exec(req.query.c)",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 487,
+                "end_byte": 504
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "handler": [
+            {
+              "kind": "handler",
+              "text": "{ exec(req.query.c); res.send('o'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 485,
+                "end_byte": 522
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 492,
+                "end_byte": 503
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "invocation_binding": [
+            {
+              "kind": "input_binding",
+              "text": "req",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 472,
+                "end_byte": 475
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "input_binding",
+              "text": "res",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 477,
+                "end_byte": 480
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "command_invoked_callable",
+              "text": "{ if (req.ip === '1.2.3.4') { return res.status(429).end(); } next(); }",
+              "span": {
+                "file": "auth.js",
+                "start_line": 3,
+                "end_line": 3,
+                "start_byte": 236,
+                "end_byte": 307
+              },
+              "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+            },
+            {
+              "kind": "command_invoked_callable",
+              "text": "{ exec(req.query.c); res.send('o'); }",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 485,
+                "end_byte": 522
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "middleware_handler": [
+            {
+              "kind": "middleware_handler",
+              "text": "{ console.log(req.path); next(); }",
+              "span": {
+                "file": "auth.js",
+                "start_line": 4,
+                "end_line": 4,
+                "start_byte": 339,
+                "end_byte": 373
+              },
+              "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+            },
+            {
+              "kind": "middleware_handler",
+              "text": "{ if (!req.user) { return res.status(401).end(); } next(); }",
+              "span": {
+                "file": "auth.js",
+                "start_line": 1,
+                "end_line": 1,
+                "start_byte": 38,
+                "end_byte": 98
+              },
+              "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+            }
+          ],
+          "middleware_registration": [
+            {
+              "kind": "middleware_registration",
+              "text": "app.use(audit)",
+              "span": {
+                "file": "server.js",
+                "start_line": 8,
+                "end_line": 8,
+                "start_byte": 280,
+                "end_byte": 294
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "middleware_registration",
+              "text": "app.use(requireLogin)",
+              "span": {
+                "file": "server.js",
+                "start_line": 9,
+                "end_line": 9,
+                "start_byte": 296,
+                "end_byte": 317
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "registration": [
+            {
+              "kind": "registration",
+              "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 441,
+                "end_byte": 523
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "route_registration": [
+            {
+              "kind": "route_registration",
+              "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 441,
+                "end_byte": 523
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "{ exec } = require('child_process')",
+              "span": {
+                "file": "server.js",
+                "start_line": 2,
+                "end_line": 2,
+                "start_byte": 42,
+                "end_byte": 77
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            },
+            {
+              "kind": "sink_binding",
+              "text": "exec",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 487,
+                "end_byte": 491
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [
+          {
+            "kind": "middleware_unresolved",
+            "detail": "effective middleware/guard chain is not modeled",
+            "at": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 441,
+              "end_byte": 523
+            }
+          }
+        ],
+        "scope": "command execution claim over the supplied entry invocation, verified process API contract, effective operands, execution configuration and guard/transfer context; an unsafe witness needs only its own source-to-operand path"
+      },
+      "id": "candidate:v1:f5c21a6963bf5710901a03bed1823e9ab61f5dc168086a781b6cf26c3ab97c7f",
+      "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+      "invocation_context_id": "invocation:v1:9f6419a1100576f09f0311b7c45b98e5ea23ae93010776f322a6ddd84fc07837",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "exec(req.query.c)",
+        "span": {
+          "file": "server.js",
+          "start_line": 13,
+          "end_line": 13,
+          "start_byte": 487,
+          "end_byte": 504
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.c",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 492,
+              "end_byte": 503
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "handler",
+          "text": "{ exec(req.query.c); res.send('o'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 485,
+            "end_byte": 522
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "{ exec } = require('child_process')",
+          "span": {
+            "file": "server.js",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 42,
+            "end_byte": 77
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "exec",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 487,
+            "end_byte": 491
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "execution_configuration",
+          "text": "exec(req.query.c)",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 487,
+            "end_byte": 504
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "command_operand",
+          "text": "req.query.c",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 492,
+            "end_byte": 503
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "middleware_registration",
+          "text": "app.use(audit)",
+          "span": {
+            "file": "server.js",
+            "start_line": 8,
+            "end_line": 8,
+            "start_byte": 280,
+            "end_byte": 294
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "middleware_handler",
+          "text": "{ console.log(req.path); next(); }",
+          "span": {
+            "file": "auth.js",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 339,
+            "end_byte": 373
+          },
+          "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+        },
+        {
+          "kind": "middleware_registration",
+          "text": "app.use(requireLogin)",
+          "span": {
+            "file": "server.js",
+            "start_line": 9,
+            "end_line": 9,
+            "start_byte": 296,
+            "end_byte": 317
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "middleware_handler",
+          "text": "{ if (!req.user) { return res.status(401).end(); } next(); }",
+          "span": {
+            "file": "auth.js",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 38,
+            "end_byte": 98
+          },
+          "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+        },
+        {
+          "kind": "route_registration",
+          "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "command_invoked_callable",
+          "text": "{ if (req.ip === '1.2.3.4') { return res.status(429).end(); } next(); }",
+          "span": {
+            "file": "auth.js",
+            "start_line": 3,
+            "end_line": 3,
+            "start_byte": 236,
+            "end_byte": 307
+          },
+          "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+        },
+        {
+          "kind": "command_invoked_callable",
+          "text": "{ exec(req.query.c); res.send('o'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 485,
+            "end_byte": 522
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "294d9d5828e70b0d694e3c98d08ba859626fdd74ac9e69c0a20b48019d318748",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "express",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "req.query.c",
+              "span": {
+                "file": "server.js",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 492,
+                "end_byte": 503
+              },
+              "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+            }
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.validation",
+          "version": "1",
+          "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+        },
+        "components": [
+          {
+            "id": "claim.validation",
+            "version": "1",
+            "digest": "ce8a43e91a7efff1e17141aa1c1179c110558251ef09eca870c24ce96892b739"
+          },
+          {
+            "id": "evidence.validation",
+            "version": "1",
+            "digest": "115f0bb3b39b75e97d270fbb2aee1e1edc7fe4fd5b0b61b47e9e96e2e2746837"
+          },
+          {
+            "id": "flow.local",
+            "version": "1",
+            "digest": "5190a2242f7c42ec8d1cf9607167fd285661b35d94364c28b96319acca4260dc"
+          },
+          {
+            "id": "language.validation.javascript",
+            "version": "5",
+            "digest": "36e1ac2fad9e4553fb0e9a3122945717dbe8288a87cccbb45552af356a9eae8a"
+          },
+          {
+            "id": "pack.validation",
+            "version": "1",
+            "digest": "aa59a2c9949683454fed99b6ca7877fde9aaa799979e377eef835282c2d88b85"
+          },
+          {
+            "id": "source.node-input-v2",
+            "version": "1",
+            "digest": "b16cac11af41da5e3bc82b7e7191b4cb47975b674e647e61c38c8c4a890a9c6b"
+          }
+        ],
+        "digest": "40c07ff3bdd7860701db2012660a4f46a067ab8acd57d702eeced3eca4f6efca",
+        "required": [
+          "control_flow",
+          "field_policy",
+          "input_source",
+          "invoked_callable"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "transport-neutral source facts including URL/upload origins; bounded Node acquisition adapters; missing hooks and dynamic dispatch remain gaps"
+        ]
+      },
+      "id": "candidate:v1:ca58c52cd3276dcc3955a4ffe412306c905b163e3a60295f82efacc29ce02f5d",
+      "entry_id": "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+      "invocation_context_id": "invocation:v1:9f6419a1100576f09f0311b7c45b98e5ea23ae93010776f322a6ddd84fc07837",
+      "kind": "input_validation_candidate",
+      "sink": {
+        "kind": "input_source",
+        "text": "req.query.c",
+        "span": {
+          "file": "server.js",
+          "start_line": 13,
+          "end_line": 13,
+          "start_byte": 492,
+          "end_byte": 503
+        },
+        "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+      },
+      "dependencies": [
+        {
+          "source": {
+            "kind": "input_source",
+            "text": "req.query.c",
+            "span": {
+              "file": "server.js",
+              "start_line": 13,
+              "end_line": 13,
+              "start_byte": 492,
+              "end_byte": 503
+            },
+            "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+          },
+          "transfers": []
+        }
+      ],
+      "context": [
+        {
+          "kind": "registration",
+          "text": "app.get('/orders', rateLimit, (req, res) =\u003e { exec(req.query.c); res.send('o'); })",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        },
+        {
+          "kind": "handler",
+          "text": "{ exec(req.query.c); res.send('o'); }",
+          "span": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 485,
+            "end_byte": 522
+          },
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "middleware_unresolved",
+          "detail": "effective middleware/guard chain is not modeled",
+          "at": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 441,
+            "end_byte": 523
+          }
+        },
+        {
+          "kind": "input_validation_unresolved",
+          "detail": "a call receives req.query.c before the sink, and that call is not a proven validator",
+          "at": {
+            "file": "server.js",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 492,
+            "end_byte": 503
+          }
+        }
+      ],
+      "assessment": {
+        "status": "not_run",
+        "protection_answer": "not_judged",
+        "reason": "input-validation analyzer not used for this run (--only-family sql,xss,command)"
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "auth.js",
+        "start_line": 1,
+        "end_line": 6,
+        "start_byte": 0,
+        "end_byte": 438
+      },
+      "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "server.js",
+        "start_line": 1,
+        "end_line": 15,
+        "start_byte": 0,
+        "end_byte": 543
+      },
+      "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "Analyzer family selection: skipped [], only [sql,xss,command]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "3 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
+    "Judged 3 distinct candidate signatures across 3 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "javascript",
+      "version": "5",
+      "languages": [
+        "javascript",
+        "typescript"
+      ]
+    }
+  ],
+  "only_families": [
+    "sql",
+    "xss",
+    "command"
+  ],
+  "shared_code": {
+    "version": 4,
+    "places": [],
+    "cards": [],
+    "included_pages": [],
+    "registrations": [
+      {
+        "site_kind": "value",
+        "site": "server.js:8-8@280-294",
+        "name": "audit",
+        "result_handed": false,
+        "definition": "auth.js:4-4@308-373",
+        "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
+        "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "server.js:9-9@296-317",
+        "name": "requireLogin",
+        "result_handed": false,
+        "definition": "auth.js:1-1@0-98",
+        "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
+        "object_tie": "all_entries",
+        "entry_ids": [
+          "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+          "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758"
+        ],
+        "placement": {
+          "source": "reader",
+          "runs": "before_the_handler",
+          "reach": "these_entries",
+          "group": null,
+          "order": 0
+        },
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "server.js:10-10@319-339",
+        "name": "adminOnly",
+        "result_handed": false,
+        "definition": "auth.js:2-2@99-200",
+        "object_id": "obj:v1:af1999ba9b3e9690aebcf1f082a302b8f9101e2c6abcbbd863a130e375620a38",
+        "object_tie": "all_entries",
+        "entry_ids": [
+          "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758"
+        ],
+        "placement": {
+          "source": "reader",
+          "runs": "before_the_handler",
+          "reach": "these_entries",
+          "group": null,
+          "order": 1
+        },
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "server.js:13-13@441-523",
+        "name": "rateLimit",
+        "result_handed": false,
+        "definition": "auth.js:3-3@201-307",
+        "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
+        "object_tie": "none",
+        "entry_ids": [
+          "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8"
+        ],
+        "placement": {
+          "source": "reader",
+          "runs": "before_the_handler",
+          "reach": "these_entries",
+          "group": null,
+          "order": 1
+        },
+        "limits": [],
+        "lines_left_out": 0
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
+        "label": "app",
+        "binding": "server.js:4-4@158-173",
+        "entry_ids": [
+          "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
+          "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9"
+        ],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      },
+      {
+        "id": "obj:v1:af1999ba9b3e9690aebcf1f082a302b8f9101e2c6abcbbd863a130e375620a38",
+        "label": "admin",
+        "binding": "server.js:5-5@181-205",
+        "entry_ids": [
+          "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758"
+        ],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [
+          {
+            "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
+            "line": "server.js:12-12@415-439"
+          }
+        ],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      }
+    ],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
+}

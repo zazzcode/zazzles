@@ -298,3 +298,72 @@ func mentionLine(file, hash, text, masked string, start, end, line int) Evidence
 	}
 	return e
 }
+
+// FullNameLine is a line of a file that is no program which spells the full name of a
+// definition of the project (step 06, registered functions): Name is the full name, Line
+// the line, trimmed as a mention is.
+type FullNameLine struct {
+	Name string
+	Line Span
+}
+
+// FindFullNames finds, in files of no known language (a configuration or deployment file),
+// the lines that spell one of names exactly: a full name is a token of letters, digits,
+// "_", ".", "\\" and ":" (Class::method), and the whole token must equal the name, so an equal word that is a
+// part of another name or no full name finds nothing. A backslash written twice, as a
+// quoted text of JSON or YAML has it, counts once, and a leading one is dropped. Comments
+// are masked. The lines come in the order of paths and of the file.
+func FindFullNames(names []string, paths []string, read func(path string) ([]byte, error)) []FullNameLine {
+	if len(names) == 0 {
+		return nil
+	}
+	wanted := make(map[string]bool, len(names))
+	for _, n := range names {
+		wanted[n] = true
+	}
+	var out []FullNameLine
+	for _, p := range paths {
+		if languageGroup(p) != "" {
+			continue // a program: its reader reads its texts
+		}
+		data, err := read(p)
+		if err != nil || !utf8.Valid(data) {
+			continue
+		}
+		text := string(data)
+		masked := MaskComments(p, text)
+		start := 0
+		for number := 1; start <= len(text); number++ {
+			end := strings.IndexByte(text[start:], '\n')
+			if end < 0 {
+				end = len(text)
+			} else {
+				end += start
+			}
+			seen := map[string]bool{}
+			for _, token := range fullNameTokens(masked[start:end]) {
+				if wanted[token] && !seen[token] {
+					seen[token] = true
+					line := mentionLine(p, "", text, masked, start, end, number).Span
+					out = append(out, FullNameLine{Name: token, Line: line})
+				}
+			}
+			start = end + 1
+		}
+	}
+	return out
+}
+
+// fullNameTokens splits a line into the tokens that can spell a full name.
+func fullNameTokens(line string) []string {
+	var out []string
+	for _, field := range strings.FieldsFunc(line, func(r rune) bool { return !wordRune(r) && r != '.' && r != '\\' && r != ':' }) {
+		field = strings.ReplaceAll(field, `\\`, `\`)
+		field = strings.TrimLeft(field, `\:`)
+		field = strings.TrimRight(field, `.\:`) // a full stop after a name ends a sentence; a colon ends a key
+		if field != "" {
+			out = append(out, field)
+		}
+	}
+	return out
+}

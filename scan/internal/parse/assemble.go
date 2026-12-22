@@ -16,10 +16,12 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 			return nil, fmt.Errorf("assemble: a report without JS/TS needs exactly one Python or PHP entry report")
 		}
 		if py != nil {
+			py.BudgetRegistered()
 			CensusStoredWrites(py, recorders...)
 			KeepStoredOriginFacts(py)
 			return py, nil
 		}
+		php.BudgetRegistered()
 		CensusStoredWrites(php, recorders...)
 		KeepStoredOriginFacts(php)
 		return php, nil
@@ -42,6 +44,8 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 			out.AnalysisGuidelines = append(out.AnalysisGuidelines, more.AnalysisGuidelines...)
 		}
 	}
+	// The scan's budget of untied registration rows, once for the languages together.
+	out.BudgetRegistered()
 	// An application's members are the entries of every language under its root.
 	out.AssignApplications()
 	if err := FinalizeEntries(out); err != nil {

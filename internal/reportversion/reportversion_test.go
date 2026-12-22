@@ -28,15 +28,17 @@ func TestCheckMessages(t *testing.T) {
 		{"source schema null", `{"schema_version":4,"presentation_version":7,"source_schema_version":null}`,
 			"this report has source_schema_version; this build reads reports without source_schema_version" + rescan},
 		{"nested marks are not the header", `{"schema_version":4,"presentation_version":7,"x":{"schema_version":3}}`, ""},
-		{"this rule", `{"schema_version":4,"presentation_version":7,"shared_code":{"version":3,"places":[]}}`, ""},
+		{"this rule", `{"schema_version":4,"presentation_version":7,"shared_code":{"version":4,"places":[]}}`, ""},
+		{"rule 3, before the registered functions", `{"schema_version":4,"presentation_version":7,"shared_code":{"version":3,"places":[]}}`,
+			"shared code of this report was saved under rule 3; this build reads rule 4" + rescan},
 		{"no shared code", `{"schema_version":4,"presentation_version":7,"shared_code":null}`, ""},
 		{"rule 2 with its own count names", `{"schema_version":4,"presentation_version":7,"shared_code":{"places":[{"counts":{"entries":2,"entries_with_finding":1,"findings":1}}],"version":2}}`,
-			"shared code of this report was saved under rule 2; this build reads rule 3" + rescan},
-		{"rule 4", `{"shared_code": { "version" : 4 }, "schema_version":4,"presentation_version":7}`,
-			"shared code of this report was saved under rule 4; this build reads rule 3" + rescan},
+			"shared code of this report was saved under rule 2; this build reads rule 4" + rescan},
+		{"rule 5", `{"shared_code": { "version" : 5 }, "schema_version":4,"presentation_version":7}`,
+			"shared code of this report was saved under rule 5; this build reads rule 4" + rescan},
 		{"no rule number", `{"schema_version":4,"presentation_version":7,"shared_code":{"places":[]}}`,
-			"shared code of this report was saved without a rule number; this build reads rule 3" + rescan},
-		{"a version below shared_code is not the rule", `{"schema_version":4,"presentation_version":7,"shared_code":{"places":[{"version":2}],"version":3}}`, ""},
+			"shared code of this report was saved without a rule number; this build reads rule 4" + rescan},
+		{"a version below shared_code is not the rule", `{"schema_version":4,"presentation_version":7,"shared_code":{"places":[{"version":2}],"version":4}}`, ""},
 		{"the schema comes before the rule", `{"schema_version":3,"presentation_version":7,"shared_code":{"version":2}}`,
 			"this report has schema_version 3; this build reads schema_version 4" + rescan},
 		{"the presentation comes before the rule", `{"schema_version":4,"presentation_version":6,"shared_code":{"version":2}}`,
@@ -58,7 +60,7 @@ func TestCheckMessages(t *testing.T) {
 		})
 	}
 	rule := CheckRule(2)
-	if CheckRule(SharedCodeRule) != nil || rule == nil || rule.Error() != "shared code of this report was saved under rule 2; this build reads rule 3"+rescan || !IsRescan(fmt.Errorf("x: %w", rule)) {
+	if CheckRule(SharedCodeRule) != nil || rule == nil || rule.Error() != "shared code of this report was saved under rule 2; this build reads rule 4"+rescan || !IsRescan(fmt.Errorf("x: %w", rule)) {
 		t.Fatalf("rule message %q", rule.Error())
 	}
 	if h, err := ReadHeader([]byte(`{"shared_code":{"version":null}}`)); err == nil || IsRescan(err) || h.SharedCodeRule != nil {

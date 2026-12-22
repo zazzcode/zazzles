@@ -27,10 +27,11 @@ func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 // around it is a class; a lambda by the left side of the plain assignment
 // whose value it is, by parse.NameTarget: one identifier in the same way as a
 // def, or an attribute of names (obj.cb, self.handler) as written. Any other
-// lambda, such as one in a call's arguments, a returned one or one after :=,
-// has no label. Python writes a decorator before the def, outside its
-// parameters and body, and has none on a parameter, so the adapter gives
-// parse no decorator test.
+// lambda, such as one in a call's arguments or one after :=, has no label;
+// a returned one (pyReturnGrammar) says so, so that parse names it after the
+// function that returns it. Python writes a decorator before the def,
+// outside its parameters and body, and has none on a parameter, so the
+// adapter gives parse no decorator test.
 func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
 	switch n.Kind() {
@@ -39,26 +40,57 @@ func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 			c.Label = pyOwner(n, src) + pyNodeText(name, src)
 		}
 	case "lambda":
-		value, p := n, n.Parent()
-		for p != nil && p.Kind() == "parenthesized_expression" {
-			value, p = p, p.Parent()
-		}
-		if p == nil || p.Kind() != "assignment" {
-			break
-		}
-		right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
-		if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
-			break
-		}
-		label, ok := parse.NameTarget(left, src, pyNameToken)
-		if ok && left.Kind() == "identifier" {
-			label = pyOwner(n, src) + label
-		}
-		c.Label = label
+		c.Label = pyLambdaLabel(n, src)
+		c.Returned = c.Label == "" && parse.Returned(n, pyReturnGrammar)
 	default:
 		return parse.Callable{}, false
 	}
 	return c, true
+}
+
+// pyLambdaLabel is the label of a lambda by the left side of the plain
+// assignment whose value it is, or "".
+func pyLambdaLabel(n *sitter.Node, src []byte) string {
+	value, p := n, n.Parent()
+	for p != nil && p.Kind() == "parenthesized_expression" {
+		value, p = p, p.Parent()
+	}
+	if p == nil || p.Kind() != "assignment" {
+		return ""
+	}
+	right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
+	if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
+		return ""
+	}
+	label, ok := parse.NameTarget(left, src, pyNameToken)
+	if ok && left.Kind() == "identifier" {
+		label = pyOwner(n, src) + label
+	}
+	return label
+}
+
+// pyReturnGrammar is the grammar table of parse.Returned for Python: the
+// operand of a return statement or the body of a lambda, read through
+// parentheses, either branch of a conditional expression (a if c else b: its
+// first and last operand; the condition stands between them), the value of
+// an assignment expression (name := value), either operand of or, whose
+// value is one of its operands, and the right operand of and. The left
+// operand of and is no place: a function is truthy, so the value of f and x
+// is x.
+var pyReturnGrammar = &parse.ReturnGrammar{
+	Return: "return_statement",
+	Body:   map[string]bool{"lambda": true},
+	Value: map[string][]parse.Operand{
+		"parenthesized_expression": parse.AnyOperand,
+		"conditional_expression":   {{First: true}, {Last: true}},
+		"named_expression":         {{Field: "value"}},
+	},
+	Operators: map[string]map[string][]parse.Operand{
+		"boolean_operator": {
+			"and": {{Field: "right"}},
+			"or":  {{Field: "left"}, {Field: "right"}},
+		},
+	},
 }
 
 func pyNodeText(n *sitter.Node, src []byte) string { return string(src[n.StartByte():n.EndByte()]) }

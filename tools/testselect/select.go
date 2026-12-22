@@ -87,13 +87,21 @@ func isAncestor(dir, base, head string) bool {
 	return cmd.Run() == nil
 }
 
-// runAllFiles change how everything is built or tested, so they select every package.
+// runsAll identifies build and test infrastructure, including tools by default.
 func runsAll(file string) bool {
 	switch file {
 	case "go.mod", "go.sum", "go.work", "go.work.sum":
 		return true
 	}
 	return strings.HasPrefix(file, ".github/") || strings.HasPrefix(file, "tools/")
+}
+
+// The standalone context CLI does not drive CI. Its sources and README can
+// use ordinary ownership, dependency and read tracking when its tests exist.
+// Keep scripts, subdirectories and unknown inputs on the full-suite path.
+func contextToolInput(file string, owner *pkg) bool {
+	return owner != nil && owner.HasTests && path.Dir(file) == "tools/context" &&
+		(path.Ext(file) == ".go" || path.Base(file) == "README.md")
 }
 
 // noGoImpact reports whether a file that no package owns, embeds or reads can be left
@@ -221,7 +229,7 @@ func within(file, target string) bool {
 
 // choose selects the packages whose tests a set of changed files can affect:
 //
-//   - go.mod, go.sum, .github/ and tools/ select every package;
+//   - module files, .github/ and tools/ except contextToolInput select every package;
 //   - a non-test Go file, or a file a package embeds, selects the package that owns it
 //     and every package whose test binary links that package;
 //   - any other file in a package directory (a _test.go file, testdata) selects that
@@ -240,7 +248,7 @@ func choose(m *module, changed []string) selection {
 		dirs[p.Dir] = p
 	}
 	for _, file := range changed {
-		if runsAll(file) {
+		if runsAll(file) && !contextToolInput(file, dirs[path.Dir(file)]) {
 			return selectAll(m, file+" changes how every package is built or tested")
 		}
 		claimed := false

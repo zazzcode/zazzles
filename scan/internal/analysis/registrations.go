@@ -84,14 +84,22 @@ type Location struct {
 var locationPattern = regexp.MustCompile(`^(?:([^:]+):)?([1-9][0-9]{0,9})-([1-9][0-9]{0,9})@(0|[1-9][0-9]{0,9})-([1-9][0-9]{0,9})$`)
 
 // parseLocation reads the string of a location; a short form gives no file.
-func parseLocation(text string) (Span, bool) {
+func parseLocation(text string) (Span, bool) { return parseLocationBits(text, strconv.IntSize) }
+
+// parseLocationBits reads a location whose numbers fit in bits bits: a number that does not
+// fit, such as ten digits on a 32-bit build, is refused, as the Agent's reader refuses it.
+func parseLocationBits(text string, bits int) (Span, bool) {
 	m := locationPattern.FindStringSubmatch(text)
 	if m == nil {
 		return Span{}, false
 	}
 	n := [4]int{}
 	for i := range n {
-		n[i], _ = strconv.Atoi(m[i+2])
+		v, err := strconv.ParseInt(m[i+2], 10, bits)
+		if err != nil {
+			return Span{}, false
+		}
+		n[i] = int(v)
 	}
 	return Span{File: m[1], StartLine: n[0], EndLine: n[1], StartByte: n[2], EndByte: n[3]}, true
 }

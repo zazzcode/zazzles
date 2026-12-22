@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -363,5 +364,15 @@ func TestRegistrationLocation(t *testing.T) {
 		if err := json.Unmarshal([]byte(`"`+text+`"`), &l); err == nil {
 			t.Errorf("%q: read as %+v", text, l.Span)
 		}
+	}
+	// A number of ten digits past the int of the build is refused, as the Agent's reader
+	// refuses it, never clamped (review pass 3 of PR 450): shown with 32-bit numbers.
+	for text, want := range map[string]bool{"app.js:3-4@40-2147483647": true, "app.js:3-4@40-2147483648": false, "app.js:3-4294967296@40-61": false} {
+		if _, ok := parseLocationBits(text, 32); ok != want {
+			t.Errorf("%s with 32-bit numbers: read %v, want %v", text, ok, want)
+		}
+	}
+	if at, ok := parseLocation("app.js:3-4@40-9999999999"); strconv.IntSize == 64 && (!ok || int64(at.EndByte) != 9999999999) {
+		t.Errorf("a number of ten digits on a 64-bit build: %+v %v", at, ok)
 	}
 }

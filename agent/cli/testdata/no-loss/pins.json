@@ -727,14 +727,14 @@
   },
   "setting-scope/capture-php-rangeless packet all entries": {
     "exit": 0,
-    "stdout_bytes": 153645,
-    "stdout_sha256": "8c6f8eb012c8d53cddf2bd11c3b0a1e94789fd3b454df455b9ea4382c7f9dab5",
+    "stdout_bytes": 152413,
+    "stdout_sha256": "051fd12ae9bd6540ab11cb70c4f53cd5ca29a3091ce78fff1d097fb1aa9c5b61",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet all work": {
     "exit": 0,
-    "stdout_bytes": 153494,
-    "stdout_sha256": "6b6be39e6531c082732a60e94f90e3f5ec70df4faff17dbbc5f0d38db6abaa25",
+    "stdout_bytes": 152262,
+    "stdout_sha256": "46b2fec6c824a9acfe64dde060920ae70c8a7426d9f14c0a40df9d8e2b4b69bd",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet one entry": {

@@ -148,6 +148,7 @@ Specifications live in [`scan/`](scan/).
 | 81.14 | [Cross-site change](report-shared-code-middleware/12-cross-site-change.md) | One closed question for each state-changing route that reads a cookie | 2026-12-21 | Proposed. After 10a. Paid check on the owner's word |
 | 81.15 | [Route checks](report-shared-code-middleware/11-route-checks.md) | A comparison of routes by path, and one closed question whether what runs before a route is enough for what it does | 2026-12-21 | Proposed. One owner fork open. Paid check on the owner's word |
 | 81.16 | [Hold triggers once](report-shared-code-middleware/363-hold-triggers-once.md) | A packet v2 response stores each distinct hold trigger once; a hold names its triggers by position | 2026-12-21 | In work |
+| 81.17 | [Packet site needs an operation](report-shared-code-middleware/465-packet-site-operation.md) | A sink without a byte range or file digest is no operation, so it has no packet site and no same-operation peers | 2026-12-22 | In work |
 
 ## 2. Dependency Audit (`audit/`)
 

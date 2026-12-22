@@ -217,14 +217,13 @@ func safeOverrideSelector(selector string) bool {
 }
 
 // safeOverrideValue accepts a version or range in the npm grammar, never a link, file,
-// workspace, alias, URL or removal.
+// workspace, alias, URL or removal, in any alternative.
 func safeOverrideValue(value string) bool {
 	value = strings.TrimSpace(value)
 	if value == "" || value == "-" || len(value) > 256 || strings.Contains(value, ":") || strings.Contains(value, "/") {
 		return false
 	}
-	_, supported := npm.MatchRange("0.0.0", value)
-	return supported
+	return npm.ValidRange(value)
 }
 
 func ordinaryAncestor(ancestor, project, name string) bool {

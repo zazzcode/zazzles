@@ -89,3 +89,21 @@ func TestWorkspaceSettingsGate(t *testing.T) {
 		})
 	}
 }
+
+// TestSafeOverride: the gate's override rule holds for every alternative of a range, also those
+// after one that matches anything, in a value and in a name@range key.
+func TestSafeOverride(t *testing.T) {
+	for _, tc := range []struct {
+		selector, value string
+		safe            bool
+	}{
+		{"zz-a", "1.0.0", true}, {"zz-a", "* || ^2", true}, {"zz-a", ">=1.0.0 <2 || 1.0 - 1.2", true}, {"zz-a@* || ^2", "1.0.0", true},
+		{"zz-p>zz-a", "~1.2", true},
+		{"zz-a", "* || zz;zz", false}, {"zz-a", "zz;zz || *", false}, {"zz-a", "0.0.0 || `zz`", false}, {"zz-a", "* || $(zz)", false},
+		{"zz-a@* || zz;zz", "1.0.0", false}, {"zz-p@* || zz;zz>zz-a", "1.0.0", false},
+	} {
+		if got := SafeOverride(tc.selector, tc.value); got != tc.safe {
+			t.Errorf("SafeOverride(%q, %q) = %v", tc.selector, tc.value, got)
+		}
+	}
+}

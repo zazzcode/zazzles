@@ -79,10 +79,8 @@ func (b *projectBuilder) records() ([]Record, string) {
 	if b.dropped > 0 && len(out) > 0 {
 		out[0].Notes = sortedNotes(appendUnique(out[0].Notes, NoteStepsDropped))
 	}
-	for i := range out {
-		if !fitRecord(&out[i]) {
-			return nil, "record " + out[i].ID + " exceeds the dependency record size limits after every cap"
-		}
+	if failure := settleCommands(out); failure != "" {
+		return nil, failure
 	}
 	return out, ""
 }

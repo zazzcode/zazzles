@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -198,7 +199,7 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 		}
 		return []string{strings.Join(append(args, spec), " ")}, ""
 	}
-	if member != "" && !plainDir.MatchString(member) {
+	if !pnpmMember(member) {
 		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "add"}
@@ -234,7 +235,7 @@ func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string,
 		}
 		return []string{"npm uninstall " + s.name}, ""
 	}
-	if member != "" && !plainDir.MatchString(member) {
+	if !pnpmMember(member) {
 		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "remove"}
@@ -316,14 +317,16 @@ func (cc commandContext) overrideCommands(members [][2]string) ([]string, string
 const pnpmOverridePrefix = "pnpm config set --location=project --json overrides "
 
 // maxPnpmOverrideLine bounds a member's config set line in bytes. A package record holds the
-// line whole and must stay within MaxRecordBytes, or the build fails. The set's line needs no
+// line whole, and settleCommands withholds one that does not fit together with its whole set; the
+// bound withholds only the member. The set's line needs no
 // bound: it is cut to fit its record and rebuilt in digest.md.
 const maxPnpmOverrideLine = 1500
 
 // pnpmOverride is the pnpm override template for new keys: one config set of the project's
 // existing overrides, from its saved lockfile, with the new keys added, then one lockfile-only
 // install. The set replaces the whole map, so the existing overrides must be known and each
-// one a plain selector and value the configuration gate accepts; an existing key that names
+// one a plain selector and value the configuration gate accepts, of known characters only
+// (plainOverride); an existing key that names
 // the package of a new key gives no command unless it is the same key with the same value. A
 // line longer than maxPnpmOverrideLine gives none.
 func (cc commandContext) pnpmOverride(keys map[string]string) ([]string, string) {
@@ -332,7 +335,7 @@ func (cc commandContext) pnpmOverride(keys map[string]string) ([]string, string)
 	}
 	merged := map[string]string{}
 	for selector, value := range cc.overrides {
-		if !run.SafeOverride(selector, value) || !quotable(selector) || !quotable(value) {
+		if !run.SafeOverride(selector, value) {
 			return nil, commandUnverified
 		}
 		merged[selector] = value
@@ -352,8 +355,19 @@ func (cc commandContext) pnpmOverride(keys map[string]string) ([]string, string)
 	return []string{line, "pnpm install --lockfile-only"}, ""
 }
 
-// pnpmOverrideLine is the config set line for a whole map: JSON with sorted keys, single-quoted.
+// plainOverride is every character a selector or value of the map may hold. A space separates
+// the comparators of a range. None of them ends the single-quoted map or is changed by JSON,
+// digest.md or the HTML report.
+var plainOverride = regexp.MustCompile(`^[A-Za-z0-9 @/._+=<>|~^*-]+$`)
+
+// pnpmOverrideLine is the config set line for a whole map: JSON with sorted keys, single-quoted;
+// false when an entry holds any other character than plainOverride allows.
 func pnpmOverrideLine(overrides map[string]string) (string, bool) {
+	for selector, value := range overrides {
+		if !plainOverride.MatchString(selector) || !plainOverride.MatchString(value) {
+			return "", false
+		}
+	}
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
@@ -361,7 +375,7 @@ func pnpmOverrideLine(overrides map[string]string) (string, bool) {
 		return "", false
 	}
 	text := strings.TrimSuffix(buf.String(), "\n")
-	return pnpmOverridePrefix + "'" + text + "'", quotable(text)
+	return pnpmOverridePrefix + "'" + text + "'", true
 }
 
 // mergePnpmOverrides joins the config set lines of several override members into one line of
@@ -398,9 +412,11 @@ func overriddenName(selector string) string {
 	return selector
 }
 
-// quotable reports whether a text can stand inside a single-quoted shell word on one line.
-func quotable(s string) bool {
-	return !strings.ContainsFunc(s, func(r rune) bool { return r == '\'' || r < ' ' || r == 0x7f })
+// pnpmMember reports whether the pnpm forms can name a member directory ("" is the project
+// itself) as --filter ./<member>. A trailing ... is pnpm's operator for a package's dependencies
+// and would select another member.
+func pnpmMember(member string) bool {
+	return member == "" || plainDir.MatchString(member) && !strings.HasSuffix(member, "...")
 }
 
 // memberDir is the workspace member directory of a manifest relative to the project, or ""

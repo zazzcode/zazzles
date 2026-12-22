@@ -1,6 +1,7 @@
 package report
 
 import (
+	"html"
 	"slices"
 	"strings"
 	"testing"
@@ -269,6 +270,37 @@ func TestPlanSetCommandNotes(t *testing.T) {
 			if got, want := strings.Contains(html, text), slices.Contains(tc.want, text); got != want {
 				t.Errorf("%s: %q shown %v, want %v", tc.name, text, got, want)
 			}
+		}
+	}
+}
+
+// TestPrintableCommandsRenderUnchanged: the report prints every command digest.PrintableCommand
+// accepts, in a plan entry and in the saved assessment, exactly as its record holds it once the
+// browser decodes the HTML.
+func TestPrintableCommandsRenderUnchanged(t *testing.T) {
+	command := ""
+	for c := rune(' '); c <= '~'; c++ {
+		if digest.PrintableCommand(string(c)) {
+			command += string(c)
+		}
+	}
+	for _, text := range []string{command, command + "** ||" + command} {
+		if !digest.PrintableCommand(text) {
+			t.Fatalf("%q is not printable", text)
+		}
+		if got := html.UnescapeString(string(inline("`" + text + "`"))); got != "<code>"+text+"</code>" {
+			t.Errorf("entry %q", got)
+		}
+		order := 1
+		p := newResults(model.Findings{Projects: []model.Project{{Dir: ".", Ecosystem: "npm"}}, CandidateReport: &model.CandidateOverview{}}, &Digest{Records: []digest.Record{
+			{Kind: digest.KindDependency, ID: "dep", Project: digest.ProjectRef{Dir: ".", Ecosystem: "npm"}, Order: &order, Clears: &digest.Cleared{Copies: 1},
+				Leaves: &digest.Left{}, Action: &digest.Action{Class: digest.ClassBump, Commands: []string{text}}}}}, nil)
+		var b strings.Builder
+		if err := htmlReport.ExecuteTemplate(&b, "change", p.Changes[0]); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(html.UnescapeString(b.String()), "<pre>"+text+"</pre>") {
+			t.Errorf("the saved assessment does not print %q", text)
 		}
 	}
 }

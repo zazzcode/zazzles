@@ -4,7 +4,7 @@
 
 See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
 
-[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [pnpm commands](#pnpm-commands) · [Yarn commands](#yarn-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Command text](#command-text) · [Override commands](#override-commands) · [pnpm commands](#pnpm-commands) · [Yarn commands](#yarn-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
 
 ## Plan and next steps
 
@@ -262,6 +262,13 @@ member is applied, and in no member's `standalone_clears` or `leaves`. When a me
 other members keep their rows; a copy only the combination cleared goes to a member it is
 reached from, and when none is it is left with `own_action_removed`.
 
+## Command text
+
+For every package manager, Audit prints a command only when `digest.md` and the HTML report show it
+exactly as `action.commands` holds it: printable ASCII without a backtick or a backslash. A command
+with any other character, or one that does not fit its record, is withheld
+(`template_unverified`), and so are the commands of a set that includes the package.
+
 ## Override commands
 
 An override member writes a flat key, `<name>` to its target, only when every installed copy of
@@ -299,7 +306,8 @@ local test registry confirmed. Other majors get no command (`template_unverified
 
 - **Member directories.** `<member>` stands unquoted in the command, so a directory with anything
   but letters, digits and `_ . @ + / -`, or starting with `+`, `/` or `-`, gives no command
-  (`template_unverified`).
+  (`template_unverified`). Neither does one ending in `...`, which pnpm reads as an operator that
+  selects other packages.
 - **Refresh.** `pnpm update` rewrites the range of a package a manifest declares, so a refresh
   member that any manifest of the project declares has no command (`template_unverified`), and
   the set's command names only the other members. When the saved lockfile could not be read, the
@@ -315,7 +323,8 @@ local test registry confirmed. Other majors get no command (`template_unverified
   `pnpm-workspace.yaml` are not the same keys and values as the lockfile's (the command would
   drop or rewrite the difference; run `pnpm install` first so the lock is current), when one of
   them is not a plain selector and version the
-  [configuration check](execution.md#pinned-package-manager) accepts, when an existing key
+  [configuration check](execution.md#pinned-package-manager) accepts or holds a character other
+  than letters, digits, space and `@ / . _ + = < > | ~ ^ * -`, when an existing key
   forces the same package as a new key with another key or value, or when a member's
   `pnpm config set` line would be longer than 1,500 bytes, which a large existing map causes. `manifest_edit` is true; the
   edited file is `pnpm-workspace.yaml`.

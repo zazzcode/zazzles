@@ -57,6 +57,18 @@ func after(value bound, part int) string {
 	return formatBound(n)
 }
 
+// ValidRange reports whether the whole text is a range matchRange understands. matchRange stops at
+// the first alternative that matches, which is right for a version and hides any text after it;
+// here every alternative is read.
+func ValidRange(text string) bool {
+	for alternative := range strings.SplitSeq(text, "||") {
+		if _, known := matchRange("0.0.0", alternative); !known {
+			return false
+		}
+	}
+	return true
+}
+
 // matchRange returns whether the installed version matches and whether that conclusion is certain.
 func matchRange(version, affected string) (bool, bool) {
 	current, ok := readBound(version)

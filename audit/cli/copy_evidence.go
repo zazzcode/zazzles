@@ -190,7 +190,7 @@ func overrideName(key string) string {
 	if at <= 0 || !model.IsNPMPackageName(key[:at]) {
 		return ""
 	}
-	if _, supported := npm.MatchRange("0.0.0", key[at+1:]); !supported {
+	if !npm.ValidRange(key[at+1:]) {
 		return ""
 	}
 	return key[:at]
@@ -200,8 +200,7 @@ func safeOverride(selector string) bool {
 	if selector == "" || len(selector) > 256 || model.HasFilePath(selector) {
 		return false
 	}
-	_, supported := npm.MatchRange("0.0.0", selector)
-	return supported
+	return npm.ValidRange(selector)
 }
 
 func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {

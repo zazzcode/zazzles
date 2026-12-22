@@ -69,7 +69,10 @@ After it:
 `confirmed`, from a run of the check on that major. Nothing is extrapolated to another major.
 A `--filter ./<member>` form is printed only for a plain member directory: letters, digits and
 `_ . @ + / -`, not starting with `+`, `/` or `-` (`plainDir`, shared with Yarn). The directory
-stands unquoted in a shell line, so any other gives `template_unverified`.
+stands unquoted in a shell line, so any other gives `template_unverified`. So does one ending in
+`...`, which pnpm reads as a filter operator and not as part of the path. pnpm's other filter
+operators cannot occur: a leading `...`, `^` or `!` would have to precede the `./` the command
+writes, and `^`, `!`, `{}` and `[]` are not in the pattern.
 
 **R2 — Refresh skips declared names.** For pnpm, `refreshCommand` gives no command
 (`template_unverified`) when any of its names is declared by a manifest of the project: a root
@@ -93,8 +96,12 @@ has plus the set's keys:
   rewritten without an error.
 - Each existing entry must pass the configuration gate's override rule (`run.SafeOverride`: a
   package name, `name@range` or `parent>name`, and a version or range; no link, file,
-  workspace, alias, URL, removal or empty value) and hold no single quote or control
-  character. Otherwise no command.
+  workspace, alias, URL, removal or empty value). Every `||` alternative of a range must be
+  valid, not only the first that matches. Otherwise no command.
+- Known characters only: every selector and value of the written map, existing and new, holds
+  only letters, digits, space and `@ / . _ + = < > | ~ ^ * -`. A space separates the comparators
+  of a range (`>=1.0.0 <2`). Any other character gives no command; the rule names what is
+  allowed, not what is dangerous.
 - Collision: an existing key that forces the same package as a new key (the last name of a
   `parent>name` chain, without its `@range`) gives no command, unless it is the same key with the
   same value.
@@ -114,6 +121,18 @@ has plus the set's keys:
 `package.json`; pnpm creates the file in a single project that has none. The guards of a flat
 key (every installed copy of the name is a member copy with one target, no other row moves the
 name, `command_conflicts_earlier_row`) are unchanged.
+
+**R3a — One last check on every command.** Before the records are written, one step checks every
+command of every row and fallback, for every package manager and template (`settleCommands`):
+
+- A command may hold only printable ASCII without a backtick or a backslash. Those are the
+  characters `digest.md` and the HTML report print unchanged; `digest.md` writes a backtick as a
+  single quote, which would close a quoted argument. Any other command is withheld with
+  `template_unverified`.
+- When a record does not fit its size bound with its commands, the commands are withheld with
+  the same reason, and the digest fails only if the record does not fit without them.
+- When a set member's commands are withheld here, its set's commands are too, because they hold
+  the same text.
 
 **R4 — No version-scoped key.** There is no template for a `<name>@<from>` key. pnpm matches it
 against the range a dependent asks for (the run of section 4), as npm does.
@@ -141,6 +160,9 @@ before this deliverable.
 | AC7 | The pnpm 11 sample report in the gallery prints the new pnpm install commands; its refresh set has none, because the gallery renders without the saved lockfile graph (R2) | `TestAuditPlanningGallery`, regenerated |
 | AC8 | The capture saves whether `pnpm-workspace.yaml`'s overrides equal the lock's; the digest input carries the lock's overrides only when they do, so a file entry the lock lacks or records differently gives no override command | `TestPNPMOverridesHoldOnlyThePackagesTheyPin`, `TestPNPMDigestOverridesNeedTheWorkspaceFileToMatchTheLock` in `audit/cli` |
 | AC9 | The tree the override command leaves in a single project (a `pnpm-workspace.yaml` with only `overrides`) is one pnpm project to discovery and passes the configuration gate | `TestDetectPnpmOverridesOnlyWorkspaceFile` in `audit/internal/run`; the check of section 4 |
+| AC10 | From a saved capture whose overrides hold hostile text (a value and a `name@range` key, after an alternative that matches), through the builder, `digest.md` and `report.html` print no pnpm override command; the same capture with a plain map prints the command exactly as its record holds it | `TestHostileOverridesReachNoCommand` in `audit/cli` |
+| AC11 | For every tool and template, a backtick in any field that reaches a command (name, target, member directory, override key or value) gives no command that holds it, and every printed command equals its record | `TestHostileFieldsReachNoCommand`, `TestSettleCommands` in `audit/internal/digest`; `TestPrintableCommandsRenderUnchanged` in `audit/internal/report` |
+| AC12 | The configuration gate and the capture refuse a range with an invalid alternative, wherever it stands | `TestSafeOverride` in `audit/internal/run`; `TestValidRange` in `audit/internal/parse/npm`; `TestPNPMOverridesHoldOnlyThePackagesTheyPin` |
 
 ## 4. The hand-run check
 

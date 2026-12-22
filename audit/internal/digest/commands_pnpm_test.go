@@ -49,7 +49,8 @@ func TestPnpmCommands(t *testing.T) {
 	// A member directory stands unquoted in the command, so only a plain one is named.
 	for member, plain := range map[string]bool{"packages/zz-m": true, "packages/@zz_scope/m.1": true,
 		"packages/zz m": false, "packages/zz;touch zz-x": false, "packages/$(zz)": false, "packages/`zz`": false,
-		"packages/zz'm": false, "-zz": false} {
+		"packages/zz'm": false, "-zz": false, "packages/zz...": false, "packages/....": false,
+		"packages/zz...m": true, "packages/zz^": false, "!packages/zz": false, "packages/{zz}": false, "packages/zz[zz]": false} {
 		cc := pnpmContext("11.25.0", true, none)
 		s := &subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: member + "/package.json"}
 		install, installReason := cc.installCommand(s, "1.2.0", ".")
@@ -106,6 +107,13 @@ func TestPnpmCommands(t *testing.T) {
 		{"an alias value", map[string]string{"zz-o": "npm:zz-p@1.0.0"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
 		{"a removal value", map[string]string{"zz-o": "-"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
 		{"a value that is not a scalar", map[string]string{"zz-o": ""}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"every character a range needs", map[string]string{"@zz-scope/o@^1.0.0-rc.1+b.2 || ~2": ">=1.0.0 <2 || 1.0 - 1.2 || =3.*"},
+			[][2]string{{"zz-a", "1.0.1"}}, pnpmSet(`{"@zz-scope/o@^1.0.0-rc.1+b.2 || ~2":">=1.0.0 <2 || 1.0 - 1.2 || =3.*","zz-a":"1.0.1"}`)},
+		{"a backtick after an alternative that matches", map[string]string{"zz-o": "* || `; zz; `"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"the same in a name@range key", map[string]string{"zz-o@* || `; zz; `": "1.0.0"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"a command substitution", map[string]string{"zz-o": "* || $(zz)"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"a separator", map[string]string{"zz-o": "* || zz;zz"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"a line separator", map[string]string{"zz-o": "1.0.0\u2028<2"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
 		{"the lock's overrides not known", nil, [][2]string{{"zz-a", "1.0.1"}}, nil},
 	} {
 		cc := pnpmContext("11.25.0", false, tc.existing)
@@ -291,5 +299,109 @@ func TestPnpmOverrideLineBound(t *testing.T) {
 				t.Errorf("%s, %s (%d bytes): %d commands, reason %q", tc.name, id, line(tc.overrides), len(a.Commands), a.CommandReason)
 			}
 		}
+	}
+}
+
+// TestHostileFieldsReachNoCommand puts a backtick, which digest.md prints as a single quote, in
+// every field of the project that reaches a command, for each tool, and builds and renders the
+// digest: no command holds the text, and every printed command equals its record.
+func TestHostileFieldsReachNoCommand(t *testing.T) {
+	const hostile = "`; zz-run; `"
+	for _, tool := range []string{"npm", "pnpm", "yarn"} {
+		for field, text := range map[string][4]string{
+			// name of the installed row, its target, its member directory, an existing override value
+			"none":     {"zz-a", "1.2.0", "packages/zz-m", "* || 2"},
+			"name":     {"zz-a" + hostile, "1.2.0", "packages/zz-m", "2"},
+			"target":   {"zz-a", "1.2.0-" + hostile, "packages/zz-m", "2"},
+			"member":   {"zz-a", "1.2.0", "packages/" + hostile, "2"},
+			"override": {"zz-a", "1.2.0", "packages/zz-m", "* || " + hostile},
+		} {
+			t.Run(tool+" "+field, func(t *testing.T) {
+				f := newFixture(t)
+				f.confirm = &confirmed
+				f.project.Tool = model.Tool{Name: tool, Version: map[string]string{"npm": "12.2.0", "pnpm": "11.25.0", "yarn": "4.19.0"}[tool]}
+				name, target := text[0], text[1]
+				f.declare("zz-h", "^1.0.0", "prod", "1.0.0")
+				f.declareIn(text[2]+"/package.json", name, "^1.0.0", "prod", "1.0.0", loc(name))
+				f.affected(loc(name), name, "1.0.0", "prod", "high", name)
+				f.rec("rec-a", name, "candidate-found", loc(name))
+				f.action("controller-upgrade", name, loc(name), "1.0.0", target, "minor", "rec-a")
+				f.cover(loc(name))
+				// An override member and a refresh member of the same name and target.
+				forced, refreshed := loc("zz-h/node_modules/x"+name), loc("zz-h/node_modules/y"+name)
+				f.affected(forced, "x"+name, "1.0.0", "prod", "high", "zz-h")
+				f.affected(refreshed, "y"+name, "1.0.0", "prod", "high", "zz-h")
+				f.rec("rec-h", "zz-h", "candidate-found", refreshed)
+				f.action("child-refresh", "y"+name, refreshed, "1.0.0", target, "minor", "rec-h")
+				f.cover(refreshed)
+				f.remain(forced, "range_excludes", step("override", "x"+name, forced, "1.0.0", target, "minor"))
+				in := f.input()
+				in.Projects[0].PNPMOverrides = map[string]string{"zz-o": text[3], "zz-p@" + text[3]: "1.0.0"}
+				in.Projects[0].YarnLock, in.Projects[0].YarnLine = tool == "yarn", 4
+				res := built(t, in)
+				md, _ := Render(res.Header, res.Records)
+				commands := 0
+				for _, r := range res.Records {
+					for _, a := range []*Action{r.Action, r.Fallback} {
+						if a == nil {
+							continue
+						}
+						for _, command := range a.Commands {
+							commands++
+							if strings.Contains(command, "zz-run") {
+								t.Errorf("%s has the command %q", r.ID, command)
+							}
+							if r.Kind != KindPackage && !strings.Contains(string(md), "`"+command+"`") {
+								t.Errorf("%s: digest.md does not print %q", r.ID, command)
+							}
+						}
+					}
+				}
+				if field == "none" && commands == 0 {
+					t.Error("the plain project has no command")
+				}
+			})
+		}
+	}
+}
+
+// TestSettleCommands is the last check on records whose templates did not refuse the text: every
+// place a record holds commands, the set of a withheld member, and a record that fits only
+// without its commands.
+func TestSettleCommands(t *testing.T) {
+	for _, text := range []string{"zz `x`", "zz \\| x", "zz\nx", "zz\x00x", "zz\u00a0x", "zz\u200bx", "zz\u2028x", "zz\xffx"} {
+		records := []Record{
+			{Kind: KindDependency, ID: "dep", Action: &Action{Commands: []string{"zz ok", text}}, Fallback: &Action{Commands: []string{text}}},
+			{Kind: KindDependency, ID: "fine", Action: &Action{Commands: []string{"zz 'a|b' <2 $x"}}, Fallback: &Action{Commands: []string{"zz ok"}}},
+			{Kind: KindSet, ID: "set", Action: &Action{Commands: []string{"zz ok"}, CommandsMore: 2}},
+			{Kind: KindSet, ID: "other", Action: &Action{Commands: []string{"zz ok"}}},
+			{Kind: KindPackage, ID: "pkg", Action: &Action{Commands: []string{text}}, Package: &PackageMove{SetID: "set"}},
+			{Kind: KindPackage, ID: "pkg2", Action: &Action{Commands: []string{"zz ok"}}, Package: &PackageMove{SetID: "other"}},
+		}
+		if failure := settleCommands(records); failure != "" {
+			t.Fatal(failure)
+		}
+		withheld := func(a *Action) bool {
+			return a.Commands == nil && a.CommandsMore == 0 && a.CommandReason == commandUnverified
+		}
+		if !withheld(records[0].Action) || !withheld(records[0].Fallback) || !withheld(records[2].Action) || !withheld(records[4].Action) {
+			t.Errorf("%q kept a command: %+v", text, records)
+		}
+		for _, a := range []*Action{records[1].Action, records[1].Fallback, records[3].Action, records[5].Action} {
+			if len(a.Commands) != 1 || a.CommandReason != "" {
+				t.Errorf("%q withheld another record's command: %+v", text, a)
+			}
+		}
+	}
+	long := strings.Repeat("z", RecordLimit)
+	records := []Record{
+		{Kind: KindPackage, ID: "pkg", Action: &Action{Commands: []string{long}}, Package: &PackageMove{SetID: "set"}},
+		{Kind: KindSet, ID: "set", Action: &Action{Commands: []string{"zz ok"}}},
+	}
+	if failure := settleCommands(records); failure != "" || records[0].Action.CommandReason != commandUnverified || records[1].Action.CommandReason != commandUnverified {
+		t.Errorf("a record that fits without its command: %q %+v", failure, records)
+	}
+	if failure := settleCommands([]Record{{Kind: KindPackage, ID: "pkg" + long, Action: &Action{Commands: []string{"zz ok"}}}}); failure == "" {
+		t.Error("a record that never fits did not fail")
 	}
 }

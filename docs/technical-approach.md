@@ -178,7 +178,7 @@ So Code Scan will build from what is written and never try to prove that a mount
 
 Parts of this exist for Node.js: a router with two read mounts already gives each route twice, with the joined path
 ([values of a route](scan/analysis/node-inputs.md#values-of-a-route)). Rule 3 for a router that a call gets together
-with a second object is in review ([pull request 420](https://github.com/zazzcode/zazzles/pull/420)). The rest of
+with a second object is built ([pull request 420](https://github.com/zazzcode/zazzles/pull/420)). The rest of
 rule 3, rule 4, and the same model in Python and PHP are planned. Until a language has a rule, the current entries and
 limits in [Supported scenarios](scan/detection-capabilities.md#supported-scenarios) apply.
 

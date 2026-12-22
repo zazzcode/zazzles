@@ -41,12 +41,24 @@ A route is also found by the form of the code, whatever the framework is called:
 A closure that registers routes is the body of a group, not the handler of a route, also when none of its routes
 is found because their targets are names in text or arrays:
 `$routes->scope('/', function ($r) { $r->connect('/a', ['controller' => 'Articles']); })` gives no route `ANY /`.
-It registers routes when a call in it, on one of its parameters or on the object of the call around it, hands over
-a path with a slash and after it a function, an array, a text or a closure, and does nothing with the result; a
-closure that such a call gets and that registers routes counts too. Its own dangerous calls are found under the
-function. An arrow function is never such a body. A handler that hands a path and a target to its own parameter
-without using the result, such as `$res->render('/a.html', $data);`, is taken for one, and its dangerous calls are
-then found under the function too.
+This is asked only when the call that gets the closure names no HTTP verb and no route (`get`, `'GET /a'`,
+`route`, `any`, `match`, `addRoute`): such a call is always a route. The closure's objects are its parameters and
+the object of the call around it. It is a group body when it only calls them and uses no result, and one of these
+calls hands over a path with a slash and after it an array or a text that is no path, or a closure that is a group
+body itself. A closure that reads from one of its objects (`$req->id`, `$x = $r->get('id')`, `check($req)`) is a
+handler. The dangerous calls of a group body are found under the function.
+
+Limits of this rule:
+
+- A handler is taken for a group body, and its dangerous calls are then found under the function and not under
+  the route, when its call names no verb and no route, it reads nothing from its parameters or from the object of
+  the call around it, and it hands one of them a path and after it an array or a text that is no path without
+  using the result: `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`, or a cookie
+  with a path and a domain.
+- A group body stays the handler of a route `ANY <path>` when it is an arrow function, when its routes have no
+  slash before the path or a path that is built (`'/' . $name`), when it keeps a result
+  (`$x = $r->connect(...)`), when it reads from its parameter or hands it on (`more_routes($r)`), or when the
+  call around it names a route (`$app->route('/v1', function ($r) { ... })`).
 
 A path needs a slash before it, or a call that names an HTTP verb or a route (`Route::get('profile', ...)` has a
 route; `$routes->add('blog_list', '/blog')` reads `blog_list` as a name, not as a prefix). A path without a slash

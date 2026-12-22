@@ -66,6 +66,11 @@ model is asked who can set the values that the dangerous call of the record rece
 constructor takes, and a value that a closure takes with `use ($x)` from a function around it that the project does
 not call (`return function (App $app, array $settings) { ... }`).
 
+A closure that a function returns, such as the middleware of `$app->add(auth())`, is such an entry, `(no name)` with its
+file and line. Its code is a function of its own: [Shared code and middleware](interpreting-results.md#shared-code) and
+the [JSON reference](findings-schema.md#function-around-an-operation) name it `function returned by auth`, with its own
+lines, never those of `auth`. Nothing links it to `$app->add(...)` or to the routes yet.
+
 Such a function is one that the project does not call, or that it also hands over: as an argument, in an array
 (`[$this, 'run']`, `[Job::class, 'run']`), by its name in a text, by a mark, or as a method of a class whose base
 comes from a package. A function that a function of the language gets by its name (`array_map([$this, 'one'],

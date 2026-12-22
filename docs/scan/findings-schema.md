@@ -240,16 +240,26 @@ an object-literal property, a method or a class field is read by the same rule:
 `{ 'run-cmd': function () {} }`, gives none. A function with a name of its own, such as `function namedHandler() {}`, has that name
 wherever it is written.
 
+A function without a name of its own that another function returns is named after that function, its
+factory: in `function isAuthorized() { return (req, res, next) => { ... } }` the arrow function is
+`function returned by isAuthorized`. Returned means the value of a `return` statement or the body of
+an arrow function or `lambda`, also inside parentheses, a type wrapper, a branch of a conditional, or an
+operand of an operator whose value is one of its operands: `??`, and also `||` and `&&` in JavaScript
+and `or` and `and` in Python. Its range is its own, so its work is never the factory's. A returned
+function inside another returned one counts as the nearest, named after the nearest function with a
+name around it. A returned inner function with a name of its own keeps that name.
+
 A use has no `function_id` in exactly these cases:
 
 - the operation is outside any function's own code: file-level or module code, a class body, and
   the decorators and attributes of the definitions there;
 - the smallest function around it has no name. A callable without a name written in a call's
-  arguments, such as a route handler or `items.forEach(...)`, or returned by another function, is
-  this case, and so is a PHP property hook (`get`, `set`). The scanner does not look further out,
+  arguments, such as a route handler or `items.forEach(...)`, is this case, and so is a PHP property
+  hook (`get`, `set`), and a returned one whose factory has no name and is not returned itself, such
+  as a callback or a function called where it is written. The scanner does not look further out,
   because the outer function does not run that code itself;
-- that function contains a syntax error anywhere inside it. An unknown function is better than a
-  wrong range;
+- that function, or for a returned one the function that returns it, contains a syntax error
+  anywhere inside it. An unknown function is better than a wrong range;
 - its name cannot be saved: more than 120 characters, or more than one line;
 - the operation has no byte range, or its file was not parsed by the scan's adapters, or its digest
   is not that of the parsed file;

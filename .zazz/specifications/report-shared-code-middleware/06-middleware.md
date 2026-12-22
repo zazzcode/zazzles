@@ -124,7 +124,7 @@ one line of why. M means modify and N means new.
 | N | `scan/internal/{langjs,langpy,langphp}/{registrations,registrations_test}.go` | The table of full names of the language's definitions and the run of the scan with registrations. No walk. |
 | M | `scan/internal/parse/{value_uses,value_uses_test}.go`, `scan/internal/{langjs,langpy,langphp}/{value_uses,value_uses_test}.go` | The additions of section 2 to the collection, in its own files. |
 | M | `scan/internal/pipeline/pipeline.go` | The scan runs with the collection. |
-| M | `scan/internal/parse/operation_function.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `A/functions.go`, [02](02-functions.md) | 06.R. Only the captures in `scan/cli/testdata/operation-function/` may change. |
+| M | `scan/internal/parse/operation_function.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `A/functions.go`, [02](02-functions.md), `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md` | 06.R, and the rule in the JSON reference and the architecture page. Only these captures may change: `scan/cli/testdata/operation-function/`, `scan/internal/langjs/testdata/string-flow/{analysis,checked-analysis}.json`, `scan/cli/testdata/architecture-baseline.json` and `agent/cli/testdata/no-loss/pins.json`. |
 | M | `C/wire_native.go` | Native presence of the two arrays. |
 | M | `docs/scan/detection-capabilities.md`, `docs/scan/analysis/node-inputs.md`, `docs/scan/{python-support,php-support}.md` | 06.U. |
 | M | `.zazz/specifications/scan/328-form-route-uses.md` | What 06 added to the collection (its section 2, “What 06 gets”). |

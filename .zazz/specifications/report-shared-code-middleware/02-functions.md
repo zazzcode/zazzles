@@ -99,12 +99,14 @@ one line of why. M means modify and N means new.
 - Use the function node span, including its signature. For a bound expression take the name
   from the enclosing binding and the span from the expression. Ignore call-site aliases and
   computed properties. Stop at an unbound anonymous callable. Do not attribute its work to
-  a named wrapper outside it. **A callable without a name returned by another function gets no
-  reference**: naming it after its factory would attribute its work to a wrapper. The caller
-  audit reports, for each application, how many uses end at a returned function, at an
+  a named wrapper outside it. **A callable without a name returned by another function gets a
+  reference of its own** (owner, 2026-12-21, built by [06](06-middleware.md#4-decisions)): its
+  own span, labelled `function returned by` and the label of its nearest labelled factory. It
+  never gets the factory's reference, which would attribute its work to a wrapper. A returned
+  callable inside another returned one takes the nearest. A factory without a label, an
+  argument, an IIFE and top-level code give none. Until 06 a returned callable got no
+  reference, and the caller audit counted the uses that end at a returned function, at an
   argument and at another unnamed place, for the owner at the checkpoint after 05.
-  **Changed by the owner on 2026-12-21:** a returned callable gets a reference of its own,
-  never its factory's. [06](06-middleware.md#4-decisions) builds it.
 - **One rule for every use, settings included.** No branch on the kind of use. Step 03
   places settings before it looks at functions.
 - Resolve only source-backed sinks. For generated, inline or translated coordinates require
@@ -295,3 +297,6 @@ callable's own code, and a PHP property hook is a callable without a name; an un
 `Class::method` without namespace; a returned function gets no reference and the audit
 counts it; one rule for every use. 02.4 leaves out work IDs and digest pins when comparing
 with a stripped copy. Section 8 takes the look-up by byte offsets.
+
+2026-12-21 · Owner direction, built by [06](06-middleware.md#4-decisions) (06.R) · A callable without a name that a function
+returns gets a reference of its own, labelled `function returned by` its nearest labelled factory. The caller audit names it.

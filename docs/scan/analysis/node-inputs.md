@@ -218,6 +218,12 @@ its own record there, with the entry kind `function`, for example `function ping
 The decision model is asked who can set the values that the dangerous call receives
 ([functions called from outside](../../../.zazz/specifications/scan/functions-called-from-outside.md)).
 
+A function without a name that another function returns, such as the middleware of `app.use(isAuthorized())` in
+`function isAuthorized() { return (req, res, next) => { ... } }`, is such an entry, `(no name)` with its file and line. Its code is
+a function of its own: [Shared code and middleware](../interpreting-results.md#shared-code) and the
+[JSON reference](../findings-schema.md#function-around-an-operation) name it `function returned by isAuthorized`, with its own lines,
+never those of `isAuthorized`. Nothing links it to `app.use(...)` or to the routes yet.
+
 - **One record carries the others** when the values of one function pass through the parameter of another and take the same way after it.
   A route that reaches the call keeps its record, and a function gets no second one there for the same values.
 - **At most 4 functions** get a record at one call. A `work_limit` gap says how many others reach it, how many callers on the way up were

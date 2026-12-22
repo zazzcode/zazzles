@@ -17,7 +17,9 @@ import (
 //     (EntryAccess.Sources, the evidence "access_middleware" of each item of the chain, in
 //     the order the reader walks it: the mount that carries the route, the earlier
 //     app.use calls, then the route's own arguments). A row whose value is that middleware
-//     gets the route as a further tied entry and a placement with the source reader.
+//     gets the route as a further tied entry and a placement with the source reader. Its
+//     entry_ids are then its own lines and these routes; a tie by the same object stays on
+//     the object.
 //   - Next.js: the project's root middleware that the reader attaches to an entry as the
 //     stage "next_middleware" when its matcher covers the entry. No line hands it over, so
 //     it is one row of the site kind reader, tied to those entries.
@@ -68,7 +70,11 @@ func (s *moduleSet) passReaderFacts(r *analysis.AnalysisReport, g *parse.Registr
 		if row.Value.File == "" || !ok {
 			continue
 		}
-		row.Placement, row.ReaderEntries = expressPlacement(row.Tied, at)
+		var own []int
+		if row.Tie == parse.TieOwnLine {
+			own = row.Tied
+		}
+		row.Placement, row.ReaderEntries = expressPlacement(own, at)
 	}
 	s.nextReaderRows(r, g)
 }
@@ -79,10 +85,12 @@ func within(a, b analysis.Span) bool {
 }
 
 // expressPlacement is the placement of a row whose value the access evidence of the
-// entries at records, and the entries beyond tied that it ties. It runs before the handler
-// when the reader is sure for every entry; it reaches these entries when they hold every
-// entry the row is already tied to; its order is the one place it has in every chain.
-func expressPlacement(tied []int, at []readerPlace) (*analysis.RegistrationPlacement, []int) {
+// entries at records, and the entries beyond own, the row's own lines, that it ties. The
+// row's entry_ids are then own and these entries; a tie by the same object stays on the
+// object (design 2.4). It runs before the handler when the reader is sure for every entry;
+// it reaches these entries when the reader records every own line too; its order is the
+// one place it has in every chain.
+func expressPlacement(own []int, at []readerPlace) (*analysis.RegistrationPlacement, []int) {
 	var entries, more []int
 	sure, order := true, at[0].order
 	for _, p := range at {
@@ -91,7 +99,7 @@ func expressPlacement(tied []int, at []readerPlace) (*analysis.RegistrationPlace
 		if p.order != order {
 			order = -1
 		}
-		if !slices.Contains(tied, p.entry) && !slices.Contains(more, p.entry) {
+		if !slices.Contains(own, p.entry) && !slices.Contains(more, p.entry) {
 			more = append(more, p.entry)
 		}
 	}
@@ -99,9 +107,9 @@ func expressPlacement(tied []int, at []readerPlace) (*analysis.RegistrationPlace
 	if !sure {
 		placement.Runs = "cannot_tell"
 	}
-	for _, e := range tied {
+	for _, e := range own {
 		if !slices.Contains(entries, e) {
-			placement.Reach = "cannot_tell" // the reader records the line for some of its entries only
+			placement.Reach = "cannot_tell" // the reader records the line for some of its own entries only
 		}
 	}
 	if sure && order >= 0 {

@@ -716,7 +716,7 @@
         "definition": {"$ref": "#/$defs/registeredDefinition"},
         "object_id": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"}]},
         "object_tie": {"description": "Which entries of the object's entry_ids the row is tied to: none; all_entries; or not_function_entries, those not of the kind function (the row of a function entry: two function entries are never tied to each other). Any value but none needs an object and reaches at least one of its entries.", "enum": ["none", "all_entries", "not_function_entries"]},
-        "entry_ids": {"description": "The entries whose own lines are this line, sorted; empty for a row tied by its object or untied.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "entry_ids": {"description": "The entries whose own lines are this line, and the entries that an existing reader records the line for, sorted; never the other entries of its object, which object_tie names. Empty for a row tied by its object only, or untied.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
         "placement": {"description": "When the function runs for its entries: only from an existing reader in this build; step 08 writes the source model.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/registeredPlacement"}]},
         "limits": {"type": "array", "uniqueItems": true, "items": {"enum": ["conditional", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"]}},
         "lines_left_out": {"description": "Further lines of the same definition that the budget of 64 lines left out; above zero exactly with the limit lines_left_out.", "type": "integer", "minimum": 0}

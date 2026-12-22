@@ -386,11 +386,13 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   rejected when `by`, `kind`, `object_id` or `path` is not a valid value or reference. Only
   08 writes a `group`. The Express placement (lead decision 2, 2026-12-22):
   - A row gets one only when its value is a middleware that the access evidence of a route
-    records (`access_middleware`), and the route becomes a further tied entry of the row.
+    records (`access_middleware`), and the route becomes a further tied entry of the row. The
+    row's `entry_ids` are then its own lines and these routes; a tie by the same object stays
+    on the object and its `object_tie` (review pass 1, P1).
   - `runs` is `before_the_handler`, and `cannot_tell` when a gap `access_guard_uncertain` or
     `middleware_mount_unresolved` covers that item for any of its routes.
-  - `reach` is `these_entries`, and `cannot_tell` when the row is tied to an entry for which
-    the reader records no such item.
+  - `reach` is `these_entries`, and `cannot_tell` when an own line of the row ties an entry for
+    which the reader records no such item.
   - `order` is the item's index among the `access_middleware` items of the chain, null when
     the index differs between routes or `runs` is `cannot_tell`.
   - The Next.js root middleware gives one row of the site kind `reader`, tied to the entries

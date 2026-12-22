@@ -373,7 +373,7 @@ or SARIF result shows the rows yet.
 | `registrations[].definition` | The function: `name` (its display name, or null for an inline function), `span`, the file's `sha256`, and `result_handed`, true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). Then the definition is the function that the factory returns, when it returns exactly one function of its own; else the factory. Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
 | `registrations[].object_id` | The [object](#registered-functions) that the call is made on, or null: a receiver that is a package, or no receiver. |
 | `registrations[].object_tie` | Which entries of its object the row is tied to: `none`; `all_entries`, every entry of `objects[].entry_ids`; or `not_function_entries`, those of them that are not of the kind `function`. The row of a `function` entry has `not_function_entries`, because two `function` entries are never tied to each other. Any value but `none` needs an `object_id` and reaches at least one entry. |
-| `registrations[].entry_ids` | The entries that have this line as their own: their registration, or a mark on their handler. When an existing reader adds entries, the row lists every entry it is tied to, those of its object included. Empty when the row is tied through its object only. Sorted. |
+| `registrations[].entry_ids` | The entries that have this line as their own, their registration or a mark on their handler, and the entries that an existing reader records the line for (`placement` with the source `reader`). The other entries of its object are not listed here: `object_tie` names them. Empty when the row is tied through its object only. Sorted. |
 | `registrations[].placement` | Null, or what is known about when the function runs: `source` (`reader` from the Express or Next.js reader, `model` from a later step), `runs` (`before_the_handler`, `after_the_handler`, `is_the_handler`, `not_for_requests` or `cannot_tell`), `reach` (`these_entries`: the row's entries; `group`; `cannot_tell`), `group` (null unless `reach` is `group`, which only the source `model` writes) and `order` (its place in the chain that the reader records, from 0, or null). |
 | `registrations[].limits` | What was not read, sorted, from a closed list: `conditional` (the line stands in a branch or a loop), `object_unresolved` (the object has no binding that the scan resolves), `lines_left_out` (see the next member), `entries_left_out` and `files_unread` (a file of tests that was not read may hide a part of the row, because the definition or a tied entry lies in a file of tests). This build does not set `entries_left_out`. |
 | `registrations[].lines_left_out` | The further lines of the same definition after its first 64; more than 0 exactly with the limit `lines_left_out`. |
@@ -451,11 +451,12 @@ names its source.
    `GET /early` in `entries`.
 4. `placement` is null: nothing says whether `audit` runs for these routes. Here it does not
    run for `GET /early`, which is registered before it. The row of `requireLogin` on line 9 has
-   the placement `{"source": "reader", "runs": "before_the_handler", "reach": "cannot_tell",
+   the placement `{"source": "reader", "runs": "before_the_handler", "reach": "these_entries",
    "order": 0}`. The Express reader records it first in the chain of `GET /orders` and,
-   through the router mounted on `/admin`, of `GET /admin/stats`, so the row lists its
-   entries itself: those two and `GET /early`, which it keeps through `app`. The reader does
-   not record it for `GET /early`, so the reach is `cannot_tell`.
+   through the router mounted on `/admin`, of `GET /admin/stats`. Its `entry_ids` are those
+   two, and `these_entries` says that it runs before each of them. `GET /early` is not among
+   them: the row keeps it only through `app`, with the `object_tie` `all_entries`, and nothing
+   says that `requireLogin` runs for it.
 
 Both readers check every row and object: well-formed IDs derived as above, the digests of the
 read files, known entries and objects, sorted lists without duplicates, the closed lists of

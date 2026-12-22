@@ -137,9 +137,9 @@ func TestRegistrationReaders(t *testing.T) {
 		ties        []string
 	}{
 		// app.use(requireLogin) stands after /early: the reader records it for /orders
-		// and, through the mount, for /admin/stats. The object also holds /early, so
-		// the reach is not these entries.
-		{"requireLogin", "cannot_tell", 0, []string{stats, orders, early}},
+		// and, through the mount, for /admin/stats. Those are its entry_ids, which the
+		// reader records every one of; /early stays on the object only (design 2.4).
+		{"requireLogin", "these_entries", 0, []string{stats, orders, early}},
 		{"adminOnly", "these_entries", 1, []string{stats}},
 		{"rateLimit", "these_entries", 1, []string{orders}},
 	} {
@@ -156,6 +156,19 @@ func TestRegistrationReaders(t *testing.T) {
 	}
 	if g := registeredRow(t, on, "requireLogin"); !slices.Contains(g.EntryIDs, stats) || slices.Contains(savedTies(off, registeredRow(t, off, "requireLogin")), stats) {
 		t.Error("requireLogin: the reach through the mount is the further entry of the reader")
+	}
+	// With the readers on, a row's entry_ids are its own lines and the entries that the
+	// reader records the line for, never the rest of its object: /early, before
+	// app.use(requireLogin), stays a tie through app (object_tie), with no placement.
+	want := []string{orders, stats}
+	slices.Sort(want)
+	if g := registeredRow(t, on, "requireLogin"); !slices.Equal(g.EntryIDs, want) || g.ObjectTie != analysis.ObjectTieAll {
+		t.Errorf("requireLogin: entry_ids %v and object tie %s, want the two entries the reader records and the object's tie", g.EntryIDs, g.ObjectTie)
+	}
+	for _, g := range on.Registrations {
+		if g.Placement != nil && g.Placement.Source == "reader" && g.Placement.Reach == "these_entries" && slices.Contains(g.EntryIDs, early) {
+			t.Errorf("%s: the reader's reach lists /early, which no access evidence records", *g.Definition.Name)
+		}
 	}
 	if g := registeredRow(t, on, "audit"); g.Placement != nil {
 		t.Errorf("audit, which the access evidence does not record: %+v", g.Placement)

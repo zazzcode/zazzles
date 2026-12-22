@@ -84,7 +84,8 @@ type RegistrationRow struct {
 	Untied, OwnFunction bool
 	// ReaderEntries and Placement are what an existing reader passes on, last
 	// (registrations_readers.go of a language): the entries that it records the line for,
-	// beyond Tied, and the placement with the source reader. Empty without the readers.
+	// beyond the own lines of Tied, and the placement with the source reader. Empty without
+	// the readers.
 	ReaderEntries []int
 	Placement     *analysis.RegistrationPlacement
 }
@@ -1051,14 +1052,15 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 				out.ObjectTie = objectTie(r, row.Tied, rosters[*row.ObjectAt])
 			}
 		}
-		switch {
-		case len(row.ReaderEntries) > 0:
-			// A reader adds entries: the row then lists every entry it is tied to, those of
-			// the collector included, so that entry_ids alone says what it reaches.
-			out.EntryIDs = ids(slices.Concat(row.Tied, row.ReaderEntries))
-		case row.Tie == TieOwnLine:
-			out.EntryIDs = ids(row.Tied)
+		// entry_ids are the proven entries of the line: its own lines and the entries that an
+		// existing reader records it for. A tie by the same object stays on the object, which
+		// the object tie states (06, the Owner bar and D-B): the reader's entries are not
+		// mixed with the object's.
+		own := []int{}
+		if row.Tie == TieOwnLine {
+			own = row.Tied
 		}
+		out.EntryIDs = ids(slices.Concat(own, row.ReaderEntries))
 		out.Placement = row.Placement
 		out.ID = analysis.RegistrationID(kind, row.Line, sha, definition)
 		out.SetUntied(row.Untied)

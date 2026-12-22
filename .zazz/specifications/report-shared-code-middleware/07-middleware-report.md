@@ -6,6 +6,45 @@ human merge only. Lead with bounded contributors, local series log, no tracker.
 
 ## 0. Capability
 
+### Owner amendments (2026-12-22, binding)
+
+These amendments come from the owner's approval of the session 15 design review and the owner's
+decisions of the same day. They supersede the text below where they differ. The rework of this step
+rewrites the affected sections, tests and fixtures to match them.
+
+1. **One card per function: a card is a code item, as a route is.** The owner said it is "similar to
+   saying a route has both SQL injection and XSS". A function with two or more entries behind it
+   gets one card. This holds for a placed or registered middleware function and for a shared helper.
+   The entries behind the card are listed once. Every problem inside the function is its own item on
+   that card, with its own status, evidence, `zazzlesProblem/v1` key and SARIF result. A card is not
+   made per dangerous line.
+   - The function is the innermost project function whose body holds the operation. A method is its
+     own function. An anonymous function carries its line label, as an entry does.
+   - A helper that a middleware function calls has its own card. Its entries are the entries behind
+     its callers.
+   - When the problems inside one function are reached by different entries, the card lists the
+     union once. Each problem also shows its own entries ("reached by 3 of the 5").
+   - A function with fewer than two entries behind it keeps its problems at its entry, as before.
+   - The rework moves the cards of shared helpers on `stage` (03 and 04 rule 4 homes) to the same
+     shape. Problem keys and finding IDs do not change. A card's ID follows its function definition.
+     Readers refuse an earlier report and ask for a rescan; no compatibility is kept before 1.0.0.
+2. **Route gaps leave this step.** They are owned by [11](11-route-checks.md). Remove the
+   `route_gap` kind, the gap Review, "Similar routes without it" as a source of status, and
+   acceptance 07.4's gap parts. Keep the neighbor list only as a fact, if it is kept at all.
+3. **One product mode.** Every real run uses the decision model. Cut the wording and the cases that
+   exist only for a scan without the model. What the code proves stays shown. Everything else is a
+   count on its object.
+4. **Closed `runs` values.** Add `answers_unmatched_requests` (a fallback handler, never placed)
+   beside `called_inside_handlers`. Only 08 writes either value; this step reads both.
+5. **Entry functions are set members.** A function entry with a hand-over line (a resolver, a gRPC
+   method) is a member of the entry sets, so placed middleware applies to GraphQL and gRPC entries
+   ([06c](06c-judge-candidates.md)). A group's count and list name the entry kind: routes,
+   resolvers, methods or message handlers.
+6. **The importer fact of 06c** ("every importer seen is a test file") is shown nowhere. 08 sends it
+   to the model.
+7. **Base.** Merge `stage` into this branch first, including 06c once it has merged, and keep slices
+   1 and 2 (26e0da14, f089054c). Then make these amendments, then build the rest.
+
 ### Why we need this
 
 [06](06-middleware.md) saves which functions the application hands to other code and which
@@ -801,3 +840,8 @@ facts apart from `entries_total`, and `placements` carry the group. The `publicS
 gateway routes. Acceptance: 07.2, 07.4, 07.5, 07.6, 07.8 and 07.12 follow; 07.13 (route lists) and 07.14
 (placements) are new. Section 7 has a precision-first sample audit. Section 10 records the route gap for the
 owner to confirm.
+
+2026-12-22 · Owner amendments (session 15) · One card per function for middleware and shared
+helpers, each problem its own item. Route gaps move to 11. One product mode.
+`answers_unmatched_requests`. Entry functions are set members. The importer fact is not shown. Merge
+`stage` first. See "Owner amendments" in section 0.

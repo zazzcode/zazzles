@@ -1559,6 +1559,8 @@ Departures:
 - **The Python and PHP freshness notice is unchanged.** It still reads
   `Package freshness covers npm and pnpm.`; changing it would move Python and PHP goldens
   (invariant 5). The user pages say freshness covers Yarn.
+  *Amended 2026-12-21:* #453 changed the notice to `Package freshness covers npm, pnpm and Yarn.`;
+  no golden moved (only `cli.TestMaintenanceRuntimeRowsPythonPHP` pins it).
 - **`yarn.lock` records no `engines`.** A Yarn project's lock-wide runtime impact is not read
   (`nodeLockRequirements` returns none); the root `engines.node` and the registry's `engines`
   still apply.
@@ -1607,6 +1609,8 @@ Acceptance record, slice 4 (2026-12-20):
 
 Not changed, the owner's call: the Python and PHP freshness notice still reads
 `Package freshness covers npm and pnpm.`, because changing it would move Python and PHP goldens.
+*Amended 2026-12-21:* #453 changed the notice to `Package freshness covers npm, pnpm and Yarn.`;
+no golden moved (only `cli.TestMaintenanceRuntimeRowsPythonPHP` pins it).
 
 Pre-existing, not fixed here (npm and pnpm behaviour must not change in this slice):
 

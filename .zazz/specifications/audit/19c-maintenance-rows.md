@@ -42,7 +42,9 @@ Python and PHP projects get a `maintenance` object:
 
 - `as_of`;
 - `packages: []`;
-- `notice: "Package freshness covers npm and pnpm."`;
+- `notice: "Package freshness covers npm and pnpm."`; *amended 2026-12-21:* #453 changed it to
+  `"Package freshness covers npm, pnpm and Yarn."`, and no golden moved (only
+  `cli.TestMaintenanceRuntimeRowsPythonPHP` pins it);
 - `runtime` rows with the Node row fields.
 
 The `runtime` rows come from the project's `direct` declarations in its own directory and in its

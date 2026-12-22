@@ -131,14 +131,15 @@ func (v *RegistrationView) Holding(file, sha string, start, end int) int {
 	return best
 }
 
-// registeredSource is the saved form that a view reads: the rows and objects of the saved
-// shared code, or those of a report in memory before it is saved.
+// registeredSource is the form that a view reads: the rows and objects that the scan
+// collected, which the writer saves (a report in memory), or else those of the saved
+// shared code (a saved report, whose collected rows are not read back).
 func registeredSource(r *AnalysisReport) (rows []Registration, objects []RegistrationObject, untiedLeftOut int, digests []FileDigest) {
-	if s := r.SharedCode; s != nil {
-		return s.Registrations, s.Objects, s.UntiedLeftOut, s.FileDigests
-	}
 	if g := r.Registered; g != nil {
 		return g.Registrations, g.Objects, g.UntiedLeftOut, nil
+	}
+	if s := r.SharedCode; s != nil {
+		return s.Registrations, s.Objects, s.UntiedLeftOut, s.FileDigests
 	}
 	return nil, nil, 0, nil
 }

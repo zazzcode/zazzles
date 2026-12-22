@@ -959,3 +959,105 @@ func TestProblemAlso(t *testing.T) {
 		}
 	}
 }
+
+// TestRule5Cards is 07.12 on the writer: rule 5 saves a card for every operation that two or
+// more entries stand behind, the entries that reach it joined with the ties and the settled
+// entries of the smallest registered definition that holds it, and no other card. Every
+// card names its sources.
+func TestRule5Cards(t *testing.T) {
+	card := func(s *SharedCodeReport, fn string) *SharedCard {
+		for i := range s.Cards {
+			if s.Cards[i].FunctionID == fn {
+				return &s.Cards[i]
+			}
+		}
+		return nil
+	}
+	place := func(s *SharedCodeReport, file string, start int) *SharedPlace {
+		for i := range s.Places {
+			if p := &s.Places[i]; p.Role == SharedRoleOperation && p.Location.File == file && p.Location.StartByte == start {
+				return p
+			}
+		}
+		return nil
+	}
+	t.Run("a mixed card keeps its ID and gains the place of one entry and the ties", func(t *testing.T) {
+		build := func(registered bool) *SharedCodeReport {
+			x := newViewFixture()
+			routes := x.routes("r", 9)
+			x.function("fn-role", "requireRole")
+			def := at("auth.js", 0, 400)
+			if registered {
+				x.row(10, def, "", ObjectTieNone, routes, nil)
+			}
+			ten := op{file: "auth.js", line: 10, start: 100, end: 110, fn: "fn-role"}
+			x.add(routes[0], ten, "sql_injection", "needs_review")
+			x.add(routes[1], ten, "sql_injection", "needs_review")
+			x.add(routes[2], op{file: "auth.js", line: 20, start: 200, end: 210, fn: "fn-role"}, "sql_injection", "confirmed_vulnerability")
+			return SharedCode(x.r)
+		}
+		before, after := build(false), build(true)
+		c, d := card(before, "fn-role"), card(after, "fn-role")
+		if c == nil || d == nil || c.ID != d.ID || len(c.PlaceIDs) != 1 || len(d.PlaceIDs) != 2 {
+			t.Fatalf("cards before %+v, after %+v", c, d)
+		}
+		if !slices.Equal(c.CountSources, []string{CountSourceRoster}) || c.EntriesBySource[CountSourceRoster] != 2 {
+			t.Errorf("roster card sources %v %v", c.CountSources, c.EntriesBySource)
+		}
+		if !slices.Equal(d.CountSources, []string{CountSourceRoster, CountSourceTies}) || d.EntriesBySource[CountSourceRoster] != 3 || d.EntriesBySource[CountSourceTies] != 9 {
+			t.Errorf("mixed card sources %v %v", d.CountSources, d.EntriesBySource)
+		}
+		if p := place(after, "auth.js", 200); p == nil || len(p.Entries) != 1 || place(before, "auth.js", 200) != nil {
+			t.Errorf("the place of line 20: %+v", p)
+		}
+	})
+	// settled is a function that one route reaches, registered on an object of five routes
+	// by the same object, with a placement.
+	settled := func(t *testing.T, placement *RegistrationPlacement) *SharedCodeReport {
+		t.Helper()
+		x := newViewFixture()
+		routes := x.routes("r", 5)
+		x.routes("s", 3) // three routes on no object, which only the folder group reaches
+		x.function("fn-scope", "publicScope")
+		def := at("scope.js", 0, 300)
+		x.row(10, def, x.object("app", 500, routes...), ObjectTieAll, nil, placement)
+		x.add(routes[0], op{file: "scope.js", line: 10, start: 100, end: 110, fn: "fn-scope"}, "sql_injection", "needs_review")
+		return SharedCode(x.r)
+	}
+	t.Run("a tie by the same object alone counts for no home", func(t *testing.T) {
+		for _, p := range []*RegistrationPlacement{nil, model("not_for_requests", PlacementReachTheseEntries, nil),
+			model(PlacementRunsInsideHandlers, PlacementReachTheseEntries, nil), model(PlacementRunsBefore, "cannot_tell", nil)} {
+			if s := settled(t, p); len(s.Cards) != 0 || len(s.Places) != 0 {
+				t.Errorf("placement %+v: %d cards, %d places", p, len(s.Cards), len(s.Places))
+			}
+		}
+	})
+	t.Run("a model answer with these entries settles the object's routes", func(t *testing.T) {
+		s := settled(t, model(PlacementRunsBefore, PlacementReachTheseEntries, nil))
+		c := card(s, "fn-scope")
+		if c == nil || !slices.Equal(c.CountSources, []string{CountSourceModel, CountSourceRoster}) || c.EntriesBySource[CountSourceModel] != 5 || c.EntriesBySource[CountSourceRoster] != 1 {
+			t.Fatalf("card %+v", c)
+		}
+		if p := place(s, "scope.js", 100); p == nil || len(p.Entries) != 1 {
+			t.Errorf("place %+v", p)
+		}
+	})
+	t.Run("a model group settles its members", func(t *testing.T) {
+		root := "."
+		s := settled(t, model(PlacementRunsAfter, PlacementReachGroup, &PlacementGroup{By: PlacementGroupFolder, Path: &root, Kind: "http"}))
+		if c := card(s, "fn-scope"); c == nil || !slices.Equal(c.CountSources, []string{CountSourceModel, CountSourceRoster}) || c.EntriesBySource[CountSourceModel] != 8 {
+			t.Fatalf("card %+v", c)
+		}
+	})
+	t.Run("a card without registrations names the roster only", func(t *testing.T) {
+		x := newHomeFixture()
+		routes := x.routes("r", 3)
+		for _, id := range routes {
+			x.add(id, op{file: "db.js", line: 1, start: 0, end: 9}, "sql_injection", "needs_review")
+		}
+		s := SharedCode(x.r)
+		if len(s.Cards) != 1 || !slices.Equal(s.Cards[0].CountSources, []string{CountSourceRoster}) || s.Cards[0].EntriesBySource[CountSourceRoster] != 3 {
+			t.Fatalf("cards %+v", s.Cards)
+		}
+	})
+}

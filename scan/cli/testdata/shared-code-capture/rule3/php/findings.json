@@ -4310,7 +4310,7 @@
     "xss"
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [
       {
         "id": "place:v1:29c897e45e58c3e4f03b8fc0f0c21bebd46c6f2f4ac19cce81e863b37392edaa",
@@ -4423,7 +4423,13 @@
         "function_id": "fn:v1:ad9dba3f87a9ad06b15c552d8ab70ea53dc9bfa572e7a41534a541c5967b2b24",
         "place_ids": [
           "place:v1:919f783559e7408c4e409f86410e91e12065202b2f9a50667cf15d6d63460cc8"
-        ]
+        ],
+        "count_sources": [
+          "roster"
+        ],
+        "entries_by_source": {
+          "roster": 3
+        }
       }
     ],
     "included_pages": [],

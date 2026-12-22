@@ -26,12 +26,16 @@ const fileMappingMechanism = "server_file_mapping"
 
 var savedCardIDPattern = regexp.MustCompile(`^card:v1:[0-9a-f]{64}$`)
 
-// savedCard is one card: an operation place that several entries reach, or
-// every such place of one function.
+// savedCard is one card: an operation place that several entries stand
+// behind, or every such place of one function. From rule 5 it names the
+// sources of the entries behind it (roster, ties, model) and the number of
+// distinct entries from each.
 type savedCard struct {
-	ID         string   `json:"id"`
-	FunctionID *string  `json:"function_id"`
-	PlaceIDs   []string `json:"place_ids"`
+	ID              string         `json:"id"`
+	FunctionID      *string        `json:"function_id"`
+	PlaceIDs        []string       `json:"place_ids"`
+	CountSources    []string       `json:"count_sources"`
+	EntriesBySource map[string]int `json:"entries_by_source"`
 }
 
 // savedIncludedPage is an operation place shown on the page that includes
@@ -91,16 +95,53 @@ type sharedOperation struct {
 	first              scanUse
 }
 
-func (o *sharedOperation) eligible() bool {
-	return len(o.uses) > 0 && len(o.digests) == 1 && len(o.entries) >= 2
+// behind gives the entries behind an operation by source (rule 5): the
+// entries that reach it (roster), and the ties and the settled entries of the
+// smallest registered definition that holds it (ties, model).
+func (o *sharedOperation) behind(c *registrationContext) map[string][]string {
+	out := map[string][]string{"roster": sortedTrue(o.entries)}
+	for sha := range o.digests {
+		if n := c.holding(o.file, sha, o.startByte, o.endByte); n >= 0 {
+			out["ties"], out["model"] = c.definitions[n].own, c.definitions[n].model
+		}
+	}
+	return out
+}
+
+// eligible reports an operation that stands on a card or an included page:
+// one file version, and two or more entries behind it from all sources.
+func (o *sharedOperation) eligible(c *registrationContext) bool {
+	if len(o.uses) == 0 || len(o.digests) != 1 {
+		return false
+	}
+	all := map[string]bool{}
+	for _, ids := range o.behind(c) {
+		for _, id := range ids {
+			all[id] = true
+		}
+	}
+	return len(all) >= 2
+}
+
+func sortedTrue(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for id, ok := range set {
+		if ok {
+			out = append(out, id)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // validateCardIndex checks the cards and included pages of a report against
 // its records:
 //  1. the shape and order of both arrays, and each card ID;
 //  2. every eligible operation, one file version and two or more entries
-//     with a non-setting use, has its place row, which lists exactly the uses
-//     at that span;
+//     behind it (the entries with a non-setting use there, joined with the
+//     ties and settled entries of the smallest registered definition that
+//     holds it, rule 5), has its place row, which lists exactly the uses at
+//     that span; an operation place that one entry reaches stands on a card;
 //  3. each eligible place stands in one card or one included page, and no
 //     other place in either;
 //  4. a card with a function holds every eligible place of that function
@@ -108,7 +149,9 @@ func (o *sharedOperation) eligible() bool {
 //     name no function of the table;
 //  5. an included page has exactly two entries, one opening the file
 //     directly and the other a page registered in another file, as owner and
-//     direct entry; a place that meets this stands on no card.
+//     direct entry; a place that meets this stands on no card;
+//  6. each card names the sources of the entries behind its places and the
+//     number of distinct entries from each.
 func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 	s := r.SharedCode
 	if s == nil {
@@ -166,11 +209,13 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 
 	ops, order := sharedOperations(r, i)
 	pages := newPageEvidence(r)
+	context := buildRegistrationContext(r)
 	seen := map[string]bool{}
 	byFunction := map[string][]string{}
+	cardBehind := map[string]map[string]map[string]bool{}
 	for _, k := range order {
 		o := ops[k]
-		if !o.eligible() {
+		if !o.eligible(context) {
 			continue
 		}
 		id := sharedPlaceID("operation", o.first.Sink.Span, o.first.Sink.SHA256)
@@ -200,6 +245,22 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 		if fn != "" {
 			byFunction[card] = append(byFunction[card], id)
 		}
+		if cardBehind[card] == nil {
+			cardBehind[card] = map[string]map[string]bool{}
+		}
+		for source, ids := range o.behind(context) {
+			for _, e := range ids {
+				if cardBehind[card][source] == nil {
+					cardBehind[card][source] = map[string]bool{}
+				}
+				cardBehind[card][source][e] = true
+			}
+		}
+	}
+	for id, p := range places {
+		if p.Role == "operation" && len(p.Entries) == 1 && index.cardByPlace[id] == "" {
+			return cardIndex{}, referenceError("an operation that one entry reaches stands on no card")
+		}
 	}
 	for id := range index.cardByPlace {
 		if !seen[id] {
@@ -212,6 +273,9 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 		}
 	}
 	for _, c := range s.Cards {
+		if err := validateCardSources(c, cardBehind[c.ID]); err != nil {
+			return cardIndex{}, err
+		}
 		if fn := cardFunction[c.ID]; fn != "" {
 			got := byFunction[c.ID]
 			slices.Sort(got)
@@ -221,6 +285,35 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 		}
 	}
 	return index, nil
+}
+
+// validateCardSources checks a card's sources against the entries behind its
+// places (rule 5): the sorted sources that hold an entry, and the number of
+// distinct entries from each.
+func validateCardSources(c savedCard, behind map[string]map[string]bool) error {
+	if c.CountSources == nil || c.EntriesBySource == nil {
+		return errors.New("invalid_schema: a card needs count_sources and entries_by_source")
+	}
+	var sources []string
+	counts := map[string]int{}
+	for _, source := range []string{"model", "roster", "ties"} {
+		if n := len(behind[source]); n > 0 {
+			sources = append(sources, source)
+			counts[source] = n
+		}
+	}
+	if !slices.Equal(c.CountSources, sources) {
+		return referenceError("a card's count_sources differ from the entries behind its places")
+	}
+	if len(c.EntriesBySource) != len(counts) {
+		return referenceError("a card's entries_by_source differ from the entries behind its places")
+	}
+	for source, n := range counts {
+		if got, ok := c.EntriesBySource[source]; !ok || got != n {
+			return referenceError("a card's entries_by_source differ from the entries behind its places")
+		}
+	}
+	return nil
 }
 
 func sharedPlaceListsEntry(p *savedSharedPlace, entry string) bool {

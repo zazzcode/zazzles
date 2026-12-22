@@ -30,13 +30,29 @@ func functionCapture(t *testing.T, name string, strip bool) []byte {
 		delete(u.(map[string]any), "function_id")
 	}
 	// Without functions, each card of a function is one card for each of
-	// its places, as the scanner saves them under rule 3.
+	// its places, as the scanner saves them: a card of one place keeps its
+	// sources, and a card of several places, which the captures count from the
+	// roster only, splits into cards that count the entries of their place.
 	if shared, _ := doc["shared_code"].(map[string]any); shared["cards"] != nil {
+		entries := map[any]int{}
+		for _, p := range shared["places"].([]any) {
+			entries[p.(map[string]any)["id"]] = len(p.(map[string]any)["entries"].([]any))
+		}
 		cards := []any{}
 		for _, c := range shared["cards"].([]any) {
-			for _, place := range c.(map[string]any)["place_ids"].([]any) {
+			c := c.(map[string]any)
+			places := c["place_ids"].([]any)
+			for _, place := range places {
 				key, _ := json.Marshal([]any{"operation", place})
-				cards = append(cards, map[string]any{"id": fmt.Sprintf("card:v1:%x", sha256.Sum256(key)), "place_ids": []any{place}})
+				one := map[string]any{"id": fmt.Sprintf("card:v1:%x", sha256.Sum256(key)), "place_ids": []any{place},
+					"count_sources": c["count_sources"], "entries_by_source": c["entries_by_source"]}
+				if len(places) > 1 {
+					if len(c["count_sources"].([]any)) != 1 {
+						t.Fatal("a card of several places with more sources than the roster")
+					}
+					one["entries_by_source"] = map[string]any{"roster": entries[place]}
+				}
+				cards = append(cards, one)
 			}
 		}
 		sort.Slice(cards, func(i, j int) bool {

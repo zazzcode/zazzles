@@ -100,15 +100,25 @@ func TestPacketCutLists(t *testing.T) {
 		t.Fatal("every record of the capture has context")
 		return packetItemV2{}, false
 	}
-	// group lists a group of one member beside a representative.
+	// alone is the first record of the capture in no group: the order of the records
+	// follows the digests of the capture, so the first record may be a member.
+	alone := slices.IndexFunc(all.c.items, func(item Item) bool {
+		return item.GroupedInto == nil && len(all.c.index.findings[item.FindingID].GroupedUseIDs) == 0
+	})
+	if alone < 0 {
+		t.Fatal("every record of the capture is in a group")
+	}
+	other := (alone + 1) % len(all.c.items)
+	// group lists a group of one member beside a representative; the record alone is
+	// selected.
 	group := func(t *testing.T, representative, member int) (packetRosterV2, bool) {
-		p := with(t, 0)
+		p := with(t, alone)
 		id := p.c.items[representative].FindingID
 		f := p.c.index.findings[id]
 		f.GroupedUseIDs = []string{p.c.items[member].UseID}
 		p.c.index.findings[id] = f
-		if representative != 0 {
-			p.c.items[0].GroupedInto = &id
+		if representative != alone {
+			p.c.items[alone].GroupedInto = &id
 		}
 		p.fillGroups(make([]packetItemV2, 1))
 		return p.tables.Groups[0], p.complete
@@ -128,14 +138,14 @@ func TestPacketCutLists(t *testing.T) {
 			return item.LinkedOmitted, complete
 		},
 		"representative of a group": func(t *testing.T) (int, bool) {
-			row, complete := group(t, 1, 0)
+			row, complete := group(t, other, alone)
 			if row.MembersOmitted != 0 || row.Representative != nil {
 				t.Errorf("the group is %+v", row)
 			}
 			return 1, complete
 		},
 		"members of a group": func(t *testing.T) (int, bool) {
-			row, complete := group(t, 0, 1)
+			row, complete := group(t, alone, other)
 			if row.Representative == nil {
 				t.Error("a selected representative is cut")
 			}

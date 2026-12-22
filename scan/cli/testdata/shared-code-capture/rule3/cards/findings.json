@@ -10004,7 +10004,7 @@
     "xss"
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [
       {
         "id": "place:v1:226dd116ebc740d95a7dea84b05d43e31d4c6045b5c69d750e1e7c5e468293a1",
@@ -10278,7 +10278,13 @@
         "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
         "place_ids": [
           "place:v1:c9341b8d62cc0abb25f9d90f5a119be0f3c7f96214dc3f74f4b79d59a09c2c18"
-        ]
+        ],
+        "count_sources": [
+          "roster"
+        ],
+        "entries_by_source": {
+          "roster": 2
+        }
       },
       {
         "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
@@ -10286,13 +10292,25 @@
         "place_ids": [
           "place:v1:226dd116ebc740d95a7dea84b05d43e31d4c6045b5c69d750e1e7c5e468293a1",
           "place:v1:fd7af49db2f6c4a2448afdd3d63fd2616cbd58fe9b7d307423697140801d2895"
-        ]
+        ],
+        "count_sources": [
+          "roster"
+        ],
+        "entries_by_source": {
+          "roster": 3
+        }
       },
       {
         "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
         "place_ids": [
           "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
-        ]
+        ],
+        "count_sources": [
+          "roster"
+        ],
+        "entries_by_source": {
+          "roster": 3
+        }
       }
     ],
     "included_pages": [

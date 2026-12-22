@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.test.page-pin/v1",
-  "findings_sha256": "bd02c9aab11ff67a0cb518d5c449c736de9ebcf9e8771bb7bb35ff79b71efd46",
+  "findings_sha256": "65c01cc5d5f5aeff1fe47db2dcae93e5b22250d43f4165029b1b50b21341dc69",
   "settings": [
     {
       "row": 1,

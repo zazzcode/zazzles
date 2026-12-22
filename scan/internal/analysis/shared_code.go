@@ -71,6 +71,12 @@ type SharedCard struct {
 	ID         string   `json:"id"`
 	FunctionID string   `json:"function_id,omitempty"`
 	PlaceIDs   []string `json:"place_ids"`
+	// CountSources are the sources of the entries behind the card, sorted: roster,
+	// the entries that reach its places, and from rule 5 ties and model, the entries
+	// behind the smallest registered definition that holds each place (design 2.5).
+	// EntriesBySource is the number of distinct entries from each.
+	CountSources    []string       `json:"count_sources"`
+	EntriesBySource map[string]int `json:"entries_by_source"`
 }
 
 // SharedIncludedPage is an operation place in a file that one page includes
@@ -170,8 +176,9 @@ type sharedCandidate struct {
 // evidence kinds, spans and digests, entry and use joins, and final
 // statuses. It is a pure function of the report.
 func SharedCode(r *AnalysisReport) *SharedCodeReport {
-	out := sharedPlaces(r)
-	out.Cards, out.IncludedPages = sharedRelations(r).saved()
+	relations := sharedRelations(r)
+	out := sharedPlaces(r, relations)
+	out.Cards, out.IncludedPages = relations.saved()
 	if r != nil {
 		registeredReport(out, r.Registered, r.Files)
 	} else {
@@ -182,8 +189,10 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 
 // sharedPlaces lists the place rows of rule 3: every operation, value step
 // and wrapper that two or more entries reach. An operation is listed with
-// quiet records only too; a value step needs an active record.
-func sharedPlaces(r *AnalysisReport) *SharedCodeReport {
+// quiet records only too; a value step needs an active record. From rule 5 an
+// operation that one entry reaches is listed too when it stands on a card
+// (relations): the ties or a model answer stand behind it.
+func sharedPlaces(r *AnalysisReport, relations sharedRelationSet) *SharedCodeReport {
 	out := &SharedCodeReport{Version: SharedCodeRuleVersion, Places: []SharedPlace{}}
 	if r == nil {
 		return out
@@ -279,7 +288,8 @@ func sharedPlaces(r *AnalysisReport) *SharedCodeReport {
 				}
 			}
 		}
-		if len(c.entries) >= 2 {
+		_, carded := relations[SharedPlaceID(SharedRoleOperation, c.evidence.Span, c.evidence.SHA256)]
+		if len(c.entries) >= 2 || k.role == SharedRoleOperation && len(c.entries) == 1 && carded {
 			if k.role == SharedRoleWrapper {
 				wrappers = append(wrappers, k)
 			}

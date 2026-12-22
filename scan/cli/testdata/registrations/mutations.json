@@ -2983,6 +2983,392 @@
      ]
     }
    ]
+  },
+  {
+   "name": "rule 5: a function entry's row settled before the routes of its object, its operation on a card that one entry reaches",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    }
+   ]
+  },
+  {
+   "name": "rule 5: an untied row settled by the folder group of the scan root",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      6,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "folder",
+       "kind": "http",
+       "object_id": null,
+       "path": "."
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "after_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:08cecdfbe829a558dba1d7d58252425b6761e31c7c8397972556fde8c1b294a7",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 17,
+        "end_line": 17,
+        "start_byte": 272,
+        "end_byte": 340
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"ratectl hit \" + req.headers[\"x-client\"], shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:7e7c184785334a2788999715491c082dc98b18762365ef7f98540a76af9e2dda",
+         "use_ids": [
+          "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:8eb115c0dfff739e8ce964c9bc7317329efaa72ec782feb1a3832e04290b4172",
+       "function_id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+       "place_ids": [
+        "place:v1:08cecdfbe829a558dba1d7d58252425b6761e31c7c8397972556fde8c1b294a7"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    }
+   ]
+  },
+  {
+   "name": "rule 5: two settled definitions",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      6,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "object",
+       "kind": "http",
+       "object_id": null,
+       "path": null
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:08cecdfbe829a558dba1d7d58252425b6761e31c7c8397972556fde8c1b294a7",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 17,
+        "end_line": 17,
+        "start_byte": 272,
+        "end_byte": 340
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"ratectl hit \" + req.headers[\"x-client\"], shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:7e7c184785334a2788999715491c082dc98b18762365ef7f98540a76af9e2dda",
+         "use_ids": [
+          "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      },
+      {
+       "id": "card:v1:8eb115c0dfff739e8ce964c9bc7317329efaa72ec782feb1a3832e04290b4172",
+       "function_id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+       "place_ids": [
+        "place:v1:08cecdfbe829a558dba1d7d58252425b6761e31c7c8397972556fde8c1b294a7"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a row called inside the handlers settles nothing",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "called_inside_handlers",
+      "source": "model"
+     }
+    }
+   ]
   }
  ],
  "invalid": [
@@ -3031,7 +3417,7 @@
    "rescan": true
   },
   {
-   "name": "rule 5",
+   "name": "rule 4, before the cards of registered functions",
    "capture": "js",
    "edits": [
     {
@@ -3039,7 +3425,21 @@
      "path": [
       "version"
      ],
-     "value": 5
+     "value": 4
+    }
+   ],
+   "rescan": true
+  },
+  {
+   "name": "rule 6",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "version"
+     ],
+     "value": 6
     }
    ],
    "rescan": true
@@ -8237,6 +8637,1165 @@
        "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b"
       }
      ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a settled operation without its place and card",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a card for an operation that only its object ties",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a card's place left out",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": []
+    }
+   ]
+  },
+  {
+   "name": "rule 5: count_sources without the model",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      0,
+      "count_sources"
+     ],
+     "value": [
+      "roster"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: count_sources out of order",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      0,
+      "count_sources"
+     ],
+     "value": [
+      "roster",
+      "model"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: an unknown source",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      0,
+      "count_sources"
+     ],
+     "value": [
+      "model",
+      "object",
+      "roster"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a count of the model one below the settled entries",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      0,
+      "entries_by_source",
+      "model"
+     ],
+     "value": 3
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a count of a source not in count_sources",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      0,
+      "entries_by_source",
+      "ties"
+     ],
+     "value": 1
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a card without count_sources",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "delete",
+     "path": [
+      "cards",
+      0,
+      "count_sources"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a card without entries_by_source",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "delete",
+     "path": [
+      "cards",
+      0,
+      "entries_by_source"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: null count_sources",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      0,
+      "count_sources"
+     ],
+     "value": null
+    }
+   ]
+  },
+  {
+   "name": "rule 5: null entries_by_source",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      0,
+      "entries_by_source"
+     ],
+     "value": null
     }
    ]
   }

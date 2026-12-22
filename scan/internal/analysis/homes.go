@@ -1092,12 +1092,6 @@ func collectOperations(r *AnalysisReport, uses []int, notes map[string][]int) op
 	return set
 }
 
-// eligible reports an operation that stands on a card or an included page:
-// one file version, and two or more entries behind it (CardEligible).
-func (o *operationRecords) eligible() bool {
-	return len(o.records) > 0 && len(o.digests) == 1 && CardEligible(len(o.entries))
-}
-
 // newOperation is the operation of a group of records, described by its
 // first use in report order.
 func newOperation(r *AnalysisReport, uses []int, o *operationRecords) Operation {
@@ -1108,21 +1102,42 @@ func newOperation(r *AnalysisReport, uses []int, o *operationRecords) Operation 
 }
 
 // operationRelation is the home of one eligible operation place: a card and
-// its function, or an included page with its owner and direct entry.
+// its function, or an included page with its owner and direct entry. A card's
+// place also keeps the entries behind it by source (rule 5): the entries that
+// reach it (roster), and the ties and the settled entries of the smallest
+// registered definition that holds it (ties, model).
 type operationRelation struct {
-	card, function string
-	owner, direct  string
+	card, function      string
+	owner, direct       string
+	roster, ties, model []string
 }
 
 // relations decides, once, the home of each eligible operation of a report:
 // an included page when the page predicate holds, else the card of its
 // function, else a card of the operation alone. Keyed by place ID.
+//
+// An operation is eligible when two or more entries stand behind it (design
+// 2.5, rule 5): the entries that reached it, joined with the entries behind the
+// smallest registered definition that holds it by the sources ties and model
+// (BuildRegistrationView). A tie by the same object alone counts for no home.
+// The page predicate reads the entries that reached it only.
 func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[string]EnclosingFunction) map[string]operationRelation {
 	pages := pageIndex(r)
+	view := BuildRegistrationView(r)
 	out := map[string]operationRelation{}
 	for _, k := range set.order {
 		o := set.ops[k]
-		if !o.eligible() {
+		if len(o.records) == 0 || len(o.digests) != 1 {
+			continue
+		}
+		roster := sortedKeys(o.entries)
+		var ties, model []string
+		for sha := range o.digests {
+			if d := view.Holding(k.File, sha, k.StartByte, k.EndByte); d >= 0 {
+				ties, model = view.Definitions[d].OwnLines, view.Definitions[d].Model
+			}
+		}
+		if !CardEligible(len(sortedSet(slices.Concat(roster, ties, model)))) {
 			continue
 		}
 		op := newOperation(r, uses, o)
@@ -1134,9 +1149,24 @@ func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[s
 		if _, ok := functions[fn]; !ok {
 			fn = ""
 		}
-		out[op.PlaceID] = operationRelation{card: CardID(fn, op.PlaceID), function: fn}
+		out[op.PlaceID] = operationRelation{card: CardID(fn, op.PlaceID), function: fn, roster: roster, ties: ties, model: model}
 	}
 	return out
+}
+
+// cardSources gives the sources of a card that hold an entry, sorted, and the
+// number of distinct entries from each (design 2.5): every card names the
+// roster, and a card inside a registered definition also its ties and the
+// entries a model answer settles.
+func cardSources(behind map[string]map[string]bool) ([]string, map[string]int) {
+	sources, counts := []string{}, map[string]int{}
+	for _, source := range []string{CountSourceModel, CountSourceRoster, CountSourceTies} {
+		if n := len(behind[source]); n > 0 {
+			sources = append(sources, source)
+			counts[source] = n
+		}
+	}
+	return sources, counts
 }
 
 // savedRelations reads the homes of a saved index, keyed by place ID.
@@ -1169,11 +1199,13 @@ func sharedRelations(r *AnalysisReport) sharedRelationSet {
 	return collectOperations(r, h.Use, nil).relations(r, h.Use, functions)
 }
 
-// saved serializes the index: cards by ID, each with its places by ID, and
-// included pages by place ID. Both are arrays, possibly empty.
+// saved serializes the index: cards by ID, each with its places by ID and the
+// entries behind it by source, and included pages by place ID. Both are
+// arrays, possibly empty.
 func (rel sharedRelationSet) saved() ([]SharedCard, []SharedIncludedPage) {
 	cards, pages := []SharedCard{}, []SharedIncludedPage{}
 	byID := map[string]int{}
+	var behind []map[string]map[string]bool
 	for place, x := range rel {
 		if x.owner != "" {
 			pages = append(pages, SharedIncludedPage{PlaceID: place, OwnerEntryID: x.owner, DirectEntryID: x.direct})
@@ -1184,11 +1216,18 @@ func (rel sharedRelationSet) saved() ([]SharedCard, []SharedIncludedPage) {
 			n = len(cards)
 			byID[x.card] = n
 			cards = append(cards, SharedCard{ID: x.card, FunctionID: x.function, PlaceIDs: []string{}})
+			behind = append(behind, map[string]map[string]bool{CountSourceModel: {}, CountSourceRoster: {}, CountSourceTies: {}})
 		}
 		cards[n].PlaceIDs = append(cards[n].PlaceIDs, place)
+		for source, ids := range map[string][]string{CountSourceModel: x.model, CountSourceRoster: x.roster, CountSourceTies: x.ties} {
+			for _, id := range ids {
+				behind[n][source][id] = true
+			}
+		}
 	}
 	for i := range cards {
 		slices.Sort(cards[i].PlaceIDs)
+		cards[i].CountSources, cards[i].EntriesBySource = cardSources(behind[i])
 	}
 	slices.SortFunc(cards, func(a, b SharedCard) int { return strings.Compare(a.ID, b.ID) })
 	slices.SortFunc(pages, func(a, b SharedIncludedPage) int { return strings.Compare(a.PlaceID, b.PlaceID) })

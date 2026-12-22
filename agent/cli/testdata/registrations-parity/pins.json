@@ -49,26 +49,26 @@
   },
   "operation-function/capture-ts packet v1 entries": {
     "exit": 0,
-    "stdout_bytes": 158790,
-    "stdout_sha256": "5a758fe5e1c4a07e31dc20fc6be01c019ba60ad0661fac224ee9b2b1797de713",
+    "stdout_bytes": 160001,
+    "stdout_sha256": "90e593a88b965b3230623ad05766a8a09ce5c0722ee8bff3bcb648de1299ad09",
     "stderr": ""
   },
   "operation-function/capture-ts packet v1 work": {
     "exit": 0,
-    "stdout_bytes": 158715,
-    "stdout_sha256": "e783fe0d30da839bf074c0d17d823b60ce6bed6c771258f34e9527b113ebd00b",
+    "stdout_bytes": 159926,
+    "stdout_sha256": "c8499eb6450650249b3cff3c728b7e2cb999cc643184b683d4b9fa3d8cea8c5d",
     "stderr": ""
   },
   "operation-function/capture-ts packet v2 entries": {
     "exit": 0,
-    "stdout_bytes": 221491,
-    "stdout_sha256": "c3a274e4c8b28706de4f915208a8da8d6afe69ee8a54cb2dde673b91c43f9324",
+    "stdout_bytes": 224358,
+    "stdout_sha256": "30a98f934ea9b7f9982ccd12472b4cf7d08c413db242e40fa7cd223edc9fec00",
     "stderr": ""
   },
   "operation-function/capture-ts packet v2 work": {
     "exit": 0,
-    "stdout_bytes": 220542,
-    "stdout_sha256": "ecb92c3370ffb9d064476875243223e569ef58607c1ca0d46e65120fb689d8ce",
+    "stdout_bytes": 223409,
+    "stdout_sha256": "d46c42e3c5faea1ac135cb8fa4a8a815b09dcd795b91c6701653bf8469fc05d7",
     "stderr": ""
   },
   "reference/after inspect": {
@@ -601,14 +601,14 @@
   },
   "setting-scope/capture-php-rangeless packet v2 entries": {
     "exit": 0,
-    "stdout_bytes": 226326,
-    "stdout_sha256": "937b1e2d0c2e640d63cfaa552cae1a7088bdbeec9b9bb3c550510a62fedc1c4c",
+    "stdout_bytes": 226332,
+    "stdout_sha256": "6562f3ce653120d4356244a127e2a8c7e72885cf7d39f74784c8c314f7283920",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet v2 work": {
     "exit": 0,
-    "stdout_bytes": 226175,
-    "stdout_sha256": "98b6ff01d83426fbef2029116e8ef4add859bfe683da0b64cd8d53705d29a50a",
+    "stdout_bytes": 226181,
+    "stdout_sha256": "c6c2906729229a469d7f7c2d4c126c91bafe35d0e95d4ad4ec78764146b29af0",
     "stderr": ""
   },
   "setting-scope/capture-php-repair inspect": {

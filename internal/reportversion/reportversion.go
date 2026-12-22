@@ -25,8 +25,10 @@ const (
 	PresentationVersion = 7
 	// SharedCodeRule is the version of the shared code rule, saved as
 	// shared_code.version. Rule 4 (step 06) adds the registered functions;
+	// rule 5 (step 07) counts the entries behind a registered definition toward
+	// a card and names the sources of each card's count.
 	// analysis.SharedCodeRuleVersion is its alias in the scanner.
-	SharedCodeRule = 4
+	SharedCodeRule = 5
 )
 
 // Header holds the version marks of a saved report: the marks that say

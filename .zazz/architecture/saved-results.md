@@ -104,7 +104,7 @@ with a repeated use ID gets no homes.
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
 | Accepts | Reports of this build's version; another version or shared code rule gets the rescan message first, from the marks alone (`reportversion.ReadHeader`), before any key of a record is checked | The same; another version or shared code rule gets the same message under `invalid_schema`, and no inspection or packet |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of rule 4 and compares; another rule version refused first, with the one message (`ValidateSaved`). The registered functions first: `validateSavedRegistrations` in `analysis/registrations.go` | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`). The registered functions: `validateRegistrations` in `wire_registrations.go`; same rules, same corpus (`scan/cli/testdata/registrations/mutations.json`) |
+| Shared code | Recomputes a list of rule 5 and compares; another rule version refused first, with the one message (`ValidateSaved`). The registered functions first: `validateSavedRegistrations` in `analysis/registrations.go` | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`). The registered functions: `validateRegistrations` in `wire_registrations.go`; same rules, same corpus (`scan/cli/testdata/registrations/mutations.json`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 | Check answer (`assessment.protection_answer`) | `validateProtectionAnswer` in `analysis/saved.go`: derives the answer again with `scanmeaning.ProtectionAnswer` and the record's outcome and compares; optional, never `null` or `""` (the empty word is refused with the message of a wrong answer, which asks for a new scan). Written once by `analysis.SetProtectionAnswers` in `report.Enrich`, after the last status change | The same check after `validSavedResult` in `wire_report.go`; packet rows derive their answer and never read the key alone |
@@ -212,6 +212,18 @@ can compute it again.
   reads it yet (07). The scanner's reader validates the rows and objects first (`validateSavedRegistrations`), then
   recomputes the rest of the list with the saved rows copied in. The members are in
   [registered functions](../../docs/scan/findings-schema.md#registered-functions).
+- Rule 5 (`SharedCodeRuleVersion = 5`, step 07) counts the entries behind a registered definition toward a home. One view
+  groups the rows by definition: `analysis.BuildRegistrationView` (`registration_view.go`) in the scanner and
+  `buildRegistrationContext` (`agent/internal/codescan/registration_context.go`) in the Agent, written apart and held equal by
+  `scan/cli/testdata/registrations/view.json`. The view reads the rows the scan collected (`Registered`), or the saved rows
+  of a saved report. The entries behind a definition are its rows' `entry_ids` (`ties`) and the entries that a saved
+  `model` placement before or after the handler settles (`model`: the object tie's entries, or the group's members); the
+  entries of the same object without such a placement are a count beside them and enter no home. `relations` in
+  `homes.go` makes an operation eligible when the entries that reach it, joined with the `ties` and `model` of the smallest
+  definition that holds it, are two or more; `sharedPlaces` then lists an operation that one entry reaches when it stands
+  on a card, and every card saves `count_sources` and `entries_by_source`. The page predicate still reads the entries that
+  reach the operation. The Agent's `validateCardIndex` applies the same rule with its own context, and both readers check the
+  sources and counts of each card.
 
 **Homes.** `analysis.BuildHomes` (`analysis/homes.go`) gives every record one home and is the one place that decides it; HTML,
 text and the console line read its index and save nothing. The order of the rule: a setting beyond one entry belongs to its

@@ -126,6 +126,14 @@ func validateSharedIndexShape(r *AnalysisReport, s *SharedCodeReport, places map
 		if c.ID != CardID(c.FunctionID, c.PlaceIDs[0]) {
 			return fmt.Errorf("%s.id: differs from the ID of its function or place", at)
 		}
+		if err := validateCardSources(c); err != nil {
+			return fmt.Errorf("%s.%w", at, err)
+		}
+	}
+	for id, p := range places {
+		if p.Role == SharedRoleOperation && len(p.Entries) == 1 && !placed[id] {
+			return fmt.Errorf("shared_code.places: the operation %s that one entry reaches stands on no card", id)
+		}
 	}
 	for i, p := range s.IncludedPages {
 		at := fmt.Sprintf("shared_code.included_pages[%d]", i)
@@ -140,6 +148,30 @@ func validateSharedIndexShape(r *AnalysisReport, s *SharedCodeReport, places map
 		if !entries[p.OwnerEntryID] || !entries[p.DirectEntryID] || p.OwnerEntryID == p.DirectEntryID ||
 			!listed[p.OwnerEntryID] || !listed[p.DirectEntryID] {
 			return fmt.Errorf("%s: owner and direct entry are two entries of the place", at)
+		}
+	}
+	return nil
+}
+
+// validateCardSources checks the sources of a card (rule 5): a sorted list of
+// known sources that names the roster, and for each one source of the list a
+// count of one or more.
+func validateCardSources(c SharedCard) error {
+	known := []string{CountSourceModel, CountSourceRoster, CountSourceTies}
+	if c.CountSources == nil || !slices.Contains(c.CountSources, CountSourceRoster) {
+		return errors.New("count_sources: a card names the roster among its sources")
+	}
+	for j, source := range c.CountSources {
+		if !slices.Contains(known, source) || j > 0 && c.CountSources[j-1] >= source {
+			return fmt.Errorf("count_sources[%d]: unknown, repeated or unsorted source", j)
+		}
+	}
+	if len(c.EntriesBySource) != len(c.CountSources) {
+		return errors.New("entries_by_source: one count for each of count_sources")
+	}
+	for _, source := range c.CountSources {
+		if n, ok := c.EntriesBySource[source]; !ok || n < 1 {
+			return fmt.Errorf("entries_by_source.%s: a count of one or more for each of count_sources", source)
 		}
 	}
 	return nil
@@ -187,8 +219,8 @@ func validateSharedPlace(p SharedPlace, entries map[string]bool, useEntry, statu
 			return fmt.Errorf("entries[%d].%w", j, err)
 		}
 	}
-	if len(p.Entries) < 2 {
-		return errors.New("entries: a shared place lists at least two entries")
+	if len(p.Entries) < 2 && (p.Role != SharedRoleOperation || len(p.Entries) == 0) {
+		return errors.New("entries: a shared place lists at least two entries, an operation on a card one")
 	}
 	if p.Counts != SharedCountsOf(p.Entries, status) {
 		return errors.New("counts: differ from the listed entries and statuses")

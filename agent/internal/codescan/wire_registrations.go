@@ -413,7 +413,7 @@ func validateSavedPlacement(p *savedPlacement, objects map[string]*savedObject) 
 	switch {
 	case !oneOf(p.Source, "reader", "model"):
 		return errors.New("invalid_schema: unknown placement source")
-	case !oneOf(p.Runs, "before_the_handler", "after_the_handler", "is_the_handler", "not_for_requests", "cannot_tell"):
+	case !oneOf(p.Runs, "before_the_handler", "after_the_handler", "is_the_handler", "called_inside_handlers", "not_for_requests", "cannot_tell"):
 		return errors.New("invalid_schema: unknown placement runs")
 	case !oneOf(p.Reach, "these_entries", "group", "cannot_tell"):
 		return errors.New("invalid_schema: unknown placement reach")

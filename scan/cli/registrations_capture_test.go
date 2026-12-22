@@ -504,7 +504,8 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	}
 	c.Invalid = []registrationMutation{
 		{Name: "rule 3, before the registered functions", Capture: "js", Rescan: true, Edits: []registrationEdit{set(3, "version"), del("registrations"), del("objects"), del("file_digests"), del("untied_left_out"), del("untied_without_object")}},
-		{Name: "rule 5", Capture: "js", Rescan: true, Edits: []registrationEdit{set(5, "version")}},
+		{Name: "rule 4, before the cards of registered functions", Capture: "js", Rescan: true, Edits: []registrationEdit{set(4, "version")}},
+		{Name: "rule 6", Capture: "js", Rescan: true, Edits: []registrationEdit{set(6, "version")}},
 		invalid("registrations missing", del("registrations")),
 		invalid("objects missing", del("objects")),
 		invalid("untied count missing", del("untied_left_out")),
@@ -612,7 +613,84 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("two rows of one derived ID, the copy's definition one line longer", twinID(true)),
 	}
 	c.Invalid = append(c.Invalid, pastFile...)
+	valid, invalid5 := rule5Cases(t, set, del)
+	c.Valid = append(c.Valid, valid...)
+	c.Invalid = append(c.Invalid, invalid5...)
 	return c
+}
+
+// rule5Cases are the cases of rule 5 (07.12, 07.14): a model answer that settles the
+// entries of a registered definition puts its operation on a card, which names the sources
+// of its count. The places and cards of a valid case are those the scanner computes for the
+// edited report, saved with it as a writer saves them.
+func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(...any) registrationEdit) (valid, invalid []registrationMutation) {
+	t.Helper()
+	py, err := analysis.ReadSaved(registrationCaptureBytes(t, "py"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := func(name string) int {
+		n := slices.IndexFunc(py.SharedCode.Registrations, func(g analysis.Registration) bool { return g.Name != nil && *g.Name == name })
+		if n < 0 {
+			t.Fatalf("the Python capture lacks the row of %s", name)
+		}
+		return n
+	}
+	model := func(runs, reach string, group map[string]any) map[string]any {
+		return map[string]any{"source": "model", "runs": runs, "reach": reach, "group": group, "order": nil}
+	}
+	// settled gives the edits and the places, cards and included pages that the scanner
+	// computes for the report with them.
+	settled := func(edits ...registrationEdit) ([]registrationEdit, *analysis.SharedCodeReport) {
+		// The edits are applied as read from the corpus file, their indexes JSON numbers.
+		var read []registrationEdit
+		if encoded, err := json.Marshal(edits); err != nil || json.Unmarshal(encoded, &read) != nil {
+			t.Fatal("the edits do not encode")
+		}
+		var r analysis.AnalysisReport
+		if err := json.Unmarshal(applyRegistrationEdits(t, registrationCaptureBytes(t, "py"), read), &r); err != nil {
+			t.Fatal(err)
+		}
+		s := analysis.SharedCode(&r)
+		return append(slices.Clone(edits), set(s.Places, "places"), set(s.Cards, "cards"), set(s.IncludedPages, "included_pages")), s
+	}
+	audit := set(model("before_the_handler", "these_entries", nil), "registrations", row("audit_request"), "placement")
+	auditSettled, s := settled(audit)
+	if len(s.Cards) != 1 || len(s.Places) != 1 || len(s.Places[0].Entries) != 1 {
+		t.Fatalf("a settled function entry's row gives %d cards and %d places, want one card of one place that one entry reaches", len(s.Cards), len(s.Places))
+	}
+	folder, _ := settled(set(model("after_the_handler", "group", map[string]any{"by": "folder", "object_id": nil, "path": ".", "kind": "http"}), "registrations", row("rate_limit"), "placement"))
+	both, _ := settled(audit, set(model("before_the_handler", "group", map[string]any{"by": "object", "object_id": nil, "path": nil, "kind": "http"}), "registrations", row("rate_limit"), "placement"))
+	// unsettled keeps the place and card of a settled case without the answer that puts
+	// them there: a tie by the same object alone counts for no home.
+	unsettled := slices.Clone(auditSettled[1:])
+	card := func(edits []registrationEdit, value any, member ...any) []registrationEdit {
+		return append(slices.Clone(edits), set(value, append([]any{"cards", 0}, member...)...))
+	}
+	py5 := func(name string, edits []registrationEdit) registrationMutation {
+		return registrationMutation{Name: name, Capture: "py", Edits: edits}
+	}
+	valid = []registrationMutation{
+		py5("rule 5: a function entry's row settled before the routes of its object, its operation on a card that one entry reaches", auditSettled),
+		py5("rule 5: an untied row settled by the folder group of the scan root", folder),
+		py5("rule 5: two settled definitions", both),
+		py5("rule 5: a row called inside the handlers settles nothing", []registrationEdit{set(model("called_inside_handlers", "these_entries", nil), "registrations", row("audit_request"), "placement")}),
+	}
+	invalid = []registrationMutation{
+		py5("rule 5: a settled operation without its place and card", []registrationEdit{audit}),
+		py5("rule 5: a card for an operation that only its object ties", unsettled),
+		py5("rule 5: a card's place left out", append(slices.Clone(auditSettled), set([]any{}, "cards"))),
+		py5("rule 5: count_sources without the model", card(auditSettled, []string{"roster"}, "count_sources")),
+		py5("rule 5: count_sources out of order", card(auditSettled, []string{"roster", "model"}, "count_sources")),
+		py5("rule 5: an unknown source", card(auditSettled, []string{"model", "object", "roster"}, "count_sources")),
+		py5("rule 5: a count of the model one below the settled entries", card(auditSettled, s.Cards[0].EntriesBySource[analysis.CountSourceModel]-1, "entries_by_source", "model")),
+		py5("rule 5: a count of a source not in count_sources", card(auditSettled, 1, "entries_by_source", "ties")),
+		py5("rule 5: a card without count_sources", append(slices.Clone(auditSettled), del("cards", 0, "count_sources"))),
+		py5("rule 5: a card without entries_by_source", append(slices.Clone(auditSettled), del("cards", 0, "entries_by_source"))),
+		py5("rule 5: null count_sources", card(auditSettled, nil, "count_sources")),
+		py5("rule 5: null entries_by_source", card(auditSettled, nil, "entries_by_source")),
+	}
+	return valid, invalid
 }
 
 // functionEntriesOf gives the entries of the object o that are of the kind function.

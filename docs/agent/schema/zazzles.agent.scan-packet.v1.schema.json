@@ -503,7 +503,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "role", "evidence_kind", "location", "title", "counts", "entries", "siblings_without"],
-      "description": "A saved place of findings.json shared_code that several entries reach. Sharing is a fact; it does not show that one repair is enough or that a caller without a finding is safe.",
+      "description": "A saved place of findings.json shared_code that several entries reach, or stand behind. Sharing is a fact; it does not show that one repair is enough or that a caller without a finding is safe.",
       "properties": {
         "id": {"$ref": "#/$defs/placeID"},
         "role": {"$ref": "#/$defs/sharedRole"},
@@ -525,7 +525,7 @@
             "not_applicable": {"$ref": "#/$defs/count"}
           }
         },
-        "entries": {"type": "array", "items": {"$ref": "#/$defs/sharedEntry"}, "minItems": 2},
+        "entries": {"type": "array", "items": {"$ref": "#/$defs/sharedEntry"}, "minItems": 1, "description": "The entries that reach the place: two or more, or from shared code rule 5 one for an operation that stands on a card because a registration also puts entries behind it."},
         "siblings_without": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "uniqueItems": true, "description": "For a wrapper: entries in the same folders that record no listed wrapper. Not a list of unprotected entries."}
       }
     },

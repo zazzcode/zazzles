@@ -4682,7 +4682,7 @@
     }
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [
       {
         "id": "place:v1:a3131e0b3c9e4b448c6a10ac07865f7115d903fe7df46526733823bbb5063dd3",
@@ -4786,7 +4786,13 @@
         "place_ids": [
           "place:v1:6b653605308922bfbca53299b69ff6238fe5616811a10ae40b3adbbdd55cc04e",
           "place:v1:a3131e0b3c9e4b448c6a10ac07865f7115d903fe7df46526733823bbb5063dd3"
-        ]
+        ],
+        "count_sources": [
+          "roster"
+        ],
+        "entries_by_source": {
+          "roster": 2
+        }
       }
     ],
     "included_pages": [],

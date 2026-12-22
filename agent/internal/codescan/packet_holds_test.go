@@ -131,11 +131,12 @@ func heldReport(t *testing.T, n int) []byte {
 	s := heldSpan()
 	sum := sha256.Sum256([]byte(strings.Join([]string{"operation", heldFile, fmt.Sprint(s["start_byte"]), fmt.Sprint(s["end_byte"]), heldSHA}, "\x00")))
 	place := "place:v1:" + hex.EncodeToString(sum[:])
-	out["shared_code"] = map[string]any{"version": 4, "included_pages": []any{}, "registrations": []any{}, "objects": []any{}, "file_digests": []any{}, "untied_left_out": 0, "untied_without_object": 0,
+	out["shared_code"] = map[string]any{"version": 5, "included_pages": []any{}, "registrations": []any{}, "objects": []any{}, "file_digests": []any{}, "untied_left_out": 0, "untied_without_object": 0,
 		"places": []any{map[string]any{"id": place, "role": "operation", "evidence_kind": "sql_query_candidate", "location": s, "sha256": heldSHA,
 			"title": "$db->query($text)", "entries": places, "siblings_without": []any{},
 			"counts": map[string]any{"entries": n, "entries_to_repair": 0, "vulnerable": 0, "exposed": 0, "poor_practice": 0, "review": n, "protected": 0, "not_applicable": 0}}},
-		"cards": []any{map[string]any{"id": heldHash("card:v1:", "operation", place), "place_ids": []any{place}}}}
+		"cards": []any{map[string]any{"id": heldHash("card:v1:", "operation", place), "place_ids": []any{place},
+			"count_sources": []any{"roster"}, "entries_by_source": map[string]any{"roster": n}}}}
 	raw := encode(out)
 	if heldReports.raw == nil {
 		heldReports.raw = map[int][]byte{}

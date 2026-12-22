@@ -306,20 +306,22 @@ control is missing, or that an entry without a finding is safe.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `version` | Rule version, now 4. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `file_digests`, `untied_left_out` and `untied_without_object`. A report of another version asks for a rescan. |
+| `version` | Rule version, now 5. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `file_digests`, `untied_left_out` and `untied_without_object`. Rule 5 counts the entries behind a registered definition toward the card of an operation inside it, lists an operation that one entry reaches when it stands on a card, and adds `count_sources` and `entries_by_source` to every card. A report of another version asks for a rescan. |
 | `places` | Every shared place, without a cap, ordered by `counts.vulnerable` and `counts.exposed` together, then `counts.poor_practice`, `counts.review` and `counts.entries`, each descending, then by `id`. |
 | `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
 | `places[].evidence_kind`, `location`, `sha256` | The evidence kind, source span and file digest of the place. |
 | `places[].title` | First line of the evidence text, at most 120 characters. For an operation, the first line of the smallest function that holds it, when one is recorded. |
 | `places[].counts` | `entries`, `entries_to_repair` (the entries with at least one vulnerable, exposed or poor practice use), and the listed uses by [outcome](interpreting-results.md#saved-values-and-labels): `vulnerable`, `exposed`, `poor_practice`, `review`, `protected`, `not_applicable`. Every key is there, zeros included, and no other key: a report of rule 3 that also holds `findings` or `entries_with_finding`, the combined numbers of rule 2, is malformed. |
-| `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. |
+| `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. Two or more, or one for an operation that stands on a card. |
 | `places[].entries[].input_source_here` | For a value step: `inside` when every recorded source of the values that pass through lies inside the place, `outside` when none does, `mixed` otherwise. It says where the analyzer recorded the input, not where the code reads it. Null for other roles. |
 | `places[].siblings_without` | For a wrapper: entries in the folder of an entry that records it, that record neither it nor another wrapper place. Empty for other roles. |
 | `cards` | The rows of the shared code part: one card for each [function](#function-around-an-operation) that holds a shared operation, or one for a shared operation without a recorded function. Sorted by `id`. An empty array when there is none. |
 | `cards[].id` | `card:v1:` and the SHA-256 of the compact JSON array `["card", function ID]`, or `["operation", place ID]` for a card without a function. |
 | `cards[].function_id` | The function's ID; absent for a card without a function. |
 | `cards[].place_ids` | The operation places of the card, sorted. A card without a function holds one. |
+| `cards[].count_sources` | The sources of the entries behind the card's places, sorted: `roster`, the entries that reach them; `ties`, the entries that the rows of the smallest registered definition holding a place name in `entry_ids` (and by `object_tie`); `model`, the entries that a saved `model` placement settles, `runs` `before_the_handler` or `after_the_handler` with `reach` `these_entries` (the row's object tie) or `group` (the group's members). A source is listed when it holds an entry, so every card lists `roster`. |
+| `cards[].entries_by_source` | The number of distinct entries from each source of `count_sources`, one member for each. |
 | `included_pages` | Shared operations in a file that one page includes and one other entry opens directly; the page's entry owns their records, and they are on no card. Sorted by `place_id`. An empty array when there is none. |
 | `included_pages[]` | `place_id` of the operation, `owner_entry_id` of the page, `direct_entry_id` of the entry that opens the file. |
 
@@ -335,8 +337,12 @@ wrapper place lists every use of every entry that records it, also an entry with
 uses.
 
 An operation goes on a card or an included page when it has records, its file was read in
-one version, and two or more entries reach it with a record that is no setting. It is an
-included page when exactly two entries reach it: one opens its file directly, by a callable
+one version, and two or more entries stand behind it: the entries that reach it with a record
+that is no setting, joined with the `ties` and `model` entries of the smallest registered
+definition that holds it. Each set leaves out the row's own function entry, and every function
+entry for the row of a function entry. A tie by the same object alone, a row on an object with
+`object_tie` `all_entries` and no settling placement, counts for no home: the object's routes
+may never run the function. It is an included page when exactly two entries reach it: one opens its file directly, by a callable
 registered in that file that holds the operation, and the other is a page registered in another
 file that includes it. Every other such operation goes on the card of its function, or on a
 card of its own. A reader derives the rest from the saved records: the problems, their keys
@@ -346,8 +352,9 @@ Both readers check the shape: well-formed unique IDs, known entries and uses, ea
 under its own entry, counts that match the listed statuses, known `input_source_here`
 values and sorted lists. For cards and pages they check that each ID is well formed and
 derived as above, that each place is an operation of the list on one card or page at most,
-and that a function is known. The scanner's reader recomputes a list of rule 3 and rejects
-any difference; the Agent checks each card and page of rule 3 against the records. Neither
+and that a function is known. The scanner's reader recomputes the list and rejects
+any difference; the Agent checks each card and page against the records and the saved rows,
+its sources and counts included. Neither
 reader reads the cards or pages of another rule. Both readers refuse such a report before
 any of these checks and before the keys of `shared_code` are checked, with one message that
 names the rule and asks for a rescan: `--validate-run` and the HTML and SARIF exports stop
@@ -374,7 +381,7 @@ or SARIF result shows the rows yet.
 | `registrations[].object_id` | The [object](#registered-functions) that the call is made on, or null: a receiver that is a package, or no receiver. |
 | `registrations[].object_tie` | Which entries of its object the row is tied to: `none`; `all_entries`, every entry of `objects[].entry_ids`; or `not_function_entries`, those of them that are not of the kind `function`. The row of a `function` entry has `not_function_entries`, because two `function` entries are never tied to each other. Any value but `none` needs an `object_id` and reaches at least one entry. |
 | `registrations[].entry_ids` | The entries that have this line as their own, their registration or a mark on their handler, and the entries that an existing reader records the line for (`placement` with the source `reader`). The other entries of its object are not listed here: `object_tie` names them. Empty when the row is tied through its object only. Sorted. |
-| `registrations[].placement` | Null, or what is known about when the function runs: `source` (`reader` from the Express or Next.js reader, `model` from a later step), `runs` (`before_the_handler`, `after_the_handler`, `is_the_handler`, `not_for_requests` or `cannot_tell`), `reach` (`these_entries`: the row's entries; `group`; `cannot_tell`), `group` (null unless `reach` is `group`, which only the source `model` writes) and `order` (its place in the chain that the reader records, from 0, or null). |
+| `registrations[].placement` | Null, or what is known about when the function runs: `source` (`reader` from the Express or Next.js reader, `model` from a later step), `runs` (`before_the_handler`, `after_the_handler`, `is_the_handler`, `called_inside_handlers`, `not_for_requests` or `cannot_tell`), `reach` (`these_entries`: the row's entries; `group`; `cannot_tell`), `group` (null unless `reach` is `group`, which only the source `model` writes) and `order` (its place in the chain that the reader records, from 0, or null). |
 | `registrations[].limits` | What was not read, sorted, from a closed list: `conditional` (the line stands in a branch or a loop), `object_unresolved` (the object has no binding that the scan resolves), `lines_left_out` (see the next member), `entries_left_out` and `files_unread` (a file of tests that was not read may hide a part of the row, because the definition or a tied entry lies in a file of tests). This build does not set `entries_left_out`. |
 | `registrations[].lines_left_out` | The further lines of the same definition after its first 64; more than 0 exactly with the limit `lines_left_out`. |
 | `objects[]` | One row for each object that a row names, sorted by `id`. An object with entries and no row is not saved. |

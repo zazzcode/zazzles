@@ -213,6 +213,7 @@ func moveOperation(v any, from map[string]any, line int) {
 // their cards. records holds the findings by line and page.
 func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[string]any) map[string]any {
 	places, cards := []any{}, map[string]map[string]any{}
+	behind := map[string]map[int]bool{}
 	for line, pages := range records {
 		if len(pages) < 2 {
 			continue
@@ -253,6 +254,16 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 		slices.Sort(held)
 		card["place_ids"] = held
 		cards[card["id"].(string)] = card
+		if behind[card["id"].(string)] == nil {
+			behind[card["id"].(string)] = map[int]bool{}
+		}
+		for page := range pages {
+			behind[card["id"].(string)][page] = true
+		}
+	}
+	// Every card counts the pages that reach its places, from the roster (rule 5).
+	for id, card := range cards {
+		card["count_sources"], card["entries_by_source"] = []string{"roster"}, map[string]int{"roster": len(behind[id])}
 	}
 	slices.SortFunc(places, func(a, b any) int {
 		x, y := a.(map[string]any)["counts"].(map[string]any), b.(map[string]any)["counts"].(map[string]any)
@@ -263,7 +274,7 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 	for _, id := range slices.Sorted(maps.Keys(cards)) {
 		rows = append(rows, cards[id])
 	}
-	return map[string]any{"version": 4, "places": places, "cards": rows, "included_pages": []any{},
+	return map[string]any{"version": 5, "places": places, "cards": rows, "included_pages": []any{},
 		"registrations": []any{}, "objects": []any{}, "file_digests": []any{}, "untied_left_out": 0, "untied_without_object": 0}
 }
 

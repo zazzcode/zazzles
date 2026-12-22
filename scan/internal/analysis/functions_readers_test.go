@@ -285,8 +285,20 @@ func rekeyFunctionCards(doc map[string]any, oldID, newID any) {
 			c["function_id"], c["id"] = newID, analysis.CardID(newID.(string), "")
 			out = append(out, c)
 		default:
-			for _, place := range c["place_ids"].([]any) {
-				out = append(out, map[string]any{"id": analysis.CardID("", place.(string)), "place_ids": []any{place}})
+			// A card of one place keeps its sources. A card of several places splits into
+			// cards of one place each, which count the entries that reach that place: the
+			// captures hold no such card with another source than the roster.
+			places := c["place_ids"].([]any)
+			for _, place := range places {
+				one := map[string]any{"id": analysis.CardID("", place.(string)), "place_ids": []any{place},
+					"count_sources": c["count_sources"], "entries_by_source": c["entries_by_source"]}
+				if len(places) > 1 {
+					if len(c["count_sources"].([]any)) != 1 {
+						panic("a card of several places with more sources than the roster")
+					}
+					one["entries_by_source"] = map[string]any{"roster": len(placeEntries(shared, place))}
+				}
+				out = append(out, one)
 			}
 		}
 	}
@@ -294,4 +306,14 @@ func rekeyFunctionCards(doc map[string]any, oldID, newID any) {
 		return strings.Compare(a.(map[string]any)["id"].(string), b.(map[string]any)["id"].(string))
 	})
 	shared["cards"] = out
+}
+
+// placeEntries gives the entries that a saved place row lists.
+func placeEntries(shared map[string]any, id any) []any {
+	for _, p := range shared["places"].([]any) {
+		if p := p.(map[string]any); p["id"] == id {
+			return p["entries"].([]any)
+		}
+	}
+	return nil
 }

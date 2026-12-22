@@ -30,9 +30,9 @@
     "sarif_sha256": "6c2f4d4b91d031b45199c26da741d812e02775f04190dba8f2065368e398c69d"
   },
   "testdata/operation-function/capture-ts.json": {
-    "html_sha256": "e59afb3eafa2303e304195a05f22e291547886fb8cd65a7cd8e4c2086f0d1cc7",
-    "text_sha256": "8d6ef2f7cf8ef99a6e4c77bef4683194a0bba01fb91d5ad7a77293d9b5cc4dbf",
-    "sarif_sha256": "fa38d8788c8679cb42a45dbc885ae7383c0d7cb1c4a04f4d6fae2aa8f926d8fa"
+    "html_sha256": "13f0535f09de77237f16b40b6443be5cc6a4d1a76936ef64e9e697a1f50a2bb2",
+    "text_sha256": "92b4b703f2fc411b2906ed0adeff073dcbfee88a19e12bcc817a623b00b95037",
+    "sarif_sha256": "49e4239234181f0136162922b311326c5539a263ef66b472cf97d21a46fe2136"
   },
   "testdata/setting-scope/capture-express.json": {
     "html_sha256": "b9e106e583d5c7fd43cafa3c031999b49cfe2c281003cb89877dd0ffa7d0a9c8",

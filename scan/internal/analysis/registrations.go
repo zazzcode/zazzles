@@ -326,7 +326,7 @@ func compareSpans(a, b Span) int {
 // 4, "Selection"): an object counts the entries it lost in entries_outside_selection; a
 // row that loses every tied entry stays as untied when it would have been saved untied,
 // else it goes. A row never moves to another entry. The rows that become untied count in
-// the budgets of untied rows, in source order; a row past them goes and is counted in
+// the budgets of untied rows (budgetUntied); a row past them goes and is counted in
 // untied_left_out.
 func (g *RegisteredFunctions) selectRegistered(keep map[string]bool) {
 	if g == nil {
@@ -368,12 +368,47 @@ func (g *RegisteredFunctions) selectRegistered(keep map[string]bool) {
 		}
 		rows = append(rows, row)
 	}
-	// The budgets of untied rows, as a reader counts them (validateSavedRegistrations).
+	g.Registrations = rows
+	g.budgetUntied()
+}
+
+// BudgetRegistered applies the budgets of untied rows to the rows of the whole scan, once,
+// after the languages are merged (06 section 4, "Keep budgets and show every cut"): at most
+// 64 untied rows of one file and 512 of the scan. A language report keeps the budgets of a
+// definition and of a file, never the scan's: two languages, each within it, can exceed it
+// together.
+func (r *AnalysisReport) BudgetRegistered() {
+	if r != nil {
+		r.Registered.budgetUntied()
+	}
+}
+
+// budgetUntied keeps the untied rows, as a reader counts them (validateSavedRegistrations),
+// within the budgets of a file and of the scan, in the order of the contract: untied rows
+// with an object, then full names in text, each in source order. Each row past a budget
+// goes and is counted in untied_left_out; the objects that no row names then go too.
+func (g *RegisteredFunctions) budgetUntied() {
+	if g == nil {
+		return
+	}
+	objects := map[string]*RegistrationObject{}
+	for i := range g.Objects {
+		objects[g.Objects[i].ID] = &g.Objects[i]
+	}
+	rows := g.Registrations
 	order := make([]int, len(rows))
 	for i := range order {
 		order[i] = i
 	}
-	slices.SortStableFunc(order, func(a, b int) int { return compareSpans(rows[a].Site.Span, rows[b].Site.Span) })
+	rank := func(row Registration) int {
+		if row.ObjectID != nil {
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(order, func(a, b int) int {
+		return cmp.Or(rank(rows[a])-rank(rows[b]), compareSpans(rows[a].Site.Span, rows[b].Site.Span))
+	})
 	drop := map[int]bool{}
 	perFile, untied := map[string]int{}, 0
 	for _, i := range order {

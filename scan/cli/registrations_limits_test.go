@@ -39,7 +39,9 @@ func TestRegistrationBudgets(t *testing.T) {
 	handlers.WriteString("\n\ndef guard(req):\n    return True\n")
 	files["handlers.py"] = handlers.String()
 	// a.py: 66 untied rows; b0.py to b8.py: 60 each; app.py: one (risky). In source order
-	// a.py keeps 64, app.py 1, b0.py to b6.py 420 and b7.py 27: 512 in all, 95 cut.
+	// a.py keeps 64, b0.py to b6.py 420 and b7.py 28: 512 in all, 94 cut. The scan's budget
+	// counts a row as a reader does: the row of risky names an object with an entry, its
+	// own function entry, so it is not counted.
 	untied := func(name string, from, n int) {
 		var b strings.Builder
 		b.WriteString("from hooks import Pipeline\n")
@@ -87,6 +89,7 @@ def a():
 	files["app.py"] = app.String()
 
 	r, _ := registrationsOf(t, "py", files)
+	r.BudgetRegistered() // the scan's budget, once after the languages are merged (parse.Assemble)
 	s := analysis.SharedCode(r)
 	perFile := map[string]int{}
 	for _, row := range s.Registrations {
@@ -94,14 +97,14 @@ def a():
 			perFile[row.Site.Span.File]++
 		}
 	}
-	want := map[string]int{"a.py": 64, "b0.py": 60, "b1.py": 60, "b2.py": 60, "b3.py": 60, "b4.py": 60, "b5.py": 60, "b6.py": 60, "b7.py": 27}
+	want := map[string]int{"a.py": 64, "b0.py": 60, "b1.py": 60, "b2.py": 60, "b3.py": 60, "b4.py": 60, "b5.py": 60, "b6.py": 60, "b7.py": 28}
 	for file, n := range want {
 		if perFile[file] != n {
 			t.Errorf("%s: %d untied rows, want %d", file, perFile[file], n)
 		}
 	}
-	if perFile["b8.py"] != 0 || s.UntiedLeftOut != 95 {
-		t.Errorf("b8.py %d rows, untied_left_out %d, want 0 and 95", perFile["b8.py"], s.UntiedLeftOut)
+	if perFile["b8.py"] != 0 || s.UntiedLeftOut != 94 {
+		t.Errorf("b8.py %d rows, untied_left_out %d, want 0 and 94", perFile["b8.py"], s.UntiedLeftOut)
 	}
 	guards := 0
 	for _, row := range s.Registrations {

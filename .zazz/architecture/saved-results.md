@@ -200,9 +200,10 @@ can compute it again.
   `untied_left_out` and `untied_without_object`. They are the only part of `shared_code` that is not computed from
   saved fields: the collector `parse/registrations.go` reads the uses of values that each language collects
   (`langjs`, `langpy`, `langphp` `RunWithRegistrations`, which production always runs), ties each line to entries and
-  objects, applies the budgets and `parse.SavedRegistrations` interns the rows. They travel on
+  objects, applies the budgets of a definition and of a file, and `parse.SavedRegistrations` interns the rows. They travel on
   `AnalysisReport.Registered`, which is not serialized: `MergeEntries` merges the languages (`AddRegistered`, one row
-  and one object for each ID), `SelectEntries` keeps only present entry IDs (`selectRegistered`), both keep only the
+  and one object for each ID), `parse.Assemble` then applies the scan's budget of untied rows once for the languages
+  together (`BudgetRegistered`), `SelectEntries` keeps only present entry IDs (`selectRegistered`), both keep only the
   objects that a row names (`objectsOfRows`), and `SharedCode` copies them into the list. `langjs/registrations_readers.go` is the one bridge from the Express and Next.js readers:
   a `placement` with the source `reader`, further tied entries, and the row of the site kind `reader`; it adds no
   reading rule. A row is a fact: it enters no ID, status, request, access, gap or stage, and no page, text or packet

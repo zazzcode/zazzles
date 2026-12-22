@@ -44,7 +44,6 @@ const (
 // The budgets of section 4 ("Keep budgets and show every cut"); the free measurement sets them.
 const (
 	maxLinesPerDefinition = 64
-	maxUntiedRows         = 512
 	maxUntiedPerFile      = 64
 	maxPackageLines       = 8
 )
@@ -122,7 +121,7 @@ type HandedObject struct {
 type Registrations struct {
 	Rows    []RegistrationRow
 	Objects []RegistrationObject
-	// UntiedLeftOut counts the untied rows after the budget of the scan.
+	// UntiedLeftOut counts the untied rows after the budget of a file.
 	UntiedLeftOut int
 	// UntiedWithoutObject counts the untied candidates without a positive sign: no object
 	// of the project (a parameter counts only when a call hands it one) and no full name
@@ -768,11 +767,12 @@ func keepUntied(row RegistrationRow, fn *registrationEntry, called func(definiti
 	return called == nil || !called(*row.Definition, row.Line)
 }
 
-// budget applies the budgets after every narrowing (06 revision V9): at most
-// maxLinesPerDefinition rows for one definition, maxUntiedPerFile untied rows for one file
-// and maxUntiedRows untied rows for the scan, taken in this order: tied rows first, then
-// untied rows with an object, then full names in text, each in source order. It counts the
-// cuts and gives the kept rows in source order.
+// budget applies the budgets of one language after every narrowing (06 revision V9): at
+// most maxLinesPerDefinition rows for one definition and maxUntiedPerFile untied rows for
+// one file, taken in this order: tied rows first, then untied rows with an object, then full
+// names in text, each in source order. It counts the cuts and gives the kept rows in source
+// order. The budget of the scan holds for the languages together: the scan applies it once,
+// after they are merged (analysis.AnalysisReport.BudgetRegistered).
 func budget(rows []RegistrationRow, out *Registrations) []RegistrationRow {
 	rank := func(row RegistrationRow) int {
 		switch {
@@ -790,7 +790,6 @@ func budget(rows []RegistrationRow, out *Registrations) []RegistrationRow {
 	perDefinition := map[analysis.Span]int{}
 	perFile := map[string]int{}
 	last := map[analysis.Span]int{}
-	untied := 0
 	for _, row := range rows {
 		if row.Definition != nil {
 			d := *row.Definition
@@ -800,12 +799,11 @@ func budget(rows []RegistrationRow, out *Registrations) []RegistrationRow {
 			}
 		}
 		if row.Tie == TieNone {
-			if perFile[row.Line.File] >= maxUntiedPerFile || untied >= maxUntiedRows {
+			if perFile[row.Line.File] >= maxUntiedPerFile {
 				out.UntiedLeftOut++
 				continue
 			}
 			perFile[row.Line.File]++
-			untied++
 		}
 		if row.Definition != nil {
 			perDefinition[*row.Definition]++

@@ -179,3 +179,53 @@ func TestRegistrationScanBudget(t *testing.T) {
 		}
 	}
 }
+
+// TestRegistrationScanBudgetMerged (06 section 4): the scan's budget of 512 untied rows
+// holds for the languages together. Two language reports of 400 untied rows each, each
+// within it, keep 512 after the merge, the rows with an object first, then the full names in
+// text, each in source order; the 288 others are counted in untied_left_out and the report
+// is valid.
+func TestRegistrationScanBudgetMerged(t *testing.T) {
+	sha := strings.Repeat("ef", 32)
+	language := func(dir string, text int) *RegisteredFunctions {
+		g := &RegisteredFunctions{UntiedLeftOut: 1}
+		object := RegistrationObject{SHA256: sha, Span: Span{File: dir + "/bus", StartLine: 1, EndLine: 1, StartByte: 0, EndByte: 3}, EntryIDs: []string{},
+			HandedTo: []ObjectHandedTo{}, PackageValues: PackageValues{Lines: []SourceLine{}}}
+		object.ID = ObjectID(object.Span, sha)
+		g.Objects = []RegistrationObject{object}
+		for i := range 400 {
+			at := Span{File: fmt.Sprintf("%s/%d", dir, i/50), StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + 1}
+			row := Registration{Site: RegistrationSite{Kind: RegistrationSiteValue, SHA256: sha, Span: at},
+				Definition: &RegisteredDefinition{SHA256: sha, Span: at}, EntryIDs: []string{}, Limits: []string{}}
+			if i < 400-text {
+				row.ObjectID = &object.ID
+			} else {
+				row.Site.Kind = RegistrationSiteText
+			}
+			row.ID = RegistrationID(row.Site.Kind, at, sha, &at)
+			g.Registrations = append(g.Registrations, row)
+		}
+		g.Canonical()
+		return g
+	}
+	// "a": 390 rows with an object and 10 full names; "b": 400 with an object.
+	r := &AnalysisReport{Registered: language("a", 10)}
+	r.AddRegistered(language("b", 0))
+	r.BudgetRegistered()
+	g := r.Registered
+	kept := map[string]int{}
+	for _, row := range g.Registrations {
+		kept[row.Site.Span.File[:1]+row.Site.Kind]++
+	}
+	// The 790 rows with an object come first: a 390, then b 122; no full name is kept.
+	if want := map[string]int{"avalue": 390, "bvalue": 122}; fmt.Sprint(kept) != fmt.Sprint(want) {
+		t.Errorf("kept %v, want %v", kept, want)
+	}
+	if g.UntiedLeftOut != 2+288 {
+		t.Errorf("untied_left_out %d, want the 2 of the languages and 288", g.UntiedLeftOut)
+	}
+	rows, objects, left, without := registeredReport(g)
+	if err := validateSavedRegistrations(&AnalysisReport{}, &SharedCodeReport{Registrations: rows, Objects: objects, UntiedLeftOut: left, UntiedWithoutObject: without}); err != nil {
+		t.Error(err)
+	}
+}

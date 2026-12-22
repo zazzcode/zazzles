@@ -124,7 +124,9 @@ func TestRegistrationBrowserOnly(t *testing.T) {
 
 // TestRegistrationBudget (06 revision V9): the budgets apply after the narrowing, tied rows
 // first, then untied rows with an object, then full names in text, each in source order;
-// per definition, per file and per scan; each cut is counted.
+// per definition and per file; each cut is counted. The budget of the scan holds for the
+// languages together (analysis.TestRegistrationScanBudgetMerged): one language keeps every
+// untied row within the budgets of its files.
 func TestRegistrationBudget(t *testing.T) {
 	span := func(file string, line int) analysis.Span {
 		return analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: line * 100, EndByte: line*100 + 50}
@@ -149,8 +151,8 @@ func TestRegistrationBudget(t *testing.T) {
 	for i := range 70 {
 		row("b.js", 10+i, TieSameObject, true, span("d.js", 2000))
 	}
-	// The scan: nine files of 60 rows with an object and one of 5 full names; 512 untied
-	// rows in all, the 64 of a.js first.
+	// Nine files of 60 rows with an object and one of 5 full names: 609 untied rows in all,
+	// past the scan's 512, and all kept by the language.
 	for f := range 9 {
 		for i := range 60 {
 			row(fmt.Sprintf("c%d.js", f), 10+i, TieNone, true, span(fmt.Sprintf("e%d.js", f), 10+i))
@@ -168,14 +170,14 @@ func TestRegistrationBudget(t *testing.T) {
 			t.Errorf("lines left out %+v", r)
 		}
 	}
-	// a.js: 1 tied + 64 with an object; b.js: 64 tied of one definition; c0..c6: 60 each
-	// (420), c7 the 28 left of 512 - 64 - 420, none for c8 and t.yaml.
-	want := map[string]int{"a.js": 65, "b.js": 64, "c0.js": 60, "c1.js": 60, "c2.js": 60, "c3.js": 60, "c4.js": 60, "c5.js": 60, "c6.js": 60, "c7.js": 28}
+	// a.js: 1 tied + 64 with an object; b.js: 64 tied of one definition; c0..c8: 60 each;
+	// t.yaml: 5.
+	want := map[string]int{"a.js": 65, "b.js": 64, "c0.js": 60, "c1.js": 60, "c2.js": 60, "c3.js": 60, "c4.js": 60, "c5.js": 60, "c6.js": 60, "c7.js": 60, "c8.js": 60, "t.yaml": 5}
 	if fmt.Sprint(count) != fmt.Sprint(want) {
 		t.Errorf("kept by file %v, want %v", count, want)
 	}
-	// Cut: a.js 2 with an object and its full name, c7 32, c8 60, t.yaml 5.
-	if out.UntiedLeftOut != 3+32+60+5 {
+	// Cut: a.js 2 with an object and its full name.
+	if out.UntiedLeftOut != 3 {
 		t.Errorf("untied left out %d", out.UntiedLeftOut)
 	}
 	if !slices.IsSortedFunc(kept, func(a, b RegistrationRow) int { return compareSpan(a.Line, b.Line) }) {

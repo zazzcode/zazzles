@@ -289,7 +289,9 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   when `FilesHidingUsesOf`, asked with the file of the definition and the files of its tied
   entries, gives a file (328 D9). `files_unread` enters [design 2.4](design.md#24-registered-functions),
   both validators and 06.4 with rule 4. Without it a row in a file of tests reads as complete.
-  A row with a limit is still saved with what is known. Never invent a span.
+  A row with a limit is still saved with what is known. Never invent a span. 06 has no budget
+  of entries for one row and never sets `entries_left_out`; the limit stays in the closed list
+  for 07 and 08.
 - **A value from a package is counted, not listed.** `app.use(cors())` hands over no code of
   the project. Each object carries `package_values`, the number of such lines on it, and
   their first eight lines. They get no row of their own and no question.
@@ -400,7 +402,7 @@ the affected section and change log before a material change. A cost signal alon
 
 | ID | Observable result | Verifier |
 | --- | --- | --- |
-| 06.1 | The three blind fixtures, with invented interface names, give exactly their expected rows, objects and ties in all three languages. | `TestRegistrationsBlindFixtures` |
+| 06.1 | The three blind fixtures, with invented interface names, give exactly their expected rows, objects and ties in all three languages, apart from differences that come from entries today's readers do not record. Each such difference is listed with its clause and the reader limit in `known-differences.json`, and the test fails on an unlisted difference and on a listed one that no longer occurs. | `TestRegistrationsBlindFixtures` |
 | 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, and, in Python and PHP, a full name in a list of strings and in a file that is no program. JavaScript and TypeScript have no full name of a definition; the case is not covered there and 06.U says so. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row, and so does one inside the body of a function entry that is a setup function, with no tie to that entry. A guard named in a mark on a resolver method inside a marked resolver class gives a row tied to that resolver. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. The exclusions that 328 part 2 A defines give no row and are not undone: `part`, `unclear` and `text_name`. | `TestRegistrationLines`, `TestRegistrationTies` |
 | 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 3 card links on the same inputs, and the collection switched on changes no report: A's test with the mode `equal` passes on the 15 applications with the build of this step. | `TestRegistrationsChangeNothingElse` |
 | 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. A row whose entry or definition lies in a file of tests beside an unread test carries `files_unread`. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
@@ -411,7 +413,7 @@ the affected section and change log before a material change. A cost signal alon
 | 06.9 | A rule 4 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 3 report of the same scan, apart from the printed rule number and independently verified digest-bound IDs, pins and cursors per [350 section 7](350-result-columns.md#comparison-with-the-parent). The readers of 03 to 05 accept rule 4 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
 | 06.R | Each use inside a function returned without a name has a reference to that function, never to its factory. A called factory handed to an object is tied through it. The free comparison of the first commit lists every changed reference, card and count, and shows equal statuses, request bytes and Finding and Use IDs. | `TestReturnedFunctionReference`, the comparison table in the pull request |
 | 06.D | A reader of the JSON reference can find the registrations of one function and tell a tie from a call. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
-| 06.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: middleware handed to the server, a middleware factory, a guard mark and a middleware list in settings, per language. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
+| 06.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: middleware handed to the server, a middleware factory, a guard mark and a middleware list in settings, per language. Each changed cell says supported, partial with its reason, or not covered. They also say that a JavaScript route registered by a call not named after an HTTP method, and a PHP `mount(path, Class::class)`, are not entries today, so the registrations beside them tie to function entries or stay untied ([issue 269](https://github.com/zazzcode/zazzles/issues/269), [issue 271](https://github.com/zazzcode/zazzles/issues/271)). | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | 06.P | Paired costs and improvement review for section 7 recorded. The statistic is the bar of [328 section 7](../scan/328-form-route-uses.md#7-test-strategy): the median of five paired whole scans, at most 10% more time and 200 MB more peak memory than the parent of 06 on the largest sample of each language, the collection included. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
@@ -504,6 +506,10 @@ such as `bus.before`, `hub.attach` and `Pipeline::guard`. Each has a registratio
 object, one in an entry's own line, a full name in text, a start callback as a control,
 two unrelated objects in one file, a marked handler class with a mark that names a guard
 class, an inline handler with a callback inside, and a value handed over inside a setup function. Their author follows [the held-out check](00-performance.md#held-out-check).
+They give exactly their expected rows, objects and ties, apart from differences that come from
+entries today's readers do not record. Each such difference is listed with its clause and the
+reader limit in `scan/cli/testdata/registrations/blind/known-differences.json`, and the test
+fails on an unlisted difference and on a listed one that no longer occurs.
 
 **Other kinds of entry.** A registration can stand before a resolver, a service method or a
 queue consumer as well as before a route. `TestRegistrationTies` therefore repeats the two
@@ -678,3 +684,11 @@ listed in section 4.
 not also by the same object. A receiver that is a name of a package gives no object and no limit, so a definition named in a
 mark on a handler's class ties by its own line with the object null; `object_unresolved` is for a name of the project that
 could stand for more than one binding.
+
+2026-12-21 · Lead decision on the blind fixtures (owner away; documented rules) · C1: the
+contract decides; the lead amended the Python and PHP expected rows so that a definition on an
+object that is no entry is also tied to the function entries handed to that object (06.2).
+C2 and C3 are reader limits (a JavaScript route by a call not named after an HTTP method, a PHP
+`mount(path, Class::class)`): 06.1 and section 7 now allow differences that come from entries
+today's readers do not record, each listed with its clause. 06 never sets `entries_left_out`.
+06.U names the two reader limits.

@@ -262,10 +262,11 @@ func TestNoForbiddenImports(t *testing.T) {
 		t.Fatalf("go list -deps: %s: %v", data, err)
 	}
 	for _, line := range strings.Fields(string(data)) {
-		// Shared presentation, the bounded YAML decoder and the yarn.lock reader the Agent also
-		// uses have no Scan dependency.
+		// Shared presentation, the bounded YAML decoder, and the yarn.lock reader and local
+		// package rule the Agent also uses have no Scan dependency.
 		switch line {
-		case "github.com/zazzcode/zazzles/internal/projectsettings",
+		case "github.com/zazzcode/zazzles/internal/nodelocal",
+			"github.com/zazzcode/zazzles/internal/projectsettings",
 			"github.com/zazzcode/zazzles/internal/reportview",
 			"github.com/zazzcode/zazzles/internal/sensitivefields",
 			"github.com/zazzcode/zazzles/internal/yarnlock":

@@ -419,6 +419,10 @@ func TestTemplatesIntegration(t *testing.T) {
 				commands, reason := ws.installCommand(s, "1.1.0", ".")
 				check(TemplateInstall, "workspace-install-root", workspace, commands, reason, []string{"package.json"}, []string{"zz-parent@1.1.0"},
 					[][]string{{`"zz-parent": "^1.1.0"`, `"zz-parent": "1.1.0"`}})
+				s = &subject{name: "zz-tool", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}
+				commands, reason = ws.installCommand(s, "1.1.0", ".")
+				check(TemplateInstall, "workspace-install-root-dev", workspace, commands, reason, []string{"package.json"}, []string{"zz-tool@1.1.0"},
+					[][]string{{`"zz-tool": "^1.1.0"`, `"zz-tool": "1.1.0"`}})
 				s = &subject{name: "zz-second", section: "dependencies", declared: "1.0.0", manifest: member}
 				commands, reason = ws.installCommand(s, "1.0.1", ".")
 				if dir := check(TemplateInstall, "workspace-install-member", workspace, commands, reason, []string{member}, []string{"zz-second@1.0.1"}, nil); dir != "" {

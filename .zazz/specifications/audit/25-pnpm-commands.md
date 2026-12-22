@@ -129,10 +129,16 @@ command of every row and fallback, for every package manager and template (`sett
   characters `digest.md` and the HTML report print unchanged; `digest.md` writes a backtick as a
   single quote, which would close a quoted argument. Any other command is withheld with
   `template_unverified`.
-- When a record does not fit its size bound with its commands, the commands are withheld with
-  the same reason, and the digest fails only if the record does not fit without them.
+- When a record does not fit its size bound with its commands, even with every list trimmed, the
+  commands of its action and its fallback are withheld with the same reason. The lists are then
+  trimmed only as far as the record without commands needs, and the digest fails only if that
+  record does not fit.
 - When a set member's commands are withheld here, its set's commands are too, because they hold
-  the same text.
+  the same text. The set's entry in `digest.md` and `report.html` then says that the set has no
+  command because of that member, names it, and says that the other packages keep their own
+  commands. No record field marks a withheld command, so when several members have
+  `template_unverified` the entry names them all and says at least one. For a pnpm override set it
+  adds that the members' lines must not be run one after another.
 
 **R4 — No version-scoped key.** There is no template for a `<name>@<from>` key. pnpm matches it
 against the range a dependent asks for (the run of section 4), as npm does.

@@ -605,7 +605,7 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	if a != nil && len(whole) == 0 && len(a.Edits) > 0 {
 		parts = append(parts, "Also edit "+strings.Join(spans(a.Edits), ", ")+".")
 	}
-	if r.Kind == KindSet && r.Set != nil && len(whole) == 0 && gap == nil {
+	if r.Kind == KindSet && r.Set != nil && len(whole) == 0 && (gap == nil || gap.withheld()) {
 		var names []string
 		for _, id := range r.Set.Members {
 			if p, ok := v.packages[id]; ok && p.Package != nil {
@@ -719,6 +719,8 @@ type CommandGap struct {
 	Reasons []CommandGapReason
 	// none: the set itself has no command.
 	none bool
+	// replaces: each package's command replaces what the one before it wrote (pnpm overrides).
+	replaces bool
 }
 
 // CommandGapReason is one command_reason and the packages that carry it.
@@ -728,7 +730,8 @@ type CommandGapReason struct {
 }
 
 // SetCommandGap is the gap of a set row among a digest's records, or nil when the row is not a
-// set, every member has its own commands, or the set has none for one reason (command_reason).
+// set, every member has its own commands, or no member has any for one reason, or the set lacks one
+// for a reason of its own (command_reason).
 func SetCommandGap(r Record, records []Record) *CommandGap {
 	if r.Kind != KindSet {
 		return nil
@@ -753,6 +756,9 @@ func newCommandGap(r Record, packages map[string]Record) *CommandGap {
 			continue
 		}
 		gap.Packages++
+		if p.Action != nil && len(p.Action.Commands) > 0 && strings.HasPrefix(p.Action.Commands[0], pnpmOverridePrefix) {
+			gap.replaces = true
+		}
 		if p.Action != nil && len(p.Action.Commands) == 0 {
 			gap.Without++
 			names[p.Action.CommandReason] = append(names[p.Action.CommandReason], p.Package.Name)
@@ -767,7 +773,10 @@ func newCommandGap(r Record, packages map[string]Record) *CommandGap {
 	}
 	// A list cut to nothing still has its commands in digest.md (wholeCommands).
 	gap.none = len(r.Action.Commands)+r.Action.CommandsMore == 0
-	if gap.none && (gap.Without < gap.Packages || len(gap.Reasons) < 2) {
+	if gap.none && gap.Without == gap.Packages && len(gap.Reasons) < 2 {
+		return nil
+	}
+	if gap.withheld() && len(names[commandUnverified]) == 0 {
 		return nil
 	}
 	return gap
@@ -785,11 +794,45 @@ func (g *CommandGap) text(code func(string) string) string {
 		}
 		reasons = append(reasons, strings.Join(names, ", ")+" ("+code(r.Reason)+")")
 	}
+	if g.withheld() {
+		return g.withheldText(code)
+	}
 	if g.none {
 		return fmt.Sprintf("No command for any of its %d packages: %s.", g.Packages, strings.Join(reasons, "; "))
 	}
 	return fmt.Sprintf("Partial: these commands do not clear the whole row. No command for %d of its %d packages: %s.",
 		g.Without, g.Packages, strings.Join(reasons, "; "))
+}
+
+// withheld reports a set that has no command although some of its packages do: settleCommands
+// withheld it with one of the others.
+func (g *CommandGap) withheld() bool { return g.none && g.Without < g.Packages }
+
+// withheldText names the package the set was withheld for. settleCommands gives
+// template_unverified; a package that had that reason before is not told apart from it.
+func (g *CommandGap) withheldText(code func(string) string) string {
+	cause, others := "", ""
+	for _, r := range g.Reasons {
+		names := make([]string, len(r.Names))
+		for i, name := range r.Names {
+			names[i] = code(name)
+		}
+		list, reason := strings.Join(names, ", "), " ("+code(r.Reason)+")"
+		switch {
+		case r.Reason != commandUnverified:
+			others += " No command either for " + list + reason + "."
+		case len(names) > 1:
+			cause = "at least one of " + list + " was withheld" + reason
+		default:
+			cause = list + " was withheld" + reason
+		}
+	}
+	text := "No command for the set, because the command of " + cause + "." + others +
+		" Its other packages keep their own commands in their records."
+	if g.replaces {
+		text += " Do not run those one after another: each replaces the whole overrides map, so only the last one's key stays."
+	}
+	return text
 }
 
 // wholeCommands is a row's whole command sequence. A set record whose list was cut to fit

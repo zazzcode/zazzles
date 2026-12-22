@@ -278,6 +278,12 @@ func TestPlanSetCommandNotes(t *testing.T) {
 			t.Errorf("%s: the note stands before the commands it is about", tc.name)
 		}
 	}
+	// No command for the set because of one member: the other keeps its own.
+	withheld := render(nil, 0, without, with)
+	if !strings.Contains(withheld, "No command for the set, because the command of zz-x was withheld (template_unverified). Its other packages keep their own commands in their records.") ||
+		strings.Contains(withheld, none) || strings.Contains(withheld, "one after another") {
+		t.Errorf("withheld set: %s", withheld)
+	}
 	// No command at all, for two reasons.
 	html := render(nil, 0, without, &digest.Action{CommandReason: "command_conflicts_earlier_row"})
 	if !strings.Contains(html, "No command for any of its 2 packages: zz-y (command_conflicts_earlier_row); zz-x (template_unverified).") || strings.Contains(html, none) {

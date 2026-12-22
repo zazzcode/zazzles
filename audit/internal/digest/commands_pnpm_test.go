@@ -405,3 +405,108 @@ func TestSettleCommands(t *testing.T) {
 		t.Error("a record that never fits did not fail")
 	}
 }
+
+// TestWithheldSetNamesItsMember: when one member's record does not fit with its command, the set
+// has no command, and its entry names that member instead of reading as if every member failed.
+func TestWithheldSetNamesItsMember(t *testing.T) {
+	long := "zz-" + strings.Repeat("l", 37)
+	for _, tc := range []struct {
+		name  string
+		stray bool
+		want  string
+	}{
+		{"one member", false, "No command for the set, because the command of `" + long + "` was withheld (`template_unverified`). " +
+			"Its other packages keep their own commands in their records. " +
+			"Do not run those one after another: each replaces the whole overrides map, so only the last one's key stays."},
+		{"another member had none before", true, "No command for the set, because the command of at least one of `" + long + "`, `zz-stray` was withheld (`template_unverified`). "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			dir := strings.Repeat("d", map[bool]int{false: 480, true: 420}[tc.stray])
+			f.declareIn(dir+"/package.json", "zz-h", "^1.0.0", "prod", "1.0.0", loc("zz-h"))
+			for _, name := range []string{"zz-a", long} {
+				at := loc("zz-h/node_modules/" + name)
+				f.affected(at, name, "1.0.0", "prod", "high", "zz-h")
+				f.remain(at, "range_excludes", step("override", name, at, "1.0.0", "2.0.0", "major"))
+			}
+			if tc.stray {
+				at := loc("zz-h/node_modules/zz-stray")
+				f.affected(at, "zz-stray", "1.0.0", "prod", "high", "zz-h")
+				f.remain(at, "range_excludes", step("override", "zz-stray", at, "1.0.0", "2.0.0", "major"))
+				f.node(loc("zz-h"), loc("zz-h/node_modules/zz-k/node_modules/zz-stray"), "zz-stray", "1.5.0", "1.5.0")
+			}
+			var res Result
+			// The size at which the longer name no longer fits and the shorter one does.
+			for entries := 20; entries < 120; entries++ {
+				overrides := map[string]string{}
+				for i := range entries {
+					overrides[fmt.Sprintf("zz-kept-%03d", i)] = "1.2.3"
+				}
+				in := pnpmFixture(f, overrides)
+				in.Findings.Projects[0].Dir, in.Findings.Remediation.Projects[0].Dir = dir, dir
+				in.Copies[0].Dir, in.Candidates[0].Dir = dir, dir
+				res = Build(in)
+				if res.Unbalanced != "" {
+					t.Fatal(res.Unbalanced)
+				}
+				if len(byID(res.Records)["pkg:"+dir+":override:"+long].Action.Commands) == 0 {
+					break
+				}
+			}
+			records := byID(res.Records)
+			set, short := records["set:"+dir+":override"], records["pkg:"+dir+":override:zz-a"]
+			if len(set.Action.Commands) != 0 || len(short.Action.Commands) != 2 {
+				t.Fatalf("set %v, other member %v", set.Action.Commands, short.Action.Commands)
+
+			}
+			md, _ := Render(res.Header, res.Records)
+			if entry := entryLine(string(md), set.ID); !strings.Contains(entry, tc.want) || !strings.Contains(entry, "Packages: ") {
+				t.Errorf("entry %s", entry)
+			}
+			if gap := SetCommandGap(set, res.Records); gap == nil || !strings.Contains(gap.String(), strings.ReplaceAll(tc.want, "`", "")) {
+				t.Errorf("gap %v", gap)
+			}
+		})
+	}
+}
+
+// TestSettleKeepsListsAndFallbacks: the size rule withholds the fallback's commands too, and a
+// record whose commands are withheld keeps every list that fits without them.
+func TestSettleKeepsListsAndFallbacks(t *testing.T) {
+	long := strings.Repeat("z", RecordLimit)
+	refs := func() *Cleared { return &Cleared{Copies: 2, Refs: []string{"c-1", "c-2"}} }
+	records := []Record{
+		{Kind: KindDependency, ID: "fallback", Clears: refs(), Action: &Action{Commands: []string{"zz ok"}}, Fallback: &Action{Commands: []string{long}}},
+		{Kind: KindDependency, ID: "only-fallback", Clears: refs(), Action: &Action{CommandReason: commandNoClass}, Fallback: &Action{Commands: []string{long}}},
+		{Kind: KindPackage, ID: "pkg", Clears: refs(), Action: &Action{Commands: []string{long}}, Package: &PackageMove{SetID: "set", Controllers: []string{"zz-c"}, Moves: []Move{{}}},
+			EcosystemDetail: map[string]any{"locations": []string{"node_modules/zz-a"}}},
+	}
+	if failure := settleCommands(records); failure != "" {
+		t.Fatal(failure)
+	}
+	for _, r := range records {
+		if len(r.Clears.Refs) != 2 || r.Clears.More != 0 {
+			t.Errorf("%s lost its refs: %+v", r.ID, r.Clears)
+		}
+		for _, a := range []*Action{r.Action, r.Fallback} {
+			if a != nil && len(a.Commands) != 0 {
+				t.Errorf("%s keeps a command", r.ID)
+			}
+		}
+	}
+	if reason := records[1].Action.CommandReason; reason != commandNoClass || records[1].Fallback.CommandReason != commandUnverified {
+		t.Errorf("reasons %q %q", reason, records[1].Fallback.CommandReason)
+	}
+	if p := records[2]; len(p.EcosystemDetail["locations"].([]string)) != 1 || len(p.Package.Controllers) != 1 || len(p.Package.Moves) != 1 {
+		t.Errorf("the package record lost a list: %+v", p)
+	}
+	// A record that fits with its command once its lists are cut keeps the command.
+	many := make([]string, 400)
+	for i := range many {
+		many[i] = "c-0123456789"
+	}
+	kept := []Record{{Kind: KindDependency, ID: "dep", Clears: &Cleared{Refs: many}, Action: &Action{Commands: []string{"zz ok"}}}}
+	if failure := settleCommands(kept); failure != "" || len(kept[0].Action.Commands) != 1 || kept[0].Clears.More == 0 {
+		t.Errorf("a trimmed record: %q %+v", failure, kept[0].Action)
+	}
+}

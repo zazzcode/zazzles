@@ -267,7 +267,9 @@ reached from, and when none is it is left with `own_action_removed`.
 For every package manager, Audit prints a command only when `digest.md` and the HTML report show it
 exactly as `action.commands` holds it: printable ASCII without a backtick or a backslash. A command
 with any other character, or one that does not fit its record, is withheld
-(`template_unverified`), and so are the commands of a set that includes the package.
+(`template_unverified`), and so are the commands of a set that includes the package. The set's
+entry then names the package that caused it; its other packages keep their own commands in their
+`package` records.
 
 ## Override commands
 

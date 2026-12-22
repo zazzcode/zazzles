@@ -82,7 +82,10 @@ the end of a list. The order depends on the record kind.
 | `runtime` | `runtime.impact` |
 | `residual-group` | `group.packages`, then `group.controllers` |
 
-Every copy stays counted. If a record still does not fit, Audit
+Every copy stays counted. If a record with commands does not fit even after these cuts, the
+commands go first: Audit withholds `action.commands` and `fallback.commands`
+(`template_unverified`), and with a `package` record also the commands of its set, and cuts the
+lists only as far as the record without commands needs. If a record still does not fit, Audit
 [omits both files](manifest.md#digest-availability) and records
 `digest_record_over_cap` in `limits`.
 

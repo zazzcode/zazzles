@@ -132,7 +132,8 @@ If `action.commands_more` is positive, consult the full set in
 `digest.md` and its package records before describing the commands. For a pnpm
 override set the whole command is the line in `digest.md`: each member's
 `pnpm config set` line replaces the whole overrides map, so the members' lines
-must not be run one after another.
+must not be run one after another. The same holds when the set has no command
+and some of its members do.
 
 ## 4. Report what is known
 

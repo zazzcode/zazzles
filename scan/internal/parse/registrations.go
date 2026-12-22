@@ -194,9 +194,18 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	for at := range uses.Parameters {
 		parameters[at] = false
 	}
+	// linked are the objects handed to an object with entries (a handed_to link): such an
+	// object is a positive sign even when it is the name bound at the row's own line.
+	linked := map[analysis.Span]bool{}
 	for _, v := range uses.Values {
-		if v.Kind == CallValueObject && v.ReceiverAt != nil && uses.Parameters[*v.ReceiverAt] && !insideAny(v.Line, inside) {
+		if v.Kind != CallValueObject || v.ReceiverAt == nil || insideAny(v.Line, inside) {
+			continue
+		}
+		if uses.Parameters[*v.ReceiverAt] {
 			parameters[*v.ReceiverAt] = true
+		}
+		if o := objects[*v.ReceiverAt]; v.Object != nil && o != nil && len(o.Entries) > 0 {
+			linked[*v.Object] = true
 		}
 	}
 	units := unitsOf(r, facts.Unit)
@@ -226,7 +235,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		if !keepUntied(row, fn, facts.Called) || units.browserOnly(row.Line.File) {
 			continue
 		}
-		if !positive(row, parameters) {
+		if !positive(row, u.Within, parameters, linked) {
 			out.UntiedWithoutObject++
 			continue
 		}
@@ -652,18 +661,31 @@ func (u manifestUnits) browserOnly(file string) bool {
 
 // positive applies the positive sign of an untied row: its object is an object of the
 // project (a parameter only when a call of the project hands it one: parameters), or its
-// value is a full name in text.
-func positive(row RegistrationRow, parameters map[analysis.Span]bool) bool {
+// value is a full name in text. The name that the result of the call at the row's own line
+// is bound to is no sign (06 revision, round 2): const server = make(handler) says only
+// that handler is handed to the call, unless that object is handed to an object with
+// entries (linked). fn is the function whose body holds the line.
+func positive(row RegistrationRow, fn analysis.Span, parameters, linked map[analysis.Span]bool) bool {
 	if row.Site == SiteText {
 		return true
 	}
-	if row.ObjectAt == nil {
+	if row.ObjectAt == nil || boundAtLine(*row.ObjectAt, row.Line, fn) && !linked[*row.ObjectAt] {
 		return false
 	}
 	if handed, parameter := parameters[*row.ObjectAt]; parameter {
 		return handed
 	}
 	return true
+}
+
+// boundAtLine reports an object whose binding is written in the statement of the line:
+// the binding holds the line, or the line holds it. A binding that holds the function
+// around the line (a class that is its own receiver) is a definition, not such a binding.
+func boundAtLine(object, line, fn analysis.Span) bool {
+	if fn.File != "" && within(fn, object) {
+		return false
+	}
+	return within(line, object) || within(object, line)
 }
 
 // keepUntied applies "Save a line only when it can matter": an untied line of a function

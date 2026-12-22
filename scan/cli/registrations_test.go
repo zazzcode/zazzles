@@ -1031,7 +1031,8 @@ $bus->route('/a', function ($req) { return shell_exec($req->query('a')); });
 
 // TestRegistrationPositiveSign (06 revision V7, V8): an untied row needs a positive sign,
 // an object of the project (a parameter only when a call of the project hands it one) or a
-// full name in text; the others are counted as untied_without_object. An untied row in a
+// full name in text; the others are counted as untied_without_object. The name that the
+// result of the call at the row's own line is bound to is no positive sign (round 2). An untied row in a
 // manifest unit whose entries are all browser entries is not kept (JavaScript only: the
 // other readers have no browser entry).
 func TestRegistrationPositiveSign(t *testing.T) {
@@ -1043,8 +1044,8 @@ func TestRegistrationPositiveSign(t *testing.T) {
 	}{
 		"python": {"py", map[string]string{
 			"app.py": `import os
-from hooks import Pipeline, register
-from auth import check, audit, note
+from hooks import Pipeline, register, make_server
+from auth import check, audit, note, serve
 
 events = Pipeline()
 register(check)
@@ -1055,15 +1056,16 @@ def setup(app):
 
 
 events.on(note)
+server = make_server(handler=serve)
 `,
-			"auth.py": "def check(req):\n    return True\n\n\ndef audit(req):\n    return True\n\n\ndef note(e):\n    return e\n",
-		}, []string{"app.py:13 function@auth.py:9 events none []"}, 2},
+			"auth.py": "def check(req):\n    return True\n\n\ndef audit(req):\n    return True\n\n\ndef note(e):\n    return e\n\n\ndef serve(req):\n    return req\n",
+		}, []string{"app.py:13 function@auth.py:9 events none []"}, 3},
 		"javascript": {"js", map[string]string{
 			"server/package.json": `{"name": "server"}`,
 			"server/app.js": `const quill = require('quill');
 const { exec } = require('child_process');
 const { register } = require('hooks');
-const { check, audit, note } = require('./auth');
+const { check, audit, note, serve } = require('./auth');
 const app = quill();
 const events = quill();
 register(check);
@@ -1072,8 +1074,11 @@ function setup(srv) {
 }
 events.on(note);
 app.get('/a', (req, res) => { exec(req.query.a); });
+const { createServer } = require('http');
+const server = createServer(serve);
+server.close();
 `,
-			"server/auth.js":   "function check(r) { return r; }\nfunction audit(r) { return r; }\nfunction note(e) { return e; }\nmodule.exports = { check, audit, note };\n",
+			"server/auth.js":   "function check(r) { return r; }\nfunction audit(r) { return r; }\nfunction note(e) { return e; }\nfunction serve(r) { return r; }\nmodule.exports = { check, audit, note, serve };\n",
 			"web/package.json": `{"name": "web"}`,
 			"web/main.js": `import { track } from './track';
 import { makeFeed } from 'feeds';
@@ -1082,7 +1087,7 @@ feed.on(track);
 document.getElementById('q').addEventListener('input', (e) => { document.body.innerHTML = e.target.value; });
 `,
 			"web/track.js": "export function track(e) { return e; }\n",
-		}, []string{"server/app.js:11 function@server/auth.js:3 events none []"}, 2},
+		}, []string{"server/app.js:11 function@server/auth.js:3 events none []"}, 3},
 		"php": {"php", map[string]string{
 			"composer.json": `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
 			"public/index.php": `<?php
@@ -1098,14 +1103,54 @@ function setup($app)
 }
 
 $events->on([Auth::class, 'note']);
+$server = create_server([Auth::class, 'serve']);
 `,
-			"src/Auth.php": "<?php\nnamespace App;\n\nclass Auth\n{\n    public static function check($r) { return $r; }\n    public static function audit($r) { return $r; }\n    public static function note($e) { return $e; }\n}\n",
-		}, []string{"public/index.php:13 method@src/Auth.php:8 $events none []"}, 2},
+			"src/Auth.php": "<?php\nnamespace App;\n\nclass Auth\n{\n    public static function check($r) { return $r; }\n    public static function audit($r) { return $r; }\n    public static function note($e) { return $e; }\n    public static function serve($r) { return $r; }\n}\n",
+		}, []string{"public/index.php:13 method@src/Auth.php:8 $events none []"}, 3},
+		// The name bound at the row's own line is still a sign when that object is handed to
+		// an object with entries (a handed_to link): the limiter is given to the server.
+		"python handed": {"py", map[string]string{
+			"app.py": `import os
+from hooks import Pipeline, make_limit
+from auth import key_of
+
+bus = Pipeline()
+limiter = make_limit(key=key_of)
+bus.use(limiter)
+bus.route("/a", lambda req: os.system(req.args["a"]))
+`,
+			"auth.py": "def key_of(req):\n    return req\n",
+		}, []string{"app.py:6 function@auth.py:1 limiter none []"}, 0},
+		"javascript handed": {"js", map[string]string{
+			"app.js": `const quill = require('quill');
+const { exec } = require('child_process');
+const { makeLimit } = require('limits');
+const { keyOf } = require('./auth');
+const app = quill();
+const limiter = makeLimit({ key: keyOf });
+app.use(limiter);
+app.get('/a', (req, res) => { exec(req.query.a); });
+`,
+			"auth.js": "function keyOf(r) { return r; }\nmodule.exports = { keyOf };\n",
+		}, []string{"app.js:6 function@auth.js:1 limiter none []"}, 0},
+		"php handed": {"php", map[string]string{
+			"composer.json": `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"public/index.php": `<?php
+use App\Auth;
+use Quill\Pipeline;
+
+$bus = new Pipeline();
+$limiter = make_limit([Auth::class, 'key']);
+$bus->use($limiter);
+$bus->route('/a', function ($req) { return shell_exec($req->query('a')); });
+`,
+			"src/Auth.php": "<?php\nnamespace App;\n\nclass Auth\n{\n    public static function key($r) { return $r; }\n}\n",
+		}, []string{"public/index.php:6 method@src/Auth.php:6 $limiter none []"}, 0},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			r, g := registrationsOf(t, c.language, c.files)
-			if c.language == "js" && !slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool { return e.Kind == "browser" }) {
+			if name == "javascript" && !slices.ContainsFunc(r.Entries, func(e analysis.EntryPoint) bool { return e.Kind == "browser" }) {
 				t.Fatal("the fixture gives no browser entry")
 			}
 			got := renderRegistrationRows(r, g)
@@ -1210,8 +1255,9 @@ export default handler;
 			"app.js:9 function@app.js:6 gql none []",
 		}},
 		// G2: the resolvers stand in an object literal and name no object, so they give no
-		// row; audit is on handler, which has no entries: untied.
-		"G2": {"js", map[string]string{"app.js": g2}, []string{"app.js:9 function@app.js:6 handler none []"}},
+		// row; audit is on handler, which has no entries and is the name bound at the row's
+		// own line, handed to no object with entries: no positive sign, a count (round 2).
+		"G2": {"js", map[string]string{"app.js": g2}, []string{}},
 	})
 	// True ties (06 revision V1, V2): a value ties by its own line only to the entries whose
 	// smallest origin holds it, never from inside a function written in the registration;

@@ -235,29 +235,44 @@ func (m Member) Locator() string {
 }
 
 // Resolve returns the entry a dependency (name, range) resolves to, or the reason it is a gap.
-// from is the declarer's locator: a member's Locator or an entry's Resolution, "" when it is not
-// known. Lookups, in order: the lockfile key name@range (a digest range matches the digest of a
-// key), or in Berry the key Yarn bound with "::locator=" to the declarer, matched by the range as
-// the declarer wrote it (with no declarer, only a range every parent binds to one entry); in
-// Berry, name@npm:range when the range has no protocol and defaultProtocol is unchanged; an
-// understood resolutions entry, as the key of its value; in v1, the member whose package name it
-// is. Otherwise the edge is a gap. In v1 a file: or link: range is looked up as Yarn 1 rewrites it
-// from the declarer's directory (v1PathKey): a member's, named by its locator, or the lockfile's
-// folder for an entry and a declarer with no locator.
+// from is the declarer's locator: an entry's Resolution, or in Berry a member's Locator, "" when
+// it is not known. Lookups, in order: the lockfile key name@range (a digest range matches the
+// digest of a key), or in Berry the key Yarn bound with "::locator=" to the declarer, matched by
+// the range as the declarer wrote it (with no declarer, only a range every parent binds to one
+// entry); in Berry, name@npm:range when the range has no protocol and defaultProtocol is
+// unchanged; an understood resolutions entry, as the key of its value; in v1, the member whose
+// package name it is, unless the range is file: or link:, which Yarn 1 resolves by its path
+// alone (package-request.js tries the exotic resolvers first). Otherwise the edge is a gap. In
+// v1 a relative file: or link: range is looked up as Yarn 1 rewrites it from the lockfile's
+// folder, which is where an entry's ranges already are; a member's declarations go through
+// ResolveMember.
 func (l Lock) Resolve(from, name, rng string, d Declarations) (Target, string) {
+	return l.resolve(from, ".", name, rng, d)
+}
+
+// ResolveMember resolves a member's declaration as Resolve does, with the member's locator as
+// from and, in v1, a file: or link: range rewritten from the member's directory (v1PathKey). The
+// directory is the member's own, so a member whose package name was not kept, and that has no
+// locator, still forms the key from its directory.
+func (l Lock) ResolveMember(m Member, name, rng string, d Declarations) (Target, string) {
+	return l.resolve(m.Locator(), m.Dir, name, rng, d)
+}
+
+// resolve is Resolve with dir, the directory v1 rewrites a declarer's file: and link: ranges from.
+func (l Lock) resolve(from, dir, name, rng string, d Declarations) (Target, string) {
 	if strings.HasPrefix(rng, DigestPrefix) {
-		if i, ok := l.byDigest(from, name, rng); ok {
+		if i, ok := l.byDigest(from, dir, name, rng); ok {
 			return Target{Entry: i}, ""
 		}
-	} else if i, ok := l.lookup(from, name, rng, d); ok {
+	} else if i, ok := l.lookup(from, dir, name, rng, d); ok {
 		return Target{Entry: i}, ""
 	}
 	if value, ok := d.Resolutions[name]; ok {
-		if i, ok := l.lookup(from, name, value, d); ok {
+		if i, ok := l.lookup(from, dir, name, value, d); ok {
 			return Target{Entry: i}, ""
 		}
 	}
-	if l.Format == V1 {
+	if l.Format == V1 && !strings.HasPrefix(rng, "file:") && !strings.HasPrefix(rng, "link:") {
 		for _, m := range d.Members {
 			if m.Name == name {
 				return Target{Entry: -1, Member: m.Dir}, ""
@@ -286,8 +301,8 @@ func (l Lock) ResolveDependency(from, name, rng string, d Declarations) (Target,
 }
 
 // byDigest finds the key, or the key bound to the declarer as it declares it, whose range has
-// the digest.
-func (l Lock) byDigest(from, name, digest string) (int, bool) {
+// the digest. In v1 a file: or link: key matches the ranges a manifest at dir may declare for it.
+func (l Lock) byDigest(from, dir, name, digest string) (int, bool) {
 	matches := func(descriptor string) bool {
 		n, _ := SplitSpecifier(descriptor)
 		if n != name {
@@ -295,7 +310,7 @@ func (l Lock) byDigest(from, name, digest string) (int, bool) {
 		}
 		key := descriptor[len(name)+1:]
 		if _, _, rewritten := v1Rewritten(key); rewritten && l.Format == V1 {
-			return slices.ContainsFunc(v1PathRanges(v1Dir(from), key), func(r string) bool { return RangeDigest(name, r) == digest })
+			return slices.ContainsFunc(v1PathRanges(dir, key), func(r string) bool { return RangeDigest(name, r) == digest })
 		}
 		return RangeDigest(name, key) == digest
 	}
@@ -312,10 +327,11 @@ func (l Lock) byDigest(from, name, digest string) (int, bool) {
 	return 0, false
 }
 
-func (l Lock) lookup(from, name, rng string, d Declarations) (int, bool) {
-	if key, ok := v1PathKey(v1Dir(from), rng); ok && l.Format == V1 {
+func (l Lock) lookup(from, dir, name, rng string, d Declarations) (int, bool) {
+	if _, _, rewritten := v1Rewritten(rng); rewritten && l.Format == V1 {
+		key, ok := v1PathKey(dir, rng)
 		i, found := l.descriptors[name+"@"+key]
-		return i, found
+		return i, ok && found
 	}
 	if i, ok := l.descriptors[name+"@"+rng]; ok {
 		return i, true

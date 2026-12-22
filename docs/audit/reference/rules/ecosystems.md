@@ -247,8 +247,8 @@ directory and fetches, clones or builds no git or URL source.
   declarations are matched to their keys after Yarn's own path rewrite, so `file:../shared` in
   `packages/a` is `file:packages/shared`, and a local package's own `file:` or `link:`
   dependency, which Yarn 1 records relative to its cache copy, is the one local package of that
-  name (a gap when there are several). A local package is not public, gets no candidate and is not in
-  the SBOM, as a workspace member is not.
+  name (a gap when there are several). A local package is not public, gets no candidate and is
+  not in the SBOM, as a workspace member is not.
 - **`link:` packages** are followed with no dependencies, because Yarn installs none for them,
   and have no version.
 - **Git and URL packages** are listed in the SBOM by name and version with their origin and, for
@@ -270,8 +270,8 @@ directory and fetches, clones or builds no git or URL source.
   `unsupported_resolution`, and the project gets the limit
   `N locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory`.
 
-**What we recommend.** Keep local packages inside the project, and replace git and URL dependencies of production code with registry releases where you
-can.
+**What we recommend.** Keep local packages inside the project, and replace git and URL
+dependencies of production code with registry releases where you can.
 
 **Why.** A path Audit can check from the lockfile alone gives the same result on replay, with no
 checkout. A git or URL package's own dependencies are not in a registry release Audit could read.

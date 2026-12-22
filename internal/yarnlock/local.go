@@ -229,20 +229,21 @@ func validMember(dir string) bool {
 // v1PathKey returns the range of the key Yarn 1 forms for a file: or link: range declared in the
 // manifest at dir, a directory relative to the lockfile's folder. Yarn 1 rewrites such a range
 // of every manifest it reads before it forms the key (normalize-manifest/resolve-relative.js):
-// the path joined to the manifest's directory, relative to the lockfile's folder, "." for the
-// folder itself, with a leading "./" when the range had one and the result does not climb, and
-// backslashes written as slashes. ok is false for any other range and for an absolute path,
-// whose key depends on where the project is.
+// the path, its backslashes written as slashes, joined to the manifest's directory, relative to
+// the lockfile's folder, "." for the folder itself, with a leading "./" when the range had one
+// and the result does not climb. ok is false for any other range, for an absolute path, whose key
+// depends on where the project is, and for a dir that is no clean path inside the project.
 func v1PathKey(dir, rng string) (string, bool) {
 	protocol, raw, ok := v1Rewritten(rng)
-	if !ok {
+	if !ok || dir != "." && !validMember(dir) {
 		return "", false
 	}
+	raw = strings.ReplaceAll(raw, `\`, "/")
 	target := path.Join(dir, raw)
 	if target != "." && (raw == "." || strings.HasPrefix(raw, "./")) && !strings.HasPrefix(target, "../") {
 		target = "./" + target
 	}
-	return protocol + ":" + strings.ReplaceAll(target, `\`, "/"), true
+	return protocol + ":" + target, true
 }
 
 // v1Rewritten splits a range Yarn 1 rewrites relative to the lockfile's folder: file: or link:
@@ -302,17 +303,6 @@ func pathRange(rng string) bool {
 		}
 	}
 	return false
-}
-
-// v1Dir is the directory of a v1 declarer: that of the member whose locator is from,
-// "<name>@workspace:<dir>", or the lockfile's folder for any other declarer, whose ranges Yarn
-// already wrote relative to it.
-func v1Dir(from string) string {
-	_, selector := SplitSpecifier(from)
-	if dir, ok := strings.CutPrefix(selector, "workspace:"); ok && (dir == "." || validMember(dir)) {
-		return dir
-	}
-	return "."
 }
 
 // localNamed returns the one entry of a name whose keys all name a local path, and false when

@@ -118,14 +118,9 @@ func read(lockData, declData []byte) (*graph, error) {
 			}
 		}
 	}
-	// from is the declarer's locator, which picks the key Yarn bound a relative range to; entry
-	// tells a lockfile entry's dependency from a member's declaration.
-	resolve := func(entry bool, from, name, rng string) (string, string) {
-		lookup := lock.Resolve
-		if entry {
-			lookup = lock.ResolveDependency
-		}
-		target, gap := lookup(from, name, rng, decl)
+	// A member's declarations resolve from its locator and directory, an entry's dependencies
+	// from its resolution, which picks the key Yarn bound a relative range to.
+	resolve := func(target yarnlock.Target, gap string) (string, string) {
 		switch {
 		case gap != "":
 			return "", gap
@@ -139,22 +134,26 @@ func read(lockData, declData []byte) (*graph, error) {
 		}
 		return nodeOf[target.Entry], ""
 	}
-	declare := func(from, member, locator, kind string, deps map[string]string) {
+	declare := func(from, member, kind string, deps map[string]string, lookup func(name, rng string) (yarnlock.Target, string)) {
 		for _, name := range slices.Sorted(maps.Keys(deps)) {
-			to, reason := resolve(from != "", locator, name, deps[name])
+			to, reason := resolve(lookup(name, deps[name]))
 			g.links = append(g.links, link{from: from, member: member, name: name, rng: deps[name], kind: kind, to: to, reason: reason})
 		}
 	}
 	for _, m := range decl.Members {
-		declare("", m.Dir, m.Locator(), kindProd, m.Dependencies)
-		declare("", m.Dir, m.Locator(), kindOptional, m.Optional)
-		declare("", m.Dir, m.Locator(), kindDev, m.Development)
+		lookup := func(name, rng string) (yarnlock.Target, string) { return lock.ResolveMember(m, name, rng, decl) }
+		declare("", m.Dir, kindProd, m.Dependencies, lookup)
+		declare("", m.Dir, kindOptional, m.Optional, lookup)
+		declare("", m.Dir, kindDev, m.Development, lookup)
 	}
 	for i, e := range lock.Entries {
 		// A link: package's dependencies are not installed and a source's are not walked.
 		if n := g.nodes[nodeOf[i]]; n != nil && !n.member && !n.link && !n.source {
-			declare(n.key, "", e.Resolution, kindProd, e.Dependencies)
-			declare(n.key, "", e.Resolution, kindOptional, e.Optional)
+			lookup := func(name, rng string) (yarnlock.Target, string) {
+				return lock.ResolveDependency(e.Resolution, name, rng, decl)
+			}
+			declare(n.key, "", kindProd, e.Dependencies, lookup)
+			declare(n.key, "", kindOptional, e.Optional, lookup)
 		}
 	}
 	for _, l := range g.links {

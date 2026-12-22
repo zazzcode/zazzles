@@ -235,8 +235,9 @@ func TestV1HostedAndBarePaths(t *testing.T) {
 // Yarn 1 rewrites a file: or link: range relative to the lockfile's folder before it forms the
 // key (resolve-relative.js). The first six rows are what Yarn 1.22.22 wrote for invented
 // manifests; the rest follow the same code: "." for the folder itself, "./" kept only when the
-// range had it and the path does not climb, no rewrite of a bare path, an absolute path or
-// another protocol.
+// range had it and the path does not climb, a backslash read as a slash, a tarball rewritten as
+// any path, no rewrite of a bare path, an absolute path or another protocol, and no key from a
+// directory outside the project.
 func TestV1PathKey(t *testing.T) {
 	for _, test := range []struct{ dir, rng, want string }{
 		{".", "file:./tools/x/", "file:./tools/x"},
@@ -250,7 +251,11 @@ func TestV1PathKey(t *testing.T) {
 		{"packages/a", "file:../..", "file:."},
 		{".", "file:.", "file:."},
 		{".", "link:./x", "link:./x"},
+		{"packages/a", "link:./x", "link:./packages/a/x"},
 		{"packages/a", "file:./../../..", "file:./.."},
+		{"packages/a", `file:..\shared`, "file:packages/shared"},
+		{"packages/a", "file:../x.tgz", "file:packages/x.tgz"},
+		{"../a", "file:./x", ""},
 		{"packages/a", "file:/opt/zz", ""},
 		{"packages/a", "./libs/x", ""},
 		{"packages/a", "portal:./libs/x", ""},
@@ -260,8 +265,9 @@ func TestV1PathKey(t *testing.T) {
 		if got != test.want || ok != (test.want != "") {
 			t.Errorf("%s %s: %q %v, want %q", test.dir, test.rng, got, ok, test.want)
 		}
-		// A digest of the declared range is matched through the ranges that form the key.
-		if ok && !slices.Contains(v1PathRanges(test.dir, got), test.rng) {
+		// A digest of the declared range is matched through the ranges that form the key, which
+		// are written with slashes.
+		if ok && !strings.Contains(test.rng, `\`) && !slices.Contains(v1PathRanges(test.dir, got), test.rng) {
 			t.Errorf("%s %s: not among %q", test.dir, test.rng, v1PathRanges(test.dir, got))
 		}
 	}
@@ -296,27 +302,30 @@ func TestV1ResolveFromDeclarer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := Member{Dir: "packages/a", Name: "zz-a"}
-	d := Declarations{Members: []Member{{Dir: "."}, a}}
+	root, a := Member{Dir: "."}, Member{Dir: "packages/a", Name: "zz-a"}
+	d := Declarations{Members: []Member{root, a}}
 	version := func(target Target, gap string) string {
 		if gap != "" {
 			return gap
 		}
 		return lock.Entries[target.Entry].Name + "@" + lock.Entries[target.Entry].Version
 	}
-	for _, test := range []struct{ from, name, rng, want string }{
-		{"", "zz-lib", "file:./libs/x", "zz-lib@1.0.0"},
-		{a.Locator(), "zz-lib", "file:./libs/x", "zz-lib@2.0.0"},
-		{a.Locator(), "zz-lib", "file:./libs/x/", "zz-lib@2.0.0"},
-		{a.Locator(), "zz-lib", "file:libs/x", MissingSnapshot},
-		{a.Locator(), "zz-shared", "file:../shared", "zz-shared@1.0.0"},
-		{a.Locator(), "zz-shared", "file:./../shared", MissingSnapshot},
-		{a.Locator(), "zz-nested", "file:../../tools/x/nested", MissingSnapshot},
-		{a.Locator(), "zz-nested", "file:./../../tools/x/nested", "zz-nested@1.0.0"},
+	for _, test := range []struct {
+		m               Member
+		name, rng, want string
+	}{
+		{root, "zz-lib", "file:./libs/x", "zz-lib@1.0.0"},
+		{a, "zz-lib", "file:./libs/x", "zz-lib@2.0.0"},
+		{a, "zz-lib", "file:./libs/x/", "zz-lib@2.0.0"},
+		{a, "zz-lib", "file:libs/x", MissingSnapshot},
+		{a, "zz-shared", "file:../shared", "zz-shared@1.0.0"},
+		{a, "zz-shared", "file:./../shared", MissingSnapshot},
+		{a, "zz-nested", "file:../../tools/x/nested", MissingSnapshot},
+		{a, "zz-nested", "file:./../../tools/x/nested", "zz-nested@1.0.0"},
 	} {
 		for _, rng := range []string{test.rng, RangeDigest(test.name, test.rng)} {
-			if got := version(lock.Resolve(test.from, test.name, rng, d)); got != test.want {
-				t.Errorf("from %q %s %s: %s, want %s", test.from, test.name, rng, got, test.want)
+			if got := version(lock.ResolveMember(test.m, test.name, rng, d)); got != test.want {
+				t.Errorf("%s %s %s: %s, want %s", test.m.Dir, test.name, rng, got, test.want)
 			}
 		}
 	}
@@ -330,7 +339,56 @@ func TestV1ResolveFromDeclarer(t *testing.T) {
 		t.Errorf("ambiguous nested dependency: %s", got)
 	}
 	// A member's declaration is never matched by name.
-	if got := version(lock.Resolve(a.Locator(), "zz-nested", "file:./nested", d)); got != MissingSnapshot {
+	if got := version(lock.ResolveMember(a, "zz-nested", "file:./nested", d)); got != MissingSnapshot {
 		t.Errorf("member matched by name: %s", got)
+	}
+	// A member whose package name was not kept has no locator; its directory still forms the key,
+	// so the root's key of the same text is not taken for its declaration.
+	unnamed := Member{Dir: "packages/a"}
+	for _, test := range []struct{ name, rng, want string }{
+		{"zz-tools", "file:./tools/x", MissingSnapshot},
+		{"zz-lib", "file:./libs/x", "zz-lib@2.0.0"},
+	} {
+		for _, rng := range []string{test.rng, RangeDigest(test.name, test.rng)} {
+			if got := version(lock.ResolveMember(unnamed, test.name, rng, d)); got != test.want {
+				t.Errorf("unnamed member %s %s: %s, want %s", test.name, rng, got, test.want)
+			}
+		}
+	}
+}
+
+// Yarn 1 resolves a file: or link: range by its path alone, never to the workspace member of the
+// name (package-request.js tries the exotic resolvers first); any other range that names no key
+// resolves to the member whose package name it is.
+func TestV1PathRangeNotMember(t *testing.T) {
+	lock, err := Read([]byte(`# yarn lockfile v1
+
+
+"zz-other@file:./packages/a/vendor":
+  version "1.0.0"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := Member{Dir: "packages/a", Name: "zz-a"}, Member{Dir: "packages/b", Name: "zz-b"}
+	d := Declarations{Members: []Member{{Dir: "."}, a, b}}
+	for _, test := range []struct{ rng, want string }{
+		{"file:./missing", MissingSnapshot},
+		{"link:../b", MissingSnapshot},
+		{"file:/opt/zz-b", MissingSnapshot},
+		{"^1.0.0", "packages/b"},
+		{"*", "packages/b"},
+	} {
+		target, gap := lock.ResolveMember(a, "zz-b", test.rng, d)
+		got := gap
+		if gap == "" {
+			got = target.Member
+		}
+		if got != test.want {
+			t.Errorf("%s: %q, want %q", test.rng, got, test.want)
+		}
+	}
+	if target, gap := lock.ResolveDependency("zz-other@file:./packages/a/vendor", "zz-b", "link:../b", d); gap != MissingSnapshot {
+		t.Errorf("entry's link: range: %+v %q", target, gap)
 	}
 }

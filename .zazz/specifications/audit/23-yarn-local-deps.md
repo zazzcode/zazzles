@@ -131,10 +131,10 @@ Yarn 1 reads a bare range starting with `./` as `file:`, and so does Audit.
   decision of 2026-12-21 (review r1).
 - **Yarn 1.** The lockfile does not record the declarer, so a path with a `..` segment is not
   followed, and the location is the path as written, cleaned.
-  *Amended 2026-12-21:* Yarn 1 writes every `file:` and `link:` key path relative to the
-  lockfile's folder, so the key's path is the location and a `..` in it leaves the project. A
-  member's declaration is matched after Yarn's own rewrite (see the change log, Yarn 1 path
-  rewrite).
+  *Amended 2026-12-21, replacing the sentence above:* Yarn 1 writes every `file:` and `link:` key
+  path relative to the lockfile's folder, so the key's path is the location and a `..` in it
+  leaves the project. A member's declaration is matched after Yarn's own rewrite (see the change
+  log, Yarn 1 path rewrite).
 
 Any other local entry is an unread entry (D-8).
 **Why.** The rule is lexical, so it holds on replay with no checkout. In Berry the declarer's
@@ -346,3 +346,11 @@ state the new behavior; the run log records the evidence.
    path through the local package, `dev` when the member declares it in `devDependencies`
    (`TestYarnV1MemberLocals`). Saved declarations keep the digest of the manifest's text; no
    saved field changes.
+5. Review r1: the rewrite starts from the member's own directory, also for a member whose package
+   name was not kept and so has no locator; an entry's ranges start from the lockfile's folder. A
+   backslash in the path is read as a slash. A member's `file:` tarball is keyed as any path and
+   stays an unread entry. A `file:` or `link:` range that names no key is not resolved to the
+   workspace member of its name, since Yarn 1 tries the exotic resolvers first
+   (`package-request.js`); a saved digest does not show its protocol, so this holds for ranges
+   read as written, as the Agent's selector check reads them (`TestV1PathRangeNotMember`,
+   `TestYarnDriftV1Local`, `TestYarnV1LocalSelectors`).

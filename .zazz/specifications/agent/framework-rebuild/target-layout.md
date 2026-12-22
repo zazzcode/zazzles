@@ -33,6 +33,7 @@ contract. Apply the same verification and review gates as above.
 Keep the refusal when the managed ignore file has an unexpected mode.
 For install and rollback planning, report the observed and expected
 permissions when the bytes match the current or previous rules exactly.
+Mode `0664` counts as `0644`, as [modes](09-installer.md#install-from-a-clone) explains.
 Keep the content conflict for changed rules. Never print the file or
 change its permissions. A restrictive checkout mask can produce identical
 Git content with different permissions.

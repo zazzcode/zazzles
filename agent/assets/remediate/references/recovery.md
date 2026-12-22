@@ -8,8 +8,9 @@ Preserve unrelated edits and continue disjoint work.
 
 | Observation | Next action |
 |---|---|
-| Installer reports an ignore file mode mismatch | Preserve the original permissions. Check the checkout mask and use a fresh private copy with the expected file modes for a rehearsal. |
-| Installer lists conflicting managed paths | Keep each edit in a separate file, restore the committed version, then install again. Never edit `.zazzles/bundle.json`. |
+| Installer reports mode `0600` for an ignore file or `bundle.json` | Preserve the original permissions. Make a new clone under `umask 022`. |
+| Installer lists conflicting managed paths | Move or delete each listed file, then install again. Keep an edit you need outside the managed paths. Never edit `.zazzles/bundle.json`. |
+| Installer says that Git tracks private installer paths | Do not run the tools. Report the paths and hold work that needs them. |
 | Rejected design or plan | Repair the named issue. Keep prior review counts. Escalate at the cap. |
 | Claim recorded | Independent verifier inspects the private ref with `observe`. Never repeat a write on a missing response. |
 | No ref after executor stopped | Verifier records `absent` with stopping evidence. Supply a new trial. |

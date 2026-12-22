@@ -100,6 +100,9 @@ func run(args []string, source, caller string, compile buildFunc, out io.Writer)
 }
 
 func (t target) execute(opt options, source string, compile buildFunc, out io.Writer) error {
+	if err := refuseTrackedState(opt.dir); err != nil {
+		return err
+	}
 	if _, err := t.planLayout(opt.action); err != nil {
 		return err
 	}
@@ -142,6 +145,10 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 	if err != nil {
 		return err
 	}
+	changes, err := t.changes(tx, false)
+	if err != nil {
+		return err
+	}
 	layout, err := t.planLayout(opt.action)
 	if err != nil {
 		return err
@@ -149,14 +156,14 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 	if opt.dryRun {
 		fmt.Fprintf(out, "Dry run for %s\n", opt.dir)
 		layout.say(out, "would ")
-		tx.say(out, "would ")
+		tx.say(out, "would ", changes)
 		return nil
 	}
 	if err := layout.apply(t); err != nil {
 		return err
 	}
 	layout.say(out, "")
-	if !tx.changed() {
+	if len(changes) == 0 && tx.Adopted == nil && reflect.DeepEqual(tx.Before, tx.After) {
 		if !layout.changed() {
 			fmt.Fprintf(out, "No changes to %s\n", opt.dir)
 		}
@@ -173,7 +180,7 @@ func (t target) execute(opt options, source string, compile buildFunc, out io.Wr
 	if err := t.complete(tx); err != nil {
 		return err
 	}
-	tx.say(out, "")
+	tx.say(out, "", changes)
 	fmt.Fprintf(out, "%s completed for %s\n", opt.action, opt.dir)
 	return nil
 }

@@ -142,7 +142,7 @@ func TestInstallSameBundleInClone(t *testing.T) {
 	}
 	before := snapshot(t, dir)
 	preview := invoke(t, source, dir, "install", "--detected", "--dry-run")
-	for _, want := range []string{"would adopt 10 committed files listed in " + recordPath, "would add " + binDir + "/audit"} {
+	for _, want := range []string{"would adopt the unedited files listed in " + recordPath, "would add " + binDir + "/audit"} {
 		if !strings.Contains(preview, want) {
 			t.Errorf("preview omits %q:\n%s", want, preview)
 		}
@@ -266,27 +266,56 @@ func TestCloneWithoutSomeRecordedFiles(t *testing.T) {
 	assertContents(t, dir, skillDir+triageCard, "# Triage\n")
 }
 
-func TestCloneModesAreReported(t *testing.T) {
+func TestCloneUnderPrivateMask(t *testing.T) {
 	origin, source := committedInstall(t)
-	for mask, mode := range map[string]string{"077": "0600", "002": "0664"} {
-		t.Run(mask, func(t *testing.T) {
-			dir := cloneFixture(t, origin, mask)
-			before := snapshot(t, dir)
-			invokeFailure(t, source, dir, ignore+" has mode "+mode+", expected 0644", "install", "--detected")
-			assertUnchanged(t, dir, before)
-			chmodFixture(t, dir, ignore, 0o644)
-			invokeFailure(t, source, dir, recordPath+" has mode "+mode+", expected 0644", "install", "--detected")
-			chmodFixture(t, dir, recordPath, 0o644)
-			before = snapshot(t, dir)
-			got := installError(t, source, dir, "install")
-			for _, name := range []string{setupPath, skillDir + "/SKILL.md", guidesDir + triageCard} {
-				if !strings.Contains(got, name+" has mode "+mode+", expected 0644") {
-					t.Errorf("mode conflicts omit %s: %s", name, got)
-				}
-			}
-			assertUnchanged(t, dir, before)
-		})
+	dir := cloneFixture(t, origin, "077")
+	before := snapshot(t, dir)
+	const advice = "make a new clone under umask 022"
+	for _, name := range []string{ignore, recordPath} {
+		got := installError(t, source, dir, "install")
+		if !strings.Contains(got, name+" has mode 0600, expected 0644") || !strings.Contains(got, advice) {
+			t.Fatalf("mode of %s: %s", name, got)
+		}
+		assertUnchanged(t, dir, before)
+		chmodFixture(t, dir, name, 0o644)
+		before = snapshot(t, dir)
 	}
+	got := installError(t, source, dir, "install")
+	for _, name := range []string{setupPath, skillDir + "/SKILL.md", guidesDir + triageCard} {
+		if !strings.Contains(got, name+" has mode 0600, expected 0644") {
+			t.Errorf("mode conflicts omit %s: %s", name, got)
+		}
+	}
+	assertUnchanged(t, dir, before)
+}
+
+// Git keeps only the executable bit, and umask 002 is a common default.
+func TestCloneUnderGroupMask(t *testing.T) {
+	origin, source := committedInstall(t)
+	dir, next := cloneFixture(t, origin, "002"), nextSource(t)
+	invoke(t, source, dir, "install", "--detected")
+	invoke(t, source, dir, "verify", "--detected")
+	shellFixture(t, dir, "umask 002 && rm .zazzles/SETUP.md && git checkout --quiet -- .zazzles/SETUP.md")
+	invoke(t, source, dir, "verify", "--detected")
+	if got := invoke(t, source, dir, "install", "--detected"); !strings.Contains(got, "No changes") {
+		t.Fatalf("repeated install = %q", got)
+	}
+	invoke(t, next, dir, "install", "--detected")
+	invoke(t, next, dir, "verify", "--detected")
+	assertNextGuides(t, dir)
+
+	// Private files and executables keep their exact modes.
+	for _, name := range []string{manifestPath, binDir + "/audit"} {
+		info, err := os.Stat(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		chmodFixture(t, dir, name, 0o664)
+		invokeFailure(t, next, dir, name, "verify", "--detected")
+		chmodFixture(t, dir, name, info.Mode())
+	}
+	chmodFixture(t, dir, setupPath, 0o666)
+	invokeFailure(t, next, dir, setupPath+" has mode 0666", "verify", "--detected")
 }
 
 // An installation from before the record stays refused in a clone, and moves
@@ -298,7 +327,7 @@ func TestCloneWithoutRecord(t *testing.T) {
 	dir := cloneFixture(t, origin, "022")
 	before := snapshot(t, dir)
 	got := installError(t, source, dir, "install")
-	for _, want := range []string{skillDir + "/SKILL.md exists", setupPath + " exists", "docs/agent/installing.md"} {
+	for _, want := range []string{skillDir + "/SKILL.md exists", setupPath + " exists", "Move or delete each listed file, then install again", "docs/agent/installing.md"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("refusal omits %q: %s", want, got)
 		}

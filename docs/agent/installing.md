@@ -92,7 +92,8 @@ own Git ignore rules before committing.
 
 The executables and the ownership state are not in Git, so each clone needs
 one installation. Run the usual `install` command in it, with the same or a
-newer Zazzles version:
+newer Zazzles version. When the repository commits `.zazzles/REMEDIATION.md`,
+add `--separate-setup`, as the command in that file does.
 
 ```sh
 "$installer" install --target /path/to/clone --dry-run
@@ -101,36 +102,46 @@ newer Zazzles version:
 
 The installer reads `.zazzles/bundle.json`, which lists the committed files
 and their SHA-256. It adopts each file that still has the listed bytes: the
-file counts as installed, and the new version can replace or remove it. The
-dry run shows how many files it adopts. Commit the changed files after an update.
+file counts as installed, and the new version can replace or remove it.
+Commit the changed files after an update.
 
 Do the same after a pull that brings other framework files into a checkout
 where Zazzles is already installed. Until then, `verify` and `rollback` stop
-and say so.
+and say so. Files that this machine installed and nobody edited stay owned.
 
-- **Edited files.** The installer changes nothing and lists every file that
-  was edited after installation. Keep your changes elsewhere, restore the
-  committed version, then install again.
-- **File modes.** The committed files need mode `0644`. A clone made under
-  `umask 077` or `umask 002` has other modes, and the installer reports them.
-  Make a new clone under `umask 022`. If the clone is yours and its modes
-  have no other purpose, you can set them yourself:
+- **Conflicts.** The installer changes nothing and lists every file that was
+  edited after installation. Move or delete each listed file, then install
+  again: `install` writes every missing file. This also works when the edit
+  was committed.
+- **Merge conflicts.** When two branches have different framework versions,
+  take all framework files from one branch, then install. Name only the paths
+  that your repository tracks:
 
   ```sh
-  git ls-files -z .zazzles .agents/skills/remediate \
-    .agents/skills/zazzles-spec-builder | xargs -0 chmod 644
+  git restore --source=BRANCH --staged --worktree -- .zazzles/bundle.json \
+    .zazzles/docs/remediation .zazzles/SETUP.md \
+    .agents/skills/remediate .agents/skills/zazzles-spec-builder
   ```
 
+- **File modes.** Git keeps only the executable bit, so the installer reads
+  mode `0664`, which `umask 002` gives, as `0644`. It refuses other modes.
+  For a clone with mode `0600`, make a new clone under `umask 022`.
 - **Rollback.** The first installation in a clone has no previous bundle, so
   `rollback` works only after the next update. To go back earlier, run
   `install` from an older Zazzles version that also writes `bundle.json`.
 - **Removal.** `remove` works in a clone too. It deletes the files with the
   listed bytes and keeps edited ones.
 
-The installer does not trust the list. It accepts only paths that it installs
-itself and refuses the whole list otherwise. In the two installed guide
-directories, a repository can still list a Markdown file of its own under
+The installer does not trust the repository. It accepts only listed paths that
+it installs itself and refuses the whole list otherwise. In the two installed
+guide directories, a repository can still list a Markdown file of its own under
 `references/`, and the installer then removes that file as one of an older version.
+
+`.zazzles/bin/` and `.zazzles/install-state/` must never be in Git. If Git
+tracks a file there, every installer action stops and names it. Do not run
+those tools. Remove the files with `git rm`, commit, then install. The check
+needs `/usr/bin/git`. When Git cannot list the files of a target that is in a
+Git work tree, the installer stops as well.
 
 ### Move an installation that has no list
 
@@ -260,21 +271,19 @@ older guide can restore local paths.
 "$installer" remove --target /path/to/application
 ```
 
-Updates and rollback require every managed file to match its recorded bytes and mode.
-If a path conflicts, retain any local changes in a separate file before restoring the
-expected managed version or choosing removal. Removal deletes matching managed files
+Updates and rollback require every managed file on disk to match its recorded bytes and mode.
+A missing file is written again. If a path conflicts, move or delete each listed file,
+then install again. Removal deletes matching managed files
 and lists preserved files. It retains locally edited files, user rules,
 specifications, run evidence, scratch work and `.zazzles/.gitignore`. The
 installer recognizes the previous unmodified three-rule ignore file and
 adds the scratch rule on refresh. Refresh before verifying an older installation.
 
-Both recognized versions of `.zazzles/.gitignore` require mode `0644`.
+Both recognized versions of `.zazzles/.gitignore` need mode `0644` or `0664`.
 A restrictive checkout mask can produce `0600` with identical content.
 Install and rollback planning report the observed and required modes
 in that case. Changed rules cause a content conflict. Both refusals
-preserve the file. Check the checkout policy before retrying. For a
-disposable rehearsal, use a fresh checkout with the expected file modes
-inside a private directory. Leave the original permissions intact.
+preserve the file. For a mode conflict, make a new clone under `umask 022`.
 
 First publication requires an atomic rename that refuses an existing
 destination on macOS or Linux. Unsupported filesystems stop the installation.

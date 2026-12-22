@@ -29,16 +29,7 @@ func TestRecordIsPortable(t *testing.T) {
 			t.Errorf("record omits %s", name)
 		}
 	}
-	assertLayoutVisibilityOf(t, first, recordPath)
-}
-
-func assertLayoutVisibilityOf(t *testing.T, dir, name string) {
-	t.Helper()
-	if err := os.Remove(filepath.Join(dir, ".git")); err != nil {
-		t.Fatal(err)
-	}
-	initLayoutRepository(t, dir)
-	assertLayoutVisibility(t, dir, name, false)
+	assertLayoutVisibility(t, first, recordPath, false)
 }
 
 // TestHostileRecord forges the committed record of an untrusted repository.
@@ -67,8 +58,7 @@ func TestHostileRecord(t *testing.T) {
 		"no files":            func(r *sharedRecord) { r.Files = nil },
 	}
 	texts := map[string]func(string) string{
-		"wrong list digest": func(s string) string { return strings.Replace(s, `"files_sha256": "`, `"files_sha256": "0`, 1) },
-		"unknown field":     func(s string) string { return strings.Replace(s, "{", "{\n  \"owner\": \"me\",", 1) },
+		"unknown field": func(s string) string { return strings.Replace(s, "{", "{\n  \"owner\": \"me\",", 1) },
 		"duplicate path": func(s string) string {
 			return strings.Replace(s, `"files": {`, `"files": {`+"\n    \""+setupPath+`": "`+digest([]byte("application\n"))+`",`, 1)
 		},
@@ -107,7 +97,6 @@ func TestHostileRecord(t *testing.T) {
 				t.Fatal(err)
 			}
 			change(&record)
-			record.ID = record.filesID()
 			body, err := encodeState(record)
 			if err != nil {
 				t.Fatal(err)

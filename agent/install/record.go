@@ -1,10 +1,7 @@
 package main
 
 import (
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"slices"
 )
 
@@ -18,7 +15,6 @@ const (
 // it. It leaves out the executables, which differ between platforms.
 type sharedRecord struct {
 	Version int               `json:"version"`
-	ID      string            `json:"files_sha256"`
 	Files   map[string]string `json:"files"`
 }
 
@@ -34,23 +30,14 @@ func newRecord(files map[string]fingerprint) sharedRecord {
 			r.Files[name] = file.Digest
 		}
 	}
-	r.ID = r.filesID()
 	return r
-}
-
-func (r sharedRecord) filesID() string {
-	encoded, err := json.Marshal(r.Files)
-	if err != nil {
-		panic(err)
-	}
-	return digest(encoded)
 }
 
 // validate treats the record as untrusted. It can name only paths that the
 // installer itself writes and that belong in Git.
 func (r sharedRecord) validate() error {
-	if r.Version != recordVersion || r.ID != r.filesID() {
-		return fmt.Errorf("unknown version or wrong list digest")
+	if r.Version != recordVersion {
+		return fmt.Errorf("unknown version %d", r.Version)
 	}
 	files := make(map[string]fingerprint, len(r.Files))
 	for name, hash := range r.Files {
@@ -62,8 +49,10 @@ func (r sharedRecord) validate() error {
 	return validateFiles(files)
 }
 
-// adopted returns the committed files that Git put here instead of this
-// machine's installation. It returns nil when there is no such record.
+// adopted returns the shared files that the installer owns when Git put
+// another bundle here than this machine's installation. A file belongs to it
+// with the bytes of the record or those that this machine installed. It
+// returns nil when there is no such record.
 func (t target) adopted(m manifest) (map[string]fingerprint, error) {
 	file, err := t.fingerprint(recordPath)
 	if err != nil {
@@ -73,20 +62,29 @@ func (t target) adopted(m manifest) (map[string]fingerprint, error) {
 		return nil, nil
 	}
 	if file.Mode != 0o644 {
-		return nil, modeConflict(recordPath, file.Mode, 0o644)
+		return nil, fmt.Errorf("%w; %s", modeConflict(recordPath, file.Mode, 0o644), cloneAdvice)
 	}
 	var record sharedRecord
 	if err := t.loadJSON(recordPath, 0o644, &record); err != nil {
-		return nil, fmt.Errorf("invalid framework record, restore it from Git: %w", err)
+		return nil, fmt.Errorf("invalid framework record, restore or delete it: %w", err)
 	}
 	if err := record.validate(); err != nil {
-		return nil, fmt.Errorf("invalid framework record, restore it from Git: %s: %w", recordPath, err)
+		return nil, fmt.Errorf("invalid framework record, restore or delete it: %s: %w", recordPath, err)
 	}
 	files := map[string]fingerprint{recordPath: *file}
 	for name, hash := range record.Files {
-		// The target can leave some of the files out of Git.
-		if _, err := t.root.Lstat(name); !errors.Is(err, fs.ErrNotExist) {
-			files[name] = fingerprint{Digest: hash, Mode: 0o644}
+		files[name] = fingerprint{Digest: hash, Mode: 0o644}
+	}
+	if m.Current == nil {
+		return files, nil
+	}
+	for name, file := range m.Current.Files {
+		if !shared(name) {
+			continue
+		}
+		_, listed := files[name]
+		if !listed || t.require(name, &file) == nil {
+			files[name] = file
 		}
 	}
 	return files, nil

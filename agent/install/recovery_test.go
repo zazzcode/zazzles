@@ -60,7 +60,7 @@ func TestRecoverPartialUpdateAndRefuseConcurrentEdit(t *testing.T) {
 	invokeFailure(t, source, dir, changes[1].path, "install", "--detected")
 	assertContents(t, dir, changes[0].path, next)
 	assertContents(t, dir, changes[1].path, "user edit")
-	writeFixture(t, dir, changes[1].path, old, 0o644)
+	deleteFixture(t, dir, changes[1].path)
 	got := invoke(t, source, dir, "install", "--detected")
 	if !strings.Contains(got, "Recovered interrupted installation transaction") {
 		t.Fatalf("recovery not reported in %q", got)

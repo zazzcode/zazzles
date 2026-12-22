@@ -42,7 +42,7 @@ func (t target) planLayout(action string) (targetLayoutPlan, error) {
 		plan.replaceIgnore, plan.ignoreBefore = true, found
 	case !equalFile(found, &currentIgnore):
 		if found.Digest == currentIgnore.Digest || found.Digest == legacyIgnore.Digest {
-			return plan, fmt.Errorf("%w for managed ignore rules", modeConflict(ignore, found.Mode, currentIgnore.Mode))
+			return plan, fmt.Errorf("%w for managed ignore rules; %s", modeConflict(ignore, found.Mode, currentIgnore.Mode), cloneAdvice)
 		}
 		return plan, fmt.Errorf("%s conflicts with managed ignore rules", ignore)
 	}

@@ -23,6 +23,21 @@ type fingerprint struct {
 	Mode   fs.FileMode `json:"mode"`
 }
 
+// errMissing marks a managed path without a file. There is nothing to lose
+// there, so a write creates the file again.
+var errMissing = errors.New("is missing")
+
+const cloneAdvice = "in a clone, make a new clone under umask 022"
+
+// sharedMode reads 0664 as 0644. Git keeps only the executable bit, so a
+// checkout under umask 002 gives that mode to the same committed file.
+func sharedMode(mode fs.FileMode) fs.FileMode {
+	if mode == 0o664 {
+		return 0o644
+	}
+	return mode
+}
+
 func digest(contents []byte) string {
 	sum := sha256.Sum256(contents)
 	return hex.EncodeToString(sum[:])
@@ -135,7 +150,7 @@ func (t target) fingerprint(name string) (*fingerprint, error) {
 	if size > maxBundleFile {
 		return nil, fmt.Errorf("%s exceeds the supported size", name)
 	}
-	return &fingerprint{Digest: hex.EncodeToString(hash.Sum(nil)), Mode: info.Mode()}, nil
+	return &fingerprint{Digest: hex.EncodeToString(hash.Sum(nil)), Mode: sharedMode(info.Mode())}, nil
 }
 
 func (t target) read(name string, mode fs.FileMode, limit int64) ([]byte, error) {
@@ -148,7 +163,7 @@ func (t target) read(name string, mode fs.FileMode, limit int64) ([]byte, error)
 	if err != nil {
 		return nil, err
 	}
-	if info.Mode() != mode {
+	if sharedMode(info.Mode()) != mode {
 		return nil, fmt.Errorf("%s must have mode %04o", name, mode)
 	}
 	body, err := io.ReadAll(io.LimitReader(f, limit+1))
@@ -176,7 +191,7 @@ func (t target) require(name string, expected *fingerprint) error {
 	case expected == nil:
 		return fmt.Errorf("%s exists, but the installer has no record of it", name)
 	case found == nil:
-		return fmt.Errorf("%s is missing", name)
+		return fmt.Errorf("%s %w", name, errMissing)
 	case found.Digest == expected.Digest:
 		return modeConflict(name, found.Mode, expected.Mode)
 	default:

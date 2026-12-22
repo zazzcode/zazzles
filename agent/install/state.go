@@ -34,8 +34,8 @@ type transaction struct {
 	Before manifest `json:"before"`
 	After  manifest `json:"after"`
 	Keep   []string `json:"preserve,omitempty"`
-	// Adopted holds the committed files that the record names. When set, it
-	// owns the shared files in place of Before.
+	// Adopted holds the shared files that the committed record names or this
+	// machine installed. When set, it owns them in place of Before.
 	Adopted map[string]fingerprint `json:"adopted,omitempty"`
 }
 
@@ -161,10 +161,6 @@ func (tx transaction) owned(name string) *fingerprint {
 	return &file
 }
 
-func (tx transaction) changed() bool {
-	return tx.Adopted != nil || !reflect.DeepEqual(tx.Before, tx.After)
-}
-
 func (tx transaction) paths() []string {
 	files := maps.Clone(tx.Adopted)
 	if files == nil {
@@ -179,23 +175,22 @@ func (tx transaction) paths() []string {
 	return slices.Sorted(maps.Keys(files))
 }
 
-func (tx transaction) say(w io.Writer, prefix string) {
+func (tx transaction) say(w io.Writer, prefix string, changes []fileChange) {
 	if tx.Adopted != nil {
-		fmt.Fprintf(w, "%sadopt %d committed files listed in %s\n", prefix, len(tx.Adopted), recordPath)
+		fmt.Fprintf(w, "%sadopt the unedited files listed in %s\n", prefix, recordPath)
 	}
-	for _, name := range tx.paths() {
-		before, after := tx.owned(name), ownedFile(tx.After.Current, name)
+	for _, name := range tx.Keep {
+		fmt.Fprintf(w, "%spreserve %s\n", prefix, name)
+	}
+	for _, change := range changes {
+		action := "update"
 		switch {
-		case slices.Contains(tx.Keep, name):
-			fmt.Fprintf(w, "%spreserve %s\n", prefix, name)
-		case equalFile(before, after):
-		case before == nil:
-			fmt.Fprintf(w, "%sadd %s\n", prefix, name)
-		case after == nil:
-			fmt.Fprintf(w, "%sremove %s\n", prefix, name)
-		default:
-			fmt.Fprintf(w, "%supdate %s\n", prefix, name)
+		case change.before == nil:
+			action = "add"
+		case change.after == nil:
+			action = "remove"
 		}
+		fmt.Fprintf(w, "%s%s %s\n", prefix, action, change.path)
 	}
 }
 
@@ -227,6 +222,7 @@ func (t target) prepare(action string, m manifest, b bundle) (transaction, error
 		}
 	}
 	conflicts := t.conflicts(tx)
+	maps.DeleteFunc(conflicts, func(_ string, err error) bool { return errors.Is(err, errMissing) })
 	if action == "remove" {
 		tx.Keep = slices.Sorted(maps.Keys(conflicts))
 		return tx, nil
@@ -234,12 +230,8 @@ func (t target) prepare(action string, m manifest, b bundle) (transaction, error
 	if len(conflicts) == 0 {
 		return tx, nil
 	}
-	advice := "Keep your edits elsewhere and restore these files"
-	if m.Current == nil && adopted == nil {
-		advice = "The framework may be committed here without " + recordPath
-	}
-	return tx, fmt.Errorf("%d managed paths conflict and none was replaced. %s; see docs/agent/installing.md in Zazzles.\n%w",
-		len(conflicts), advice, joinConflicts(conflicts))
+	return tx, fmt.Errorf("%d managed paths conflict and none was replaced. Move or delete each listed file, then install again. "+
+		"See docs/agent/installing.md in Zazzles.\n%w", len(conflicts), joinConflicts(conflicts))
 }
 
 // conflicts checks every path before the first write, so that one refusal
@@ -318,8 +310,11 @@ func (t target) changes(tx transaction, recovering bool) ([]fileChange, error) {
 		if recovering && equalFile(found, after) {
 			continue
 		}
+		if found == nil {
+			before = nil
+		}
 		if !equalFile(found, before) {
-			return nil, fmt.Errorf("%s changed during installation; preserve the edit and restore the expected file before retrying", name)
+			return nil, fmt.Errorf("%s changed during installation; move or delete it, then try again", name)
 		}
 		if !equalFile(before, after) {
 			changes = append(changes, fileChange{name, before, after})

@@ -150,7 +150,8 @@ func TestLauncherRejectsSubstitution(t *testing.T) {
 
 func TestDetectedUsesClosestRepositoryAndExplicitIsRelative(t *testing.T) {
 	target, source := t.TempDir(), fixtureSource(t)
-	writeFixture(t, target, ".git", "gitdir: /unused/worktree\n", 0o644)
+	// A linked worktree has a .git file too.
+	gitFixture(t, target, "init", "--quiet", "--separate-git-dir", filepath.Join(t.TempDir(), "git"))
 	writeFixture(t, target, "nested/a/input", "user", 0o644)
 	caller := filepath.Join(target, "nested/a")
 	invoke(t, source, caller, "install", "--detected")
@@ -294,9 +295,7 @@ func fixtureTarget(t *testing.T) string {
 
 func markFixtureRoot(t *testing.T, dir string) {
 	t.Helper()
-	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	gitFixture(t, dir, "init", "--quiet")
 }
 
 func TestPortableSetupGuide(t *testing.T) {

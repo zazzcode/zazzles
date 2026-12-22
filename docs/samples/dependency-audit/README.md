@@ -37,19 +37,21 @@ can repeat a package version.
 ## Provenance
 
 Six reports come from fresh live audits on December 20, 2026, and capital's from one on
-December 22, 2026, at the linked revisions. They ran with all scopes, remediation
+December 22, 2026 (UTC), at the linked revisions. They ran with all scopes, remediation
 recommendations, artifact inspection and live advisory queries. The npm and pnpm runs also
 checked package publication activity in the registry. The Audit build was
 [`1ccfef2`](https://github.com/zazzcode/zazzles/commit/1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d),
 and for capital
 [`c625adb`](https://github.com/zazzcode/zazzles/commit/c625adb381d81cf45d526b0722bc69a98d2b6048),
-which reads its Yarn frontend. vuln-symfony is the zazzcode fork of
+which also writes Yarn commands. vuln-symfony is the zazzcode fork of
 [Secureaks/VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) at the same
 revision. The DVWA audit covers the API Composer project only. capital's run gives Yarn 1
-commands for two upgrades and part of the override set. Its report here shows none because
-the gallery renders it without the lockfile that names the Yarn line. The upstream Damn-Vulnerable-GraphQL-Application
-requirements include an unpinned Git dependency that Audit cannot audit. Its report covers a projection at `e6210a6` that keeps the 46 PyPI pins
-from upstream `a961308` and drops that one line. On December 21, 2026, the other six samples were
+commands for two upgrades and 11 of the 20 packages in the override set. Yarn 1 has no command
+for the refresh. The report here shows no Yarn commands, because the gallery renders it from
+the published JSON, without the lockfile that tells Audit which Yarn version the project uses.
+The upstream Damn-Vulnerable-GraphQL-Application requirements include an unpinned Git
+dependency that Audit cannot audit. Its report covers a projection at `e6210a6` that keeps the
+46 PyPI pins from upstream `a961308` and drops that one line. On December 21, 2026, the other six samples were
 re-evaluated from their saved runs with `ingest --raw --reevaluate` by the evaluator version 12
 build at
 [`3b4e28b`](https://github.com/zazzcode/zazzles/commit/3b4e28b2062c397e74651b10e0f12bbfdd1697b7).

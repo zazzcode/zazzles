@@ -2,6 +2,7 @@ package digest
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -43,6 +44,22 @@ func TestPnpmCommands(t *testing.T) {
 		}
 		if got, reason := cc.overrideCommands([][2]string{{"zz-a.js", "1.0.1"}, {"@zz-scope/c", "2.0.0"}, {"bad name!", "1.0.0"}}); !slices.Equal(got, pnpmSet(`{"@zz-scope/c":"2.0.0","zz-a.js":"1.0.1"}`)) {
 			t.Errorf("%s override %v %q", version, got, reason)
+		}
+	}
+	// A member directory stands unquoted in the command, so only a plain one is named.
+	for member, plain := range map[string]bool{"packages/zz-m": true, "packages/@zz_scope/m.1": true,
+		"packages/zz m": false, "packages/zz;touch zz-x": false, "packages/$(zz)": false, "packages/`zz`": false,
+		"packages/zz'm": false, "-zz": false} {
+		cc := pnpmContext("11.25.0", true, none)
+		s := &subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: member + "/package.json"}
+		install, installReason := cc.installCommand(s, "1.2.0", ".")
+		remove, removeReason := cc.removeCommand(s, ".")
+		if plain {
+			if !slices.Equal(install, []string{"pnpm add --filter ./" + member + " zz-a@1.2.0"}) || !slices.Equal(remove, []string{"pnpm remove --filter ./" + member + " zz-a"}) {
+				t.Errorf("member %q: %v %v", member, install, remove)
+			}
+		} else if install != nil || remove != nil || installReason != commandUnverified || removeReason != commandUnverified {
+			t.Errorf("member %q: %v %q, %v %q", member, install, installReason, remove, removeReason)
 		}
 	}
 	for _, version := range []string{"10.20.0", "13.0.0", ""} {
@@ -227,6 +244,52 @@ func TestPnpmRefreshDeclaredNames(t *testing.T) {
 	for _, name := range []string{"zz-c", "zz-d", "zz-e"} {
 		if p := records["pkg:.:refresh:"+name]; p.Action == nil || len(p.Action.Commands) != 0 || p.Action.CommandReason != commandUnverified {
 			t.Errorf("refresh member %s without the lockfile graph %+v", name, p.Action)
+		}
+	}
+}
+
+// TestPnpmOverrideLineBound: a project's existing overrides are copied into every member's
+// command, so a large map gives the member and its set no command instead of a package record
+// too large for the digest. A line at the bound still fits its record.
+func TestPnpmOverrideLineBound(t *testing.T) {
+	line := func(overrides map[string]string) int {
+		merged := maps.Clone(overrides)
+		merged["zz-x"] = "2.0.1"
+		text, _ := pnpmOverrideLine(merged)
+		return len(text)
+	}
+	large := map[string]string{}
+	for i := range 100 {
+		large[fmt.Sprintf("@zz-scope/zz-kept-%03d", i)] = "1.2.3"
+	}
+	// Short names have the most quotes per byte, each of them escaped in the record.
+	atBound := map[string]string{}
+	for i := 0; line(atBound) < maxPnpmOverrideLine-30; i++ {
+		atBound[fmt.Sprintf("z%d", i)] = "1"
+	}
+	atBound["zz-pad"] = "1"
+	atBound["zz-pad"] += strings.Repeat("0", maxPnpmOverrideLine-line(atBound))
+	over := maps.Clone(atBound)
+	over["zz-pad"] += "0"
+	for _, tc := range []struct {
+		name      string
+		overrides map[string]string
+		command   bool
+	}{{"100 scoped entries", large, false}, {"at the bound", atBound, true}, {"one byte over", over, false}} {
+		f := newFixture(t)
+		f.declare("zz-h", "^1.0.0", "prod", "1.0.0")
+		x := loc("zz-h/node_modules/zz-x")
+		f.affected(x, "zz-x", "1.0.0", "prod", "high", "zz-h")
+		f.rec("rec-h", "zz-h", "unknown")
+		f.remain(x, "range_excludes", step("override", "zz-x", x, "1.0.0", "2.0.1", "major"))
+		records := byID(built(t, pnpmFixture(f, tc.overrides)).Records)
+		for _, id := range []string{"set:.:override", "pkg:.:override:zz-x"} {
+			a := records[id].Action
+			// A set's own line may be cut from its record; digest.md rebuilds it.
+			has := len(a.Commands) > 0 || a.CommandsMore > 0
+			if has != tc.command || !has && a.CommandReason != commandUnverified {
+				t.Errorf("%s, %s (%d bytes): %d commands, reason %q", tc.name, id, line(tc.overrides), len(a.Commands), a.CommandReason)
+			}
 		}
 	}
 }

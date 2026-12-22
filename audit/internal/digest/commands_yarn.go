@@ -34,15 +34,15 @@ func (cc commandContext) yarnClassic() bool { return cc.version == "1" }
 // without an alias name, workspace:): a template would replace it with a plain range.
 func yarnProtocol(declared string) bool { return strings.Contains(declared, ":") }
 
-// yarnDir is a member directory a command may name unquoted.
-var yarnDir = regexp.MustCompile(`^[A-Za-z0-9_.@][A-Za-z0-9_.@+/-]*$`)
+// plainDir is a member directory a command may name unquoted.
+var plainDir = regexp.MustCompile(`^[A-Za-z0-9_.@][A-Za-z0-9_.@+/-]*$`)
 
 // yarnVerb starts a Yarn command for a member directory ("" at the project root): the verb and
 // the flag that keeps scripts off on the line.
 func (cc commandContext) yarnVerb(member, verb string) ([]string, bool) {
 	args := []string{"yarn"}
 	if member != "" {
-		if !yarnDir.MatchString(member) {
+		if !plainDir.MatchString(member) {
 			return nil, false
 		}
 		args = append(args, "--cwd", member)

@@ -1,6 +1,7 @@
 # Dependency Audit 25: pnpm fix commands on pnpm 11 and 12 — Deliverable Specification
 
-**Worktree / branch:** one branch, `audit-pnpm-command-templates`, from `stage`
+**Worktree / branch:** one branch, `audit-pnpm-command-templates`, from
+`audit-npm-override-scoped-withdrawal`
 **Feature:** Dependency Audit (`audit/`), the digest's command templates
 **Milestone:** [Dependency Audit series](README.md), specification 25
 **Deliverable:** pnpm install, remove, refresh and override commands printed for pnpm 11 and 12
@@ -14,7 +15,8 @@ confirmed nowhere
 **Drafted:** 2026-12-22, from an end-to-end remediation run on a pnpm 11 workspace in which every
 plan row had `command_reason: template_unverified`
 **Execution tracking:** the PR evidence
-**Evaluator change:** none. No saved field or schema changes.
+**Evaluator change:** none. One saved field: `pnpm_workspace_overrides_match_lock` in
+`declarations.json`; a bundle without it gets no pnpm override command
 
 ---
 
@@ -65,6 +67,9 @@ After it:
 
 **R1 — Confirmed majors only.** A pnpm template is emitted only for a major listed for it in
 `confirmed`, from a run of the check on that major. Nothing is extrapolated to another major.
+A `--filter ./<member>` form is printed only for a plain member directory: letters, digits and
+`_ . @ + / -`, not starting with `+`, `/` or `-` (`plainDir`, shared with Yarn). The directory
+stands unquoted in a shell line, so any other gives `template_unverified`.
 
 **R2 — Refresh skips declared names.** For pnpm, `refreshCommand` gives no command
 (`template_unverified`) when any of its names is declared by a manifest of the project: a root
@@ -96,6 +101,10 @@ has plus the set's keys:
 - New keys are flat, `<name>`, one per set member, with the member's single target; names and
   versions pass `validName` and `validVersion`. The map is JSON with sorted keys, no HTML
   escaping, single-quoted.
+- A member's line may be at most 1,500 bytes (`maxPnpmOverrideLine`). A longer one, from a large
+  existing map, gives `template_unverified`: a package record holds the line whole, and one over
+  its 4,096-byte bound would fail the whole digest. The set's line has no bound, because it is
+  cut to fit its record and rebuilt.
 - Each member record carries its own line (existing map plus its key). The set record carries
   one line of the union. A set line cut to fit its record is rebuilt in `digest.md` by joining
   the members' maps. Run the set's command, not the members' one after another: each replaces the
@@ -123,9 +132,9 @@ before this deliverable.
 
 | AC | Criterion | Verified by |
 | --- | --- | --- |
-| AC1 | On pnpm 11 and 12 install, remove, refresh and override give the commands of R1 to R3; on 10, 13 or an unknown version each gives `template_unverified` | `TestPnpmCommands` |
+| AC1 | On pnpm 11 and 12 install, remove, refresh and override give the commands of R1 to R3; on 10, 13 or an unknown version each gives `template_unverified`, and so does a member directory that is not plain | `TestPnpmCommands` |
 | AC2 | A refresh with a declared name, with declared names not known or with no valid name gives `template_unverified`; a workspace refresh has `-r`; through the builder, a name only the lockfile graph declares (a member manifest's declaration without an installed copy, an edge from a workspace member) keeps its member `template_unverified` and out of the set's command, and a project without the graph gets no refresh command | `TestPnpmCommands`; `TestPnpmOverrideSet` (a declared refresh member); `TestPnpmRefreshDeclaredNames` |
-| AC3 | The override map keeps the lock's existing keys and values; the same key with the same value is accepted; another value, a version-scoped or `parent>name` key for the name, an unsafe existing value and unknown existing overrides give `template_unverified` | `TestPnpmCommands` |
+| AC3 | The override map keeps the lock's existing keys and values; the same key with the same value is accepted; another value, a version-scoped or `parent>name` key for the name, an unsafe existing value and unknown existing overrides give `template_unverified`; so does a member line over 1,500 bytes, and the digest still builds | `TestPnpmCommands`; `TestPnpmOverrideLineBound` |
 | AC4 | An override set gets one line of the union of its members' keys with the lock's overrides, `manifest_edit` true; a colliding set gets `template_unverified`; a cut set line prints whole, once, in `digest.md` | `TestPnpmOverrideSet` |
 | AC5 | `LockDeclarations` keeps each override's value; a value that is not a scalar is empty | `TestLockDeclarations` in `audit/internal/parse/pnpm` |
 | AC6 | The `confirmed` table and its comment match the run of section 4 for both majors, the workspace forms of install and remove included; no tool confirms a version-scoped override key | The check of section 4, which fails on a confirmed template that fails; `TestNoVersionScopedOverrideTemplate` |

@@ -297,9 +297,13 @@ local test registry confirmed. Other majors get no command (`template_unverified
 | Refresh set | `pnpm update [-r] <name>…`, each name once, sorted; `-r` in a workspace | nothing but `pnpm-lock.yaml` |
 | Override set | `pnpm config set --location=project --json overrides '<map>'`, then `pnpm install --lockfile-only` | `pnpm-workspace.yaml` |
 
+- **Member directories.** `<member>` stands unquoted in the command, so a directory with anything
+  but letters, digits and `_ . @ + / -`, or starting with `+`, `/` or `-`, gives no command
+  (`template_unverified`).
 - **Refresh.** `pnpm update` rewrites the range of a package a manifest declares, so a refresh
   member that any manifest of the project declares has no command (`template_unverified`), and
-  the set's command names only the other members.
+  the set's command names only the other members. When the saved lockfile could not be read, the
+  declared names are not known and no refresh has a command.
 - **Overrides.** pnpm 11 reads no `pnpm.overrides` from `package.json`; overrides live at the top
   level of `pnpm-workspace.yaml`. `pnpm config set` replaces the whole map there and keeps the
   file's comments and other keys; in a single project it creates the file. So `<map>` is every
@@ -311,8 +315,9 @@ local test registry confirmed. Other majors get no command (`template_unverified
   `pnpm-workspace.yaml` are not the same keys and values as the lockfile's (the command would
   drop or rewrite the difference; run `pnpm install` first so the lock is current), when one of
   them is not a plain selector and version the
-  [configuration check](execution.md#pinned-package-manager) accepts, or when an existing key
-  forces the same package as a new key with another key or value. `manifest_edit` is true; the
+  [configuration check](execution.md#pinned-package-manager) accepts, when an existing key
+  forces the same package as a new key with another key or value, or when a member's
+  `pnpm config set` line would be longer than 1,500 bytes, which a large existing map causes. `manifest_edit` is true; the
   edited file is `pnpm-workspace.yaml`.
 - **Shell.** The override map is single-quoted JSON, written for a POSIX shell. `cmd.exe` and
   Windows PowerShell 5.1 strip its inner double quotes, and pnpm then fails to read the map.

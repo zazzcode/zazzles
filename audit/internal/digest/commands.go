@@ -198,6 +198,9 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 		}
 		return []string{strings.Join(append(args, spec), " ")}, ""
 	}
+	if member != "" && !plainDir.MatchString(member) {
+		return nil, commandUnverified
+	}
 	args := []string{"pnpm", "add"}
 	if s.section == "devDependencies" {
 		args = append(args, "-D")
@@ -230,6 +233,9 @@ func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string,
 			return nil, commandUnverified
 		}
 		return []string{"npm uninstall " + s.name}, ""
+	}
+	if member != "" && !plainDir.MatchString(member) {
+		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "remove"}
 	if member != "" {
@@ -309,11 +315,17 @@ func (cc commandContext) overrideCommands(members [][2]string) ([]string, string
 // there is none, and keeps the file's comments and other keys.
 const pnpmOverridePrefix = "pnpm config set --location=project --json overrides "
 
+// maxPnpmOverrideLine bounds a member's config set line in bytes. A package record holds the
+// line whole and must stay within MaxRecordBytes, or the build fails. The set's line needs no
+// bound: it is cut to fit its record and rebuilt in digest.md.
+const maxPnpmOverrideLine = 1500
+
 // pnpmOverride is the pnpm override template for new keys: one config set of the project's
 // existing overrides, from its saved lockfile, with the new keys added, then one lockfile-only
 // install. The set replaces the whole map, so the existing overrides must be known and each
 // one a plain selector and value the configuration gate accepts; an existing key that names
-// the package of a new key gives no command unless it is the same key with the same value.
+// the package of a new key gives no command unless it is the same key with the same value. A
+// line longer than maxPnpmOverrideLine gives none.
 func (cc commandContext) pnpmOverride(keys map[string]string) ([]string, string) {
 	if len(keys) == 0 || cc.overrides == nil {
 		return nil, commandUnverified
@@ -334,7 +346,7 @@ func (cc commandContext) pnpmOverride(keys map[string]string) ([]string, string)
 		merged[key] = value
 	}
 	line, ok := pnpmOverrideLine(merged)
-	if !ok {
+	if !ok || len(line) > maxPnpmOverrideLine {
 		return nil, commandUnverified
 	}
 	return []string{line, "pnpm install --lockfile-only"}, ""

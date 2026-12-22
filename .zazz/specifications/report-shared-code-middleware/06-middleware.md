@@ -542,6 +542,28 @@ fewer than half of the inventory registrations of an application are tied, the r
 owner says so for that application and names 08 as the step that can count them. 08 stays
 optional. The owner decides.
 
+**Record of the free measurement (2026-12-21).** Free scans of the 15 applications, `capital` excluded, at three
+builds: before the revision (8d18e210), after the revision V1 to V9 (000d8f2c) and after its round 2 (399b9f4a).
+Reader limits are out of the denominators of points 1 and 5 (287 hand rows: workspace imports 110, parameter marks 87,
+a check recorded as the handler 43, wrapped exported handlers 40, class attributes 7). Point 3 counts the rows outside
+the controls.
+
+| Point | 8d18e210 | 000d8f2c | 399b9f4a | Rule | Result at 399b9f4a |
+| --- | --- | --- | --- | --- | --- |
+| 1 Found, a count of the positive sign not found | 117/184 (63.6%) | 125/184 (67.9%) | 128/184 (69.6%) | at least 90% | Fails |
+| 1 Found, a count of the positive sign found (lead decision D-C, owner to confirm) | – | 162/184 (88.0%) | 162/184 (88.0%) | at least 90% | Fails by 4 rows; 172/184 (93.5%) with the relative `.js` import fix of PR 458 |
+| 1 Minimum rows | 55/63 | 58/63 | 58/63 | all | Fails: the 5 misses are relative `.js` imports (PR 458) |
+| 2 True ties | 314 rows with a false tie | 0 false in 1817 pairs | 0 false in 1812 pairs | none false | Passes |
+| 3 Quiet, tied rows clearly not for requests | 236/462 (51%) | 20/179 (11%) | 10/174 (6%) | at most 25% | Passes |
+| 3 Quiet, untied rows clearly not for requests | 1162/1430 (81%) | 135/157 (86%) | 94/113 (83%) | at most 25% after the positive sign, else after the answers of 08 | Fails after the positive sign: untied rows are counts offline and the answer of 08 settles them (Owner bar; 08 is required with 06) |
+| 5 Structural ties | 83/108 (76.9%) | 95/108 (88.0%) | 100/108 (92.6%) | at least 90% | Passes |
+| Rows saved, all applications | 2059 | 348 | 296 | – | 174 tied, 122 untied; 693 untied candidates counted without a positive sign |
+
+Applications under half tied, named for 08: VCX-nestjs-key, oss-oopssec-store, vuln-django-play-plus (21%) and vulnpy.
+juice-shop: 68 of 133 hand rows tied, 68 of 69 structural ties; route gaps of 07 943 without the bound and 0 with it;
+2 gaps by the path-neighbour comparison of 11 (`PUT /rest/products/:id/reviews` without `isAuthorized`, `POST /api/Users`
+without `denyAll`). The untied rows of a judged scan wait for the probe of 08.
+
 **Write the inventory from the source first.** For each pinned application list every line
 that registers a function for several entries, by hand, before the collector runs. These
 rows are the minimum. They name sample code for the measurement only and enter no rule.

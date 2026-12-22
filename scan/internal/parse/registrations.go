@@ -35,6 +35,8 @@ const (
 const (
 	LimitConditional          = "conditional"
 	LimitObjectUnresolved     = "object_unresolved"
+	// LimitDefinitionUnresolved stays in the closed list; 06 no longer sets it, as a value
+	// that names no definition is a count on its object (RegistrationObject.UnresolvedValues).
 	LimitDefinitionUnresolved = "definition_unresolved"
 	LimitLinesLeftOut         = "lines_left_out"
 	LimitFilesUnread          = "files_unread"
@@ -87,6 +89,10 @@ type RegistrationObject struct {
 	// the first lines.
 	PackageValues int
 	PackageLines  []analysis.Span
+	// UnresolvedValues counts the values handed to the object that name no definition and
+	// no package (parse.CallValueUnresolved): a count, not a row (06, the owner's revision
+	// of 2026-12-21).
+	UnresolvedValues int
 }
 
 // Registrations is what the collector gives for one language.
@@ -199,16 +205,9 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 				}
 			}
 		case CallValueUnresolved:
-			// A value that names no definition, on an object with entries.
-			if v.ReceiverAt == nil || objects[*v.ReceiverAt] == nil || len(objects[*v.ReceiverAt].Entries) == 0 {
-				continue
-			}
-			row := RegistrationRow{Site: SiteValue, Line: v.Line, TopLevel: !insideAny(v.Line, functions)}
-			row.Object, row.ObjectAt, row.Limits = objectOf(v.Receiver, v.ReceiverAt, false, v.Conditional)
-			row.Limits = append(row.Limits, LimitDefinitionUnresolved)
-			row.Tie, row.Tied = ties(place{line: v.Line, value: v.Value}, row.ObjectAt, nil, entries, functions)
-			if row.Tie != TieNone {
-				rows = append(rows, row)
+			// A value that names no definition, on an object with entries: a count.
+			if v.ReceiverAt != nil && objects[*v.ReceiverAt] != nil && len(objects[*v.ReceiverAt].Entries) > 0 {
+				objects[*v.ReceiverAt].UnresolvedValues++
 			}
 		}
 	}

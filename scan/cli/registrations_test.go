@@ -691,6 +691,37 @@ export class OrdersController extends BaseController {
 	})
 }
 
+// TestRegistrationUnresolvedValues (06 revision V5): a value handed to an object with
+// entries that names no definition and no package gives no row; the object counts it.
+func TestRegistrationUnresolvedValues(t *testing.T) {
+	for language, files := range map[string]map[string]string{
+		"js":  {"app.js": "const express = require('express');\nconst { exec } = require('child_process');\nconst app = express();\nconst hooks = [];\napp.use(hooks[0]);\napp.get('/a', (req, res) => { exec(req.query.a); });\n"},
+		"py":  {"app.py": "import os\nfrom hooks import Pipeline\n\nbus = Pipeline()\nHOOKS = []\nbus.use(HOOKS[0])\nbus.route('/a', lambda req: os.system(req.args['a']))\n"},
+		"php": {"index.php": "<?php\nuse Quill\\Pipeline;\n\n$bus = new Pipeline();\n$hooks = [];\n$bus->use($hooks[0]);\n$bus->route('/a', function ($req) { return shell_exec($req->query('a')); });\n"},
+	} {
+		t.Run(language, func(t *testing.T) {
+			_, g := registrationsOf(t, language, files)
+			if len(g.Rows) != 0 {
+				t.Errorf("rows %+v", g.Rows)
+			}
+			counted := 0
+			for _, o := range g.Objects {
+				counted += o.UnresolvedValues
+			}
+			if counted != 1 {
+				t.Errorf("objects %+v: %d unresolved values, want 1", g.Objects, counted)
+			}
+		})
+	}
+	grpc := copyApplication(t, filepath.Join("..", "internal", "langjs", "testdata", "javascript", "grpc"))
+	_, g := registrationsOf(t, "js", grpc)
+	for _, o := range g.Objects {
+		if o.Name == "server" && o.UnresolvedValues != 1 {
+			t.Errorf("server: %d unresolved values, want 1 (the service descriptor)", o.UnresolvedValues)
+		}
+	}
+}
+
 // copyApplication reads the files of a test application, to be changed in a copy.
 func copyApplication(t *testing.T, root string) map[string]string {
 	t.Helper()
@@ -762,10 +793,10 @@ export default handler;
 	checkRegistrationCases(t, map[string]registrationCase{
 		// Same object: the start callback is handed to the server on which the services
 		// are registered. The service descriptor on the registration line is a computed
-		// value that names no definition: definition_unresolved, by its own line.
+		// value that names no definition: a count on the object, no row
+		// (TestRegistrationUnresolvedValues).
 		"grpc same object": {"js", grpc, []string{
 			"server.js:12 function@server.js:11 server same object " + grpcEntries,
-			"server.js:7 - server own line " + grpcEntries + " [definition_unresolved]",
 		}},
 		// G1: the resolvers are function entries on gql, untied; audit is no entry and is
 		// tied through gql to both.

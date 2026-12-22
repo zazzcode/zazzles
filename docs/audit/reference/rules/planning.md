@@ -14,7 +14,11 @@ For each copy a recommendation leaves, Audit names the highest compatible eligib
 release, on the same major line as the lowest one, and how to reach it: a lock refresh when the selectors already admit it, a manifest range to edit,
 a parent release that admits it, or an override (npm and pnpm, or a Yarn `resolutions` entry). A parent upgrade is
 named only when it can be carried out: every selector of that parent admits the new parent
-release, or is a root declaration the step lists for editing. A refresh also names the
+release, or is a root declaration the step lists for editing. In an npm, pnpm or Yarn
+workspace, a member that other members link also declares its dependencies on its own linked
+node; that edge is the member's manifest declaration, changed by the same edit
+(`member_manifest_edit` in the edge evidence), and is never a second edit or a blocker. A
+controller recommendation and a joint trial follow the same rule. A refresh also names the
 release the package manager selects today, the highest stable release every selector
 admits, and whether that release is clear. The plan lists only actions that change
 something, and names each recommendation it leaves out with the reason: a conflicting

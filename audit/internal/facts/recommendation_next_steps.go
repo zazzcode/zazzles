@@ -143,6 +143,11 @@ func (s *coordinatedSearch) clearingSteps(node Node, copy RecommendationCopy, cl
 	selectors := s.stepSelecting(copy.Location)
 	excluding := func(target string) (manifest, parents []Edge) {
 		for _, edge := range selectors {
+			// A linked member's repeat of its own manifest declaration changes with that
+			// declaration, which is judged itself.
+			if s.memberRedeclaration(edge, selectors) {
+				continue
+			}
 			if outcome, _ := s.checkSelector(node, target, edge, false); outcome == clears {
 				continue
 			}
@@ -304,7 +309,11 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 // false when a non-root selector of the parent excludes it.
 func (s *coordinatedSearch) parentEdits(parent Node, version string) ([]Edge, bool) {
 	var edits []Edge
-	for _, edge := range s.stepSelecting(parent.Location) {
+	selecting := s.stepSelecting(parent.Location)
+	for _, edge := range selecting {
+		if s.memberRedeclaration(edge, selecting) {
+			continue
+		}
 		if edge.From == "" {
 			if outcome, _ := s.checkSelector(parent, version, edge, false); outcome != clears {
 				edits = append(edits, edge)

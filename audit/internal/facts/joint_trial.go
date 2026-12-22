@@ -235,6 +235,10 @@ func (r *reconciler) memberActions(m jointMember) ([]RecommendationAction, strin
 	for _, edge := range selectors {
 		edit := edge.From == "" && edge.Manifest != ""
 		outcome, detail := r.checkSelector(node, m.version, edge, edit)
+		if outcome == rejected && r.memberRedeclaration(edge, selectors) {
+			// The member's own manifest edge, also a selector, carries the edit.
+			outcome, detail = clears, "member_manifest_edit"
+		}
 		switch {
 		case outcome == rejected:
 			return nil, noneAvailable, detail

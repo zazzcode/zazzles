@@ -153,7 +153,7 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   | Case | What the line looks like | Example |
   | --- | --- | --- |
   | Name as a value, or a mark on the definition | Defined by what it leaves out, below. | `app.use(requireLogin)`, `[AuthGuard]`, `app.use(limit(10))`, `@bus.before` on `check_token` |
-  | Inline function | A function written as an argument of a call. | `app.use((req, res, next) => { … })` |
+  | Inline function | A function written as an argument of a call, also a method written in an object literal there. | `app.use((req, res, next) => { … })`, `limit({ key(req) { … } })` |
   | Full name in text | A quoted string, or a line of a file that is no program, spells the full module path or namespaced name of the definition. | `'accounts.middleware.Trace'` in a list |
 
   **The first case is closed by its exclusions, not by a list of positions.** It has two
@@ -170,9 +170,18 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
      decorator or attribute on another definition, with or without arguments, counts as
      standing as a value, also where the grammar does not call it an expression, as in a PHP
      attribute: `#[UseGuard(AuthGuard::class)]` on a controller method is a line for `AuthGuard`.
-  2. **Mark on the definition.** Every decorator or attribute written on the definition or
-     on its class, and every base class or interface in the class's own header. The line of
-     the mark is the row's line. `@bus.before` on `check_token` is such a line, with the object `bus`.
+     A project decorator's own name or call is such a value too, with or without arguments:
+     `@any_owner` and `@register('x')` give a row of `any_owner` and `register`, with no object.
+     A base class, mixin or interface of the project named in a class header is a value of the
+     same direction: the row of the base, never of the subclass. It is an own line of the
+     entries whose handler the class holds, like a mark on the handler's class.
+  2. **Mark on the definition.** A decorator written on the definition whose leftmost name is
+     an object of the project: the mark hands the definition to that object. The line of the
+     mark is the row's line. `@bus.before` on `check_token` is such a line, with the object `bus`.
+     A mark whose leftmost name is a name of a package or a definition of the project gives no
+     row of the marked definition (`@Injectable()`, `#[ORM\Column]`, `@any_owner`); the values
+     written inside it keep their own rows of direction 1. A mark on a class gives this row for
+     the class only, never for its methods; a method keeps only its own marks.
 
   Each language reader maps its grammar nodes to these three exclusions and two directions,
   and to nothing else. A position that a review finds is either inside this definition and
@@ -214,8 +223,20 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   reader that records a whole class as the registration of each of its routes does not make a
   mark on one method an own line of another method's route.
 
+  A parameter is one binding inside its function body, unless the body assigns it again: two
+  uses of it there are the same object. A call of a project function that passes an object of
+  the project to that parameter hands the object over, one step, recorded as `handed_to` like a mount.
+
+  **Ties are checked against the row (owner, 2026-12-21, after the failed free measurement).** An
+  own line holds the row's value in the entry's origin itself: not inside a function written in
+  the origin, and with the smallest origin that holds the value, so that in
+  `app.route(p).get(a).put(b)` the value `b` ties to the PUT entry only. A tie at a mark line, or
+  at a function entry's handed-over line, holds for a row of a marked definition only when that
+  definition holds the entry's handler. The objects of an entry come only from uses outside its
+  handlers.
+
   `object_unresolved` is for a line whose object is a name of the project that could stand for
-  more than one binding, such as a parameter. A line whose receiver is a name of a package (the
+  more than one binding, such as a parameter that its body assigns again. A line whose receiver is a name of a package (the
   leftmost name of the call or mark is an import from outside the project) has no object and no
   limit. So a definition of the project named inside a decorator or attribute on a handler's
   class, as in `@guarded(AdminGuard)` on a controller class, ties by its own line, with the object
@@ -275,18 +296,30 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   ([350 M](350-router-mount-identity.md#4-decisions)); its rows are tied to that entry. A
   router handed to code that was not read has no link, and its Node entries say so with
   `http.prefix_unread`. The collector adds no entry and reads no chain.
-- **Save a line only when it can matter.** Save every tied line. Save an untied line only
-  when the project never calls the definition and the line passes the span rule above. Example · `{ provide: GUARD, useClass: SessionGuard }`
-  names a class that no project code constructs. No entry shares its line or object. It is
-  saved as untied. A service class that holds a route handler is not saved: it is the entry.
-  An untied line of a function entry is saved when it names an object: such a function is
-  reached from outside only through lines like this one, and the object is the one fact the
-  function entry does not already carry. `publicScope` in the NestJS development application is such a row. A
-  function entry's line with no object gives no untied row.
-- **Keep budgets and show every cut.** At most 64 saved lines for one definition and 512
-  untied rows for one scan, in source order. Each cut is a count on the row or the scan
-  (`lines_left_out`, `untied_left_out`). The two numbers are starting values. The free
-  measurement of section 7 sets them.
+- **Save a line only when it can matter.** Save every tied line, except a line tied only to
+  browser entries: code that runs in the browser runs for no request. Save an untied line only
+  when all of these hold:
+  - the project never calls the definition; the call at the row's own line, the factory call
+    whose result is handed over, does not count;
+  - the line passes the span rule above;
+  - it has a positive sign: its object is an object of the project, a parameter bound to one
+    included, or its value is a full name in text;
+  - its manifest unit (the folder of the nearest manifest of its language) has an entry that
+    is not a browser entry, or has no entry.
+
+  Example · `{ provide: GUARD, useClass: SessionGuard }` hands a class that no project code
+  constructs, with no object: it is counted, not saved. A service class that holds a route
+  handler is not saved: it is the entry. An untied line of a function entry is saved when it
+  names an object: such a function is reached from outside only through lines like this one,
+  and the object is the one fact the function entry does not already carry. `publicScope` in
+  the NestJS development application is such a row. A function entry's line with no object
+  gives no untied row. Each untied candidate without a positive sign is counted on the scan as
+  `untied_without_object`.
+- **Keep budgets and show every cut.** The budgets apply after every narrowing above. At most
+  64 saved lines for one definition, 64 untied rows for one file and 512 untied rows for one
+  scan, taken in this order: tied rows first, then untied rows with an object, then full names
+  in text, each in source order. Each cut is a count on the row or the scan (`lines_left_out`,
+  `untied_left_out`). The numbers are starting values that the free measurement sets.
 - **Say what was not read.** The closed list of limits is `conditional` (the line stands in
   a branch or loop), `object_unresolved`, `definition_unresolved` (the value is computed or
   comes from a spread), `lines_left_out`, `entries_left_out` and `files_unread`, set on a row
@@ -354,8 +387,8 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   - *A value that names no definition* follows one rule: every direct argument of a call on an object
     with entries that is no literal of the grammar and names no project definition is counted, as a
     value of a package when its leftmost name is an import from outside the project, else as not
-    resolved. These rows are measured apart and become a count on the object when they are not quiet
-    enough. No list of kinds of arguments.
+    resolved (`unresolved_values` on the object). Neither gives a row (owner, 2026-12-21: the
+    measured rows were not quiet enough). No list of kinds of arguments.
   - *`conditional`* is one bit on the use, read in the walk up that exists: an ancestor between the line
     and the next function body, or the top of the file, that the grammar calls a conditional, a loop or
     an exception handler. A short-circuit or ternary inside the line is not a branch of the line.
@@ -382,6 +415,14 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   tie stays, as untied in this selection, when it would have been saved untied. Otherwise it
   goes. Never move a row to another entry. The page then says that entries outside the
   selection are not shown, never that no entry shares the object.
+- **Owner bar: minimal noise and few false positives** (owner, 2026-12-21, binding). "Having
+  all routes return Review does not add value." A row of this step appears beside a route only
+  when the grammar proves the tie (the rules above) or the answer of [08](08-registration-question.md)
+  settles it: `before_the_handler` or `after_the_handler`, with a reach that names that route's
+  group. A row never changes a status by itself and never moves a route to Review on its own.
+  Untied or unsettled rows stay out of the route lists; the report shows at most their count per
+  object. Measurements score precision first: a row shown beside a route that does not run for it
+  is the costly error, and a missed row costs less, as it stays a count.
 
 ## 5. Agent implementation rules
 
@@ -411,7 +452,7 @@ the affected section and change log before a material change. A cost signal alon
 | 06.1 | The three blind fixtures, with invented interface names, give exactly their expected rows, objects and ties in all three languages, apart from differences that come from entries today's readers do not record. Each such difference is listed with its clause and the reader limit in `known-differences.json`, and the test fails on an unlisted difference and on a listed one that no longer occurs. | `TestRegistrationsBlindFixtures` |
 | 06.2 | Each collection case and each tie has a positive and a negative example in each language: a called factory, an inline function, a mark through an object, a mark on a handler's class, a base class or interface, and, in Python and PHP, a full name in a list of strings and in a file that is no program. JavaScript and TypeScript have no full name of a definition; the case is not covered there and 06.U says so. Each of the three exclusions of the first case gives no row: the definition, an import or export, a call whose result is not handed over. An equal word that is no full name gives no row. An entry's own handler gives no row at its registration line, also when one handler serves two registrations or is also handed to the object. A marked controller class with two routes gives no row, and a guard class named in a mark on it gives one, tied to both routes. An inline callback inside an inline handler gives no row. A value handed over inside the body of a setup function gives a row, and so does one inside the body of a function entry that is a setup function, with no tie to that entry. A guard named in a mark on a resolver method inside a marked resolver class gives a row tied to that resolver. The PHP attribute form `#[UseGuard(AuthGuard::class)]` gives a row for `AuthGuard`. Two function entries handed to one object are tied neither to each other nor to themselves, and a definition on that object that is no entry is tied to both. The exclusions that 328 part 2 A defines give no row and are not undone: `part`, `unclear` and `text_name`. | `TestRegistrationLines`, `TestRegistrationTies` |
 | 06.3 | Identical original IDs, statuses, request bytes, access, gaps, stages, evidence and rule 3 card links on the same inputs, and the collection switched on changes no report: A's test with the mode `equal` passes on the 15 applications with the build of this step. | `TestRegistrationsChangeNothingElse` |
-| 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut in source order and every cut is counted. Each limit of the closed list is produced by one fixture. A row whose entry or definition lies in a file of tests beside an unread test carries `files_unread`. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
+| 06.4 | Untied rows appear only for a definition that the project never calls and only for lines that pass the span rule: none inside a handler or inside a class or object whose methods are entries, none for a definition that holds the handler of an entry with a registration of its own. A function entry handed to an object with no other entries gives an untied row. A function entry's line with no object gives none. Budgets cut after the narrowing, tied rows first, and every cut is counted. Each limit of the closed list is produced by one fixture. A row whose entry or definition lies in a file of tests beside an unread test carries `files_unread`. | `TestRegistrationBudgets`, `TestRegistrationLimits` |
 | 06.5 | Both readers accept an empty and a valid rule 4 and reject each mutation of ID, digest, reference, order, duplicate, unknown kind, unknown limit and stray field, and each invalid `placement`: a `group` with `reach` not `group`, a `group` from the source `reader`, and an unknown `by`, `kind`, `object_id` or `path`. A report of another rule gets the rescan message of [design 2.5](design.md#25-identity-validation-and-compatibility); this step adds no notice for one. | `TestSharedCodeRegistrations`, existing `TestReadSharedCode` |
 | 06.6 | With the readers of the last phase turned off, the Express fixture keeps every row and tie and loses only `placement`. With them on, order and mount reach equal what the access evidence already records. The Next.js project file gives one row of kind `reader`. No existing stage or access result changes. | `TestRegistrationReaders` |
 | 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
@@ -434,7 +475,12 @@ rows on standard error. No saved field, no reader. Then:
    has a collected line. Over the whole hand inventory of the pinned applications and the
    three blind fixtures, at least nine of ten registrations have one. Expected misses and
    controls stay out of that count. Each expected miss is reported by name, and a control
-   passes when every row found there is read and explained.
+   passes when every row found there is read and explained. Points 1 and 5 count the hand
+   rows that today's readers can reach. Each reader limit is named with its count, never
+   dropped silently: workspace-package imports (until fixed), the route reader taking a check
+   as the handler, wrapped exported handlers, parameter marks and class attributes. The
+   relative `.js` import of a TypeScript file is fixed first in its own pull request, so its
+   rows count.
 2. **True.** Every tie is true as stated: the entry's own line really names that object or
    really holds that function. One false tie fails the rule.
 3. **Quiet enough.** At most one saved row in four is a line that a person reading it calls
@@ -442,13 +488,18 @@ rows on standard error. No saved field, no reader. Then:
    apart, and report the point for each case and direction, for class rows apart from function
    rows, and for rows at top level, rows inside bodies and rows inside bodies of function
    entries apart. A failed point is answered by
-   narrowing a case by grammar or by dropping it, never by names.
+   narrowing a case by grammar or by dropping it, never by names. Tied rows: at most one in
+   four clearly not for requests. Untied rows: at most one in four after the positive sign of
+   section 4, or, when that cannot reach it, after the answers `not_for_requests` of the 08
+   probe; 08 then becomes required with 06, by the owner's decision.
 4. **Affordable.** No timed application reaches a stop of [00](00-performance.md). The scan
    time and peak memory of each are reported against the base. The saved rows add at most
    1% to `findings.json`.
 5. **Tied where the source ties.** The hand inventory states for each registration whether
    its own lines or its object tie it to recorded entries, before the collector runs. Of the
-   registrations it marks as tied, at least nine of ten get at least one tied entry. Report
+   registrations it marks as tied by its own line, by the same object or through a parameter
+   bound to one, at least nine of ten get at least one tied entry. Ties through a mount or
+   `handed_to` are measured by the 08 probe and are not required of Go. Report
    beside it, for each application, the share of all inventory registrations whose row has at
    least one tied entry, and the number of entries behind each untied row that the source
    shows by hand. Report also, for each application, the route gaps of
@@ -703,6 +754,19 @@ today's readers do not record, each listed with its clause. 06 never sets `entri
 only through a target that holds the handler, or when it holds the registration itself
 (`TestRegistrationTiesWholeClassOrigin`). Function entries are known by their kind; a file
 that a server opens by its path has no registration of its own.
+
+2026-12-21 · Owner 2026-12-21: revision after the failed free measurement · Section 4: ties are
+checked against the row (the value stands in the smallest origin that holds it, outside any
+function written there; a marked definition ties at a mark line only when it holds the handler;
+entry objects only from outside the handlers); a class mark gives a row of the class only; a
+mark gives a row of the marked definition only through an object of the project; a project
+decorator's own name or call and a project base in a class header are values (direction 1);
+a value that names no definition is a count; a parameter is one binding, and passing an object
+to it is one `handed_to` step; object-literal methods are inline functions; untied rows need a
+positive sign, the call at their own line is not a call, rows of browser code are not saved;
+budgets apply after the narrowing, tied first, per file then per scan. The owner bar (minimal
+noise, few false positives) is binding. Section 7: reader limits are named with their counts,
+point 5 counts structural ties only, point 3 counts tied and untied rows apart.
 
 2026-12-21 · Review pass 1 of 06.R · "Returned" has one owner: `parse.Returned` walks by a grammar table that each adapter
 supplies (`parse.ReturnGrammar`), in place of three hand-written walks. Read in addition, each as one table entry with test

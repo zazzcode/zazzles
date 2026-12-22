@@ -93,13 +93,19 @@ zz-leaf@^1.0.0:
 		"berry/libs/zz-portal/package.json":             deps,
 		"berry/libs/zz-link/package.json":               deps,
 		// npm v3 links the directory and records its package entry; v1 records no locations.
-		"npm/package.json":                 `{"name":"npm","devDependencies":{"zz-tool":"file:tools/zz-tool","zz-outside":"file:../zz-outside"}}`,
-		"npm/package-lock.json":            npmLock,
-		"npm/tools/zz-tool/package.json":   deps,
-		"npm/tools/zz-stray/package.json":  deps,
-		"npmv1/package.json":               `{"name":"npmv1","devDependencies":{"zz-tool":"file:tools/zz-tool"}}`,
-		"npmv1/package-lock.json":          `{"lockfileVersion":1,"dependencies":{"zz-tool":{"version":"file:tools/zz-tool"}}}`,
-		"npmv1/tools/zz-tool/package.json": deps,
+		"npm/package.json":                `{"name":"npm","devDependencies":{"zz-tool":"file:tools/zz-tool","zz-outside":"file:../zz-outside"}}`,
+		"npm/package-lock.json":           npmLock,
+		"npm/tools/zz-tool/package.json":  deps,
+		"npm/tools/zz-stray/package.json": deps,
+		// npm-shrinkwrap.json is no lockfile to discovery, so the directory is claimed; the Agent's
+		// inventory counts it and refuses the directory (known limit, Audit 23 amendment).
+		"npmshrink/package.json":                      `{"name":"npmshrink","devDependencies":{"zz-tool":"file:tools/zz-tool"}}`,
+		"npmshrink/package-lock.json":                 npmLock,
+		"npmshrink/tools/zz-tool/package.json":        deps,
+		"npmshrink/tools/zz-tool/npm-shrinkwrap.json": `{"lockfileVersion":3,"packages":{"":{}}}`,
+		"npmv1/package.json":                          `{"name":"npmv1","devDependencies":{"zz-tool":"file:tools/zz-tool"}}`,
+		"npmv1/package-lock.json":                     `{"lockfileVersion":1,"dependencies":{"zz-tool":{"version":"file:tools/zz-tool"}}}`,
+		"npmv1/tools/zz-tool/package.json":            deps,
 	})
 	d := Detect(root, "")
 	var keys []string
@@ -108,7 +114,7 @@ zz-leaf@^1.0.0:
 	}
 	want := []string{
 		"berry:yarn:", "berry/libs/zz-file-tar-1.0.0.tgz:npm:no_lockfile", "berry/libs/zz-link:npm:no_lockfile",
-		"npm:npm:", "npm/tools/zz-stray:npm:no_lockfile",
+		"npm:npm:", "npm/tools/zz-stray:npm:no_lockfile", "npmshrink:npm:",
 		"npmv1:npm:", "npmv1/tools/zz-tool:npm:no_lockfile",
 		"v1:yarn:", "v1/libs/zz-file-tar-1.0.0.tgz:npm:no_lockfile", "v1/libs/zz-link:npm:no_lockfile",
 		"v1/libs/zz-stray:npm:no_lockfile",

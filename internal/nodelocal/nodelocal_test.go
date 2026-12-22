@@ -2,11 +2,14 @@ package nodelocal
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
-// NPM lists the linked directories with a package entry of their own, members included; a link
-// out of the project, into node_modules or to no entry, and a v1 or unreadable lockfile list none.
+// An npm lockfile lists the linked directories with a package entry of their own, members
+// included; a link out of the project, into node_modules, to no entry or to another link, and a
+// v1 or unreadable lockfile list none. v2 reads as v3. Only link and resolved are decoded, so a
+// wrong-typed field elsewhere in a v2 or v3 entry does not stop the listing.
 func TestNPM(t *testing.T) {
 	lock := `{"lockfileVersion":3,"packages":{
 		"":{"name":"zz-root"},
@@ -18,17 +21,55 @@ func TestNPM(t *testing.T) {
 		"../zz-outside":{"name":"zz-outside","version":"1.0.0"},
 		"node_modules/zz-missing":{"resolved":"tools/zz-missing","link":true},
 		"node_modules/zz-nested":{"resolved":"node_modules/zz-leaf","link":true},
+		"node_modules/zz-chain":{"resolved":"tools/zz-chain","link":true},
+		"tools/zz-chain":{"resolved":"tools/zz-tool","link":true},
 		"node_modules/zz-leaf":{"version":"1.0.0"}}}`
 	want := []string{"packages/zz-member", "tools/zz-tool"}
-	if got := NPM([]byte(lock)); !slices.Equal(got, want) {
-		t.Errorf("local directories %v, want %v", got, want)
+	for _, tc := range []struct {
+		name, lock string
+		want       []string
+	}{
+		{"v3", lock, want},
+		{"v2", strings.Replace(lock, `"lockfileVersion":3,`, `"lockfileVersion":2,"dependencies":{},`, 1), want},
+		{"wrong-typed version field", strings.Replace(lock, `"zz-tool","version":"1.0.0"`, `"zz-tool","version":1`, 1), want},
+		{"v1", `{"lockfileVersion":1,"dependencies":{}}`, nil},
+		{"v3 without packages", `{"lockfileVersion":3}`, nil},
+		{"no version", `{}`, nil},
+		{"wrong-typed link", strings.Replace(lock, `"link":true`, `"link":"yes"`, 1), nil},
+		{"unreadable", `not json`, nil},
+	} {
+		if got := Directories("npm", []byte(tc.lock)); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
+		}
 	}
-	if got := Directories("npm", []byte(lock)); !slices.Equal(got, want) {
-		t.Errorf("Directories(npm) %v, want %v", got, want)
+}
+
+// Inside and Installation are the npm lockfile location rules that Audit's npm parser also
+// calls, so the parser and the local package rule read a location the same way.
+func TestLocations(t *testing.T) {
+	for location, want := range map[string]bool{
+		"tools/zz-tool": true, "node_modules/zz-leaf": true, "a/node_modules/b": true,
+		"": false, ".": false, "..": false, "../zz-up": false, "/abs": false, "tools/./zz": false,
+		"tools/zz/": false, `tools\zz`: false, "c:zz": false, "tools/zz\x00": false,
+	} {
+		if got := Inside(location); got != want {
+			t.Errorf("Inside(%q) = %v, want %v", location, got, want)
+		}
 	}
-	for _, data := range []string{`{"lockfileVersion":1,"dependencies":{}}`, `{"lockfileVersion":3}`, `{}`, `not json`} {
-		if got := NPM([]byte(data)); got != nil {
-			t.Errorf("%s: %v", data, got)
+	for _, tc := range []struct {
+		location, parent, name string
+		ok                     bool
+	}{
+		{"node_modules/zz-leaf", "", "zz-leaf", true},
+		{"node_modules/@zz/leaf", "", "@zz/leaf", true},
+		{"node_modules/zz-a/node_modules/zz-b", "node_modules/zz-a", "zz-b", true},
+		{"packages/zz-member/node_modules/zz-b", "packages/zz-member", "zz-b", true},
+		{"packages/zz-member", "", "packages/zz-member", false},
+		{"tools/node_modules", "", "tools/node_modules", false},
+	} {
+		parent, name, ok := Installation(tc.location)
+		if parent != tc.parent || name != tc.name || ok != tc.ok {
+			t.Errorf("Installation(%q) = %q, %q, %v, want %q, %q, %v", tc.location, parent, name, ok, tc.parent, tc.name, tc.ok)
 		}
 	}
 }

@@ -182,15 +182,6 @@ func dependencyNames(entry *packageEntry, includeDev bool) []string {
 	return slices.Sorted(maps.Keys(names))
 }
 
-func installation(location string) (parent, name string, ok bool) {
-	const separator = "/node_modules/"
-	if index := strings.LastIndex(location, separator); index >= 0 {
-		return location[:index], location[index+len(separator):], true
-	}
-	name, ok = strings.CutPrefix(location, "node_modules/")
-	return "", name, ok
-}
-
 func resolve(lock lockfile, from, name string) string {
 	if name == "" || strings.HasPrefix(name, ".") || path.IsAbs(name) || path.Clean(name) != name {
 		return ""

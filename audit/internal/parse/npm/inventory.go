@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/nodelocal"
 )
 
 // Inventory reads all registry-shaped dependency versions in the selected scope.
@@ -40,7 +41,7 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 		if entry == nil || entry.Link || !model.IsVersion(entry.Version) {
 			continue
 		}
-		_, name, packageLocation := installation(location)
+		_, name, packageLocation := nodelocal.Installation(location)
 		if !packageLocation {
 			continue
 		}

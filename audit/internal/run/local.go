@@ -14,8 +14,11 @@ import (
 // portal: entries and an npm v2 or v3 lockfile's linked directory with a package entry of its
 // own.
 //
-// pnpm's importers are its members already. An owner that is not audited, or a lockfile that
-// cannot be read, lists none, so the directory stays a project of its own.
+// pnpm's importers are its members already. An owner that is not audited, a lockfile that
+// cannot be read from disk and one whose fields nodelocal reads cannot be decoded list none, so
+// the directory stays a project of its own. nodelocal decodes only an npm lockfile's version,
+// packages, link and resolved fields: a v2 or v3 lockfile with a wrong-typed field elsewhere
+// still lists its link targets, though the npm parser, which decodes every field, refuses it.
 func localPackages(root string, p model.Project) []string {
 	if p.Status != "" || p.Lockfile == nil {
 		return nil

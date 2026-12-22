@@ -279,7 +279,8 @@ fails these guards has no command (`template_unverified`).
 
 A set's `Clears` counts all its members, also those without a command. When its commands leave
 members out, `digest.md` and the HTML report say so after the commands and name each of those
-packages with its reason. The row is done only when they are handled too.
+packages with its reason. The row is done only when they are handled too. A set with no command
+at all names its packages by reason when the reasons differ.
 
 **Why no version-scoped key.** A key `<name>@<from>` looks as if it forced only the copies
 installed at `<from>`, but npm and pnpm match it against the range each dependent asks for. In

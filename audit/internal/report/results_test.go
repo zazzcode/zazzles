@@ -230,15 +230,18 @@ func TestRuntimeImageObserved(t *testing.T) {
 // TestPlanSetCommandNotes: a set in the plan names the packages its commands leave out, and says
 // when its commands were cut from the record, so neither reads as the whole set.
 func TestPlanSetCommandNotes(t *testing.T) {
-	render := func(commands []string, more int, member *digest.Action) string {
+	render := func(commands []string, more int, members ...*digest.Action) string {
 		order := 1
 		project := digest.ProjectRef{Dir: ".", Ecosystem: "npm"}
 		d := &Digest{Records: []digest.Record{
 			{Kind: digest.KindSet, ID: "set:.:override", Project: project, Order: &order, Clears: &digest.Cleared{Copies: 1}, Leaves: &digest.Left{},
 				Action: &digest.Action{Class: digest.ClassOverride, Commands: commands, CommandsMore: more}},
-			{Kind: digest.KindPackage, ID: "pkg:.:override:zz-x", Project: project, Action: member,
-				Package: &digest.PackageMove{SetID: "set:.:override", Name: "zz-x"}},
 		}}
+		for i, member := range members {
+			name := []string{"zz-x", "zz-y"}[i]
+			d.Records = append(d.Records, digest.Record{Kind: digest.KindPackage, ID: "pkg:.:override:" + name, Project: project, Action: member,
+				Package: &digest.PackageMove{SetID: "set:.:override", Name: name}})
+		}
 		p := newResults(model.Findings{Projects: []model.Project{{Dir: ".", Ecosystem: "npm"}}, CandidateReport: &model.CandidateOverview{}}, d, nil)
 		if len(p.Changes) != 1 {
 			t.Fatalf("changes %+v", p.Changes)
@@ -271,6 +274,14 @@ func TestPlanSetCommandNotes(t *testing.T) {
 				t.Errorf("%s: %q shown %v, want %v", tc.name, text, got, want)
 			}
 		}
+		if note, list := strings.Index(html, partial), strings.LastIndex(html, "</pre>"); note >= 0 && note < list {
+			t.Errorf("%s: the note stands before the commands it is about", tc.name)
+		}
+	}
+	// No command at all, for two reasons.
+	html := render(nil, 0, without, &digest.Action{CommandReason: "command_conflicts_earlier_row"})
+	if !strings.Contains(html, "No command for any of its 2 packages: zz-y (command_conflicts_earlier_row); zz-x (template_unverified).") || strings.Contains(html, none) {
+		t.Errorf("two reasons: %s", html)
 	}
 }
 

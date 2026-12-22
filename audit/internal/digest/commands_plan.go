@@ -86,20 +86,20 @@ func (b *projectBuilder) placedMoves() map[string][]placedMove {
 	return out
 }
 
-// installed maps each installed location of a package name to its version.
-func (b *projectBuilder) installed(name string) map[string]string {
-	out := map[string]string{}
+// installed is the installed locations of a package name.
+func (b *projectBuilder) installed(name string) map[string]bool {
+	out := map[string]bool{}
 	if b.graph != nil {
 		for location, n := range b.graph.Nodes {
 			if n.Name == name {
-				out[location] = n.Version
+				out[location] = true
 			}
 		}
 	}
 	if b.copies != nil {
 		for _, c := range b.copies.Copies {
 			if c.Name == name {
-				out[c.Location] = c.Version
+				out[c.Location] = true
 			}
 		}
 	}

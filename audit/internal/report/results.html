@@ -82,8 +82,7 @@
 <span class="bands"><span>Severity by instance</span>{{with .Clears.ByBand}}<b class="critical">Critical {{index . "critical"}}</b><b class="high">High {{index . "high"}}</b><b class="moderate">Moderate {{index . "moderate"}}</b><b class="low">Low {{index . "low"}}</b>{{end}}</span>
 <b>{{quantity .Clears.Copies "clear"}}</b>{{if .Refactor}}<em>Refactor likely</em>{{else}}<small>Check compatibility</small>{{end}}</summary>
 <h4>Why this step</h4><p>{{if eq .Phase 1}}Refresh within the declared ranges.{{else if eq .Phase 3}}Review the selected overrides together.{{else}}Review the proposed {{.Action.Class}} change.{{end}} · {{.Affected.Copies}} affected · {{with .StandaloneClears}}{{quantity . "standalone clear"}} · {{end}}{{quantity .Clears.Copies "additional clear"}} · {{quantity (len .Related) "related advisory ID"}} · {{.Leaves.Copies}} remaining for this dependency · {{.OpenAfter}} open in project after step</p>
-{{with .Gap}}<p>{{.}}</p>
-{{end}}{{range .Requires}} Prerequisite <a href="#{{.Anchor}}">{{.Label}}</a>{{end}}
+{{range .Requires}} Prerequisite <a href="#{{.Anchor}}">{{.Label}}</a>{{end}}
 {{with .CodeChange}}<p>{{join .Reasons ", "}}{{if .Crosses}} · boundaries {{join .Crosses ", "}}{{end}}</p>{{else}}<p>Further compatibility rationale unavailable.</p>{{end}}
 {{if .Refactor}}<details><summary>Remediation agent handoff</summary>
 <p>Check {{.Title}} compatibility and affected callers. If a refactor is needed, document the migration and rollback in <code>.zazzles/specs/</code>, review the plan and establish test coverage before editing. Verify behavior and resolved versions afterward. This estimate remains unverified.</p></details>{{end}}
@@ -95,7 +94,7 @@
 <details><summary>Installed locations and packages</summary><div id="copies-{{.Anchor}}">{{range .Instances}}<a href="#instance-{{.ID}}">{{.Project}} · {{.Location}}</a><br>{{end}}</div>
 <div id="packages-{{.Anchor}}">{{range .Packages}}<a href="#{{.Anchor}}">{{.Label}}</a> {{end}}</div></details>{{end}}
 <details><summary>Saved assessment</summary><a href="#{{.Source}}">{{.ID}}</a> · declared {{.Declared}} · installed {{.Installed}} · usage {{with .Usage}}{{.Status}}{{else}}unassessed{{end}}
-{{range .Action.Commands}}<pre>{{.}}</pre>{{else}}{{if not .Action.CommandsMore}}<p>No command recorded · {{.Action.CommandReason}}</p>{{end}}{{end}}{{with .Action.CommandsMore}}<p>Commands cut to fit the record: {{.}}. Run the whole sequence from <code>digest.md</code>, not the lines here.</p>{{end}}</details>
+{{range .Action.Commands}}<pre>{{.}}</pre>{{else}}{{if not (or .Action.CommandsMore .Gap)}}<p>No command recorded · {{.Action.CommandReason}}</p>{{end}}{{end}}{{with .Action.CommandsMore}}<p>Commands cut to fit the record: {{.}}. Run the whole sequence from <code>digest.md</code>, not the lines here.</p>{{end}}{{with .Gap}}<p>{{.}}</p>{{end}}</details>
 </details>{{end}}
 {{- define "identity"}}<summary><strong>{{clean .Name}} {{.Version}}</strong> <span>{{.Project}} · {{.Ecosystem}}</span> <small>{{.Scope}}</small> <b class="badge {{.Band}}">{{.Band}}</b>{{if .ReasonLabel}} {{.ReasonLabel}}{{end}}</summary>{{end}}
 {{- define "installation"}}

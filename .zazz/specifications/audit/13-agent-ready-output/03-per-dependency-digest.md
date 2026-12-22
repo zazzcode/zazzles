@@ -446,11 +446,14 @@ withheld commands; any other failed guard gives `command_reason: template_unveri
 
 **A set whose commands leave members out.** A set row counts every member's copies in `clears`,
 also those of a member without a command. When the set has commands and at least one member has
-none, its `Commands and notes` entry and its step in `report.html` say after the commands:
+none, its `Commands and notes` entry and, in `report.html`, the same entry and the command list
+of the step's saved assessment say after the commands:
 `Partial: these commands do not clear the whole row. No command for <n> of its <m> packages:
 <names> (<command_reason>); ….` Every such member is named, grouped by reason, never "and n
 more". A command list cut to fit its record keeps this note, and `report.html` says that the list
-is cut and that `digest.md` has the whole sequence.
+is cut and that `digest.md` has the whole sequence. When no member has a command and their
+reasons differ, both outputs say `No command for any of its <n> packages:` with the same groups,
+in place of one reason for the whole set.
 
 **Target facts.** `target.runtime`, `target.deprecated`, `target.published` and unmet peers come
 from the release evidence of the recommendation (`release_evidence[]`, `unmet_peers`) or, for a

@@ -38,6 +38,10 @@ type HTTPEntryMetadata struct {
 	Path       string `json:"path,omitempty"`
 	Mount      string `json:"mount,omitempty"`
 	Receiver   string `json:"receiver,omitempty"`
+	// PrefixUnread is the call that hands the router of the route to code that was not
+	// read, when no way to the router is read: the path can lack a prefix. It is shown in
+	// reports and never sent to the decision model.
+	PrefixUnread *Evidence `json:"prefix_unread,omitempty"`
 	// Router, Surface, Segments and Aliases describe file-system (Next.js) entries:
 	// "app" or "pages"; route_handler, server_action, page or api_route; the raw
 	// folder segments; and literal rewrite sources that also reach the entry.
@@ -46,6 +50,12 @@ type HTTPEntryMetadata struct {
 	Segments []string `json:"segments,omitempty"`
 	Aliases  []string `json:"aliases,omitempty"`
 }
+
+// RouterHandoverEvidence is the kind of the evidence of HTTPEntryMetadata.PrefixUnread.
+const RouterHandoverEvidence = "router_handover"
+
+// PrefixUnreadText is what a reader shows for HTTPEntryMetadata.PrefixUnread.
+const PrefixUnreadText = "The path can lack a prefix: the router is handed to code that was not read."
 
 // BrowserEntryMetadata distinguishes event registrations from script/component roots.
 type BrowserEntryMetadata struct {

@@ -30,6 +30,10 @@ func entryPresentation(e analysis.EntryPoint) entryView {
 			add("Mount", m.Mount)
 			add("Receiver", m.Receiver)
 			add("Framework", m.Framework)
+			if m.PrefixUnread != nil {
+				add("Path prefix", analysis.PrefixUnreadText)
+				v.Locations = append(v.Locations, *m.PrefixUnread)
+			}
 		}
 	case "browser":
 		if m := e.Browser; m != nil {

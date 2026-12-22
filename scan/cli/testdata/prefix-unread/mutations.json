@@ -1,0 +1,18 @@
+{
+  "capture": "../operation-function/capture-ts.json",
+  "path": "/ping",
+  "valid": [
+    {"name": "a fact at a line of the report"},
+    {"name": "no fact", "remove": true}
+  ],
+  "invalid": [
+    {"name": "another kind of evidence", "set": {"kind": "router_mount"}, "rule": "handover_evidence", "schema": "reject"},
+    {"name": "a digest that is no digest", "set": {"sha256": "x"}, "rule": "handover_evidence", "schema": "reject"},
+    {"name": "an absolute path", "set": {"span.file": "/srv/app/server.ts"}, "rule": "handover_evidence"},
+    {"name": "no line", "set": {"span.start_line": 0}, "rule": "handover_evidence", "schema": "reject"},
+    {"name": "no text", "delete": ["text"], "rule": "missing_member", "schema": "reject"},
+    {"name": "lines past the end of the file", "set": {"span.start_line": 4000, "span.end_line": 4000}, "rule": "file_bounds"},
+    {"name": "null", "value": "null", "rule": "null", "schema": "reject"},
+    {"name": "not an object", "value": "mount(app, a)", "rule": "type", "schema": "reject"}
+  ]
+}

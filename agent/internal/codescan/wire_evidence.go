@@ -107,11 +107,22 @@ func nativeEntryKind(e entry) bool {
 		len(f.Mentions) > maxFunctionLines || !nativeSources(f.HandedOver) || !nativeSources(f.ProjectCalls) || !nativeSources(f.Mentions)) {
 		return false
 	}
+	if h := e.HTTP; h != nil && h.PrefixUnread != nil && (h.PrefixUnread.Kind != routerHandover || !nativeSource(*h.PrefixUnread)) {
+		return false
+	}
 	if flag, known := flags[e.Kind]; known {
 		return flag && has == 1 && len(e.UnknownMetadata) == 0
 	}
 	return has == 0
 }
+
+// routerHandover is the kind of the evidence of http.prefix_unread, and prefixUnreadText
+// what a reader shows for it (the scanner's analysis.RouterHandoverEvidence and
+// analysis.PrefixUnreadText).
+const (
+	routerHandover   = "router_handover"
+	prefixUnreadText = "The path can lack a prefix: the router is handed to code that was not read."
+)
 
 func nativeSource(e evidence) bool {
 	return e.Span.File != "" && validSpan(e.Span) && e.Span.StartLine > 0 && isHex(e.SHA256, 64)

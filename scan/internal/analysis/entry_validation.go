@@ -140,6 +140,14 @@ func validateEntryMetadata(e EntryPoint) error {
 	switch e.Kind {
 	case "http":
 		matches = e.HTTP != nil
+		if f := e.HTTP; f != nil && f.PrefixUnread != nil {
+			if f.PrefixUnread.Kind != RouterHandoverEvidence {
+				return fmt.Errorf("prefix_unread must be %s evidence", RouterHandoverEvidence)
+			}
+			if err := validateEntrySource(*f.PrefixUnread); err != nil {
+				return err
+			}
+		}
 	case "browser":
 		matches = e.Browser != nil
 	case "graphql":

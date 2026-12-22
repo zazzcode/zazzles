@@ -270,6 +270,7 @@ func (s *pythonSet) addValue(m *pythonModule, d pythonDefinition, site string, v
 		u.Receiver, u.ReceiverAt = s.callReceiver(m, call)
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = s.leftmostReceiver(m, call)
+		u.MarkSubject = pyMarkSubject(value)
 	case parse.HandedPart:
 		if d := call.Parent(); d != nil && d.Kind() == "decorator" {
 			u.Receiver, u.ReceiverAt = s.leftmostReceiver(m, call)
@@ -285,6 +286,24 @@ func (s *pythonSet) addValue(m *pythonModule, d pythonDefinition, site string, v
 		u.Limits = []string{parse.LimitUnclear}
 	}
 	s.addUse(m, u, line)
+}
+
+// pyMarkSubject reports a value that a mark gets that is what the mark is or is about
+// (parse.ValueUse.MarkSubject): the decorator's own name or call, or a value standing by
+// itself as a positional argument of the decorator's call. A lambda written there is none.
+func pyMarkSubject(value *sitter.Node) bool {
+	if value == nil || value.Kind() == "lambda" {
+		return false
+	}
+	p := value.Parent()
+	if p != nil && p.Kind() == "decorator" {
+		return true // @any_owner, @limit(5)
+	}
+	if p == nil || p.Kind() != "argument_list" {
+		return false // a keyword argument, or a value inside another value
+	}
+	c := p.Parent()
+	return c != nil && c.Kind() == "call" && c.Parent() != nil && c.Parent().Kind() == "decorator"
 }
 
 // addUse adds a use with the facts that step 06 reads about its line: whether the line

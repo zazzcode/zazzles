@@ -750,6 +750,65 @@ export class Jobs {
 	})
 }
 
+// TestRegistrationMarkOnFunctionEntry (06 revision, round 2): at a mark that hands a
+// function entry over, only what the mark is about ties by its own line: the mark's own
+// name or call, and a value standing by itself as a positional argument of the mark (the
+// guard). A function written in the mark (a type thunk) and a value under a keyword or a
+// name (sender=Model) are untied; with no object they are counted, not saved.
+func TestRegistrationMarkOnFunctionEntry(t *testing.T) {
+	checkRegistrationCases(t, map[string]registrationCase{
+		"python": {"py", map[string]string{
+			"app.py": `import os
+from hooks import receiver, saved
+from models import Preview
+from auth import guard, audit
+
+
+@receiver(saved, sender=Preview)
+def fetch(sender, instance, **kw):
+    os.system(instance.url)
+
+
+@receiver(guard, lambda e: e)
+@audit(3)
+def fetch2(sender, instance, **kw):
+    os.system(instance.url)
+`,
+			"models.py": "class Preview:\n    pass\n",
+			"auth.py":   "def guard(e):\n    return e\n\n\ndef audit(n):\n    return lambda f: f\n",
+		}, []string{
+			"app.py:12 function@auth.py:1 - own line [function fetch2 (app.py:14)]",
+			"app.py:13 function@auth.py:5 result - own line [function fetch2 (app.py:14)]",
+		}},
+		"javascript": {"js", map[string]string{
+			"price.resolver.ts": `import { Query, UseGuards } from 'quillgraph';
+import { exec } from 'child_process';
+import { Scalar, AuthGuard, Audit } from './types';
+
+export class PriceResolver {
+  @Query(() => Scalar, { name: 'price', type: Scalar })
+  @UseGuards(AuthGuard)
+  @Audit()
+  price(args: any) { return exec('price ' + args.q); }
+}
+`,
+			"types.ts": `export class Scalar {}
+export class AuthGuard { canActivate() { return true; } }
+export function Audit() { return (t: any, k: string, d: PropertyDescriptor) => d; }
+`,
+		}, []string{
+			"price.resolver.ts:7 class@types.ts:2 - own line [function PriceResolver.price (price.resolver.ts:9)]",
+			"price.resolver.ts:8 function@types.ts:3 result - own line [function PriceResolver.price (price.resolver.ts:9)]",
+		}},
+		"php": {"php", map[string]string{
+			"composer.json": `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"src/Jobs.php":  "<?php\nnamespace App;\n\nuse Quill\\AsHook;\n\nclass Jobs\n{\n    #[AsHook(Guard::class, model: Item::class)]\n    public function run($cmd) { shell_exec($cmd); }\n}\nclass Guard {}\nclass Item {}\n",
+		}, []string{
+			"src/Jobs.php:8 class@src/Jobs.php:11 - own line [function App\\Jobs::run (src/Jobs.php:8)]",
+		}},
+	})
+}
+
 // TestRegistrationBases (06 revision V4): a class of the project named in the header of a
 // handler's class gives the row of the base, tied by its own line like a mark on the
 // handler's class; the subclass gives no row for its header, and a base of a package gives

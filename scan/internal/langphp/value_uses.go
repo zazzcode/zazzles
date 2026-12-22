@@ -264,9 +264,22 @@ func (s *phpSet) noteAttributes(m *phpModule, targets []phpDefinition, list *sit
 			// the definition to one (parse.ValueUse.MarkObject stays false).
 			name := a.NamedChild(0)
 			s.addUse(m, parse.ValueUse{Definition: *at, DefinitionKind: parse.ValueClass, Site: parse.SiteValue, HandedTo: parse.HandedMark, Line: parse.Span(m.file, a),
-				Value: parse.Span(m.file, name)}, a)
+				Value: parse.Span(m.file, name), MarkSubject: true}, a)
 		}
 	})
+}
+
+// phpMarkSubject reports a value that an attribute gets that is what the attribute is
+// about (parse.ValueUse.MarkSubject): a value standing by itself as a positional argument
+// of the attribute. A named argument and a value inside another value are none. The
+// attribute's own name is noted by noteAttributes.
+func phpMarkSubject(value *sitter.Node) bool {
+	p := value.Parent()
+	if p == nil || p.Kind() != "argument" || phpField(p, "name") != nil {
+		return false
+	}
+	args := p.Parent()
+	return args != nil && args.Kind() == "arguments" && args.Parent() != nil && args.Parent().Kind() == "attribute"
 }
 
 // attributeReceiver returns the name of an attribute, with the class of the project that
@@ -301,6 +314,7 @@ func (s *phpSet) addValue(m *phpModule, d phpDefinition, site string, value, lin
 		u.Receiver, u.ReceiverAt = s.callReceiver(m, call)
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = s.attributeReceiver(m, call)
+		u.MarkSubject = site != parse.SiteInline && phpMarkSubject(value)
 	case parse.HandedPart:
 		if call.Kind() == "attribute" {
 			u.Receiver, u.ReceiverAt = s.attributeReceiver(m, call)

@@ -138,7 +138,7 @@ type registrationEntry struct {
 	// has a file that a server opens by its path (its origin is the file, its handler).
 	own      bool
 	origins  []analysis.Span
-	marks    []analysis.Span // the marks on its handler and on the handler's class
+	marks    []analysis.Span // the marks on its handler and on the handler's class (a function entry: on its function or class)
 	handedAt []analysis.Span // a function entry: the lines that hand its function over
 	objects  map[analysis.Span]bool
 }
@@ -349,6 +349,7 @@ func withBases(uses *ValueUses) *ValueUses {
 	for i, u := range view.Uses {
 		if u.Site == SiteValue && u.HandedTo == "" && u.Receiver == "" && headers[u.Line] {
 			view.Uses[i].HandedTo = HandedMark
+			view.Uses[i].MarkSubject = true // the base is what the header is about
 		}
 	}
 	return &view
@@ -371,6 +372,9 @@ func readEntry(e *registrationEntry, uses *ValueUses) {
 		}
 		if handsOver(u) && holdsAny(u.Definition, e.handlers) {
 			e.handedAt = append(e.handedAt, u.Line)
+			if u.Site == SiteMark || u.Site == SiteBase {
+				e.marks = append(e.marks, u.Line) // the mark's target holds the function
+			}
 			if u.ReceiverAt != nil {
 				e.objects[*u.ReceiverAt] = true
 			}
@@ -462,15 +466,19 @@ func objectOf(receiver string, at *analysis.Span, pkg, conditional bool) (string
 
 // place is what the ties read of a row: its line, its value (empty for a mark or a base on
 // the definition), the function whose body holds the line (within), whether the line is a
-// mark, and the definition that a mark or a base on the definition is written on (marked).
+// mark, the definition that a mark or a base on the definition is written on (marked), and
+// whether a value in a mark is what the mark is about (subject).
 type place struct {
 	line, value, within analysis.Span
 	mark                bool
 	marked              *analysis.Span
+	// subject says that a value that a mark gets is what the mark is or is about
+	// (ValueUse.MarkSubject).
+	subject bool
 }
 
 func placeOf(u ValueUse) place {
-	p := place{line: u.Line, value: u.Value, within: u.Within, mark: isMark(u)}
+	p := place{line: u.Line, value: u.Value, within: u.Within, mark: isMark(u), subject: u.MarkSubject}
 	if u.Site == SiteMark || u.Site == SiteBase {
 		p.marked = &u.Definition
 	}
@@ -481,7 +489,9 @@ func placeOf(u ValueUse) place {
 // it is tied only to entries with a registration of their own. A line that is an entry's
 // registration ties by its own line only, and only to the entries with the smallest origin
 // that holds its value (own). A mark or a base on a definition ties at a mark line, or at a
-// function entry's handed-over line, only when the definition holds the entry's handler.
+// function entry's handed-over line, only when the definition holds the entry's handler. At
+// a mark that hands a function entry over, a value written in the mark ties only when it is
+// what the mark is about (subject) and the mark's target holds the entry's function (marks).
 func ties(at place, object *analysis.Span, fn *registrationEntry, entries []registrationEntry) (string, []int) {
 	var own, same []int
 	// The origins by which an entry has the line as its own: those that hold the value
@@ -523,7 +533,7 @@ func ties(at place, object *analysis.Span, fn *registrationEntry, entries []regi
 			own = append(own, e.index)
 		case e.own && slices.Contains(e.marks, at.line) && holds(e):
 			own = append(own, e.index)
-		case !e.own && slices.Contains(e.handedAt, at.line) && holds(e):
+		case !e.own && slices.Contains(e.handedAt, at.line) && holds(e) && (!at.mark || at.marked != nil || at.subject && slices.Contains(e.marks, at.line)):
 			own = append(own, e.index)
 		case !registration && object != nil && e.objects[*object]:
 			same = append(same, e.index)

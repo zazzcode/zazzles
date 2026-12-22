@@ -458,6 +458,7 @@ func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, value, 
 		u.Receiver, u.ReceiverAt = x.callReceiver(m, holder)
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, holder)
+		u.MarkSubject = site != parse.SiteInline && jsMarkSubject(value)
 	case parse.HandedPart:
 		if d := holder.Parent(); d != nil && d.Kind() == "decorator" {
 			u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, holder)
@@ -473,6 +474,24 @@ func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, value, 
 		u.Limits = []string{parse.LimitUnclear}
 	}
 	x.addUse(m, u, line)
+}
+
+// jsMarkSubject reports a value that a decorator gets that is what the decorator is or is
+// about (parse.ValueUse.MarkSubject): its own name or call, or a value standing by itself
+// as an argument of the decorator's call. The caller leaves out a function written there.
+func jsMarkSubject(value *sitter.Node) bool {
+	p := value.Parent()
+	for p != nil && wrapperKind(p.Kind()) {
+		p = p.Parent()
+	}
+	if p != nil && p.Kind() == "decorator" {
+		return true // @guard, @register('x')
+	}
+	if p == nil || p.Kind() != "arguments" {
+		return false // a value inside another value: an object literal, an array
+	}
+	c := p.Parent()
+	return c != nil && c.Kind() == "call_expression" && c.Parent() != nil && c.Parent().Kind() == "decorator"
 }
 
 // addUse adds a use with the facts that step 06 reads about its line: whether the line

@@ -185,6 +185,14 @@ type ValueUse struct {
 	// name, when it names a definition of the project, is a value that the mark gets (06,
 	// the owner's revision of 2026-12-21).
 	MarkObject bool
+	// MarkSubject says that a value that a mark gets (HandedMark) is what the mark is or is
+	// about: the mark's own name or call (any_owner in @any_owner, limit(5) in @limit(5)), or
+	// a value standing by itself as a positional argument of the mark (AuthGuard in
+	// @guarded(AuthGuard), Guard::class in #[AsTask(Guard::class)]). A function written in
+	// the mark, a value under a keyword or a name (sender=Model, model: Item::class) and a
+	// value inside another value (a list, an object literal, a function written there) are
+	// not (06, the owner's revision of 2026-12-21, round 2).
+	MarkSubject bool
 	// Within is the innermost function, method or inline function whose body holds Line;
 	// empty when none does (top level, a class body, a mark on a definition).
 	Within analysis.Span

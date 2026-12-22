@@ -209,6 +209,7 @@ func TestQueryIsOfflineAndReadOnly(t *testing.T) {
 		used = true
 		return &http.Response{StatusCode: 500, Body: http.NoBody}, nil
 	})
+	serial(t)
 	saved := http.DefaultTransport
 	http.DefaultTransport = failing
 	t.Cleanup(func() { http.DefaultTransport = saved })

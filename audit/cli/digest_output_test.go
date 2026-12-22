@@ -15,6 +15,7 @@ import (
 )
 
 func TestRawReplayDigest(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
@@ -63,6 +64,7 @@ func withoutDigestReferences(t *testing.T, out string) {
 }
 
 func TestDigestOnEnrichAndReport(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	original := filepath.Join(dir, "original")
@@ -139,7 +141,7 @@ func TestDigestOnEnrichAndReport(t *testing.T) {
 				lock := filepath.Join(out, "raw", "projects", "1", "package-lock.json")
 				put(t, lock, append(get(t, lock), ' '))
 			}
-			result := invoke(env, "report", "--out", out)
+			result := invoke(ownEnv(t, env), "report", "--out", out)
 			if result.code != normal.code {
 				t.Fatalf("exit %d, want %d", result.code, normal.code)
 			}
@@ -160,6 +162,7 @@ func TestDigestBuildFailureIsRecorded(t *testing.T) {
 	target, env := recommendationFixture(t, dir)
 	normal := filepath.Join(dir, "normal")
 	recommendationRun(t, env, target, normal)
+	serial(t)
 	saved := buildRecords
 	t.Cleanup(func() { buildRecords = saved })
 	buildRecords = func(in depdigest.Input) depdigest.Result {
@@ -169,7 +172,7 @@ func TestDigestBuildFailureIsRecorded(t *testing.T) {
 	}
 	out := filepath.Join(dir, "out")
 	args := []string{"run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0"}
-	result := invoke(env, args...)
+	result := invoke(ownEnv(t, env), args...)
 	if result.code != 0 {
 		t.Fatalf("exit %d, want the exit code of the same run with a digest (0): %s", result.code, result.stderr)
 	}
@@ -199,6 +202,7 @@ func TestDigestBuildFailureIsRecorded(t *testing.T) {
 }
 
 func TestFinishPrintsVerdict(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
@@ -264,6 +268,8 @@ func TestDigestOverCapRecorded(t *testing.T) {
 // TestReportRerenderSkipsTrials checks that re-rendering stored records prepares no trial
 // replay and leaves run.json's digest hash matching the file.
 func TestReportRerenderSkipsTrials(t *testing.T) {
+	// Serial: trialReplays counts every test's trial replays.
+	serial(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
@@ -303,6 +309,7 @@ func TestReportRerenderSkipsTrials(t *testing.T) {
 func TestDigestRecordOverCapIsRecorded(t *testing.T) {
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
+	serial(t)
 	saved := buildRecords
 	t.Cleanup(func() { buildRecords = saved })
 	buildRecords = func(in depdigest.Input) depdigest.Result {
@@ -311,7 +318,7 @@ func TestDigestRecordOverCapIsRecorded(t *testing.T) {
 		return r
 	}
 	out := filepath.Join(dir, "out")
-	result := invoke(env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
+	result := invoke(ownEnv(t, env), "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
 	if result.code != 0 || strings.Count(result.stderr, "digest: not written ("+digestOverCap+")") != 1 {
 		t.Fatalf("exit %d stderr %q", result.code, result.stderr)
 	}

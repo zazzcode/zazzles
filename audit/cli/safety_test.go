@@ -15,9 +15,10 @@ import (
 )
 
 func TestPinnedPackageManager(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "npm", "pnpm")
-	t.Setenv("FAKE_COREPACK", "1")
-	t.Setenv("FAKE_PNPM_VERSION", "12.23.0")
+	setenv(t, "FAKE_COREPACK", "1")
+	setenv(t, "FAKE_PNPM_VERSION", "12.23.0")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "layouts/monorepo")
 	client := filepath.Join(target, "clients", "web", "package.json")
@@ -61,6 +62,7 @@ func TestPinnedPackageManager(t *testing.T) {
 }
 
 func TestNoAbsolutePaths(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -75,7 +77,7 @@ func TestNoAbsolutePaths(t *testing.T) {
 	tool := strings.Split(strings.TrimSpace(string(get(t, log))), "\n")[0]
 	for _, name := range []string{"findings.json", "report.html", "summary.md", "raw/run.json"} {
 		data := get(t, filepath.Join(out, name))
-		for _, private := range []string{dir, target, real, os.Getenv("PATH"), tool} {
+		for _, private := range []string{dir, target, real, getenv(t, "PATH"), tool} {
 			if bytes.Contains(data, []byte(private)) {
 				t.Fatalf("%s leaked a machine path", name)
 			}
@@ -92,6 +94,7 @@ func TestNoAbsolutePaths(t *testing.T) {
 }
 
 func TestReplayRejectsMachinePaths(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -186,12 +189,14 @@ func sleepingFixture(t *testing.T) (string, string, string) {
 		}
 	}
 	ready := filepath.Join(dir, "sleep-started")
-	t.Setenv("FAKE_SLEEP_DIR", "a-slow")
-	t.Setenv("FAKE_READY", ready)
+	setenv(t, "FAKE_SLEEP_DIR", "a-slow")
+	setenv(t, "FAKE_READY", ready)
 	return target, filepath.Join(dir, "out"), ready
 }
 
 func TestTimeout(t *testing.T) {
+	// Serial: its time limits assume an unloaded machine.
+	serial(t)
 	target, out, _ := sleepingFixture(t)
 	expect(t, 3, testEnv(), "run", "--target", target, "--scope", "prod", "--timeout", "1s", "--out", out)
 	f := findings(t, out)
@@ -201,13 +206,15 @@ func TestTimeout(t *testing.T) {
 }
 
 func TestCancel(t *testing.T) {
+	// Serial: its time limits assume an unloaded machine.
+	serial(t)
 	target, out, ready := sleepingFixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	env := testEnv()
 	env.Context = ctx
 	done := make(chan cliResult, 1)
-	go func() { done <- invoke(env, "run", "--target", target, "--scope", "prod", "--out", out) }()
+	go func() { done <- invoke(ownEnv(t, env), "run", "--target", target, "--scope", "prod", "--out", out) }()
 	deadline := time.After(5 * time.Second)
 	ticker := time.NewTicker(10 * time.Millisecond)
 	defer ticker.Stop()
@@ -247,6 +254,7 @@ wait:
 }
 
 func TestNoForbiddenImports(t *testing.T) {
+	parallel(t)
 	cmd := exec.Command("go", "list", "-deps", "./audit/...")
 	cmd.Dir = "../.."
 	data, err := cmd.CombinedOutput()

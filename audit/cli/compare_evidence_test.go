@@ -75,6 +75,7 @@ func examples(categories map[string]evidence.Category, name string) []string {
 }
 
 func TestComparisonEvidenceGraphDelta(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	v := evidencePair(t, "npm/evidence-moves/before", "npm/evidence-moves/after", "npm", "npm")
 	if len(v.GraphDelta) != 1 || v.GraphDelta[0].Project != "npm:." {
@@ -152,6 +153,7 @@ func checkClaim(t *testing.T, v evidence.ComparisonView, value string, reasons .
 }
 
 func TestComparisonEvidenceClearanceClaims(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	claims := "npm/evidence-claims/"
 	t.Run("zero to zero is no baseline association", func(t *testing.T) {
@@ -213,6 +215,7 @@ func TestComparisonEvidenceClearanceClaims(t *testing.T) {
 // TestComparisonEvidenceInconclusiveFixtures checks the inconclusive groups of saved pairs; the
 // full reason table is TestComparisonEvidenceInconclusiveNeeds in audit/internal/evidence.
 func TestComparisonEvidenceInconclusiveFixtures(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	claims := "npm/evidence-claims/"
 	for _, tc := range []struct {
@@ -250,6 +253,7 @@ func TestComparisonEvidenceInconclusiveFixtures(t *testing.T) {
 }
 
 func TestComparisonEvidenceSourceDisagreement(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	for _, tc := range []struct {
 		name, beforeContext string
@@ -291,6 +295,7 @@ func TestComparisonEvidenceSourceDisagreement(t *testing.T) {
 }
 
 func TestComparisonEvidencePartialRepair(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	before := auditFixture(t, "npm/evidence-partial-repair/before", "npm")
 	after := auditFixture(t, "npm/evidence-partial-repair/after", "npm")
@@ -345,16 +350,14 @@ func TestComparisonEvidencePartialRepair(t *testing.T) {
 // TestComparisonEvidenceCompatibility checks, through the built binary, that the evidence and
 // html formats leave every other output unchanged and keep their usage rules.
 func TestComparisonEvidenceCompatibility(t *testing.T) {
-	bin := filepath.Join(t.TempDir(), "audit")
-	// Build before the fake tools replace PATH.
-	if out, err := exec.Command("go", "build", "-o", bin, "../cmd/audit").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	parallel(t)
+	bin := auditBinary(t)
 	fakeTools(t, "npm", "pnpm")
 	base := auditFixture(t, "npm/base", "npm")
 	run := func(want int, args ...string) (string, string) {
 		t.Helper()
 		cmd := exec.Command(bin, args...)
+		cmd.Env = testVarsOf(t).Environ()
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
 		code := 0

@@ -14,6 +14,7 @@ import (
 // neither the private raw bundle nor the dependency stream. Never use this
 // fixture-only reconstruction for an untrusted report command.
 func TestAuditPlanningGallery(t *testing.T) {
+	parallel(t)
 	for _, sample := range []struct {
 		name, source                string
 		packages, sets, occurrences int

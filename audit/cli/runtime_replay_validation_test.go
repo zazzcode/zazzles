@@ -12,6 +12,7 @@ import (
 )
 
 func TestRuntimeReplayManifestSize(t *testing.T) {
+	parallel(t)
 	for _, command := range []string{"ingest", "enrich"} {
 		t.Run(command, func(t *testing.T) {
 			out := lifecycleOut(t, "eol-node")
@@ -30,6 +31,7 @@ func TestRuntimeReplayManifestSize(t *testing.T) {
 }
 
 func TestQueryChecksSavedScheduleOnEveryRead(t *testing.T) {
+	parallel(t)
 	original := engineBundle(t)
 	for _, stored := range []bool{true, false} {
 		name := "rebuilt"
@@ -73,6 +75,7 @@ func TestQueryChecksSavedScheduleOnEveryRead(t *testing.T) {
 }
 
 func TestReplayChecksCompleteScheduleShape(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name string
 		edit func(map[string]any)
@@ -97,8 +100,9 @@ func TestReplayChecksCompleteScheduleShape(t *testing.T) {
 }
 
 func TestRuntimeBaselineScheduleIdentity(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	original, _ := captureRuntimeFamilies(t, t.TempDir(), fixedTime)
 	for _, tc := range []struct {
 		field string
@@ -135,6 +139,7 @@ func TestRuntimeBaselineScheduleIdentity(t *testing.T) {
 }
 
 func TestQueryValidateReadsFindingsRuntimeReferences(t *testing.T) {
+	parallel(t)
 	out := lifecycleOut(t, "eol-node")
 	editJSON(t, filepath.Join(out, "findings.json"), func(f map[string]any) {
 		row := f["runtimes"].(map[string]any)["summary"].([]any)[0].(map[string]any)
@@ -181,6 +186,7 @@ func TestOlderQueryLifecycleChecksIdentity(t *testing.T) {
 }
 
 func TestReportPreservesReplayMarkerWhenScheduleFails(t *testing.T) {
+	parallel(t)
 	out := lifecycleOut(t, "eol-node")
 	replay := filepath.Join(t.TempDir(), "bundle")
 	expect(t, 0, lifecycleEnv(), "ingest", "--raw", out, "--out", replay)

@@ -3,11 +3,13 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/compare"
@@ -18,6 +20,7 @@ import (
 // TestCompareLegacyAndIntegrity checks the exact downgrade of each legacy shape and that every
 // integrity failure exits 3 with empty stdout and a bounded diagnostic.
 func TestCompareLegacyAndIntegrity(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	current := auditFixture(t, "npm/base", "npm")
 	fix := auditFixture(t, "npm/fix-one", "npm")
@@ -151,7 +154,7 @@ func TestCompareLegacyAndIntegrity(t *testing.T) {
 				if tc.extra != nil && order[0] != tc.before {
 					continue
 				}
-				got := invoke(testEnv(), compareArgs(order[0], order[1], tc.extra...)...)
+				got := invoke(ownEnv(t, testEnv()), compareArgs(order[0], order[1], tc.extra...)...)
 				if got.code != 3 || got.stdout != "" || got.stderr == "" || len(got.stderr) > 4096 || !strings.Contains(got.stderr, tc.code) {
 					t.Errorf("exit %d stdout %q stderr %q", got.code, got.stdout, got.stderr)
 				}
@@ -164,6 +167,7 @@ func TestCompareLegacyAndIntegrity(t *testing.T) {
 // Node copy clear, a Composer record clear and an inconclusive same-version feed omission. The
 // goldens are regenerated with -update and hold no host path.
 func TestCompareReviewerGoldens(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	base := auditFixture(t, "npm/base", "npm")
 	check := func(name, before, after string) {
@@ -187,14 +191,43 @@ func TestCompareReviewerGoldens(t *testing.T) {
 	check("composer-record-clear", composerBundle(t, "before", 1, 1, false), composerBundle(t, "after", 1, 0, false))
 }
 
+// builtAudit holds the audit command built once per test binary for the tests that run it as
+// its own process. runIsolated removes its directory.
+var builtAudit struct {
+	once sync.Once
+	dir  string
+	bin  string
+	err  error
+}
+
+// auditBinary returns the built audit command, building it on first use.
+func auditBinary(t *testing.T) string {
+	t.Helper()
+	builtAudit.once.Do(func() {
+		dir, err := os.MkdirTemp("", "zazzles-audit-bin-")
+		if err != nil {
+			builtAudit.err = err
+			return
+		}
+		builtAudit.dir = dir
+		bin := filepath.Join(dir, "audit")
+		if out, err := exec.Command("go", "build", "-o", bin, "../cmd/audit").CombinedOutput(); err != nil {
+			builtAudit.err = fmt.Errorf("build: %v\n%s", err, out)
+			return
+		}
+		builtAudit.bin = bin
+	})
+	if builtAudit.err != nil {
+		t.Fatal(builtAudit.err)
+	}
+	return builtAudit.bin
+}
+
 // TestCompareBuiltCommand drives one positive and each exit through the built binary, not the
 // in-process entry point: 0 for a computed result, 2 for usage, 3 for tampered input.
 func TestCompareBuiltCommand(t *testing.T) {
-	bin := filepath.Join(t.TempDir(), "audit")
-	// Build before the fake tools replace PATH.
-	if out, err := exec.Command("go", "build", "-o", bin, "../cmd/audit").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	parallel(t)
+	bin := auditBinary(t)
 	fakeTools(t, "npm", "pnpm")
 	base, fix := auditFixture(t, "npm/base", "npm"), auditFixture(t, "npm/fix-one", "npm")
 	tampered := filepath.Join(t.TempDir(), "bundle")
@@ -211,6 +244,7 @@ func TestCompareBuiltCommand(t *testing.T) {
 		{"tampered", compareArgs(base, tampered), 3},
 	} {
 		cmd := exec.Command(bin, tc.args...)
+		cmd.Env = testVarsOf(t).Environ()
 		var stdout, stderr bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
 		err := cmd.Run()

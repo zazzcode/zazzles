@@ -44,8 +44,10 @@ func runIsolated(m *testing.M) int {
 	}
 	defer os.RemoveAll(base)
 	defer func() {
-		if largeGraph.dir != "" {
-			os.RemoveAll(largeGraph.dir)
+		for _, dir := range []string{largeGraph.dir, builtAudit.dir} {
+			if dir != "" {
+				os.RemoveAll(dir)
+			}
 		}
 	}()
 	// Fake npm and pnpm tools have no installation files; no test reads the machine's own.

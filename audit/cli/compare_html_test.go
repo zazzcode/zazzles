@@ -368,6 +368,7 @@ func TestComparisonEvidenceParityAndDisclosure(t *testing.T) {
 			t.Fatalf("page: %d bytes, %v", len(page), err)
 		}
 		rendered := time.Since(start) - built
+		serial(t)
 		defer func(limit int) { report.ComparisonHTMLLimit = limit }(report.ComparisonHTMLLimit)
 		report.ComparisonHTMLLimit = 1 << 30
 		collapsed, err := report.ComparisonHTML(doc, retrieve)

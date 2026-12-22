@@ -104,6 +104,7 @@ func checkTrackingInvariants(t *testing.T, v evidence.ComparisonView, rows []com
 }
 
 func TestComparisonEvidenceTracking(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	claims := "npm/evidence-claims/"
 	frozen := func(fixture string) (string, string) {
@@ -237,7 +238,7 @@ func aliasBundle(t *testing.T, side string, enriched bool) string {
 	env := testEnv()
 	args := []string{"run", "--target", target, "--out", out, "--no-input", "--comparison-context", "../testdata/compare/contexts/npm.json"}
 	if enriched {
-		t.Setenv(cachedir.EnvVar, t.TempDir())
+		setenv(t, cachedir.EnvVar, t.TempDir())
 		services := &capturedServices{entries: map[string][]byte{}}
 		records, err := filepath.Glob("../testdata/compare/npm/evidence-aliases/osv/*.json")
 		if err != nil || len(records) != 3 {
@@ -351,6 +352,7 @@ func TestComparisonEvidenceLookup(t *testing.T) {
 		v := doc.Comparisons[0]
 		units, _ := json.Marshal(v.Units)
 		tracked, _ := json.Marshal(v.Tracking)
+		serial(t)
 		defer func(limit int) { evidence.ComparisonLimit = limit }(evidence.ComparisonLimit)
 		evidence.ComparisonLimit = len(full) - len(units) - len(tracked) + 300
 		cut, _ := compareEvidence(t, before, after)

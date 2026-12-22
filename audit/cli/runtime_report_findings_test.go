@@ -7,6 +7,7 @@ import (
 )
 
 func TestSavedRuntimeFindingsRequireSafeDisplayText(t *testing.T) {
+	parallel(t)
 	const sentinel = "/Users/zz-sentinel/runtime"
 	for _, tc := range []struct {
 		name string
@@ -36,7 +37,7 @@ func TestSavedRuntimeFindingsRequireSafeDisplayText(t *testing.T) {
 			editJSON(t, filepath.Join(out, "findings.json"), func(f map[string]any) {
 				tc.edit(f["runtimes"].(map[string]any))
 			})
-			if got := invoke(lifecycleEnv(), "report", "--out", out); got.code != 3 {
+			if got := invoke(ownEnv(t, lifecycleEnv()), "report", "--out", out); got.code != 3 {
 				t.Errorf("report exit %d, want invalid saved findings", got.code)
 			}
 			for _, file := range []string{"report.html", "summary.md"} {
@@ -49,6 +50,7 @@ func TestSavedRuntimeFindingsRequireSafeDisplayText(t *testing.T) {
 }
 
 func TestSavedRuntimeFindingsVerifyDeclarationOwnership(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, environment, context string
 		pick                       func(map[string]any) bool

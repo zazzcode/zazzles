@@ -11,9 +11,10 @@ import (
 // read-only gate accepts a project the declaration reader never answers "unknown" for a
 // reason the gate could have seen, and its answer is the one the gate validated.
 func TestReleaseAgeGateReaderAgree(t *testing.T) {
+	parallel(t)
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	setenv(t, "HOME", home)
+	setenv(t, "XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	for _, tc := range []struct {
 		name, tool, file, content string
 		// minutes and source are the reader's answer when the gate accepts; accept is the gate.

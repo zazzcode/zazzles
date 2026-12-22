@@ -182,6 +182,7 @@ func TestProjectionRawReplay(t *testing.T) {
 
 	t.Run("lookup allowance", func(t *testing.T) {
 		target, env := projectionTarget(t, t.TempDir())
+		serial(t)
 		saved := projectionLookupAllowance
 		projectionLookupAllowance = 0
 		defer func() { projectionLookupAllowance = saved }()
@@ -218,6 +219,7 @@ func TestProjectionRawReplay(t *testing.T) {
 // A prefetch never fetches a package whose projection lookup the allowance has stopped.
 func TestProjectionPrefetchRespectsAllowance(t *testing.T) {
 	target, env := projectionTarget(t, t.TempDir())
+	serial(t)
 	saved := projectionLookupAllowance
 	projectionLookupAllowance = 0
 	defer func() { projectionLookupAllowance = saved }()

@@ -49,6 +49,7 @@ func checkPythonPins(t *testing.T, p compare.ObservedProject, want ...compare.Ob
 }
 
 func TestComparisonPythonPins(t *testing.T) {
+	parallel(t)
 	const nested = "services/api"
 	for _, tc := range []struct {
 		name, source string
@@ -112,6 +113,7 @@ func TestComparisonPythonPins(t *testing.T) {
 }
 
 func TestComparisonPythonSources(t *testing.T) {
+	parallel(t)
 	const project = "services/api"
 	const pins = "flask-restx==1.3.0\n"
 	for _, tc := range []struct {
@@ -161,6 +163,7 @@ func TestComparisonPythonSources(t *testing.T) {
 }
 
 func TestComparisonPythonSourceStates(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	target := t.TempDir()
 	dir := filepath.Join(target, "api")

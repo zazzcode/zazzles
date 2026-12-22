@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the seven public inventory previews offline from saved CycloneDX JSON."""
+"""Render the nine public inventory previews offline from saved CycloneDX JSON."""
 import argparse
 from html import escape
 import json
@@ -13,6 +13,8 @@ APPS = {
     "capital": ("capital", "Checkmarx/capital"),
     "DVWA": ("DVWA", "digininja/DVWA"),
     "Damn-Vulnerable-GraphQL-Application": ("Damn-Vulnerable-GraphQL-Application", "dolevf/Damn-Vulnerable-GraphQL-Application"),
+    "vuln-yarn-berry": ("vuln-yarn-berry", "zazzcode/vuln-yarn-berry"),
+    "vuln-yarn-classic": ("vuln-yarn-classic", "zazzcode/vuln-yarn-classic"),
 }
 
 

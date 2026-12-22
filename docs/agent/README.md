@@ -6,7 +6,7 @@ revision. The agent chooses the approach. The target-local `remediate` command
 qualifies evidence, enforces the signed workflow, and records what is ready,
 blocked, or verified.
 
-Browse the [seven sample applications and their project repositories](../samples/README.md). The
+Browse the [nine sample applications and their project repositories](../samples/README.md). The
 [Capital example](../audit/agents/README.md#when-a-fix-needs-investigation) shows how
 to distinguish a proposed upgrade from a decision that needs investigation. Use a
 complete baseline for remediation. Public samples and SBOMs omit required run evidence.

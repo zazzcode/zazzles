@@ -14,6 +14,8 @@ const (
 	identityBlueprint = "import os\nfrom flask import Blueprint, request\nbp = Blueprint('bp', __name__)\n@bp.get('/x')\ndef x():\n    os.system(request.args['c'])\n"
 	identityRouter    = "import os\nfrom fastapi import APIRouter\nrouter = APIRouter(prefix='/r')\n@router.get('/x')\ndef x(c: str):\n    os.system(c)\n"
 	identityFlask     = "import os\nfrom flask import Flask, Blueprint\nfrom bp import bp\napp = Flask(__name__)\n"
+	// identityOptions is an application made with options.
+	identityOptions = "import os\nfrom fastapi import FastAPI\ncfg = {'title': 'x'}\napp = FastAPI(**cfg)\n"
 	// identityOpen is a Blueprint made with a prefix that is not literal text.
 	identityOpen = "import os\nfrom flask import Blueprint, request\nbp = Blueprint('bp', __name__, url_prefix=os.environ['P'])\n@bp.get('/x')\ndef x():\n    os.system(request.args['c'])\n"
 	// identityGenerated is a Blueprint whose route a function of the project adds.
@@ -76,6 +78,16 @@ func TestRouteIdentity(t *testing.T) {
 			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
 		{"a namespace at a path that is not text", map[string]string{"app.py": "import os\nfrom flask import Flask, request\nfrom flask_restx import Api, Resource\napp = Flask(__name__)\napi = Api(app)\nns = api.namespace('n', path=os.environ['P'])\n@ns.route('/x')\nclass X(Resource):\n    def get(self):\n        os.system(request.args['c'])\n"},
 			[]string{"GET /x 10", "GET /x route_mount_unresolved"}},
+		// Only an object that holds routes below an application can have a prefix that is not
+		// read. The options of an application hold no prefix of its routes (review pass 5).
+		{"an application made with options: no gap", map[string]string{"main.py": identityOptions + "@app.get('/x')\ndef x(c: str):\n    os.system(c)\n"},
+			[]string{"GET /x 7"}},
+		{"an application made with options and an argument that is not text: no gap", map[string]string{"main.py": strings.Replace(identityOptions, "**cfg", "prefix=os.environ['P'], **cfg", 1) + "@app.get('/x')\ndef x(c: str):\n    os.system(c)\n"},
+			[]string{"GET /x 7"}},
+		{"an application made with options, a generated route: no gap", map[string]string{"main.py": identityOptions + "def add(rule):\n    @app.get(rule)\n    def view(c: str):\n        os.system(c)\nadd('/g')\n"},
+			[]string{"GET /g 8"}},
+		{"an application made with options, a router included once: no gap", map[string]string{"routes.py": identityRouter, "main.py": identityOptions + "from routes import router\napp.include_router(router, prefix='/v1')\n"},
+			[]string{"GET /v1/r/x 6"}},
 		// A mount on an object that is no application of the receiver's kind gives no copy.
 		{"a generated route mounted on an object that is not read", map[string]string{"bp.py": identityGenerated, "app.py": "from bp import bp\nfrom other import site\nsite.register_blueprint(bp, url_prefix='/v1')\n"},
 			[]string{"GET /v1/g 5"}},
@@ -101,6 +113,15 @@ func TestRouteIdentity(t *testing.T) {
 			"shop/urls.py":  "from django.urls import path\nfrom shop import views\nurlpatterns = [path('find/<str:name>/', views.find)]\n",
 			"shop/views.py": "import os\ndef find(request, name):\n    os.system(name)\n"},
 			[]string{"ALL /find/<str:name>/ 3"}},
+		// PIN (review pass 5): two forms that no code of the samples has read differently from
+		// before this step, because decorated and generated routes share one collector of mounts
+		// now. The mount call is found by its method, so a space after the dot is a mount (before:
+		// no mount for a decorated route, the own path with the gap). A call that names both
+		// keywords joins them (before: prefix alone for a decorated route).
+		{"PIN: a mount written with a space after the dot", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app. register_blueprint(bp, url_prefix='/v1')\n"},
+			[]string{"GET /v1/x 6"}},
+		{"PIN: a mount that names url_prefix and prefix", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "app.register_blueprint(bp, url_prefix='/u', prefix='/p')\n"},
+			[]string{"GET /p/u/x 6"}},
 		// PIN, for its own follow-up pull request: the copy of a generated route for a mount loses
 		// the gaps of its registration, here the decorator that was not read. Not mounted, the
 		// entry carries python_decorator_unresolved.

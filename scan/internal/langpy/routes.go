@@ -16,7 +16,8 @@ type pythonReceiver struct {
 	evidence                []analysis.Evidence
 	uncertain               bool
 	// prefixOpen: the receiver is made with a prefix that is not literal text, or with
-	// options (**kw) that can hold one.
+	// options (**kw) that can hold one. Only an object that holds routes below an
+	// application (a router, a namespace) sets it; an application never does.
 	prefixOpen bool
 }
 type pythonRoute struct {
@@ -104,7 +105,13 @@ func (s *pythonSet) receiver(m *pythonModule, name string, depth int) pythonRece
 			r.templates, _ = pyLiteral(m, v)
 			r.templates = filepath.ToSlash(filepath.Join(filepath.Dir(m.file), r.templates))
 		}
-	case "fastapi.FastAPI", "fastapi.APIRouter":
+	case "fastapi.FastAPI":
+		// An application: its options hold no prefix of its routes, so nothing is open.
+		r.kind = "fastapi"
+		if v := pyKeywordIn(m, n, "prefix"); v != nil {
+			r.prefix, _ = pyLiteral(m, v)
+		}
+	case "fastapi.APIRouter":
 		r.kind = "fastapi"
 		r.prefix, r.prefixOpen = pyPrefixArg(m, n, "prefix")
 	case "flask_restx.Api":

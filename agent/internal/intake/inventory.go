@@ -449,14 +449,15 @@ func npmWorkspacePatterns(raw json.RawMessage) ([]workspacePattern, error) {
 	return workspacePatterns(rawPatterns, "npm")
 }
 
-// errNoPnpmWorkspacePackages reports a pnpm-workspace.yaml with no packages key.
-var errNoPnpmWorkspacePackages = errors.New("pnpm-workspace.yaml has no packages key")
+// errNoPnpmWorkspacePackages reports a pnpm-workspace.yaml whose packages key is missing or
+// has no value. pnpm lists only the root for both.
+var errNoPnpmWorkspacePackages = errors.New("pnpm-workspace.yaml lists no packages")
 
 func pnpmWorkspacePatterns(raw []byte) ([]workspacePattern, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(raw))
 	var doc yaml.Node
 	if err := decoder.Decode(&doc); err != nil || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
-		return nil, fmt.Errorf("pnpm-workspace.yaml must contain one mapping with explicit package patterns")
+		return nil, fmt.Errorf("pnpm-workspace.yaml must contain one mapping")
 	}
 	if err := decoder.Decode(&yaml.Node{}); err != io.EOF {
 		return nil, fmt.Errorf("multiple pnpm workspace documents are unsupported")
@@ -475,11 +476,11 @@ func pnpmWorkspacePatterns(raw []byte) ([]workspacePattern, error) {
 			list = fields[i+1]
 		}
 	}
-	if list == nil {
+	if list == nil || list.Kind == yaml.ScalarNode && list.Tag == "!!null" {
 		return nil, errNoPnpmWorkspacePackages
 	}
 	if list.Kind != yaml.SequenceNode {
-		return nil, fmt.Errorf("pnpm-workspace.yaml requires an explicit packages list")
+		return nil, fmt.Errorf("pnpm-workspace.yaml packages must be a list")
 	}
 	rawPatterns := make([]string, 0, len(list.Content))
 	for _, entry := range list.Content {

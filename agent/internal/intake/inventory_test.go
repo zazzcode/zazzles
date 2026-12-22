@@ -144,8 +144,11 @@ func TestInventoryPnpmWorkspaceWithoutPackages(t *testing.T) {
 		{"settings only in a single project", singleLock, overridesOnly, ""},
 		{"settings only beside member importers", memberLock, overridesOnly,
 			`project ".": pnpm lock contains workspace importers but pnpm-workspace.yaml lists no packages`},
+		{"packages key without a value", singleLock, "packages:\n" + overridesOnly, ""},
+		{"packages key without a value beside member importers", memberLock, "packages: ~\n",
+			`project ".": pnpm lock contains workspace importers but pnpm-workspace.yaml lists no packages`},
 		{"packages key without a list", singleLock, "packages: sub/*\n",
-			`project ".": pnpm-workspace.yaml requires an explicit packages list`},
+			`project ".": pnpm-workspace.yaml packages must be a list`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := t.TempDir()

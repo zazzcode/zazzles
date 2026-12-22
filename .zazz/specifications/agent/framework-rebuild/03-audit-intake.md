@@ -39,19 +39,19 @@ revision. Leave detectors and their documentation unchanged.
 
 pnpm 11 reads `overrides` and other settings only from
 `pnpm-workspace.yaml`, so a project with no members can commit that file
-without a `packages` key. Treat such a file as a single project whose only
-member is `.` when the lock's importers are only the root. Hold the
-project when the lock names more importers, and keep holding a `packages`
-key whose value is not a list. Verified by
+without a `packages` key, or with one that has no value. pnpm lists only
+the root for both. Treat such a file as a single project whose only member
+is `.` when the lock's importers are only the root. Hold the project when
+the lock names more importers, and keep holding a `packages` key with any
+other value that is not a list. Verified by
 `TestInventoryPnpmWorkspaceWithoutPackages`.
 
 ## Implementation and review change log
 
 - December 22, 2026. A single pnpm project that committed overrides in
-  `pnpm-workspace.yaml`, as Audit's pnpm override command now writes, was
-  held for a missing `packages` list. Accept the file when the lock has
-  only the root importer.
-
+  `pnpm-workspace.yaml` was held for a missing `packages` list. Accept the
+  file when the lock has only the root importer. Audit 25 (#484) prints a
+  command that writes such a file.
 
 - December 13, 2026. Sharded Audit 19 review tightened detector evidence checks on evaluator
   fallback and withheld candidate assessments from Inspect strategy during recovery.

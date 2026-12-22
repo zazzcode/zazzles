@@ -514,21 +514,13 @@ func (t *originTrace) argument(m *sourceModule, fn *sitter.Node, index int, fiel
 		cm := t.set.modules[file]
 		sites := cm.originIndex().calls[name]
 		// A module that imports the function under another name calls it by that name.
-		for _, local := range sortedImportNames(cm) {
-			if local == name || len(cm.originIndex().calls[local]) == 0 {
+		for _, c := range cm.importedCallees() {
+			if c.local == name {
 				continue
 			}
-			first := cm.originIndex().calls[local][0]
-			callee := first.ChildByFieldName("function")
-			if first.Kind() == "new_expression" {
-				callee = first.ChildByFieldName("constructor")
-			}
-			if callee = unwrapTS(callee); callee == nil || callee.Kind() != "identifier" {
-				continue
-			}
-			for _, f := range t.set.functionsOf(cm, callee) {
+			for _, f := range t.set.functionTargets(cm, c.callee) {
 				if f.m == m && f.n.Id() == fn.Id() {
-					sites = append(sites, cm.originIndex().calls[local]...)
+					sites = append(sites[:len(sites):len(sites)], cm.originIndex().calls[c.local]...)
 				}
 			}
 		}
@@ -624,13 +616,51 @@ type originIndex struct {
 	assigned    map[string][]*sitter.Node // those to a plain name
 	// calls maps the last name of a callee to its call and new expressions.
 	calls map[string][]*sitter.Node
+	// imported lists the imported names the module calls; see importedCallees.
+	imported []importedCallee
+	// importedFrom is the number of imports the list was built from, or -1.
+	importedFrom int
+}
+
+// importedCallee is an imported name a module calls, with the identifier of
+// its first call or construction.
+type importedCallee struct {
+	local  string
+	callee *sitter.Node
+}
+
+// importedCallees lists, in name order, the imported names the module calls
+// or constructs by a plain identifier. It depends on the source and on the
+// imports, which a template module gains when it is rendered, so the list is
+// rebuilt when their number changes.
+func (m *sourceModule) importedCallees() []importedCallee {
+	idx := m.originIndex()
+	if idx.importedFrom == len(m.imports) {
+		return idx.imported
+	}
+	idx.importedFrom, idx.imported = len(m.imports), nil
+	for _, local := range sortedImportNames(m) {
+		if len(idx.calls[local]) == 0 {
+			continue
+		}
+		first := idx.calls[local][0]
+		callee := first.ChildByFieldName("function")
+		if first.Kind() == "new_expression" {
+			callee = first.ChildByFieldName("constructor")
+		}
+		if callee = unwrapTS(callee); callee == nil || callee.Kind() != "identifier" {
+			continue
+		}
+		idx.imported = append(idx.imported, importedCallee{local, callee})
+	}
+	return idx.imported
 }
 
 func (m *sourceModule) originIndex() *originIndex {
 	if m.origins != nil {
 		return m.origins
 	}
-	idx := &originIndex{calls: map[string][]*sitter.Node{}, assigned: map[string][]*sitter.Node{}}
+	idx := &originIndex{calls: map[string][]*sitter.Node{}, assigned: map[string][]*sitter.Node{}, importedFrom: -1}
 	var walk func(*sitter.Node)
 	walk = func(n *sitter.Node) {
 		switch n.Kind() {
@@ -663,14 +693,20 @@ func (m *sourceModule) originIndex() *originIndex {
 	return idx
 }
 
-// moduleFiles lists the loaded modules in a fixed order.
+// moduleFiles lists the loaded modules in a fixed order. Modules are only
+// added, so the list is rebuilt when their number changes; a caller keeps the
+// list it was given.
 func (s *moduleSet) moduleFiles() []string {
+	if len(s.fileOrder) == len(s.modules) {
+		return s.fileOrder
+	}
 	files := make([]string, 0, len(s.modules))
 	for file := range s.modules {
 		files = append(files, file)
 	}
 	sort.Strings(files)
-	return files
+	s.fileOrder = files[:len(files):len(files)]
+	return s.fileOrder
 }
 
 // parameterPatterns lists a function's parameters: the identifier or pattern of each.
@@ -958,6 +994,7 @@ func (s *moduleSet) resolveRefs(m *sourceModule, n *sitter.Node, fields []string
 	if n == nil || m == nil || depth > maxOriginDepth {
 		return nil
 	}
+	s.resolveSteps++
 	var out []originRef
 	follow := func(refs []originRef) {
 		for _, r := range refs {
@@ -1034,13 +1071,52 @@ func (s *moduleSet) resolveRefs(m *sourceModule, n *sitter.Node, fields []string
 	return []originRef{{m: m, n: n}}
 }
 
+// calleeKey names a callee expression of a loaded module.
+type calleeKey struct {
+	file string
+	id   uintptr
+}
+
+// calleeTargets is a cached answer of functionTargets, with the number of
+// imports of the callee's module when it was found.
+type calleeTargets struct {
+	refs    []originRef
+	imports int
+}
+
 // functionsOf lists the functions of the repository a callee expression names.
+//
+// The answer depends only on the sources, so it is computed once per callee:
+// a search that follows a parameter to the calls of every loaded module asks it
+// for every imported name of every module, and every search asks again. An
+// answer found while summaries are built is not kept, because loading is off
+// then and a later question may load the module the answer needs. A template
+// module gains imports when it is rendered; an answer for a callee of a module
+// whose imports changed is found again. Each caller gets its own copy.
 func (s *moduleSet) functionsOf(m *sourceModule, callee *sitter.Node) []originRef {
+	return append([]originRef(nil), s.functionTargets(m, callee)...)
+}
+
+// functionTargets is functionsOf without the copy; the caller only reads it.
+func (s *moduleSet) functionTargets(m *sourceModule, callee *sitter.Node) []originRef {
+	if m == nil || callee == nil {
+		return nil
+	}
+	key := calleeKey{m.file, callee.Id()}
+	if c, ok := s.functionRefs[key]; ok && c.imports == len(m.imports) {
+		return c.refs
+	}
 	var out []originRef
 	for _, r := range s.resolveRefs(m, callee, nil, 0) {
 		if r.n.Kind() == "function_declaration" || r.n.Kind() == "method_definition" || r.n.Kind() == "generator_function_declaration" || isFunction(r.n) {
 			out = append(out, r)
 		}
+	}
+	if !s.summaryNoLoad {
+		if s.functionRefs == nil {
+			s.functionRefs = map[calleeKey]calleeTargets{}
+		}
+		s.functionRefs[key] = calleeTargets{out, len(m.imports)}
 	}
 	return out
 }

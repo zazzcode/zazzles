@@ -299,7 +299,31 @@ func (x *rootSearch) memberResolves(m *sourceModule, n *sitter.Node) bool {
 // valueTargets resolves an expression to the functions, methods and classes of the project
 // that it names. A method of an object that is not known can be each method of that name:
 // then unclear is set, and nothing is dropped.
-func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) (out []originRef, unclear bool) {
+func (x *rootSearch) valueTargets(m *sourceModule, n *sitter.Node) ([]originRef, bool) {
+	// One reading for each node in a scan (06.P): a member expression was resolved by
+	// memberResolves and again by noteValue, and a call again for each definition of its
+	// name. The index of names, and the family of methods it fills, are complete before
+	// the first question, so the answer for a node does not change within the scan. A
+	// reading that fails is not kept.
+	key := calledPlaceKey{m, n.Id()}
+	if t, ok := x.targetsOf[key]; ok {
+		return t.targets, t.unclear
+	}
+	out, unclear := x.resolveValueTargets(m, n)
+	if x.targetsOf == nil {
+		x.targetsOf = map[calledPlaceKey]resolvedTargets{}
+	}
+	x.targetsOf[key] = resolvedTargets{out, unclear}
+	return out, unclear
+}
+
+// resolvedTargets is one answer of valueTargets.
+type resolvedTargets struct {
+	targets []originRef
+	unclear bool
+}
+
+func (x *rootSearch) resolveValueTargets(m *sourceModule, n *sitter.Node) (out []originRef, unclear bool) {
 	if fns := x.functionsAt(m, n); len(fns) > 0 {
 		return fns, false
 	}
@@ -1260,28 +1284,52 @@ func calledInProject(set *moduleSet, searches []*rootSearch, def, line analysis.
 			if at.m.file == line.File && int(at.n.StartByte()) >= line.StartByte && int(at.n.EndByte()) <= line.EndByte {
 				continue // the call at the row's own line is the registration
 			}
-			e := wholeName(at.n)
-			for e.Parent() != nil && wrapperKind(e.Parent().Kind()) {
-				e = e.Parent()
-			}
-			p := e.Parent()
-			if p == nil {
-				continue
-			}
-			isCall := (p.Kind() == "call_expression" || p.Kind() == "new_expression") && sameNode(calleeOf(p), unwrapTS(e))
-			if p.Kind() == "member_expression" {
-				if prop := textNode(p.ChildByFieldName("property"), at.m.src); prop == "call" || prop == "apply" {
-					isCall = p.Parent() != nil && p.Parent().Kind() == "call_expression"
-				}
-			}
-			if !isCall {
-				continue
-			}
-			targets, _ := x.valueTargets(at.m, wholeName(at.n))
-			if slices.ContainsFunc(targets, func(t originRef) bool { return t.m == m && sameNode(t.n, fn) }) {
+			if slices.ContainsFunc(x.callTargets(at), func(t originRef) bool { return t.m == m && sameNode(t.n, fn) }) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// calledPlaceKey is one node of one module.
+type calledPlaceKey struct {
+	m  *sourceModule
+	id uintptr
+}
+
+// callPlace is what a place of a name calls: nothing when the place is no call.
+type callPlace struct{ targets []originRef }
+
+// callTargets gives the definitions that the place of a name calls: a call or new of the
+// name, or its .call or .apply. Each place is read once in a scan, at the first question
+// that reaches it (06.P: the places of a common name were resolved again for each
+// definition of that name). A place whose reading fails is not kept, so that every
+// question that reaches it fails as before.
+func (x *rootSearch) callTargets(at originRef) []originRef {
+	key := calledPlaceKey{at.m, at.n.Id()}
+	if c, ok := x.callPlaces[key]; ok {
+		return c.targets
+	}
+	c := &callPlace{}
+	e := wholeName(at.n)
+	for e.Parent() != nil && wrapperKind(e.Parent().Kind()) {
+		e = e.Parent()
+	}
+	if p := e.Parent(); p != nil {
+		isCall := (p.Kind() == "call_expression" || p.Kind() == "new_expression") && sameNode(calleeOf(p), unwrapTS(e))
+		if p.Kind() == "member_expression" {
+			if prop := textNode(p.ChildByFieldName("property"), at.m.src); prop == "call" || prop == "apply" {
+				isCall = p.Parent() != nil && p.Parent().Kind() == "call_expression"
+			}
+		}
+		if isCall {
+			c.targets, _ = x.valueTargets(at.m, wholeName(at.n))
+		}
+	}
+	if x.callPlaces == nil {
+		x.callPlaces = map[calledPlaceKey]*callPlace{}
+	}
+	x.callPlaces[key] = c
+	return c.targets
 }

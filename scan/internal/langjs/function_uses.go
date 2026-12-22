@@ -476,11 +476,21 @@ type importedAs struct {
 
 // exportsAlone reports a function that is all that its file exports, or its default export.
 func (x *rootSearch) exportsAlone(m *sourceModule, fn *sitter.Node) bool {
-	for _, r := range x.set.exportRefs(m, "default", 0) {
-		for _, at := range append(x.set.functionsOf(r.m, r.n), r) {
-			if at.m == m && sameNode(at.n, fn) {
-				return true
-			}
+	if x.defaults == nil {
+		x.defaults = map[*sourceModule][]originRef{}
+	}
+	defaults, ok := x.defaults[m]
+	if !ok {
+		// Read once for each module: the top level of a module of 4,000 functions was read
+		// again for each of them (06.P).
+		for _, r := range x.set.exportRefs(m, "default", 0) {
+			defaults = append(append(defaults, x.set.functionsOf(r.m, r.n)...), r)
+		}
+		x.defaults[m] = defaults
+	}
+	for _, at := range defaults {
+		if at.m == m && sameNode(at.n, fn) {
+			return true
 		}
 	}
 	return false

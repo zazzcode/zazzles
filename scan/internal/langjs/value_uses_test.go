@@ -923,3 +923,85 @@ bus.before(f, g, C, D, E.prototype.m, H.prototype.n);
 		}
 	})
 }
+
+// TestCalledInProjectOrderFree checks that the answer of "the project calls it" does not
+// depend on what was asked before (06.P keeps the call places and the default exports of
+// a scan once): each definition asked alone in a fresh scan, then all of them asked
+// forwards and backwards in one scan, give the same answers. Two definitions share the
+// name check (one called through its import, one never); a default export is called by
+// another name; a call at the row's own line is the registration, and a call inside the
+// definition starts nothing.
+func TestCalledInProjectOrderFree(t *testing.T) {
+	files := map[string]string{
+		"a.js": `export function check(req) { return req; }
+`,
+		"b.js": `export function check(req) { return check(req.next); }
+`,
+		"c.js": `export default function guard(req) { return req; }
+`,
+		"d.js": `function limit(n) { return (req) => n; }
+function warm() { return 1; }
+export { limit, warm };
+`,
+		"app.js": `import { Bus } from 'hub';
+import { check } from './a.js';
+import { check as other } from './b.js';
+import shield from './c.js';
+import { limit, warm } from './d.js';
+const bus = new Bus();
+bus.route('/x', (req) => req);
+bus.before(check);
+bus.before(other);
+bus.before(shield);
+bus.before(limit(10));
+bus.before(warm);
+check({});
+shield({});
+`,
+	}
+	type ask struct {
+		def, line analysis.Span
+		key       string
+	}
+	var asks []ask
+	alone := map[string]bool{}
+	_, _, err := runValueUses(valueFixture(t, files), "", nil, parse.Options{}, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, facts parse.RegistrationFacts) {
+		for _, u := range uses.Uses {
+			asks = append(asks, ask{u.Definition, u.Line, fmt.Sprintf("%s:%d@%d", u.Definition.File, u.Definition.StartLine, u.Line.StartLine)})
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(asks) < 5 {
+		t.Fatalf("%d uses, want one for each registration", len(asks))
+	}
+	for _, a := range asks {
+		_, _, err := runValueUses(valueFixture(t, files), "", nil, parse.Options{}, func(_ *analysis.AnalysisReport, _ *parse.ValueUses, facts parse.RegistrationFacts) {
+			alone[a.key] = facts.Called(a.def, a.line)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := map[string]bool{"a.js:1@8": true, "b.js:1@9": false, "c.js:1@10": true, "d.js:1@11": false, "d.js:2@12": false}
+	for key, called := range want {
+		if got, ok := alone[key]; !ok || got != called {
+			t.Errorf("%s asked alone: called %v (asked %v), want %v", key, got, ok, called)
+		}
+	}
+	_, _, err = runValueUses(valueFixture(t, files), "", nil, parse.Options{}, func(_ *analysis.AnalysisReport, _ *parse.ValueUses, facts parse.RegistrationFacts) {
+		backward := slices.Clone(asks)
+		slices.Reverse(backward)
+		for pass, order := range [][]ask{asks, backward} {
+			for _, a := range order {
+				if got := facts.Called(a.def, a.line); got != alone[a.key] {
+					t.Errorf("pass %d, %s: called %v, alone %v", pass, a.key, got, alone[a.key])
+				}
+			}
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

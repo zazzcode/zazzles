@@ -54,9 +54,10 @@ inventory, stays a command error. A bundle without a comparison context, and
 ## Say how to declare a capture and when to stop recapturing
 
 The skill shows a complete comparison context declaration and names the
-command that prints its format. It says that a qualified online capture whose
-only recovery is `review_gaps` is planned from the digest rows that have a
-target, because a new capture of the same inputs reports the same reasons.
+command that prints its format. It says which `review_gaps` reasons better
+inputs can clear. For any other reason the agent records the gap and plans
+from the evidence, because a new capture of the same inputs reports the same
+reasons.
 Strict inspection still exits 2. Verified by
 `TestInstallRecommendationEvidenceGuidance` and
 `TestSkillShowsAuditsContextDeclaration`.

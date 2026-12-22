@@ -47,11 +47,8 @@ Exit 0 means the assessed projects returned recommendation evidence
 without reported gaps, other than `recommended_below_locked_minimum`, which
 is a planning decision. Exit 2 preserves the JSON and signals a planning
 hold. Read the reasons, recover within authority and rerun the check.
-Do not repeat a capture that cannot improve. When the run used the registries
-and both evidence flags, `qualified` is true and the only recovery reported is
-`review_gaps`, plan now: each digest row with a target is ready for a trial.
-Record the reasons once as gaps, keep rows without a target open, and let the
-trial, the recapture and `outcome` decide clearance.
+Exit 2 alone does not stop planning. When a row's recovery is `review_gaps`,
+its reasons decide, as [Recover and recheck](#recover-and-recheck) says.
 A held Yarn project (below) also exits 2. When the only rows that are not
 ready are held Yarn rows, plan the other projects from their own rows.
 A top-level `comparison binding:` reason from `inspect` holds the whole
@@ -199,10 +196,29 @@ cleared.
 
 Use the reported recovery step to select and run the authorized Audit action
 automatically within the existing grant.
-For `review_gaps`, inspect the provider, runtime and graph limits and retry
-only with better inputs. For `recommended_below_locked_minimum`, resolve the
-locked package's runtime constraint and record the result. Retrying the capture
-with the same inputs leaves the limitation in place. For `review_capability`, identify an alternative
+For `review_gaps`, read every code in the row's `reasons`; a code can carry a
+detail after a colon. Better inputs can clear these, so act on them before
+planning the affected rows:
+
+| Reason | Do first |
+|---|---|
+| `metadata_unavailable`, `metadata_timeout`, `metadata_incomplete`, `metadata_limit`, `release_age_unknown` | Follow the `enrich_copy` steps below once |
+| `runtime_unbound`, `runtime_evidence_missing` | Measure the runtime, record it with `--runtime-evidence` and capture again |
+| `every_maintained_line_excluded`, `no_compatible_maintained_line` | Resolve the runtime constraint; hold the runtime row and the rows that require it |
+| `plan_prerequisite_invalid` | Hold every action except the runtime move |
+
+When the run used the registries and the evidence flags its ecosystem
+supports, do not repeat the capture for any other reason, or for one of these
+that stays after its step: retrying the capture with the same inputs leaves
+the limitation in place. Record the reasons once as gaps and plan. For npm,
+pnpm and Yarn, take the rows of `digest.md` as
+[Apply a plan row](dependencies.md#apply-a-plan-row) says. That includes rows
+without a target: `remove-unused` rows and the refresh, parent and override
+sets. Hold a row until the rows in its `action.requires` are verified. For
+Python and Composer, plan from `remediation.json`. Copies under `Left open`
+stay open. The trial, its recapture and `outcome` or `audit compare` decide
+clearance. For `recommended_below_locked_minimum`, resolve the locked
+package's runtime constraint and record the result. For `review_capability`, identify an alternative
 source or record a capability hold. For `recapture`, fix the missing input
 or binding and rerun on the pinned revision. For Python, enrichment cannot
 restore a missing requirements file or collect omitted `pyproject.toml`

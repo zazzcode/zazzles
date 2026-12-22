@@ -55,7 +55,7 @@ in trusted storage for independent review.
 
 Use one combined Audit run with both passes at each revision. Supply
 `--comparison-context` with the original baseline commit, lineage, project roots,
-runtime, resolver and real frozen fixture receipts. Project roots are the `dir` of
+runtime and resolver, and for a frozen fixture its real receipts. Project roots are the `dir` of
 each inventory project, one per lockfile, never a workspace member. Preserve the
 exact input files.
 Audit's offline flag controls enrichment. Isolate the package manager separately.
@@ -77,9 +77,14 @@ A run against live registries needs only this declaration, with no receipts.
 ```
 
 `lineage` is any fixed name for the project. `baseline_revision` is the full
-commit ID of the original baseline in every capture, trials included. The
-other origin classes are `private_registry`, `frozen_fixture` and
-`saved_outputs`; only `frozen_fixture` takes receipts.
+commit ID of the original baseline in every capture, trials included.
+`resolver` is the project's own package manager and its version, such as
+`pnpm`, `yarn`, `uv`, `poetry` or `composer`. `runtime` lists each runtime and
+platform the project targets, such as `python 3.13` or `php 8.4`. `inventory`
+lists no Python or Composer project: for those, `project_roots` holds the
+directory of each project the run audits. The other origin classes are
+`private_registry`, `frozen_fixture` and `saved_outputs`; `frozen_fixture` also
+needs `feed_fixture_sha256`, `feed_fixture_file` and the receipts of that run.
 
 Use `retain` for all digest fields naming evidence, including resolver and runtime
 records, runner and harness, setup, teardown, logs, blocker and recovery evidence.

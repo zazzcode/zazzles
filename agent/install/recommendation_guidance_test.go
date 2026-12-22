@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -56,7 +55,7 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 			"reevaluate_copy", "candidate_evaluator_outdated", "audit ingest --raw", "--reevaluate", "lifecycle_replay_mismatch",
 			"other than `recommended_below_locked_minimum`, which is a planning decision", "the strict check does not hold on it",
 			"retrying the capture with the same inputs leaves the limitation in place", "candidate_evaluator_newer", "never reevaluate it",
-			"do not repeat a capture that cannot improve", "each digest row with a target is ready for a trial",
+			"better inputs can clear these", "do not repeat the capture for any other reason", "that includes rows without a target",
 		}},
 	}
 	for _, dir := range []string{skillDir, guidesDir} {
@@ -89,11 +88,7 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 func TestSkillShowsAuditsContextDeclaration(t *testing.T) {
 	const start = "```json\n{\n  \"schema\": \"zazzles.audit.comparison-context/v1\""
 	block := func(path ...string) string {
-		body, err := os.ReadFile(filepath.Join(append([]string{"..", ".."}, path...)...))
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, rest, found := strings.Cut(string(body), start)
+		_, rest, found := strings.Cut(readFixture(t, filepath.Join("..", ".."), filepath.Join(path...)), start)
 		example, _, closed := strings.Cut(rest, "\n```")
 		if !found || !closed {
 			t.Fatalf("%v has no context declaration", path)

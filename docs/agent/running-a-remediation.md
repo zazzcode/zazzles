@@ -83,9 +83,12 @@ capability hold for `outcome`. Planning may continue from coverage rows that
 are ready; compare the results with `audit compare`. For Python and
 Composer run `coverage --require-recommendations REPO REVISION BUNDLE` on each
 scope. Exit 2 returns diagnostic JSON with a planning hold. Preserve this
-evidence and follow each project's recovery step within the grant. When a
-qualified online capture reports only `review_gaps`, another capture gives the
-same result: plan the digest rows that have a target and record the gaps. A held Yarn
+evidence and follow each project's recovery step within the grant. For
+`review_gaps`, the reasons decide. A failed registry lookup or an unbound
+runtime needs better inputs first. Other reasons stay the same in a new
+capture: record them as gaps and
+[plan from the evidence](../../agent/assets/remediate/references/recommendations.md#recover-and-recheck).
+A held Yarn
 project also exits 2; when the only rows that are not ready are held Yarn
 rows, the other projects are planned from their own rows. An offline hold can
 leave affected work unresolved while independent supervised work continues.

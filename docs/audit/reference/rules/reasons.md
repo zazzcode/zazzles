@@ -230,7 +230,7 @@ A release that would clear can still be held. These codes appear in `eligibility
 | `release_too_new` | The release is younger than the minimum release age. A step reason ends with its publish time. | Wait until the age passes, or change the policy; see [release age](candidates.md#release-age). |
 | `release_age_unknown` | A release-age policy applies, but the publish time is missing. | Enrich a copy of the bundle. |
 | `runtime_incompatible` | The release requires a runtime or PHP extension the project binds to another version, or a disabled platform. | Plan the runtime move first; see [runtime constraints](runtime.md). |
-| `runtime_unbound` | The release requires a runtime or extension the project does not bind. | Record the runtime with `--runtime-evidence` or the manifest, then audit again. |
+| `runtime_unbound` | The release requires a runtime or extension the project does not bind. | Check the requirement on the measured runtime, or bind it in the manifest and audit again. A `--runtime-evidence` record does not bind it. |
 | `runtime_selector_unknown` | A runtime requirement uses syntax Audit cannot evaluate. | Check the requirement by hand. |
 | `peer_incompatible` | A locked peer, or an installed optional peer, is outside the release's peer range. | Move the peer as well; joint sets try this. |
 | `peer_context_unbound` | A required peer is not locked, resolves to several locked versions, or its range cannot be evaluated. | Preview the change to see the peer the package manager picks. |

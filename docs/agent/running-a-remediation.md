@@ -82,14 +82,14 @@ input committed as a symbolic link. Keep the baseline commit and record a
 capability hold for `outcome`. Planning may continue from coverage rows that
 are ready; compare the results with `audit compare`. For Python and
 Composer run `coverage --require-recommendations REPO REVISION BUNDLE` on each
-scope. Exit 2 returns diagnostic JSON with a planning hold. Preserve this
-evidence and follow each project's recovery step within the grant. For
-`review_gaps`, the reasons decide. A failed registry lookup or an unbound
-runtime needs better inputs first. Other reasons stay the same in a new
+scope. Exit 2 returns diagnostic JSON: at least one row is not ready. Preserve
+this evidence and follow each project's recovery step within the grant. For
+`review_gaps`, the reasons decide. A failed or skipped registry lookup needs
+better inputs first, and a runtime constraint that excludes every maintained
+line holds the work that depends on it. Other reasons stay the same in a new
 capture: record them as gaps and
 [plan from the evidence](../../agent/assets/remediate/references/recommendations.md#recover-and-recheck).
-A held Yarn
-project also exits 2; when the only rows that are not ready are held Yarn
+A held Yarn project also exits 2; when the only rows that are not ready are held Yarn
 rows, the other projects are planned from their own rows. An offline hold can
 leave affected work unresolved while independent supervised work continues.
 Exit 1 reports a command error. Correct it and rerun before using the output.

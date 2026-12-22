@@ -80,11 +80,14 @@ A run against live registries needs only this declaration, with no receipts.
 commit ID of the original baseline in every capture, trials included.
 `resolver` is the project's own package manager and its version, such as
 `pnpm`, `yarn`, `uv`, `poetry` or `composer`. `runtime` lists each runtime and
-platform the project targets, such as `python 3.13` or `php 8.4`. `inventory`
-lists no Python or Composer project: for those, `project_roots` holds the
-directory of each project the run audits. The other origin classes are
+platform the project targets, such as `python 3.13` or `php 8.4`. For an npm,
+pnpm or Yarn capture, `project_roots` holds exactly the directories that
+`inventory` lists, also when the repository has other projects. `inventory`
+lists no Python or Composer project: for a capture of those, name the
+directory of each project that run audits. The other origin classes are
 `private_registry`, `frozen_fixture` and `saved_outputs`; `frozen_fixture` also
-needs `feed_fixture_sha256`, `feed_fixture_file` and the receipts of that run.
+needs `feed_fixture` (its name), `feed_fixture_sha256`, `feed_fixture_file` and
+the receipts of that run.
 
 Use `retain` for all digest fields naming evidence, including resolver and runtime
 records, runner and harness, setup, teardown, logs, blocker and recovery evidence.

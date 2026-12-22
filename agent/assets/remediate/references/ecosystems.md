@@ -48,10 +48,11 @@ Handle each scope's status independently.
   verify the scope, revision, digests, holds, detector passes and limits.
 - Exit 1 means the command failed. Diagnose and rerun that scope before
   relying on its output. Treat unexpected codes as errors too.
-- Exit 2 returns diagnostic JSON with a planning hold. Preserve the JSON, read
-  affected project reasons and recover or recapture within the grant. If offline
-  evidence stays incomplete, continue independent supervised work and keep the
-  affected assessment open.
+- Exit 2 returns diagnostic JSON: at least one project is not ready. Preserve
+  the JSON and follow each project's recovery step. For `review_gaps`, the
+  reasons decide what to recover, hold or plan, as
+  [Recover and recheck](recommendations.md#recover-and-recheck) says. Keep the
+  gaps open and continue independent supervised work.
 
 Qualification and completion remain false. Investigate missing inputs, failed
 passes and changed bytes.

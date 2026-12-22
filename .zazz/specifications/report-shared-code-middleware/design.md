@@ -295,7 +295,7 @@ bus.route("/pay", pay)              # line 4, entry e2
 | `object_id` | The object the call is made on, or null. An object row is saved once, only when a saved row names it (by `object_id` or a placement group), and holds the entries whose own lines name it; `handed_to` lists only saved objects. |
 | `object_tie` | Which entries of the object row the row is tied to: `none`, `all_entries`, or `not_function_entries` (those not of the kind `function`: the row of a function entry, as two function entries are never tied to each other). Any value but `none` needs an object and reaches at least one of its entries. A row states its ties: a reader reads them from `entry_ids` and `object_tie`, never from the object row for a row whose `object_tie` is `none`. |
 | `entry_ids` | The entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are those of the object row that `object_tie` names. When an existing reader adds entries (`placement` with the source `reader`), `entry_ids` holds the own lines and the entries that the reader records, and the `reach` `these_entries` says that the reader records every one of them. A tie by the same object stays on the object row, which `object_tie` names, and is never mixed into `entry_ids`: proven and unproven entries stay apart (the Owner bar of step 06). |
-| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","group":null,"order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `group` or `cannot_tell`. `group` is null unless `reach` is `group`, which only the source `model` writes: then `{"by","object_id","path","kind"}` names one group of entries of one kind that [step 08](08-registration-question.md#4-decisions) listed, with `by` `object` (the row's object and objects handed to it), `named_object` (another object, by `object_id`) or `folder` (by `path`). Both readers count its members again from the saved rows. `order` is a number only from a reader that knows a whole chain. |
+| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","group":null,"order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`, and from rule 5 ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also `called_inside_handlers` (handlers call it in their own code), which only the source `model` writes. `reach` is `these_entries`, `group` or `cannot_tell`. `group` is null unless `reach` is `group`, which only the source `model` writes: then `{"by","object_id","path","kind"}` names one group of entries of one kind that [step 08](08-registration-question.md#4-decisions) listed, with `by` `object` (the row's object and objects handed to it), `named_object` (another object, by `object_id`) or `folder` (by `path`). Both readers count its members again from the saved rows. `order` is a number only from a reader that knows a whole chain. |
 | `limits` | A sorted subset of `conditional`, `object_unresolved`, `lines_left_out`, `entries_left_out` and `files_unread`. 06 does not set `entries_left_out`. |
 | `lines_left_out` | On a row: the further lines of the same definition after the budget of 64, more than 0 exactly with the limit `lines_left_out`. |
 | `unresolved_values` | On an object: the values handed to it that name no definition and no package. A name that the language binds in every module, as Python's `__name__`, is a value of the language and not counted; each language decides it by its own grammar and runtime, never by a framework. |
@@ -313,8 +313,11 @@ own claim, and what it checks is not read here.
 
 Save one roster for each object and never one for each row. A function handed to an object with 2,000 entries costs one reference. A function in the registration
 of twelve routes is twelve rows with one entry each. The reader groups rows by definition. Join a registered definition to problems by position only: a use belongs
-to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. A tie adds an entry behind
-the place: it is listed with the card's callers, marked by its source, has no result of its own, and [section 3](#3-assigning-homes-and-counting-problems) counts it.
+to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. From rule 5 an entry of a row's `entry_ids` (source
+`ties`), and an entry that a saved placement of the source `model` settles (source `model`: before or after the handler, with `these_entries` the entries of
+the row's object that `object_tie` names, with `group` the group's members), stands behind the place: it is listed with the card's callers, marked by its
+source, has no result of its own, and [section 3](#3-assigning-homes-and-counting-problems) counts it. An entry tied only by the same object, without such a
+placement, is a fact and a count on the object, never an entry behind the place ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)).
 
 Budgets are 64 saved lines for one definition, 64 untied rows for one file and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`.
 A language applies the budgets of a definition and a file; the scan applies the budgets of a file and of the scan once, after the languages merge. A row is untied
@@ -323,7 +326,9 @@ every reference against the existing reader budgets. `SelectEntries` keeps only 
 
 For presentation, compare only inside one object: the entries on an object that do not have a function in their own lines. Show ten with an exact remainder and a
 link to the roster of the object at the fragment `review-object-` followed by the hexadecimal part of the object ID. No comparison across objects, folders or
-applications, and none when a roster is cut. Say “Registered” and “Handed to”, never “runs”, unless a placement says so. Then name its source.
+applications, and none when a roster is cut. Say “Registered” and “Handed to”, never “runs”, unless a placement says so. Then name its source. Beside a route
+stand only the rows whose `entry_ids` hold it and the rows that a model placement settles for it; the other rows on its object are one count with a link
+to the roster.
 
 ### 2.5 Identity, validation and compatibility
 
@@ -367,8 +372,9 @@ that a `placement` has a known source and values, and that every location in a f
 
 **Eligible operation, one definition for rules 2, 3, 4 and 5.** An operation is eligible for a card when two or more entries stand behind it.
 The entries are counted as `entries_by_source` over the sources that the saved rule counts for a home: the roster under rules 2 through 4;
-from rule 5 on ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also the ties of the innermost registered
-definition that holds it and the members of a group chosen by a saved placement. A rule 4 file holds ties as facts only. One function
+from rule 5 on ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also the entries behind the innermost registered
+definition that holds it, by the sources `ties` and `model` of [section 2.4](#24-registered-functions): its rows' `entry_ids`, and the entries that a
+saved model placement settles, the object's entries for `these_entries` or the members of a chosen group. A tie by the same object alone counts for no home. A rule 4 file holds ties as facts only. One function
 computes the count; the scanner and the Agent each implement it once over the saved rows, from the same definition (a reader's check that [section 2](#2-data-contract) names), and the shared corpus compares the two. The
 scanner counts from the full set before any budget cut. A saved row that was cut says so with its `entries_left_out` or
 `lines_left_out`; a reader accepts a saved count that is at least the count it recomputes from the saved rows and at most that count plus
@@ -530,8 +536,8 @@ and definitions separately.
    linked findings, label and ID. Keep links for shared Review and context separately. Follow the [filter walkthrough](350-repair-impact.md#middleware-filter-walkthrough).
    Entries with neither local nor shared active work stay listed last, as today; step 03 does not fold them behind a count. Each has an
    addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
-   lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
-   on its object have and it does not: a route gap, a problem at the route with status Review, “found by comparison, not judged by the
+   lines, of its reader's records and of a model answer that settles it, whether they run (“not established” unless a placement says so),
+   one count line for the other functions on its object, and a function that similar routes on its object have and it does not: a route gap, a problem at the route with status Review, “found by comparison, not judged by the
    model”. A problem with fewer than two entries behind its operation stays here, and so do the facts of a registered function without
    a problem inside; “not established” then describes the tie count on the record.
 
@@ -573,7 +579,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Shared card | The distinct recorded entries of its roster | Problem counts by worst outcome on the row; distinct entries for each outcome on each problem line |
 | Application setting | The distinct members of its application, or “reach not recorded” | The setting's own status |
 | Setting for a group | Its exact members, or its qualifier when members are not listed | The setting's own status |
-| Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. A problem with fewer than two entries behind its operation stays with its entry, which says “Entries behind it: not established” when the ties are unknown | The outcomes of the problems inside |
+| Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries behind its definition ([2.4](#24-registered-functions)): entries tied by their own lines or a reader's records, and the entries that a model answer of [08](08-registration-question.md) settles, the object's entries or one listed group, each source named. Entries on its object and on objects handed to it that no answer settled are shown as a count, not joined. A problem with fewer than two entries behind its operation stays with its entry, which says “Entries behind it: not established” when the ties are unknown | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
 - Use [350 P](350-repair-impact.md#sequence-repairs-by-impact) for repair order. Keep the default
@@ -592,7 +598,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 
 Example · a hook has two problems on a single function entry. A helper of equal priority with two
 evidenced callers takes precedence. A third function with evidence on nine distinct routes comes
-first. In 08 the hook can gain a card through a model-selected group of 140 additional routes.
+first. In 08 the hook can gain a card through a model-selected group, the routes of the gateway's folder.
 Show the source of that count and verify those routes. Its impact remains one evidenced entry,
 so the helper and the nine-route function still come first.
 

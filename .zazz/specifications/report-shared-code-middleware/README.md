@@ -49,12 +49,12 @@ as if they concerned one place.
 With steps 06 and 07 the record of that function entry says: two problems inside a
 registered function, handed to the server object, entries behind it not established. No
 route's own line names that object, so the syntax ties no entry to it, and the report does
-not invent a count. Read by hand, the hook runs for all 140 recorded routes of the gateway.
+not invent a count. Read by hand, the hook runs for every route of the gateway.
 Without step 08 the hook therefore gets no card and stands in the repair list after places
 of the same outcome with a known count. Step 08 asks the model whether it runs,
 and for which of the groups of entries listed in the request: groups by object and by folder,
-built from saved facts. An answer of before the handler with the group of the 140 routes in
-the gateway's folder, at or above the floor, gives “140 recorded routes in” the deepest folder that holds them, “(count from the model)”, a card, and a verification list. Its rank depends on evidenced impact. Without a chosen
+built from saved facts. An answer of before the handler with the group of the routes in
+the gateway's folder, at or above the floor, gives “N recorded routes in” the deepest folder that holds them, “(count from the model)”, a card, and a verification list. Its rank depends on evidenced impact. Without a chosen
 group the count stays “not established”. Services such as a webhook client that several resolvers and routes use
 are shared code cards in the same report.
 
@@ -237,13 +237,13 @@ and caller membership.
 | [350 · Result columns](350-result-columns.md) | A proven disclosure can disappear into Poor practice. | Rule 3 adds six counts and one final status per claim. | Exposed and Vulnerable share repair priority and SARIF error severity. |
 | [363 · Hold triggers once](363-hold-triggers-once.md) | A v2 response repeats the full text of every hold trigger on every item. | The v2 response stores each distinct trigger once in `hold_triggers`; a hold names its triggers by position. Packet v1 is unchanged. | Both guides resolve the positions in their reading rule. |
 | [06 · Registered functions](06-middleware.md) | A function can run for many entries that never call it. A reader for each framework is a list that never ends. | One collector for three languages saves the line, the object and the tie as rule 4. It names no framework. Existing readers add order where they already know it. | Nothing yet. The JSON reference explains the fields. |
-| [07 · Registered functions in the report](07-middleware-report.md) | A problem inside a registered function looks local, though many entries may stand behind it. | The v2 packet carries registrations, objects and the entries behind each function. | Three homes across four sections. A registered function with a problem inside and known entries is a card. Route records show the functions registered for them and those that similar routes have. One repair list. |
+| [07 · Registered functions in the report](07-middleware-report.md) | A problem inside a registered function looks local, though many entries may stand behind it. | The v2 packet carries registrations, objects and the entries behind each function: proven ties and the entries a model answer settles. Rule 5 reads every saved placement. | Three homes across four sections. A registered function with a problem inside and known entries is a card. Route records name only the functions the code ties to them or an answer settles, and count the rest on their object. One repair list. |
 | [13 · No limit on login attempts](13-login-attempts.md) | A login route with no cap on attempts lets a password be guessed without limit. | One closed question for each route that checks or sets a credential, found from saved account facts. Built first after 07. | “No limit on login attempts was found in the scanned code.” Poor practice at most. |
 | [10a · Options of a call, collected](10-call-options.md) | A library can be told to be unsafe, or left unsafe because an option was not given. A reader for each library is a list that never ends. | One collector for three languages saves a call on a value that is not project code, with its whole argument list, in three places. It names no library and no option. | Nothing yet. The JSON reference explains the rows. |
 | [10b · Options of a call, asked](10-call-options.md#10b--the-closed-question) | Only the model can say whether the arguments, and the options that are absent, leave a weakness. | One closed question for each saved row, measured first. | Confirmed vulnerability when an input can exploit the call and the path was read whole, Poor practice for a weak setting, “in the code that was scanned”. |
 | [12 · Cross-site change](12-cross-site-change.md) | A route that changes state and trusts a cookie can be driven from another site. | One closed question for each state-changing route that reads a cookie, with the rows of 06 and 10a. | A cross-site request forgery finding, Confirmed or Review. |
 | [11 · Route checks](11-route-checks.md) | A route can lack the check its path neighbours have, or have a check too weak for what it does. | A comparison by path on the rows of 06, and one closed question for each selected route. The bound of 07 stays. | Missing authorization, Confirmed on whole text, otherwise Review, “found by comparison”. |
-| [08 · Question](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each open row, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
+| [08 · Question](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each row tied only by its object and each untied row, within a budget, floor 0.6, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
 | [09 · Headers and deployment](09-security-headers.md) | A proxy can set a header that the application never mentions. | Outline for a separate decision, after 01. Settings of a library that no reader knows moved to 10. | One qualified settings result where warranted, with unknown deployment behavior visible. |
 
 Read 01 and 02 as independent inputs. Settings are useful immediately. Definition identity solves
@@ -251,7 +251,9 @@ the ambiguity of assigned functions. 02 is stacked on 01 and 03 on 02, so 03 has
 projection before persisting it. This separates navigation review from compatibility review.
 05 consumes that index. [Issue 350](350-result-columns.md#review-model) adds six outcomes and a
 single check answer. 06 adds registrations to the saved facts. 07 presents them. **08 is built together with 06 and 07**
-(owner, 2026-12-21): the model settles the rows that the code cannot prove.
+(owner, 2026-12-21): the model settles the rows that the code cannot prove. The three are one lane of stacked pull
+requests, 07 on 06 and 08 on 07, merged in that order. 07 reads every saved placement and is complete offline; 08 only
+asks and writes placements, and merges when its paid check passes. The sample refresh waits for 08.
 
 **Detection steps after 07** (owner, 2026-12-21, not yet approved for building). 13 and 10 to 12 add
 detection for weaknesses that only registration or setting facts can show. They follow 07, in this
@@ -377,13 +379,13 @@ The rows after the two document rows describe future implementation only. Perfor
 | [350](350-result-columns.md#review-model) | A, A2, B, E, P1, P2, C1, C2, D1, D2 | `stage` then immediate parent | Per slice | Reviewed plan | Six outcomes, impact order and one saved protection answer | C supplies the checkpoint build |
 | [363](363-hold-triggers-once.md) | `packet-hold-triggers` | `stage` | 16 | 05 merged | Exact reconstruction of every v2 item, refused older saved responses, sizes before and after | Each hold trigger stands once in a v2 response |
 | 06 | `report-registrations` | `stage` after the approved predecessor | about 87, one pull request by an `atomic` exception (owner, 2026-12-21) | 350 and owner checkpoint approval, [328 part 2 A](../scan/328-form-route-uses.md) (PR 418) merged or 06 stacked on it, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
-| 07 | `report-middleware` | `report-registrations` | 50 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 5), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
+| 07 | `report-middleware` | `report-registrations` | about 54 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by proven and settled ties (rule 5), every placement read, route lists by the owner's bar, packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 13 | `report-login-attempt-limit` | `stage` after 07 | 18 | 06 and 07 merged, the free count passed, the owner's request, the paid check passed (cap 40 requests) | Request parity, nothing above Poor practice, no word about a proxy | Credential routes get a Poor practice finding when no limit on attempts is seen |
 | 10a | `report-call-options` | `stage` after 07 | 34 | 07 merged, [issue 328](https://github.com/zazzcode/zazzles/issues/328), the free count passed | A new saved rule with both readers, three places, no library or option name, nothing else changes | Call rows saved and validated. No page change and no request |
 | 10b | `report-call-options-question` | `report-call-options` | 24 | 10a, the owner's request, the paid check passed (cap 250 requests) | Request parity, a limit forbids Confirmed and `safe_as_written`, one claim one finding | Saved rows carry a model answer; six new finding types |
 | 12 | `report-cross-site-change` | `stage` after 10a | 16 | 07 and 10a merged, the free count passed, the owner's request, the paid check passed (cap 60 requests) | Request parity, an unread registration gives Review | State-changing routes that read a cookie are judged |
 | 11 | `report-route-checks` | `stage` after 07 | 30 | 07 merged, the owner's answer to the fork on set F, the free count passed, the owner's request, the paid check passed (cap 180 requests) | Request parity, the bound of 07 and all access facts unchanged, Go never decides a check is enough | Routes selected by path neighbours, account data or fixed content are judged |
-| 08 | `report-registration-question` | `stage` | 19 | Built together with 06 and 07 (owner, 2026-12-21), the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
+| 08 | `report-registration-question` | `report-middleware` | about 27 | Built together with 06 and 07 (owner, 2026-12-21), 07 below it, the free count passed, the owner's word, the paid check passed (cap 200 requests) | Request parity, no status from an answer, no saved field and no reading code changed, one accounting phase | Rows tied only by their object and untied rows carry a model answer in judged scans |
 
 The rows 13 to 11 stand in build order. Together they are about 122 counted files and a paid cap of
 530 requests. A cap is a proposal: no paid request is authorized by this plan. Free counts cost nothing.
@@ -399,9 +401,10 @@ unread and the free measurement is reviewed with the code it measures. There is 
 06a, 06b and 06c. The withdrawn adapters needed three new pinned samples and about 34 files.
 The general plan needs neither.
 
-07 now includes the two version files, bringing its estimate to 50. Rule 5 covers the writer, both
-validators, the schema, the field guide, the architecture page and SARIF. If the refreshed estimate reaches the configured warning,
-plan a split at section 8 step 2. Keep rule 5 and both readers together before the page changes.
+07 now includes the two version files and the two validator files of 06 with their tests (spec refresh of
+2026-12-22), bringing its estimate to about 54. Rule 5 covers the writer, both
+validators, the schema, the field guide, the architecture page and SARIF. The estimate reaches the configured warning,
+so plan a split at section 8 step 2. Keep rule 5 and both readers together before the page changes.
 Update the slice table with the owner before starting a new layer.
 
 04 rose from 49 to 54 to 60 counted files with its design check: the export path, the

@@ -48,9 +48,9 @@ one of these calls hands over a path with a slash and after it an array, a text 
 that is a group body itself. Each call is made by a plain name, and each argument is a fixed value: a text
 without a variable in it, a number, `true`, `false`, `null`, an array of these, a constant or class name, a class
 constant, these joined or negated, a value the closure took with `use`, or a closure whose own `use` takes only
-such values; a text with a variable is fixed only when the variable is such a value. Any other statement, and any other argument (`$req->id`, `$_GET['d']`, `exec(...)`, `include`,
-`yield`, an arrow function), makes it a handler: an assignment, a condition, a loop, a
-`return`, an `echo`, a call of a function, or a call on anything that is no parameter of the closure (`$this`, a
+such values; a text with a variable is fixed only when the variable is such a value. Any other statement, and
+any other argument (`$req->id`, `$_GET['d']`, `exec(...)`, `include`, `yield`, an arrow function), makes it a
+handler: an assignment, a condition, a loop, a `return`, an `echo`, a call of a function, or a call on anything that is no parameter of the closure (`$this`, a
 field, a class, a variable it takes over with `use`). The dangerous calls of a closure handed over in a group body
 are found under the function.
 

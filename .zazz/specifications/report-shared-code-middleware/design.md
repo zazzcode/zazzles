@@ -269,12 +269,12 @@ bus.route("/pay", pay)              # line 4, entry e2
 
 ```json
 {
-  "shared_code":{"version":3,
+  "shared_code":{"version":4,
     "objects":[
       {"id":"obj:v1:9a…","label":"bus","sha256":"abcd…",
        "span":{"file":"app.py","start_line":1,"end_line":1,"start_byte":0,"end_byte":3},
        "entry_ids":["e1","e2"],"entries_left_out":0,"entries_outside_selection":0,"handed_to":[],
-       "package_values":{"total":0,"lines":[]}}
+       "package_values":{"total":0,"lines":[]},"unresolved_values":0}
     ],
     "registrations":[
       {"id":"reg:v1:17…",
@@ -282,8 +282,9 @@ bus.route("/pay", pay)              # line 4, entry e2
          "span":{"file":"app.py","start_line":2,"end_line":2,"start_byte":18,"end_byte":41}},
        "definition":{"name":"check_token","result_handed":false,"sha256":"ef01…",
          "span":{"file":"auth.py","start_line":4,"end_line":9,"start_byte":80,"end_byte":225}},
-       "object_id":"obj:v1:9a…","entry_ids":[],"placement":null,"limits":[]}
-    ]}
+       "object_id":"obj:v1:9a…","entry_ids":[],"placement":null,"limits":[],"lines_left_out":0}
+    ],
+    "untied_left_out":0,"untied_without_object":0}
 }
 ```
 
@@ -292,9 +293,12 @@ bus.route("/pay", pay)              # line 4, entry e2
 | `site.kind` | `value` (the name stands as a value, or a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
 | `definition` | The function, method, class or inline function of the project: display name or null, span and file digest. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Null with the limit `definition_unresolved`. |
 | `object_id` | The object the call is made on, or null. An object row is saved once and holds the entries whose own lines name it. |
-| `entry_ids` | Only the entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are read from the object row. |
+| `entry_ids` | The entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are read from the object row. When an existing reader adds entries (`placement` with the source `reader`), the row lists every entry it is tied to, those of its object included, so that `entry_ids` alone says what it reaches. A reader reads `entry_ids` when it is not empty, else the object row. |
 | `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","group":null,"order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `group` or `cannot_tell`. `group` is null unless `reach` is `group`, which only the source `model` writes: then `{"by","object_id","path","kind"}` names one group of entries of one kind that [step 08](08-registration-question.md#4-decisions) listed, with `by` `object` (the row's object and objects handed to it), `named_object` (another object, by `object_id`) or `folder` (by `path`). Both readers count its members again from the saved rows. `order` is a number only from a reader that knows a whole chain. |
-| `limits` | A subset of `conditional`, `object_unresolved`, `definition_unresolved`, `lines_left_out` and `entries_left_out`. |
+| `limits` | A sorted subset of `conditional`, `object_unresolved`, `definition_unresolved`, `lines_left_out`, `entries_left_out` and `files_unread`. 06 sets neither `definition_unresolved` (a value that names no definition is the count `unresolved_values` of its object) nor `entries_left_out`. |
+| `lines_left_out` | On a row: the further lines of the same definition after the budget of 64, more than 0 exactly with the limit `lines_left_out`. |
+| `unresolved_values` | On an object: the values handed to it that name no definition and no package. |
+| `untied_left_out`, `untied_without_object` | On `shared_code`: the untied rows cut by the budgets (64 in a file, 512 in a scan), and the untied lines without a positive sign, counted and not saved. |
 | `entries_outside_selection` | On an object: the number of its entries that `SelectEntries` removed. Zero in a scan of all entries. The page then says that they are not shown, never that no entry shares the object. |
 | `handed_to` | On an object: `[{"object_id":"obj:v1:…","span":{…},"sha256":"…"}]` for each line that hands this object to another one. |
 
@@ -311,7 +315,7 @@ of twelve routes is twelve rows with one entry each. The reader groups rows by d
 to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. A tie adds an entry behind
 the place: it is listed with the card's callers, marked by its source, has no result of its own, and [section 3](#3-assigning-homes-and-counting-problems) counts it.
 
-Budgets are 64 saved lines for one definition and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`. Count the two arrays and
+Budgets are 64 saved lines for one definition, 64 untied rows for one file and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`. Count the two arrays and
 every reference against the existing reader budgets. `SelectEntries` keeps only present entry IDs on objects and rows.
 
 For presentation, compare only inside one object: the entries on an object that do not have a function in their own lines. Show ten with an exact remainder and a

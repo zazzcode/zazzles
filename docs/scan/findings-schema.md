@@ -306,7 +306,7 @@ control is missing, or that an entry without a finding is safe.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `version` | Rule version, now 3. Rule 3 lists operations, value steps and wrappers, and no middleware, saves `cards` and `included_pages`, and counts each repair outcome on its own. A report of another version asks for a rescan. |
+| `version` | Rule version, now 4. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `untied_left_out` and `untied_without_object`. A report of another version asks for a rescan. |
 | `places` | Every shared place, without a cap, ordered by `counts.vulnerable` and `counts.exposed` together, then `counts.poor_practice`, `counts.review` and `counts.entries`, each descending, then by `id`. |
 | `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
@@ -354,6 +354,108 @@ names the rule and asks for a rescan: `--validate-run` and the HTML and SARIF ex
 with it. So a report of rule 2, which has other count names, is asked for a rescan and is
 not called malformed. `shared_code` without `version` is another rule too. A `version` that
 is not an integer, `null` included, is malformed, as for `schema_version`.
+
+#### Registered functions
+
+A registered function is a function, method, class or inline function of the project that a
+line of code hands to other code: `app.use(check)`, `@bus.before` on a function,
+`#[UseGuard(AuthGuard::class)]`, or its full name in a text, such as
+`MIDDLEWARE = ["accounts.middleware.Trace"]`. Each such line is one row of
+`shared_code.registrations`. A row is a fact about the code. It is no finding, gives no status,
+never makes a result Protected and changes no other part of the report. No page, text export
+or SARIF result shows the rows yet.
+
+| Member | Values and interpretation |
+| --- | --- |
+| `registrations[]` | One row for each line that hands a function over and can matter for an entry, sorted by `id`. An empty array when there is none. |
+| `registrations[].id` | `reg:v1:` and the SHA-256 of the compact JSON array `["registration", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte]`, the last three `null` without a definition. |
+| `registrations[].site` | The line that hands the function over: `kind`, `span` and the file's `sha256`. `kind` is `value` (the name stands as a value, or as a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (an existing reader supplies the row, and no line hands the function over). |
+| `registrations[].definition` | The function: `name` (its display name, or null for an inline function), `span`, the file's `sha256`, and `result_handed`, true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). Then the definition is the function that the factory returns, when it returns exactly one function of its own; else the factory. Null only with the limit `definition_unresolved`. |
+| `registrations[].object_id` | The [object](#registered-functions) that the call is made on, or null: a receiver that is a package, or no receiver. |
+| `registrations[].entry_ids` | The entries that have this line as their own: their registration, or a mark on their handler. When an existing reader adds entries, the row lists every entry it is tied to, those of its object included. Empty when the row is tied through its object only: then its entries are those of `objects[].entry_ids`. Sorted. |
+| `registrations[].placement` | Null, or what is known about when the function runs: `source` (`reader` from the Express or Next.js reader, `model` from a later step), `runs` (`before_the_handler`, `after_the_handler`, `is_the_handler`, `not_for_requests` or `cannot_tell`), `reach` (`these_entries`: the row's entries; `group`; `cannot_tell`), `group` (null unless `reach` is `group`, which only the source `model` writes) and `order` (its place in the chain that the reader records, from 0, or null). |
+| `registrations[].limits` | What was not read, sorted, from a closed list: `conditional` (the line stands in a branch or a loop), `object_unresolved` (the object has no binding that the scan resolves), `definition_unresolved`, `lines_left_out` (see the next member), `entries_left_out` and `files_unread` (a file of tests that was not read may hide a part of the row, because the definition or a tied entry lies in a file of tests). This build sets neither `definition_unresolved` nor `entries_left_out`: a value that names no definition is counted on its object (`unresolved_values`). |
+| `registrations[].lines_left_out` | The further lines of the same definition after its first 64; more than 0 exactly with the limit `lines_left_out`. |
+| `objects[]` | One row for each object that a row names or whose entries other code takes, sorted by `id`. |
+| `objects[].id` | `obj:v1:` and the SHA-256 of `["object", file, file digest, start byte, end byte]` of its binding. |
+| `objects[].label`, `span`, `sha256` | The name of the binding or null, and where it is bound. |
+| `objects[].entry_ids` | The entries registered on the object: those with a registration of their own on it, and the `function` entries whose function a line hands to it. Sorted. |
+| `objects[].entries_left_out`, `entries_outside_selection` | Entries not listed: none in this build, and the entries that a [filtered scan](#inputs-and-applied-scope) removed. A page then says that entries outside the selection are not shown, never that no entry shares the object. |
+| `objects[].handed_to[]` | Each line that hands this object to another one, such as a router mounted on an application: `object_id` of the other object, `span` and `sha256` of the line. |
+| `objects[].package_values` | `total` of the values from a package handed to the object, such as `app.use(cors())`, and the first 8 `lines` (`span`, `sha256`). They get no row. |
+| `objects[].unresolved_values` | The values handed to the object that name no definition and no package, such as a parameter, an element or a spread. They get no row. |
+| `untied_left_out` | The untied rows left out by the budgets: 64 for one file and 512 for one scan. |
+| `untied_without_object` | The lines that would be untied rows but show nothing that ties them to the application: no object of the project and no full name in text. They are counted, not saved. |
+
+**How a row is tied.** A row ties a function to entries in one of two ways. The entry has the
+line as its own: `app.get('/orders', rateLimit, listOrders)` ties `rateLimit` to `GET /orders`
+only, listed in `entry_ids`. Or the row hands the function to the object that the entry is
+registered on: `app.use(check)` ties `check` to every entry on `app`, listed once in
+`objects[].entry_ids`. Two `function` entries handed to one object are not tied to each other.
+A row with no entry, *untied*, is saved only when the function is never called by the project
+and the line names an object of the project or a full name in text. A filtered scan keeps only
+the entries it selects; a row that loses every entry stays only when it would have been saved
+untied, and is never moved to another entry.
+
+**A tie is not a call.** A tie says that the function is registered beside an entry. It does not
+say that the function runs for the entry, in which order, or what it checks. In Express,
+`app.use(audit)` written after `app.get('/early', ...)` is tied to `/early` through `app`, but
+Express does not run it for that route. Only a `placement` says when the function runs, and it
+names its source.
+
+**Find the registrations of one function.** This example is the saved result of
+`scan/cli/testdata/registrations/readers/express`, shortened. The functions are in `auth.js`;
+`server.js` has `const app = express()` on line 4, `app.get('/early', ...)` on line 7,
+`app.use(audit)` on line 8, `app.use(requireLogin)` on line 9 and
+`app.get('/orders', rateLimit, ...)` on line 13.
+
+```json
+{
+  "registrations": [
+    {
+      "id": "reg:v1:bf88b063…",
+      "site": {"kind": "value", "span": {"file": "server.js", "start_line": 8, "end_line": 8, "start_byte": 280, "end_byte": 294}, "sha256": "b8beeec2…"},
+      "definition": {"name": "audit", "result_handed": false, "span": {"file": "auth.js", "start_line": 4, "end_line": 4, "start_byte": 308, "end_byte": 373}, "sha256": "91446859…"},
+      "object_id": "obj:v1:3243122b…",
+      "entry_ids": [],
+      "placement": null,
+      "limits": [],
+      "lines_left_out": 0
+    }
+  ],
+  "objects": [
+    {
+      "id": "obj:v1:3243122b…",
+      "label": "app",
+      "span": {"file": "server.js", "start_line": 4, "end_line": 4, "start_byte": 158, "end_byte": 173},
+      "entry_ids": ["entry:v1:14e98058…", "entry:v1:77276a9b…"],
+      "handed_to": [],
+      "package_values": {"total": 0, "lines": []},
+      "unresolved_values": 0
+    }
+  ]
+}
+```
+
+1. Take the function's file and byte range, here `auth.js` 308 to 373 for `audit`. The rows of
+   `registrations` whose `definition.span` is that range, with the same `sha256`, are its
+   registrations. Its name is shown, but the range decides.
+2. Each row's `site` is the line that hands the function over: `server.js` line 8.
+3. Its `entry_ids` is empty, so the entries come from its object: `object_id` leads to the
+   object `app`, whose `entry_ids` are `GET /orders` and `GET /early` in `entries`.
+4. `placement` is null: nothing says whether `audit` runs for these routes. Here it does not
+   run for `GET /early`, which is registered before it. The row of `requireLogin` on line 9 has
+   the placement `{"source": "reader", "runs": "before_the_handler", "reach": "cannot_tell",
+   "order": 0}`. The Express reader records it first in the chain of `GET /orders` and,
+   through the router mounted on `/admin`, of `GET /admin/stats`, so the row lists its
+   entries itself: those two and `GET /early`, which it keeps through `app`. The reader does
+   not record it for `GET /early`, so the reach is `cannot_tell`.
+
+Both readers check every row and object: well-formed IDs derived as above, the digests of the
+read files, known entries and objects, sorted lists without duplicates, the closed lists of
+kinds, limits and placement values, a `group` only with the reach `group` and never from the
+source `reader`, the budgets, and that every object is used. A report of another rule asks for
+a rescan, as above.
 
 ### List of sensitive field names
 

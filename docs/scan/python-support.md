@@ -204,6 +204,26 @@ call that was not read (the gap `log_transform_unresolved`).
 
 `--routes` lists Flask, Quart, FastAPI and RESTX routes only. The others appear with `--analyze`.
 
+### Registered functions
+
+The saved file lists each line that hands a function of the project to other code under
+`shared_code.registrations`, with the object it is handed to and the entries tied to it
+([JSON reference](findings-schema.md#registered-functions)). A row is a fact: it changes no status
+and no page shows it yet. The rows are found by the grammar, with no list of frameworks:
+
+- **A name as a value**, `app.before_request(check)`, and a decorator that hands the function to an
+  object, `@bus.before` on `check_token`. A decorator of the project that wraps a function, such as
+  `@login_required` defined in the project, gives a row of that decorator tied to the route it marks.
+- **A called factory**, `app.before_request(require_role('admin'))`: the row has `result_handed`.
+- **An inline `lambda`**, `bus.use(lambda req: req)`.
+- **A full dotted name in a text**, `MIDDLEWARE = ["accounts.middleware.Trace"]`: a row of the site kind
+  `text`. Such a row is tied to no entry: it is saved, but no route list shows it.
+
+A row is tied to the entries that have the line as their own, and else to the entries registered
+on the same object, such as the routes of `app`. A tie is not a call: it says that the function is
+registered beside the routes, not that it runs for them. A value under a keyword, `sender=Model`,
+is no row of its own, and a decorator of a package gives none.
+
 ### WSGI applications
 
 A WSGI application gives entries when it picks its handler from a table by the request path:

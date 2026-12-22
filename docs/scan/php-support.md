@@ -114,6 +114,30 @@ routing by the name of the class (CodeIgniter, Yii, CakePHP), and routes in YAML
 - A function that only a function of a package calls, without a mark, an argument or a base class of that package.
 - Functions beyond the bound of work in a large library: the gap `work_limit` names how many.
 
+### Registered functions
+
+The saved file lists each line that hands a function of the project to other code under
+`shared_code.registrations`, with the object it is handed to and the entries tied to it
+([JSON reference](findings-schema.md#registered-functions)). A row is a fact: it changes no status
+and no page shows it yet. The rows are found by the grammar, with no list of frameworks:
+
+- **A name as a value**, `$app->add([Auth::class, 'check'])`, and a class named in an attribute,
+  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes.
+- **A called factory**, `$app->add(Auth::limit(10))`: the row has `result_handed`.
+- **An inline function**, `$app->add(function ($req, $next) { ... })`.
+- **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list
+  or a class under `services:` in `config/services.yaml`: a row of the site kind `text`. Such a row is
+  tied to no entry: it is saved, but no route list shows it.
+
+A row is tied to the entries that have the line as their own, such as the routes of a marked
+controller, and else to the entries registered on the same object. A tie is not a call: it says
+that the function is registered beside the routes, not that it runs for them. A variable bound to a
+closure, `$check = function (...) { ... }; $app->add($check)`, gives the row of that closure. A value
+that names no definition, such as a parameter or an array element, is counted on the object
+(`unresolved_values`), not saved. `$app->mount('/reports', Reports::class)` is no entry today, so
+the rows beside it are tied to `function` entries or to none
+([issue 271](https://github.com/zazzcode/zazzles/issues/271)).
+
 ## What is checked
 
 The [class table](detection-capabilities.md#vulnerability-families) shows which weaknesses are read

@@ -378,6 +378,35 @@ never those of `isAuthorized`. Nothing links it to `app.use(...)` or to the rout
   it took 0.2 s without this step, the whole lodash package 3.3 s instead of 1 s, the npm package 1.8 s instead of 0.9 s, and
   `corepack.cjs` 3.2 s instead of 2.2 s. The work is bounded by the limits above, not by a clock.
 
+## Registered functions
+
+The saved file lists each line that hands a function of the project to other code under
+`shared_code.registrations`, with the object it is handed to and the entries tied to it
+([JSON reference](../findings-schema.md#registered-functions)). A row is a fact: it changes no
+status and no page shows it yet. The rows are found by the grammar, with no list of frameworks:
+
+- **A name as a value**, `app.use(requireLogin)` or `router.get('/a', check, show)`, and a class or
+  function named in a decorator, `@UseGuards(AuthGuard)` on a handler or on its class.
+- **A called factory**, `app.use(isAuthorized())`: the row has `result_handed`, and its definition is the
+  function that `isAuthorized` returns.
+- **An inline function**, `app.use((req, res, next) => { ... })`.
+
+A row is tied to the entries that have the line as their own, such as the route of
+`app.get('/a', check, show)` or the routes of a decorated class, and else to the entries
+registered on the same object. A tie is not a call: `app.use(audit)` written after a route is
+tied to it through `app`, though Express runs it only for later routes. Two more facts come from
+the existing readers: an Express route gives the middleware that its access evidence records a
+`placement` with the source `reader` and its order in the chain, also through a mounted router,
+and a Next.js `middleware.ts` gives one row of the site kind `reader`, tied to the routes that
+its matcher covers.
+
+Not covered: JavaScript has no full name of a function in text, so a name in a list of strings or
+in a configuration file gives no row. A class handed with no object, such as
+`{ provide: APP_GUARD, useClass: SessionGuard }`, is counted in `untied_without_object`, not
+saved. A route registered by a call that is not named after an HTTP method, such as
+`hub.route('/orders', list)`, is no entry today, so the rows beside it are tied to `function`
+entries or to none ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
+
 ## Type facts and semantic judgment
 
 A raw named URL parameter can start as a string. Hooks, validation/coercion, JSON decoding, assignments

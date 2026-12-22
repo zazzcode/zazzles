@@ -378,6 +378,13 @@
             "type": "string"
           }
         },
+        "edits": {
+          "description": "IDs of the other declarations the action also edits: those of the same installed copy, whose commands follow the row's own, and those of another copy that must admit what the action installs, which no command of the row changes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "recommendation": {
           "description": "ID of the recommendation in remediation.json the action came from.",
           "type": "string"
@@ -520,7 +527,7 @@
           "$ref": "#/$defs/BandCounts"
         },
         "via": {
-          "description": "ID of the set row that clears this dependency's copies.",
+          "description": "ID of the row that clears this dependency's copies: the set row of an override or refresh-in-range row, or for a none row the one other table row that clears every cleared copy it reaches.",
           "type": "string"
         },
         "refs": {

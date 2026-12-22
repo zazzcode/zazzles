@@ -92,8 +92,54 @@ func (b *projectBuilder) classifyDependency(r *row) {
 			r.via = setID(b.dir(), setRefresh)
 		}
 	default:
-		r.class = ClassNone
+		// clears.via of a none row is set by order once every copy has its final row
+		// (noneVia).
+		r.class, r.via = ClassNone, ""
 	}
+}
+
+// noneVia sets clears.via of every kept none row from the rows that clear its copies at the end
+// of order, after a joint combination's copies have moved to the member last in canonical order
+// and removals have claimed theirs.
+func (b *projectBuilder) noneVia() {
+	for _, r := range b.deps {
+		if r.class == ClassNone && !r.removed {
+			r.via = b.clearingRow(r)
+		}
+	}
+}
+
+// clearingRow is the ID of the one other table row that clears every cleared copy the row
+// reaches, such as the row of a declaration of the same location whose commands edit this one,
+// or a parent-led row clearing a copy reached through a declared dependency that shares the
+// child; "" when no copy is cleared, a set member clears one, or two rows share them.
+//
+// Rule: following the named row must leave no edit of this row's declaration unsaid. A row whose
+// action edits this declaration is named only when its commands edit it too, or when it has no
+// command at all: its action then lists the declaration in action.edits, so "cleared by row n"
+// holds for the plan the row records. A row whose move clears the copies without an edit of
+// this declaration (the parent of a shared child) is named whatever its commands.
+func (b *projectBuilder) clearingRow(r *row) string {
+	var by *row
+	for _, c := range b.reachable(r.id) {
+		switch {
+		case c.cleared == nil:
+		case by == nil:
+			by = c.cleared
+		case by != c.cleared:
+			return ""
+		}
+	}
+	if by == nil || by == r || by.kind == KindPackage {
+		return ""
+	}
+	if by.own != nil && slices.Contains(by.own.allEdits(), r.id) {
+		commands, _ := b.installCommands(b.commandContext(), by.subject, by.own)
+		if len(commands) > 0 && !slices.Contains(by.own.edits, r.id) {
+			return ""
+		}
+	}
+	return by.id
 }
 
 // isReplace is rule 2 in companion terms: the recommendation found no release and every trial

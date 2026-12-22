@@ -116,7 +116,10 @@ adds: whether a mark reads a member of an object of the project (`MarkObject`); 
 the line (`Within`); a parameter as one binding inside its body, with the parameter bindings listed, and an
 object of the project passed to such a parameter as a value on the call; a method written in an object literal
 as an inline function (JavaScript); and the manifest unit of a file (JavaScript; the other readers have no
-browser entry, so their project is one unit). Each addition changes
+browser entry, so their project is one unit). Round 2 adds whether a value in a mark is what the mark is
+about (`MarkSubject`), notes a Python decorator of the project that only wraps as a mark, and gives the
+JavaScript binding of a call's bound result as its declarator, the binding of every other use of the name.
+Each addition changes
 no report and no request, and A's unchanged-output test runs with it.
 
 Step 0 of section 8 tests each addition on the blind fixtures before any other work. When a
@@ -139,6 +142,7 @@ one line of why. M means modify and N means new.
 | N | `scan/internal/{langjs,langpy,langphp}/{registrations,registrations_test}.go` | The table of full names of the language's definitions and the run of the scan with registrations. No walk. |
 | M | `scan/internal/parse/{value_uses,value_uses_test}.go`, `scan/internal/{langjs,langpy,langphp}/{value_uses,value_uses_test}.go` | The additions of section 2 to the collection, in its own files. |
 | M | `scan/internal/pipeline/pipeline.go` | The scan runs with the collection. |
+| M | `scan/internal/langpy/function_uses.go` | Round 2: the language's own decorators (`languageDecorator`) apart from a project wrapper, so the collection notes the wrapper as a mark while the call graph keeps reading it as handing the function to nobody. |
 | M | `scan/internal/parse/operation_function.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `scan/internal/report/dynamic_http_test.go`, `A/functions.go`, [02](02-functions.md), `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md` | 06.R, and the rule in the JSON reference and the architecture page. `dynamic_http_test.go` is added by review pass 1: it holds the one test of the text and the page of a card on a returned function. Only these captures may change: `scan/cli/testdata/operation-function/`, `scan/internal/langjs/testdata/string-flow/{analysis,checked-analysis}.json`, `scan/cli/testdata/architecture-baseline.json` and `agent/cli/testdata/no-loss/pins.json`. |
 | M | `C/wire_native.go` | Native presence of the two arrays. |
 | M | `docs/scan/detection-capabilities.md`, `docs/scan/analysis/node-inputs.md`, `docs/scan/{python-support,php-support}.md` | 06.U. |
@@ -183,7 +187,8 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
      decorator or attribute on another definition, with or without arguments, counts as
      standing as a value, also where the grammar does not call it an expression, as in a PHP
      attribute: `#[UseGuard(AuthGuard::class)]` on a controller method is a line for `AuthGuard`.
-     A project decorator's own name or call is such a value too, with or without arguments:
+     A project decorator's own name or call is such a value too, with or without arguments,
+     also a decorator that only wraps the function it gets:
      `@any_owner` and `@register('x')` give a row of `any_owner` and `register`, with no object.
      A base class, mixin or interface of the project named in a class header is a value of the
      same direction: the row of the base, never of the subclass. It is an own line of the
@@ -246,7 +251,12 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   `app.route(p).get(a).put(b)` the value `b` ties to the PUT entry only. A tie at a mark line, or
   at a function entry's handed-over line, holds for a row of a marked definition only when that
   definition holds the entry's handler. The objects of an entry come only from uses outside its
-  handlers.
+  handlers. At a mark that hands a function entry over, a value written in the mark ties to that
+  entry by its own line only when it is what the mark is about, the mark's own name or call or a
+  value standing by itself as a positional argument of the mark (the guard in
+  `@guarded(AuthGuard)`), and only when the mark's target holds the entry's function; a function
+  written in the mark (a type thunk) and a value under a keyword or a name (`sender=Model`) stay
+  untied.
 
   `object_unresolved` is for a line whose object is a name of the project that could stand for
   more than one binding, such as a parameter that its body assigns again. A line whose receiver is a name of a package (the
@@ -316,7 +326,9 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     whose result is handed over, does not count;
   - the line passes the span rule above;
   - it has a positive sign: its object is an object of the project, a parameter bound to one
-    included, or its value is a full name in text;
+    included, or its value is a full name in text. The name that the result of the call at the
+    row's own line is bound to (`const server = make(handler)`) is no sign, unless that object
+    is handed to an object with entries;
   - its manifest unit (the folder of the nearest manifest of its language) has an entry that
     is not a browser entry, or has no entry.
 
@@ -592,7 +604,7 @@ written, and the fixture author writes them before the collector runs.
 | Fixture | Source, in short | Expected rows |
 | --- | --- | --- |
 | G1 · resolvers registered on the server | `gql = Server()`, `gql.resolve("Query.orders", listOrders)`, `gql.resolve("Mutation.pay", pay)`, `gql.use(audit)` | `listOrders` and `pay` hold a dangerous call, so they are function entries on `gql`. One row for each, object `gql`, untied: two function entries are not tied to each other. One row for `audit`, which holds no dangerous call and is no entry: object `gql`, tied through it to the two resolver entries. A variant in which `audit` holds a dangerous call makes it a function entry too, and its row is untied. |
-| G2 · a schema built from a resolver map | `const resolvers = { Query: { orders: listOrders }, Mutation: { pay } }`, `const schema = build({ typeDefs, resolvers })`, `const handler = serve({ schema, plugins: [audit] })` | The function entries `listOrders` and `pay` have their own lines inside the object literal, which is no call, so they name no object. They give no row: an untied line of a function entry is saved only when it names an object. One row for `audit`: object `handler` (the name the result of `serve` is bound to), with no entries on it. It is shown as untied: “Entries behind it: not established”. [08](08-registration-question.md) can answer it. |
+| G2 · a schema built from a resolver map | `const resolvers = { Query: { orders: listOrders }, Mutation: { pay } }`, `const schema = build({ typeDefs, resolvers })`, `const handler = serve({ schema, plugins: [audit] })` | The function entries `listOrders` and `pay` have their own lines inside the object literal, which is no call, so they name no object. They give no row: an untied line of a function entry is saved only when it names an object. The line of `audit` has the object `handler`, the name the result of `serve` is bound to at that line, with no entries on it and handed to no object with entries: no positive sign, so it is counted as `untied_without_object` (round 2 of the revision), not saved. |
 
 G2 is the honest limit of the two ties: a binding is no object, and `handed_to` starts at
 an object with entries. Widening the object rule once, by grammar, would tie `audit` to both
@@ -788,3 +800,12 @@ side of `&&` (JavaScript) and `and` (Python) is no longer read as returned, as a
 itself returns stays without a label, pinned as a limit and named in the JSON reference and on the PHP page (section 4). Section 3
 admits `scan/internal/report/dynamic_http_test.go` for the test of the card's text and page. The Python page says that the entry
 and the function of one operation have different names.
+
+2026-12-21 · Owner-directed revision, round 2 (after the re-measure of 000d8f2c) · Section 4: a Python decorator of the
+project that only wraps the handler is a mark like any other, so its own name or call ties by the mark line; at a mark that
+hands a function entry over, only what the mark is about (its own name or call, or a value standing by itself as a positional
+argument) ties by its own line, and only when the mark's target holds the function, so type thunks and `sender=Model` stay
+untied; the name bound at the row's own line is no positive sign unless that object is handed to an object with entries. The
+further clause "not any local binding" is not taken: measured on the 169 untied rows of the re-measure it would drop 100 rows
+clearly not for requests, but it loses 9 hand rows that run for requests. Section 2 and 3 name the additions. Section 7: G2's
+plugin row is a count.

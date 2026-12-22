@@ -112,7 +112,10 @@ project decorator's own name or call, and a project class named as an attribute,
 gets; the function whose body holds the line (`Within`); a parameter as one binding inside its body, with the
 parameter bindings listed (`Parameters`), and an object of the project passed to such a parameter as a
 `CallValue` of kind object; and, in JavaScript, a method written in an object literal as a function written
-in place.
+in place. Its round 2 added whether a value in a mark is what the mark is about (`MarkSubject`: the mark's own
+name or call, or a value standing by itself as a positional argument); in Python, a decorator of the project
+that only wraps the function as a mark (only the language's own decorators mark nothing); and, in JavaScript,
+the declarator as the binding of a call's bound result, the binding of every other use of that name.
 
 ## 3. Scope
 

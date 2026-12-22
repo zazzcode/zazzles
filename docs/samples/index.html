@@ -41,10 +41,10 @@ a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <body>
 <main>
 <h1>Zazzles sample reports</h1>
-<h2>Seven target applications</h2>
-<p>Zazzles runs Dependency Audit and Code Scan on the same seven intentionally vulnerable applications. Each app name opens its repository. Code Scan reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet.</p>
+<h2>Nine target applications</h2>
+<p>Zazzles runs Dependency Audit on nine intentionally vulnerable applications and Code Scan on seven of them. Each app name opens its repository. Code Scan reports for capital and Damn-Vulnerable-GraphQL-Application are not published yet. vuln-yarn-berry and vuln-yarn-classic are Yarn samples for Dependency Audit only.</p>
 <h3>Dependency Audit</h3>
-<p>Dependency Audit finds known vulnerabilities in the packages an application installs and proposes a remediation plan: runtime prerequisites, lockfile refreshes, package upgrades and the decisions left open. Each Audit report comes from a live audit of a pinned revision on 2026-12-20, with remediation recommendations. The <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">sample notes</a> list each revision.</p>
+<p>Dependency Audit finds known vulnerabilities in the packages an application installs and proposes a remediation plan: runtime prerequisites, lockfile refreshes, package upgrades and the decisions left open. Each Audit report comes from a live audit of a pinned revision between 2026-12-20 and 2026-12-22, with remediation recommendations. The <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">sample notes</a> list each revision.</p>
 <p>Start with <a href="dependency-audit/juice-shop/report.html">juice-shop</a> to follow a proposed plan across two projects. Open <a href="dependency-audit/capital/report.html#decisions">capital</a> to see why a fix might need a decision. Findings and Recommendations are the machine-readable files a remediation agent reads. Every app includes a CycloneDX inventory. The <a href="dependency-audit/python-lockfiles/report.html">Python lockfile fixtures</a> show uv, Poetry, Pipenv, PDM and pylock inputs.</p>
 <h3>Code Scan</h3>
 <p>Code Scan traces untrusted input to sensitive operations and records the controls on each path. A decision model then judges that evidence. These are saved reports on intentionally vulnerable applications. Expand an entry to see the source evidence, the outcome and the remediation.</p>
@@ -90,6 +90,18 @@ a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 <div><h4 id="app-Damn-Vulnerable-GraphQL-Application"><a href="https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application">Damn-Vulnerable-GraphQL-Application</a></h4><small>Python · 46 PyPI pins only</small></div>
 <div><b>Dependency Audit</b><a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/report.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit report">Report</a> <a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/findings.json.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit findings">Findings</a> <a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/remediation.json.html" aria-label="Damn-Vulnerable-GraphQL-Application Dependency Audit recommendations">Recommendations</a></div>
 <div><b>CycloneDX</b><a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/inventory.html" aria-label="Damn-Vulnerable-GraphQL-Application CycloneDX inventory">Inventory</a> <a href="dependency-audit/Damn-Vulnerable-GraphQL-Application/sbom.cdx.json" aria-label="Damn-Vulnerable-GraphQL-Application CycloneDX json">JSON</a><small>46 components</small></div>
+<div><b>Code Scan</b><small>No published report</small></div>
+</section>
+<section class="app" aria-labelledby="app-vuln-yarn-berry">
+<div><h4 id="app-vuln-yarn-berry"><a href="https://github.com/zazzcode/vuln-yarn-berry">vuln-yarn-berry</a></h4><small>Yarn 4 · workspace</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/vuln-yarn-berry/report.html" aria-label="vuln-yarn-berry Dependency Audit report">Report</a> <a href="dependency-audit/vuln-yarn-berry/findings.json.html" aria-label="vuln-yarn-berry Dependency Audit findings">Findings</a> <a href="dependency-audit/vuln-yarn-berry/remediation.json.html" aria-label="vuln-yarn-berry Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/vuln-yarn-berry/inventory.html" aria-label="vuln-yarn-berry CycloneDX inventory">Inventory</a> <a href="dependency-audit/vuln-yarn-berry/sbom.cdx.json" aria-label="vuln-yarn-berry CycloneDX json">JSON</a><small>15 components</small></div>
+<div><b>Code Scan</b><small>No published report</small></div>
+</section>
+<section class="app" aria-labelledby="app-vuln-yarn-classic">
+<div><h4 id="app-vuln-yarn-classic"><a href="https://github.com/zazzcode/vuln-yarn-classic">vuln-yarn-classic</a></h4><small>Yarn 1 · workspace</small></div>
+<div><b>Dependency Audit</b><a href="dependency-audit/vuln-yarn-classic/report.html" aria-label="vuln-yarn-classic Dependency Audit report">Report</a> <a href="dependency-audit/vuln-yarn-classic/findings.json.html" aria-label="vuln-yarn-classic Dependency Audit findings">Findings</a> <a href="dependency-audit/vuln-yarn-classic/remediation.json.html" aria-label="vuln-yarn-classic Dependency Audit recommendations">Recommendations</a></div>
+<div><b>CycloneDX</b><a href="dependency-audit/vuln-yarn-classic/inventory.html" aria-label="vuln-yarn-classic CycloneDX inventory">Inventory</a> <a href="dependency-audit/vuln-yarn-classic/sbom.cdx.json" aria-label="vuln-yarn-classic CycloneDX json">JSON</a><small>14 components</small></div>
 <div><b>Code Scan</b><small>No published report</small></div>
 </section>
 <p class="note">These are saved examples. Review the <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">source revisions and coverage</a> before comparing reports. The inventories describe captured inputs. They cannot confirm a deployment.</p>

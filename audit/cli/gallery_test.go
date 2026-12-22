@@ -32,8 +32,8 @@ func TestAuditPlanningGallery(t *testing.T) {
 		{"capital", "https://github.com/Checkmarx/capital", 97, 235, 286},
 		{"DVWA", "https://github.com/digininja/DVWA", 1, 2, 2},
 		{"Damn-Vulnerable-GraphQL-Application", "https://github.com/dolevf/Damn-Vulnerable-GraphQL-Application", 13, 56, 56},
-		{"vuln-yarn-berry", "https://github.com/zazzcode/vuln-yarn-berry", 0, 0, 0},
-		{"vuln-yarn-classic", "https://github.com/zazzcode/vuln-yarn-classic", 0, 0, 0},
+		{"vuln-yarn-berry", "https://github.com/zazzcode/vuln-yarn-berry", 7, 10, 10},
+		{"vuln-yarn-classic", "https://github.com/zazzcode/vuln-yarn-classic", 6, 9, 9},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
 			dir := filepath.Join("../../docs/samples/dependency-audit", sample.name)

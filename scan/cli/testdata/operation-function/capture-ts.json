@@ -9058,7 +9058,7 @@
     }
   ],
   "shared_code": {
-    "version": 3,
+    "version": 4,
     "places": [
       {
         "id": "place:v1:426202054a1947fb89da479ba09803ed34627ec2494b89cc353feab39896d2cd",
@@ -9165,7 +9165,75 @@
         ]
       }
     ],
-    "included_pages": []
+    "included_pages": [],
+    "registrations": [
+      {
+        "id": "reg:v1:b8d0d68d7ecf26e036bb29c5bd699e8ce3880934aea58b7d8b28264129fbf01e",
+        "site": {
+          "kind": "value",
+          "sha256": "203e5eb48467e348a703e308f4871d371ec9b7d971e40c5d3daa98b2bec6dff7",
+          "span": {
+            "file": "server.ts",
+            "start_line": 30,
+            "end_line": 30,
+            "start_byte": 746,
+            "end_byte": 781
+          }
+        },
+        "definition": {
+          "name": "guard",
+          "result_handed": true,
+          "sha256": "a4d8fb6de2d06e912ccd4cd9e8fc08e3723d2fce58e4b7491ba4f8ab868d200a",
+          "span": {
+            "file": "lib/tasks.ts",
+            "start_line": 8,
+            "end_line": 13,
+            "start_byte": 190,
+            "end_byte": 343
+          }
+        },
+        "object_id": "obj:v1:171cd971df4fb1cf980f75b3435cf97b9d860175282ad4cbeb8a0814650633fc",
+        "entry_ids": [
+          "entry:v1:818a2f077d811e8792fcfcdf2ea2f31ae9dc3a3cb09ff876a50dd3efcc9a0f3e"
+        ],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj:v1:171cd971df4fb1cf980f75b3435cf97b9d860175282ad4cbeb8a0814650633fc",
+        "label": "app",
+        "sha256": "203e5eb48467e348a703e308f4871d371ec9b7d971e40c5d3daa98b2bec6dff7",
+        "span": {
+          "file": "server.ts",
+          "start_line": 6,
+          "end_line": 6,
+          "start_byte": 181,
+          "end_byte": 196
+        },
+        "entry_ids": [
+          "entry:v1:35a75d86e8ed103879ffd73c94570d4ea2feb0c13dc0a18a8be6a800d4f2a26c",
+          "entry:v1:5d99cf0519fe271d0fab90df870b57dcb0c9146ccfefb699217fd6f40104cbb2",
+          "entry:v1:7fae233c2407af3bc9ebd5d67cc52a7d602b6b969ae1a72531cae17218ca77e9",
+          "entry:v1:818a2f077d811e8792fcfcdf2ea2f31ae9dc3a3cb09ff876a50dd3efcc9a0f3e",
+          "entry:v1:ad04fb13a56be204b97b816a0d9cc35e1a6b745d819aa77c733d6913a1802f36",
+          "entry:v1:c13b99d8428ffadcd4a6b1e4ea76cd1cf8c34f303c2c97f3a567166570942bd5",
+          "entry:v1:f5815c07427a620b53a1cb637e8af163e41bd8433471aa981e9524180c2f67bb"
+        ],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      }
+    ],
+    "untied_left_out": 0,
+    "untied_without_object": 0
   },
   "sensitive_fields": {
     "source": "foundation",

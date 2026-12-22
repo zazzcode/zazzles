@@ -440,9 +440,22 @@ func TestSharedCodeSchema(t *testing.T) {
 		"sharedEntry":        reflect.TypeFor[analysis.SharedPlaceEntry](),
 		"sharedCard":         reflect.TypeFor[analysis.SharedCard](),
 		"sharedIncludedPage": reflect.TypeFor[analysis.SharedIncludedPage](),
+		// Rule 4: every member is present, the nullable ones too.
+		"registeredFunction":   reflect.TypeFor[analysis.Registration](),
+		"registeredSite":       reflect.TypeFor[analysis.RegistrationSite](),
+		"registeredDefinition": reflect.TypeFor[analysis.RegisteredDefinition](),
+		"registeredPlacement":  reflect.TypeFor[analysis.RegistrationPlacement](),
+		"placementGroup":       reflect.TypeFor[analysis.PlacementGroup](),
+		"registeredObject":     reflect.TypeFor[analysis.RegistrationObject](),
+		"objectHandedTo":       reflect.TypeFor[analysis.ObjectHandedTo](),
+		"packageValues":        reflect.TypeFor[analysis.PackageValues](),
+		"sourceLine":           reflect.TypeFor[analysis.SourceLine](),
 	} {
 		var names, mandatory []string
 		for i := range ty.NumField() {
+			if !ty.Field(i).IsExported() {
+				continue
+			}
 			name, _, _ := strings.Cut(ty.Field(i).Tag.Get("json"), ",")
 			names = append(names, name)
 			if !optional[name] {

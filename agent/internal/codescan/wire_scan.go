@@ -659,6 +659,9 @@ func checkKeyValue(d *json.Decoder, t reflect.Type, closed bool, cache map[refle
 			if !known && (closed || t == reflect.TypeFor[scanDescriptor]() || closedLoggingType(t)) && fields != nil {
 				return errors.New("invalid_schema: unknown request field")
 			}
+			if !known && registrationClosedType(t) {
+				return errors.New("invalid_schema: unknown member of a registered function")
+			}
 			if !known && t == reflect.TypeFor[savedSharedCounts]() {
 				// The counts are a closed list: a rule 3 report never holds
 				// the combined numbers of an earlier rule beside its own.
@@ -693,6 +696,13 @@ func checkKeyValue(d *json.Decoder, t reflect.Type, closed bool, cache map[refle
 		for _, name := range nativeRequired {
 			if !seen[name] {
 				return errors.New("invalid_schema: missing native findings member")
+			}
+		}
+		if native {
+			for _, name := range registrationNullable[t] {
+				if !seen[name] {
+					return errors.New("invalid_schema: missing member of a registered function")
+				}
 			}
 		}
 		if closed || t == reflect.TypeFor[judgmentUse]() {

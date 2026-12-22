@@ -221,6 +221,10 @@ type AnalysisReport struct {
 	// SharedCode lists the places in the code that several entries reach,
 	// computed from the final statuses. Older reports have none.
 	SharedCode *SharedCodeReport `json:"shared_code,omitempty"`
+	// Registered are the registered functions that the language runners collected
+	// (step 06), carried to SharedCode, which saves them. A saved report holds them in
+	// SharedCode only.
+	Registered *RegisteredFunctions `json:"-"`
 	// Applications are the project roots that settings name, with their
 	// entries. Older reports and reports without such a setting have none.
 	Applications []Application `json:"applications,omitempty"`

@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -19,6 +20,27 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 	var regs parse.Registrations
 	r, _, err := runValueUses(inv, entry, checks, options, func(r *analysis.AnalysisReport, uses *parse.ValueUses, facts parse.RegistrationFacts) {
 		regs = parse.CollectRegistrations(r, uses, facts)
+		parse.SavedRegistrations(r, regs, facts)
 	})
 	return r, regs, err
+}
+
+// definitionLabel is the display label of a definition of the project (step 06): the label
+// of its function row, or the name of its class.
+func (s *moduleSet) definitionLabel(at analysis.Span) *string {
+	m := s.modules[at.File]
+	if m == nil || m.tree == nil {
+		return nil
+	}
+	return parse.DefinitionLabel(parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return jsCallable(n, m.src)
+	}, Decorator: jsDecorator}, m.src, at)
+}
+
+// fileDigest is the SHA-256 of a file that the set parsed.
+func (s *moduleSet) fileDigest(file string) (string, bool) {
+	if m := s.modules[file]; m != nil {
+		return m.hash, true
+	}
+	return "", false
 }

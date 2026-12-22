@@ -142,6 +142,9 @@ func index(r report) (i reportIndex, err error) {
 	if err := validateSharedCode(r.SharedCode, i); err != nil {
 		return i, err
 	}
+	if err := validateRegistrations(r, i); err != nil {
+		return i, err
+	}
 	cards, err := validateCardIndex(r, i)
 	i.cards = cards
 	return i, err

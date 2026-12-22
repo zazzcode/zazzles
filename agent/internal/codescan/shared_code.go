@@ -24,6 +24,12 @@ type savedSharedCode struct {
 	// Cards and IncludedPages are the card index (card_index.go).
 	Cards         []savedCard         `json:"cards"`
 	IncludedPages []savedIncludedPage `json:"included_pages"`
+	// Registrations and Objects are the registered functions of rule 4
+	// (wire_registrations.go).
+	Registrations       []savedRegistration `json:"registrations"`
+	Objects             []savedObject       `json:"objects"`
+	UntiedLeftOut       int                 `json:"untied_left_out"`
+	UntiedWithoutObject int                 `json:"untied_without_object"`
 }
 
 type savedSharedPlace struct {

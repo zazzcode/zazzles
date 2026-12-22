@@ -90,7 +90,16 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[CommandPath]():             {"dependency"},
 	reflect.TypeFor[XSSPath]():                 {"dependency"},
 	reflect.TypeFor[InputValueFact]():          {"dependency"},
-	reflect.TypeFor[SharedCodeReport]():        {"version", "places"},
+	reflect.TypeFor[SharedCodeReport]():        {"version", "places", "registrations", "objects", "untied_left_out", "untied_without_object"},
+	reflect.TypeFor[Registration]():            {"id", "site", "definition", "object_id", "entry_ids", "placement", "limits", "lines_left_out"},
+	reflect.TypeFor[RegistrationSite]():        {"kind", "sha256", "span"},
+	reflect.TypeFor[RegisteredDefinition]():    {"name", "result_handed", "sha256", "span"},
+	reflect.TypeFor[RegistrationPlacement]():   {"source", "runs", "reach", "group", "order"},
+	reflect.TypeFor[PlacementGroup]():          {"by", "object_id", "path", "kind"},
+	reflect.TypeFor[RegistrationObject]():      {"id", "label", "sha256", "span", "entry_ids", "entries_left_out", "entries_outside_selection", "handed_to", "package_values", "unresolved_values"},
+	reflect.TypeFor[ObjectHandedTo]():          {"object_id", "span", "sha256"},
+	reflect.TypeFor[PackageValues]():           {"total", "lines"},
+	reflect.TypeFor[SourceLine]():              {"span", "sha256"},
 	reflect.TypeFor[SharedPlace]():             {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
 	reflect.TypeFor[SharedPlaceCounts]():       {"entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"},
 	reflect.TypeFor[SharedPlaceEntry]():        {"entry_id", "use_ids", "statuses", "input_source_here"},
@@ -198,10 +207,10 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 				return fmt.Errorf("%s: case alias of a contract field", child)
 			}
 		}
-		if !known && !r.wireOnly && ty == reflect.TypeFor[SharedPlaceCounts]() {
+		if !known && !r.wireOnly && (ty == reflect.TypeFor[SharedPlaceCounts]() || registrationWireType(ty)) {
 			// The counts are a closed list: a rule 3 report never holds the
-			// combined numbers of an earlier rule beside its own. The key is
-			// input, so it is quoted and cut.
+			// combined numbers of an earlier rule beside its own. The rows of
+			// rule 4 are closed too. The key is input, so it is quoted and cut.
 			return fmt.Errorf("%s: unknown member %.64q", path, key)
 		}
 		if seen[key] {
@@ -250,9 +259,28 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 	return nil
 }
 
+// registrationWireType reports a saved type of rule 4, whose members are a closed list
+// (design 2.4: all keys of a row are required, and no other).
+func registrationWireType(ty reflect.Type) bool {
+	switch ty {
+	case reflect.TypeFor[Registration](), reflect.TypeFor[RegistrationSite](), reflect.TypeFor[RegisteredDefinition](),
+		reflect.TypeFor[RegistrationPlacement](), reflect.TypeFor[PlacementGroup](), reflect.TypeFor[RegistrationObject](),
+		reflect.TypeFor[ObjectHandedTo](), reflect.TypeFor[PackageValues](), reflect.TypeFor[SourceLine]():
+		return true
+	}
+	return false
+}
+
 func savedFieldRequired(ty reflect.Type, key string) bool {
 	if ty == reflect.TypeFor[SharedPlaceEntry]() && key == "input_source_here" {
 		// Present for every entry, and null for every role but a value step.
+		return false
+	}
+	if ty == reflect.TypeFor[Registration]() && (key == "definition" || key == "object_id" || key == "placement") ||
+		ty == reflect.TypeFor[RegisteredDefinition]() && key == "name" || ty == reflect.TypeFor[RegistrationObject]() && key == "label" ||
+		ty == reflect.TypeFor[RegistrationPlacement]() && (key == "group" || key == "order") ||
+		ty == reflect.TypeFor[PlacementGroup]() && (key == "object_id" || key == "path") {
+		// Present, and null when there is none.
 		return false
 	}
 	for _, required := range savedRequired[ty] {
@@ -315,7 +343,7 @@ func savedIndexedList(path string, elem reflect.Type) bool {
 	case "grouped_use_ids", "linked_use_ids", "related_findings", "server_side_requests",
 		"use_ids", "coverage_row_ids", "linked_finding_ids", "resolution_indices", "omission_indices",
 		"related_entries", "citation", "cited_ids", "dependencies", "omitted", "controls", "context", "required",
-		"eligible_entries", "selected_entries", "check_ids", "siblings_without", "entry_ids", "place_ids":
+		"eligible_entries", "selected_entries", "check_ids", "siblings_without", "entry_ids", "place_ids", "limits":
 		return true
 	default:
 		return false

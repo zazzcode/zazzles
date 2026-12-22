@@ -132,6 +132,27 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 	if err != nil {
 		return nil, parse.Registrations{}, err
 	}
-	parse.AddFullNameLines(&uses, ph.fullNames(), inv)
-	return r, parse.CollectRegistrations(r, &uses, parse.RegistrationFacts{Called: ph.calledInProject}), nil
+	texts := parse.AddFullNameLines(&uses, ph.fullNames(), inv)
+	facts := parse.RegistrationFacts{Called: ph.calledInProject, Name: ph.definitionLabel, Digest: func(file string) (string, bool) {
+		if m := ph.modules[file]; m != nil {
+			return m.hash, true
+		}
+		sha, ok := texts[file]
+		return sha, ok
+	}}
+	g := parse.CollectRegistrations(r, &uses, facts)
+	parse.SavedRegistrations(r, g, facts)
+	return r, g, nil
+}
+
+// definitionLabel is the display label of a definition of the project (step 06): the label
+// of its function row, or the name of its class.
+func (s *phpSet) definitionLabel(at analysis.Span) *string {
+	m := s.modules[at.File]
+	if m == nil || m.tree == nil {
+		return nil
+	}
+	return parse.DefinitionLabel(parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return phpCallable(n, m.src)
+	}, Decorator: phpAttribute}, m.src, at)
 }

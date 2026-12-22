@@ -1,0 +1,476 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/internal/reportversion"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+var updateRegistrationsCapture = flag.Bool("update-registrations-capture", false, "rewrite the rule 4 captures of testdata/registrations/capture and the corpus of their changes")
+
+// registrationCaptures are the rule 4 captures that both readers read: a free scan of each
+// blind fixture of step 06, whose rows are listed in its expected-rows.json.
+var registrationCaptures = []struct{ language, file string }{
+	{"js", "testdata/registrations/capture/js/findings.json"},
+	{"py", "testdata/registrations/capture/py/findings.json"},
+	{"php", "testdata/registrations/capture/php/findings.json"},
+}
+
+// scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with
+// the families whose operations make its function entries.
+func scanRegistrationFixture(t *testing.T, blind, language string) []byte {
+	t.Helper()
+	old := sharedFixtureRoot
+	sharedFixtureRoot = blind
+	t.Cleanup(func() { sharedFixtureRoot = old })
+	raw, _ := scanSharedCodeFixture(t, language, "sql,xss,command")
+	return raw
+}
+
+// TestRegistrationCapture pins the rule 4 captures. Each is a report that both readers
+// accept, with rows of each tie.
+func TestRegistrationCapture(t *testing.T) {
+	blind, err := filepath.Abs(filepath.Join("testdata", "registrations", "blind"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths := map[string]string{}
+	for _, c := range registrationCaptures {
+		if paths[c.file], err = filepath.Abs(c.file); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range registrationCaptures {
+		path := paths[c.file]
+		raw := scanRegistrationFixture(t, blind, c.language)
+		saved, err := analysis.ReadSaved(raw)
+		if err != nil {
+			t.Fatalf("%s: %v", c.file, err)
+		}
+		if saved.SharedCode == nil || len(saved.SharedCode.Registrations) == 0 || len(saved.SharedCode.Objects) == 0 {
+			t.Fatalf("%s: no registered function", c.file)
+		}
+		if *updateRegistrationsCapture {
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, raw, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		if want, err := os.ReadFile(path); err != nil || !bytes.Equal(want, raw) {
+			t.Fatalf("%s differs from the scanner's output; run go test ./scan/cli -run 'TestRegistrationCapture|TestSharedCodeRegistrations' -update-registrations-capture", c.file)
+		}
+	}
+}
+
+// registrationMutation is one change of a rule 4 capture that both readers accept (valid) or
+// refuse (invalid): testdata/registrations/mutations.json, which the Agent's reader test
+// reads too. Each edit sets, deletes or appends at a path under shared_code; rescan marks
+// an invalid case that both readers answer with the rescan message.
+type registrationMutation struct {
+	Name    string             `json:"name"`
+	Capture string             `json:"capture"`
+	Edits   []registrationEdit `json:"edits,omitempty"`
+	Rescan  bool               `json:"rescan,omitempty"`
+}
+
+type registrationEdit struct {
+	Op    string          `json:"op"`
+	Path  []any           `json:"path"`
+	Value json.RawMessage `json:"value,omitempty"`
+}
+
+type registrationCorpus struct {
+	Note    string                 `json:"note"`
+	Valid   []registrationMutation `json:"valid"`
+	Invalid []registrationMutation `json:"invalid"`
+}
+
+const registrationCorpusFile = "testdata/registrations/mutations.json"
+
+// applyRegistrationEdits applies the edits of one case to a report, as the Agent's test
+// does on its own.
+func applyRegistrationEdits(t *testing.T, raw []byte, edits []registrationEdit) []byte {
+	t.Helper()
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range edits {
+		var value any
+		if len(e.Value) > 0 {
+			if err := json.Unmarshal(e.Value, &value); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var parent any = doc["shared_code"]
+		for _, step := range e.Path[:len(e.Path)-1] {
+			switch p := parent.(type) {
+			case map[string]any:
+				parent = p[step.(string)]
+			case []any:
+				parent = p[int(step.(float64))]
+			}
+		}
+		last := e.Path[len(e.Path)-1]
+		switch p := parent.(type) {
+		case map[string]any:
+			key := last.(string)
+			switch e.Op {
+			case "set":
+				p[key] = value
+			case "delete":
+				delete(p, key)
+			case "append":
+				p[key] = append(p[key].([]any), value)
+			}
+		case []any:
+			p[int(last.(float64))] = value
+		}
+	}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func registrationCaptureBytes(t *testing.T, name string) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("testdata", "registrations", "capture", name, "findings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+// TestSharedCodeRegistrations is 06.5 for the scanner: it writes the corpus from the captures
+// with -update-registrations-capture, then reads each case. A valid case is read, an
+// invalid one refused, with the rescan message only for a report of another rule.
+func TestSharedCodeRegistrations(t *testing.T) {
+	corpus := buildRegistrationCorpus(t)
+	encoded, err := json.MarshalIndent(corpus, "", " ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded = append(encoded, '\n')
+	if *updateRegistrationsCapture {
+		if err := os.WriteFile(registrationCorpusFile, encoded, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if saved, err := os.ReadFile(registrationCorpusFile); err != nil || !bytes.Equal(saved, encoded) {
+		t.Fatalf("%s differs from the cases; run go test ./scan/cli -run 'TestRegistrationCapture|TestSharedCodeRegistrations' -update-registrations-capture", registrationCorpusFile)
+	}
+	// The cases are read as the Agent reads them, from the file.
+	corpus = registrationCorpus{}
+	if err := json.Unmarshal(encoded, &corpus); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range corpus.Valid {
+		if _, err := analysis.ReadSaved(applyRegistrationEdits(t, registrationCaptureBytes(t, c.Capture), c.Edits)); err != nil {
+			t.Errorf("%s refused: %v", c.Name, err)
+		}
+	}
+	for _, c := range corpus.Invalid {
+		_, err := analysis.ReadSaved(applyRegistrationEdits(t, registrationCaptureBytes(t, c.Capture), c.Edits))
+		switch {
+		case err == nil:
+			t.Errorf("%s accepted", c.Name)
+		case reportversion.IsRescan(err) != c.Rescan:
+			t.Errorf("%s: rescan message %v, want %v: %v", c.Name, !c.Rescan, c.Rescan, err)
+		case testing.Verbose():
+			t.Logf("%s: %v", c.Name, err)
+		}
+	}
+}
+
+// buildRegistrationCorpus lists the cases of 06.5 on the JavaScript capture, the richest:
+// the empty and the saved rule 4, each kind of valid row, and each mutation of ID, digest,
+// reference, order, duplicate, unknown kind, unknown limit, stray field and placement.
+func buildRegistrationCorpus(t *testing.T) registrationCorpus {
+	t.Helper()
+	saved, err := analysis.ReadSaved(registrationCaptureBytes(t, "js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := saved.SharedCode
+	raw := func(v any) json.RawMessage {
+		out, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	set := func(value any, path ...any) registrationEdit {
+		return registrationEdit{Op: "set", Path: path, Value: raw(value)}
+	}
+	del := func(path ...any) registrationEdit { return registrationEdit{Op: "delete", Path: path} }
+	// rows gives the rows after a change of one row, with its ID derived again and the
+	// list sorted again, as a writer saves them.
+	rows := func(change func(rows []analysis.Registration) []analysis.Registration) registrationEdit {
+		out := slices.Clone(s.Registrations)
+		for i := range out {
+			out[i].Definition = cloneDefinition(out[i].Definition)
+			out[i].EntryIDs, out[i].Limits = slices.Clone(out[i].EntryIDs), slices.Clone(out[i].Limits)
+		}
+		out = change(out)
+		for i := range out {
+			var definition *analysis.Span
+			if out[i].Definition != nil {
+				definition = &out[i].Definition.Span
+			}
+			out[i].ID = analysis.RegistrationID(out[i].Site.Kind, out[i].Site.Span, out[i].Site.SHA256, definition)
+		}
+		slices.SortFunc(out, func(a, b analysis.Registration) int { return strings.Compare(a.ID, b.ID) })
+		return set(out, "registrations")
+	}
+	// The rows used by the cases: one tied by the same object, one by its own lines.
+	byObject := slices.IndexFunc(s.Registrations, func(g analysis.Registration) bool { return g.ObjectID != nil && len(g.EntryIDs) == 0 })
+	own := slices.IndexFunc(s.Registrations, func(g analysis.Registration) bool { return len(g.EntryIDs) > 0 })
+	withEntries := slices.IndexFunc(s.Objects, func(o analysis.RegistrationObject) bool { return len(o.EntryIDs) > 1 })
+	if byObject < 0 || own < 0 || withEntries < 0 || len(s.Objects) < 2 {
+		t.Fatal("the JavaScript capture lacks a row of each tie")
+	}
+	row := s.Registrations[byObject]
+	object := s.Objects[withEntries]
+	other := s.Objects[(withEntries+1)%len(s.Objects)]
+	placement := func(p any) registrationEdit { return set(p, "registrations", byObject, "placement") }
+	reader := map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "these_entries", "group": nil, "order": 0}
+	group := func(g map[string]any) map[string]any {
+		return map[string]any{"source": "model", "runs": "before_the_handler", "reach": "group", "group": g, "order": nil}
+	}
+	line := map[string]any{"span": row.Site.Span, "sha256": row.Site.SHA256}
+	hex := strings.Repeat("ab", 32)
+	// untied adds n untied rows in the file of the row tied by its object, each at its own
+	// byte, with no definition.
+	untied := func(n int) registrationEdit {
+		return rows(func(out []analysis.Registration) []analysis.Registration {
+			for i := range n {
+				g := out[byObject]
+				g.ObjectID, g.EntryIDs, g.Limits, g.Definition = nil, []string{}, []string{analysis.RegistrationLimitDefinitionUnresolved}, nil
+				g.Site.Span.StartByte, g.Site.Span.EndByte = i, i+1
+				out = append(out, g)
+			}
+			return out
+		})
+	}
+	// lines adds n lines of the definition of the row tied by its object, each at its own
+	// byte, tied by the same object.
+	lines := func(n int) registrationEdit {
+		return rows(func(out []analysis.Registration) []analysis.Registration {
+			for i := range n {
+				g := out[byObject]
+				g.Site.Span.StartByte, g.Site.Span.EndByte = i, i+1
+				out = append(out, g)
+			}
+			return out
+		})
+	}
+	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
+	c.Valid = []registrationMutation{
+		{Name: "JavaScript capture", Capture: "js"},
+		{Name: "Python capture", Capture: "py"},
+		{Name: "PHP capture", Capture: "php"},
+		{Name: "empty rule 4", Capture: "js", Edits: []registrationEdit{set([]any{}, "registrations"), set([]any{}, "objects")}},
+		{Name: "untied row without an object", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
+			out[byObject].ObjectID = nil
+			return out
+		})}},
+		{Name: "row whose definition is unresolved", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
+			g := &out[byObject]
+			g.Definition, g.Limits = nil, []string{analysis.RegistrationLimitDefinitionUnresolved}
+			return out
+		})}},
+		{Name: "every limit, lines left out counted", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
+			g := &out[byObject]
+			g.Definition, g.LinesLeftOut = nil, 3
+			g.Limits = []string{"conditional", "definition_unresolved", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"}
+			return out
+		})}},
+		{Name: "placement from a reader", Capture: "js", Edits: []registrationEdit{placement(reader)}},
+		{Name: "placement of a group by object", Capture: "js", Edits: []registrationEdit{placement(group(map[string]any{"by": "object", "object_id": nil, "path": nil, "kind": "http"}))}},
+		{Name: "placement of a group by a named object", Capture: "js", Edits: []registrationEdit{placement(group(map[string]any{"by": "named_object", "object_id": other.ID, "path": nil, "kind": "function"}))}},
+		{Name: "placement of a group by folder", Capture: "js", Edits: []registrationEdit{placement(group(map[string]any{"by": "folder", "object_id": nil, "path": "src/routes", "kind": "http"}))}},
+		{Name: "placement cannot tell", Capture: "js", Edits: []registrationEdit{placement(map[string]any{"source": "model", "runs": "cannot_tell", "reach": "cannot_tell", "group": nil, "order": nil})}},
+		{Name: "package values with a line", Capture: "js", Edits: []registrationEdit{set(map[string]any{"total": 3, "lines": []any{line}}, "objects", withEntries, "package_values")}},
+		{Name: "object handed to another object", Capture: "js", Edits: []registrationEdit{set([]any{map[string]any{"object_id": other.ID, "span": row.Site.Span, "sha256": row.Site.SHA256}}, "objects", withEntries, "handed_to")}},
+		{Name: "counts of the scan and of the selection", Capture: "js", Edits: []registrationEdit{
+			set(4, "untied_left_out"), set(7, "untied_without_object"), set(2, "objects", withEntries, "entries_outside_selection"),
+			set(1, "objects", withEntries, "entries_left_out"), set(2, "objects", withEntries, "unresolved_values"),
+		}},
+		{Name: "object without a label", Capture: "js", Edits: []registrationEdit{set(nil, "objects", withEntries, "label")}},
+		{Name: "64 untied rows in one file", Capture: "js", Edits: []registrationEdit{untied(64)}},
+		{Name: "64 lines of one definition", Capture: "js", Edits: []registrationEdit{lines(63)}},
+	}
+	invalid := func(name string, edits ...registrationEdit) registrationMutation {
+		return registrationMutation{Name: name, Capture: "js", Edits: edits}
+	}
+	c.Invalid = []registrationMutation{
+		{Name: "rule 3, before the registered functions", Capture: "js", Rescan: true, Edits: []registrationEdit{set(3, "version"), del("registrations"), del("objects"), del("untied_left_out"), del("untied_without_object")}},
+		{Name: "rule 5", Capture: "js", Rescan: true, Edits: []registrationEdit{set(5, "version")}},
+		invalid("registrations missing", del("registrations")),
+		invalid("objects missing", del("objects")),
+		invalid("untied count missing", del("untied_left_out")),
+		invalid("count of untied candidates missing", del("untied_without_object")),
+		invalid("null registrations", set(nil, "registrations")),
+		invalid("negative untied count", set(-1, "untied_left_out")),
+		invalid("malformed registration ID", set("reg:v1:xyz", "registrations", byObject, "id")),
+		invalid("registration ID not derived from its site", set("reg:v1:"+hex, "registrations", byObject, "id")),
+		invalid("duplicate registration", registrationEdit{Op: "append", Path: []any{"registrations"}, Value: raw(row)}),
+		invalid("registrations out of order", set(s.Registrations[1], "registrations", 0), set(s.Registrations[0], "registrations", 1)),
+		invalid("site digest differs from the file's", set(hex, "registrations", byObject, "site", "sha256")),
+		invalid("site digest malformed", set("ABC", "registrations", byObject, "site", "sha256")),
+		invalid("site path escapes the root", set("../server.ts", "registrations", byObject, "site", "span", "file")),
+		invalid("definition digest differs from the file's", set(hex, "registrations", byObject, "definition", "sha256")),
+		invalid("unknown site kind", set("call", "registrations", byObject, "site", "kind")),
+		invalid("unknown limit", set([]string{"guessed"}, "registrations", byObject, "limits")),
+		invalid("limits out of order", set([]string{"object_unresolved", "conditional"}, "registrations", byObject, "limits")),
+		invalid("repeated limit", set([]string{"conditional", "conditional"}, "registrations", byObject, "limits")),
+		invalid("null limits", set(nil, "registrations", byObject, "limits")),
+		invalid("definition null without its limit", set(nil, "registrations", byObject, "definition")),
+		invalid("limit definition_unresolved beside a definition", set([]string{"definition_unresolved"}, "registrations", byObject, "limits")),
+		invalid("lines left out without their limit", set(2, "registrations", byObject, "lines_left_out")),
+		invalid("limit lines_left_out without a count", set([]string{"lines_left_out"}, "registrations", byObject, "limits")),
+		invalid("definition name of two lines", set("check\nToken", "registrations", byObject, "definition", "name")),
+		invalid("unknown object of a row", set("obj:v1:"+hex, "registrations", byObject, "object_id")),
+		invalid("unknown entry of a row", set([]string{"entry:v1:" + hex}, "registrations", own, "entry_ids")),
+		invalid("repeated entry of a row", set(slices.Concat(s.Registrations[own].EntryIDs, s.Registrations[own].EntryIDs), "registrations", own, "entry_ids")),
+		invalid("stray member of a row", set(true, "registrations", byObject, "tied")),
+		invalid("stray member of a site", set("x", "registrations", byObject, "site", "text")),
+		invalid("stray member of a definition", set("x", "registrations", byObject, "definition", "kind")),
+		invalid("row without its placement member", del("registrations", byObject, "placement")),
+		invalid("row without its object member", del("registrations", byObject, "object_id")),
+		invalid("malformed object ID", set("obj:v1:xyz", "objects", withEntries, "id")),
+		invalid("object ID not derived from its place", set(hex, "objects", withEntries, "sha256")),
+		invalid("duplicate object", set(object, "objects", (withEntries+1)%len(s.Objects))),
+		invalid("unknown entry of an object", set([]string{"entry:v1:" + hex}, "objects", withEntries, "entry_ids")),
+		invalid("entries of an object out of order", set([]string{object.EntryIDs[1], object.EntryIDs[0]}, "objects", withEntries, "entry_ids")),
+		invalid("object handed to an unknown object", set([]any{map[string]any{"object_id": "obj:v1:" + hex, "span": row.Site.Span, "sha256": row.Site.SHA256}}, "objects", withEntries, "handed_to")),
+		invalid("object handed to itself", set([]any{map[string]any{"object_id": object.ID, "span": row.Site.Span, "sha256": row.Site.SHA256}}, "objects", withEntries, "handed_to")),
+		invalid("null handed_to", set(nil, "objects", withEntries, "handed_to")),
+		invalid("object label of 121 characters", set(strings.Repeat("a", 121), "objects", withEntries, "label")),
+		invalid("stray member of an object", set(1, "objects", withEntries, "entries")),
+		invalid("object without its label member", del("objects", withEntries, "label")),
+		invalid("package value lines above their total", set(map[string]any{"total": 0, "lines": []any{line}}, "objects", withEntries, "package_values")),
+		invalid("package values without a line", set(map[string]any{"total": 2, "lines": []any{}}, "objects", withEntries, "package_values")),
+		invalid("negative unresolved values", set(-1, "objects", withEntries, "unresolved_values")),
+		invalid("object without a use", registrationEdit{Op: "append", Path: []any{"objects"}, Value: raw(map[string]any{
+			"id": analysis.ObjectID(row.Site.Span, row.Site.SHA256), "label": "spare", "sha256": row.Site.SHA256, "span": row.Site.Span, "entry_ids": []any{},
+			"entries_left_out": 0, "entries_outside_selection": 0, "handed_to": []any{}, "package_values": map[string]any{"total": 0, "lines": []any{}}, "unresolved_values": 0,
+		})}),
+		invalid("unknown placement source", placement(map[string]any{"source": "guess", "runs": "before_the_handler", "reach": "these_entries", "group": nil, "order": nil})),
+		invalid("unknown placement runs", placement(map[string]any{"source": "reader", "runs": "first", "reach": "these_entries", "group": nil, "order": nil})),
+		invalid("unknown placement reach", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "all", "group": nil, "order": nil})),
+		invalid("group with reach not group", placement(map[string]any{"source": "model", "runs": "before_the_handler", "reach": "these_entries", "group": map[string]any{"by": "object", "object_id": nil, "path": nil, "kind": "http"}, "order": nil})),
+		invalid("reach group without a group", placement(map[string]any{"source": "model", "runs": "before_the_handler", "reach": "group", "group": nil, "order": nil})),
+		invalid("group from a reader", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "group", "group": map[string]any{"by": "object", "object_id": nil, "path": nil, "kind": "http"}, "order": nil})),
+		invalid("group by an unknown way", placement(group(map[string]any{"by": "route", "object_id": nil, "path": nil, "kind": "http"}))),
+		invalid("group of an unknown entry kind", placement(group(map[string]any{"by": "object", "object_id": nil, "path": nil, "kind": "queue"}))),
+		invalid("group naming an unknown object", placement(group(map[string]any{"by": "named_object", "object_id": "obj:v1:" + hex, "path": nil, "kind": "http"}))),
+		invalid("group by folder without a path", placement(group(map[string]any{"by": "folder", "object_id": nil, "path": nil, "kind": "http"}))),
+		invalid("group by folder with an unsafe path", placement(group(map[string]any{"by": "folder", "object_id": nil, "path": "../src", "kind": "http"}))),
+		invalid("group by object with a path", placement(group(map[string]any{"by": "object", "object_id": nil, "path": "src", "kind": "http"}))),
+		invalid("order from the model", placement(map[string]any{"source": "model", "runs": "before_the_handler", "reach": "these_entries", "group": nil, "order": 1})),
+		invalid("negative order", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "these_entries", "group": nil, "order": -1})),
+		invalid("stray member of a placement", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "these_entries", "group": nil, "order": nil, "why": "x"})),
+		invalid("placement without its order member", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "these_entries", "group": nil})),
+		invalid("65 untied rows in one file", untied(65)),
+		invalid("65 lines of one definition", lines(64)),
+	}
+	return c
+}
+
+func cloneDefinition(d *analysis.RegisteredDefinition) *analysis.RegisteredDefinition {
+	if d == nil {
+		return nil
+	}
+	out := *d
+	return &out
+}
+
+// savedTies reads the entries of a saved row as a reader of the report does (design 2.4):
+// the row's own entry_ids when it has them; else the entries of its object, less the
+// function entries when the row's definition holds the function of a function entry on an
+// object (two function entries are never tied to each other, nor one to itself).
+func savedTies(r *analysis.AnalysisReport, s *analysis.SharedCodeReport, g analysis.Registration) []string {
+	if len(g.EntryIDs) > 0 || g.ObjectID == nil {
+		return g.EntryIDs
+	}
+	objects := map[string]analysis.RegistrationObject{}
+	listed := map[string]bool{}
+	for _, o := range s.Objects {
+		objects[o.ID] = o
+		for _, id := range o.EntryIDs {
+			listed[id] = true
+		}
+	}
+	functions := map[string]bool{}
+	own := false
+	for _, e := range r.Entries {
+		if e.Kind != analysis.FunctionEntryKind || !listed[e.ID] {
+			continue
+		}
+		functions[e.ID] = true
+		at := e.Location.Span
+		if d := g.Definition; d != nil && d.Span.File == at.File && d.Span.StartByte <= at.StartByte && at.EndByte <= d.Span.EndByte {
+			own = true
+		}
+	}
+	var out []string
+	for _, id := range objects[*g.ObjectID].EntryIDs {
+		if !own || !functions[id] {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// TestRegistrationSavedTies: on each blind fixture, the entries that a reader reads from a
+// saved row are the entries that the collector tied, and a row that the collector left
+// untied reads as untied.
+func TestRegistrationSavedTies(t *testing.T) {
+	for _, language := range []string{"py", "js", "php"} {
+		t.Run(language, func(t *testing.T) {
+			r, g, err := registrationRunners[language](valueInventory(t, filepath.Join("testdata", "registrations", "blind", language)), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := analysis.SharedCode(r)
+			if len(s.Registrations) != len(g.Rows) {
+				t.Fatalf("%d saved rows, %d collected", len(s.Registrations), len(g.Rows))
+			}
+			for _, row := range g.Rows {
+				var definition *analysis.Span
+				if row.Definition != nil {
+					definition = row.Definition
+				}
+				at := slices.IndexFunc(s.Registrations, func(x analysis.Registration) bool {
+					return x.Site.Span == row.Line && (x.Definition == nil) == (definition == nil) && (definition == nil || x.Definition.Span == *definition)
+				})
+				if at < 0 {
+					t.Fatalf("%s:%d: not saved", row.Line.File, row.Line.StartLine)
+				}
+				var want []string
+				for _, i := range row.Tied {
+					want = append(want, r.Entries[i].ID)
+				}
+				slices.Sort(want)
+				got := slices.Sorted(slices.Values(savedTies(r, s, s.Registrations[at])))
+				if !slices.Equal(got, want) {
+					t.Errorf("%s:%d (%s): a reader reads %d entries, the collector tied %d", row.Line.File, row.Line.StartLine, row.Tie, len(got), len(want))
+				}
+			}
+		})
+	}
+}

@@ -2962,10 +2962,39 @@
     "sql"
   ],
   "shared_code": {
-    "version": 3,
+    "version": 4,
     "places": [],
     "cards": [],
-    "included_pages": []
+    "included_pages": [],
+    "registrations": [],
+    "objects": [
+      {
+        "id": "obj:v1:896d33743735f34bd57fb00b04b7b4fe580dc1a8f77327e9f6e1083c3540dc3f",
+        "label": "app",
+        "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1",
+        "span": {
+          "file": "app.py",
+          "start_line": 4,
+          "end_line": 4,
+          "start_byte": 58,
+          "end_byte": 79
+        },
+        "entry_ids": [
+          "entry:v1:69b2753bb19ad51d897863abad2b8670985b8e56bfaed04c109ebaa8bcd02be1",
+          "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5"
+        ],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 1
+      }
+    ],
+    "untied_left_out": 0,
+    "untied_without_object": 0
   },
   "sensitive_fields": {
     "source": "foundation",

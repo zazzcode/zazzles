@@ -4966,7 +4966,7 @@
     "xss"
   ],
   "shared_code": {
-    "version": 3,
+    "version": 4,
     "places": [
       {
         "id": "place:v1:250e05bb5856d5fc9af7df48d615da3ce86d0fa6d8984a2f67d0aa13b86b9534",
@@ -5136,7 +5136,37 @@
         ]
       }
     ],
-    "included_pages": []
+    "included_pages": [],
+    "registrations": [],
+    "objects": [
+      {
+        "id": "obj:v1:c0cf042e6a0b730d69352dd97d0d5751bcc44c5d46c59df9baffc9105e8d8373",
+        "label": "app",
+        "sha256": "a7df860e0d9ecbb43cf3ed7e1b73ad9307b5e1cb8d69cb7694ae47688c142ea5",
+        "span": {
+          "file": "server.js",
+          "start_line": 3,
+          "end_line": 3,
+          "start_byte": 100,
+          "end_byte": 115
+        },
+        "entry_ids": [
+          "entry:v1:435f8f94ec7ad9f270f5cd4faaad1a11eadf184ab609fa17c97ab6949afc8166",
+          "entry:v1:877f19dbed3add329d2d663b66b3a137af6fafa9dc219fb9b4e0fb077dfc0fd4",
+          "entry:v1:ce4b6077322df931e68c9ea80c46adcc81c7a0c50482a04c11ec94117d1caba0"
+        ],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      }
+    ],
+    "untied_left_out": 0,
+    "untied_without_object": 0
   },
   "sensitive_fields": {
     "source": "foundation",

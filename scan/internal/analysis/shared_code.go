@@ -19,7 +19,8 @@ import (
 // change to the rule raises it, so a reader recomputes only a report written
 // by the same rule. Rule 3 lists every shared operation place, active or
 // quiet, saves the cards and included pages, and counts each repair outcome
-// on its own. internal/reportversion owns the number, so both readers read
+// on its own. Rule 4 keeps them and adds the registered functions of step 06
+// (registrations and objects), facts that change no card and no status. internal/reportversion owns the number, so both readers read
 // the rule this build writes.
 const SharedCodeRuleVersion = reportversion.SharedCodeRule
 
@@ -50,6 +51,14 @@ type SharedCodeReport struct {
 	Places        []SharedPlace        `json:"places"`
 	Cards         []SharedCard         `json:"cards,omitzero"`
 	IncludedPages []SharedIncludedPage `json:"included_pages,omitzero"`
+	// Registrations and Objects are the registered functions of rule 4 (step 06), facts
+	// about the code that change no status: the rows and the objects they name, each
+	// sorted by ID. UntiedLeftOut counts the untied rows that the budget of the scan
+	// left out, UntiedWithoutObject the untied candidates without a positive sign.
+	Registrations       []Registration       `json:"registrations"`
+	Objects             []RegistrationObject `json:"objects"`
+	UntiedLeftOut       int                  `json:"untied_left_out"`
+	UntiedWithoutObject int                  `json:"untied_without_object"`
 }
 
 // SharedCard is one card of the shared code part: the operation places of
@@ -160,6 +169,11 @@ type sharedCandidate struct {
 func SharedCode(r *AnalysisReport) *SharedCodeReport {
 	out := sharedPlaces(r)
 	out.Cards, out.IncludedPages = sharedRelations(r).saved()
+	if r != nil {
+		out.Registrations, out.Objects, out.UntiedLeftOut, out.UntiedWithoutObject = registeredReport(r.Registered)
+	} else {
+		out.Registrations, out.Objects, _, _ = registeredReport(nil)
+	}
 	return out
 }
 

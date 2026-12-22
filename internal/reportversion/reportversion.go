@@ -24,8 +24,9 @@ const (
 	// PresentationVersion is the presentation_version of findings.json.
 	PresentationVersion = 7
 	// SharedCodeRule is the version of the shared code rule, saved as
-	// shared_code.version.
-	SharedCodeRule = 3
+	// shared_code.version. Rule 4 (step 06) adds the registered functions;
+	// analysis.SharedCodeRuleVersion is its alias in the scanner.
+	SharedCodeRule = 4
 )
 
 // Header holds the version marks of a saved report: the marks that say

@@ -691,16 +691,118 @@
       }
     },
     "sharedCode": {
-      "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 3. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. Rule 3 lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages, and counts each repair outcome on its own; a reader derives problems, keys, counts and order from them. A report of another version asks for a rescan.",
+      "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 4. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. Rule 4 lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages, and counts each repair outcome on its own; a reader derives problems, keys, counts and order from them. Rule 4 adds the registered functions: the lines that hand a function of the project to other code, with the object they name and the entries tied to them. They are facts about the code: they change no status, no card and no count. A report of another version asks for a rescan.",
       "type": "object",
-      "required": ["version", "places"],
+      "required": ["version", "places", "registrations", "objects", "untied_left_out", "untied_without_object"],
       "properties": {
         "version": {"type": "integer", "minimum": 1},
         "places": {"type": "array", "items": {"$ref": "#/$defs/sharedPlace"}},
         "cards": {"description": "One card for each function whose operation places two or more entries reach with a record that is no setting, or for one such place without a function. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
-        "included_pages": {"description": "An operation place in a file that one page includes and one other entry opens directly, instead of a card. Sorted by place ID.", "type": "array", "items": {"$ref": "#/$defs/sharedIncludedPage"}}
+        "included_pages": {"description": "An operation place in a file that one page includes and one other entry opens directly, instead of a card. Sorted by place ID.", "type": "array", "items": {"$ref": "#/$defs/sharedIncludedPage"}},
+        "registrations": {"description": "The registered functions, sorted by ID. A row with entry_ids is tied by its own lines; a row without them and with an object that has entries is tied by that object; any other row is untied, kept only by the rules of an untied row and never shown beside a route.", "type": "array", "items": {"$ref": "#/$defs/registeredFunction"}},
+        "objects": {"description": "The objects that rows name or on which entries are registered, sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/registeredObject"}},
+        "untied_left_out": {"description": "Untied rows that the budget of the scan left out.", "type": "integer", "minimum": 0},
+        "untied_without_object": {"description": "Untied candidates without a positive sign: counted, not saved.", "type": "integer", "minimum": 0}
       },
-      "if": {"properties": {"version": {"const": 3}}}, "then": {"required": ["cards", "included_pages"]}
+      "if": {"properties": {"version": {"const": 4}}}, "then": {"required": ["cards", "included_pages"]}
+    },
+    "registeredFunction": {
+      "description": "reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site digest, site start byte, site end byte, definition file or null, definition start byte or null, definition end byte or null].",
+      "type": "object",
+      "required": ["id", "site", "definition", "object_id", "entry_ids", "placement", "limits", "lines_left_out"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^reg:v1:[0-9a-f]{64}$"},
+        "site": {"$ref": "#/$defs/registeredSite"},
+        "definition": {"description": "Null exactly with the limit definition_unresolved.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/registeredDefinition"}]},
+        "object_id": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"}]},
+        "entry_ids": {"description": "The entries whose own lines are this line, sorted; empty for a row tied by its object or untied.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "placement": {"description": "When the function runs for its entries: only from an existing reader in this build; step 08 writes the source model.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/registeredPlacement"}]},
+        "limits": {"type": "array", "uniqueItems": true, "items": {"enum": ["conditional", "definition_unresolved", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"]}},
+        "lines_left_out": {"description": "Further lines of the same definition that the budget of 64 lines left out; above zero exactly with the limit lines_left_out.", "type": "integer", "minimum": 0}
+      }
+    },
+    "registeredSite": {
+      "type": "object",
+      "required": ["kind", "sha256", "span"],
+      "properties": {
+        "kind": {"enum": ["value", "inline", "text", "reader"]},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "span": {"$ref": "#/$defs/span"}
+      }
+    },
+    "registeredDefinition": {
+      "type": "object",
+      "required": ["name", "result_handed", "sha256", "span"],
+      "properties": {
+        "name": {"description": "One line of at most 120 characters, or null for a definition without a name.", "anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 120}]},
+        "result_handed": {"description": "The line hands over the result of calling the definition, not the definition.", "type": "boolean"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "span": {"$ref": "#/$defs/span"}
+      }
+    },
+    "registeredPlacement": {
+      "type": "object",
+      "required": ["source", "runs", "reach", "group", "order"],
+      "properties": {
+        "source": {"enum": ["reader", "model"]},
+        "runs": {"enum": ["before_the_handler", "after_the_handler", "is_the_handler", "not_for_requests", "cannot_tell"]},
+        "reach": {"enum": ["these_entries", "group", "cannot_tell"]},
+        "group": {"description": "Set exactly when reach is group, and only by the source model.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/placementGroup"}]},
+        "order": {"description": "A number only from a reader.", "anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}
+      }
+    },
+    "placementGroup": {
+      "type": "object",
+      "required": ["by", "object_id", "path", "kind"],
+      "properties": {
+        "by": {"enum": ["object", "named_object", "folder"]},
+        "object_id": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"}]},
+        "path": {"anyOf": [{"type": "null"}, {"type": "string"}]},
+        "kind": {"enum": ["http", "browser", "graphql", "grpc", "function"]}
+      }
+    },
+    "registeredObject": {
+      "description": "obj:v1: and the SHA-256 of the compact JSON array [\"object\", file, file digest, start byte, end byte] of the place that binds the object.",
+      "type": "object",
+      "required": ["id", "label", "sha256", "span", "entry_ids", "entries_left_out", "entries_outside_selection", "handed_to", "package_values", "unresolved_values"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"},
+        "label": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 120}]},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "span": {"$ref": "#/$defs/span"},
+        "entry_ids": {"description": "The entries whose own lines name the object, a function entry by the lines that hand its function over; sorted.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "entries_left_out": {"type": "integer", "minimum": 0},
+        "entries_outside_selection": {"description": "Entries on the object that a selection of entries removed.", "type": "integer", "minimum": 0},
+        "handed_to": {"description": "Lines that hand the object, with its entries, to another object; sorted by object ID and line.", "type": "array", "items": {"$ref": "#/$defs/objectHandedTo"}},
+        "package_values": {"$ref": "#/$defs/packageValues"},
+        "unresolved_values": {"description": "Values on calls on the object that no reader resolved.", "type": "integer", "minimum": 0}
+      }
+    },
+    "objectHandedTo": {
+      "type": "object",
+      "required": ["object_id", "span", "sha256"],
+      "properties": {
+        "object_id": {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"},
+        "span": {"$ref": "#/$defs/span"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "packageValues": {
+      "description": "Values of a package, not of the project, handed to the object: their number and their first lines, at most 8.",
+      "type": "object",
+      "required": ["total", "lines"],
+      "properties": {
+        "total": {"type": "integer", "minimum": 0},
+        "lines": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/sourceLine"}}
+      }
+    },
+    "sourceLine": {
+      "type": "object",
+      "required": ["span", "sha256"],
+      "properties": {
+        "span": {"$ref": "#/$defs/span"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
     },
     "sharedCard": {
       "description": "card:v1: and the SHA-256 of the compact JSON array [\"card\", function ID], or [\"operation\", place ID] for a card without a function, which holds one place.",

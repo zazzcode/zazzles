@@ -1012,7 +1012,7 @@ $bus->route('/a', function ($req) { return shell_exec($req->query('a')); });
 			var handed []string
 			for _, o := range g.Objects {
 				for _, to := range o.HandedTo {
-					handed = append(handed, fmt.Sprintf("%s %s:%d", o.Name, to.File, to.StartLine))
+					handed = append(handed, fmt.Sprintf("%s %s:%d", o.Name, to.To.File, to.To.StartLine))
 				}
 			}
 			if want := strings.Join(strings.Fields(c.handed)[:2], " "); !slices.Equal(handed, []string{want}) {

@@ -2,6 +2,8 @@ package parse
 
 import (
 	"cmp"
+	"crypto/sha256"
+	"encoding/hex"
 	"path/filepath"
 	"slices"
 
@@ -75,6 +77,11 @@ type RegistrationRow struct {
 	// TopLevel says that the line is in no function, method or inline function that the
 	// collection knows; the free measurement counts rows at top level and inside bodies apart.
 	TopLevel bool
+	// Untied says that the row would be saved untied, by the rules of an untied row: a
+	// selection that removes its last tied entry keeps it, untied, only then. OwnFunction
+	// says that its definition holds the function of a function entry, which ties it to no
+	// function entry.
+	Untied, OwnFunction bool
 }
 
 // RegistrationObject is an object on which lines hand functions over.
@@ -84,8 +91,12 @@ type RegistrationObject struct {
 	// Entries are the indexes of the entries with a registration of their own that are
 	// registered on the object.
 	Entries []int
-	// HandedTo are the objects that this object, with its entries, is handed to.
-	HandedTo []analysis.Span
+	// FunctionEntries are the indexes of the function entries whose function a line hands
+	// to the object: their own lines name it too. A row of a function entry is not tied to
+	// them (two function entries are never tied to each other).
+	FunctionEntries []int
+	// HandedTo are the lines that hand this object, with its entries, to another object.
+	HandedTo []HandedObject
 	// PackageValues counts the values of a package handed to the object; PackageLines are
 	// the first lines.
 	PackageValues int
@@ -94,6 +105,11 @@ type RegistrationObject struct {
 	// no package (parse.CallValueUnresolved): a count, not a row (06, the owner's revision
 	// of 2026-12-21).
 	UnresolvedValues int
+}
+
+// HandedObject is one line that hands an object to another object (To, its binding).
+type HandedObject struct {
+	To, Line analysis.Span
 }
 
 // Registrations is what the collector gives for one language.
@@ -122,6 +138,11 @@ type RegistrationFacts struct {
 	// Unit returns the manifest unit of a file: the folder of the nearest manifest of the
 	// language. nil: the project is one unit.
 	Unit func(file string) string
+	// Name gives the display label of a definition, a class included, or nil when its
+	// syntax gives none (an inline function); Digest gives the SHA-256 of a file that the
+	// language read. Both are asked only by SavedRegistrations.
+	Name   func(definition analysis.Span) *string
+	Digest func(file string) (string, bool)
 }
 
 // browserEntryKind is the ingress kind of code that runs in the browser: it runs for no
@@ -173,10 +194,16 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 			continue
 		}
 		for _, e := range entries {
-			if e.own && e.objects[*u.ReceiverAt] {
+			switch {
+			case e.own && e.objects[*u.ReceiverAt]:
 				o := object(u.Receiver, *u.ReceiverAt)
 				if !slices.Contains(o.Entries, e.index) {
 					o.Entries = append(o.Entries, e.index)
+				}
+			case !e.own && len(e.handedAt) > 0 && e.objects[*u.ReceiverAt]:
+				o := object(u.Receiver, *u.ReceiverAt)
+				if !slices.Contains(o.FunctionEntries, e.index) {
+					o.FunctionEntries = append(o.FunctionEntries, e.index)
 				}
 			}
 		}
@@ -225,9 +252,11 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 			TopLevel: u.Within.File == ""}
 		row.Object, row.ObjectAt, row.Limits = objectOf(u.Receiver, u.ReceiverAt, u.ReceiverPackage, u.Conditional)
 		fn := functionEntryOf(u.Definition, entries)
+		row.OwnFunction = fn != nil
 		row.Tie, row.Tied = ties(placeOf(u), row.ObjectAt, fn, entries)
 		if row.Tie != TieNone {
 			if !browserOnly(r, row.Tied) {
+				row.Untied = keepUntied(row, fn, facts.Called) && !units.browserOnly(row.Line.File) && positive(row, u.Within, parameters, linked)
 				rows = append(rows, row)
 			}
 			continue
@@ -239,6 +268,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 			out.UntiedWithoutObject++
 			continue
 		}
+		row.Untied = true
 		rows = append(rows, row)
 	}
 
@@ -248,11 +278,15 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		}
 		switch v.Kind {
 		case CallValueObject:
-			// One link between objects: an object with entries handed to another object.
-			if v.Object != nil && v.ReceiverAt != nil && objects[*v.Object] != nil && len(objects[*v.Object].Entries) > 0 {
+			// One link between objects: an object with entries handed to another object. An
+			// object handed to a call on itself (app.add_middleware(m, original_app=app)) is
+			// no link.
+			if v.Object != nil && v.ReceiverAt != nil && *v.Object != *v.ReceiverAt && objects[*v.Object] != nil && len(objects[*v.Object].Entries) > 0 {
 				o := objects[*v.Object]
-				if !slices.Contains(o.HandedTo, *v.ReceiverAt) {
-					o.HandedTo = append(o.HandedTo, *v.ReceiverAt)
+				link := HandedObject{To: *v.ReceiverAt, Line: v.Line}
+				if !slices.Contains(o.HandedTo, link) {
+					o.HandedTo = append(o.HandedTo, link)
+					object(v.Receiver, *v.ReceiverAt) // the object it is handed to has a row of its own
 				}
 			}
 		case CallValuePackage:
@@ -292,7 +326,8 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	}
 	for _, o := range objects {
 		slices.Sort(o.Entries)
-		slices.SortFunc(o.HandedTo, compareSpan)
+		slices.Sort(o.FunctionEntries)
+		slices.SortFunc(o.HandedTo, func(a, b HandedObject) int { return cmp.Or(compareSpan(a.To, b.To), compareSpan(a.Line, b.Line)) })
 		out.Objects = append(out.Objects, *o)
 	}
 	slices.SortFunc(out.Objects, func(a, b RegistrationObject) int { return compareSpan(a.At, b.At) })
@@ -550,7 +585,9 @@ func ties(at place, object *analysis.Span, fn *registrationEntry, entries []regi
 	}
 	switch {
 	case len(own) > 0:
-		return TieOwnLine, slices.Concat(own, same)
+		// An own line ties by its own lines only: the saved row names them, and a reader
+		// reads the object's roster only for a row without them (design 2.4).
+		return TieOwnLine, own
 	case len(same) > 0:
 		return TieSameObject, same
 	}
@@ -806,10 +843,12 @@ type FullName struct {
 
 // AddFullNameLines adds a use of the site SiteText for each line of a file that is no
 // program (a configuration or deployment file of the inventory) that spells a full name of
-// the table exactly (analysis.FindFullNames). Such a line has no receiver.
-func AddFullNameLines(uses *ValueUses, table map[string]FullName, inv Inventory) {
+// the table exactly (analysis.FindFullNames). Such a line has no receiver. It returns the
+// SHA-256 of each file that it read, for the saved lines.
+func AddFullNameLines(uses *ValueUses, table map[string]FullName, inv Inventory) map[string]string {
+	digests := map[string]string{}
 	if len(table) == 0 {
-		return
+		return digests
 	}
 	names := make([]string, 0, len(table))
 	for name := range table {
@@ -818,12 +857,18 @@ func AddFullNameLines(uses *ValueUses, table map[string]FullName, inv Inventory)
 	slices.Sort(names)
 	paths := slices.Concat(inv.Config, inv.Deploy)
 	for _, l := range analysis.FindFullNames(names, paths, func(path string) ([]byte, error) {
-		return inv.Inputs.ReadFile(filepath.Join(inv.Root, filepath.FromSlash(path)), "source")
+		data, err := inv.Inputs.ReadFile(filepath.Join(inv.Root, filepath.FromSlash(path)), "source")
+		if err == nil {
+			sum := sha256.Sum256(data)
+			digests[path] = hex.EncodeToString(sum[:])
+		}
+		return data, err
 	}) {
 		d := table[l.Name]
 		uses.Add(ValueUse{Definition: d.At, DefinitionKind: d.Kind, Site: SiteText, Line: l.Line, Value: l.Line})
 	}
 	uses.Sort()
+	return digests
 }
 
 // RegistrationListing is one line of the listing that the free measurement reads.
@@ -869,4 +914,151 @@ func EntryLabel(e analysis.EntryPoint) string {
 		return e.Name
 	}
 	return e.ID
+}
+
+// SavedRegistrations gives the rows and objects of one language in the form rule 4 saves
+// them (design 2.4), with their IDs (design 2.5), and sets them on the report. A row
+// names its object by ID and, when it ties by its own lines, those entries; a row tied by
+// the same object names no entry, as the object's roster holds them, function entries
+// included. A line in a file without a digest gives no row: the readers could not check
+// it.
+func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts RegistrationFacts) {
+	if r == nil {
+		return
+	}
+	digest := func(file string) (string, bool) {
+		if facts.Digest == nil {
+			return "", false
+		}
+		return facts.Digest(file)
+	}
+	name := func(at analysis.Span) *string {
+		if facts.Name == nil {
+			return nil
+		}
+		if n := facts.Name(at); n != nil && analysis.ValidFunctionLabel(*n) {
+			return n
+		}
+		return nil
+	}
+	ids := func(indexes []int) []string {
+		out := make([]string, 0, len(indexes))
+		for _, i := range indexes {
+			out = append(out, r.Entries[i].ID)
+		}
+		return out
+	}
+	saved := &analysis.RegisteredFunctions{UntiedLeftOut: g.UntiedLeftOut, UntiedWithoutObject: g.UntiedWithoutObject}
+	objectIDs := map[analysis.Span]string{}
+	for _, o := range g.Objects {
+		sha, ok := digest(o.At.File)
+		if !ok {
+			continue
+		}
+		id := analysis.ObjectID(o.At, sha)
+		objectIDs[o.At] = id
+		var label *string
+		if analysis.ValidFunctionLabel(o.Name) {
+			label = &o.Name
+		}
+		row := analysis.RegistrationObject{ID: id, Label: label, SHA256: sha, Span: o.At, EntryIDs: ids(slices.Concat(o.Entries, o.FunctionEntries)),
+			PackageValues: analysis.PackageValues{Total: o.PackageValues, Lines: []analysis.SourceLine{}}, UnresolvedValues: o.UnresolvedValues}
+		row.SetFunctionEntries(ids(o.FunctionEntries))
+		for _, l := range o.PackageLines {
+			if sha, ok := digest(l.File); ok {
+				row.PackageValues.Lines = append(row.PackageValues.Lines, analysis.SourceLine{Span: l, SHA256: sha})
+			}
+		}
+		saved.Objects = append(saved.Objects, row)
+	}
+	for _, o := range g.Objects {
+		from, known := objectIDs[o.At]
+		for _, h := range o.HandedTo {
+			to, target := objectIDs[h.To]
+			sha, ok := digest(h.Line.File)
+			if !known || !target || !ok {
+				continue
+			}
+			i := slices.IndexFunc(saved.Objects, func(x analysis.RegistrationObject) bool { return x.ID == from })
+			saved.Objects[i].HandedTo = append(saved.Objects[i].HandedTo, analysis.ObjectHandedTo{ObjectID: to, Span: h.Line, SHA256: sha})
+		}
+	}
+	for _, row := range g.Rows {
+		kind := analysis.RegistrationSiteValue
+		switch row.Site {
+		case SiteInline:
+			kind = analysis.RegistrationSiteInline
+		case SiteText:
+			kind = analysis.RegistrationSiteText
+		}
+		sha, ok := digest(row.Line.File)
+		if !ok {
+			continue
+		}
+		out := analysis.Registration{Site: analysis.RegistrationSite{Kind: kind, SHA256: sha, Span: row.Line}, EntryIDs: []string{},
+			Limits: slices.Clone(row.Limits), LinesLeftOut: row.LinesLeftOut}
+		var definition *analysis.Span
+		if row.Definition != nil {
+			sha, ok := digest(row.Definition.File)
+			if !ok {
+				continue
+			}
+			definition = row.Definition
+			out.Definition = &analysis.RegisteredDefinition{Name: name(*row.Definition), ResultHanded: row.ResultHanded, SHA256: sha, Span: *row.Definition}
+		} else if !slices.Contains(out.Limits, LimitDefinitionUnresolved) {
+			out.Limits = append(out.Limits, LimitDefinitionUnresolved)
+		}
+		if row.ObjectAt != nil {
+			id, known := objectIDs[*row.ObjectAt]
+			if !known {
+				continue
+			}
+			out.ObjectID = &id
+		}
+		if row.Tie == TieOwnLine {
+			out.EntryIDs = ids(row.Tied)
+		}
+		out.ID = analysis.RegistrationID(kind, row.Line, sha, definition)
+		out.SetUntied(row.Untied, row.OwnFunction)
+		saved.Registrations = append(saved.Registrations, out)
+	}
+	saved.Canonical()
+	r.Registered = saved
+}
+
+// DefinitionLabel is the display label of the definition that spans exactly at, in the
+// parsed file src whose bytes are text: the label of a callable as the functions table
+// gives it (EnclosingCallable, a returned callable included), else the name that the
+// grammar writes under the field "name" of the node (a class). nil for none, as for an
+// inline function without a name, and for a label that cannot be saved.
+func DefinitionLabel(src FunctionSource, text []byte, at analysis.Span) *string {
+	if src.Root == nil || at.EndByte > int(src.Root.EndByte()) || at.StartByte < 0 || at.EndByte <= at.StartByte {
+		return nil
+	}
+	n := src.Root.NamedDescendantForByteRange(uint(at.StartByte), uint(at.EndByte))
+	for n != nil && (int(n.StartByte()) != at.StartByte || int(n.EndByte()) != at.EndByte) {
+		if int(n.StartByte()) < at.StartByte || int(n.EndByte()) > at.EndByte {
+			return nil
+		}
+		n = n.Parent()
+	}
+	if n == nil {
+		return nil
+	}
+	if src.Label != nil {
+		if _, callable := src.Label(n); callable {
+			fn, label, ok, _ := EnclosingCallable(src.Root, uint(at.StartByte), uint(at.EndByte), src.Label, src.Decorator)
+			if ok && fn.StartByte() == n.StartByte() && fn.EndByte() == n.EndByte() {
+				return &label
+			}
+			return nil
+		}
+	}
+	if name := n.ChildByFieldName("name"); name != nil && int(name.EndByte()) <= len(text) {
+		label := string(text[name.StartByte():name.EndByte()])
+		if analysis.ValidFunctionLabel(label) {
+			return &label
+		}
+	}
+	return nil
 }

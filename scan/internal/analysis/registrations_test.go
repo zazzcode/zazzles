@@ -1,0 +1,173 @@
+package analysis
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// TestRegistrationIDs: the IDs of design 2.5, written out as their compact JSON arrays.
+func TestRegistrationIDs(t *testing.T) {
+	sum := func(text string) string {
+		s := sha256.Sum256([]byte(text))
+		return hex.EncodeToString(s[:])
+	}
+	sha := strings.Repeat("ab", 32)
+	site := Span{File: "src/app.js", StartLine: 3, EndLine: 3, StartByte: 40, EndByte: 61}
+	definition := Span{File: "src/auth.js", StartLine: 1, EndLine: 4, StartByte: 0, EndByte: 90}
+	if got, want := RegistrationID("value", site, sha, &definition), "reg:v1:"+sum(`["registration","value","src/app.js","`+sha+`",40,61,"src/auth.js",0,90]`); got != want {
+		t.Errorf("row with a definition: %s, want %s", got, want)
+	}
+	if got, want := RegistrationID("inline", site, sha, nil), "reg:v1:"+sum(`["registration","inline","src/app.js","`+sha+`",40,61,null,null,null]`); got != want {
+		t.Errorf("row without a definition: %s, want %s", got, want)
+	}
+	if got, want := ObjectID(site, sha), "obj:v1:"+sum(`["object","src/app.js","`+sha+`",40,61]`); got != want {
+		t.Errorf("object: %s, want %s", got, want)
+	}
+}
+
+// registeredSample is a scan with one object of three entries, one of them a function
+// entry: a row tied by its own line to two entries, a row tied by the object, the row of
+// the function entry, and an untied row.
+func registeredSample() *RegisteredFunctions {
+	sha := strings.Repeat("cd", 32)
+	at := func(line int) Span {
+		return Span{File: "app.js", StartLine: line, EndLine: line, StartByte: line * 10, EndByte: line*10 + 5}
+	}
+	object := RegistrationObject{ID: ObjectID(at(1), sha), SHA256: sha, Span: at(1), EntryIDs: []string{"e1", "e2", "f3"},
+		HandedTo: []ObjectHandedTo{}, PackageValues: PackageValues{Lines: []SourceLine{}}}
+	object.SetFunctionEntries([]string{"f3"})
+	row := func(line int, entries []string, onObject, untied, function bool) Registration {
+		g := Registration{Site: RegistrationSite{Kind: RegistrationSiteValue, SHA256: sha, Span: at(line)}, EntryIDs: entries,
+			Limits: []string{RegistrationLimitDefinitionUnresolved}}
+		if onObject {
+			g.ObjectID = &object.ID
+		}
+		g.ID = RegistrationID(g.Site.Kind, g.Site.Span, sha, nil)
+		g.SetUntied(untied, function)
+		return g
+	}
+	out := &RegisteredFunctions{Objects: []RegistrationObject{object}, Registrations: []Registration{
+		row(2, []string{"e1", "e2"}, true, false, false),
+		row(3, []string{}, true, false, false),
+		row(4, []string{}, true, true, true),
+		row(5, []string{}, false, true, false),
+	}}
+	out.Canonical()
+	return out
+}
+
+func (g *RegisteredFunctions) rowAt(line int) *Registration {
+	for i := range g.Registrations {
+		if g.Registrations[i].Site.Span.StartLine == line {
+			return &g.Registrations[i]
+		}
+	}
+	return nil
+}
+
+// TestSelectRegistered is the selection of 06 section 4: only present entry IDs stay, each
+// object counts the entries it lost, a row that loses every tie stays only when it would
+// have been saved untied, and no row moves to another entry.
+func TestSelectRegistered(t *testing.T) {
+	g := registeredSample()
+	g.selectRegistered(map[string]bool{"e1": true})
+	if o := g.Objects[0]; !slices.Equal(o.EntryIDs, []string{"e1"}) || o.EntriesOutsideSelection != 2 {
+		t.Errorf("object: %v, %d outside", o.EntryIDs, o.EntriesOutsideSelection)
+	}
+	if r := g.rowAt(2); r == nil || !slices.Equal(r.EntryIDs, []string{"e1"}) {
+		t.Errorf("own line: %+v", r)
+	}
+	if len(g.Registrations) != 4 {
+		t.Errorf("%d rows, want 4", len(g.Registrations))
+	}
+
+	// The function entry alone: the row of its own lines and the row tied by the object
+	// lose every tie. The first was not saved untied and goes; the row of the function
+	// entry was, and stays.
+	g = registeredSample()
+	g.selectRegistered(map[string]bool{"f3": true})
+	if g.rowAt(2) != nil {
+		t.Error("the row of the lost own line stayed")
+	}
+	if r := g.rowAt(3); r == nil || len(r.EntryIDs) != 0 {
+		t.Errorf("the row tied by the object is tied to the function entry: %+v", r)
+	}
+	if g.rowAt(4) == nil || g.rowAt(5) == nil {
+		t.Error("a row saved untied went")
+	}
+
+	// No entry of the object: only the untied rows stay.
+	g = registeredSample()
+	g.selectRegistered(map[string]bool{})
+	if len(g.Registrations) != 2 || g.rowAt(4) == nil || g.rowAt(5) == nil || g.Objects[0].EntriesOutsideSelection != 3 {
+		t.Errorf("rows %d, outside %d", len(g.Registrations), g.Objects[0].EntriesOutsideSelection)
+	}
+}
+
+// TestSelectRegisteredBudget: rows that become untied by a selection count in the budget
+// of untied rows of a file; the rows past it go and are counted.
+func TestSelectRegisteredBudget(t *testing.T) {
+	g := registeredSample()
+	base := *g.rowAt(3)
+	for i := range 70 {
+		r := base
+		r.Site.Span.StartByte, r.Site.Span.EndByte = 1000+i, 1001+i
+		r.ID = RegistrationID(r.Site.Kind, r.Site.Span, r.Site.SHA256, nil)
+		r.SetUntied(true, false)
+		g.Registrations = append(g.Registrations, r)
+	}
+	g.Canonical()
+	g.selectRegistered(map[string]bool{})
+	objects := map[string]*RegistrationObject{g.Objects[0].ID: &g.Objects[0]}
+	untied := 0
+	for _, r := range g.Registrations {
+		if savedUntied(r, objects) {
+			untied++
+		}
+	}
+	if untied != registrationUntiedPerFile || g.UntiedLeftOut != 71+1-registrationUntiedPerFile {
+		t.Errorf("%d untied rows kept, %d left out", untied, g.UntiedLeftOut)
+	}
+}
+
+// TestRegisteredCanonical: rows and objects of one ID, from two language reports, are one.
+func TestRegisteredCanonical(t *testing.T) {
+	a, b := registeredSample(), registeredSample()
+	b.Registrations[0].Limits = append(b.Registrations[0].Limits, RegistrationLimitConditional)
+	b.UntiedLeftOut, b.UntiedWithoutObject = 2, 3
+	r := &AnalysisReport{Registered: a}
+	r.AddRegistered(b)
+	g := r.Registered
+	if len(g.Registrations) != 4 || len(g.Objects) != 1 || g.UntiedLeftOut != 2 || g.UntiedWithoutObject != 3 {
+		t.Fatalf("%d rows, %d objects, counts %d %d", len(g.Registrations), len(g.Objects), g.UntiedLeftOut, g.UntiedWithoutObject)
+	}
+	if !slices.Equal(g.Registrations[0].Limits, []string{RegistrationLimitConditional, RegistrationLimitDefinitionUnresolved}) {
+		t.Errorf("limits %v", g.Registrations[0].Limits)
+	}
+	if !slices.IsSortedFunc(g.Registrations, func(x, y Registration) int { return strings.Compare(x.ID, y.ID) }) {
+		t.Error("rows not sorted by ID")
+	}
+}
+
+// TestRegistrationScanBudget: a report keeps at most 512 untied rows, 64 in a file.
+func TestRegistrationScanBudget(t *testing.T) {
+	for _, n := range []int{512, 513} {
+		g := &RegisteredFunctions{Objects: []RegistrationObject{}}
+		for i := range n {
+			at := Span{File: fmt.Sprintf("budget/%d.ts", i/64), StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + 1}
+			sha := strings.Repeat("ef", 32)
+			g.Registrations = append(g.Registrations, Registration{ID: RegistrationID("value", at, sha, nil), Site: RegistrationSite{Kind: "value", SHA256: sha, Span: at},
+				EntryIDs: []string{}, Limits: []string{RegistrationLimitDefinitionUnresolved}})
+		}
+		g.Canonical()
+		rows, objects, left, without := registeredReport(g)
+		s := &SharedCodeReport{Registrations: rows, Objects: objects, UntiedLeftOut: left, UntiedWithoutObject: without}
+		if err := validateSavedRegistrations(&AnalysisReport{}, s); (err == nil) != (n == 512) {
+			t.Errorf("%d untied rows: %v", n, err)
+		}
+	}
+}

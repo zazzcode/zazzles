@@ -111,6 +111,8 @@ type phpSet struct {
 	captured   map[string]map[string]phpValue
 	uses       *phpFunctionUses
 	shortNames map[string][]*phpClassDecl
+	// values is the collection of value uses, when it is asked for (value_uses.go).
+	values *phpValues
 	// rootWork counts the roots that were read and the functions that their flows
 	// followed (phpRootWork). enclosed is what the closures capture inside a function
 	// that the project does not call, by that function (enclosedValues).

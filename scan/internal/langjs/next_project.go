@@ -220,6 +220,14 @@ func (p *nextProject) nextExcluded(file string) bool {
 	return false
 }
 
+// scopeExcluded reports a file that the configuration of its own project leaves out of
+// the scan. It is the one decision that applyNextScope applies and that the collection of
+// value uses reads (value_uses.go).
+func (s *moduleSet) scopeExcluded(file string) bool {
+	p := s.nextProjectFor(file)
+	return p != nil && p.nextExcluded(file)
+}
+
 // applyNextScope removes files excluded by a Next project's tsconfig from the
 // automatically selected registration files and from module resolution. An
 // explicit --entry is never filtered. The removals are reported as one gap per
@@ -232,7 +240,7 @@ func (s *moduleSet) applyNextScope(out *analysis.AnalysisReport, selected []stri
 	counts := map[string]int{}
 	for _, f := range selected {
 		p := s.nextProjectFor(f)
-		if p != nil && p.nextExcluded(f) {
+		if s.scopeExcluded(f) {
 			s.inputs.ObserveFailure(f, "source", "excluded", "next_config_exclude")
 			delete(s.allowed, f)
 			s.next.excludedFiles = append(s.next.excludedFiles, f)

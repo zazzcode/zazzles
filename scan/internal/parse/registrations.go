@@ -172,9 +172,9 @@ type registrationEntry struct {
 	// lies outside its handler (a route, a resolver, a mark that registers). A function
 	// entry has none (its kind says so; its origin is the function itself), and neither
 	// has a file that a server opens by its path (its origin is the file, its handler).
-	own      bool
-	origins  []analysis.Span
-	marks    []analysis.Span // the marks on its handler and on the handler's class (a function entry: on its function or class)
+	own     bool
+	origins []analysis.Span
+	marks   []analysis.Span // the marks on its handler and on the handler's class (a function entry: on its function or class)
 	// after are the marks that the language applies after the mark that registers the
 	// entry (RegistrationFacts.MarksWrapUpward): they are no own lines of the entry.
 	after    []analysis.Span

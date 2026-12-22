@@ -55,9 +55,7 @@ in trusted storage for independent review.
 
 Use one combined Audit run with both passes at each revision. Supply
 `--comparison-context` with the original baseline commit, lineage, project roots,
-runtime, resolver and real frozen fixture receipts. Project roots are the `dir` of
-each inventory project, one per lockfile, never a workspace member. Preserve the
-exact input files.
+runtime, resolver and real frozen fixture receipts. Preserve the exact input files.
 Audit's offline flag controls enrichment. Isolate the package manager separately.
 
 Use `retain` for all digest fields naming evidence, including resolver and runtime

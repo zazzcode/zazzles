@@ -49,13 +49,6 @@ is a planning decision. Exit 2 preserves the JSON and signals a planning
 hold. Read the reasons, recover within authority and rerun the check.
 A held Yarn project (below) also exits 2. When the only rows that are not
 ready are held Yarn rows, plan the other projects from their own rows.
-A top-level `comparison binding:` reason from `inspect` holds the whole
-capture, even when its coverage rows look ready: `outcome` would refuse it.
-Correct what the reason names and capture again before planning. When it names
-committed content, such as a manifest range that differs from the lockfile, a
-new capture of the same revision gives the same reason. Do not repeat it or
-change the baseline commit. Record a capability hold for `outcome`, plan from
-the coverage rows that are ready and compare the results with `audit compare`.
 Exit 1 means the command failed. Only use results from a validated capture.
 The `recommendations_available` field answers the same question in ordinary
 diagnostic output. It cannot establish runtime support, installed clearance

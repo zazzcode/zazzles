@@ -7,8 +7,7 @@
    where supported and authorized. Retain the original runtime evidence and the dependency
    baselines for all and production scopes. Require both native detector passes for package
    coverage. For npm, pnpm and Yarn, use the [control interface](control.md) to run inventory and
-   inspect, passing the repository so a Yarn project's committed settings are read
-   and the comparison context is checked.
+   inspect, passing the repository so a Yarn project's committed settings are read.
    Read the recommendation evidence at baseline intake, even with zero package findings.
    Record any gaps for the affected project and scope.
    A missing project, unsupported source or failed detector is an open coverage gap.

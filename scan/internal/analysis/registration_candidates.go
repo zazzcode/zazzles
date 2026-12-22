@@ -58,6 +58,12 @@ type RegistrationCandidate struct {
 	Sets []EntrySet
 	// Importers is the importer fact of the file of the line.
 	Importers FileImporters
+	// InTestFile says that the language reader took the file of the line as a file of
+	// tests. It is a fact that the judged phase gives the decision model, never a rule: Go
+	// drops no candidate on it (owner, 2026-12-22). A reader takes a file as a file of
+	// tests by its path name, so the fact is true of the name and does not prove that the
+	// application does not run the file.
+	InTestFile bool
 }
 
 // FileImporters is what the language reader saw of the files that import the file of a

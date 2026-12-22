@@ -298,7 +298,7 @@ attach(new Desk(), $server);
 			if !slices.Equal(got, want) {
 				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 			}
-			if got := rowsWithoutCandidate(r, g, nil); len(got) != 0 {
+			if got := rowsWithoutCandidate(r, g); len(got) != 0 {
 				t.Errorf("saved rows without a candidate (06c.8): %q", got)
 			}
 		})
@@ -307,7 +307,8 @@ attach(new Desk(), $server);
 
 // renderCandidateFacts writes, for each candidate, "<site file>:<line> limits=[<limits>]
 // importers=[<files>] tests=[<files>]", with " only-tests" when every importer that the
-// reader saw is a file of tests and " files-unread" when the reader left a file unread.
+// reader saw is a file of tests, " files-unread" when the reader left a file unread and
+// " in-test-file" when the reader took the file of the line as a file of tests.
 func renderCandidateFacts(r *analysis.AnalysisReport) []string {
 	out := []string{}
 	if r.Registered == nil {
@@ -320,6 +321,9 @@ func renderCandidateFacts(r *analysis.AnalysisReport) []string {
 		}
 		if c.Importers.FilesUnread {
 			s += " files-unread"
+		}
+		if c.InTestFile {
+			s += " in-test-file"
 		}
 		out = append(out, s)
 	}
@@ -404,7 +408,7 @@ func TestRegistrationCandidatesImporters(t *testing.T) {
 			if got := renderCandidateFacts(r); !slices.Equal(got, c.facts) {
 				t.Errorf("facts\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(c.facts, "\n"))
 			}
-			if got := rowsWithoutCandidate(r, g, nil); len(got) != 0 {
+			if got := rowsWithoutCandidate(r, g); len(got) != 0 {
 				t.Errorf("saved rows without a candidate: %q", got)
 			}
 		})
@@ -415,10 +419,10 @@ func TestRegistrationCandidatesImporters(t *testing.T) {
 // see how the application loads a file, and a test imports that file: the line is a row
 // that a scan saves, and it stays a candidate. The fact then says that only tests were
 // seen importing it, which is true of what the reader saw and proves nothing more. The
-// three fixtures are examples of one rule (Go drops nothing on importers), not a list of
-// forms: an import inside a function, a class named in full without a use clause, and an
-// importing file that has a syntax error, where the fact also says that a file was unread
-// and the candidate carries files_unread.
+// fixtures are examples of one rule (Go drops nothing on importers), not a list of forms:
+// an import inside a function, a class named in full without a use clause, an importing
+// file that has a syntax error, where the fact also says that a file was unread and the
+// candidate carries files_unread, and a use clause of a class that two files declare.
 func TestRegistrationCandidatesUnseenImporter(t *testing.T) {
 	cases := map[string]struct {
 		language string
@@ -446,6 +450,26 @@ func TestRegistrationCandidatesUnseenImporter(t *testing.T) {
 			"notes.js":           "function note(e) { return e; }\nmodule.exports = { note };\n",
 			"tests/live.test.js": "const { live } = require('../real/live');\ntest('y', () => live);\n",
 		}, "real/live.js:4 limits=[files_unread] importers=[tests/live.test.js] tests=[tests/live.test.js] only-tests files-unread"},
+		// The same in Python: a file with a syntax error has no import table.
+		"python, the importing file has a syntax error": {"py", map[string]string{
+			"main.py":            "import os\nfrom quill import Pipeline\n\napp = Pipeline()\n\n\ndef show(req):\n    return os.system(req.args[\"a\"])\n\n\napp.route(\"/a\", show)\n",
+			"start.py":           "from real.live import live\nx = = 1\n",
+			"real/__init__.py":   "",
+			"real/live.py":       "from quill import Pipeline\nfrom notes import note\n\nlive = Pipeline()\nlive.before(note)\n",
+			"notes.py":           "def note(e):\n    return e\n",
+			"tests/test_live.py": "from real.live import live\n\n\ndef test_y():\n    assert live\n",
+		}, "real/live.py:5 limits=[files_unread] importers=[tests/test_live.py] tests=[tests/test_live.py] only-tests files-unread"},
+		// A use clause that names a class which two files declare names neither file: the
+		// reader cannot tell which one is loaded. The application's file is then not among
+		// the importers (the two files of one namespace name each other).
+		"php, a use clause of a class that two files declare": {"php", map[string]string{
+			"composer.json":      `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"public/index.php":   "<?php\nnamespace Site;\n\nuse App\\Boot\\Live;\nuse Quill\\Pipeline;\n\n$app = new Pipeline();\n$app->route('/a', function ($req) { return shell_exec($req->query('a')); });\n$live = Live::boot();\n",
+			"src/Boot/Live.php":  "<?php\nnamespace App\\Boot;\n\nuse Quill\\Pipeline;\nuse Notes\\Note;\n\nclass Live\n{\n    public static function boot()\n    {\n        $bus = new Pipeline();\n        $bus->before([Note::class, 'note']);\n        return $bus;\n    }\n}\n",
+			"stale/Live.php":     "<?php\nnamespace App\\Boot;\n\nclass Live\n{\n    public static function boot() { return null; }\n}\n",
+			"notes/Note.php":     "<?php\nnamespace Notes;\n\nclass Note\n{\n    public static function note($e) { return $e; }\n}\n",
+			"tests/LiveTest.php": "<?php\nnamespace Tests;\n\nuse App\\Boot\\Live;\n\nclass LiveTest\n{\n    public function testX() { return Live::boot(); }\n}\n",
+		}, "src/Boot/Live.php:12 limits=[] importers=[stale/Live.php] tests=[]"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -456,46 +480,84 @@ func TestRegistrationCandidatesUnseenImporter(t *testing.T) {
 			if len(g.Rows) == 0 {
 				t.Errorf("the fixture saves no row for the line")
 			}
-			if got := rowsWithoutCandidate(r, g, nil); len(got) != 0 {
+			if got := rowsWithoutCandidate(r, g); len(got) != 0 {
 				t.Errorf("saved rows without a candidate: %q", got)
 			}
 		})
 	}
 }
 
-// TestRegistrationCandidatesFileOfTests is 06c.5, the one line that test support still
-// leaves out: a line inside a file that the reader took as a file of tests. The file is
-// read because it holds an entry, and its line is a saved row; it is no candidate. The
-// same line in the application is one. Only a route reader records an entry in a file of
-// tests, so this one fixture uses the interface of TestRegistrationLimits.
+// TestRegistrationCandidatesFileOfTests is 06c.5 and 06c.8 for a line inside a file that
+// the reader took as a file of tests (owner, 2026-12-22: a fact, not a rule). The line is a
+// candidate like the same line in the application, and the candidate says that it stands in
+// such a file; Go leaves nothing out as test support. Which file is a file of tests is the
+// reader's reading of a path name, so an application file under such a name (the PHP
+// fixture, with no test anywhere) is one too: the fact is true of the name and proves
+// nothing about the file. Only a route reader records an entry in a file of tests, so the
+// first fixture uses the interface of TestRegistrationLimits.
 func TestRegistrationCandidatesFileOfTests(t *testing.T) {
-	r, g := registrationsOf(t, "py", map[string]string{
-		"app.py":               "import os\nfrom flask import Flask, request\nfrom hooks import check\n\napp = Flask(__name__)\napp.before_request(check)\n\n\n@app.get(\"/a\")\ndef a():\n    os.system(request.args[\"c\"])\n    return \"a\"\n",
-		"hooks.py":             "def check(req):\n    return True\n",
-		"tests/test_server.py": "import os\nfrom flask import Flask, request\nfrom hooks import check\n\ntapp = Flask(__name__)\ntapp.before_request(check)\n\n\n@tapp.get(\"/t\")\ndef t():\n    os.system(request.args[\"c\"])\n    return \"t\"\n",
-	})
-	if want := []string{"app.py:6 value@hooks.py:1 app same=[/a] sets=object::http[/a],folder:.:http[/a /t]"}; !slices.Equal(renderCandidates(r), want) {
-		t.Errorf("got\n%s\nwant\n%s", strings.Join(renderCandidates(r), "\n"), strings.Join(want, "\n"))
+	cases := map[string]struct {
+		language string
+		files    map[string]string
+		want     []string
+		facts    []string
+	}{
+		"python, a server in a file of tests": {"py", map[string]string{
+			"app.py":               "import os\nfrom flask import Flask, request\nfrom hooks import check\n\napp = Flask(__name__)\napp.before_request(check)\n\n\n@app.get(\"/a\")\ndef a():\n    os.system(request.args[\"c\"])\n    return \"a\"\n",
+			"hooks.py":             "def check(req):\n    return True\n",
+			"tests/test_server.py": "import os\nfrom flask import Flask, request\nfrom hooks import check\n\ntapp = Flask(__name__)\ntapp.before_request(check)\n\n\n@tapp.get(\"/t\")\ndef t():\n    os.system(request.args[\"c\"])\n    return \"t\"\n",
+		}, []string{
+			"app.py:6 value@hooks.py:1 app same=[/a] sets=object::http[/a],folder:.:http[/a /t]",
+			"tests/test_server.py:6 value@hooks.py:1 tapp same=[/t] sets=object::http[/t],folder:.:http[/a /t]",
+		}, []string{
+			"app.py:6 limits=[] importers=[] tests=[]",
+			"tests/test_server.py:6 limits=[] importers=[] tests=[] in-test-file",
+		}},
+		"php, an application folder with the name of tests": {"php", map[string]string{
+			"composer.json":     `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"src/Spec/boot.php": "<?php\nuse App\\Hooks;\nuse Quill\\Pipeline;\n\n$app = new Pipeline();\n$app->before([Hooks::class, 'check']);\n$app->route('/a', function ($req) { return shell_exec($req->query('a')); });\n",
+			"src/Hooks.php":     "<?php\nnamespace App;\n\nclass Hooks\n{\n    public static function check($req) { return $req; }\n}\n",
+		}, []string{
+			// The reader records no entry in a file with such a name, so the route's own
+			// function is a line like the hook, and there is no entry to choose from.
+			"src/Spec/boot.php:6 value@src/Hooks.php:6 $app same=[] sets=",
+			"src/Spec/boot.php:7 inline@src/Spec/boot.php:7 $app same=[] sets=",
+		}, []string{
+			"src/Spec/boot.php:6 limits=[] importers=[] tests=[] in-test-file",
+			"src/Spec/boot.php:7 limits=[] importers=[] tests=[] in-test-file",
+		}},
 	}
-	test := func(file string) bool { return strings.HasPrefix(file, "tests/") }
-	if got := rowsWithoutCandidate(r, g, nil); !slices.Equal(got, []string{"tests/test_server.py:6 function@hooks.py:1 same object"}) {
-		t.Errorf("rows without a candidate %q, want the one line of the file of tests", got)
-	}
-	if got := rowsWithoutCandidate(r, g, test); len(got) != 0 {
-		t.Errorf("saved rows of the application without a candidate: %q", got)
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r, g := registrationsOf(t, c.language, c.files)
+			if got := renderCandidates(r); !slices.Equal(got, c.want) {
+				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(c.want, "\n"))
+			}
+			if got := renderCandidateFacts(r); !slices.Equal(got, c.facts) {
+				t.Errorf("facts\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(c.facts, "\n"))
+			}
+			if got := rowsWithoutCandidate(r, g); len(got) != 0 {
+				t.Errorf("saved rows without a candidate (06c.8): %q", got)
+			}
+		})
 	}
 }
 
 // TestRegistrationCandidatesCoverSavedRows is 06c.8: every row that a scan saves tied by its
-// object only, or untied, and that no reader placed, has a candidate, outside the files of
-// tests. Run on every fixture of the collection: the three blind fixtures, the two reader
-// fixtures and the fixtures of TestRegistrationCandidates.
+// object only, or untied, and that no reader placed, has a candidate. Run on every fixture
+// of the collection: the three blind fixtures, the two reader fixtures and the fixtures of
+// TestRegistrationCandidates; and on a function written in a mark that is a call on an
+// object of the project, which is a line on that object like any other (the type thunk of
+// 06 is the same form without an object, and is untied and counted).
 func TestRegistrationCandidatesCoverSavedRows(t *testing.T) {
-	check := func(name, language string, files map[string]string) {
+	check := func(name, language string, files map[string]string, want ...string) {
 		t.Run(name, func(t *testing.T) {
 			r, g := registrationsOf(t, language, files)
-			if got := rowsWithoutCandidate(r, g, nil); len(got) != 0 {
+			if got := rowsWithoutCandidate(r, g); len(got) != 0 {
 				t.Errorf("saved rows without a candidate: %q", got)
+			}
+			if got := renderCandidates(r); len(want) > 0 && !slices.Equal(got, want) {
+				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 			}
 		})
 	}
@@ -504,6 +566,124 @@ func TestRegistrationCandidatesCoverSavedRows(t *testing.T) {
 	}
 	for _, reader := range []string{"express", "next"} {
 		check("reader "+reader, "js", copyApplication(t, filepath.Join("testdata", "registrations", "readers", reader)))
+	}
+	check("function in a mark on an object, python", "py", map[string]string{
+		"app.py": "import os\nfrom quill import Pipeline\n\napp = Pipeline()\n\n\ndef show(req):\n    return os.system(req.args[\"a\"])\n\n\napp.route(\"/a\", show)\n\n\n@app.wrap(lambda req: req.user or stop(req))\nclass Gate:\n    pass\n\n\ndef stop(req):\n    raise ValueError(req)\n",
+	},
+		"app.py:14 inline@app.py:14 app same=[/a] sets=object::http[/a]",
+		"app.py:14 value@app.py:15 app same=[/a] sets=object::http[/a]")
+	check("function in a mark on an object, typescript", "js", map[string]string{
+		"app.ts": "import quill from 'quill';\nimport { exec } from 'child_process';\nexport const app = quill();\napp.get('/a', (req, res) => { exec(req.query.a); });\n\n@app.wrap((req) => { if (!req.user) { throw new Error('no'); } })\nexport class Gate {}\n",
+	},
+		"app.ts:6 inline@app.ts:6 app same=[/a] sets=object::http[/a]",
+		"app.ts:6 value@app.ts:7 app same=[/a] sets=object::http[/a]")
+}
+
+// TestRegistrationCandidatesObjectChain is the object's set of 06c section 4 where 06 saves
+// no handed_to link: the chain of a candidate's object follows every call that hands one
+// object of the project to another, in memory, whether the object handed over has entries
+// of its own or not. A middle object without entries passes the entries below it on, and an
+// object that holds only function entries gives them like routes. No saved link changes:
+// the objects of the rows keep the links of 06.
+//
+// NO, LIMIT (06c section 10): the readers record such a call only when the object handed
+// over is the receiver of a line that hands a function over. A middle object that only
+// passes objects on (api in app.mount(api), api.mount(v1)) is therefore no step, and the
+// candidate on app has the folder sets only, which still hold the entries.
+func TestRegistrationCandidatesObjectChain(t *testing.T) {
+	hooks := "export function check(req, res, next) { next(); }\nexport function deep(req, res, next) { next(); }\n"
+	routes := "import quill from 'quill';\nimport { exec } from 'child_process';\nexport const v1 = quill.group();\nv1.get('/a', (req, res) => { exec(req.query.a); });\n"
+	app := "import quill from 'quill';\nimport { check } from './hooks';\nimport { api } from './api/index';\nconst app = quill();\napp.mount(api);\napp.before(check);\n"
+	pyMain := "from quill import Pipeline\nfrom hooks import check\nfrom api import api\n\napp = Pipeline()\napp.mount(api)\napp.before(check)\n"
+	pyRoutes := "import os\nfrom quill import Group\n\nv1 = Group()\n\n\ndef show(req):\n    return os.system(req.args[\"a\"])\n\n\nv1.route(\"/a\", show)\n"
+	pyHooks := "def check(req):\n    return req\n\n\ndef deep(req):\n    return req\n"
+	phpHooks := "<?php\nnamespace App;\n\nclass Hooks\n{\n    public static function check($req) { return $req; }\n    public static function deep($req) { return $req; }\n}\n"
+	cases := map[string]struct {
+		language string
+		files    map[string]string
+		want     []string
+		links    []string // the saved handed_to links, "<object> -> <file>:<line>", as 06 gives them
+	}{
+		"a middle object without entries, typescript": {"js", map[string]string{
+			"app.ts":           app,
+			"api/index.ts":     "import quill from 'quill';\nimport { deep } from '../hooks';\nimport { v1 } from './v1/routes';\nexport const api = quill.group();\napi.mount(v1);\napi.before(deep);\n",
+			"api/v1/routes.ts": routes,
+			"hooks.ts":         hooks,
+		}, []string{
+			"api/index.ts:6 value@hooks.ts:2 api same=[] sets=object::http[/a]",
+			"app.ts:6 value@hooks.ts:1 app same=[] sets=object::http[/a]",
+		}, []string{"v1 -> api/index.ts:4"}},
+		"a middle object without entries, python": {"py", map[string]string{
+			"main.py":         pyMain,
+			"api/__init__.py": "from quill import Group\nfrom hooks import deep\nfrom api.v1 import v1\n\napi = Group()\napi.mount(v1)\napi.before(deep)\n",
+			"api/v1.py":       pyRoutes,
+			"hooks.py":        pyHooks,
+		}, []string{
+			"api/__init__.py:7 value@hooks.py:5 api same=[] sets=object::http[/a]",
+			"main.py:7 value@hooks.py:1 app same=[] sets=object::http[/a]",
+		}, []string{"v1 -> api/__init__.py:5"}},
+		"a middle object without entries, php": {"php", map[string]string{
+			"composer.json":    `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"public/index.php": "<?php\nuse App\\Hooks;\nuse Quill\\Pipeline;\nuse Quill\\Group;\n\n$app = new Pipeline();\n$api = new Group();\n$v1 = new Group();\n$v1->route('/a', function ($req) { return shell_exec($req->query('a')); });\n$api->mount($v1);\n$api->before([Hooks::class, 'deep']);\n$app->mount($api);\n$app->before([Hooks::class, 'check']);\n",
+			"src/Hooks.php":    phpHooks,
+		}, []string{
+			"public/index.php:11 value@src/Hooks.php:7 $api same=[] sets=object::http[/a]",
+			"public/index.php:13 value@src/Hooks.php:6 $app same=[] sets=object::http[/a]",
+		}, []string{"$v1 -> public/index.php:7"}},
+		"an object that holds only function entries": {"js", map[string]string{
+			"app.ts":         "import quill from 'quill';\nimport { check } from './hooks';\nimport { group } from './parts/group';\nconst app = quill();\napp.mount(group);\napp.before(check);\n",
+			"parts/group.ts": "import quill from 'quill';\nimport { exec } from 'child_process';\nexport const group = quill.group();\nfunction list(req) { return exec(req.q); }\ngroup.handle('list', list);\n",
+			"hooks.ts":       hooks,
+		}, []string{
+			"app.ts:6 value@hooks.ts:1 app same=[] sets=object::function[function@parts/group.ts:4]",
+			"parts/group.ts:5 value@parts/group.ts:4 group same=[] sets=",
+		}, nil},
+		// A call inside the code of an entry is the trace's, as in 06: side is handed to app
+		// inside the handler of /a, and that is no step of the chain.
+		"a hand-over inside an entry's own code is no step": {"js", map[string]string{
+			"app.ts":   "import quill from 'quill';\nimport { exec } from 'child_process';\nimport { check, deep } from './hooks';\nconst app = quill();\nconst side = quill.group();\nside.get('/s', (req, res) => { exec(req.query.s); });\nside.before(deep);\napp.get('/a', (req, res) => { app.mount(side); exec(req.query.a); });\napp.before(check);\n",
+			"hooks.ts": hooks,
+		}, []string{
+			"app.ts:7 value@hooks.ts:2 side same=[/s] sets=object::http[/s],named_object:app:http[/a],folder:.:http[/a /s]",
+			"app.ts:9 value@hooks.ts:1 app same=[/a] sets=object::http[/a],named_object:side:http[/s],folder:.:http[/a /s]",
+		}, nil},
+		// NO, LIMIT: api only passes v1 on, so the reader records no call that hands api over.
+		"NO, LIMIT: a middle object that only passes objects on, typescript": {"js", map[string]string{
+			"app.ts":           app,
+			"api/index.ts":     "import quill from 'quill';\nimport { v1 } from './v1/routes';\nexport const api = quill.group();\napi.mount(v1);\n",
+			"api/v1/routes.ts": routes,
+			"hooks.ts":         hooks,
+		}, []string{
+			"app.ts:6 value@hooks.ts:1 app same=[] sets=folder:.:http[/a]",
+		}, []string{"v1 -> api/index.ts:3"}},
+		"NO, LIMIT: a middle object that only passes objects on, python": {"py", map[string]string{
+			"main.py":         pyMain,
+			"api/__init__.py": "from quill import Group\nfrom api.v1 import v1\n\napi = Group()\napi.mount(v1)\n",
+			"api/v1.py":       pyRoutes,
+			"hooks.py":        pyHooks,
+		}, []string{
+			"main.py:7 value@hooks.py:1 app same=[] sets=folder:.:http[/a]",
+		}, []string{"v1 -> api/__init__.py:4"}},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r, g := registrationsOf(t, c.language, c.files)
+			if got := renderCandidates(r); !slices.Equal(got, c.want) {
+				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(c.want, "\n"))
+			}
+			var links []string
+			for _, o := range g.Objects {
+				for _, h := range o.HandedTo {
+					links = append(links, fmt.Sprintf("%s -> %s:%d", o.Name, h.To.File, h.To.StartLine))
+				}
+			}
+			if !slices.Equal(links, c.links) {
+				t.Errorf("saved links %q, want those of 06: %q", links, c.links)
+			}
+			if got := rowsWithoutCandidate(r, g); len(got) != 0 {
+				t.Errorf("saved rows without a candidate (06c.8): %q", got)
+			}
+		})
 	}
 }
 
@@ -524,7 +704,9 @@ func TestRegistrationCandidatesBlindFixtures(t *testing.T) {
 			"server.ts:18 value@handlers.ts:14 hub same=[] sets=object::function[function@auth.ts:8 function@handlers.ts:5 function@handlers.ts:9 function@server.ts:19],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
 			"server.ts:19 inline@server.ts:19 hub same=[] sets=object::function[function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7]",
 			"server.ts:21 value@auth.ts:22 res same=[] sets=named_object:hub:function[" + hub + "],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
-			"wiring.ts:4 value@auth.ts:17 app same=[] sets=named_object:hub:function[" + hub + "],named_object:feed:function[function@ops.ts:7],folder:.:function[function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
+			// The object app has no entry of its own: its set holds the function entries of hub,
+			// which the code hands to it (the chain in memory; 06 saves no link for hub).
+			"wiring.ts:4 value@auth.ts:17 app same=[] sets=object::function[" + hub + "],named_object:feed:function[function@ops.ts:7],folder:.:function[function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
 		},
 		"py": {
 			"app.py:13 value@auth.py:4 bus same=[/echo /orders /pay /reports function@auth.py:12] sets=object::function[function@auth.py:12],object::http[/echo /orders /pay /reports],named_object:events:function[function@ops.py:8],named_object:app:function[function@auth.py:16],folder:.:function[function@auth.py:12 function@auth.py:16 function@ops.py:8]",
@@ -640,8 +822,8 @@ export class Desk extends Base {
 
 // rowsWithoutCandidate gives the rows of a collection that the judged phase would ask
 // about (tied by their object only, or untied; no reader placed them) and that have no
-// candidate, outside the files that test names as files of tests.
-func rowsWithoutCandidate(r *analysis.AnalysisReport, g parse.Registrations, test func(file string) bool) []string {
+// candidate.
+func rowsWithoutCandidate(r *analysis.AnalysisReport, g parse.Registrations) []string {
 	type key struct{ line, definition analysis.Span }
 	have := map[key]bool{}
 	if r.Registered != nil {
@@ -654,7 +836,7 @@ func rowsWithoutCandidate(r *analysis.AnalysisReport, g parse.Registrations, tes
 		if row.Definition == nil || row.Placement != nil || row.Tie != parse.TieSameObject && row.Tie != parse.TieNone {
 			continue
 		}
-		if test != nil && test(row.Line.File) || have[key{row.Line, *row.Definition}] {
+		if have[key{row.Line, *row.Definition}] {
 			continue
 		}
 		out = append(out, fmt.Sprintf("%s:%d %s@%s:%d %s", row.Line.File, row.Line.StartLine, row.DefinitionKind, row.Definition.File, row.Definition.StartLine, row.Tie))

@@ -188,8 +188,8 @@ func (s *pythonSet) importersOf() func(file string) []string {
 		}
 		for _, from := range s.files {
 			m := s.modules[from]
-			if m == nil || m.tree.RootNode().HasError() {
-				continue
+			if m == nil {
+				continue // a module with a syntax error has no import table (the loader omits it)
 			}
 			var statements []*sitter.Node
 			for _, imp := range m.imports {

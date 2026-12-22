@@ -12,11 +12,11 @@ import (
 // collector of 06 selects every line that hands a function of the project to other code;
 // the positive sign of 06 (positive) decides which untied lines a scan without the
 // decision model saves. The judged phase asks the model about every such line instead:
-// the candidates are the selected lines outside the entries' own code and outside the files
-// of tests, tied by their object only or untied, before the positive sign. Each carries the
-// sets of entries that the model may choose from, from saved facts only, and the importers
-// of its file as a fact. They stay in memory
-// (analysis.RegisteredFunctions.Candidates) and change no output.
+// the candidates are the selected lines outside the entries' own code, tied by their object
+// only or untied, before the positive sign. Each carries the sets of entries that the model
+// may choose from, from the collector's facts only, and two facts about its file that drop
+// nothing: its importers, and whether the reader took it as a file of tests. They stay in
+// memory (analysis.RegisteredFunctions.Candidates) and change no output.
 
 // RegistrationCandidate is one candidate of a language, before its locations are checked
 // (SavedRegistrations gives the analysis form).
@@ -30,6 +30,9 @@ type RegistrationCandidate struct {
 	Sets      []EntrySet
 	// Importers is the importer fact of the file of the line (fileImporters).
 	Importers analysis.FileImporters
+	// InTestFile says that the reader took the file of the line as a file of tests
+	// (ValueUses.TestFile): a fact for the decision model that drops nothing.
+	InTestFile bool
 }
 
 // EntrySet is one set of recorded entries of one kind (analysis.EntrySet), by index.
@@ -49,8 +52,14 @@ type candidateFacts struct {
 	r       *analysis.AnalysisReport
 	entries []registrationEntry
 	objects map[analysis.Span]*RegistrationObject
-	// into are the objects handed to each object (the handed_to links read backwards).
+	// into are the objects handed to each object: every call outside the entries' own code
+	// that hands one object of the project to another (CallValueObject), whether the object
+	// handed over has entries of its own or not. 06 saves a handed_to link only for an
+	// object with entries of its own; the chain of a candidate needs the steps between,
+	// too, and is built here in memory. It changes no saved link.
 	into map[analysis.Span][]analysis.Span
+	// test is the reader's own decision that a file is a file of tests.
+	test func(file string) bool
 	// lineFolders are, for each object, the folders of the registration lines of its
 	// entries: its own entries' origins, its function entries' hand-over lines.
 	lineFolders map[analysis.Span]map[string]bool
@@ -59,15 +68,19 @@ type candidateFacts struct {
 	importers fileImporters
 }
 
-func newCandidateFacts(r *analysis.AnalysisReport, entries []registrationEntry, objects map[analysis.Span]*RegistrationObject, importers fileImporters) *candidateFacts {
+func newCandidateFacts(r *analysis.AnalysisReport, entries []registrationEntry, objects map[analysis.Span]*RegistrationObject, uses *ValueUses, inside []analysis.Span,
+	importers fileImporters) *candidateFacts {
 	f := &candidateFacts{r: r, entries: entries, objects: objects, into: map[analysis.Span][]analysis.Span{}, lineFolders: map[analysis.Span]map[string]bool{},
-		folders: map[string][]int{}, importers: importers}
-	for at, o := range objects {
-		for _, h := range o.HandedTo {
-			if !slices.Contains(f.into[h.To], at) {
-				f.into[h.To] = append(f.into[h.To], at)
-			}
+		folders: map[string][]int{}, importers: importers, test: uses.TestFile}
+	for _, v := range uses.Values {
+		if v.Kind != CallValueObject || v.Object == nil || v.ReceiverAt == nil || insideAny(v.Line, inside) {
+			continue // code inside an entry is the trace's, as in 06
 		}
+		if !slices.Contains(f.into[*v.ReceiverAt], *v.Object) {
+			f.into[*v.ReceiverAt] = append(f.into[*v.ReceiverAt], *v.Object)
+		}
+	}
+	for at, o := range objects {
 		folders := map[string]bool{}
 		for _, i := range slices.Concat(o.Entries, o.FunctionEntries) {
 			for _, line := range slices.Concat(entries[i].origins, entries[i].handedAt) {
@@ -93,7 +106,7 @@ func (f *candidateFacts) member(i int) bool {
 // candidate gives the candidate of a row, with its sets. definition is the definition of
 // its use; the function entries that it is or holds stand in none of its sets.
 func (f *candidateFacts) candidate(row RegistrationRow, definition analysis.Span) RegistrationCandidate {
-	c := RegistrationCandidate{Row: row, Importers: f.importers.of(row.Line.File)}
+	c := RegistrationCandidate{Row: row, Importers: f.importers.of(row.Line.File), InTestFile: f.test(row.Line.File)}
 	for _, e := range f.entries {
 		if !e.own && len(e.handedAt) > 0 && holdsAny(definition, e.handlers) {
 			c.Functions = append(c.Functions, e.index)
@@ -120,7 +133,8 @@ func (f *candidateFacts) candidate(row RegistrationRow, definition analysis.Span
 			sets = append(sets, EntrySet{By: by, Object: object, Path: folder, Kind: kind, Entries: kinds[kind]})
 		}
 	}
-	// 1. The object: its entries and those of the objects handed to it, to the end.
+	// 1. The object: its entries and those of the objects handed to it, to the end. An
+	// object on the way that has no entry of its own passes on those below it.
 	if at := row.ObjectAt; at != nil {
 		var members []int
 		seen := map[analysis.Span]bool{*at: true}

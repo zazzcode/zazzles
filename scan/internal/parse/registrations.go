@@ -269,17 +269,20 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	var rows []RegistrationRow
 	// pending are the candidates for the judge (06c), with the definitions of their uses:
 	// every row below that is tied by its object only or untied, before the positive sign.
-	// A base in a class header and a function written in a mark (a type thunk) are none,
-	// and neither is a line in a file that the reader took as a file of tests (the file
-	// itself says so). Which files import the line's file drops nothing: it is a fact on
-	// the candidate (fileImporters).
+	// A base in a class header is none, and neither is a function written in a mark on a
+	// line without an object of the project (the type thunk of 06, which is untied and
+	// counted). A function in a mark that is a call on an object of the project is a line on
+	// that object like any other. Nothing is left out as test support: that the reader took
+	// the line's file as a file of tests, and which files import it, are facts on the
+	// candidate (RegistrationCandidate.InTestFile, fileImporters).
 	type pendingCandidate struct {
 		row        RegistrationRow
 		definition analysis.Span
 	}
 	var pending []pendingCandidate
 	candidate := func(i int, u ValueUse, row RegistrationRow) {
-		if !bases[i] && !(u.Site == SiteInline && u.HandedTo == HandedMark) && !uses.TestFile(row.Line.File) {
+		thunk := u.Site == SiteInline && u.HandedTo == HandedMark && row.ObjectAt == nil
+		if !bases[i] && !thunk {
 			pending = append(pending, pendingCandidate{row, u.Definition})
 		}
 	}
@@ -360,7 +363,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	// The candidates read the objects before the saved rows add theirs, so that a
 	// candidate changes no object.
 	if len(pending) > 0 {
-		cf := newCandidateFacts(r, entries, objects, fileImporters{test: uses.TestFile, importers: facts.Importers, unread: uses.unreadFiles()})
+		cf := newCandidateFacts(r, entries, objects, uses, inside, fileImporters{test: uses.TestFile, importers: facts.Importers, unread: uses.unreadFiles()})
 		for _, p := range pending {
 			c := cf.candidate(p.row, p.definition)
 			c.Row.Limits = withFilesUnread(c.Row, r, uses)
@@ -1233,7 +1236,7 @@ func savedCandidates(g Registrations, digest func(string) (string, bool), name f
 		}
 		saved := analysis.RegistrationCandidate{SiteKind: kind, Site: analysis.Location{Span: row.Line, SHA256: siteSHA},
 			Definition: analysis.Location{Span: *row.Definition, SHA256: definitionSHA}, Name: name(*row.Definition), ResultHanded: row.ResultHanded,
-			Object: row.Object, ObjectID: object, SameObject: []string{}, Limits: slices.Clone(row.Limits), FunctionEntries: ids(c.Functions), Sets: []analysis.EntrySet{}, Importers: c.Importers.Clone()}
+			Object: row.Object, ObjectID: object, SameObject: []string{}, Limits: slices.Clone(row.Limits), FunctionEntries: ids(c.Functions), Sets: []analysis.EntrySet{}, Importers: c.Importers.Clone(), InTestFile: c.InTestFile}
 		if row.Tie == TieSameObject {
 			saved.SameObject = ids(row.Tied)
 		}

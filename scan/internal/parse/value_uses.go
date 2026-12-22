@@ -340,7 +340,8 @@ func (v *ValueUses) OutOfScope(file string, read bool) {
 }
 
 // TestFile reports a file that the language reader took as a file of tests (InScope): the
-// reader's own decision, kept once, which the rule of test support of step 06c reads.
+// reader's own decision, kept once. Step 06c reads it for two facts on a candidate (the
+// file of its line, and the importers of that file) and drops nothing by it.
 func (v *ValueUses) TestFile(file string) bool {
 	return v.kinds[UnreadTestWithoutEntry][file]
 }

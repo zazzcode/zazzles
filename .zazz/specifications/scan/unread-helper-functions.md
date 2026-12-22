@@ -86,8 +86,9 @@ Java and Go cannot be measured until their readers exist. Row 3 above is the pro
 
 **After the measurement** (owner, 2026-12-22): the Django sample `vuln-django-play-plus` gets pairs of a weak and a safe example as permanent tests, in a pull
 request of its own repository: a project function, a method of a project class and a library call that reject a bad value or only seem to, and
-a redirect to the request's own path under a fixed route and under one that accepts any path. They are not part of the proof
-of this step, because their author knows its results.
+a redirect to the request's own path under a fixed route and under one that accepts any path. The sample `vuln-nextjs` gets the
+same kinds of pairs in JavaScript, in a pull request of its own repository. None of them is part of the proof of this step, because their author
+knows its results.
 
 ## 4. Files
 

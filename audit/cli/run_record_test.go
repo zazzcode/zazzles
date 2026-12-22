@@ -12,8 +12,9 @@ import (
 )
 
 func TestRunRecord(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
-	t.Setenv("CI", "private-ci-environment-value")
+	setenv(t, "CI", "private-ci-environment-value")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
 	out := filepath.Join(dir, "first")
@@ -57,6 +58,7 @@ func TestRunRecord(t *testing.T) {
 }
 
 func TestRunRecordTools(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -88,6 +90,7 @@ func TestRunRecordTools(t *testing.T) {
 }
 
 func TestReplayRunRecord(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -141,6 +144,7 @@ func TestReplayRunRecord(t *testing.T) {
 }
 
 func TestOlderFindingsLoad(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -182,6 +186,7 @@ func TestOlderFindingsLoad(t *testing.T) {
 }
 
 func TestRunAndTotalsValidation(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")

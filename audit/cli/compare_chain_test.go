@@ -82,6 +82,7 @@ func chainObjective(t *testing.T, beforeID string) string {
 }
 
 func TestComparisonEvidenceChain(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	before := auditFixture(t, "npm/evidence-chain/before", "npm")
 	parent := auditFixture(t, "npm/evidence-chain/parent", "npm")

@@ -59,6 +59,7 @@ func setRecords(t *testing.T, out string, records []depdigest.Record) []byte {
 
 // TestQuerySchemaAndValidate is AC6.
 func TestQuerySchemaAndValidate(t *testing.T) {
+	parallel(t)
 	for kind, name := range map[string]string{"findings": schema.Findings, "remediation": schema.Remediation, "run": schema.Run,
 		"candidate-inputs": schema.CandidateInputs, "dependency": schema.Dependency, "usage": schema.Usage} {
 		want, err := schema.Raw(name)
@@ -191,6 +192,7 @@ var verdictTotals = regexp.MustCompile(`(\d+) affected copies in [^:]+: (\d+) pr
 
 // TestQuerySummaryMatchesDigest is AC7.
 func TestQuerySummaryMatchesDigest(t *testing.T) {
+	parallel(t)
 	for name, out := range map[string]string{"two-controllers": queryTwoControllers(t), "pnpm-workspace": queryWorkspace(t)} {
 		t.Run(name, func(t *testing.T) {
 			markdown := get(t, filepath.Join(out, digestName))
@@ -313,7 +315,7 @@ func TestSavedBundleQueries(t *testing.T) {
 	env := testEnv()
 	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
 	out := filepath.Join(t.TempDir(), "out")
-	if r := invoke(env, "ingest", "--raw", saved, "--reevaluate", "--out", out); r.code != 0 && r.code != 1 {
+	if r := invoke(ownEnv(t, env), "ingest", "--raw", saved, "--reevaluate", "--out", out); r.code != 0 && r.code != 1 {
 		t.Fatalf("replay exited %d: %s", r.code, r.stderr)
 	}
 	residual := jsonLines(t, queryOK(t, "residual", "--by", "controller", "--bundle", out))
@@ -497,6 +499,7 @@ func TestQueryDecisionSet(t *testing.T) {
 // TestQueryAdvisorySymbols is AC10's symbols: the sorted, deduplicated union of the OSV and NVD
 // affected-symbol names, at most 10, omitted when there are none.
 func TestQueryAdvisorySymbols(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	retouchFindings(t, out, queryFixtureMetadata)
 	symbols := map[string]any{}
@@ -520,6 +523,7 @@ func TestQueryAdvisorySymbols(t *testing.T) {
 // TestQueryAdvisoryID is AC10's --id: only the named advisories, by primary ID or alias, and
 // exit 2 for an ID the bundle does not hold.
 func TestQueryAdvisoryID(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	retouchFindings(t, out, queryFixtureMetadata)
 	ids := func(args ...string) []string {
@@ -548,6 +552,7 @@ func TestQueryAdvisoryID(t *testing.T) {
 // TestQueryBoundedReads checks that no query follows a link out of the bundle or reads a file
 // beyond its limit; either is a reported error.
 func TestQueryBoundedReads(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	outside := filepath.Join(t.TempDir(), "outside")
 	t.Run("file link out", func(t *testing.T) {

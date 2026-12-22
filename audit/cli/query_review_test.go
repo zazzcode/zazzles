@@ -15,6 +15,7 @@ import (
 // dependencies.jsonl line over the record cap, a repeated record ID and invalid UTF-8, and
 // that deps and dep refuse such a bundle with exit 3.
 func TestQueryRefusesBadRecordLines(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	for _, tc := range []struct {
 		reason string
@@ -62,6 +63,7 @@ func TestQueryRefusesBadRecordLines(t *testing.T) {
 // TestQuerySummaryLimits checks that summary lists the limits of the digest's run conditions,
 // project-level ones included, with the same text in the same order, stored or built.
 func TestQuerySummaryLimits(t *testing.T) {
+	parallel(t)
 	markdown := string(get(t, filepath.Join(fixtureBundlePath, digestName)))
 	_, line, found := strings.Cut(markdown, "\n- Limits: ")
 	line, _, _ = strings.Cut(line, "\n")
@@ -92,6 +94,7 @@ func TestQuerySummaryLimits(t *testing.T) {
 // its copies share it, and otherwise the count per route class; owner lines keep the stored
 // route of their residual line.
 func TestQueryResidualRoutes(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	reason := jsonLines(t, queryOK(t, "residual", "--by", "reason", "--bundle", out))
 	if len(reason) != 1 || reason[0]["route"] != nil || reason[0]["routes"] == nil ||

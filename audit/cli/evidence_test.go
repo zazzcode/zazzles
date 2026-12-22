@@ -25,7 +25,7 @@ func evidenceRun(t *testing.T, fixture, overlay string, flags ...string) (string
 		copyTree(t, filepath.Join("../testdata/evidence", overlay), target)
 	}
 	out := filepath.Join(dir, "bundle")
-	r := invoke(testEnv(), append([]string{"run", "--target", target, "--out", out, "--no-input"}, flags...)...)
+	r := invoke(ownEnv(t, testEnv()), append([]string{"run", "--target", target, "--out", out, "--no-input"}, flags...)...)
 	if _, err := os.Stat(filepath.Join(out, "findings.json")); err != nil {
 		t.Fatalf("audit run wrote no bundle: exit %d\n%s", r.code, r.stderr)
 	}
@@ -75,6 +75,7 @@ func scopeKey(s evidence.ScopeCounts) string {
 }
 
 func TestEvidenceUnits(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	scopeNull := "null:scope_not_audited (0/1)"
 	unknownRecords := "null:record_scope_not_tracked (0/1)"
@@ -158,6 +159,7 @@ func checkNoUnitSum(t *testing.T, s evidence.Scopes) {
 }
 
 func TestEvidenceLocations(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	out, _ := evidenceRun(t, "units/npm", "")
 	e := savedEvidence(t, out)
@@ -215,6 +217,7 @@ func detectorRows(e evidence.Evidence) []string {
 }
 
 func TestEvidenceSourceStates(t *testing.T) {
+	parallel(t)
 	nullAll := "null:detector_not_complete (0/1)"
 	for _, tc := range []struct {
 		name      string
@@ -258,7 +261,7 @@ func TestEvidenceSourceStates(t *testing.T) {
 	// Normalization marks a Python project failed when one of its inputs fails and keeps the
 	// other inputs' records; the detector is partial and its counts stand.
 	t.Run("one of several Python inputs failed", func(t *testing.T) {
-		t.Setenv("PATH", t.TempDir())
+		setenv(t, "PATH", t.TempDir())
 		root := t.TempDir()
 		target := filepath.Join(root, "target")
 		put(t, filepath.Join(target, "app", "uv.lock"), fixture(t, "osv-scanner/uv", "uv.lock"))
@@ -300,6 +303,7 @@ func TestEvidenceSourceStates(t *testing.T) {
 }
 
 func TestEvidenceFeedIdentity(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	out, _ := evidenceRun(t, "units/npm", "")
 	e := savedEvidence(t, out)
@@ -356,8 +360,9 @@ func TestEvidenceFeedIdentity(t *testing.T) {
 // so only informational limits remain and the evidence is complete. The offline run of the
 // same fixture stays incomplete (TestEvidenceSourceStates).
 func TestEvidenceCompleteRun(t *testing.T) {
-	t.Setenv(cachedir.EnvVar, t.TempDir())
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	parallel(t)
+	setenv(t, cachedir.EnvVar, t.TempDir())
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, filepath.Join("evidence", "units", "npm"))
@@ -403,6 +408,7 @@ func TestEvidenceLimit(t *testing.T) {
 }
 
 func TestEvidenceValidate(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	out, _ := evidenceRun(t, "units/npm", "")
 	saved := get(t, filepath.Join(out, evidenceName))
@@ -510,6 +516,7 @@ func TestEvidenceValidate(t *testing.T) {
 // keeps its schema, and a bundle without an input the builder uses names it in a
 // legacy_bundle limit.
 func TestEvidenceLegacyBundles(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	findingsOnly := oldLayoutBundle(t, t.TempDir())
 	if err := os.RemoveAll(filepath.Join(findingsOnly, "raw")); err != nil {

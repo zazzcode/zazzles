@@ -7,6 +7,7 @@ import (
 )
 
 func TestRuntimeReportExplainsEvaluatedBlockers(t *testing.T) {
+	parallel(t)
 	out := nodeFixtureRun(t, "node-floor", func(target string) {
 		put(t, filepath.Join(target, ".nvmrc"), []byte("24.11.1\n"))
 	})
@@ -24,6 +25,7 @@ func TestRuntimeReportExplainsEvaluatedBlockers(t *testing.T) {
 }
 
 func TestRuntimeReportLabelsProjectionBlockers(t *testing.T) {
+	parallel(t)
 	out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil), nil)
 	html := htmlText(reportSection(t, reportDoc(t, out), "runtime"))
 	if !strings.Contains(html, "projected Python 3.15, Pipfile.lock requires ==3.9.18") ||
@@ -37,6 +39,7 @@ func TestRuntimeReportLabelsProjectionBlockers(t *testing.T) {
 }
 
 func TestPythonMaintenanceMissingMinimumLabel(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)
 	target := cloneFixture(t, t.TempDir(), "runtime/eol-python")
@@ -52,6 +55,7 @@ func TestPythonMaintenanceMissingMinimumLabel(t *testing.T) {
 }
 
 func TestLifecycleOnlyMaintenanceDisclosure(t *testing.T) {
+	parallel(t)
 	for _, name := range []string{"eol-node", "eol-python", "eol-php"} {
 		t.Run(name, func(t *testing.T) {
 			var out string
@@ -76,6 +80,7 @@ func TestLifecycleOnlyMaintenanceDisclosure(t *testing.T) {
 }
 
 func TestRuntimeFirstScreenWithoutActionsFitsBudget(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name  string
 		exit  int

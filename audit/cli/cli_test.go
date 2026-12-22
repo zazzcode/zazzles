@@ -129,9 +129,14 @@ type testVars struct {
 // that environment instead of the process's, which t.Parallel forbids, and expect runs commands
 // in it, as queryRun does. A test that calls invoke or Run itself passes its Env through
 // ownEnv, and one that calls a function taking a sysenv.Vars passes testVarsOf(t).
+//
+// With -update the tests run one at a time, each still in its own environment: they rewrite
+// goldens and fixture bundles that other tests read.
 func parallel(t *testing.T) {
 	t.Helper()
-	t.Parallel()
+	if !*update {
+		t.Parallel()
+	}
 	register(t, inherited(t))
 }
 

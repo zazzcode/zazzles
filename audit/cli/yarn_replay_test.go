@@ -19,6 +19,7 @@ import (
 // AC9: the declarations file is canonical and holds no URL, path or git reference, and
 // `audit ingest --raw` reproduces the bundle byte for byte with the target removed.
 func TestYarnReplay(t *testing.T) {
+	parallel(t)
 	for _, name := range []string{"v1-sources", "berry-basic", "v1-workspaces", "berry-resolutions"} {
 		t.Run(name, func(t *testing.T) {
 			target := yarnTarget(t, name)
@@ -67,6 +68,7 @@ func TestYarnReplay(t *testing.T) {
 // A declarations file whose members are not the project's saved workspaces is refused on
 // replay, as other tampering is, even when its digest was rewritten to match.
 func TestYarnReplayMembers(t *testing.T) {
+	parallel(t)
 	target := yarnTarget(t, "berry-workspaces")
 	yarnScanner(t, fixture(t, "yarn/berry-workspaces", "all.json"), 1, "")
 	root := t.TempDir()
@@ -96,6 +98,7 @@ func TestYarnReplayMembers(t *testing.T) {
 // The ingest validation keys a Yarn project's lockfile name by ecosystem (D-3) and shares the
 // lockfile, workspace and pass checks with npm and pnpm; only the declarations input is Yarn's.
 func TestYarnManifestValidation(t *testing.T) {
+	parallel(t)
 	for _, scope := range []string{"all", "prod"} {
 		target := yarnTarget(t, "berry-workspaces")
 		yarnScanner(t, fixture(t, "yarn/berry-workspaces", "all.json"), 1, "")
@@ -140,6 +143,7 @@ func TestYarnManifestValidation(t *testing.T) {
 // Node runtime evidence with no "not evaluated" notice or limit, and replay rebuilds it. Without
 // the flag there is no maintenance entry.
 func TestYarnPackageFreshness(t *testing.T) {
+	parallel(t)
 	for _, requested := range []bool{true, false} {
 		target := yarnTarget(t, "berry-basic")
 		yarnScanner(t, fixture(t, "yarn/berry-basic", "all.json"), 1, "")
@@ -170,6 +174,7 @@ func TestYarnPackageFreshness(t *testing.T) {
 
 // AC9: `audit ingest --osv-yarn dir=file` builds the findings a run builds from the same output.
 func TestYarnIngest(t *testing.T) {
+	parallel(t)
 	target := yarnTarget(t, "v1-basic")
 	raw := fixture(t, "yarn/v1-basic", "all.json")
 	yarnScanner(t, raw, 1, "")
@@ -205,6 +210,7 @@ func TestYarnIngest(t *testing.T) {
 // audited, and the stale entry no remaining root reaches is production with the unreached
 // limit. v1 and Berry.
 func TestYarnDrift(t *testing.T) {
+	parallel(t)
 	for _, name := range []string{"v1-resolutions", "berry-resolutions"} {
 		t.Run(name, func(t *testing.T) {
 			target := yarnTarget(t, name)
@@ -244,6 +250,7 @@ var yarnResolutionSet = regexp.MustCompile(`npm pkg set (?:'|&#39;|&#x27;)resolu
 // unit definition names the ecosystems that have copies for the whole bundle, not the project;
 // a bundle with a Yarn project names Yarn too.
 func TestYarnBundleRenders(t *testing.T) {
+	parallel(t)
 	unit := "remediation.json copies with status affected (npm, pnpm, yarn)"
 	word := regexp.MustCompile(`(?i)(^|[^\w-])p?npm([^\w-]|$)`)
 	for _, name := range []string{"v1-basic", "berry-basic"} {

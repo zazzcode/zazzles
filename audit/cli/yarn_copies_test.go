@@ -44,6 +44,7 @@ func affectedCopies(p facts.ProjectCopies) []string {
 // fixture; a gap makes the assessment partial and names its reason; members are attributed.
 // Candidates are not evaluated for Yarn yet (slice 4) and the coverage says so.
 func TestYarnCopies(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name     string
 		code     int
@@ -106,6 +107,7 @@ func TestYarnCopies(t *testing.T) {
 
 // AC15: a project patch is one copy, not public; a copy that is not public is still affected.
 func TestYarnProtocolCopies(t *testing.T) {
+	parallel(t)
 	p, out := yarnCopies(t, yarnTarget(t, "berry-protocols"), "berry-protocols", 0)
 	i := slices.IndexFunc(p.Copies, func(c facts.Copy) bool { return c.Location == "minimist@1.2.5" })
 	if i < 0 || p.Copies[i].Public || p.Copies[i].Status != "affected" {
@@ -121,6 +123,7 @@ func TestYarnProtocolCopies(t *testing.T) {
 // a parent-path resolution the audit does not understand, so by D-5 the unresolved edges are
 // named overrides_incompletely_captured rather than missing_snapshot.
 func TestYarnDriftCopies(t *testing.T) {
+	parallel(t)
 	for _, name := range []string{"v1-resolutions", "berry-resolutions"} {
 		t.Run(name, func(t *testing.T) {
 			p, _ := yarnCopies(t, yarnTarget(t, name), name, 0)
@@ -136,6 +139,7 @@ func TestYarnDriftCopies(t *testing.T) {
 // nothing is drift, the link is one followed local package (Audit 23 D-3) and the patched copy
 // is attributed to both members.
 func TestYarnTwoParents(t *testing.T) {
+	parallel(t)
 	p, out := yarnCopies(t, yarnTarget(t, "berry-two-parents"), "berry-two-parents", 0)
 	if p.Status != "computed" || len(p.Reasons) != 0 {
 		t.Fatalf("assessment %s %q", p.Status, p.Reasons)
@@ -158,6 +162,7 @@ func TestYarnTwoParents(t *testing.T) {
 // Review r1: the usage scan reads a Yarn dependency's install script from the installed
 // package.json it reads bin names from, so has_install_script applies to Yarn as to npm.
 func TestYarnUsageInstallScript(t *testing.T) {
+	parallel(t)
 	target := yarnTarget(t, "berry-workspaces")
 	put(t, filepath.Join(target, "node_modules", "minimist", "package.json"), []byte(`{"name":"minimist","scripts":{"postinstall":"node x.js"}}`))
 	_, out := yarnCopies(t, target, "berry-workspaces", 0)
@@ -181,6 +186,7 @@ func TestYarnUsageInstallScript(t *testing.T) {
 // AC20: two saved runs of a Yarn fixture, before and after one version change, compare with
 // copy precision: the cleared copy is cleared and the untouched one remains.
 func TestCompareYarn(t *testing.T) {
+	parallel(t)
 	_, before := yarnCopies(t, yarnTarget(t, "berry-basic"), "berry-basic", 0)
 	target := yarnTarget(t, "berry-basic")
 	edit := func(name string, replace ...string) {
@@ -261,6 +267,7 @@ func TestCompareYarn(t *testing.T) {
 // Members are attributed for a Yarn workspace: `--member` selects one, its closure follows the
 // member links (sub needs a, a needs b) and the digest counts the copies it reaches.
 func TestYarnMemberSelection(t *testing.T) {
+	parallel(t)
 	target := yarnTarget(t, "berry-workspaces")
 	yarnScanner(t, fixture(t, "yarn/berry-workspaces", "all.json"), 1, "")
 	out := filepath.Join(t.TempDir(), "out")

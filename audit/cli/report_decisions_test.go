@@ -166,6 +166,7 @@ func overBudget(t *testing.T, doc string, base firstScreen) bool {
 
 // TestReportTableMatchesRecords is 09 AC2.
 func TestReportTableMatchesRecords(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	doc := reportDoc(t, out)
 	s := screenOffsets(t, doc)
@@ -220,6 +221,7 @@ func TestReportTableMatchesRecords(t *testing.T) {
 
 // TestReportFirstScreenWithoutScript is 09 AC3.
 func TestReportFirstScreenWithoutScript(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	doc := reportDoc(t, out)
 	if !regexp.MustCompile(`<noscript><style>[^<]*\.action-filter\{display:none\}`).MatchString(doc) {
@@ -241,6 +243,7 @@ func TestReportFirstScreenWithoutScript(t *testing.T) {
 
 // TestReportRendersOnce is 09 AC4.
 func TestReportRendersOnce(t *testing.T) {
+	parallel(t)
 	out := copyBundle(t, queryTwoControllers(t))
 	// The shared advisory also affects zq-common, so it affects two libraries.
 	retouchFindings(t, out, func(f *model.Findings) {
@@ -359,6 +362,7 @@ func leftOpenIDs(t *testing.T, out string) []string {
 // TestReleaseAgeInsideRunConditions is 09 AC5: the release-age block sits in the run-conditions
 // section of both files, which follows the verdict.
 func TestReleaseAgeInsideRunConditions(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	doc := reportDoc(t, out)
 	s := screenOffsets(t, doc)
@@ -392,6 +396,7 @@ func markdownSections(doc string) map[string]string {
 
 // TestSummaryContentAndSharedSections is 09 AC7.
 func TestSummaryContentAndSharedSections(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllersWith(t, 1, "--fail-on", "high")
 	summary := string(get(t, filepath.Join(out, "summary.md")))
 	digestText := string(get(t, filepath.Join(out, digestName)))
@@ -558,7 +563,7 @@ func TestSavedBundleReports(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "out")
-			result := invoke(env, "ingest", "--raw", filepath.Join(root, tc.name), "--reevaluate", "--out", out)
+			result := invoke(ownEnv(t, env), "ingest", "--raw", filepath.Join(root, tc.name), "--reevaluate", "--out", out)
 			if result.code != 0 && result.code != 1 {
 				t.Fatalf("replay exited %d: %s", result.code, result.stderr)
 			}

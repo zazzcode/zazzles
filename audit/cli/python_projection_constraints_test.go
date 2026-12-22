@@ -12,6 +12,7 @@ import (
 )
 
 func TestPythonLockSpecifierBindsRelease(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct{ spec, version, basis string }{
 		{"==3.9.18", "3.9.18", "exact"},
 		{"==3.9.*", "3.9", "line"},
@@ -41,6 +42,7 @@ func TestPythonLockSpecifierBindsRelease(t *testing.T) {
 }
 
 func TestPythonProjectionConstraintEvidence(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, project, poetry, lock, release string
 		status, admitted, limit, blocker     string

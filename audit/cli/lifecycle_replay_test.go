@@ -46,7 +46,7 @@ func TestLifecycleReplay(t *testing.T) {
 	replay := func(t *testing.T, bundle string, code int, extra ...string) (string, cliResult) {
 		t.Helper()
 		dest := filepath.Join(t.TempDir(), "replay")
-		got := invoke(env, append([]string{"ingest", "--raw", filepath.Join(bundle, "raw"), "--out", dest}, extra...)...)
+		got := invoke(ownEnv(t, env), append([]string{"ingest", "--raw", filepath.Join(bundle, "raw"), "--out", dest}, extra...)...)
 		if got.code != code {
 			t.Fatalf("ingest --raw %v: exit %d want %d: %s", extra, got.code, code, got.stderr)
 		}
@@ -151,6 +151,7 @@ func replayEnvWithTools(t *testing.T, at time.Time) Env {
 // assessment, so generated_at, the candidate fetch time and the lifecycle's assessed_at agree on
 // a clock that moves at every read.
 func TestFreshAssessmentOneClockRead(t *testing.T) {
+	parallel(t)
 	for _, command := range []string{"run", "ingest"} {
 		t.Run(command, func(t *testing.T) {
 			fakeTools(t, "npm", "pnpm")
@@ -192,6 +193,7 @@ func TestFreshAssessmentOneClockRead(t *testing.T) {
 // queries as at the slice base: a bundle without a lifecycle object replays with no runtimes,
 // and one with an object reproduces it, unless an older evaluator froze it and it is re-evaluated.
 func TestLifecycleLegacyBundles(t *testing.T) {
+	parallel(t)
 	var bundles []string
 	err := filepath.WalkDir("../testdata", func(name string, entry fs.DirEntry, err error) error {
 		if err == nil && !entry.IsDir() && filepath.Base(name) == "run.json" && filepath.Base(filepath.Dir(name)) == "raw" {
@@ -217,7 +219,7 @@ func TestLifecycleLegacyBundles(t *testing.T) {
 				args = append(args, "--reevaluate")
 			}
 			dest := filepath.Join(t.TempDir(), "replay")
-			got := invoke(env, append([]string{"ingest", "--raw", filepath.Join(bundle, "raw"), "--out", dest}, args...)...)
+			got := invoke(ownEnv(t, env), append([]string{"ingest", "--raw", filepath.Join(bundle, "raw"), "--out", dest}, args...)...)
 			if got.code == 2 || !fileExists(filepath.Join(dest, "findings.json")) {
 				t.Fatalf("replay: exit %d, %s", got.code, got.stderr)
 			}

@@ -169,10 +169,11 @@ func readRecommendationCompanion(t *testing.T, out string) copyCompanion {
 }
 
 func TestPythonRecommendationInputs(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	// A configured host index search path makes default provenance unverified.
 	// Supply the fixtures' public provenance independently of the test host.
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	for _, tc := range []struct {
 		file, contents, manifest, reason string
 		rooted                           bool
@@ -266,6 +267,7 @@ func TestPythonRecommendationInputs(t *testing.T) {
 }
 
 func TestUVOverrideHoldsCoordinatedCoverage(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	target, out, raw := filepath.Join(dir, "target"), filepath.Join(dir, "out"), filepath.Join(dir, "python.json")
@@ -323,6 +325,7 @@ func packagistFixtureResponse(req *http.Request) (*http.Response, error) {
 }
 
 func TestComposerRecommendationInputs(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
@@ -386,8 +389,9 @@ func TestComposerRecommendationInputs(t *testing.T) {
 // differ finds a target only through the captured OSV interval of the advisory whose listed fix
 // is lower. Without that interval the release stays undecided.
 func TestFlatRequirementOSVInterval(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	const low, high = "GHSA-2222-3333-4444", "GHSA-5555-6666-7777"
 	run := func(t *testing.T, osv bool) facts.CandidateResult {
 		dir := t.TempDir()

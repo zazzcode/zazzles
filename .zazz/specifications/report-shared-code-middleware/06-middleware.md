@@ -158,6 +158,21 @@ one line of why. M means modify and N means new.
 | N | `scan/cli/registrations_test.go`, `scan/cli/testdata/registrations/` | The blind fixtures, the journeys and the capture. |
 | M | `scan/cli/{shared_code_test.go,architecture_baseline_test.go,shared_helper_test.go,strategy_test.go}`, `scan/internal/judge/outbound_components_test.go` | Isolate additive bytes and keep old controls. Only affected captures in `scan/cli/testdata/{shared-code-capture/,strategy-capture/,architecture-baseline.json}` may change. |
 
+**Admitted during implementation (06.G)** · Files outside the table above that the implementation changed, each with why.
+
+| Change | Files | Why |
+| --- | --- | --- |
+| N | `scan/cli/registrations_parity_test.go`, `agent/cli/registrations_parity_test.go`, `scan/cli/testdata/registrations/parity/`, `agent/cli/testdata/registrations-parity/pins.json` | 06.9: pin every output of each rule 3 capture before the rule changes, and prove after it that only the rule number and the two arrays moved. |
+| N | `scan/cli/{registrations_capture_test,registrations_limits_test}.go` | 06.5 capture and mutation corpus, and 06.4 budgets and limits by generated fixture; kept apart from `registrations_test.go` for size. |
+| N | `scan/internal/langjs/registrations_readers_test.go` | 06.6: the bridge on and off, on the Express and Next.js fixtures under `scan/cli/testdata/registrations/readers/`. |
+| M | `scan/cli/value_uses_test.go` | 06.3: the collection changes nothing else; the equal mode of `TestValueUsesCost` also compares the rows. |
+| M | `scan/internal/analysis/function_mentions_test.go` | Tests of the table of full names that `A/function_mentions.go` gained. |
+| M | `agent/cli/{packet_report_test,scan_other_version_test}.go`, `agent/internal/codescan/{packet_holds_test,shared_code_test}.go` | Their fixtures move from rule 3 to rule 4 and carry the two arrays. |
+| M | `scan/cli/testdata/{setting-scope,data-exposure}/`, `scan/testdata/remediation/shared-helper/{SHA256SUMS,reference/}`, `agent/cli/testdata/scan-inspect/` | Captures of rule 3 regenerated as rule 4: the rule number, the two arrays, and the pins and work IDs that follow the findings digest. No other byte. |
+| M | `.zazz/specifications/report-shared-code-middleware/design.md` | Design 2.4 states the rules the implementation settled: `entry_ids` with reader entries, `files_unread`, the 64-per-file budget, the ceiling of the untied check, objects only with rows, no null definition. |
+| M | `.zazz/specifications/report-shared-code-middleware/07-middleware-report.md` | `definition_unresolved` left the closed list (lead decision 3); 07 no longer words it. |
+| M | `.zazz/specifications/report-shared-code-middleware/{README,08-registration-question,09-security-headers,10-call-options,11-route-checks,12-cross-site-change,13-login-attempts}.md`, `.zazz/specifications/spec-index.md` | Specification commits of the series in this pull request and merges of `stage`, not implementation. |
+
 **Excluded** · No page, text or packet change. No model request. No new reader for a
 framework and no framework name in the new files. No removal of an existing reader. No
 inspection of what a function checks. No unrelated cleanup or refresh of published samples.
@@ -346,14 +361,14 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   in text, each in source order. Each cut is a count on the row or the scan (`lines_left_out`,
   `untied_left_out`). The numbers are starting values that the free measurement sets.
 - **Say what was not read.** The closed list of limits is `conditional` (the line stands in
-  a branch or loop), `object_unresolved`, `definition_unresolved` (the value is computed or
-  comes from a spread), `lines_left_out`, `entries_left_out` and `files_unread`, set on a row
+  a branch or loop), `object_unresolved`, `lines_left_out`, `entries_left_out` and `files_unread`, set on a row
   when `FilesHidingUsesOf`, asked with the file of the definition and the files of its tied
   entries, gives a file (328 D9). `files_unread` enters [design 2.4](design.md#24-registered-functions),
   both validators and 06.4 with rule 4. Without it a row in a file of tests reads as complete.
   A row with a limit is still saved with what is known. Never invent a span. 06 has no budget
   of entries for one row and never sets `entries_left_out`; the limit stays in the closed list
-  for 07 and 08.
+  for 07 and 08. There is no `definition_unresolved`: a value that names no definition is a
+  count on its object, so every row has a definition (lead decision 3, 2026-12-22).
 - **A value from a package is counted, not listed.** `app.use(cors())` hands over no code of
   the project. Each object carries `package_values`, the number of such lines on it, and
   their first eight lines. They get no row of their own and no question.
@@ -365,7 +380,19 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   against [design 2.4](design.md#24-registered-functions) from this step, including its
   closed `group`: null unless `reach` is `group`, rejected with the source `reader`, and
   rejected when `by`, `kind`, `object_id` or `path` is not a valid value or reference. Only
-  08 writes a `group`. The general collector runs first and
+  08 writes a `group`. The Express placement (lead decision 2, 2026-12-22):
+  - A row gets one only when its value is a middleware that the access evidence of a route
+    records (`access_middleware`), and the route becomes a further tied entry of the row.
+  - `runs` is `before_the_handler`, and `cannot_tell` when a gap `access_guard_uncertain` or
+    `middleware_mount_unresolved` covers that item for any of its routes.
+  - `reach` is `these_entries`, and `cannot_tell` when the row is tied to an entry for which
+    the reader records no such item.
+  - `order` is the item's index among the `access_middleware` items of the chain, null when
+    the index differs between routes or `runs` is `cannot_tell`.
+  - The Next.js root middleware gives one row of the site kind `reader`, tied to the entries
+    whose matcher it covers, with `before_the_handler`, `these_entries` and a null `order`.
+
+  The general collector runs first and
   alone finds every row that a line can show. A test turns the readers off and still finds
   the Express rows, then with `runs` unknown. This phase adds no reading rule. It is the
   green boundary: when the size warning is reached, it becomes its own pull request.
@@ -439,7 +466,9 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   on each object the entries it removed, `entries_outside_selection`. A row that loses every
   tie stays, as untied in this selection, when it would have been saved untied. Otherwise it
   goes. Never move a row to another entry. The page then says that entries outside the
-  selection are not shown, never that no entry shares the object.
+  selection are not shown, never that no entry shares the object. An object is saved only
+  when a saved row names it, after the selection too, and `handed_to` lists only saved
+  objects (lead decision 5, 2026-12-22).
 - **Owner bar: minimal noise and few false positives** (owner, 2026-12-21, binding). "Having
   all routes return Review does not add value." A row of this step appears beside a route only
   when the grammar proves the tie (the rules above) or the answer of [08](08-registration-question.md)
@@ -831,3 +860,12 @@ untied; the name bound at the row's own line is no positive sign unless that obj
 further clause "not any local binding" is not taken: measured on the 169 untied rows of the re-measure it would drop 100 rows
 clearly not for requests, but it loses 9 hand rows that run for requests. Section 2 and 3 name the additions. Section 7: G2's
 plugin row is a count.
+
+2026-12-22 · Lead decisions on the implementer's six points · (1) A row lists every entry it
+is tied to, object entries included, when a reader adds entries (design 2.4). (2) The reader
+placement as built, stated in section 4. (3) `definition_unresolved` leaves the closed list of
+limits: schema, both readers, corpus, docs and 07. (4) Both readers check the untied budgets as a
+ceiling, said in a comment at each check and in design 2.4. (5) An object is saved only when a
+saved row names it; a name that Python binds in every module (`__name__`) is no unresolved
+value, decided in `langpy` by the language. (6) Section 3 admits the files the implementation
+changed outside its table, each with why (06.G).

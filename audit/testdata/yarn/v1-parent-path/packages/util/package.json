@@ -1,0 +1,7 @@
+{
+  "name": "zz-util",
+  "version": "1.0.0",
+  "dependencies": {
+    "zz-reg-util": "^1.0.0"
+  }
+}

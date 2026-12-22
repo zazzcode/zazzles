@@ -1,0 +1,8 @@
+{
+  "name": "zz-shared",
+  "version": "1.0.0",
+  "dependencies": {
+    "zz-reg-shared": "^1.0.0",
+    "zz-util": "file:../util"
+  }
+}

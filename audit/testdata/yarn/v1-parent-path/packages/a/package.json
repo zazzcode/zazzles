@@ -1,0 +1,8 @@
+{
+  "name": "zz-a",
+  "version": "1.0.0",
+  "dependencies": {
+    "zz-out": "file:../../../outside",
+    "zz-shared": "file:../shared"
+  }
+}

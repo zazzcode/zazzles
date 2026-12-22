@@ -70,7 +70,8 @@ The published report shows no Yarn commands
 [`f2d6f1c`](https://github.com/zazzcode/vuln-yarn-berry/tree/f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f),
 with the Audit build
 [`dbbf68e`](https://github.com/zazzcode/zazzles/commit/dbbf68e88a0823960027b0ea6447146239792b28),
-evaluator version 12 and OSV-Scanner 2.7.1. The checkout was installed by Yarn 4.19.0 from
+evaluator version 12 and OSV-Scanner 2.7.1, [re-evaluated](#provenance) by version 13. The
+checkout was installed by Yarn 4.19.0 from
 Corepack, with `yarn install --immutable` and scripts off. No `.npmrc`, `.yarnrc` or
 `.yarnrc.yml` in the home directory or above the checkout set a registry or a gate.
 
@@ -101,7 +102,8 @@ no Yarn commands ([#448](https://github.com/zazzcode/zazzles/issues/448)) and li
 
 **Provenance.** A fresh live audit on December 22, 2026 (UTC) of
 [`8430e79`](https://github.com/zazzcode/vuln-yarn-classic/tree/8430e794839efe2c513f3afd4e3910d8989a9d53),
-with the same Audit build and OSV-Scanner version. The checkout was installed by Yarn
+with the same Audit build and OSV-Scanner version, [re-evaluated](#provenance) by version 13.
+The checkout was installed by Yarn
 1.22.22 from Corepack, with `yarn install --frozen-lockfile --ignore-scripts`. No settings file
 in the home directory or above the checkout set a registry or a gate.
 
@@ -135,8 +137,10 @@ build at
 [`3b4e28b`](https://github.com/zazzcode/zazzles/commit/3b4e28b2062c397e74651b10e0f12bbfdd1697b7).
 `remediation.json` was identical apart from `candidate_evaluation_version`, and `findings.json`
 changed only in its remediation digest. Each run keeps its original `generated_at`. capital's
-fresh run used evaluator version 12. The raw run folder, trials and dependency
-stream are not published. For actual remediation, run Audit on the application.
+fresh run used evaluator version 12. On December 22, 2026, all nine samples were re-evaluated
+the same way from their saved runs by evaluator version 13, with the same result: only
+`candidate_evaluation_version` and the remediation digest changed. The raw run folder, trials
+and dependency stream are not published. For actual remediation, run Audit on the application.
 
 **Findings** and **Recommendations** open indented, searchable JSON views. Use their
 download links for the exact original bytes and matching digests. Rebuild the views with

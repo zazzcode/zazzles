@@ -271,17 +271,14 @@ bus.route("/pay", pay)              # line 4, entry e2
 {
   "shared_code":{"version":4,
     "objects":[
-      {"id":"obj:v1:9a…","label":"bus","sha256":"abcd…",
-       "span":{"file":"app.py","start_line":1,"end_line":1,"start_byte":0,"end_byte":3},
+      {"id":"obj:v1:9a…","label":"bus","binding":"app.py:1-1@0-3",
        "entry_ids":["e1","e2"],"entries_left_out":0,"entries_outside_selection":0,"handed_to":[],
        "package_values":{"total":0,"lines":[]},"unresolved_values":0}
     ],
+    "file_digests":[],
     "registrations":[
-      {"id":"reg:v1:17…",
-       "site":{"kind":"value","sha256":"abcd…",
-         "span":{"file":"app.py","start_line":2,"end_line":2,"start_byte":18,"end_byte":41}},
-       "definition":{"name":"check_token","result_handed":false,"sha256":"ef01…",
-         "span":{"file":"auth.py","start_line":4,"end_line":9,"start_byte":80,"end_byte":225}},
+      {"site_kind":"value","site":"app.py:2-2@18-41","name":"check_token","result_handed":false,
+       "definition":"auth.py:4-9@80-225",
        "object_id":"obj:v1:9a…","object_tie":"all_entries","entry_ids":[],"placement":null,"limits":[],"lines_left_out":0}
     ],
     "untied_left_out":0,"untied_without_object":0}
@@ -290,8 +287,11 @@ bus.route("/pay", pay)              # line 4, entry e2
 
 | Field | Meaning |
 | --- | --- |
-| `site.kind` | `value` (the name stands as a value, or a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
-| `definition` | The function, method, class or inline function of the project: display name or null, span and file digest. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Never null: a value that names no definition is the count `unresolved_values` of its object, not a row. |
+| Location | A string `<file>:<start line>-<end line>@<start byte>-<end byte>`, lines one-based and the end byte exclusive: `site`, `definition`, an object's `binding`, the `line` of `handed_to` and the `lines` of `package_values`. A `definition` in the site's file leaves out `<file>:`, as `4-9@80-225`, and a definition in another file names it; the long form never names the site's file. The digest of a location's file is the `sha256` of its row in the report's `files`, or, for a file that `files` does not list, such as a configuration file that holds a `text` site, the `sha256` of its row in `shared_code.file_digests`. |
+| `file_digests` | On `shared_code`: `[{"file","sha256"}]`, sorted by file, one for each file that a location names and `files` does not list, and no other. Usually empty. |
+| `registrations` | In source order: by site (file, start byte, end byte, start line, end line), then `site_kind`, then definition, then `result_handed` (false first), then `object_id` (null first). Two equal rows are one. A row saves no ID: each reader derives `reg:v1:` from the row ([section 2.5](#25-identity-validation-and-compatibility)). |
+| `site_kind` | `value` (the name stands as a value, or a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
+| `name`, `definition`, `result_handed` | The function, method, class or inline function of the project: its display name or null, and its location. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Never null: a value that names no definition is the count `unresolved_values` of its object, not a row. |
 | `object_id` | The object the call is made on, or null. An object row is saved once, only when a saved row names it (by `object_id` or a placement group), and holds the entries whose own lines name it; `handed_to` lists only saved objects. |
 | `object_tie` | Which entries of the object row the row is tied to: `none`, `all_entries`, or `not_function_entries` (those not of the kind `function`: the row of a function entry, as two function entries are never tied to each other). Any value but `none` needs an object and reaches at least one of its entries. A row states its ties: a reader reads them from `entry_ids` and `object_tie`, never from the object row for a row whose `object_tie` is `none`. |
 | `entry_ids` | The entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are those of the object row that `object_tie` names. When an existing reader adds entries (`placement` with the source `reader`), `entry_ids` holds the own lines and the entries that the reader records, and the `reach` `these_entries` says that the reader records every one of them. A tie by the same object stays on the object row, which `object_tie` names, and is never mixed into `entry_ids`: proven and unproven entries stay apart (the Owner bar of step 06). |
@@ -301,7 +301,7 @@ bus.route("/pay", pay)              # line 4, entry e2
 | `unresolved_values` | On an object: the values handed to it that name no definition and no package. A name that the language binds in every module, as Python's `__name__`, is a value of the language and not counted; each language decides it by its own grammar and runtime, never by a framework. |
 | `untied_left_out`, `untied_without_object` | On `shared_code`: the untied rows cut by the budgets (64 in a file, 512 in a scan), and the untied lines without a positive sign, counted and not saved. |
 | `entries_outside_selection` | On an object: the number of its entries that `SelectEntries` removed. Zero in a scan of all entries. The page then says that they are not shown, never that no entry shares the object. |
-| `handed_to` | On an object: `[{"object_id":"obj:v1:…","span":{…},"sha256":"…"}]` for each line that hands this object to another one. |
+| `handed_to` | On an object: `[{"object_id":"obj:v1:…","line":"app.py:6-6@90-120"}]` for each line that hands this object to another one. |
 
 All keys of a row are required. Go fills everything except a `placement` with the source `model`, which only [step 08](08-registration-question.md) writes.
 A `placement` with the source `reader` comes from the existing Express and Next.js readers and from no new one. There is no list of framework phases: the
@@ -336,7 +336,7 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `fn:v1:` | `["function",file,digest,start,end]` |
 | `card:v1:` | `["card",function_id]` or `["operation",place_id]` |
 | `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
-| `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file,definition start,definition end,result_handed,object ID or null]`: one line that hands a function over and the result of calling it, or names two objects, gives two rows |
+| `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file,definition start,definition end,result_handed,object ID or null]`: one line that hands a function over and the result of calling it, or names two objects, gives two rows. Not saved: each reader derives it from the row, with the site's digest from `files` or `file_digests` ([section 2.4](#24-registered-functions)) |
 | `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
 | `setting:` | `["application",application ID]`, `["group",qualifier or null,sorted exact entry IDs or null]` or `["unknown",problem]`: the key of a setting group, defined below. Computed by the one function of [section 2](#2-data-contract), which the page and the packet call, so step 01 saves nothing new |
 | `gap:v1:` | `["gap",entry_id,function_id]` of a route gap: the route's entry ID and the `fn:v1:` ID of the function its similar routes have. Written in the packet by step 07, checked by both packet readers |

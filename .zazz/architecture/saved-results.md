@@ -197,7 +197,9 @@ can compute it again.
   (`TestCardSavedEqualsComputed`).
 - A report without the field was written before it existed. HTML says so in place of the list of facts.
 - Rule 4 (`SharedCodeRuleVersion = 4`) adds the registered functions of step 06: `registrations`, `objects`,
-  `untied_left_out` and `untied_without_object`. They are the only part of `shared_code` that is not computed from
+  `file_digests`, `untied_left_out` and `untied_without_object`. A location is saved as one string
+  (`analysis.Location`), a row saves no ID (each reader derives `reg:v1:`), and `file_digests` holds the digests of the
+  files that a location names and `files` does not list. They are the only part of `shared_code` that is not computed from
   saved fields: the collector `parse/registrations.go` reads the uses of values that each language collects
   (`langjs`, `langpy`, `langphp` `RunWithRegistrations`, which production always runs), ties each line to entries and
   objects, applies the budgets of a definition and of a file, and `parse.SavedRegistrations` interns the rows. They travel on

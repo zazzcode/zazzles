@@ -306,7 +306,7 @@ control is missing, or that an entry without a finding is safe.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `version` | Rule version, now 4. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `untied_left_out` and `untied_without_object`. A report of another version asks for a rescan. |
+| `version` | Rule version, now 4. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `file_digests`, `untied_left_out` and `untied_without_object`. A report of another version asks for a rescan. |
 | `places` | Every shared place, without a cap, ordered by `counts.vulnerable` and `counts.exposed` together, then `counts.poor_practice`, `counts.review` and `counts.entries`, each descending, then by `id`. |
 | `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
@@ -367,10 +367,10 @@ or SARIF result shows the rows yet.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `registrations[]` | One row for each line that hands a function over and can matter for an entry, sorted by `id`. An empty array when there is none. |
-| `registrations[].id` | `reg:v1:` and the SHA-256 of the compact JSON array `["registration", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id]`. One line that hands over a function and the result of calling it, `app.use(limit, limit())`, gives two rows. |
-| `registrations[].site` | The line that hands the function over: `kind`, `span` and the file's `sha256`. `kind` is `value` (the name stands as a value, or as a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (an existing reader supplies the row, and no line hands the function over). |
-| `registrations[].definition` | The function: `name` (its display name, or null for an inline function), `span`, the file's `sha256`, and `result_handed`, true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). Then the definition is the function that the factory returns, when it returns exactly one function of its own; else the factory. Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
+| `registrations[]` | One row for each line that hands a function over and can matter for an entry, in source order: by the site's file, start byte and end byte, then `site_kind`, the definition, `result_handed` (false first) and `object_id` (null first). An empty array when there is none. A row saves no ID: a reader that needs one derives `reg:v1:` and the SHA-256 of the compact JSON array `["registration", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id]`. One line that hands over a function and the result of calling it, `app.use(limit, limit())`, gives two rows. |
+| Locations | `site`, `definition`, an object's `binding`, the `line` of `handed_to` and the `lines` of `package_values` are strings `<file>:<start line>-<end line>@<start byte>-<end byte>`: lines from 1, the end byte exclusive. A `definition` in the site's file leaves out `<file>:`, as `4-4@308-373`. The digest of a location's file is its `sha256` in `files`, or in `shared_code.file_digests` for a file that `files` does not list. |
+| `registrations[].site_kind`, `site` | The line that hands the function over. `site_kind` is `value` (the name stands as a value, or as a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (an existing reader supplies the row, and no line hands the function over). |
+| `registrations[].name`, `definition`, `result_handed` | The function: its display name, or null for an inline function, and its location. `result_handed` is true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). Then the definition is the function that the factory returns, when it returns exactly one function of its own; else the factory. Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
 | `registrations[].object_id` | The [object](#registered-functions) that the call is made on, or null: a receiver that is a package, or no receiver. |
 | `registrations[].object_tie` | Which entries of its object the row is tied to: `none`; `all_entries`, every entry of `objects[].entry_ids`; or `not_function_entries`, those of them that are not of the kind `function`. The row of a `function` entry has `not_function_entries`, because two `function` entries are never tied to each other. Any value but `none` needs an `object_id` and reaches at least one entry. |
 | `registrations[].entry_ids` | The entries that have this line as their own, their registration or a mark on their handler, and the entries that an existing reader records the line for (`placement` with the source `reader`). The other entries of its object are not listed here: `object_tie` names them. Empty when the row is tied through its object only. Sorted. |
@@ -379,12 +379,13 @@ or SARIF result shows the rows yet.
 | `registrations[].lines_left_out` | The further lines of the same definition after its first 64; more than 0 exactly with the limit `lines_left_out`. |
 | `objects[]` | One row for each object that a row names, sorted by `id`. An object with entries and no row is not saved. |
 | `objects[].id` | `obj:v1:` and the SHA-256 of `["object", file, file digest, start byte, end byte]` of its binding. |
-| `objects[].label`, `span`, `sha256` | The name of the binding or null, and where it is bound. |
+| `objects[].label`, `binding` | The name of the binding or null, and the location where it is bound. |
 | `objects[].entry_ids` | The entries registered on the object: those with a registration of their own on it, and the `function` entries whose function a line hands to it. Sorted. |
 | `objects[].entries_left_out`, `entries_outside_selection` | Entries not listed: none in this build, and the entries that a [filtered scan](#inputs-and-applied-scope) removed. A page then says that entries outside the selection are not shown, never that no entry shares the object. |
-| `objects[].handed_to[]` | Each line that hands this object to another one, such as a router mounted on an application: `object_id` of the other object, `span` and `sha256` of the line. |
-| `objects[].package_values` | `total` of the values from a package handed to the object, such as `app.use(cors())`, and the first 8 `lines` (`span`, `sha256`). They get no row. |
+| `objects[].handed_to[]` | Each line that hands this object to another one, such as a router mounted on an application: `object_id` of the other object and the `line`. |
+| `objects[].package_values` | `total` of the values from a package handed to the object, such as `app.use(cors())`, and the locations of the first 8 `lines`. They get no row. |
 | `objects[].unresolved_values` | The values handed to the object that name no definition and no package, such as a parameter, an element or a spread. They get no row. A name that the language binds in every module, such as Python's `__name__` in `Flask(__name__)`, is no such value. |
+| `file_digests` | `[{"file", "sha256"}]` for each file that a location names and `files` does not list, such as a configuration file with a `text` site, sorted by file. Usually empty. |
 | `untied_left_out` | The untied rows left out by the budgets: 64 for one file and 512 for one scan. |
 | `untied_without_object` | The lines that would be untied rows but show nothing that ties them to the application: no object of the project and no full name in text. They are counted, not saved. |
 
@@ -417,9 +418,11 @@ names its source.
 {
   "registrations": [
     {
-      "id": "reg:v1:fb0e305e…",
-      "site": {"kind": "value", "span": {"file": "server.js", "start_line": 8, "end_line": 8, "start_byte": 280, "end_byte": 294}, "sha256": "b8beeec2…"},
-      "definition": {"name": "audit", "result_handed": false, "span": {"file": "auth.js", "start_line": 4, "end_line": 4, "start_byte": 308, "end_byte": 373}, "sha256": "91446859…"},
+      "site_kind": "value",
+      "site": "server.js:8-8@280-294",
+      "name": "audit",
+      "result_handed": false,
+      "definition": "auth.js:4-4@308-373",
       "object_id": "obj:v1:3243122b…",
       "object_tie": "all_entries",
       "entry_ids": [],
@@ -432,7 +435,7 @@ names its source.
     {
       "id": "obj:v1:3243122b…",
       "label": "app",
-      "span": {"file": "server.js", "start_line": 4, "end_line": 4, "start_byte": 158, "end_byte": 173},
+      "binding": "server.js:4-4@158-173",
       "entry_ids": ["entry:v1:14e98058…", "entry:v1:77276a9b…"],
       "handed_to": [],
       "package_values": {"total": 0, "lines": []},
@@ -443,8 +446,8 @@ names its source.
 ```
 
 1. Take the function's file and byte range, here `auth.js` 308 to 373 for `audit`. The rows of
-   `registrations` whose `definition.span` is that range, with the same `sha256`, are its
-   registrations. Its name is shown, but the range decides.
+   `registrations` whose `definition` is that range in that file are its registrations; the
+   file's digest is in `files`. Its name is shown, but the range decides.
 2. Each row's `site` is the line that hands the function over: `server.js` line 8.
 3. Its `entry_ids` is empty and its `object_tie` is `all_entries`, so its entries are all those
    of its object: `object_id` leads to the object `app`, whose `entry_ids` are `GET /orders` and
@@ -458,8 +461,9 @@ names its source.
    them: the row keeps it only through `app`, with the `object_tie` `all_entries`, and nothing
    says that `requireLogin` runs for it.
 
-Both readers check every row and object: well-formed IDs derived as above, the digests of the
-read files, known entries and objects, sorted lists without duplicates, the closed lists of
+Both readers check every row and object: well-formed locations, object IDs derived as above,
+a digest in `files` or `file_digests` for each location's file and no unused or listed file in
+`file_digests`, rows in source order without duplicates, known entries and objects, sorted lists without duplicates, the closed lists of
 kinds, limits, object ties and placement values, an `object_tie` that reaches an entry of the
 row's object, a `group` only with the reach `group` and never from the source `reader`, the
 budgets, and that every object is used. A report of another rule asks for

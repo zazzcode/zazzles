@@ -308,7 +308,8 @@ for a registration, no status, no new styling: the cards and route lines use the
 - **Query by registration, protection and gap** ([05](05-agent-packet.md#4-decisions) keeps
   and expands the query interface). v2 adds three exclusive selectors with the limits,
   validation order, error texts and pages of `card_ids`, with their own key:
-  - `registration_ids`, saved row IDs of rule 4: selects the records whose sinks lie inside
+  - `registration_ids`, the `reg:v1:` IDs of rule 4 rows, which each reader derives from the
+    saved row ([design 2.5](design.md#25-identity-validation-and-compatibility)): selects the records whose sinks lie inside
     each row's definition and returns the row, its object and its tied entries as context.
     The selection may overlap items; it defines none.
     A row with no item inside returns that context and no work, like an entry without items.
@@ -352,7 +353,7 @@ packet keeps its conventions: paths relative to the scan root, lines from one, I
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, keys unchanged, plus `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)). Every row has a definition. |
+| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, keys unchanged, plus `id`, the `reg:v1:` ID derived from the row, and `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)). Every row has a definition. |
 | `objects` | array or null | One row for each referenced object: `id`, `label`, `path`, `start_line`, `entry_ids` (the selected entries and up to 128 others), `entries_total` (the whole saved roster), `entries_omitted`, `entries_left_out` (cut by the scanner's budget), `entries_outside_selection` (removed by a selection at scan time), `handed_to` (object IDs) and `package_values_total`. Numbers are integers. |
 | `registration_context` | array or null | One row for each registered definition, below. |
 | `registration_ids`, on an entry | array or null | The rows tied by the entry's own lines. Empty when there are none. |
@@ -376,11 +377,12 @@ packet keeps its conventions: paths relative to the scan root, lines from one, I
 
 The worked example is the row “Handed to `bus`. 2 recorded entries are registered on `bus`”
 of the wording table, for the code of [06 section 0](06-middleware.md#0-capability). The
-saved `site` and `definition` of the row are abbreviated to one key each.
+row below leaves out its `object_tie` and `lines_left_out`.
 
 ```json
 {
-  "registrations":[{"id":"reg:v1:17…","site":{"kind":"value"},"definition":{"name":"check_token"},"definition_id":"fn:v1:5c…",
+  "registrations":[{"id":"reg:v1:17…","site_kind":"value","site":"app.py:2-2@18-41","name":"check_token",
+    "result_handed":false,"definition":"auth.py:4-9@80-225","definition_id":"fn:v1:5c…",
     "object_id":"obj:v1:9a…","entry_ids":[],"placement":null,"limits":[]}],
   "objects":[{"id":"obj:v1:9a…","label":"bus","path":"app.py","start_line":1,
     "entry_ids":["e1","e2"],"entries_total":2,"entries_omitted":0,"entries_left_out":0,

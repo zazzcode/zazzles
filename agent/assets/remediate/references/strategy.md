@@ -31,7 +31,10 @@ parent ranges, peers and the actual installed tree. An override can conceal
 an incompatible parent pin. Audit's override set applies without an owner
 decision ([plan rows](dependencies.md#apply-a-plan-row)), but its trial must
 exercise the callers of each dependent whose range it replaces and confirm
-clearance by recapture. Rebuild native dependencies and exercise their
+clearance by recapture. A passing suite proves nothing about a copy it never
+loads: show which check loads the moved copy, or load it from the dependent's
+directory and call it as the dependent does, on the old and the new version.
+Rebuild native dependencies and exercise their
 callers before accepting a change across a supported version boundary.
 Use [branch management](stack.md) to separate migrations from compatible work.
 

@@ -41,6 +41,17 @@ Owner decisions (2026-12-13):
 - The summary is not rename-aware. A rename counts as a deletion and an addition. A rename-aware
   report waits for the pilot evaluation.
 
+Added after the end-to-end dependency run of December 22, 2026, where independent review found
+each of these on otherwise passing drafts:
+
+- The target's checks run on the unchanged base before planning. A committed snapshot that is
+  already stale is refreshed in its own prerequisite unit.
+- A unit accounts for target rules, probes and expected findings tied to the version it moves.
+- Text naming the old version changes with the version. A companion package left behind is named.
+- "Independent" siblings are shown by a trial merge of each pair.
+- An override's evidence shows the moved copy being loaded, not only a passing suite.
+- Severity is stated per advisory.
+
 ## Acceptance
 
 1. A plan layer may declare `generated` entries (`path`, `command`, `check`) and one `exception`

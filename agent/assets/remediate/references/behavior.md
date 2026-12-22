@@ -45,6 +45,7 @@ case. Preserve the original failing check even when these observations pass.
   compatibility, residual issues and rollback for each. Recommend one.
   The owner decides whether to merge any draft. Keep all required review gates.
 - **Scope and intent**. Identify the finding, operation, callers and revision.
+  Take each advisory's severity from its own record, never one for a group.
   Explain why the behavior should change or remain stable.
 - **Regression coverage**. Link the tests. Explain the old and new assertions,
   why they differ and which normal behavior remains.

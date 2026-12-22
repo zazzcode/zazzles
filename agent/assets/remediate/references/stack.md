@@ -31,6 +31,23 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   bumps and in-range lock refreshes.
   Include any required evidence snapshot in the same commit. Explain drift
   against a fresh unchanged baseline. Skip an empty first layer.
+- Run the target's own checks on the unchanged base first. When a committed
+  snapshot or generated file is already stale there, for example an advisory
+  list that newer advisories outgrew, refresh it alone in a prerequisite unit
+  and base the units that touch the same file on it. Siblings that each refresh
+  it conflict, and the drift hides their own effect.
+- Search the target's instructions, tests and generated expectations for the
+  package and version a unit moves. A pin kept vulnerable on purpose, an
+  exploit probe or an expected finding becomes false with the fix. Never leave
+  that check failing or delete it silently: follow the target's rule for
+  retiring it and turn the probe into one that fails on the old version and
+  passes on the new one for the stated reason. When the target wants that as a
+  separate change, stack it on the fix and say in both PR bodies that the owner
+  merges it into the fix's branch first, so the base never holds a false
+  expectation. The owner confirms a changed target rule at review.
+- Update text that names the old version, in documentation, comments and
+  messages, in the unit that moves it. Name a companion package that is
+  released with the upgraded one but stays on its old line, and why.
 - Keep a breaking upgrade with the smallest necessary caller, configuration,
   test and documentation changes. Group shared fixes once. An audit pass
   alone does not justify another branch.
@@ -46,6 +63,9 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   base using
   `audit compare --before BASE --after HEAD --parent PARENT --format evidence`.
   Recheck the integrated result. Never add sibling clearance counts.
+- Call siblings independent only after a trial merge of each pair. Name the
+  files that conflict, such as the lock, a snapshot or a document, and the
+  commands that regenerate them after a sibling merges.
 
 ## Size review units
 

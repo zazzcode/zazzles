@@ -218,7 +218,12 @@ left. A refresh set member shows the release the package manager selects (`resol
 A left copy whose refresh step `clears` joins the refresh set; a parent move of a
 package that is not a declared dependency joins the parent set, or the override set when its
 dependents' ranges exclude the target. A step naming a declared dependency without its own
-action becomes that row's action, marked `step`. A package keeps each location's own target;
+action becomes that row's action, marked `step`. When one plan action or step edits several
+declarations of a location, for example two workspace members that pin the same version, it is
+one row: the declaration its recommendation names, else the first by manifest path, carries one
+command per edited declaration, its own first, and has no command when any of them has none, so
+its `clears` never counts a declaration its commands leave. A step counts a listed declaration
+only when its range excludes the target. A package keeps each location's own target;
 a record lists `moves` when they differ. When the plan or an earlier chosen route already
 moves a step's package at that location to the same or a higher target, the copy joins that
 move, whatever the file order. A step is dropped when its copy is already covered or when its
@@ -333,7 +338,10 @@ comes from what clears them and the record carries `partial_replace`),
 copy affected, own copy clear; a move of the dependency's own copy to a release its declared
 range admits needs no manifest edit and is a refresh, not a `bump`), then `override` or
 `refresh-in-range` when a set clears its
-copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
+copies, else `none`. `clears.via` names the set, or for a `none` row the one other row that
+clears every cleared copy it reaches (another declaration of the same location, or a parent
+row whose copy it reaches through a workspace link); `digest.md` shows `in #n` and "Its copies
+are cleared by row n". Rows sort by class, then the copies each row clears alone, worst band,
 production first, name and ID. With an unbound runtime, a target whose runtime requirement
 every line of the runtime schedule released at the assessment time satisfies needs no runtime
 move. A Python line counts only when the requirement admits all its releases.

@@ -520,7 +520,7 @@
           "$ref": "#/$defs/BandCounts"
         },
         "via": {
-          "description": "ID of the set row that clears this dependency's copies.",
+          "description": "ID of the row that clears this dependency's copies: the set row of an override or refresh-in-range row, or for a none row the one other table row that clears every cleared copy it reaches.",
           "type": "string"
         },
         "refs": {

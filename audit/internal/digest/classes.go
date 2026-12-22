@@ -92,8 +92,29 @@ func (b *projectBuilder) classifyDependency(r *row) {
 			r.via = setID(b.dir(), setRefresh)
 		}
 	default:
-		r.class = ClassNone
+		r.class, r.via = ClassNone, b.clearingRow(r)
 	}
+}
+
+// clearingRow is the ID of the one other table row that clears every cleared copy the row
+// reaches, such as the row of a declaration of the same location whose commands edit this one,
+// or a parent-led row clearing a copy reached through a workspace link; "" when no copy is
+// cleared, a set member clears one, or two rows share them.
+func (b *projectBuilder) clearingRow(r *row) string {
+	var by *row
+	for _, c := range b.reachable(r.id) {
+		switch {
+		case c.cleared == nil:
+		case by == nil:
+			by = c.cleared
+		case by != c.cleared:
+			return ""
+		}
+	}
+	if by == nil || by == r || by.kind == KindPackage {
+		return ""
+	}
+	return by.id
 }
 
 // isReplace is rule 2 in companion terms: the recommendation found no release and every trial

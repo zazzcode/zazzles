@@ -70,6 +70,9 @@ type ownAction struct {
 	// lower holds the step targets below the chosen one, which become minimum alternatives.
 	lower []facts.RecommendationStep
 	steps []facts.RecommendationStep
+	// edits holds the IDs of the other declarations of the same location that the action
+	// also edits, so the row's commands change every declaring manifest.
+	edits []string
 }
 
 type pkgLoc struct{ pkg, location string }
@@ -179,6 +182,9 @@ func (b *projectBuilder) placePlan() string {
 			if a.ResolvesStatus != "" && a.ResolvesStatus != predictedClears {
 				r.predicted = a.ResolvesStatus
 			}
+		// Rule: an action that edits several declarations of one location (two members that
+		// declare the same version) is one row, whose commands edit every declaring manifest; the
+		// other declarations' rows point at it.
 		case b.declared(a.Location):
 			s := b.subjectAt(a.Location, a.Recommendations)
 			r = b.depRow(s)
@@ -330,13 +336,68 @@ func (b *projectBuilder) planOwnAction(r *row, a facts.PlanAction) {
 		change = b.policy.ChangeSize(a.Current, a.Target)
 	}
 	breaking := change == changeMajor || a.RefactorRequired
+	edits := b.otherEdits(r.subject, a.Location, a.Target, a.ManifestEdits, false)
 	if r.own != nil && r.own.fromPlan && b.compare(a.Target, r.own.target) <= 0 {
 		r.own.recommendations = appendUnique(r.own.recommendations, a.Recommendations...)
+		if b.compare(a.Target, r.own.target) == 0 {
+			r.own.edits = sortedUnique(r.own.edits, edits)
+		}
 		return
 	}
 	r.own = &ownAction{target: a.Target, change: change, breaking: breaking, fromPlan: true, projected: a.Basis == "projected",
-		recommendations: appendUnique(nil, a.Recommendations...), peers: a.UnmetPeers}
+		recommendations: appendUnique(nil, a.Recommendations...), peers: a.UnmetPeers, edits: edits}
 	r.plan = true
+}
+
+// otherEdits lists the IDs of the declarations of a location, other than the row's own, that an
+// action edits: the root declarations among its edges. With excluding set (a step's selectors),
+// only the declarations whose range excludes the target count, because those need the edit.
+func (b *projectBuilder) otherEdits(own *subject, location, target string, edges []facts.Edge, excluding bool) []string {
+	var out []string
+	for _, e := range edges {
+		if e.From != "" || e.Manifest == "" || e.To != location {
+			continue
+		}
+		if excluding && b.policy.Match != nil {
+			if matches, supported := b.policy.Match(target, e.Range); supported && matches {
+				continue
+			}
+		}
+		i := slices.IndexFunc(b.roots[location], func(root rootEdge) bool { return root.manifest == e.Manifest && root.name == e.Name })
+		if i < 0 {
+			continue
+		}
+		if s := b.subjectFor(b.roots[location][i]); s.id != own.id {
+			out = appendUnique(out, s.id)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// sortedUnique is the sorted union of two ID lists.
+func sortedUnique(list, more []string) []string {
+	out := appendUnique(slices.Clone(list), more...)
+	slices.Sort(out)
+	return out
+}
+
+// installCommands is a row's own install: its declaration's command, then one for each other
+// declaration the action edits. When any declaration has no command the row has none, with that
+// declaration's reason, so no row prints commands that leave a declaration it counts as cleared.
+func (b *projectBuilder) installCommands(cc commandContext, s *subject, own *ownAction) ([]string, string) {
+	commands, reason := cc.installCommand(s, own.target, b.dir())
+	if reason != "" {
+		return nil, reason
+	}
+	for _, id := range own.edits {
+		more, reason := cc.installCommand(b.subjects[id], own.target, b.dir())
+		if reason != "" {
+			return nil, reason
+		}
+		commands = append(commands, more...)
+	}
+	return commands, ""
 }
 
 // addMove merges a plan action or step into a package row: one record per name, locations

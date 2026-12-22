@@ -143,8 +143,10 @@ func stepAction(s facts.RecommendationStep) facts.RecommendationAction {
 // action: the highest target is the action, each lower target an alternative of kind minimum.
 func (b *projectBuilder) stepOwnAction(r *row, step facts.RecommendationStep) {
 	r.step = true
+	edits := b.otherEdits(r.subject, step.Location, step.Target, step.Selectors, true)
 	if r.own == nil {
-		r.own = &ownAction{target: step.Target, change: stepChange(step, b), breaking: stepBreaking(step), steps: []facts.RecommendationStep{step}}
+		r.own = &ownAction{target: step.Target, change: stepChange(step, b), breaking: stepBreaking(step), steps: []facts.RecommendationStep{step},
+			edits: edits}
 		return
 	}
 	r.own.steps = append(r.own.steps, step)
@@ -152,9 +154,11 @@ func (b *projectBuilder) stepOwnAction(r *row, step facts.RecommendationStep) {
 	case c > 0:
 		previous := r.own.target
 		r.own.lower = append(r.own.lower, facts.RecommendationStep{Package: step.Package, Target: previous, ChangeSize: r.own.change})
-		r.own.target, r.own.change, r.own.breaking = step.Target, stepChange(step, b), stepBreaking(step)
+		r.own.target, r.own.change, r.own.breaking, r.own.edits = step.Target, stepChange(step, b), stepBreaking(step), edits
 	case c < 0:
 		r.own.lower = append(r.own.lower, step)
+	default:
+		r.own.edits = sortedUnique(r.own.edits, edits)
 	}
 }
 

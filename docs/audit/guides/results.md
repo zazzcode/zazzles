@@ -136,7 +136,7 @@ one target and, when available, a [verified command](#read-action-commands).
 | Column | How to read the forecast |
 |---|---|
 | `Alone` | Copies this row could clear on its own. Two rows can reach the same copy, so avoid summing this column. |
-| `Clears` | Copies credited to this row after the earlier rows run. |
+| `Clears` | Copies credited to this row after the earlier rows run. `in #n` means row `n` clears this row's copies. |
 | `Open` | Copies still affected immediately after this row in the printed order. |
 | `Leaves` | Copies attributed to this row that remain after the entire plan. See **Needs a decision** for the remaining instances. |
 

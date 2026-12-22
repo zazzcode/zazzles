@@ -85,7 +85,7 @@ func (s *pythonSet) valuesOfSkipped(file string, m *pythonModule) {
 	case m.tree.RootNode().HasError():
 		s.values.uses.Unread(file, parse.UnreadSyntax)
 	default:
-		pyWalk(m.tree.RootNode(), func(n *sitter.Node) { s.noteValue(m, n) })
+		pyWalkScoped(m.tree.RootNode(), func(n *sitter.Node, kind string, at pyPlace) { s.noteValue(m, n, kind, at) })
 	}
 }
 
@@ -161,10 +161,10 @@ type localKey struct {
 
 // noteValue reads one node of the walk of functionUses. A failure here leaves the file
 // unread for the collection and never stops the walk of the uses.
-func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node) {
+func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node, kind string, at pyPlace) {
 	defer s.values.uses.Recover(m.file)
 	family, names := s.values.family, s.values.names
-	switch n.Kind() {
+	switch kind {
 	case "call":
 		s.values.keepCall(m, n)
 	case "string":
@@ -172,10 +172,10 @@ func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node) {
 	case "function_definition", "class_definition":
 		s.noteMarksOf(m, n)
 	case "identifier", "attribute":
-		s.noteName(m, n, family, names)
+		s.noteName(m, n, family, names, &at)
 	case "lambda":
 		// A lambda that an assignment names is a definition; its uses come by its name.
-		if use := useOf(n); use != notAUse && use != isCalled && valueKind(n) == parse.ValueInline && !(use == isArgument && s.languageCallback(m, enclosingCall(n))) {
+		if use := useOfIn(n, at.parent); use != notAUse && use != isCalled && valueKind(n) == parse.ValueInline && !(use == isArgument && s.languageCallback(m, enclosingCall(n))) {
 			line, call, handed := valuePlace(m, n)
 			s.addValue(m, pythonDefinition{m, n}, parse.SiteInline, n, line, call, handed, false, false)
 		}
@@ -212,22 +212,22 @@ func (s *pythonSet) noteMarksOf(m *pythonModule, def *sitter.Node) {
 
 // noteName notes a name or a dotted name of a definition that stands as a value, and a
 // call of one whose result is handed over.
-func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string][]*pythonOwner, names *nameIndex) {
+func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string][]*pythonOwner, names *nameIndex, at *pyPlace) {
 	if !names.mayName(m, n, family) {
 		return
 	}
-	p := n.Parent()
+	p := at.parent
 	if p != nil && p.Kind() == "attribute" && sameNode(p.ChildByFieldName("object"), n) && s.values.resolved[p.Id()] {
 		return // Auth in Auth.check: a part of the name of the method
 	}
-	targets, unclear := s.valueTargets(m, n, family)
+	targets, unclear := s.valueTargets(m, n, family, at)
 	if n.Kind() == "attribute" && len(targets) > 0 && !unclear {
 		s.values.resolved[n.Id()] = true
 	}
 	if len(targets) == 0 {
 		return
 	}
-	use, result, handed := useOf(n), false, ""
+	use, result, handed := useOfIn(n, p), false, ""
 	line, call, value := (*sitter.Node)(nil), (*sitter.Node)(nil), n
 	switch {
 	case use == notAUse:
@@ -321,21 +321,22 @@ func (s *pythonSet) addUse(m *pythonModule, u parse.ValueUse, line *sitter.Node)
 // valueTargets resolves a name or a dotted name to the definitions it names: a function, a
 // class, a method through self, cls, its class or an object that one assignment makes of a
 // project class. A method of an object that is not known can be each method of that name:
-// then unclear is set, as for the root search.
-func (s *pythonSet) valueTargets(m *pythonModule, n *sitter.Node, family map[string][]*pythonOwner) ([]pythonDefinition, bool) {
+// then unclear is set, as for the root search. at is the place of n in the scoped walk, or
+// nil.
+func (s *pythonSet) valueTargets(m *pythonModule, n *sitter.Node, family map[string][]*pythonOwner, at *pyPlace) ([]pythonDefinition, bool) {
 	if n.Kind() == "attribute" {
 		object, name := n.ChildByFieldName("object"), lastName(m, n)
 		if o := pyText(m, object); o == "self" || o == "cls" {
 			return methodsNamed(m, n, name, family), false
 		}
-		if class := s.classBehind(m, object); class != nil {
+		if class := s.classBehind(m, object, at); class != nil {
 			if fn := s.ownerOf(*class).methods[name]; fn != nil {
 				return []pythonDefinition{{fn.module, fn.fn}}, false
 			}
 			return nil, false
 		}
 	}
-	if d, ok := s.definition(m, n); ok {
+	if d, ok := s.definitionAt(m, n, at); ok {
 		return []pythonDefinition{d}, false
 	}
 	if n.Kind() == "attribute" {
@@ -355,7 +356,8 @@ func (s *pythonSet) valueTargets(m *pythonModule, n *sitter.Node, family map[str
 
 // classBehind returns the class of the project that a name stands for, or of which the
 // one assignment of the name, or a call on the spot, makes an object (g = Auth(), Auth()).
-func (s *pythonSet) classBehind(m *pythonModule, object *sitter.Node) *pythonDefinition {
+// at is the place in the scoped walk of the name whose object it is, or nil.
+func (s *pythonSet) classBehind(m *pythonModule, object *sitter.Node, at *pyPlace) *pythonDefinition {
 	if object == nil {
 		return nil
 	}
@@ -363,7 +365,7 @@ func (s *pythonSet) classBehind(m *pythonModule, object *sitter.Node) *pythonDef
 	switch object.Kind() {
 	case "call":
 	case "identifier", "attribute":
-		if d, ok := s.definition(m, object); ok {
+		if d, ok := s.definitionAt(m, object, at); ok { // the object has the functions around of its name
 			if d.node.Kind() == "class_definition" {
 				return &d
 			}
@@ -1204,7 +1206,7 @@ func (s *pythonSet) callNames(m *pythonModule, fn *sitter.Node, key string) (nam
 			named = true // unknown counts as called
 		}
 	}()
-	targets, unclear := s.valueTargets(m, fn, s.values.family)
+	targets, unclear := s.valueTargets(m, fn, s.values.family, nil)
 	if unclear && len(targets) > 0 {
 		return slices.ContainsFunc(targets, func(d pythonDefinition) bool { return d.key() == key })
 	}

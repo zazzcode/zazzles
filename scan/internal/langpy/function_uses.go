@@ -1,6 +1,7 @@
 package langpy
 
 import (
+	"iter"
 	"slices"
 	"strings"
 
@@ -93,6 +94,8 @@ func (s *pythonSet) functionUses() *functionGraph {
 			of(d).unclear = true
 		}
 	}
+	s.defsIn = map[defInKey]defInResult{}
+	defer func() { s.defsIn = nil }()
 	for _, file := range s.files {
 		m := s.modules[file]
 		if m == nil || testCode(file) || m.tree.RootNode().HasError() {
@@ -101,11 +104,11 @@ func (s *pythonSet) functionUses() *functionGraph {
 			}
 			continue
 		}
-		s.walkModule("finding the uses of functions", m, func(n *sitter.Node) {
+		s.walkModuleScoped("finding the uses of functions", m, func(n *sitter.Node, kind string, at pyPlace) {
 			if s.values != nil {
-				s.noteValue(m, n) // the collection of value uses, beside the uses
+				s.noteValue(m, n, kind, at) // the collection of value uses, beside the uses
 			}
-			if fn := n; fn.Kind() == "function_definition" {
+			if fn := n; kind == "function_definition" {
 				for _, d := range decorators(fn) {
 					if !s.plainDecorator(m, d) {
 						u := of(pythonDefinition{m, fn})
@@ -113,17 +116,17 @@ func (s *pythonSet) functionUses() *functionGraph {
 					}
 				}
 			}
-			if n.Kind() != "identifier" && n.Kind() != "attribute" && n.Kind() != "lambda" {
+			if kind != "identifier" && kind != "attribute" && kind != "lambda" {
 				return
 			}
-			use := useOf(n)
-			if use == notAUse || n.Kind() != "lambda" && !names.mayName(m, n, family) {
+			use := useOfIn(n, at.parent)
+			if use == notAUse || kind != "lambda" && !names.mayName(m, n, family) {
 				return
 			}
-			if use == isCalled && n.Parent().Kind() == "call" {
+			if use == isCalled && at.parent.Kind() == "call" {
 				s.addConstruction(built, m, n)
 			}
-			named := s.functionsNamed(m, n, family)
+			named := s.functionsNamedIn(m, n, family, &at)
 			if len(named) == 0 && n.Kind() == "attribute" {
 				// get_service().run(c), registry.get('svc').run(c), svc.run(c) with a
 				// parameter svc: each method of that name can be the one, public or private,
@@ -279,7 +282,11 @@ const (
 
 // useOf classifies the place in which an expression names a function.
 func useOf(n *sitter.Node) useKind {
-	p := n.Parent()
+	return useOfIn(n, n.Parent())
+}
+
+// useOfIn is useOf for a node whose parent p is known.
+func useOfIn(n, p *sitter.Node) useKind {
 	if p == nil {
 		return notAUse
 	}
@@ -477,17 +484,73 @@ func returnsOwnFunction(d pythonDefinition) bool {
 
 // functionsNamed resolves an expression to the functions of the project that it names.
 func (s *pythonSet) functionsNamed(m *pythonModule, n *sitter.Node, family map[string][]*pythonOwner) []pythonDefinition {
+	return s.functionsNamedIn(m, n, family, nil)
+}
+
+// functionsNamedIn is functionsNamed for a node of the scoped walk at its place; nil: any node.
+func (s *pythonSet) functionsNamedIn(m *pythonModule, n *sitter.Node, family map[string][]*pythonOwner, at *pyPlace) []pythonDefinition {
 	if n.Kind() == "attribute" {
 		object := pyText(m, n.ChildByFieldName("object"))
 		if object == "self" || object == "cls" {
 			return methodsNamed(m, n, pyText(m, n.ChildByFieldName("attribute")), family)
 		}
 	}
-	d, ok := s.definition(m, n)
+	d, ok := s.definitionAt(m, n, at)
 	if !ok || d.node.Kind() == "class_definition" {
 		return nil
 	}
 	return []pythonDefinition{d}
+}
+
+// definitionAt is definitionIn for a node of the scoped walk at its place, and definition
+// for any other node (at nil).
+func (s *pythonSet) definitionAt(m *pythonModule, n *sitter.Node, at *pyPlace) (pythonDefinition, bool) {
+	if at == nil {
+		return s.definition(m, n)
+	}
+	return s.definitionIn(m, n, at.fns)
+}
+
+// defInKey is a name in the module and the innermost function around it (0: none).
+type defInKey struct {
+	module *pythonModule
+	fn     uintptr
+	name   string
+}
+
+type defInResult struct {
+	d  pythonDefinition
+	ok bool
+}
+
+// definitionIn is definition for a node of the scoped walk, with the functions around it
+// (outermost first) that definition would find by climbing. The answer for a name in a
+// function is kept while functionUses walks (defsIn): what definition reads, the names of
+// those functions and of the modules, does not change in a scan (06.P).
+func (s *pythonSet) definitionIn(m *pythonModule, n *sitter.Node, fns []*sitter.Node) (pythonDefinition, bool) {
+	if n == nil {
+		return pythonDefinition{}, false
+	}
+	switch n.Kind() {
+	case "lambda":
+		return pythonDefinition{m, n}, true
+	case "identifier", "attribute":
+	default:
+		return pythonDefinition{}, false
+	}
+	name := pyText(m, n)
+	key := defInKey{module: m, name: name}
+	if len(fns) > 0 {
+		key.fn = fns[len(fns)-1].Id()
+	}
+	if r, ok := s.defsIn[key]; ok {
+		return r.d, r.ok
+	}
+	d, ok := s.definitionAround(m, name, slices.Backward(fns))
+	if s.defsIn != nil {
+		s.defsIn[key] = defInResult{d, ok}
+	}
+	return d, ok
 }
 
 // definition resolves a name, a dotted name or a lambda to what the project defines.
@@ -502,12 +565,20 @@ func (s *pythonSet) definition(m *pythonModule, n *sitter.Node) (pythonDefinitio
 	if n.Kind() != "identifier" && n.Kind() != "attribute" {
 		return pythonDefinition{}, false
 	}
-	name := pyText(m, n)
-	root := strings.Split(name, ".")[0]
-	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Kind() != "function_definition" {
-			continue
+	return s.definitionAround(m, pyText(m, n), func(yield func(int, *sitter.Node) bool) {
+		for p := n.Parent(); p != nil; p = p.Parent() {
+			if p.Kind() == "function_definition" && !yield(0, p) {
+				return
+			}
 		}
+	})
+}
+
+// definitionAround resolves a name in the functions around it, the innermost first, and
+// then in its module.
+func (s *pythonSet) definitionAround(m *pythonModule, name string, fns iter.Seq2[int, *sitter.Node]) (pythonDefinition, bool) {
+	root := strings.Split(name, ".")[0]
+	for _, p := range fns {
 		names := m.localNamesOf(p)
 		if found := names.functions[root]; found != nil && name == root {
 			return pythonDefinition{m, found}, true

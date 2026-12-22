@@ -974,3 +974,82 @@ bus.before(f, g, C, D, E.m, H.n)
 		}
 	})
 }
+
+// TestScopedWalkMatchesClimb checks the walk that carries its place (06.P): each node gets
+// the kind, the parent and the functions around it that climbing would find, and a name
+// resolves in it as definition resolves it by climbing, also when the same name comes
+// again in the same function and the answer is the one kept.
+func TestScopedWalkMatchesClimb(t *testing.T) {
+	inv, err := testInventory(pythonFixture(t, map[string]string{
+		"lib.py": "def run(x):\n    return x\n\nclass Auth:\n    def check(self, req):\n        return run(req)\n\nhelper = lambda v: v\n",
+		"app.py": "from lib import run, Auth, helper\nimport lib\n\n" +
+			"def outer(run):\n    def inner():\n        return run(1) + lib.run(2)\n    def run2():\n        pass\n    bus.on(run2, inner, Auth.check)\n    return [run(i) for i in range(3)]\n\n" +
+			"def plain():\n    def run(y):\n        return y\n    run(3)\n    helper(4)\n    f = lambda run: run(5)\n    return lib.Auth().check\n\n" +
+			"class View:\n    def get(self):\n        return run(self) or helper\n\n" +
+			"@bus.mark(run)\ndef marked():\n    run(6)\n\nrun(7)\nbus.use(run, lib.helper, Auth)\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	py, err := openPythonSet(inv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer py.close()
+	py.defsIn = map[defInKey]defInResult{}
+	type asked struct {
+		m  *pythonModule
+		n  *sitter.Node
+		at pyPlace
+	}
+	var names []asked
+	for _, file := range py.files {
+		m := py.modules[file]
+		pyWalkScoped(m.tree.RootNode(), func(n *sitter.Node, kind string, at pyPlace) {
+			if kind != n.Kind() {
+				t.Errorf("%s:%d: kind %q, want %q", file, n.StartPosition().Row+1, kind, n.Kind())
+			}
+			if p := n.Parent(); !sameNode(p, at.parent) && !(p == nil && at.parent == nil) {
+				t.Errorf("%s:%d %s: parent differs", file, n.StartPosition().Row+1, kind)
+			}
+			var fns []*sitter.Node
+			for p := n.Parent(); p != nil; p = p.Parent() {
+				if p.Kind() == "function_definition" {
+					fns = append([]*sitter.Node{p}, fns...)
+				}
+			}
+			if !slices.EqualFunc(fns, at.fns, sameNode) {
+				t.Errorf("%s:%d %s: %d functions around, want %d", file, n.StartPosition().Row+1, kind, len(at.fns), len(fns))
+			}
+			if kind == "identifier" || kind == "attribute" || kind == "lambda" {
+				if useOfIn(n, at.parent) != useOf(n) {
+					t.Errorf("%s:%d %s: use differs", file, n.StartPosition().Row+1, pyText(m, n))
+				}
+				names = append(names, asked{m, n, at})
+			}
+		})
+	}
+	same := func(a, b pythonDefinition) bool {
+		return a.module == b.module && (a.node == nil) == (b.node == nil) && (a.node == nil || a.node.Id() == b.node.Id())
+	}
+	resolved := 0
+	check := func(order []asked) {
+		for _, q := range order {
+			want, wantOK := py.definition(q.m, q.n)
+			got, gotOK := py.definitionIn(q.m, q.n, q.at.fns)
+			if gotOK != wantOK || !same(got, want) {
+				t.Errorf("%s:%d %s: definitionIn %v %v, definition %v %v", q.m.file, q.n.StartPosition().Row+1, pyText(q.m, q.n), got.node != nil, gotOK, want.node != nil, wantOK)
+			}
+			if wantOK {
+				resolved++
+			}
+		}
+	}
+	check(names)
+	backward := slices.Clone(names)
+	slices.Reverse(backward)
+	check(backward) // the second time from the answers kept
+	if resolved < 20 || len(py.defsIn) == 0 {
+		t.Errorf("%d names resolved, %d answers kept: the fixture tests too little", resolved, len(py.defsIn))
+	}
+}

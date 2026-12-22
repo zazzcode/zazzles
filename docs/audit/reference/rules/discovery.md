@@ -56,11 +56,11 @@ shows it beside the totals it does not change. If the workspace root has
 no lockfile, the member's lockfile is the only resolution and the root fails.
 A local package whose dependencies the owner's lockfile records is part of the owner's project,
 as a member is, and is not a project of its own: a Yarn `file:` or `portal:` directory the
-lockfile [follows](ecosystems.md#yarn-local-git-and-url-packages) (in Yarn 1, under the root,
-member or local package whose `package.json` declares it), and a directory an npm v2 or v3
-`package-lock.json` links to and records with a package entry of its own. A Yarn `link:` package,
-whose dependencies Yarn does not install, a directory the lockfile does not record, and a local
-package that keeps a lockfile of its own stay projects of their own. Discovery skips
+lockfile [follows](ecosystems.md#yarn-local-git-and-url-packages), at the path the lockfile
+records from its own directory, and a directory an npm v2 or v3 `package-lock.json` links to and
+records with a package entry of its own. A Yarn `link:` package, whose dependencies Yarn does not
+install, a directory the lockfile does not record, a local package that keeps a lockfile of its
+own and the local packages of an owner that is not audited stay projects of their own. Discovery skips
 symlinked directories, marks relevant symlinked inputs unsupported, and ignores package markers
 without dependency fields and generated directories such as `.next` and `node_modules`. It also
 skips `.zazzles`, where Zazzles keeps its run records and previews.

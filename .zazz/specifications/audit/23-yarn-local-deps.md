@@ -130,7 +130,10 @@ Yarn 1 reads a bare range starting with `./` as `file:`, and so does Audit.
   `.`, `..`, starts with `../` or is absolute leaves the project and is not followed. Owner
   decision of 2026-12-21 (review r1).
 - **Yarn 1.** The lockfile does not record the declarer, so a path with a `..` segment is not
-  followed, and the location is the path as written, cleaned.
+  followed, and the location is the path as written, cleaned. Amended 2026-12-21: Yarn 1 writes
+  every manifest's relative path from the lockfile's directory, so the recorded path is already
+  the location from the lockfile's directory, whichever manifest declares it; a `..` leaves that
+  directory and is not followed.
 
 Any other local entry is an unread entry (D-8).
 **Why.** The rule is lexical, so it holds on replay with no checkout. In Berry the declarer's
@@ -323,8 +326,14 @@ dependency was followed by the lockfile (D-3, D-6) but discovery also listed `to
 npm project with no lockfile, so the run was incomplete and the SBOM gained an unavailable input.
 Discovery now treats a local package whose dependencies the owner's lockfile records as part of
 the owner's project, as it treats a workspace member: a followed Yarn `file:` or `portal:` entry
-(Berry by its joined path; Yarn 1 under each root, member or local package whose `package.json`
-declares the entry's exact descriptor) and a directory an npm v2 or v3 lockfile links to and
-records. A `link:` package, a directory the lockfile does not record and one that keeps its own
-lockfile stay projects of their own. No saved field changes (`TestDetectLocalPackages` in
+at the path the lockfile records from its own directory (Berry by its joined path; Yarn 1 writes
+every manifest's relative path from the lockfile's directory before it forms the key, see the D-3
+amendment) and a directory an npm v2 or v3 lockfile links to and records. A `link:` package, a
+directory the lockfile does not record, one that keeps its own lockfile and the local packages
+of an owner that is not audited stay projects of their own. A joined local directory that is
+itself a workspace root does not claim its own members: they stay separate projects, which
+keeps them audited (recall first). The scan root is visited before the other directories, so it
+claims a member or local package whose name sorts before `.`. A lockfile from a Yarn release
+before 1.0, which may record a member's path as declared, is read the same way.
+No saved field changes (`TestDetectLocalPackages`, `TestDetectRootClaimsFirst` in
 `audit/internal/run`; `docs/audit/reference/rules/discovery.md`).

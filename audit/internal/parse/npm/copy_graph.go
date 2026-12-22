@@ -111,8 +111,9 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 
 // LocalDirectories lists the directories, relative to the lockfile's directory, that a v2 or v3
 // lockfile links to and records as packages of their own, workspace members included: npm
-// installs their dependencies from this lockfile, and CopyGraph walks them as local nodes. An
-// unreadable or v1 lockfile lists none.
+// installs their dependencies from this lockfile, npm audit reads them from it, and CopyGraph
+// walks their dependencies (a member's development dependencies too, another directory's not).
+// An unreadable or v1 lockfile lists none.
 func LocalDirectories(data []byte) []string {
 	lock, err := readLockfile(data)
 	if err != nil {

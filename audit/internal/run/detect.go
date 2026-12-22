@@ -114,6 +114,11 @@ func Detect(root, output string) Discovery {
 		result.Limits = append(result.Limits, "repository discovery skipped "+strconv.Itoa(skips)+" build, cache, metadata or output directories")
 	}
 	slices.Sort(order)
+	// The root comes first, as every other directory follows its parent: a name such as "-x" or
+	// "(group)" sorts before "." and would otherwise be visited before its owner claims it.
+	if i := slices.Index(order, "."); i > 0 {
+		order = slices.Concat([]string{"."}, order[:i], order[i+1:])
+	}
 	for _, rel := range order {
 		d := dirs[rel]
 		if d.regular("composer.json") {
@@ -193,7 +198,7 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 				}
 				node.Workspaces = members
 				// A local package that keeps a lockfile of its own stays its own project.
-				for _, local := range localPackages(root, d, node, members, dirs) {
+				for _, local := range localPackages(root, node) {
 					full := path.Join(rel, local)
 					if _, member := owners[full]; !member && dirs[full] != nil && len(dirs[full].nodeLocks()) == 0 {
 						locals[full] = true

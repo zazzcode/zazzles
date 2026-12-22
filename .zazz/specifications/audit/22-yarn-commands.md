@@ -1467,3 +1467,6 @@ AC10's install row until the owner's decision to re-record the journey (below):
   repository to exit 0 exactly when recommendations are available. On the recorded journey the
   admitted evidence is `partial` (`action_evidence_incomplete`, `metadata_missing`: offline, no
   package metadata), so that call exits 2 for the assessment's own reasons, not a Yarn hold.
+- **2026-12-22 — capital republished.** A fresh capture on `c625adb` gives 97 / 235 / 286 and
+  Yarn 1 commands in the run's own report. The gallery page shows no Yarn commands, because the
+  lockfile is not published; Feature #448 saves the Yarn line.

@@ -369,6 +369,20 @@ member.
 claims a member or local package whose name sorts before `.` bytewise, such as `-m` or
 `(group)`. Projects are sorted by directory afterwards, so their order is unchanged.
 
+**Visit order (review of 2026-12-22).** Both tools claim in one sorted pass, so a review asked
+whether a local package that sorts before its owner, such as `a/` for an owner `b/` declaring
+`file:../a`, is visited while the owner's claim is still empty. No manager's lockfile can produce
+one. `Directories` lists only paths inside the lockfile's directory: a Yarn 1 key is relative to
+the lockfile and one with a `..` segment is not followed; Berry joins the path to its declarer's
+directory and drops a join that leaves the lockfile's directory; an npm link target must pass
+`Inside`. `Directories` checks `Inside` on Yarn's paths too, so the guarantee is stated where the
+claim depends on it. A listed directory is therefore a descendant of its owner, and a non-root
+owner sorts before its descendants. Only the root needs moving to the front, for a descendant
+such as `-zz-sib` that sorts before `.`. A second pass would change no result, so none is added.
+For an owner `b/` declaring `file:../a`, both tools leave `a/` a project of its own: Audit lists
+it without a lockfile and the Agent refuses it, as for any directory the lockfile does not
+follow.
+
 **Acceptance.** No saved field and no request byte changes.
 
 - `TestNPM` and `TestYarn` (`internal/nodelocal`): v2, v3, a link to another link, a link out of
@@ -381,6 +395,12 @@ claims a member or local package whose name sorts before `.` bytewise, such as `
   `file:`, an unrecorded directory, npm v1 and a local package holding only `npm-shrinkwrap.json`
   are refused.
 - `TestInventoryRootClaimsFirst` (`agent/internal/intake`).
+- `TestInventoryLocalPackageOrder` (`agent/internal/intake`) and `TestDetectLocalPackageOrder`
+  (`audit/internal/run`): an owner `b/` declaring `file:../a` in Yarn 1, Berry and npm leaves `a/`
+  its own project in both tools; a Berry member's sibling `-zz-sib` is claimed from a nested owner
+  `app/` and from the root. Without the root-first visit or the claim these cases fail.
+- `TestYarn` (`internal/nodelocal`) adds a Berry path that climbs out of the lockfile's
+  directory, which is not listed, and a member's sibling, which is.
 - `TestLocalPackageInputs` (`agent/internal/intake`): for an npm v3 link target and a Berry
   `portal:`, `committedInputs` pins the owner's roles only, `verifySelectors` reconciles the
   root's local selector, and `Bind` accepts the capture.

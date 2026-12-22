@@ -74,7 +74,10 @@ func TestLocations(t *testing.T) {
 	}
 }
 
-// Yarn lists the followed file: and portal: directories, once each; link: is not installed.
+// Yarn lists the followed file: and portal: directories, once each; link: is not installed. A
+// path that leaves the lockfile's directory is listed by no manager: Yarn 1 keys and npm
+// locations are relative to the lockfile, and Berry's join with the declarer must stay inside
+// it. A member may still declare a sibling, which can sort before "." from the root.
 func TestYarn(t *testing.T) {
 	const berry = `__metadata:
   version: 10
@@ -104,6 +107,36 @@ func TestYarn(t *testing.T) {
   languageName: node
   linkType: soft
 `
+	// berryUp: the root declares file:../zz-up; the member pkgs/zz-m declares its sibling
+	// file:../../-zz-sib, which joins to -zz-sib.
+	const berryUp = `__metadata:
+  version: 10
+  cacheKey: 10c0
+
+"zz-root@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "zz-root@workspace:."
+  languageName: unknown
+  linkType: soft
+
+"zz-m@workspace:pkgs/zz-m":
+  version: 0.0.0-use.local
+  resolution: "zz-m@workspace:pkgs/zz-m"
+  languageName: unknown
+  linkType: soft
+
+"zz-up@file:../zz-up::locator=zz-root%40workspace%3A.":
+  version: 1.0.0
+  resolution: "zz-up@file:../zz-up#../zz-up::hash=abc123&locator=zz-root%40workspace%3A."
+  languageName: node
+  linkType: hard
+
+"zz-sib@file:../../-zz-sib::locator=zz-m%40workspace%3Apkgs%2Fzz-m":
+  version: 1.0.0
+  resolution: "zz-sib@file:../../-zz-sib#../../-zz-sib::hash=abc123&locator=zz-m%40workspace%3Apkgs%2Fzz-m"
+  languageName: node
+  linkType: hard
+`
 	const v1 = "# yarn lockfile v1\n\n\n\"zz-file@file:./tools/zz-file\":\n  version \"1.0.0\"\n\n\"zz-up@file:../zz-up\":\n  version \"1.0.0\"\n"
 	for _, tc := range []struct {
 		name, lock string
@@ -111,6 +144,7 @@ func TestYarn(t *testing.T) {
 	}{
 		{"berry", berry, []string{"tools/zz-file", "tools/zz-portal"}},
 		{"yarn 1", v1, []string{"tools/zz-file"}},
+		{"berry climbing path and member sibling", berryUp, []string{"-zz-sib"}},
 		{"unreadable", "not a lockfile", nil},
 	} {
 		if got := Directories("yarn", []byte(tc.lock)); !slices.Equal(got, tc.want) {

@@ -1,6 +1,7 @@
 package run
 
 import (
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -172,4 +173,97 @@ func TestDetectRootClaimsFirst(t *testing.T) {
 func libs(t *testing.T, name string) string {
 	t.Helper()
 	return strings.ReplaceAll(string(yarnFixture(t, name)), "vendor", "libs")
+}
+
+// The claim does not depend on which directory sorts first. Every local package nodelocal lists
+// is inside its lockfile's directory, so it follows its owner in the visit: a non-root owner
+// sorts before its descendants and the root is visited first. An owner b declaring file:../a, a
+// directory that sorts before it, leaves its own directory, so no manager's path is followed and
+// a stays a project of its own, as the Agent's inventory lists it. A Berry member's sibling
+// inside the owner, even one that sorts before ".", is claimed from a nested owner and from the
+// root.
+func TestDetectLocalPackageOrder(t *testing.T) {
+	deps := `{"name":"zz-local","dependencies":{"zz-leaf":"^1.0.0"}}`
+	owner := `{"name":"zz-root","devDependencies":{"zz-tool":"file:../a"}}`
+	upV1 := "# yarn lockfile v1\n\n\n\"zz-tool@file:../a\":\n  version \"1.0.0\"\n"
+	upBerry := `__metadata:
+  version: 10
+  cacheKey: 10c0
+
+"zz-root@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "zz-root@workspace:."
+  dependencies:
+    zz-tool: "file:../a"
+  languageName: unknown
+  linkType: soft
+
+"zz-tool@file:../a::locator=zz-root%40workspace%3A.":
+  version: 1.0.0
+  resolution: "zz-tool@file:../a#../a::hash=abc123&locator=zz-root%40workspace%3A."
+  languageName: node
+  linkType: hard
+`
+	upNPM := `{"lockfileVersion":3,"packages":{"":{"name":"zz-root","devDependencies":{"zz-tool":"file:../a"}},` +
+		`"node_modules/zz-tool":{"resolved":"../a","link":true},"../a":{"name":"zz-tool","version":"1.0.0"}}}`
+	// zz-m, a member at pkgs/zz-m, declares its sibling file:../../-zz-sib; Berry joins it to
+	// -zz-sib in the lockfile's directory, a name that sorts before ".".
+	siblingLock := `__metadata:
+  version: 10
+  cacheKey: 10c0
+
+"zz-root@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "zz-root@workspace:."
+  languageName: unknown
+  linkType: soft
+
+"zz-m@workspace:pkgs/zz-m":
+  version: 0.0.0-use.local
+  resolution: "zz-m@workspace:pkgs/zz-m"
+  dependencies:
+    zz-sib: "file:../../-zz-sib"
+  languageName: unknown
+  linkType: soft
+
+"zz-sib@file:../../-zz-sib::locator=zz-m%40workspace%3Apkgs%2Fzz-m":
+  version: 1.0.0
+  resolution: "zz-sib@file:../../-zz-sib#../../-zz-sib::hash=abc123&locator=zz-m%40workspace%3Apkgs%2Fzz-m"
+  languageName: node
+  linkType: hard
+`
+	sibling := func(dir string) map[string]string {
+		return map[string]string{
+			path.Join(dir, "package.json"):           `{"name":"zz-root","private":true,"workspaces":["pkgs/*"]}`,
+			path.Join(dir, "yarn.lock"):              siblingLock,
+			path.Join(dir, "pkgs/zz-m/package.json"): `{"name":"zz-m","dependencies":{"zz-sib":"file:../../-zz-sib"}}`,
+			path.Join(dir, "-zz-sib/package.json"):   deps,
+		}
+	}
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{"yarn 1 owner b, package a", map[string]string{"b/package.json": owner, "b/yarn.lock": upV1, "a/package.json": deps},
+			[]string{"a:npm:no_lockfile", "b:yarn:"}},
+		{"berry owner b, package a", map[string]string{"b/package.json": owner, "b/yarn.lock": upBerry, "a/package.json": deps},
+			[]string{"a:npm:no_lockfile", "b:yarn:"}},
+		{"npm owner b, package a", map[string]string{"b/package.json": owner, "b/package-lock.json": upNPM, "a/package.json": deps},
+			[]string{"a:npm:no_lockfile", "b:npm:"}},
+		{"berry member sibling from owner app", sibling("app"), []string{"app:yarn:"}},
+		{"berry member sibling from the root", sibling("."), []string{".:yarn:"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeTree(t, root, tc.files)
+			var keys []string
+			for _, p := range Detect(root, "").Projects {
+				keys = append(keys, p.Dir+":"+p.Ecosystem+":"+p.Status)
+			}
+			if !slices.Equal(keys, tc.want) {
+				t.Fatalf("projects %v, want %v", keys, tc.want)
+			}
+		})
+	}
 }

@@ -29,6 +29,11 @@ import (
 // pnpm's importers are its members already, so pnpm, another manager and an unreadable lockfile
 // list none. The caller claims a listed directory only when it is no workspace member and keeps
 // no Node lockfile of its own.
+//
+// Every listed directory is inside the lockfile's directory, as Inside checks: a path that leaves
+// it is not followed (Audit 23 D-3). A local package is therefore a descendant of its owner, so a
+// caller that visits directories in sorted order, the root first, meets the owner before the
+// local packages it claims, and needs no second pass.
 func Directories(manager string, lock []byte) []string {
 	switch manager {
 	case "npm":
@@ -44,11 +49,12 @@ func Directories(manager string, lock []byte) []string {
 }
 
 // yarnDirectories lists the directories of a parsed yarn.lock's followed file: and portal:
-// entries.
+// entries. yarnlock keeps every followed path inside the lockfile's directory already; Inside
+// states that here, where the claim's visit order depends on it.
 func yarnDirectories(lock yarnlock.Lock) []string {
 	var found []string
 	for _, e := range lock.Entries {
-		if e.Kind == yarnlock.Local && (e.Protocol == "file" || e.Protocol == "portal") {
+		if e.Kind == yarnlock.Local && (e.Protocol == "file" || e.Protocol == "portal") && Inside(e.Path) {
 			found = append(found, e.Path)
 		}
 	}

@@ -229,7 +229,9 @@ func inventoryExcluded(dir string) bool {
 
 // nodeProjects lists the committed Node projects as Audit's discovery does. A project's workspace
 // members and the local packages its lockfile installs (nodelocal, Audit 23 amendment) are part
-// of it. The root is visited first, so it claims a directory whose name sorts before ".".
+// of it. The root is visited first, so it claims a directory whose name sorts before "."; any
+// other owner sorts before its descendants, which hold every local package it lists, so one pass
+// claims them all.
 func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([]Project, error) {
 	directories := slices.Sorted(maps.Keys(files))
 	var memberCandidates []string

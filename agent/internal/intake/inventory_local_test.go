@@ -3,6 +3,7 @@ package intake
 import (
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -239,6 +240,92 @@ func TestLocalPackageInputs(t *testing.T) {
 			req := Request{Tree: tree, Revision: revision, Projects: projects, Bundles: f.save(t, t.TempDir())}
 			if err := Bind(repo, req, revision); err != nil {
 				t.Fatalf("Bind: %v", err)
+			}
+		})
+	}
+}
+
+// zz-m, a member at pkgs/zz-m, declares its sibling file:../../-zz-sib; Berry joins it to -zz-sib
+// in the lockfile's directory, a name that sorts before ".".
+const localBerrySiblingLock = `__metadata:
+  version: 10
+  cacheKey: 10c0
+
+"zz-root@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "zz-root@workspace:."
+  languageName: unknown
+  linkType: soft
+
+"zz-m@workspace:pkgs/zz-m":
+  version: 0.0.0-use.local
+  resolution: "zz-m@workspace:pkgs/zz-m"
+  dependencies:
+    zz-sib: "file:../../-zz-sib"
+  languageName: unknown
+  linkType: soft
+
+"zz-sib@file:../../-zz-sib::locator=zz-m%40workspace%3Apkgs%2Fzz-m":
+  version: 1.0.0
+  resolution: "zz-sib@file:../../-zz-sib#../../-zz-sib::hash=abc123&locator=zz-m%40workspace%3Apkgs%2Fzz-m"
+  dependencies:
+    zz-leaf: "npm:^1.0.0"
+  languageName: node
+  linkType: hard
+
+"zz-leaf@npm:^1.0.0":
+  version: 1.0.3
+  resolution: "zz-leaf@npm:1.0.3"
+  languageName: node
+  linkType: hard
+`
+
+// The claim does not depend on which directory sorts first. Every local package nodelocal lists
+// is inside its lockfile's directory, so it follows its owner in the visit: a non-root owner
+// sorts before its descendants and the root is visited first. An owner b declaring file:../a, a
+// directory that sorts before it, leaves its own directory, so no manager's path is followed and
+// a stays a lockless project of its own, as Audit lists it. A Berry member's sibling inside the
+// owner, even one that sorts before ".", is claimed from a nested owner and from the root.
+func TestInventoryLocalPackageOrder(t *testing.T) {
+	upV1 := "# yarn lockfile v1\n\n\n\"zz-tool@file:../a\":\n  version \"1.0.0\"\n  dependencies:\n    zz-leaf \"^1.0.0\"\n"
+	upBerry := strings.NewReplacer("./tools/zz-tool", "../a").Replace(localBerryLock("file"))
+	upNPM := `{"lockfileVersion":3,"packages":{"":{"name":"zz-root","devDependencies":{"zz-tool":"file:../a"}},` +
+		`"node_modules/zz-tool":{"resolved":"../a","link":true},"../a":{"name":"zz-tool","version":"1.0.0"}}}`
+	sibling := func(dir string) map[string]string {
+		return map[string]string{
+			path.Join(dir, "package.json"):           `{"name":"zz-root","private":true,"workspaces":["pkgs/*"]}`,
+			path.Join(dir, "yarn.lock"):              localBerrySiblingLock,
+			path.Join(dir, "pkgs/zz-m/package.json"): `{"name":"zz-m","dependencies":{"zz-sib":"file:../../-zz-sib"}}`,
+			path.Join(dir, "-zz-sib/package.json"):   localDeps,
+		}
+	}
+	notFollowed := `project "a" requires one supported lockfile; found []`
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		want  string // the one project's ID; "" when inventory is rejected
+		err   string
+	}{
+		{"yarn 1 owner b, package a", map[string]string{
+			"b/package.json": localRoot("file:../a"), "b/yarn.lock": upV1, "a/package.json": localDeps}, "", notFollowed},
+		{"berry owner b, package a", map[string]string{
+			"b/package.json": localRoot("file:../a"), "b/yarn.lock": upBerry, "a/package.json": localDeps}, "", notFollowed},
+		{"npm owner b, package a", map[string]string{
+			"b/package.json": localRoot("file:../a"), "b/package-lock.json": upNPM, "a/package.json": localDeps}, "", notFollowed},
+		{"berry member sibling from owner app", sibling("app"), "yarn:app", ""},
+		{"berry member sibling from the root", sibling("."), "yarn:.", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo, revision := commitLocalTree(t, tc.files)
+			_, projects, err := Inventory(repo, revision)
+			if tc.err != "" {
+				if err == nil || err.Error() != tc.err {
+					t.Fatalf("Inventory = %+v, %v, want %q", projects, err, tc.err)
+				}
+				return
+			}
+			if err != nil || len(projects) != 1 || projects[0].ID != tc.want || !slices.Equal(projects[0].Members, []string{".", "pkgs/zz-m"}) {
+				t.Fatalf("Inventory = %+v, %v, want one project %s with members [. pkgs/zz-m]", projects, err, tc.want)
 			}
 		})
 	}

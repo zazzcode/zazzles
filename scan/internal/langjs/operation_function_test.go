@@ -69,8 +69,8 @@ func TestOperationFunctionJS(t *testing.T) {
 		{"tsx component", "a.tsx", "export const View = () => { sink(); return <div />; };", "View", "() => { sink(); return <div />; }"},
 		{"argument", "a.js", "app.get('/a', (req, res) => { sink(); });", "", ""},
 		{"callback in a named function", "a.js", "function notify(items) { items.forEach((i) => { sink(); }); }", "", ""},
-		{"returned function", "a.ts", "export function login() { return (req, res) => { sink(); }; }", "", ""},
-		{"arrow returned by an arrow", "a.js", "const make = () => () => { sink(); };", "", ""},
+		{"returned function", "a.ts", "export function login() { return (req, res) => { sink(); }; }", "function returned by login", "(req, res) => { sink(); }"},
+		{"arrow returned by an arrow", "a.js", "const make = () => () => { sink(); };", "function returned by make", "() => { sink(); }"},
 		{"computed key", "a.js", "const o = { [k]: () => { sink(); } };", "", ""},
 		{"string key", "a.js", "const o = { 'q-r': function () { sink(); } };", "", ""},
 		{"number key", "a.js", "const o = { 1: () => { sink(); } };", "", ""},
@@ -99,6 +99,76 @@ func TestOperationFunctionJS(t *testing.T) {
 		{"class field value", "a.js", "class A { x = sink(); }", "", ""},
 		{"static block", "a.js", "class A { static { sink(); } }", "", ""},
 		{"syntax error", "a.js", "function bad() { sink(); let = ; }", "", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			src := []byte(c.src)
+			tree := parsers.forPath(c.file).Parse(src, nil)
+			defer tree.Close()
+			start := strings.Index(c.src, "sink()")
+			fn, label, ok, _ := parse.EnclosingCallable(tree.RootNode(), uint(start), uint(start+len("sink()")), func(n *sitter.Node) (parse.Callable, bool) {
+				return jsCallable(n, src)
+			}, jsDecorator)
+			got := ""
+			if ok {
+				got = c.src[fn.StartByte():fn.EndByte()]
+			}
+			if label != c.label || got != c.fn {
+				t.Fatalf("label %q bytes %q, want %q %q", label, got, c.label, c.fn)
+			}
+		})
+	}
+}
+
+// TestReturnedFunctionReference names a callable without a name of its own
+// that its factory returns (contract 06, 06.R): the operand of a return
+// statement or the body of an arrow function, through parentheses, type
+// wrappers, a branch of a conditional and an operand of &&, || and ??, the
+// operators whose value is one of their operands. It gets
+// its own bytes and the label "function returned by" its nearest labelled
+// factory, never the factory's bytes. A returned callable inside another one
+// takes the nearest. An argument, an IIFE, top-level code and a factory
+// without a label give none.
+func TestReturnedFunctionReference(t *testing.T) {
+	parsers, err := newParsers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parsers.close()
+	cases := []struct {
+		name, file, src, label, fn string
+	}{
+		{"middleware factory", "a.js", "function isAuthorized() { return (req, res, next) => { sink(); next(); }; }", "function returned by isAuthorized", "(req, res, next) => { sink(); next(); }"},
+		{"returned function expression", "a.js", "function make() { return function (req, res) { sink(); }; }", "function returned by make", "function (req, res) { sink(); }"},
+		{"returned async arrow", "a.ts", "export const limit = (n: number) => { return async (req: Req) => { sink(); }; };", "function returned by limit", "async (req: Req) => { sink(); }"},
+		{"arrow body of a bound arrow", "a.js", "const make = (opts) => (req, res) => { sink(); };", "function returned by make", "(req, res) => { sink(); }"},
+		{"arrow body in parentheses", "a.js", "const make = () => ((req) => { sink(); });", "function returned by make", "(req) => { sink(); }"},
+		{"returned in parentheses", "a.js", "function make() { return ((req) => { sink(); }); }", "function returned by make", "(req) => { sink(); }"},
+		{"returned through a type wrapper", "a.ts", "function make(): H { return ((req) => { sink(); }) as H; }", "function returned by make", "(req) => { sink(); }"},
+		{"returned through a type assertion", "a.ts", "function make() { return <H>((req) => { sink(); }); }", "function returned by make", "(req) => { sink(); }"},
+		{"branch of a conditional", "a.js", "function make(c) { return c ? (req) => { sink(); } : null; }", "function returned by make", "(req) => { sink(); }"},
+		{"other branch of a conditional", "a.js", "function make(c) { return c ? null : function () { sink(); }; }", "function returned by make", "function () { sink(); }"},
+		{"fallback", "a.js", "function make(h) { return h || ((req) => { sink(); }); }", "function returned by make", "(req) => { sink(); }"},
+		{"nullish fallback", "a.ts", "function make(h?: H) { return h ?? ((req) => { sink(); }); }", "function returned by make", "(req) => { sink(); }"},
+		{"method factory", "a.js", "class Auth { guard(role) { return (req, res, next) => { sink(); }; } }", "function returned by Auth.guard", "(req, res, next) => { sink(); }"},
+		{"member factory", "a.js", "exports.guard = function () { return (req) => { sink(); }; };", "function returned by exports.guard", "(req) => { sink(); }"},
+		{"default export factory", "a.js", "export default function () { return (req) => { sink(); }; }", "function returned by default", "(req) => { sink(); }"},
+		{"nested returns take the nearest", "a.js", "function make() { return () => (req) => { sink(); }; }", "function returned by make", "(req) => { sink(); }"},
+		{"returned by a named returned function", "a.js", "function make() { return function made() { return (req) => { sink(); }; }; }", "function returned by made", "(req) => { sink(); }"},
+		{"returned by a bound inner arrow", "a.js", "function make() { const inner = () => () => { sink(); }; return inner; }", "function returned by inner", "() => { sink(); }"},
+		{"operation in the factory itself", "a.js", "function make() { sink(); return (req) => {}; }", "make", "function make() { sink(); return (req) => {}; }"},
+		{"factory label of 99 characters", "a.js", "function " + strings.Repeat("a", 99) + "() { return () => { sink(); }; }", "function returned by " + strings.Repeat("a", 99), "() => { sink(); }"},
+		{"factory label of 100 characters", "a.js", "function " + strings.Repeat("a", 100) + "() { return () => { sink(); }; }", "", ""},
+		{"argument of a returned call", "a.js", "function make() { return wrap((req) => { sink(); }); }", "", ""},
+		{"condition of a conditional", "a.js", "function make() { return (() => { sink(); }) ? a : b; }", "", ""},
+		{"and operand", "a.js", "function make(c) { return c && (() => { sink(); }); }", "function returned by make", "() => { sink(); }"},
+		{"comparison operand", "a.js", "function make() { return (() => { sink(); }) === f; }", "", ""},
+		{"returned IIFE", "a.js", "function make() { return (() => { sink(); })(); }", "", ""},
+		{"returned by an IIFE", "a.js", "const h = (function () { return (req) => { sink(); }; })();", "", ""},
+		{"returned by a callback", "a.js", "function make(items) { return items.map((i) => () => { sink(); }); }", "", ""},
+		{"returned by an argument", "a.js", "app.use(() => (req, res) => { sink(); });", "", ""},
+		{"top level", "a.js", "sink();", "", ""},
+		{"factory with a syntax error", "a.js", "function make() { let = ; return () => { sink(); }; }", "", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

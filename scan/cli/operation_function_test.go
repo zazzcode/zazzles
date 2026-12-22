@@ -536,3 +536,41 @@ func TestOperationFunctionEditChangesID(t *testing.T) {
 		}
 	}
 }
+
+// TestReturnedFunctionReference follows a function without a name that a
+// factory returns (contract 06, 06.R) through a judged scan: the route
+// handler that guard('audit') returns in lib/tasks.ts gets a row of its own,
+// with the bytes of the returned arrow function and the label "function
+// returned by guard", and its operation names that row. The factory guard
+// gets no row: its work is not credited to it.
+func TestReturnedFunctionReference(t *testing.T) {
+	saved, rows := functionRows(t, scanFunctionFixture(t, "ts"))
+	returned, ok := rows["function returned by guard @ lib/tasks.ts"]
+	if !ok {
+		t.Fatalf("no row for the function returned by guard: %v", saved.Functions)
+	}
+	if _, ok := rows["guard @ lib/tasks.ts"]; ok {
+		t.Fatal("the factory guard has a row")
+	}
+	src, err := os.ReadFile(filepath.Join(functionRoot, "ts", "lib", "tasks.ts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := bytes.Index(src, []byte("(req: Request, res: Response) =>"))
+	end := bytes.Index(src, []byte("  };\n}")) + len("  }")
+	if returned.Span.StartByte != start || returned.Span.EndByte != end || returned.Span.StartLine != 9 || returned.Span.EndLine != 12 {
+		t.Fatalf("returned span %+v, want the arrow function, bytes %d-%d", returned.Span, start, end)
+	}
+	if returned.ID != analysis.FunctionID("lib/tasks.ts", functionDigest(src), start, end) {
+		t.Fatalf("returned row %+v", returned)
+	}
+	ids := usesAt(saved, "lib/tasks.ts", 10)
+	if len(ids) == 0 {
+		t.Fatal("no use at lib/tasks.ts:10")
+	}
+	for _, id := range ids {
+		if id != returned.ID {
+			t.Fatalf("use at lib/tasks.ts:10 names %q, want the returned function", id)
+		}
+	}
+}

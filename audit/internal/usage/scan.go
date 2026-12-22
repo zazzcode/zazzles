@@ -15,14 +15,20 @@ import (
 // lockfileNames are never scanned.
 var lockfileNames = []string{"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb", "bun.lock"}
 
-// pnpFileNames are the files Yarn Plug'n'Play generates on install (.pnp.js before Yarn 3).
-// Like lockfiles they name every installed package and are never scanned, at any level: a
-// nested Yarn project writes its own.
+// pnpFileNames are the files Yarn Plug'n'Play generates on install (.pnp.js before Yarn 3);
+// none is hand-written. The .pnp.cjs or .pnp.js loader and .pnp.data.json name every installed
+// package, as a lockfile does (.pnp.loader.mjs has no package table), so none is scanned, at
+// any level: a nested Yarn project writes its own.
 var pnpFileNames = []string{".pnp.cjs", ".pnp.js", ".pnp.loader.mjs", ".pnp.data.json"}
 
-// generatedInstallFile reports a lockfile or Plug'n'Play file name.
+// installLogNames are the logs a failed install leaves in the project directory: Yarn 1's
+// yarn-error.log copies the whole package.json and yarn.lock, and the npm 3 and older and
+// pnpm debug logs name the package and its node_modules paths. They are never scanned.
+var installLogNames = []string{"yarn-error.log", "yarn-debug.log", "npm-debug.log", ".pnpm-debug.log"}
+
+// generatedInstallFile reports a lockfile, Plug'n'Play file or install log name.
 func generatedInstallFile(name string) bool {
-	return slices.Contains(lockfileNames, name) || slices.Contains(pnpFileNames, name)
+	return slices.Contains(lockfileNames, name) || slices.Contains(pnpFileNames, name) || slices.Contains(installLogNames, name)
 }
 
 // binaryExtensions are files over the size limit that are skipped without making the scan

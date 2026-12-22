@@ -119,8 +119,10 @@ const (
 	savedUntiedPerScan      = 512
 )
 
-func savedRegistrationID(kind string, site span, siteSHA string, definition *span) string {
-	values := []any{"registration", kind, site.File, siteSHA, site.StartByte, site.EndByte, nil, nil, nil}
+// savedRegistrationID derives a row's ID from its site, definition, result_handed and
+// object (design 2.5).
+func savedRegistrationID(kind string, site span, siteSHA string, definition *span, resultHanded bool, objectID *string) string {
+	values := []any{"registration", kind, site.File, siteSHA, site.StartByte, site.EndByte, nil, nil, nil, resultHanded, objectID}
 	if definition != nil {
 		values[6], values[7], values[8] = definition.File, definition.StartByte, definition.EndByte
 	}
@@ -237,14 +239,15 @@ func validateRegistrations(r report, i reportIndex) error {
 			return err
 		}
 		var definition *span
+		resultHanded := false
 		if g.Definition != nil {
-			definition = &g.Definition.Span
+			definition, resultHanded = &g.Definition.Span, g.Definition.ResultHanded
 			if perDefinition[*definition]++; perDefinition[*definition] > savedLinesPerDefinition {
 				return errors.New("invalid_schema: more than 64 lines of one definition")
 			}
 		}
-		if g.ID != savedRegistrationID(g.Site.Kind, g.Site.Span, g.Site.SHA256, definition) {
-			return referenceError("a registration's ID must derive from its site and definition")
+		if g.ID != savedRegistrationID(g.Site.Kind, g.Site.Span, g.Site.SHA256, definition, resultHanded, g.ObjectID) {
+			return referenceError("a registration's ID must derive from its site, definition and object")
 		}
 		if g.ObjectID != nil {
 			used[*g.ObjectID] = true

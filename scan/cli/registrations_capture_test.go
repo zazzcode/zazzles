@@ -236,10 +236,11 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		out = change(out)
 		for i := range out {
 			var definition *analysis.Span
+			resultHanded := false
 			if out[i].Definition != nil {
-				definition = &out[i].Definition.Span
+				definition, resultHanded = &out[i].Definition.Span, out[i].Definition.ResultHanded
 			}
-			out[i].ID = analysis.RegistrationID(out[i].Site.Kind, out[i].Site.Span, out[i].Site.SHA256, definition)
+			out[i].ID = analysis.RegistrationID(out[i].Site.Kind, out[i].Site.Span, out[i].Site.SHA256, definition, resultHanded, out[i].ObjectID)
 		}
 		slices.SortFunc(out, func(a, b analysis.Registration) int { return strings.Compare(a.ID, b.ID) })
 		return set(out, "registrations")

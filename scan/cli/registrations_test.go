@@ -1366,3 +1366,32 @@ store.on(other)
 		}
 	})
 }
+
+// TestRegistrationResultHandedApart (review pass 1, S3): a line that hands a function over
+// and the result of calling it, app.use(limit, limit()) with a factory that returns more
+// than one function, gives two saved rows with two IDs: the ID covers result_handed and the
+// object, so the rows are not joined into one.
+func TestRegistrationResultHandedApart(t *testing.T) {
+	r, _ := registrationsOf(t, "js", map[string]string{
+		"package.json": `{"name": "apart", "dependencies": {"express": "4.18.2"}}`,
+		"app.js": `const express = require('express');
+const app = express();
+function limit() {
+  if (process.env.SLOW) { return (req, res, next) => setTimeout(next, 10); }
+  return (req, res, next) => next();
+}
+app.use(limit, limit());
+app.get('/a', (req, res) => res.send('a'));
+`,
+	})
+	s := analysis.SharedCode(r)
+	handed := map[bool]string{}
+	for _, g := range s.Registrations {
+		if g.Site.Span.StartLine == 7 && g.Definition.Name != nil && *g.Definition.Name == "limit" {
+			handed[g.Definition.ResultHanded] = g.ID
+		}
+	}
+	if len(handed) != 2 || handed[true] == handed[false] {
+		t.Fatalf("rows of limit at line 7 by result_handed: %v, want two rows with two IDs", handed)
+	}
+}

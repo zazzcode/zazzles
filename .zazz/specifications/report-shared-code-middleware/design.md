@@ -336,7 +336,7 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `fn:v1:` | `["function",file,digest,start,end]` |
 | `card:v1:` | `["card",function_id]` or `["operation",place_id]` |
 | `obj:v1:` | `["object",file,digest,start,end]` of the place that binds the object |
-| `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file,definition start,definition end]` |
+| `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file,definition start,definition end,result_handed,object ID or null]`: one line that hands a function over and the result of calling it, or names two objects, gives two rows |
 | `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
 | `setting:` | `["application",application ID]`, `["group",qualifier or null,sorted exact entry IDs or null]` or `["unknown",problem]`: the key of a setting group, defined below. Computed by the one function of [section 2](#2-data-contract), which the page and the packet call, so step 01 saves nothing new |
 | `gap:v1:` | `["gap",entry_id,function_id]` of a route gap: the route's entry ID and the `fn:v1:` ID of the function its similar routes have. Written in the packet by step 07, checked by both packet readers |

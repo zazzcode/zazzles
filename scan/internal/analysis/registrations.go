@@ -169,9 +169,11 @@ type RegisteredFunctions struct {
 	UntiedLeftOut, UntiedWithoutObject int
 }
 
-// RegistrationID derives the ID of a row from its site and its definition (design 2.5).
-func RegistrationID(kind string, site Span, siteSHA string, definition *Span) string {
-	values := []any{"registration", kind, site.File, siteSHA, site.StartByte, site.EndByte, nil, nil, nil}
+// RegistrationID derives the ID of a row from its site, its definition, whether the line
+// hands over the result of calling it, and its object (design 2.5): two rows of one line
+// and one definition that differ in either are two rows.
+func RegistrationID(kind string, site Span, siteSHA string, definition *Span, resultHanded bool, objectID *string) string {
+	values := []any{"registration", kind, site.File, siteSHA, site.StartByte, site.EndByte, nil, nil, nil, resultHanded, objectID}
 	if definition != nil {
 		values[6], values[7], values[8] = definition.File, definition.StartByte, definition.EndByte
 	}
@@ -547,15 +549,16 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 			return fmt.Errorf("%s.%w", at, err)
 		}
 		var definition *Span
+		resultHanded := false
 		if g.Definition != nil {
-			definition = &g.Definition.Span
+			definition, resultHanded = &g.Definition.Span, g.Definition.ResultHanded
 			perDefinition[*definition]++
 			if perDefinition[*definition] > registrationLinesPerDefinition {
 				return fmt.Errorf("%s: more than %d lines of one definition", at, registrationLinesPerDefinition)
 			}
 		}
-		if g.ID != RegistrationID(g.Site.Kind, g.Site.Span, g.Site.SHA256, definition) {
-			return fmt.Errorf("%s.id: differs from the ID of its site and definition", at)
+		if g.ID != RegistrationID(g.Site.Kind, g.Site.Span, g.Site.SHA256, definition, resultHanded, g.ObjectID) {
+			return fmt.Errorf("%s.id: differs from the ID of its site, definition and object", at)
 		}
 		if g.ObjectID != nil {
 			used[*g.ObjectID] = true

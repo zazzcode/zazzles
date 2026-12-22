@@ -18,11 +18,19 @@ func TestRegistrationIDs(t *testing.T) {
 	sha := strings.Repeat("ab", 32)
 	site := Span{File: "src/app.js", StartLine: 3, EndLine: 3, StartByte: 40, EndByte: 61}
 	definition := Span{File: "src/auth.js", StartLine: 1, EndLine: 4, StartByte: 0, EndByte: 90}
-	if got, want := RegistrationID("value", site, sha, &definition), "reg:v1:"+sum(`["registration","value","src/app.js","`+sha+`",40,61,"src/auth.js",0,90]`); got != want {
+	object := "obj:v1:" + strings.Repeat("0", 64)
+	if got, want := RegistrationID("value", site, sha, &definition, false, nil), "reg:v1:"+sum(`["registration","value","src/app.js","`+sha+`",40,61,"src/auth.js",0,90,false,null]`); got != want {
 		t.Errorf("row with a definition: %s, want %s", got, want)
 	}
-	if got, want := RegistrationID("inline", site, sha, nil), "reg:v1:"+sum(`["registration","inline","src/app.js","`+sha+`",40,61,null,null,null]`); got != want {
-		t.Errorf("row without a definition: %s, want %s", got, want)
+	if got, want := RegistrationID("value", site, sha, &definition, true, &object), "reg:v1:"+sum(`["registration","value","src/app.js","`+sha+`",40,61,"src/auth.js",0,90,true,"`+object+`"]`); got != want {
+		t.Errorf("row of a result handed over, on an object: %s, want %s", got, want)
+	}
+	// One line and one definition: the function and the result of calling it, or two
+	// objects, are two rows (review pass 1, S3).
+	ids := map[string]bool{RegistrationID("value", site, sha, &definition, false, nil): true, RegistrationID("value", site, sha, &definition, true, nil): true,
+		RegistrationID("value", site, sha, &definition, false, &object): true}
+	if len(ids) != 3 {
+		t.Error("result_handed or the object does not change the ID")
 	}
 	if got, want := ObjectID(site, sha), "obj:v1:"+sum(`["object","src/app.js","`+sha+`",40,61]`); got != want {
 		t.Errorf("object: %s, want %s", got, want)
@@ -46,7 +54,7 @@ func registeredSample() *RegisteredFunctions {
 		if onObject {
 			g.ObjectID = &object.ID
 		}
-		g.ID = RegistrationID(g.Site.Kind, g.Site.Span, sha, &g.Definition.Span)
+		g.ID = RegistrationID(g.Site.Kind, g.Site.Span, sha, &g.Definition.Span, false, g.ObjectID)
 		g.SetUntied(untied)
 		return g
 	}
@@ -128,7 +136,7 @@ func TestSelectRegisteredBudget(t *testing.T) {
 	for i := range 70 {
 		r := base
 		r.Site.Span.StartByte, r.Site.Span.EndByte = 1000+i, 1001+i
-		r.ID = RegistrationID(r.Site.Kind, r.Site.Span, r.Site.SHA256, &r.Definition.Span)
+		r.ID = RegistrationID(r.Site.Kind, r.Site.Span, r.Site.SHA256, &r.Definition.Span, false, r.ObjectID)
 		r.SetUntied(true)
 		g.Registrations = append(g.Registrations, r)
 	}
@@ -171,7 +179,7 @@ func TestRegistrationScanBudget(t *testing.T) {
 		for i := range n {
 			at := Span{File: fmt.Sprintf("budget/%d.ts", i/64), StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + 1}
 			sha := strings.Repeat("ef", 32)
-			g.Registrations = append(g.Registrations, Registration{ID: RegistrationID("value", at, sha, &at), Site: RegistrationSite{Kind: "value", SHA256: sha, Span: at},
+			g.Registrations = append(g.Registrations, Registration{ID: RegistrationID("value", at, sha, &at, false, nil), Site: RegistrationSite{Kind: "value", SHA256: sha, Span: at},
 				Definition: &RegisteredDefinition{SHA256: sha, Span: at}, ObjectTie: ObjectTieNone, EntryIDs: []string{}, Limits: []string{}})
 		}
 		g.Canonical()
@@ -205,7 +213,7 @@ func TestRegistrationScanBudgetMerged(t *testing.T) {
 			} else {
 				row.Site.Kind = RegistrationSiteText
 			}
-			row.ID = RegistrationID(row.Site.Kind, at, sha, &at)
+			row.ID = RegistrationID(row.Site.Kind, at, sha, &at, false, row.ObjectID)
 			g.Registrations = append(g.Registrations, row)
 		}
 		g.Canonical()

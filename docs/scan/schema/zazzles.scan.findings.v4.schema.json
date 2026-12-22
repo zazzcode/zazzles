@@ -707,7 +707,7 @@
       "if": {"properties": {"version": {"const": 4}}}, "then": {"required": ["cards", "included_pages"]}
     },
     "registeredFunction": {
-      "description": "reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte].",
+      "description": "reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id].",
       "type": "object",
       "required": ["id", "site", "definition", "object_id", "object_tie", "entry_ids", "placement", "limits", "lines_left_out"],
       "properties": {

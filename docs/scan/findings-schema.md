@@ -368,7 +368,7 @@ or SARIF result shows the rows yet.
 | Member | Values and interpretation |
 | --- | --- |
 | `registrations[]` | One row for each line that hands a function over and can matter for an entry, sorted by `id`. An empty array when there is none. |
-| `registrations[].id` | `reg:v1:` and the SHA-256 of the compact JSON array `["registration", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte]`. |
+| `registrations[].id` | `reg:v1:` and the SHA-256 of the compact JSON array `["registration", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id]`. One line that hands over a function and the result of calling it, `app.use(limit, limit())`, gives two rows. |
 | `registrations[].site` | The line that hands the function over: `kind`, `span` and the file's `sha256`. `kind` is `value` (the name stands as a value, or as a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (an existing reader supplies the row, and no line hands the function over). |
 | `registrations[].definition` | The function: `name` (its display name, or null for an inline function), `span`, the file's `sha256`, and `result_handed`, true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). Then the definition is the function that the factory returns, when it returns exactly one function of its own; else the factory. Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
 | `registrations[].object_id` | The [object](#registered-functions) that the call is made on, or null: a receiver that is a package, or no receiver. |
@@ -417,7 +417,7 @@ names its source.
 {
   "registrations": [
     {
-      "id": "reg:v1:bf88b063…",
+      "id": "reg:v1:fb0e305e…",
       "site": {"kind": "value", "span": {"file": "server.js", "start_line": 8, "end_line": 8, "start_byte": 280, "end_byte": 294}, "sha256": "b8beeec2…"},
       "definition": {"name": "audit", "result_handed": false, "span": {"file": "auth.js", "start_line": 4, "end_line": 4, "start_byte": 308, "end_byte": 373}, "sha256": "91446859…"},
       "object_id": "obj:v1:3243122b…",

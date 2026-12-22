@@ -4138,7 +4138,47 @@
     "included_pages": [],
     "registrations": [
       {
-        "id": "reg:v1:2abe9dba7383111c21f062b3de27a6a8f68fbba852fc82bb2363575a69a1a116",
+        "id": "reg:v1:2577d6dc9391bffed16c0a1f75969fd1739468c5d59b2684155584a5c7816d60",
+        "site": {
+          "kind": "value",
+          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb",
+          "span": {
+            "file": "server.js",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 319,
+            "end_byte": 339
+          }
+        },
+        "definition": {
+          "name": "adminOnly",
+          "result_handed": false,
+          "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a",
+          "span": {
+            "file": "auth.js",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 99,
+            "end_byte": 200
+          }
+        },
+        "object_id": "obj:v1:af1999ba9b3e9690aebcf1f082a302b8f9101e2c6abcbbd863a130e375620a38",
+        "object_tie": "all_entries",
+        "entry_ids": [
+          "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758"
+        ],
+        "placement": {
+          "source": "reader",
+          "runs": "before_the_handler",
+          "reach": "these_entries",
+          "group": null,
+          "order": 1
+        },
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:59729b88966d800046ce476472c5a8f7defad67695df3e85edabee957a9b05a1",
         "site": {
           "kind": "value",
           "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb",
@@ -4178,7 +4218,7 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:75282378a10a0319ea978a654b8dd2f8d750d306721080dd49452262829fee42",
+        "id": "reg:v1:69135818162159fd5eac823a8f3ec9bf57fddbd0b7889e239d4236ed3ca8f628",
         "site": {
           "kind": "value",
           "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb",
@@ -4219,47 +4259,7 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:aa96cffc1639b341121ba7702e28f43445521dcb1b8636fd82abae034818a0bd",
-        "site": {
-          "kind": "value",
-          "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb",
-          "span": {
-            "file": "server.js",
-            "start_line": 10,
-            "end_line": 10,
-            "start_byte": 319,
-            "end_byte": 339
-          }
-        },
-        "definition": {
-          "name": "adminOnly",
-          "result_handed": false,
-          "sha256": "9144685906fe77733a1f780cd9d488b2216a973b4a788bf8305fc2203582237a",
-          "span": {
-            "file": "auth.js",
-            "start_line": 2,
-            "end_line": 2,
-            "start_byte": 99,
-            "end_byte": 200
-          }
-        },
-        "object_id": "obj:v1:af1999ba9b3e9690aebcf1f082a302b8f9101e2c6abcbbd863a130e375620a38",
-        "object_tie": "all_entries",
-        "entry_ids": [
-          "entry:v1:797ab0cfd5f3eb8b5f2f8ca37fcfd69e75ccfcd7533bf889be54d40bf56e1758"
-        ],
-        "placement": {
-          "source": "reader",
-          "runs": "before_the_handler",
-          "reach": "these_entries",
-          "group": null,
-          "order": 1
-        },
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:bf88b063f9ccd5652294a6a650366a8d73fd1ba8c914cf097e3d871231b72df7",
+        "id": "reg:v1:fb0e305ec3665bd581a11fd1c83570f06806f1f440c56966a45e5b053f28f366",
         "site": {
           "kind": "value",
           "sha256": "b8beeec261930bd6b2967223eed60461833803df0a5121bc9531015c66476acb",

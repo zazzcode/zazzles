@@ -9785,28 +9785,92 @@
     "included_pages": [],
     "registrations": [
       {
-        "id": "reg:v1:1291faa065b1a5355cd3c22d5fcd559e0137cd9353732de81f8c974428620db7",
+        "id": "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2",
+        "site": {
+          "kind": "value",
+          "sha256": "6146d6e397d26f759aa2c34436304651b570b624f3e65e2d2ea76d86f3ec15dc",
+          "span": {
+            "file": "wiring.ts",
+            "start_line": 4,
+            "end_line": 4,
+            "start_byte": 75,
+            "end_byte": 96
+          }
+        },
+        "definition": {
+          "name": "rateLimit",
+          "result_handed": false,
+          "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893",
+          "span": {
+            "file": "auth.ts",
+            "start_line": 17,
+            "end_line": 20,
+            "start_byte": 412,
+            "end_byte": 512
+          }
+        },
+        "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b",
         "site": {
           "kind": "value",
           "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
           "span": {
             "file": "server.ts",
-            "start_line": 18,
-            "end_line": 18,
-            "start_byte": 520,
-            "end_byte": 557
+            "start_line": 14,
+            "end_line": 14,
+            "start_byte": 425,
+            "end_byte": 447
           }
         },
         "definition": {
-          "name": "ReportsHandler",
+          "name": "notifyOps",
+          "result_handed": false,
+          "sha256": "4614603e62ae8110782effb660025b9fc14e7e53613a342b37bed3f3f134740c",
+          "span": {
+            "file": "ops.ts",
+            "start_line": 7,
+            "end_line": 9,
+            "start_byte": 112,
+            "end_byte": 186
+          }
+        },
+        "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f",
+        "site": {
+          "kind": "value",
+          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+          "span": {
+            "file": "server.ts",
+            "start_line": 17,
+            "end_line": 17,
+            "start_byte": 484,
+            "end_byte": 518
+          }
+        },
+        "definition": {
+          "name": "pay",
           "result_handed": false,
           "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
           "span": {
             "file": "handlers.ts",
-            "start_line": 14,
-            "end_line": 18,
-            "start_byte": 383,
-            "end_byte": 507
+            "start_line": 9,
+            "end_line": 11,
+            "start_byte": 248,
+            "end_byte": 353
           }
         },
         "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
@@ -9817,7 +9881,7 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:29ab5a53c49faaa2cb45ae229afbee853ebcf790194dad072598b43ad6e6931a",
+        "id": "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232",
         "site": {
           "kind": "inline",
           "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -9849,7 +9913,7 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:3835a760dad10943b57e19878b674cc0aca61938d5c1f5f0abe36ca453a12bb7",
+        "id": "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3",
         "site": {
           "kind": "value",
           "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -9881,103 +9945,7 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:3bba19c205a513e4b61f5dd2a5e04cb7bede687bd7ad1584aec2e10559264d0b",
-        "site": {
-          "kind": "value",
-          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-          "span": {
-            "file": "server.ts",
-            "start_line": 16,
-            "end_line": 16,
-            "start_byte": 450,
-            "end_byte": 482
-          }
-        },
-        "definition": {
-          "name": "listOrders",
-          "result_handed": false,
-          "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
-          "span": {
-            "file": "handlers.ts",
-            "start_line": 5,
-            "end_line": 7,
-            "start_byte": 124,
-            "end_byte": 239
-          }
-        },
-        "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-        "object_tie": "none",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:46124d5e914bcd2cca5fac47e18212b86784d80aac416caae227dc00701fa19b",
-        "site": {
-          "kind": "value",
-          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-          "span": {
-            "file": "server.ts",
-            "start_line": 13,
-            "end_line": 13,
-            "start_byte": 402,
-            "end_byte": 423
-          }
-        },
-        "definition": {
-          "name": "warmCache",
-          "result_handed": false,
-          "sha256": "4614603e62ae8110782effb660025b9fc14e7e53613a342b37bed3f3f134740c",
-          "span": {
-            "file": "ops.ts",
-            "start_line": 3,
-            "end_line": 5,
-            "start_byte": 50,
-            "end_byte": 103
-          }
-        },
-        "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-        "object_tie": "all_entries",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:48cb713b413d40bec9ffece52eb001ad9873f07cf061f2f31406b2e6cba92105",
-        "site": {
-          "kind": "value",
-          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-          "span": {
-            "file": "server.ts",
-            "start_line": 11,
-            "end_line": 11,
-            "start_byte": 345,
-            "end_byte": 367
-          }
-        },
-        "definition": {
-          "name": "checkToken",
-          "result_handed": false,
-          "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893",
-          "span": {
-            "file": "auth.ts",
-            "start_line": 3,
-            "end_line": 6,
-            "start_byte": 50,
-            "end_byte": 187
-          }
-        },
-        "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-        "object_tie": "all_entries",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:87402051a013bbc27de50a77d7d3f515e48c4aa7990d8449b1075af73ede618c",
+        "id": "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33",
         "site": {
           "kind": "value",
           "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
@@ -10011,96 +9979,128 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:96645709b196c785e60bf0d722637df24c852fe7b366606d3b366cc1685e7a28",
-        "site": {
-          "kind": "value",
-          "sha256": "6146d6e397d26f759aa2c34436304651b570b624f3e65e2d2ea76d86f3ec15dc",
-          "span": {
-            "file": "wiring.ts",
-            "start_line": 4,
-            "end_line": 4,
-            "start_byte": 75,
-            "end_byte": 96
-          }
-        },
-        "definition": {
-          "name": "rateLimit",
-          "result_handed": false,
-          "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893",
-          "span": {
-            "file": "auth.ts",
-            "start_line": 17,
-            "end_line": 20,
-            "start_byte": 412,
-            "end_byte": 512
-          }
-        },
-        "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
-        "object_tie": "none",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:c12a32826bb51495e42f863ec59dc823b5b911a0cb71c376c904ce89e3857ecd",
+        "id": "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba",
         "site": {
           "kind": "value",
           "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
           "span": {
             "file": "server.ts",
-            "start_line": 14,
-            "end_line": 14,
-            "start_byte": 425,
-            "end_byte": 447
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 520,
+            "end_byte": 557
           }
         },
         "definition": {
-          "name": "notifyOps",
-          "result_handed": false,
-          "sha256": "4614603e62ae8110782effb660025b9fc14e7e53613a342b37bed3f3f134740c",
-          "span": {
-            "file": "ops.ts",
-            "start_line": 7,
-            "end_line": 9,
-            "start_byte": 112,
-            "end_byte": 186
-          }
-        },
-        "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
-        "object_tie": "none",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:e5d8b50bcd9e1dbd213019153efcf0b2ddde15848384c1458b0a1aea50d3a02a",
-        "site": {
-          "kind": "value",
-          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-          "span": {
-            "file": "server.ts",
-            "start_line": 17,
-            "end_line": 17,
-            "start_byte": 484,
-            "end_byte": 518
-          }
-        },
-        "definition": {
-          "name": "pay",
+          "name": "ReportsHandler",
           "result_handed": false,
           "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
           "span": {
             "file": "handlers.ts",
-            "start_line": 9,
-            "end_line": 11,
-            "start_byte": 248,
-            "end_byte": 353
+            "start_line": 14,
+            "end_line": 18,
+            "start_byte": 383,
+            "end_byte": 507
           }
         },
         "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
         "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255",
+        "site": {
+          "kind": "value",
+          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+          "span": {
+            "file": "server.ts",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 402,
+            "end_byte": 423
+          }
+        },
+        "definition": {
+          "name": "warmCache",
+          "result_handed": false,
+          "sha256": "4614603e62ae8110782effb660025b9fc14e7e53613a342b37bed3f3f134740c",
+          "span": {
+            "file": "ops.ts",
+            "start_line": 3,
+            "end_line": 5,
+            "start_byte": 50,
+            "end_byte": 103
+          }
+        },
+        "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+        "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef",
+        "site": {
+          "kind": "value",
+          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+          "span": {
+            "file": "server.ts",
+            "start_line": 16,
+            "end_line": 16,
+            "start_byte": 450,
+            "end_byte": 482
+          }
+        },
+        "definition": {
+          "name": "listOrders",
+          "result_handed": false,
+          "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+          "span": {
+            "file": "handlers.ts",
+            "start_line": 5,
+            "end_line": 7,
+            "start_byte": 124,
+            "end_byte": 239
+          }
+        },
+        "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e",
+        "site": {
+          "kind": "value",
+          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+          "span": {
+            "file": "server.ts",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 345,
+            "end_byte": 367
+          }
+        },
+        "definition": {
+          "name": "checkToken",
+          "result_handed": false,
+          "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893",
+          "span": {
+            "file": "auth.ts",
+            "start_line": 3,
+            "end_line": 6,
+            "start_byte": 50,
+            "end_byte": 187
+          }
+        },
+        "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+        "object_tie": "all_entries",
         "entry_ids": [],
         "placement": null,
         "limits": [],

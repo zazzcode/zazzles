@@ -1062,7 +1062,7 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		}
 		out.EntryIDs = ids(slices.Concat(own, row.ReaderEntries))
 		out.Placement = row.Placement
-		out.ID = analysis.RegistrationID(kind, row.Line, sha, definition)
+		out.ID = analysis.RegistrationID(kind, row.Line, sha, definition, row.ResultHanded, out.ObjectID)
 		out.SetUntied(row.Untied)
 		saved.Registrations = append(saved.Registrations, out)
 	}

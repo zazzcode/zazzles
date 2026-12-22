@@ -6912,28 +6912,28 @@
     "included_pages": [],
     "registrations": [
       {
-        "id": "reg:v1:1221bf5111f93f21511749f411f57b3009387ea640e69a558e378cc33e37296f",
+        "id": "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52",
         "site": {
           "kind": "value",
           "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
           "span": {
             "file": "app.py",
-            "start_line": 15,
-            "end_line": 15,
-            "start_byte": 320,
-            "end_byte": 344
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 264,
+            "end_byte": 287
           }
         },
         "definition": {
-          "name": "warm_cache",
+          "name": "check_token",
           "result_handed": false,
-          "sha256": "729bf7b32d44f48cd836f9a853722c2063589a43dd27a493224c0f7fbf81fb3c",
+          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
           "span": {
-            "file": "ops.py",
+            "file": "auth.py",
             "start_line": 4,
             "end_line": 5,
             "start_byte": 20,
-            "end_byte": 78
+            "end_byte": 91
           }
         },
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
@@ -6944,7 +6944,103 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:3cbf9d3ec5771dcb6cb72bf48965ef3970b2324494a11352be77db277b735b2c",
+        "id": "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5",
+        "site": {
+          "kind": "value",
+          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
+          "span": {
+            "file": "app.py",
+            "start_line": 16,
+            "end_line": 16,
+            "start_byte": 345,
+            "end_byte": 373
+          }
+        },
+        "definition": {
+          "name": "notify_ops",
+          "result_handed": false,
+          "sha256": "729bf7b32d44f48cd836f9a853722c2063589a43dd27a493224c0f7fbf81fb3c",
+          "span": {
+            "file": "ops.py",
+            "start_line": 8,
+            "end_line": 9,
+            "start_byte": 81,
+            "end_byte": 162
+          }
+        },
+        "object_id": "obj:v1:22ec4e92716e0aad4f900d52281d1ebd5a59f5af4dadd20716b7083722dc1221",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec",
+        "site": {
+          "kind": "text",
+          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
+          "span": {
+            "file": "app.py",
+            "start_line": 14,
+            "end_line": 14,
+            "start_byte": 288,
+            "end_byte": 319
+          }
+        },
+        "definition": {
+          "name": "audit_request",
+          "result_handed": false,
+          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+          "span": {
+            "file": "auth.py",
+            "start_line": 12,
+            "end_line": 13,
+            "start_byte": 160,
+            "end_byte": 244
+          }
+        },
+        "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
+        "object_tie": "not_function_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41",
+        "site": {
+          "kind": "value",
+          "sha256": "9468f0fd2774c05cb571c4882c7e889202151a55ff75468ee8594d89872ac66d",
+          "span": {
+            "file": "wiring.py",
+            "start_line": 5,
+            "end_line": 5,
+            "start_byte": 52,
+            "end_byte": 74
+          }
+        },
+        "definition": {
+          "name": "rate_limit",
+          "result_handed": false,
+          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+          "span": {
+            "file": "auth.py",
+            "start_line": 16,
+            "end_line": 17,
+            "start_byte": 247,
+            "end_byte": 340
+          }
+        },
+        "object_id": "obj:v1:153677e617c58feef48dcf5cdb8ede69a592c457704ff95f4bfa9db9557349ba",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "id": "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9",
         "site": {
           "kind": "value",
           "sha256": "b6d0c013906653cd064b5a21fd370a72d6c7e85c8bc9b5c97e08c0cf7c7e5acd",
@@ -6978,7 +7074,7 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:7fc0b17dd88f1f970c45adf75ae993506ed4376b97b8133b075e41c84adec196",
+        "id": "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc",
         "site": {
           "kind": "value",
           "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
@@ -7012,124 +7108,28 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:87abbc108fe704a248b214a52a0c1bba3525237eb8c9a0a9686d6ca1c47376be",
+        "id": "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5",
         "site": {
           "kind": "value",
           "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
           "span": {
             "file": "app.py",
-            "start_line": 16,
-            "end_line": 16,
-            "start_byte": 345,
-            "end_byte": 373
+            "start_line": 15,
+            "end_line": 15,
+            "start_byte": 320,
+            "end_byte": 344
           }
         },
         "definition": {
-          "name": "notify_ops",
+          "name": "warm_cache",
           "result_handed": false,
           "sha256": "729bf7b32d44f48cd836f9a853722c2063589a43dd27a493224c0f7fbf81fb3c",
           "span": {
             "file": "ops.py",
-            "start_line": 8,
-            "end_line": 9,
-            "start_byte": 81,
-            "end_byte": 162
-          }
-        },
-        "object_id": "obj:v1:22ec4e92716e0aad4f900d52281d1ebd5a59f5af4dadd20716b7083722dc1221",
-        "object_tie": "none",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:ae5074baf0dd28bf429f06ac799244daa67ebd97b037c046de3f3e4289ff0fac",
-        "site": {
-          "kind": "text",
-          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-          "span": {
-            "file": "app.py",
-            "start_line": 14,
-            "end_line": 14,
-            "start_byte": 288,
-            "end_byte": 319
-          }
-        },
-        "definition": {
-          "name": "audit_request",
-          "result_handed": false,
-          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
-          "span": {
-            "file": "auth.py",
-            "start_line": 12,
-            "end_line": 13,
-            "start_byte": 160,
-            "end_byte": 244
-          }
-        },
-        "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
-        "object_tie": "not_function_entries",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:bc545d7c28ece2b9223ea4c1757025beb5c9b79bf8a3e81779014c1351239e04",
-        "site": {
-          "kind": "value",
-          "sha256": "9468f0fd2774c05cb571c4882c7e889202151a55ff75468ee8594d89872ac66d",
-          "span": {
-            "file": "wiring.py",
-            "start_line": 5,
-            "end_line": 5,
-            "start_byte": 52,
-            "end_byte": 74
-          }
-        },
-        "definition": {
-          "name": "rate_limit",
-          "result_handed": false,
-          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
-          "span": {
-            "file": "auth.py",
-            "start_line": 16,
-            "end_line": 17,
-            "start_byte": 247,
-            "end_byte": 340
-          }
-        },
-        "object_id": "obj:v1:153677e617c58feef48dcf5cdb8ede69a592c457704ff95f4bfa9db9557349ba",
-        "object_tie": "none",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:fa523ac895bf17ae7ec1f742f3a9aa1e0c15b80df063339d3c883693a35d074a",
-        "site": {
-          "kind": "value",
-          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-          "span": {
-            "file": "app.py",
-            "start_line": 13,
-            "end_line": 13,
-            "start_byte": 264,
-            "end_byte": 287
-          }
-        },
-        "definition": {
-          "name": "check_token",
-          "result_handed": false,
-          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
-          "span": {
-            "file": "auth.py",
             "start_line": 4,
             "end_line": 5,
             "start_byte": 20,
-            "end_byte": 91
+            "end_byte": 78
           }
         },
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",

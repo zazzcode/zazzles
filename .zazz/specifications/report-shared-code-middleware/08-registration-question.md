@@ -1,12 +1,14 @@
-# 08 · Optional: ask the decision model whether a registered function runs
+# 08 · Ask the decision model whether a registered function runs
 
 Shared code in Code Scan results · A and B · 2026-12-17. The project owner is the deliverable
 owner. One tracked contract, one future draft from `report-registration-question` to `stage`,
-human merge only. **Optional and measured: it is built only when the owner asks for it, and
-merged only when its paid check passes.** Lead with bounded contributors, local series log, no tracker.
+human merge only. **Measured: it is merged only when its paid check passes.** Lead with bounded
+contributors, local series log, no tracker.
 
-**Owner, 2026-12-21: decided after 07.** When 07 has landed, free scans of the pinned applications
-count the rows that stay open. The owner decides from that count whether 08 is built.
+**Owner, 2026-12-21: built together with 06 and 07.** 08 is no longer optional and is not decided
+after 07. The deterministic rules of 06 keep only what the code proves; this step settles what the
+code cannot prove, such as mounts, hooks on a server, provider lists and settings lists, at a high
+precision bar, and filters out the noise.
 
 ## 0. Capability
 
@@ -36,7 +38,7 @@ Head of the function:                  def check_token(request): ...
 Groups of entries:                     group_1 · 2 routes on bus
 
 Does this line make the function run for requests, and for which listed group?
-runs:   before_the_handler | after_the_handler | is_the_handler | not_for_requests | cannot_tell
+runs:   before_the_handler | after_the_handler | called_inside_handlers | is_the_handler | not_for_requests | cannot_tell
 reach:  these_entries | group_1 | cannot_tell
 ```
 
@@ -44,6 +46,13 @@ The answer becomes the `placement` of the row, marked as a model answer. The rep
 says “Runs before the handler (model answer) · 2 recorded entries”. An answer never gives
 a status, never closes a finding and never makes an entry Protected. An offline scan sends
 nothing and shows the rows as 07 does.
+
+**The paid probe of 2026-12-21** (132 requests on rows of the pinned applications, three
+languages) set the bar. Of 16 rows that the answers placed beside routes, 16 were true and none
+was false. It added the answer `called_inside_handlers`, for a function that handlers call
+themselves rather than one that runs around them. A row shows beside a route only when `runs` is
+`before_the_handler` or `after_the_handler` at a confidence of at least 0.6 and `reach` names a
+group at a confidence of at least 0.6. Every other answer keeps the row off the route lists.
 
 ### Review model
 
@@ -156,9 +165,11 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   for this step: a row of a scan without a proven application root is asked like any other.
   The report and the Agent build the same groups, in the same order, from the same saved rows.
 - **Two closed answers.** `runs` is `before_the_handler`, `after_the_handler`,
-  `is_the_handler`, `not_for_requests` or `cannot_tell`. `is_the_handler` means that the
+  `called_inside_handlers`, `is_the_handler`, `not_for_requests` or `cannot_tell`.
+  `called_inside_handlers` means that handlers call the function in their own code: it then
+  runs as the handler's code, not around it. `is_the_handler` means that the
   function is itself the handler of an entry, as a resolver or a queue consumer handed to an
-  unknown library is. `reach` is `these_entries`, offered to a tied row only, the number of
+  unknown library is; it never gives a count. `reach` is `these_entries`, offered to a tied row only, the number of
   one listed group (`group_1`, `group_2`, …), or `cannot_tell`. A function that wraps the handler is
   `before_the_handler`. The question names kinds of entry and no framework. An answer below
   the existing confidence floor counts as `cannot_tell` for both keys. The saved `placement`
@@ -167,7 +178,7 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
 - **What an answer changes.** Only the row: its words, the number of entries behind it,
   whether it is a card and whether it is folded. “Before or after” means
   `before_the_handler` or `after_the_handler` at or above the floor. **A count from the model
-  needs a before or after answer and a chosen group.** The fifteen pairs of `runs` and
+  needs a before or after answer and a chosen group.** The pairs of `runs` and
   `reach` give this table. The words use the before answer; an after answer says “after”.
 
   | `runs` | `reach` | Tied row | Untied row | Card, with a problem inside | Folded, without one |
@@ -175,7 +186,8 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   | Before or after | `these_entries` | “Runs before the handler (model answer)”, the count of the ties | Not offered. Read as `cannot_tell` | Tied: yes | As without an answer |
   | Before or after | A group | “Runs before the handler (model answer) · N recorded routes in `apps/gateway` (count from the model)”: the tied entries and the group's members, each once | The same words, the group's members | Yes | As without an answer |
   | Before or after | `cannot_tell` | “Runs before the handler (model answer). Which entries: not established”, the count of the ties | “Runs before the handler (model answer). Entries behind it: not established” | Tied: yes. Untied: no | As without an answer |
-  | `is_the_handler` | Any of the three | “The handler of its own entry (model answer)”, the count of the ties | “The handler of its own entry (model answer). No entries behind it.” No count | Tied: yes. Untied: no | As without an answer |
+  | `is_the_handler` | Any of the three | “The handler of its own entry (model answer)”. No count | “The handler of its own entry (model answer). No entries behind it.” No count | Tied: yes. Untied: no | As without an answer |
+  | `called_inside_handlers` | Any of the three | “Called inside the handlers (model answer)”. Off the route lists | The same | As without an answer | As without an answer |
   | `not_for_requests` | Any of the three | “Not run for requests (model answer). Entries behind it: not established” | The same | No | Yes, also when tied |
   | `cannot_tell` | Any of the three | As without an answer, with “The model could not tell” | The same | As without an answer | As without an answer |
 
@@ -189,6 +201,12 @@ the existing transport rules. No unrelated cleanup or refresh of published sampl
   scanner saves that card under rule 5 of [07](07-middleware-report.md#2-invariants-and-cross-branch-contract). The Agent derives all of this from the saved placement, its group and the
   saved rows itself, as the report does. Group membership expands verification scope only.
   Follow [350 impact](350-repair-impact.md#sequence-repairs-by-impact) using evidenced entries.
+- **The bar for the route lists** (owner, 2026-12-21, from the paid probe). A row shows beside a
+  route only when `runs` is `before_the_handler` or `after_the_handler` at a confidence of at
+  least 0.6 and `reach` is `these_entries` or a group at a confidence of at least 0.6. The answers
+  `cannot_tell`, `called_inside_handlers`, `is_the_handler` and `not_for_requests`, and any
+  answer below 0.6, keep the row off the route lists; the report shows it at most as a count on
+  its object. The 0.6 replaces the general confidence floor for this question.
 - **Limits are kept.** A row with `lines_left_out`, `conditional` or `object_unresolved`
   is asked with that limit stated, and its answer is shown with the limit beside it.
 - **No answer protects.** `before_the_handler` on a function named like a login check does
@@ -387,3 +405,8 @@ readers and SARIF after such an answer. Rule 4 is named where 08 read rule 3.
 
 2026-12-19 · [Issue 350](350-result-columns.md#4-decisions) reserves rule 3 for six outcomes.
 Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.
+
+2026-12-21 · Owner decisions · 08 is built together with 06 and 07, no longer optional or decided after
+07. The paid probe of 132 requests (16 of 16 placed rows true, none false) adds the answer
+`called_inside_handlers` and sets the bar of the route lists: before or after the handler at 0.6 and
+a reach at 0.6; `is_the_handler` never gives a count.

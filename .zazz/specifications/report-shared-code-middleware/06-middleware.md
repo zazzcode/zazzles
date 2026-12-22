@@ -38,6 +38,13 @@ names no framework, queue or library. It records three things.
 | The object | On which object is the call made? | `bus` |
 | The tie | Which recorded entries does the line share something with? | `/orders` and `/pay` are registered on `bus` |
 
+**The owner's principle (2026-12-21).** The deterministic rules keep only what the code proves.
+The decision model settles what the code cannot prove, such as mounts, hooks on a server, provider
+lists and settings lists, at a high precision bar, and filters out the noise. A registration shows
+beside a route only when the code proves the tie or the model's answer settles it
+([08](08-registration-question.md), built with this step and 07). It never changes a status by
+itself, and an offline scan shows unsettled registrations only as counts.
+
 It does **not** decide whether the function runs, when it runs or what it checks. A
 registration is no finding and gives no status. Nothing is shown on a page yet.
 [07](07-middleware-report.md) shows the facts. [08](08-registration-question.md) can ask

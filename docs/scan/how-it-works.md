@@ -506,6 +506,22 @@ of an unknown framework (`framework_unknown`), a wrapper around it (`unresolved_
 be missing. So such a record is sent to the model, an unsafe answer can be a Confirmed vulnerability because the model saw the unsafe code, and a safe
 answer gives Review.
 
+## Functions handed to the server
+
+Many applications hand a function to the server once, and the server then runs it for many routes: a login check, a request logger, a
+guard named in a mark on a controller. No route calls such a function, so a problem inside it would reach every route without any of
+them showing it. Code Scan records these hand-overs from the form of the code, with no list of frameworks.
+
+One principle decides what you see:
+
+- **The scanner keeps only what the code proves.** A function named in a route's own registration, or handed to the same object that
+  the routes are registered on, is tied to those routes.
+- **The decision model settles what the code cannot prove,** such as a router mounted on another, a hook on a server, a list of
+  providers or a list in the settings. It answers at a high bar of confidence, and its answer filters out code that does not run for
+  requests.
+- **A registered function shows beside a route only when the code proves the tie or the model's answer settles it.** It never changes
+  the result of a finding by itself. A scan without a decision model shows the hand-overs that are not settled only as a count.
+
 ## What is not found
 
 - **A weakness without a dangerous call.** A missing login or a missing check of an owner has no such call. These checks need a route whose

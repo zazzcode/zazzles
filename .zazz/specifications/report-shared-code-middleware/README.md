@@ -51,7 +51,7 @@ registered function, handed to the server object, entries behind it not establis
 route's own line names that object, so the syntax ties no entry to it, and the report does
 not invent a count. Read by hand, the hook runs for all 140 recorded routes of the gateway.
 Without step 08 the hook therefore gets no card and stands in the repair list after places
-of the same outcome with a known count. The optional step 08 asks the model whether it runs,
+of the same outcome with a known count. Step 08 asks the model whether it runs,
 and for which of the groups of entries listed in the request: groups by object and by folder,
 built from saved facts. An answer of before the handler with the group of the 140 routes in
 the gateway's folder, at or above the floor, gives “140 recorded routes in” the deepest folder that holds them, “(count from the model)”, a card, and a verification list. Its rank depends on evidenced impact. Without a chosen
@@ -82,7 +82,7 @@ records. The rules that decide whether a problem exists stay the same.**
   after each change. Look for repeated work that can be removed.
 - **Preserve existing findings.** With the same source and inputs, steps 01–07 preserve the
   existing findings, judgments and model requests. A new caller relationship or a change
-  in the number of displayed problems does not mean a new finding. The optional step 08
+  in the number of displayed problems does not mean a new finding. Step 08
   adds one new request and changes no finding or existing request. The detection steps 10b,
   11, 12 and 13 each add one request and findings of their own, and change no existing
   finding or request. Step 09 remains an outline for a separate decision.
@@ -165,7 +165,7 @@ bus.route("/orders", list_orders)
 | --- | --- |
 | An adapter for each framework | Nothing, until someone writes an adapter for `Pipeline` |
 | General collection, [06](06-middleware.md) and [07](07-middleware-report.md) | “`check_token` is handed to `bus`. One recorded entry is registered on `bus`. Whether and when it runs is not established.” |
-| With the optional question, [08](08-registration-question.md) | The same, and “Runs before the handler (model answer)” |
+| With the question, [08](08-registration-question.md) | The same, and “Runs before the handler (model answer)” |
 
 The same three facts, the line, the object and the tie, describe a route, a GraphQL
 resolver, a gRPC method and a queue handler. More kinds of entry are coming and need no
@@ -173,7 +173,7 @@ new middleware code.
 
 Steps 02–05 deliver shared functions, cards, exports and repair context. Step 01 handles
 the settings exception before assigning records to cards. Steps 06–07 add registered
-functions to the cards, the route records and the packet. Step 08 is optional.
+functions to the cards, the route records and the packet. Step 08 is built with 06 and 07 (owner, 2026-12-21).
 The original finding IDs, evidence and decision requests stay intact. Only [350 E](350-result-columns.md#what-earns-exposed) reclassifies established results.
 
 ## What the six examples should prove
@@ -243,20 +243,21 @@ and caller membership.
 | [10b · Options of a call, asked](10-call-options.md#10b--the-closed-question) | Only the model can say whether the arguments, and the options that are absent, leave a weakness. | One closed question for each saved row, measured first. | Confirmed vulnerability when an input can exploit the call and the path was read whole, Poor practice for a weak setting, “in the code that was scanned”. |
 | [12 · Cross-site change](12-cross-site-change.md) | A route that changes state and trusts a cookie can be driven from another site. | One closed question for each state-changing route that reads a cookie, with the rows of 06 and 10a. | A cross-site request forgery finding, Confirmed or Review. |
 | [11 · Route checks](11-route-checks.md) | A route can lack the check its path neighbours have, or have a check too weak for what it does. | A comparison by path on the rows of 06, and one closed question for each selected route. The bound of 07 stays. | Missing authorization, Confirmed on whole text, otherwise Review, “found by comparison”. |
-| [08 · Question, optional](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each open row, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
+| [08 · Question](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each open row, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
 | [09 · Headers and deployment](09-security-headers.md) | A proxy can set a header that the application never mentions. | Outline for a separate decision, after 01. Settings of a library that no reader knows moved to 10. | One qualified settings result where warranted, with unknown deployment behavior visible. |
 
 Read 01 and 02 as independent inputs. Settings are useful immediately. Definition identity solves
 the ambiguity of assigned functions. 02 is stacked on 01 and 03 on 02, so 03 has one base that holds both. Exercise the
 projection before persisting it. This separates navigation review from compatibility review.
 05 consumes that index. [Issue 350](350-result-columns.md#review-model) adds six outcomes and a
-single check answer. 06 adds registrations to the saved facts. 07 presents them. Optional 08 follows 07.
+single check answer. 06 adds registrations to the saved facts. 07 presents them. **08 is built together with 06 and 07**
+(owner, 2026-12-21): the model settles the rows that the code cannot prove.
 
 **Detection steps after 07** (owner, 2026-12-21, not yet approved for building). 13 and 10 to 12 add
 detection for weaknesses that only registration or setting facts can show. They follow 07, in this
 order: 13, 10a, 10b, 12, 11. 13 is built first: it needs 06 and 07 only. 12 needs 10a. 11 needs 07
 only and may be built beside 10; it is last because it has the most requests and the most uncertain
-answers. **A step's number is its name, not its place.** 08 stays optional and independent beside
+answers. **A step's number is its name, not its place.** 08 is built with 06 and 07, not beside
 them. 10b, 11, 12 and 13 are exceptions to [rule 1](#rules-for-every-implementation), like 08 and
 350 O. Each is built only on the owner's word and merged only when its paid check passes. Their
 paid checks run after 07 and can share one judged scan of each application, each with its own pass
@@ -382,7 +383,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 10b | `report-call-options-question` | `report-call-options` | 24 | 10a, the owner's request, the paid check passed (cap 250 requests) | Request parity, a limit forbids Confirmed and `safe_as_written`, one claim one finding | Saved rows carry a model answer; six new finding types |
 | 12 | `report-cross-site-change` | `stage` after 10a | 16 | 07 and 10a merged, the free count passed, the owner's request, the paid check passed (cap 60 requests) | Request parity, an unread registration gives Review | State-changing routes that read a cookie are judged |
 | 11 | `report-route-checks` | `stage` after 07 | 30 | 07 merged, the owner's answer to the fork on set F, the free count passed, the owner's request, the paid check passed (cap 180 requests) | Request parity, the bound of 07 and all access facts unchanged, Go never decides a check is enough | Routes selected by path neighbours, account data or fixed content are judged |
-| 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
+| 08 | `report-registration-question` | `stage` | 19 | Built together with 06 and 07 (owner, 2026-12-21), the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
 
 The rows 13 to 11 stand in build order. Together they are about 122 counted files and a paid cap of
 530 requests. A cap is a proposal: no paid request is authorized by this plan. Free counts cost nothing.
@@ -437,7 +438,7 @@ sequenceDiagram
     A->>V: 06 rule 4, lines, objects and ties
     V->>R: 07 registered functions on cards and routes, repair order
     V->>P: 07 registrations in the packet
-    A-->>V: 08 optional, model answer on open rows
+    A-->>V: 08, model answer on open rows
 ```
 
 ## Owner decisions
@@ -519,7 +520,7 @@ peak memory even when an earlier implementation would have been acceptable.
 | SARIF continuity? | New status-independent problem key, compatible legacy keys only on unambiguous matches. Host-specific deduplication remains unverified. |
 | Partial selection? | Count only the selection. State the selection and skipped families even for an empty result. |
 | Middleware without problems? | No card. Its facts stand on the route records it is tied to, folded where they are only context. Registration alone gives no verdict. |
-| Facts only, or a question to the model? | Facts first, in 06 and 07, with no request. The question is the optional step 08, measured before it is merged. Facts alone already show every registration that a line names. Only the model can say that a function runs in a framework nobody wrote a reader for. |
+| Facts only, or a question to the model? | Facts first, in 06 and 07, with no request. The question is step 08, built with 06 and 07 and measured before it is merged. Facts alone already show every registration that a line names. Only the model can say that a function runs in a framework nobody wrote a reader for. |
 | A problem inside a registered function? | Its home is the card of its function when two or more entries stand behind its operation, roster and ties joined (decision 19, from rule 5 on), otherwise its entry. A registration is a fact, never an owner. A tied entry is listed on the card once, by its source, and has no result of its own. |
 | Existing readers that name a framework? | The Express and Next.js middleware readers and the GraphQL and gRPC entry readers in JavaScript stay as they are. They may fill the neutral fields with what they already know. This bundle neither extends nor removes them. |
 | Two including pages? | Use the ordinary shared rule because there is no unique owner. |
@@ -561,7 +562,7 @@ defines the transfer to the installed skill.
 1. Preserve entry, invocation, use and finding IDs for the same source, statuses, assessments,
    strategies, evidence and exact model requests. Keep folds and links on disk. Compare
    work IDs on the same bytes only. No new analysis decisions, paid requests or manifest keys.
-   The optional step 08, and the steps 10b, 11, 12 and 13, are the exceptions: each adds one
+   Step 08, and the steps 10b, 11, 12 and 13, are the exceptions: each adds one
    request purpose, and 10b, 11, 12 and 13 add findings of their own. None changes an existing
    finding, status or request.
 2. Keep the scanner's projection authoritative. Both readers validate new fields in the same

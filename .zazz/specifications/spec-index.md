@@ -144,6 +144,7 @@ Specifications live in [`scan/`](scan/).
 | 81.10 | [A smaller report page](report-shared-code-middleware/350-page-size.md) | Each repeated text of the HTML page is printed once; only the page changes, and no detail is removed | 2026-12-21 | Proposed. No model request. Before the sample re-export |
 | 81.11 | [Logging a whole configured address](report-shared-code-middleware/350-log-configured-address.md) | A scanner rule gives Poor practice when the whole value of a configured address is written to a log, with its own strategy “log the host only”; a host-only line is Protected by rule; one closed question for a value through unread code | 2026-12-21 | Proposed. Paid check after step 07 |
 | 81.16 | [Hold triggers once](report-shared-code-middleware/363-hold-triggers-once.md) | A packet v2 response stores each distinct hold trigger once; a hold names its triggers by position | 2026-12-21 | In work |
+| 81.17 | [Packet site needs an operation](report-shared-code-middleware/465-packet-site-operation.md) | A sink without a byte range or file digest is no operation, so it has no packet site and no same-operation peers | 2026-12-22 | In work |
 
 ## 2. Dependency Audit (`audit/`)
 

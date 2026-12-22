@@ -429,6 +429,11 @@ installed guides keep every sentence that the existing install tests pin.
   ([design 2.5](design.md#25-identity-validation-and-compatibility)), so it is stable on
   identical report bytes. Both packet readers, the v2 schema check and `ReadSavedPacket`,
   recompute it from the row and reject a mismatch.
+- A site is the records at one operation, the operation of the scanner's `OperationOf`: the file and
+  byte range of a sink with a source span, lines, a file digest and a label kind (`sharedSourceBacked`
+  in the Agent). A record whose sink is none, such as a setting without a range, has no operation:
+  its v2 `site` is null and its v1 `same_operation` is empty
+  ([PR 465](465-packet-site-operation.md)).
 - A site lists its first 65 records in work-ID order, the selected ones, and every other record that
   already has a member row in the response; `same_operation_omitted` is the site's `members_total` less its
   listed members. v1's peers are the first 64 of the site without the item itself, as
@@ -756,3 +761,6 @@ repair order. The installed planning guide now explains how to read every index 
 
 2026-12-19 · [Issue 350](350-result-columns.md#4-decisions) reserves rule 3 for six outcomes.
 Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.
+
+2026-12-22 · [PR 465](465-packet-site-operation.md) · Section 4: a site needs an operation by `OperationOf`. A
+sink without a byte range or a file digest has none, so it has no site and no v1 peers.

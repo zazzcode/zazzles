@@ -22,6 +22,7 @@ func TestInstallSourceNavigation(t *testing.T) {
 		for _, phrase := range []string{"`scan-packet` output for the selected `work_id`", "adds no work",
 			"`to_verify` text names evidence for the operator to obtain and is not proof",
 			"`same_operation` lists only callers the saved report has a use for",
+			"A sink without a byte range or a file digest, such as a setting without a range, is no operation",
 			// 350.27 and 350.30: every home in rank order, the rank as plan.
 			"`kinds: [\"card\",\"route\",\"setting\"]`", "the ranks run from 1 without a gap",
 			"`cards_recorded: false` still lists every route", "never zero",

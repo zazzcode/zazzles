@@ -220,6 +220,13 @@ func TestRouteIdentityPrefixUnread(t *testing.T) {
 		{"a read mount of the parameter of a function of the same file", "function keep(r) { app.use('/v', r); } a.get('/b', show); keep(a);", nil, "GET /b at app.use('/v', r)"},
 		{"NO: a read mount of the parameter without a path", "function keep(r) { app.use(r); } a.get('/b', show); keep(a);", nil, "GET /b"},
 		{"NO: a read mount of the parameter without a path, in an arrow function", "const keep = (r) => { app.use(r); }; a.get('/b', show); keep(a);", nil, "GET /b"},
+		// The edges of that rule (review pass 5), all of one cause: a parameter is not bound
+		// to the router in its own file, so the form of the call decides. Too wide: the path is
+		// whole only when the object of the mount has no prefix itself. Too narrow: two calls
+		// that add no prefix say the sentence. The follow-up that binds a parameter closes them.
+		{"NO, LIMIT: a read mount of the parameter without a path on a router with a prefix", "function keep(r) { b.use(r); } a.get('/b', show); b.get('/own', show); keep(a); app.use('/api', b);", nil, "GET /api/own, GET /b"},
+		{"LIMIT: a function of the project that mounts one parameter on the other without a path", "const add = (s, r) => { s.use(r); }; a.get('/b', show); add(app, a);", nil, "GET /b at add(app, a)"},
+		{"LIMIT: a read mount of the parameter behind a function, without a path", "function keep(r) { app.use(mark, r); } a.get('/b', show); keep(a);", nil, "GET /b at app.use(mark, r)"},
 		{"a parameter with a default", "function keep(r = null) { mount(app, r); } a.get('/b', show); keep(a);", nil, "GET /b at mount(app, r)"},
 		{"routes on a name for one of two routers", "const x = process.env.X ? a : b; x.get('/r', show); b.get('/own', show); mount(app, b);", nil, "GET /own at mount(app, b), GET /r at mount(app, b)"},
 

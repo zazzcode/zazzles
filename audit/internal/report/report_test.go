@@ -829,7 +829,7 @@ func TestReportAdvisoryContent(t *testing.T) {
 			"<code>minimist 1.2.0</code> at <code>node_modules/rc/node_modules/minimist</code>: cleared by <code>dep:package.json:rc</code>; version not predicted",
 			"Affects: <a href=\"#lib-0-minimist_400.0.8_40prod\"><code>minimist 0.0.8</code></a>, <a href=\"#lib-0-minimist_401.2.0_40dev\"><code>minimist 1.2.0</code></a>",
 			"Sources: OSV fetched · NVD fetched · KEV fetched · EPSS skipped",
-			"<code>audit query advisories --id GHSA-xvch-5gv4-984h</code>"}
+			"<code>audit query advisories --id GHSA-xvch-5gv4-984h</code> with <code>--bundle</code> and this report&#39;s folder."}
 		last := -1
 		for _, want := range order {
 			i := strings.Index(block, want)

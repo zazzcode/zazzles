@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"html/template"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -443,7 +444,25 @@ func queryDep(m *markup, id string) {
 			code("audit ingest --raw").text(" to list the copies here.")
 		return
 	}
-	m.code("audit query dep '" + id + "'").text(" after the bundle is replayed with ").code("audit ingest --raw").text(".")
+	m.code("audit query dep '" + id + "'").text(" with ").code("--bundle").
+		text(" and the folder written by ").code("audit ingest --raw").text(".")
+}
+
+// plainAdvisoryID is an advisory ID a command may hold unquoted. A comma would separate two IDs.
+var plainAdvisoryID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9:._-]*$`)
+
+// advisoryQuery is the closing line of an advisory block: the query that prints the advisory. The
+// ID comes from the tool's report, which no reader checks for shell characters, so any other ID
+// gets no command.
+func advisoryQuery(id string) template.HTML {
+	var m markup
+	if !plainAdvisoryID.MatchString(id) {
+		m.text("No query command, because the advisory ID is not plain: it must start with a letter or digit and hold only letters, digits and : . _ -. The advisory's fields are in ").
+			code("findings.json").text(".")
+		return m.html()
+	}
+	m.code("audit query advisories --id " + id).text(" with ").code("--bundle").text(" and this report's folder.")
+	return m.html()
 }
 
 // lineKind names a Left open line's kind from its record.

@@ -182,7 +182,7 @@ func TestDigestOverflowRecorded(t *testing.T) {
 		if len(plain) <= DigestLimit || overCap || len(md) > DigestLimit {
 			t.Fatalf("fixture %d bytes, rendered %d (over cap %v)", len(plain), len(md), overCap)
 		}
-		if !strings.Contains(text, "- 90 development rows of class `none` collapsed: `audit query deps --scope dev --class none`.") ||
+		if !strings.Contains(text, "- 90 development rows of class `none` collapsed: `audit query deps --scope dev --class none --bundle <this folder>`.") ||
 			strings.Contains(text, "set line") || strings.Contains(text, "Notes beyond the command line") {
 			t.Fatalf("Not shown:\n%s", text[strings.Index(text, "## Not shown"):])
 		}
@@ -210,4 +210,20 @@ func TestDigestOverflowRecorded(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestNotShownQueries: each overflow line names a query as audit query accepts it, with the
+// bundle it needs.
+func TestNotShownQueries(t *testing.T) {
+	got := notShown(nil, collapse{devNone: true, devNoCommand: true, setLines: true, devLeft: true, devNotes: true})
+	want := []string{"deps --scope dev --class none", "deps --scope dev --class refresh-in-range,override", "deps --kind package",
+		"residual --scope dev --by owner", "deps --scope dev"}
+	if len(got) != len(want) {
+		t.Fatalf("%d lines, want %d: %q", len(got), len(want), got)
+	}
+	for i, query := range want {
+		if !strings.HasSuffix(got[i], ": `audit query "+query+" --bundle <this folder>`.") {
+			t.Errorf("line %q, want the query %q", got[i], query)
+		}
+	}
 }

@@ -57,6 +57,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"unaudited":                  unaudited,
 	"counted":                    counted,
 	"cweURL":                     cweURL,
+	"advisoryQuery":              advisoryQuery,
 	"statusLabel":                statusLabel,
 	"candidateReasonLabel":       candidateReasonLabel,
 	"candidateGapCounts":         candidateGapCounts,

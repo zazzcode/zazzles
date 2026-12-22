@@ -32,7 +32,7 @@
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
 <dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>e6210a68</code>.</dd><dt>Project root (python)</dt><dd><span class="flag">Coverage gap</span> tool <code>pip-audit 2.10.1</code>. Audit can report package versions for this ecosystem, but cannot count individual installations or predict how many a change would clear. The project does not specify a Python version. Declared container images include <code>python:3.10</code>; target <code>3.15.x</code> (<code>newest_maintained</code>; fallback <code>3.12.x</code>). Verify the deployed version before applying changes.</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched, not_applicable</code>, <code>CISA KEV</code> <code>fetched, not_applicable</code>, <code>NVD</code> <code>fetched, not_applicable</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 1 build, cache, metadata or output directories</code>; <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units, not used below</dt><dd>13 affected package versions; 56 advisories; 56 advisory ID sets; 56 occurrences.</dd></dl>
 
-<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>eol</code> (2 <code>eol</code>, 2 <code>unknown</code> of 4 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:43:30.482869Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>python</code> <code>eol</code> (2 <code>eol</code>, 2 <code>unknown</code> of 4 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:43:30.482869Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime --bundle &lt;this folder&gt;</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Installation records unavailable</summary>
 <section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
 <p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
@@ -683,7 +683,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-x7m3-jprg-wc5g">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-41419">NVD CVE-2023-41419</a> · <a href="https://github.com/gevent/gevent/commit/2f53c851eaf926767fbac62385615efd4886221c">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-x7m3-jprg-wc5g</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-x7m3-jprg-wc5g</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-xqr8-7jwr-rhp7" id="adv-GHSA-xqr8-7jwr-rhp7" data-advisory="GHSA-xqr8-7jwr-rhp7">
 <h4>GHSA-xqr8-7jwr-rhp7</h4>
 <p class="sub">Aliases: CVE-2023-37920, PYSEC-2023-135</p>
@@ -697,7 +697,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xqr8-7jwr-rhp7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-37920">NVD CVE-2023-37920</a> · <a href="https://github.com/certifi/python-certifi/commit/8fb96ed81f71e7097ed11bc4d9b19afd7ea5c909">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-xqr8-7jwr-rhp7</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-xqr8-7jwr-rhp7</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-6q48-6c7w-9gw2" id="adv-GHSA-6q48-6c7w-9gw2" data-advisory="GHSA-6q48-6c7w-9gw2">
 <h4>GHSA-6q48-6c7w-9gw2</h4>
 <p class="sub">Aliases: PYSEC-2026-4320, CVE-2026-144304</p>
@@ -711,7 +711,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-6q48-6c7w-9gw2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-144304">NVD CVE-2026-144304</a> · <a href="https://github.com/certifi/python-certifi/commit/5cb238caeeb6c30ec1a7309ad3e16a5aa7b10ce8">Commit</a> · <a href="https://github.com/certifi/python-certifi/pull/437">Pull request</a> · <a href="https://github.com/certifi/python-certifi/releases/tag/2026.10.18">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-6q48-6c7w-9gw2</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-6q48-6c7w-9gw2</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-248v-346w-9cwc" id="adv-GHSA-248v-346w-9cwc" data-advisory="GHSA-248v-346w-9cwc">
 <h4>GHSA-248v-346w-9cwc</h4>
 <p class="sub">Aliases: CVE-2024-39689, PYSEC-2024-230</p>
@@ -725,7 +725,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-248v-346w-9cwc">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-39689">NVD CVE-2024-39689</a> · <a href="https://github.com/certifi/python-certifi/commit/bd8153872e9c6fc98f4023df9c2deaffea2fa463">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-248v-346w-9cwc</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-248v-346w-9cwc</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-vqfr-h8mv-ghfj" id="adv-GHSA-vqfr-h8mv-ghfj" data-advisory="GHSA-vqfr-h8mv-ghfj">
 <h4>GHSA-vqfr-h8mv-ghfj</h4>
 <p class="sub">Aliases: CVE-2025-43859, PYSEC-2026-348</p>
@@ -739,7 +739,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vqfr-h8mv-ghfj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-43859">NVD CVE-2025-43859</a> · <a href="https://github.com/python-hyper/h11/commit/114803a29ce50116dc47951c690ad4892b1a36ed">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-vqfr-h8mv-ghfj</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-vqfr-h8mv-ghfj</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-ffc3-869f-jxw9" id="adv-GHSA-ffc3-869f-jxw9" data-advisory="GHSA-ffc3-869f-jxw9">
 <h4>GHSA-ffc3-869f-jxw9</h4>
 <p class="sub">Aliases: CVE-2026-102268, PYSEC-2026-4145</p>
@@ -753,7 +753,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-ffc3-869f-jxw9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102268">NVD CVE-2026-102268</a> · <a href="https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-ffc3-869f-jxw9</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-ffc3-869f-jxw9</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-9v7f-9g4p-ffgj" id="adv-GHSA-9v7f-9g4p-ffgj" data-advisory="GHSA-9v7f-9g4p-ffgj">
 <h4>GHSA-9v7f-9g4p-ffgj</h4>
 <p class="sub">Aliases: CVE-2026-102267, PYSEC-2026-4144</p>
@@ -767,7 +767,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9v7f-9g4p-ffgj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102267">NVD CVE-2026-102267</a> · <a href="https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a> · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-9v7f-9g4p-ffgj">Fix reference</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-9v7f-9g4p-ffgj</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-9v7f-9g4p-ffgj</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-ffqj-6fqr-9h24" id="adv-GHSA-ffqj-6fqr-9h24" data-advisory="GHSA-ffqj-6fqr-9h24">
 <h4>GHSA-ffqj-6fqr-9h24</h4>
 <p class="sub">Aliases: CVE-2022-29217, PYSEC-2022-202</p>
@@ -781,7 +781,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-ffqj-6fqr-9h24">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-29217">NVD CVE-2022-29217</a> · <a href="https://github.com/jpadilla/pyjwt/commit/9c528670c455b8d948aff95ed50e22940d1ad3fc">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.4.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-ffqj-6fqr-9h24</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-ffqj-6fqr-9h24</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-2gx3-rcp4-g85q" id="adv-GHSA-2gx3-rcp4-g85q" data-advisory="GHSA-2gx3-rcp4-g85q">
 <h4>GHSA-2gx3-rcp4-g85q</h4>
 <p class="sub">Aliases: CVE-2026-101917, PYSEC-2026-4140</p>
@@ -795,7 +795,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2gx3-rcp4-g85q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-101917">NVD CVE-2026-101917</a> · <a href="https://github.com/jpadilla/pyjwt/commit/ba4853a75fb9676362da17f67d0f64bd18afd4e1">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-2gx3-rcp4-g85q</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-2gx3-rcp4-g85q</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-42vr-xj54-vc7v" id="adv-GHSA-42vr-xj54-vc7v" data-advisory="GHSA-42vr-xj54-vc7v">
 <h4>GHSA-42vr-xj54-vc7v</h4>
 <p class="sub">Aliases: CVE-2026-101918, PYSEC-2026-4141</p>
@@ -809,7 +809,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-42vr-xj54-vc7v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-101918">NVD CVE-2026-101918</a> · <a href="https://github.com/jpadilla/pyjwt/commit/5fde08a6cf906aa7698de2d6391d88b73006b17b">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.15.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-42vr-xj54-vc7v</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-42vr-xj54-vc7v</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-752w-5fwx-jx9f" id="adv-GHSA-752w-5fwx-jx9f" data-advisory="GHSA-752w-5fwx-jx9f">
 <h4>GHSA-752w-5fwx-jx9f</h4>
 <p class="sub">Aliases: CVE-2026-32597, PYSEC-2026-120</p>
@@ -823,7 +823,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-752w-5fwx-jx9f">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-32597">NVD CVE-2026-32597</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-752w-5fwx-jx9f</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-752w-5fwx-jx9f</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-xgmm-8j9v-c9wx" id="adv-GHSA-xgmm-8j9v-c9wx" data-advisory="GHSA-xgmm-8j9v-c9wx">
 <h4>GHSA-xgmm-8j9v-c9wx</h4>
 <p class="sub">Aliases: CVE-2026-48526, PYSEC-2026-179</p>
@@ -837,7 +837,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xgmm-8j9v-c9wx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48526">NVD CVE-2026-48526</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-xgmm-8j9v-c9wx</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-xgmm-8j9v-c9wx</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-pxh4-856f-4h89" id="adv-GHSA-pxh4-856f-4h89" data-advisory="GHSA-pxh4-856f-4h89">
 <h4>GHSA-pxh4-856f-4h89</h4>
 
@@ -851,7 +851,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pxh4-856f-4h89">Advisory database record</a> · <a href="https://github.com/jpadilla/pyjwt/commit/af8181ca0bec5e6b372fbba9afbe23702b787ceb">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-pxh4-856f-4h89</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-pxh4-856f-4h89</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="CVE-2025-45768" id="adv-CVE-2025-45768" data-advisory="CVE-2025-45768">
 <h4>CVE-2025-45768</h4>
 <p class="sub">Aliases: PYSEC-2025-183</p>
@@ -865,7 +865,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://osv.dev/vulnerability/CVE-2025-45768">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-45768">NVD CVE-2025-45768</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id CVE-2025-45768</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id CVE-2025-45768</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-hxm8-2xgr-2p9m" id="adv-GHSA-hxm8-2xgr-2p9m" data-advisory="GHSA-hxm8-2xgr-2p9m">
 <h4>GHSA-hxm8-2xgr-2p9m</h4>
 <p class="sub">Aliases: CVE-2026-102269, PYSEC-2026-4147</p>
@@ -879,7 +879,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hxm8-2xgr-2p9m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102269">NVD CVE-2026-102269</a> · <a href="https://github.com/jpadilla/pyjwt/commit/e6f48401001609a8f99e71fcaf355fb895d508a8">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-hxm8-2xgr-2p9m</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-hxm8-2xgr-2p9m</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-jwrc-g2q2-pq5p" id="adv-GHSA-jwrc-g2q2-pq5p" data-advisory="GHSA-jwrc-g2q2-pq5p">
 <h4>GHSA-jwrc-g2q2-pq5p</h4>
 <p class="sub">Aliases: CVE-2026-102270, PYSEC-2026-4148</p>
@@ -893,7 +893,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-jwrc-g2q2-pq5p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102270">NVD CVE-2026-102270</a> · <a href="https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07">Commit</a> · <a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">Release</a> · <a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jwrc-g2q2-pq5p">Fix reference</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-jwrc-g2q2-pq5p</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-jwrc-g2q2-pq5p</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-993g-76c3-p5m4" id="adv-GHSA-993g-76c3-p5m4" data-advisory="GHSA-993g-76c3-p5m4">
 <h4>GHSA-993g-76c3-p5m4</h4>
 <p class="sub">Aliases: CVE-2026-48522, PYSEC-2026-175</p>
@@ -907,7 +907,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-993g-76c3-p5m4">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48522">NVD CVE-2026-48522</a> · <a href="https://github.com/github/advisory-database/pull/8521">Pull request</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-993g-76c3-p5m4</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-993g-76c3-p5m4</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-fhv5-28vv-h8m8" id="adv-GHSA-fhv5-28vv-h8m8" data-advisory="GHSA-fhv5-28vv-h8m8">
 <h4>GHSA-fhv5-28vv-h8m8</h4>
 <p class="sub">Aliases: CVE-2026-48524, PYSEC-2026-177</p>
@@ -921,7 +921,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-fhv5-28vv-h8m8">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48524">NVD CVE-2026-48524</a> · <a href="https://github.com/github/advisory-database/pull/8522">Pull request</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-fhv5-28vv-h8m8</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-fhv5-28vv-h8m8</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-cpwx-vrp4-4pq7" id="adv-GHSA-cpwx-vrp4-4pq7" data-advisory="GHSA-cpwx-vrp4-4pq7">
 <h4>GHSA-cpwx-vrp4-4pq7</h4>
 <p class="sub">Aliases: CVE-2025-27516, PYSEC-2026-1471</p>
@@ -935,7 +935,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-cpwx-vrp4-4pq7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-27516">NVD CVE-2025-27516</a> · <a href="https://github.com/pallets/jinja/commit/90457bbf33b8662926ae65cdde4c4c32e756e403">Commit</a> · <a href="https://github.com/pallets/jinja/releases/tag/3.1.6">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-cpwx-vrp4-4pq7</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-cpwx-vrp4-4pq7</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-gmj6-6f8f-6699" id="adv-GHSA-gmj6-6f8f-6699" data-advisory="GHSA-gmj6-6f8f-6699">
 <h4>GHSA-gmj6-6f8f-6699</h4>
 <p class="sub">Aliases: CVE-2024-56201, PYSEC-2026-1472</p>
@@ -949,7 +949,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gmj6-6f8f-6699">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-56201">NVD CVE-2024-56201</a> · <a href="https://github.com/pallets/jinja/commit/767b23617628419ae3709ccfb02f9602ae9fe51f">Commit</a> · <a href="https://github.com/pallets/jinja/releases/tag/3.1.5">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-gmj6-6f8f-6699</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-gmj6-6f8f-6699</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-q2x7-8rv6-6q7h" id="adv-GHSA-q2x7-8rv6-6q7h" data-advisory="GHSA-q2x7-8rv6-6q7h">
 <h4>GHSA-q2x7-8rv6-6q7h</h4>
 <p class="sub">Aliases: CVE-2024-56326, PYSEC-2026-1475</p>
@@ -963,7 +963,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q2x7-8rv6-6q7h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-56326">NVD CVE-2024-56326</a> · <a href="https://github.com/pallets/jinja/commit/48b0687e05a5466a91cd5812d604fa37ad0943b4">Commit</a> · <a href="https://github.com/pallets/jinja/releases/tag/3.1.5">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-q2x7-8rv6-6q7h</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-q2x7-8rv6-6q7h</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-h5c8-rqwp-cp95" id="adv-GHSA-h5c8-rqwp-cp95" data-advisory="GHSA-h5c8-rqwp-cp95">
 <h4>GHSA-h5c8-rqwp-cp95</h4>
 <p class="sub">Aliases: CVE-2024-22195, PYSEC-2026-1473</p>
@@ -977,7 +977,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-h5c8-rqwp-cp95">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-22195">NVD CVE-2024-22195</a> · <a href="https://github.com/pallets/jinja/commit/716795349a41d4983a9a4771f7d883c96ea17be7">Commit</a> · <a href="https://github.com/pallets/jinja/releases/tag/3.1.3">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-h5c8-rqwp-cp95</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-h5c8-rqwp-cp95</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-h75v-3vvj-5mfj" id="adv-GHSA-h75v-3vvj-5mfj" data-advisory="GHSA-h75v-3vvj-5mfj">
 <h4>GHSA-h75v-3vvj-5mfj</h4>
 <p class="sub">Aliases: CVE-2024-34064, PYSEC-2026-1474</p>
@@ -991,7 +991,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-h75v-3vvj-5mfj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-34064">NVD CVE-2024-34064</a> · <a href="https://github.com/pallets/jinja/commit/0668239dc6b44ef38e7a6c9f91f312fd4ca581cb">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-h75v-3vvj-5mfj</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-h75v-3vvj-5mfj</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-v845-jxx5-vc9f" id="adv-GHSA-v845-jxx5-vc9f" data-advisory="GHSA-v845-jxx5-vc9f">
 <h4>GHSA-v845-jxx5-vc9f</h4>
 <p class="sub">Aliases: CVE-2023-43804, PYSEC-2023-192</p>
@@ -1005,7 +1005,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-v845-jxx5-vc9f">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-43804">NVD CVE-2023-43804</a> · <a href="https://github.com/urllib3/urllib3/commit/01220354d389cd05474713f8c982d05c9b17aafb">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/644124ecd0b6e417c527191f866daa05a5a2056d">Commit</a> · <a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-v845-jxx5-vc9f">Fix reference</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-v845-jxx5-vc9f</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-v845-jxx5-vc9f</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-8988-9cw3-xx77" id="adv-GHSA-8988-9cw3-xx77" data-advisory="GHSA-8988-9cw3-xx77">
 <h4>GHSA-8988-9cw3-xx77</h4>
 <p class="sub">Aliases: CVE-2026-97687, PYSEC-2026-4175</p>
@@ -1019,7 +1019,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-8988-9cw3-xx77">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-97687">NVD CVE-2026-97687</a> · <a href="https://github.com/urllib3/urllib3/commit/07408cec79d1856d81bb42c74a904a24fdb9e465">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/b6447295fff7b38fdffc67e0df9712d60cef3cc3">Commit</a> · <a href="https://github.com/urllib3/urllib3/pull/5093">Pull request</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-8988-9cw3-xx77</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-8988-9cw3-xx77</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-38jv-5279-wg99" id="adv-GHSA-38jv-5279-wg99" data-advisory="GHSA-38jv-5279-wg99">
 <h4>GHSA-38jv-5279-wg99</h4>
 <p class="sub">Aliases: CVE-2026-21441, PYSEC-2026-1996</p>
@@ -1033,7 +1033,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-38jv-5279-wg99">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-21441">NVD CVE-2026-21441</a> · <a href="https://github.com/urllib3/urllib3/commit/8864ac407bba8607950025e0979c4c69bc7abc7b">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-38jv-5279-wg99</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-38jv-5279-wg99</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-gm62-xv2j-4w53" id="adv-GHSA-gm62-xv2j-4w53" data-advisory="GHSA-gm62-xv2j-4w53">
 <h4>GHSA-gm62-xv2j-4w53</h4>
 <p class="sub">Aliases: CVE-2025-66418, PYSEC-2026-1998</p>
@@ -1047,7 +1047,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gm62-xv2j-4w53">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66418">NVD CVE-2025-66418</a> · <a href="https://github.com/urllib3/urllib3/commit/24d7b67eac89f94e11003424bcf0d8f7b72222a8">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-gm62-xv2j-4w53</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-gm62-xv2j-4w53</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-2xpw-w6gg-jr37" id="adv-GHSA-2xpw-w6gg-jr37" data-advisory="GHSA-2xpw-w6gg-jr37">
 <h4>GHSA-2xpw-w6gg-jr37</h4>
 <p class="sub">Aliases: CVE-2025-66471, PYSEC-2026-1994</p>
@@ -1061,7 +1061,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2xpw-w6gg-jr37">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66471">NVD CVE-2025-66471</a> · <a href="https://github.com/urllib3/urllib3/commit/c19571de34c47de3a766541b041637ba5f716ed7">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/d0fde3672e4a4093f7587858dccfc298eb66e46c">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-2xpw-w6gg-jr37</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-2xpw-w6gg-jr37</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-vxq7-64xx-v4gw" id="adv-GHSA-vxq7-64xx-v4gw" data-advisory="GHSA-vxq7-64xx-v4gw">
 <h4>GHSA-vxq7-64xx-v4gw</h4>
 <p class="sub">Aliases: CVE-2026-97689, PYSEC-2026-4177</p>
@@ -1075,7 +1075,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-vxq7-64xx-v4gw">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-97689">NVD CVE-2026-97689</a> · <a href="https://github.com/urllib3/urllib3/commit/cd770b059b543be29298ea5c52afb0b1b090f5ed">Commit</a> · <a href="https://github.com/urllib3/urllib3/releases/tag/2.8.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-vxq7-64xx-v4gw</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-vxq7-64xx-v4gw</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-34jh-p97f-mpxf" id="adv-GHSA-34jh-p97f-mpxf" data-advisory="GHSA-34jh-p97f-mpxf">
 <h4>GHSA-34jh-p97f-mpxf</h4>
 <p class="sub">Aliases: CVE-2024-37891, PYSEC-2026-1995</p>
@@ -1089,7 +1089,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-34jh-p97f-mpxf">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-37891">NVD CVE-2024-37891</a> · <a href="https://github.com/urllib3/urllib3/commit/40b6d1605814dd1db0a46e202d6e56f2e4c9a468">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/accff72ecc2f6cf5a76d9570198a93ac7c90270e">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-34jh-p97f-mpxf</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-34jh-p97f-mpxf</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-pq67-6m6q-mj2v" id="adv-GHSA-pq67-6m6q-mj2v" data-advisory="GHSA-pq67-6m6q-mj2v">
 <h4>GHSA-pq67-6m6q-mj2v</h4>
 <p class="sub">Aliases: CVE-2025-50181, PYSEC-2026-1999</p>
@@ -1103,7 +1103,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pq67-6m6q-mj2v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-50181">NVD CVE-2025-50181</a> · <a href="https://github.com/urllib3/urllib3/commit/f05b1329126d5be6de501f9d1e3e36738bc08857">Commit</a> · <a href="https://github.com/urllib3/urllib3/releases/tag/2.5.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-pq67-6m6q-mj2v</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-pq67-6m6q-mj2v</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-qccp-gfcp-xxvc" id="adv-GHSA-qccp-gfcp-xxvc" data-advisory="GHSA-qccp-gfcp-xxvc">
 <h4>GHSA-qccp-gfcp-xxvc</h4>
 <p class="sub">Aliases: CVE-2026-44431, PYSEC-2026-141</p>
@@ -1117,7 +1117,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-qccp-gfcp-xxvc">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44431">NVD CVE-2026-44431</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-qccp-gfcp-xxvc</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-qccp-gfcp-xxvc</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-g4mx-q9vg-27p4" id="adv-GHSA-g4mx-q9vg-27p4" data-advisory="GHSA-g4mx-q9vg-27p4">
 <h4>GHSA-g4mx-q9vg-27p4</h4>
 <p class="sub">Aliases: CVE-2023-45803, PYSEC-2023-212</p>
@@ -1131,7 +1131,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g4mx-q9vg-27p4">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-45803">NVD CVE-2023-45803</a> · <a href="https://github.com/urllib3/urllib3/commit/4e50fbc5db74e32cabd5ccc1ab81fc103adfe0b3">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/4e98d57809dacab1cbe625fddeec1a290c478ea9">Commit</a> · <a href="https://github.com/urllib3/urllib3/commit/b594c5ceaca38e1ac215f916538fb128e3526a36">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-g4mx-q9vg-27p4</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-g4mx-q9vg-27p4</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-2g68-c3qc-8985" id="adv-GHSA-2g68-c3qc-8985" data-advisory="GHSA-2g68-c3qc-8985">
 <h4>GHSA-2g68-c3qc-8985</h4>
 <p class="sub">Aliases: CVE-2024-34069, PYSEC-2026-2043</p>
@@ -1145,7 +1145,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-2g68-c3qc-8985">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-34069">NVD CVE-2024-34069</a> · <a href="https://github.com/pallets/werkzeug/commit/3386395b24c7371db11a5b8eaac0c91da5362692">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.0.3">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-2g68-c3qc-8985</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-2g68-c3qc-8985</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-xg9f-g7g7-2323" id="adv-GHSA-xg9f-g7g7-2323" data-advisory="GHSA-xg9f-g7g7-2323">
 <h4>GHSA-xg9f-g7g7-2323</h4>
 <p class="sub">Aliases: CVE-2023-25577, PYSEC-2023-58</p>
@@ -1159,7 +1159,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xg9f-g7g7-2323">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-25577">NVD CVE-2023-25577</a> · <a href="https://github.com/pallets/werkzeug/commit/517cac5a804e8c4dc4ed038bb20dacd038e7a9f1">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/2.2.3">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-xg9f-g7g7-2323</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-xg9f-g7g7-2323</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-hrfv-mqp8-q5rw" id="adv-GHSA-hrfv-mqp8-q5rw" data-advisory="GHSA-hrfv-mqp8-q5rw">
 <h4>GHSA-hrfv-mqp8-q5rw</h4>
 <p class="sub">Aliases: CVE-2023-46136, PYSEC-2023-221</p>
@@ -1173,7 +1173,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hrfv-mqp8-q5rw">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-46136">NVD CVE-2023-46136</a> · <a href="https://github.com/pallets/werkzeug/commit/b1916c0c083e0be1c9d887ee2f3d696922bfc5c1">Commit</a> · <a href="https://github.com/pallets/werkzeug/commit/cbb446fdcada7685fce936ded01b76c08dbd6eb5">Commit</a> · <a href="https://github.com/pallets/werkzeug/commit/f2300208d5e2a5076cbbb4c2aad71096fd040ef9">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-hrfv-mqp8-q5rw</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-hrfv-mqp8-q5rw</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-q34m-jh98-gwm2" id="adv-GHSA-q34m-jh98-gwm2" data-advisory="GHSA-q34m-jh98-gwm2">
 <h4>GHSA-q34m-jh98-gwm2</h4>
 <p class="sub">Aliases: CVE-2024-49767, PYSEC-2026-1860, PYSEC-2026-3417</p>
@@ -1187,7 +1187,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q34m-jh98-gwm2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-49767">NVD CVE-2024-49767</a> · <a href="https://github.com/pallets/quart/commit/5e78c4169b8eb66b91ead3e62d44721b9e1644ee">Commit</a> · <a href="https://github.com/pallets/quart/commit/abb04a512496206de279225340ed022852fbf51f">Commit</a> · <a href="https://github.com/pallets/werkzeug/commit/50cfeebcb0727e18cc52ffbeb125f4a66551179b">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-q34m-jh98-gwm2</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-q34m-jh98-gwm2</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-g6x2-hccm-hh4m" id="adv-GHSA-g6x2-hccm-hh4m" data-advisory="GHSA-g6x2-hccm-hh4m">
 <h4>GHSA-g6x2-hccm-hh4m</h4>
 <p class="sub">Aliases: CVE-2026-102598, PYSEC-2026-4312</p>
@@ -1201,7 +1201,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g6x2-hccm-hh4m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102598">NVD CVE-2026-102598</a> · <a href="https://github.com/pallets/werkzeug/commit/8d77320bcdf3a34941ec06dcf16b03c065cd21b6">Commit</a> · <a href="https://github.com/pallets/werkzeug/pull/3309">Pull request</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.1.9">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-g6x2-hccm-hh4m</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-g6x2-hccm-hh4m</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-f9vj-2wh5-fj8j" id="adv-GHSA-f9vj-2wh5-fj8j" data-advisory="GHSA-f9vj-2wh5-fj8j">
 <h4>GHSA-f9vj-2wh5-fj8j</h4>
 <p class="sub">Aliases: CVE-2024-49766, PYSEC-2026-2045</p>
@@ -1215,7 +1215,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-f9vj-2wh5-fj8j">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-49766">NVD CVE-2024-49766</a> · <a href="https://github.com/pallets/werkzeug/commit/2767bcb10a7dd1c297d812cc5e6d11a474c1f092">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.0.6">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-f9vj-2wh5-fj8j</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-f9vj-2wh5-fj8j</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-29vq-49wr-vm6x" id="adv-GHSA-29vq-49wr-vm6x" data-advisory="GHSA-29vq-49wr-vm6x">
 <h4>GHSA-29vq-49wr-vm6x</h4>
 <p class="sub">Aliases: CVE-2026-27199, PYSEC-2026-2320</p>
@@ -1229,7 +1229,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-29vq-49wr-vm6x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-27199">NVD CVE-2026-27199</a> · <a href="https://github.com/pallets/werkzeug/commit/f407712fdc60a09c2b3f4fe7db557703e5d9338d">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.1.6">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-29vq-49wr-vm6x</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-29vq-49wr-vm6x</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-hgf8-39gv-g3f2" id="adv-GHSA-hgf8-39gv-g3f2" data-advisory="GHSA-hgf8-39gv-g3f2">
 <h4>GHSA-hgf8-39gv-g3f2</h4>
 <p class="sub">Aliases: CVE-2025-66221, PYSEC-2026-2046</p>
@@ -1243,7 +1243,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-hgf8-39gv-g3f2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66221">NVD CVE-2025-66221</a> · <a href="https://github.com/pallets/werkzeug/commit/4b833376a45c323a189cd11d2362bcffdb1c0c13">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/3.1.4">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-hgf8-39gv-g3f2</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-hgf8-39gv-g3f2</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-87hc-h4r5-73f7" id="adv-GHSA-87hc-h4r5-73f7" data-advisory="GHSA-87hc-h4r5-73f7">
 <h4>GHSA-87hc-h4r5-73f7</h4>
 <p class="sub">Aliases: CVE-2026-21860, PYSEC-2026-2044</p>
@@ -1257,7 +1257,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-87hc-h4r5-73f7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-21860">NVD CVE-2026-21860</a> · <a href="https://github.com/pallets/werkzeug/commit/7ae1d254e04a0c33e241ac1cca4783ce6c875ca3">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-87hc-h4r5-73f7</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-87hc-h4r5-73f7</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-px8h-6qxv-m22q" id="adv-GHSA-px8h-6qxv-m22q" data-advisory="GHSA-px8h-6qxv-m22q">
 <h4>GHSA-px8h-6qxv-m22q</h4>
 <p class="sub">Aliases: CVE-2023-23934, PYSEC-2023-57</p>
@@ -1271,7 +1271,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-px8h-6qxv-m22q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-23934">NVD CVE-2023-23934</a> · <a href="https://github.com/pallets/werkzeug/commit/cf275f42acad1b5950c50ffe8ef58fe62cdce028">Commit</a> · <a href="https://github.com/pallets/werkzeug/releases/tag/2.2.3">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-px8h-6qxv-m22q</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-px8h-6qxv-m22q</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-jjg7-2v4v-x38h" id="adv-GHSA-jjg7-2v4v-x38h" data-advisory="GHSA-jjg7-2v4v-x38h">
 <h4>GHSA-jjg7-2v4v-x38h</h4>
 <p class="sub">Aliases: CVE-2024-3651, PYSEC-2024-60</p>
@@ -1285,7 +1285,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-jjg7-2v4v-x38h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-3651">NVD CVE-2024-3651</a> · <a href="https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d">Commit</a> · <a href="https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb">Fix reference</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-jjg7-2v4v-x38h</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-jjg7-2v4v-x38h</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-65pc-fj4g-8rjx" id="adv-GHSA-65pc-fj4g-8rjx" data-advisory="GHSA-65pc-fj4g-8rjx">
 <h4>GHSA-65pc-fj4g-8rjx</h4>
 <p class="sub">Aliases: CVE-2026-45409, PYSEC-2026-215</p>
@@ -1299,7 +1299,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-65pc-fj4g-8rjx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45409">NVD CVE-2026-45409</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-65pc-fj4g-8rjx</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-65pc-fj4g-8rjx</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-m2qf-hxjv-5gpq" id="adv-GHSA-m2qf-hxjv-5gpq" data-advisory="GHSA-m2qf-hxjv-5gpq">
 <h4>GHSA-m2qf-hxjv-5gpq</h4>
 <p class="sub">Aliases: CVE-2023-30861, PYSEC-2023-62</p>
@@ -1313,7 +1313,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m2qf-hxjv-5gpq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-30861">NVD CVE-2023-30861</a> · <a href="https://github.com/pallets/flask/commit/70f906c51ce49c485f1d355703e9cc3386b1cc2b">Commit</a> · <a href="https://github.com/pallets/flask/commit/afd63b16170b7c047f5758eb910c416511e9c965">Commit</a> · <a href="https://github.com/pallets/flask/releases/tag/2.2.5">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-m2qf-hxjv-5gpq</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-m2qf-hxjv-5gpq</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-68rp-wp8r-4726" id="adv-GHSA-68rp-wp8r-4726" data-advisory="GHSA-68rp-wp8r-4726">
 <h4>GHSA-68rp-wp8r-4726</h4>
 <p class="sub">Aliases: CVE-2026-27205, PYSEC-2026-2151</p>
@@ -1327,7 +1327,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-68rp-wp8r-4726">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-27205">NVD CVE-2026-27205</a> · <a href="https://github.com/pallets/flask/commit/089cb86dd22bff589a4eafb7ab8e42dc357623b4">Commit</a> · <a href="https://github.com/pallets/flask/releases/tag/3.1.3">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-68rp-wp8r-4726</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-68rp-wp8r-4726</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-cgwc-pv48-fhj5" id="adv-GHSA-cgwc-pv48-fhj5" data-advisory="GHSA-cgwc-pv48-fhj5">
 <h4>GHSA-cgwc-pv48-fhj5</h4>
 <p class="sub">Aliases: CVE-2026-48802, PYSEC-2026-3032</p>
@@ -1341,7 +1341,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-cgwc-pv48-fhj5">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48802">NVD CVE-2026-48802</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-cgwc-pv48-fhj5</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-cgwc-pv48-fhj5</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-m9gh-vj53-gvh9" id="adv-GHSA-m9gh-vj53-gvh9" data-advisory="GHSA-m9gh-vj53-gvh9">
 <h4>GHSA-m9gh-vj53-gvh9</h4>
 <p class="sub">Aliases: CVE-2026-48809, PYSEC-2026-3033</p>
@@ -1355,7 +1355,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-m9gh-vj53-gvh9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48809">NVD CVE-2026-48809</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-m9gh-vj53-gvh9</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-m9gh-vj53-gvh9</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-5w7q-77mv-v69f" id="adv-GHSA-5w7q-77mv-v69f" data-advisory="GHSA-5w7q-77mv-v69f">
 <h4>GHSA-5w7q-77mv-v69f</h4>
 <p class="sub">Aliases: CVE-2026-48804, PYSEC-2026-3042</p>
@@ -1369,7 +1369,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-5w7q-77mv-v69f">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48804">NVD CVE-2026-48804</a> · <a href="https://github.com/miguelgrinberg/python-socketio/commit/4bec3ef87bcfd6ab5b94cd3ac09d873283a6960e">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-5w7q-77mv-v69f</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-5w7q-77mv-v69f</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-g8c6-8fjj-2r4m" id="adv-GHSA-g8c6-8fjj-2r4m" data-advisory="GHSA-g8c6-8fjj-2r4m">
 <h4>GHSA-g8c6-8fjj-2r4m</h4>
 <p class="sub">Aliases: CVE-2025-61765, PYSEC-2026-1854</p>
@@ -1383,7 +1383,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-g8c6-8fjj-2r4m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-61765">NVD CVE-2025-61765</a> · <a href="https://github.com/miguelgrinberg/python-socketio/commit/53f6be094257ed81476b0e212c8cddd6d06ca39a">Commit</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-g8c6-8fjj-2r4m</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-g8c6-8fjj-2r4m</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-6w46-j5rx-g56g" id="adv-GHSA-6w46-j5rx-g56g" data-advisory="GHSA-6w46-j5rx-g56g">
 <h4>GHSA-6w46-j5rx-g56g</h4>
 <p class="sub">Aliases: CVE-2025-71176, PYSEC-2026-1845</p>
@@ -1397,7 +1397,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-6w46-j5rx-g56g">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-71176">NVD CVE-2025-71176</a> · <a href="https://github.com/pytest-dev/pytest/commit/95d8423bd24992deea5b9df32555fa1741679e2c">Commit</a> · <a href="https://github.com/pytest-dev/pytest/pull/14343">Pull request</a> · <a href="https://github.com/pytest-dev/pytest/releases/tag/9.0.3">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-6w46-j5rx-g56g</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-6w46-j5rx-g56g</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-j8r2-6x86-q33q" id="adv-GHSA-j8r2-6x86-q33q" data-advisory="GHSA-j8r2-6x86-q33q">
 <h4>GHSA-j8r2-6x86-q33q</h4>
 <p class="sub">Aliases: CVE-2023-32681, PYSEC-2023-74</p>
@@ -1411,7 +1411,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-j8r2-6x86-q33q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-32681">NVD CVE-2023-32681</a> · <a href="https://github.com/psf/requests/commit/74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5">Commit</a> · <a href="https://github.com/psf/requests/releases/tag/v2.31.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-j8r2-6x86-q33q</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-j8r2-6x86-q33q</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-9wx4-h78v-vm56" id="adv-GHSA-9wx4-h78v-vm56" data-advisory="GHSA-9wx4-h78v-vm56">
 <h4>GHSA-9wx4-h78v-vm56</h4>
 <p class="sub">Aliases: CVE-2024-35195, PYSEC-2026-1873</p>
@@ -1425,7 +1425,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9wx4-h78v-vm56">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-35195">NVD CVE-2024-35195</a> · <a href="https://github.com/psf/requests/commit/a58d7f2ffb4d00b46dca2d70a3932a0b37e22fac">Commit</a> · <a href="https://github.com/psf/requests/pull/6655">Pull request</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-9wx4-h78v-vm56</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-9wx4-h78v-vm56</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-gc5v-m9x4-r6x2" id="adv-GHSA-gc5v-m9x4-r6x2" data-advisory="GHSA-gc5v-m9x4-r6x2">
 <h4>GHSA-gc5v-m9x4-r6x2</h4>
 <p class="sub">Aliases: CVE-2026-25645, PYSEC-2026-2275</p>
@@ -1439,7 +1439,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-gc5v-m9x4-r6x2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-25645">NVD CVE-2026-25645</a> · <a href="https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7">Commit</a> · <a href="https://github.com/psf/requests/releases/tag/v2.33.0">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-gc5v-m9x4-r6x2</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-gc5v-m9x4-r6x2</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="GHSA-9hjg-9r4m-mvj7" id="adv-GHSA-9hjg-9r4m-mvj7" data-advisory="GHSA-9hjg-9r4m-mvj7">
 <h4>GHSA-9hjg-9r4m-mvj7</h4>
 <p class="sub">Aliases: CVE-2024-47081, PYSEC-2026-1872</p>
@@ -1453,7 +1453,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9hjg-9r4m-mvj7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47081">NVD CVE-2024-47081</a> · <a href="https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef">Commit</a> · <a href="https://github.com/psf/requests/pull/6965">Pull request</a> · <a href="https://github.com/psf/requests/releases/tag/v2.32.4">Release</a></p>
 
 
-<p class="advisory-query"><code>audit query advisories --id GHSA-9hjg-9r4m-mvj7</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-9hjg-9r4m-mvj7</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>

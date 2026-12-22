@@ -56,6 +56,8 @@ list and exceeds the 65,536-character limit of a pull-request comment.
   list and the text `audit query dep '<id>'`. The ID holds a member directory from the repository,
   so it is always in single quotes. An ID with a single quote, a backtick or an unprintable
   character gets no command; the line says so and names the replay that restores the per-copy lines.
+  Every query command of the report names `--bundle`: one with an ID in the words after it, with
+  the folder to use, and any other as `--bundle <this folder>`, as in `digest.md`.
 - Every fact visible today remains reachable in the report, below the first screen, except
   advisory detail, which is reduced as "Report: advisory content" sets out and stays complete in
   `findings.json`.
@@ -100,7 +102,7 @@ list and exceeds the 65,536-character limit of a pull-request comment.
    residual (a line of one dependency's `residual[]`), shared package, vendored owner or
    unattributed. Each left copy is listed once, inside its line's collapsed detail, from the
    in-memory placement of section 2; when the placement disagrees with the stored records, the
-   detail holds the record's capped list and `audit query dep <id>`.
+   detail holds the record's capped list and `audit query dep '<id>'`.
 6. **Section index** to everything below: per-dependency detail, advisories, maintenance and
    runtime lifecycle, services and images, coverage and limits, other counting units, run
    provenance.
@@ -194,8 +196,8 @@ in this order:
    `left open (<reason>)`; a copy cleared by a row that predicts no version for the package
    shows `cleared by <row ID>; version not predicted`. When the placement disagrees with the
    stored records, the confirmation lines are replaced by the record's capped list and
-   `audit query dep <id>`. A disagreement between sources, or a version below a stated fixed version, is shown as a
-   warning and is never collapsed.
+   `audit query dep '<id>'`. A disagreement between sources, or a version below a stated fixed
+   version, is shown as a warning and is never collapsed.
 5. The libraries the advisory affects, as links to their rows.
 6. At most five links: the advisory database record; the NVD record for each CVE (at most
    two); then references whose URL is a commit, a pull or merge request, a release tag, a
@@ -212,7 +214,10 @@ Removed from the HTML: the full reference list, the per-source evidence blocks w
 repeated mechanism, symbol and CVSS tables, the NVD analysis status and per-CVE status lines when
 every source answered, and CVSS vector strings. All of it stays in `findings.json`. Each block
 ends with `audit query advisories --id <ID>`, which prints the advisory's summary fields
-([05](05-audit-query.md)).
+([05](05-audit-query.md)). The tool's report supplies the ID, and the readers do not check it for
+shell characters. The command is printed only when the ID starts with a letter or digit and
+otherwise holds only letters, digits and `: . _ -`; any other ID gets a line that says there is no
+command and that the advisory's fields are in `findings.json`.
 
 **Evidence for the description rule.** Sampled on 2026-12-08 from the saved start audits of
 NodeGoat, vuln-nextjs and vulnerable-node: 286 distinct advisories.
@@ -320,7 +325,7 @@ sections, so the two files cannot drift. `markdown()` and its entity escaping ar
 | AC10 | Size: `report.html` for the extended synthetic large graph (`testgraph.Build` with its new parameters: 30 dependencies, 190 affected copies, 220 advisories with 1.65 occurrences each and 38 references each) is at most 1.2 MB. | `TestReportSizeBudget` in `audit/cli/report_decisions_test.go`; CI |
 | AC11 | `audit report --out <bundle>` regenerates both files offline and byte-identically to the run's own output. | `TestReportCommand` in `audit/cli/bundle_replay_test.go` and `TestReportRerenderSkipsTrials` in `audit/cli/digest_output_test.go`, with updated goldens; CI |
 | AC12 | Saved bundles after replay (`ZAZZLES_AUDIT_SAVED_BUNDLES`): NodeGoat `report.html` at most 1.2 MB, the end of its `Left open` section within `report.FirstScreenBudget` for the rows and lines shown (and over it when each row carries twice the per-row allowance, or each line four times the per-line allowance, in added detail), and `summary.md` at most 60,000 bytes; vuln-nextjs `summary.md` at most 12,000 bytes and its `Left open` end within the same budget. Skipped by default because the bundles are not in the repository. | `TestSavedBundleReports` in `audit/cli/report_decisions_test.go`; run by the lead with `ZAZZLES_AUDIT_SAVED_BUNDLES` set; measured values in the run log |
-| AC13 | Advisory content: an advisory block holds the items of "Report: advisory content" in order and nothing else; the title is whole and the added description is at most 400 characters and ends at a sentence boundary as defined there (no split after `e.g.` or a list number; a version number at the end of a sentence does end it), except a single longer sentence, which is cut at a word boundary with an ellipsis; a final sentence ending in a colon is dropped when another precedes it; each CWE ID links to its definition page; a description that repeats the title is not shown; a leading heading or label is dropped and reading stops at the next heading or code fence; a text that starts with a title heading or a bold field line starts at its first listed-label heading; Markdown marks, inline code marks, code fences and HTML tags do not appear, and the two template questions are dropped; NVD text is used only when the advisory database has none and is taken from the first CVE in alias order; the product-introduction sentence is skipped for both sources, and a first sentence that contains a word of the closed flaw list is kept; at most five links appear: the advisory database record, then the NVD records, then fix-shaped URLs by kind (commit, pull or merge request, release tag, compare view, patch file), then typed or tagged fix references; a fixture whose only fix evidence is an untyped commit URL among 38 references renders that commit, and a vendor bulletin tagged `Patch` is listed after every commit, pull request and release link; a fixture advisory with 38 references and two NVD records renders no source-evidence block and no vector string; the version-to-patch lines name each source's fixed version and one confirmation line per affected copy; for an advisory on a transitive package whose set record holds several moves with different targets (as `minimist` `0.0.8` to `0.2.4` and `1.2.0` to `1.2.8`), each copy's confirmation names the target of the move that clears that copy's location in the in-memory placement, not the declared dependency's target; when the placement disagrees with the stored records the confirmation lines are replaced by the record's capped list and `audit query dep <id>`; a copy left open shows `left open (<reason>)`, and a copy cleared by a row that predicts no version for the package shows `cleared by <row ID>; version not predicted`; a version below a stated fixed version, and two sources that disagree, each render the warning outside any collapsed element; each block ends with `audit query advisories --id <ID>`. | `TestReportAdvisoryContent` (table) in `audit/internal/report/report_test.go`; CI |
+| AC13 | Advisory content: an advisory block holds the items of "Report: advisory content" in order and nothing else; the title is whole and the added description is at most 400 characters and ends at a sentence boundary as defined there (no split after `e.g.` or a list number; a version number at the end of a sentence does end it), except a single longer sentence, which is cut at a word boundary with an ellipsis; a final sentence ending in a colon is dropped when another precedes it; each CWE ID links to its definition page; a description that repeats the title is not shown; a leading heading or label is dropped and reading stops at the next heading or code fence; a text that starts with a title heading or a bold field line starts at its first listed-label heading; Markdown marks, inline code marks, code fences and HTML tags do not appear, and the two template questions are dropped; NVD text is used only when the advisory database has none and is taken from the first CVE in alias order; the product-introduction sentence is skipped for both sources, and a first sentence that contains a word of the closed flaw list is kept; at most five links appear: the advisory database record, then the NVD records, then fix-shaped URLs by kind (commit, pull or merge request, release tag, compare view, patch file), then typed or tagged fix references; a fixture whose only fix evidence is an untyped commit URL among 38 references renders that commit, and a vendor bulletin tagged `Patch` is listed after every commit, pull request and release link; a fixture advisory with 38 references and two NVD records renders no source-evidence block and no vector string; the version-to-patch lines name each source's fixed version and one confirmation line per affected copy; for an advisory on a transitive package whose set record holds several moves with different targets (as `minimist` `0.0.8` to `0.2.4` and `1.2.0` to `1.2.8`), each copy's confirmation names the target of the move that clears that copy's location in the in-memory placement, not the declared dependency's target; when the placement disagrees with the stored records the confirmation lines are replaced by the record's capped list and `audit query dep '<id>'`; a copy left open shows `left open (<reason>)`, and a copy cleared by a row that predicts no version for the package shows `cleared by <row ID>; version not predicted`; a version below a stated fixed version, and two sources that disagree, each render the warning outside any collapsed element; each block ends with `audit query advisories --id <ID>`, or with the no-command line for an ID that is not plain. | `TestReportAdvisoryContent` (table) in `audit/internal/report/report_test.go`; `TestPageQueryCommands` in `audit/internal/report/query_command_test.go`; CI |
 
 ## 7. Verification scenarios
 
@@ -440,8 +445,8 @@ and delete the entity escaper. Do not change any JSON output.
     (`report.Mismatched`); the run path renders from the build it just wrote, so it never
     disagrees.
   - **Fallback query.** `audit query dep <id>` refuses a bundle whose records disagree with the
-    placement (`records_mismatch`, 05). Each fallback line therefore adds "after the bundle is
-    replayed with `audit ingest --raw`". Open item for 05's owner: the query the fallback names
+    placement (`records_mismatch`, 05). Each fallback line therefore names `--bundle` and the folder
+    written by `audit ingest --raw`. Open item for 05's owner: the query the fallback names
     cannot answer until the bundle is replayed.
   - **Version to patch.** The fixed-version check uses the copy's line (rule text corrected
     above); "every stated fixed version" would flag every target on a lower line. The audit

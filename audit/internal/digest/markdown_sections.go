@@ -212,11 +212,11 @@ func notShown(views []view, c collapse) []string {
 	}
 	if c.devNone {
 		n := count(func(r Record) bool { return hiddenRow(r, collapse{devNone: true}) })
-		out = append(out, fmt.Sprintf("%s of class `none` collapsed: `audit query deps --scope dev --class none`.", quantity(n, "development row")))
+		out = append(out, fmt.Sprintf("%s of class `none` collapsed: `audit query deps --scope dev --class none --bundle <this folder>`.", quantity(n, "development row")))
 	}
 	if c.devNoCommand {
 		n := count(func(r Record) bool { return hiddenRow(r, collapse{devNoCommand: true}) })
-		out = append(out, fmt.Sprintf("%s of class `refresh-in-range` or `override` without a command collapsed: `audit query deps --scope dev --class refresh-in-range,override`.", quantity(n, "development row")))
+		out = append(out, fmt.Sprintf("%s of class `refresh-in-range` or `override` without a command collapsed: `audit query deps --scope dev --class refresh-in-range,override --bundle <this folder>`.", quantity(n, "development row")))
 	}
 	if c.setLines {
 		n := 0
@@ -227,7 +227,7 @@ func notShown(views []view, c collapse) []string {
 				}
 			}
 		}
-		out = append(out, fmt.Sprintf("%s beyond the first 20 of each set collapsed: `audit query deps --kind package`.", quantity(n, "set line")))
+		out = append(out, fmt.Sprintf("%s beyond the first 20 of each set collapsed: `audit query deps --kind package --bundle <this folder>`.", quantity(n, "set line")))
 	}
 	if c.devLeft {
 		dev := 0
@@ -236,10 +236,10 @@ func notShown(views []view, c collapse) []string {
 				dev++
 			}
 		}
-		out = append(out, fmt.Sprintf("%s of Left open beyond the first 20 collapsed: `audit query left --scope dev`.", quantity(max(dev-20, 0), "development line")))
+		out = append(out, fmt.Sprintf("%s of Left open beyond the first 20 collapsed: `audit query residual --scope dev --by owner --bundle <this folder>`.", quantity(max(dev-20, 0), "development line")))
 	}
 	if c.devNotes {
-		out = append(out, "Notes beyond the command line dropped from development rows: `audit query deps --scope dev`.")
+		out = append(out, "Notes beyond the command line dropped from development rows: `audit query deps --scope dev --bundle <this folder>`.")
 	}
 	return out
 }

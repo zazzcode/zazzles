@@ -34,7 +34,7 @@
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
 <dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>8430e794</code>.</dd><dt>Project root (yarn)</dt><dd>tool <code>osv-scanner 2.7.1</code>, lockfile <code>yarn.lock</code> <code>sha256:1fba9425</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24.0.0</code> (supported); target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 4 build, cache, metadata or output directories</code>.</dd><dt>Other units, not used below</dt><dd>6 affected package versions; 9 advisories; 9 advisory ID sets; 9 occurrences.</dd></dl>
 <ul class="release-age"><li><code>.</code> (yarn): Release age: declared none; effective 1440 minutes (<code>zazzles-floor</code>).</li></ul>
-<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (2 <code>supported</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:07:32.249187Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (2 <code>supported</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:07:32.249187Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime --bundle &lt;this folder&gt;</code>.</li></ul></div></details></section>
 <details class="ledger no-print" id="ledger"><summary>Saved dependency records · 10 rows</summary>
 <section class="scope"><h2>Workspace members of <code>.</code> (yarn)</h2><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
@@ -749,7 +749,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-q4v7-4rhw-9hqm">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2017-5941">NVD CVE-2017-5941</a></p>
 
 <p class="affected">0 of 1 covered · <a href="#instance-c-1fecde897d">Root · c-1fecde897d</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-q4v7-4rhw-9hqm</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-q4v7-4rhw-9hqm</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="Prototype Pollution in minimist" id="adv-GHSA-xvch-5gv4-984h" data-advisory="GHSA-xvch-5gv4-984h">
 <h4>GHSA-xvch-5gv4-984h</h4>
 <p class="sub">Aliases: CVE-2021-44906</p>
@@ -763,7 +763,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-xvch-5gv4-984h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44906">NVD CVE-2021-44906</a> · <a href="https://github.com/minimistjs/minimist/commit/34e20b8461118608703d6485326abbb8e35e1703">Commit</a> · <a href="https://github.com/minimistjs/minimist/commit/bc8ecee43875261f4f17eb20b1243d3ed15e70eb">Commit</a> · <a href="https://github.com/minimistjs/minimist/commit/c2b981977fa834b223b408cfb860f933c9811e4d">Commit</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-08b4d3a265">Root · c-08b4d3a265</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-xvch-5gv4-984h</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-xvch-5gv4-984h</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="Prototype Pollution in JSON5 via Parse Method" id="adv-GHSA-9c47-m6qq-7p4h" data-advisory="GHSA-9c47-m6qq-7p4h">
 <h4>GHSA-9c47-m6qq-7p4h</h4>
 <p class="sub">Aliases: CVE-2022-46175</p>
@@ -777,7 +777,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-9c47-m6qq-7p4h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-46175">NVD CVE-2022-46175</a> · <a href="https://github.com/json5/json5/commit/62a65408408d40aeea14c7869ed327acead12972">Commit</a> · <a href="https://github.com/json5/json5/commit/7774c1097993bc3ce9f0ac4b722a32bf7d6871c8">Commit</a> · <a href="https://github.com/json5/json5/pull/298">Pull request</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-4869a0d49d">Root · c-4869a0d49d</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-9c47-m6qq-7p4h</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-9c47-m6qq-7p4h</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="ws: Memory exhaustion DoS from tiny fragments and data chunks" id="adv-GHSA-96hv-2xvq-fx4p" data-advisory="GHSA-96hv-2xvq-fx4p">
 <h4>GHSA-96hv-2xvq-fx4p</h4>
 <p class="sub">Aliases: CVE-2026-48779</p>
@@ -791,7 +791,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-96hv-2xvq-fx4p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48779">NVD CVE-2026-48779</a> · <a href="https://github.com/websockets/ws/commit/fd36cd864fcdf62a08273a99e19a7d975401fee8">Commit</a> · <a href="https://github.com/websockets/ws/commit/bca91adf15677e47dbe4f959653452727be28b94">Commit</a> · <a href="https://github.com/websockets/ws/commit/b5372ac67bb97a773727b8e9f5035a8123556d53">Commit</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-96hv-2xvq-fx4p</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-96hv-2xvq-fx4p</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="ws affected by a DoS when handling a request with many HTTP headers" id="adv-GHSA-3h5v-q93c-6h6q" data-advisory="GHSA-3h5v-q93c-6h6q">
 <h4>GHSA-3h5v-q93c-6h6q</h4>
 <p class="sub">Aliases: CVE-2024-37890</p>
@@ -805,7 +805,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-3h5v-q93c-6h6q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-37890">NVD CVE-2024-37890</a> · <a href="https://github.com/websockets/ws/commit/22c28763234aa75a7e1b76f5c01c181260d7917f">Commit</a> · <a href="https://github.com/websockets/ws/commit/4abd8f6de4b0b65ef80b3ff081989479ed93377e">Commit</a> · <a href="https://github.com/websockets/ws/commit/e55e5106f10fcbaac37cfa89759e4cc0d073a52c">Commit</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-3h5v-q93c-6h6q</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-3h5v-q93c-6h6q</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="ws: Memory exhaustion DoS via unbounded automatic pong responses" id="adv-GHSA-37g9-w4hg-h9qr" data-advisory="GHSA-37g9-w4hg-h9qr">
 <h4>GHSA-37g9-w4hg-h9qr</h4>
 <p class="sub">Aliases: CVE-2026-140009</p>
@@ -819,7 +819,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-37g9-w4hg-h9qr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-140009">NVD CVE-2026-140009</a> · <a href="https://github.com/websockets/ws/commit/560e071478550f1227271b09993caff97753f1a1">Commit</a> · <a href="https://github.com/websockets/ws/commit/718c33c8e1ca09a01403eaddea9119b02a63ccfe">Commit</a> · <a href="https://github.com/websockets/ws/commit/8a10a6ad25b04b6a02c56d7237792b7e4ade12b7">Commit</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-37g9-w4hg-h9qr</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-37g9-w4hg-h9qr</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="ws: Uninitialized memory disclosure" id="adv-GHSA-58qx-3vcg-4xpx" data-advisory="GHSA-58qx-3vcg-4xpx">
 <h4>GHSA-58qx-3vcg-4xpx</h4>
 <p class="sub">Aliases: CVE-2026-45736</p>
@@ -833,7 +833,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-58qx-3vcg-4xpx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45736">NVD CVE-2026-45736</a> · <a href="https://github.com/websockets/ws/commit/c0327ec15a54d701eb6ccefaa8bef328cfc03086">Commit</a> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-58qx-3vcg-4xpx">Fix reference</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-58qx-3vcg-4xpx</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-58qx-3vcg-4xpx</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="path-to-regexp outputs backtracking regular expressions" id="adv-GHSA-37ch-88jc-xwx2" data-advisory="GHSA-37ch-88jc-xwx2">
 <h4>GHSA-37ch-88jc-xwx2</h4>
 <p class="sub">Aliases: CVE-2024-45296, CVE-2026-4867, GHSA-9wv6-86v2-598j</p>
@@ -847,7 +847,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-37ch-88jc-xwx2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-45296">NVD CVE-2024-45296</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-4867">NVD CVE-2026-4867</a> · <a href="https://github.com/pillarjs/path-to-regexp/commit/29b96b4a1de52824e1ca0f49a701183cc4ed476f">Commit</a> · <a href="https://github.com/pillarjs/path-to-regexp/commit/60f2121e9b66b7b622cc01080df0aabda9eedee6">Commit</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-0151cabdd2">Root · c-0151cabdd2</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-37ch-88jc-xwx2</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-37ch-88jc-xwx2</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 <article class="advisory" data-record="advisory" data-title="cookie accepts cookie name, path, and domain with out of bounds characters" id="adv-GHSA-pxg6-pf52-xh8x" data-advisory="GHSA-pxg6-pf52-xh8x">
 <h4>GHSA-pxg6-pf52-xh8x</h4>
 <p class="sub">Aliases: CVE-2024-47764</p>
@@ -861,7 +861,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p class="advisory-links"><a href="https://github.com/advisories/GHSA-pxg6-pf52-xh8x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47764">NVD CVE-2024-47764</a> · <a href="https://github.com/jshttp/cookie/commit/e10042845354fea83bd8f34af72475eed1dadf5c">Commit</a> · <a href="https://github.com/jshttp/cookie/pull/167">Pull request</a></p>
 
 <p class="affected">1 of 1 covered · <a href="#instance-c-19358ecfdf">Root · c-19358ecfdf</a> </p>
-<p class="advisory-query"><code>audit query advisories --id GHSA-pxg6-pf52-xh8x</code></p></article>
+<p class="advisory-query"><code>audit query advisories --id GHSA-pxg6-pf52-xh8x</code> with <code>--bundle</code> and this report&#39;s folder.</p></article>
 
 </section>
 <section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>

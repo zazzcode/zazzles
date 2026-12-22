@@ -101,7 +101,9 @@ That difference does not make a row above the parent of this row's unit; only
 confirm `Clears` on the integrated result. Run a row's commands in order from
 its `cwd`, relative to the repository root. When
 `action.commands_more` is above zero, take the full command from `digest.md`
-or from the member `package` records. A row that another row or a set clears
+or from the member `package` records; for a pnpm override set, take the whole
+line from `digest.md` only, because each member's line replaces the map with
+its own key. A row that another row or a set clears
 shows `in #n` in `digest.md`, and the row or set ID in `clears.via`. Use each
 class this way:
 
@@ -127,8 +129,13 @@ class this way:
   dependent that never needed it; use it only when the set moves every
   installed copy of the name to the same target. A `<name>@<from>` key (npm,
   pnpm) moves every copy whose dependent's requested range admits `<from>`,
-  not only the copy installed at `<from>`. A parent-scoped key (the manager's
-  `parent>name` or nested form) moves only that dependent's copy. After the
+  not only the copy installed at `<from>`; `audit query copy` prints each
+  dependent's `range` when the lock records it. A parent-scoped key moves the
+  name only under that dependent: pnpm's `parent>name` reaches that parent's
+  own dependency (one parent per key); npm's nested form reaches the name
+  anywhere beneath the parent. Give the parent its version when more than one
+  version of it is installed. Audit's harness ran neither form, so the lock
+  check decides. After the
   refresh, check in the lock that only the moved versions changed. If another
   version moved, narrow the key and repeat, or hold the row. The set
   applies without an owner decision, but an override can conceal an
@@ -197,8 +204,12 @@ Do this only for a Yarn project that inspect admitted (see
 ## Apply and verify pnpm work
 
 1. Run the project's pinned pnpm (Corepack and the `packageManager` field). A
-   row whose `command_reason` is `template_unverified` was not confirmed on
-   that major: apply its class and target by a targeted trial, then check
+   row whose `command_reason` is `template_unverified` has no confirmed
+   command for its case: the major is not confirmed, or a guard withheld the
+   command (a refresh of a name a manifest declares; for the override set, a
+   copy of the name outside the set, differing targets, or an existing
+   override Audit could not carry over). Apply its class and target by a
+   targeted trial under the rules of the Sets bullet, then check
    that the changed files are the ones its class allows (the lock alone for a
    refresh; the declaring manifests and the lock for an owner row; the file
    that holds the overrides and the lock for the override set).
@@ -209,7 +220,11 @@ Do this only for a Yarn project that inspect admitted (see
    `pnpm.overrides` in `package.json`.
    `pnpm config set --location=project --json overrides '<map>'` writes the
    field there and keeps the file's comments, but replaces the whole map:
-   include the overrides the lock's `overrides:` block already lists.
+   include the overrides the lock's `overrides:` block already lists (both
+   measured on pnpm 11.25.0 and 12.23.0). If a listed key already forces a
+   member's package (the same name, alone, with a range or after `>`) to
+   another version, change nothing: hold the row and report the existing
+   key. The same key with the same value stays as it is.
 3. A refresh with `pnpm update -r <names>` changes only the lock when no
    manifest declares any of the names; pnpm rewrites the range of a declared
    one. If a manifest changed, discard the trial: refresh only the names no

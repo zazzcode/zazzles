@@ -182,7 +182,13 @@ func (s *moduleSet) findMounts(selected []string) {
 		}
 		left = next
 	}
+	// The search asks for the ways of routers before the routes do. Where a limit cuts the
+	// ways, what is kept depends on who asks first, so what the search kept and counted is
+	// put back: the routes find the ways, and the limits, as without the search.
+	x := s.mounts
+	places, tooDeep, last, cut, steps := maps.Clone(x.places), slices.Clone(x.tooDeep), x.last, x.cut, x.steps
 	s.findHandovers()
+	x.places, x.tooDeep, x.last, x.cut, x.steps = places, tooDeep, last, cut, steps
 }
 
 // findHandovers notes, for each router with routes, the first call or new expression of a

@@ -6,7 +6,7 @@
 
 ## Usage evidence
 
-`run` scans the files of each npm and pnpm project with affected copies for references to the
+`run` scans the files of each npm, pnpm and Yarn project with affected copies for references to the
 declared direct dependencies those copies are reached from, and captures the result in
 `raw/projects/<n>/usage.json`. The scan root is the project directory, which for a workspace
 is the workspace root, so a dependency one member declares is matched in every member's files
@@ -77,7 +77,7 @@ template literal beginning `./`, `../` or `/`; and the literal text after that s
 first expression, holds a named directory (`__dirname + "/../config/env/" + name`,
 `path.join(__dirname, "config", name)`), while no literal text, adjacent pieces joined, contains
 `node_modules`.
-[Usage fields](../records.md#usage-evidence)
+[Usage fields](../records.md#usage-evidence) · [Yarn bin names and install scripts](ecosystems.md#yarn-copies)
 
 **What we recommend.** Treat `remove-unused` as a recommendation. Confirm it with your own usage search, uninstall,
 then run the project's install, build and tests before merging. Read an `inconclusive` row's

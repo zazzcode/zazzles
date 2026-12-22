@@ -2,7 +2,7 @@
 
 # Dependency Audit
 
-Audit checks the dependency versions recorded in npm, pnpm, Python and Composer-based
+Audit checks the dependency versions recorded in npm, pnpm, Yarn, Python and Composer-based
 PHP projects against known advisories. It reports which projects it could check
 and can suggest upgrades. You review and apply any changes separately.
 

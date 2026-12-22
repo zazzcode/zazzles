@@ -31,6 +31,8 @@ func TestSBOMGallery(t *testing.T) {
 		{"capital", "70c0bfd93d83b266f8e85fb7b21509718b657ac0", 1482, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}, {Project: "frontend", Ecosystem: "yarn", Source: "frontend/yarn.lock", Members: []string{"."}, Scope: "prod"}}},
 		{"DVWA", "a1978a2fed195acd093010af6395f86a281537ca", 6, []Input{{Project: "vulnerabilities/api", Ecosystem: "php", Source: "vulnerabilities/api/composer.lock", Members: []string{"."}, Scope: "prod"}}},
 		{"Damn-Vulnerable-GraphQL-Application", "a961308c02d1fb462b192681c336b0739e432da7", 46, []Input{{Project: ".", Ecosystem: "python", Source: "requirements.txt", Members: []string{"."}, Scope: "prod"}}},
+		{"vuln-yarn-berry", "9c42c8b626fbb269cffa3d6d4ff58f60a3904122", 0, []Input{{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: yarnSampleMembers, Scope: "prod"}}},
+		{"vuln-yarn-classic", "836763f10e5c439b58eab911d80846ee3b47655d", 0, []Input{{Project: ".", Ecosystem: "yarn", Source: "yarn.lock", Members: yarnSampleMembers, Scope: "prod"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join("../../../docs/samples/dependency-audit", tc.name)
@@ -43,7 +45,7 @@ func TestSBOMGallery(t *testing.T) {
 						t.Fatal(err)
 					}
 					if in.Ecosystem == "yarn" {
-						if in.Declarations, err = galleryYarnDeclarations(root, tc.name, tc.rev, path.Join(in.Project, "package.json")); err != nil {
+						if in.Declarations, err = galleryYarnDeclarations(root, tc.name, tc.rev, in.Project, in.Members); err != nil {
 							t.Fatal(err)
 						}
 					}
@@ -100,20 +102,28 @@ func pinnedFile(root, name, rev, file string) ([]byte, error) {
 	return cmd.Output()
 }
 
-// galleryYarnDeclarations builds a single-member Yarn project's declarations from its pinned
-// package.json as a run on the public registry saves them: ranges the copy graph admits are kept
-// and the root resolutions are read with the same rule.
-func galleryYarnDeclarations(root, name, rev, manifest string) ([]byte, error) {
-	data, err := pinnedFile(root, name, rev, manifest)
-	if err != nil {
-		return nil, err
-	}
+// yarnSampleMembers are the workspace members of both Yarn samples, as their runs list them.
+var yarnSampleMembers = []string{".", "packages/api", "packages/shared", "packages/web"}
+
+// galleryYarnDeclarations builds a Yarn project's declarations from the pinned package.json of
+// every member, as a run on the public registry saves them: ranges the copy graph admits are
+// kept and the root's resolutions are read with the same rule.
+func galleryYarnDeclarations(root, name, rev, project string, members []string) ([]byte, error) {
 	keep := func(rng string) bool { return rng != "" && pnpm.CopySelector(rng) == rng }
-	member, err := yarnlock.ReadMember(".", data, keep)
-	if err != nil {
-		return nil, err
+	d := yarnlock.Declarations{RegistryPublic: true}
+	for _, dir := range members {
+		data, err := pinnedFile(root, name, rev, path.Join(project, dir, "package.json"))
+		if err != nil {
+			return nil, err
+		}
+		member, err := yarnlock.ReadMember(dir, data, keep)
+		if err != nil {
+			return nil, err
+		}
+		d.Members = append(d.Members, member)
+		if dir == "." {
+			d.Resolutions, d.ResolutionsIncomplete, _ = yarnlock.ReadResolutions(data, keep)
+		}
 	}
-	d := yarnlock.Declarations{Members: []yarnlock.Member{member}, RegistryPublic: true}
-	d.Resolutions, d.ResolutionsIncomplete, _ = yarnlock.ReadResolutions(data, keep)
 	return d.Encode()
 }

@@ -68,16 +68,34 @@ A route of a Flask or Quart Blueprint, or of a FastAPI `APIRouter`, gets the pre
 frameworks, `url_prefix` takes the place of the Blueprint's own prefix, and `prefix` comes before the router's own.
 Django `include` adds the prefix of the including file.
 
-The prefix must be a literal text. A prefix that is not literal, such as `url_prefix=os.environ.get('API_PREFIX')`,
-is left out, and nothing says so: the route has no gap for it. On a Blueprint mount it also takes away the
-Blueprint's own prefix, so `/own/list` is shown as `/list`. On `include_router` the router's own prefix stays. Compare
-the paths of such routes with your application.
+The prefix must be a literal text. A prefix that is not literal, at the mount or where the Blueprint or router is
+made, such as `url_prefix=os.environ.get('API_PREFIX')`, is left out of the path, and the route has the gap
+`route_mount_unresolved`: a part of the prefix is not read and the path is shown without it. On a Blueprint mount a
+prefix that is not literal also takes away the Blueprint's own prefix, so `/own/list` is shown as `/list`. On
+`include_router` the router's own prefix stays. Compare the paths of such routes with your application.
 
-A Blueprint or router must be mounted exactly once. When it is mounted twice, or no mount is found, each of its
-routes is listed once and has the gap `route_mount_unresolved`. A Blueprint mounted at `/v1` and at `/v2` gives
-`/v2/list` only. One that is never mounted keeps its own prefix: `Blueprint('files', __name__, url_prefix='/files')`
-gives `/files/list`. Compare such routes with your application. The prefix of a router of an unknown framework is
-left out, and nothing says so: `Router(prefix='/v1')` with `/files` gives `/files`.
+Options passed as `**options`, at the mount or where the Blueprint or router is made, can hold a prefix and give the
+same gap, unless the call names the prefix itself: `app.include_router(router, prefix='/v1', **options)` is read as
+`/v1` with no gap. With `**options` alone on a Blueprint mount the Blueprint's own prefix stays: `/own/list` with the
+gap. Options of the application itself, `app = FastAPI(**settings)`, hold no prefix of its routes and give no gap.
+`url_prefix=None` where a Blueprint is made is no prefix. `None` at a mount or as the `path` of a Flask-RESTX
+namespace counts as not literal.
+
+A Blueprint or router must be mounted exactly once. When it is mounted twice or more, or no mount is found, each of
+its routes is listed once and has the gap `route_mount_unresolved`. A Blueprint mounted at `/v1` and at `/v2` gives
+`/v2/list` only: the path has the prefix of the last mount that names one. One that is never mounted keeps its own
+prefix: `Blueprint('files', __name__, url_prefix='/files')` gives `/files/list`. Compare such routes with your
+application. One entry for each mount is planned as a step of its own, which follows each chain of mounts that is read
+([issue 444](https://github.com/zazzcode/zazzles/issues/444)).
+
+Four prefixes are still left out with nothing that says so: the prefix of a Blueprint mounted once on a Blueprint, the
+path below which an application is mounted when its Blueprint or router is mounted once
+(`sub.include_router(router)` and `app.mount('/v2', sub)` give `/list`, not `/v2/list`), the prefix of a
+router of an unknown framework, `Router(prefix='/v1')` with `/files` gives `/files`, and that of a Django `include` below
+a path that is not text. Routes that a function of your code adds to a Blueprint, `bp.add_url_rule(...)` in a
+function, get one entry for each mount with a literal prefix on a name of the file as before, with nothing that says
+whether that name is the outermost object. A mount of such a Blueprint that is not read gives one more entry with the
+path that is known and the gap.
 
 ### Decorators on a route
 
@@ -377,10 +395,13 @@ time, an unresolved callback or a member from another package leaves a gap.
   message. So an answer that nobody outside sets the values does not close such a record; it stays in Review
   ([issue 328](https://github.com/zazzcode/zazzles/issues/328)).
 - Not followed completely: loops, comprehensions, [custom decorators](#decorators-on-a-route),
-  [mounts](#mounts-and-prefixes) that are not mounted once, exceptions,
+  [mounts](#mounts-and-prefixes) that are not read or not made once, exceptions,
   shared objects, template inheritance, macros and extensions of libraries. A call that could not be
   read and a limit that was reached stay visible as gaps and never count as protection.
-- A [mount prefix](#mounts-and-prefixes) that is not a literal text is left out of the path, and no gap says so.
+- A [mount prefix](#mounts-and-prefixes) that is not a literal text is left out of the path, with the gap
+  `route_mount_unresolved`. Four prefixes are left out with nothing that says so: that of a Blueprint mounted on a
+  Blueprint, the path below which an application is mounted, that of a router of an unknown framework, and that of a
+  Django `include` below a path that is not text.
 - Helper calls are followed to depth 3 and 24 calls per route. A source file can have 2 MiB, a value
   64 paths with 48 steps each. At most 2,000 functions without a route are read, each once. Generated routes: 128 for each registration site, loops of 128
   members, 8 factory levels and 10,000 steps per module.

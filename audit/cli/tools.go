@@ -26,9 +26,9 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.OSVScanner, run.OSVScanner + " (yarn)", run.Composer} {
 		var checked run.CheckedTool
 		if tool == run.OSVScanner+" (yarn)" {
-			checked = run.CheckYarnTool(env.Context, "", neutral, defaultTimeout)
+			checked = run.CheckYarnTool(env.Context, env.vars, "", neutral, defaultTimeout)
 		} else {
-			checked = run.CheckTool(env.Context, tool, "", neutral, "", defaultTimeout)
+			checked = run.CheckTool(env.Context, env.vars, tool, "", neutral, "", defaultTimeout)
 		}
 		found, tested, capability := "missing", "—", "unverified"
 		if checked.Path != "" {

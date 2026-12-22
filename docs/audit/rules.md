@@ -19,10 +19,11 @@ For a specific decision, choose the question below.
 
 | Rule | In short |
 |---|---|
-| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn; Bun is planned. |
+| <a id="where-findings-come-from"></a>[Where findings come from](reference/rules/discovery.md#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools, and OSV-Scanner for Yarn; Bun projects are found but not audited. |
 | <a id="repository-layout"></a>[Repository layout](reference/rules/discovery.md#repository-layout) | Discovery lists projects by directory and ecosystem, including unsupported and excluded ones, and classifies the layout. |
 | <a id="projects-and-workspaces"></a>[Projects and workspaces](reference/rules/discovery.md#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles in one directory or ambiguous membership fail the project, and a lockfile a claimed member keeps for itself is named as not audited. |
 | <a id="projects-and-lockfiles"></a>[Projects and lockfiles](reference/rules/discovery.md#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; npm and pnpm lockfile generation needs explicit approval, and Yarn's is never offered. |
+| <a id="bun-projects"></a>[Bun projects](reference/rules/discovery.md#bun-projects) | A Bun project (`bun.lock`, `bun.lockb` or a `bun` pin) is `unsupported` with no findings; a Bun lockfile beside another manager's lockfile fails as competing lockfiles; the content of `bun.lockb` is never parsed, and a member's Bun lockfile is recorded by size and digest only. |
 | <a id="production-and-development"></a>[Production and development](reference/rules/discovery.md#production-and-development) | The `all` and `dev` scopes compare an all-dependencies pass against a production pass on the same lockfile. |
 | <a id="one-record-per-version"></a>[One record per version](reference/rules/findings.md#one-record-per-version) | Audit shows one record per installed version, with advisories attached by affected range. |
 | <a id="dependency-paths"></a>[Dependency paths](reference/rules/findings.md#dependency-paths) | npm paths come from a breadth-first lockfile walk; missing entries use a fallback path. |
@@ -81,4 +82,4 @@ For a specific decision, choose the question below.
 | <a id="yarn-cross-check"></a>[Yarn cross-check](reference/rules/ecosystems.md#yarn-cross-check) | A registry package OSV-Scanner did not examine fails the project and keeps the records found. |
 | <a id="yarn-drift-and-resolutions"></a>[Yarn drift and resolutions](reference/rules/ecosystems.md#yarn-drift-and-resolutions) | Declarations missing from `yarn.lock` are listed as drift; only the root `resolutions` apply. |
 | <a id="yarn-copies"></a>[Yarn copies](reference/rules/ecosystems.md#yarn-copies) | One copy per locked resolution, `name@version`; an entry Audit cannot follow makes the assessment `partial`. |
-| <a id="yarn-candidates-and-runtime"></a>[Yarn candidates and runtime](reference/rules/ecosystems.md#yarn-candidates-and-runtime) | Candidates, runtime lifecycle, drivers and freshness as for npm; no command; an unreached copy stays unplanned. |
+| <a id="yarn-candidates-and-runtime"></a>[Yarn candidates and runtime](reference/rules/ecosystems.md#yarn-candidates-and-runtime) | Candidates, runtime lifecycle, drivers and freshness as for npm; commands only as confirmed for Yarn 1 or Yarn 4; an unreached copy stays unplanned. |

@@ -12,6 +12,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 var approvedRC = []string{"registry", "strict-ssl", "always-auth", "fetch-retries", "fetch-timeout",
@@ -33,9 +34,9 @@ const (
 	configReleaseAgeScope
 )
 
-func validatedConfig(name, dir, target, searchPath, toolPath string) ([]string, bool, string) {
+func validatedConfig(vars sysenv.Vars, name, dir, target, searchPath, toolPath string) ([]string, bool, string) {
 	project := projectConfig(name, dir, target)
-	outside, reason := checkOutsideConfig(name, toolPath, target)
+	outside, reason := checkOutsideConfig(vars, name, toolPath, target)
 	switch {
 	case outside == configUnsafe && reason != "":
 		return nil, false, reason
@@ -44,8 +45,9 @@ func validatedConfig(name, dir, target, searchPath, toolPath string) ([]string, 
 	case project == configReleaseAgeScope || outside == configReleaseAgeScope:
 		return nil, false, releaseAgeScopeReason
 	}
-	env := make([]string, 0, len(os.Environ())+15)
-	for _, item := range os.Environ() {
+	inherited := vars.Environ()
+	env := make([]string, 0, len(inherited)+15)
+	for _, item := range inherited {
 		key, _, _ := strings.Cut(item, "=")
 		upper := strings.ToUpper(key)
 		if strings.HasPrefix(upper, "NPM_CONFIG_") || strings.HasPrefix(upper, "PNPM_CONFIG_") {
@@ -66,7 +68,7 @@ func validatedConfig(name, dir, target, searchPath, toolPath string) ([]string, 
 		"COREPACK_ENV_FILE=0", "COREPACK_DEFAULT_TO_LATEST=0", "COREPACK_ENABLE_AUTO_PIN=0",
 		"npm_config_ignore_scripts=true", "npm_config_audit_level=info", "NO_COLOR=1", "npm_config_color=false")
 	if name == "npm" {
-		home, _ := os.UserHomeDir()
+		home, _ := vars.HomeDir()
 		user := filepath.Join(home, ".npmrc")
 		env = append(env, "npm_config_userconfig="+user, "npm_config_globalconfig="+os.DevNull,
 			"npm_config_package_lock=true", "npm_config_update_notifier=false")
@@ -304,16 +306,16 @@ func checkRC(data []byte, setting *ReleaseAgeSetting) int {
 	return configSafe
 }
 
-// PNPMConfigDir resolves the user-level pnpm configuration directory.
-func PNPMConfigDir(home string) (string, bool) {
+// PNPMConfigDir resolves the user-level pnpm configuration directory from home and vars.
+func PNPMConfigDir(vars sysenv.Vars, home string) (string, bool) {
 	config := filepath.Join(home, ".config", "pnpm")
 	if runtime.GOOS == "darwin" {
 		config = filepath.Join(home, "Library", "Preferences", "pnpm")
 	}
-	if runtime.GOOS == "windows" && os.Getenv("LOCALAPPDATA") != "" {
-		config = filepath.Join(os.Getenv("LOCALAPPDATA"), "pnpm", "config")
+	if runtime.GOOS == "windows" && vars.Get("LOCALAPPDATA") != "" {
+		config = filepath.Join(vars.Get("LOCALAPPDATA"), "pnpm", "config")
 	}
-	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+	if xdg := vars.Get("XDG_CONFIG_HOME"); xdg != "" {
 		if !filepath.IsAbs(xdg) {
 			return "", false
 		}

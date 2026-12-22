@@ -11,6 +11,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/zazzcode/zazzles/agent/internal/intake"
 )
 
 const bundleFileLimit = 256 << 20
@@ -208,6 +210,11 @@ func (s snapshot) scopeHolds(label string, projects []project) []string {
 				all = all || pass.Scope == "all"
 				production = production || pass.Scope == "prod"
 			}
+		}
+		if intake.OnePassScope(p.Ecosystem) == "all" {
+			// The detector has no production mode: Audit saves one pass with scope all and
+			// assigns each copy's scope from the manifests, so that pass proves both scopes.
+			production = all
 		}
 		if !all || !production {
 			holds = append(holds, label+"_scope_pair_unproven:"+k)

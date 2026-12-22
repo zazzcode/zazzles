@@ -51,7 +51,9 @@ const app = express(), a = express.Router(), b = express.Router(), c = express.R
 `
 
 // TestMounts holds the path of a route behind its mounts. The invented framework makes
-// its routers with new Site() and gives the same paths.
+// its routers with new Site() and gives the same paths. A third provider makes them with a
+// function of a package that the scanner has no code for, Router() and App(), as packages
+// that copy the router of Express do.
 func TestMounts(t *testing.T) {
 	const child = "import { exec } from 'node:child_process';\n"
 	for _, tt := range []struct {
@@ -81,8 +83,8 @@ func TestMounts(t *testing.T) {
 		{"a function that returns it", "function make() { const r = express.Router(); r.get('/b', show); return r; } app.use('/a', make());", nil, "GET /a/b"},
 		{"a circle", "a.get('/b', show); a.use('/x', a); ", nil, "GET /b"},
 	} {
-		for _, server := range []string{"express", "invented"} {
-			if server == "invented" && tt.name == "a file that only mounts" {
+		for _, server := range []string{"express", "invented", "factory"} {
+			if server != "express" && tt.name == "a file that only mounts" {
 				continue // only an application of Express is followed into a function
 			}
 			t.Run(tt.name+"/"+server, func(t *testing.T) {
@@ -90,10 +92,16 @@ func TestMounts(t *testing.T) {
 				for name, text := range tt.files {
 					files[name] = text
 				}
-				if server == "invented" {
+				switch server {
+				case "invented":
 					for name, text := range files {
 						text = strings.ReplaceAll(text, "import express from 'express';", "import { Site } from 'invented';")
 						files[name] = strings.ReplaceAll(strings.ReplaceAll(text, "express.Router()", "new Site()"), "express()", "new Site()")
+					}
+				case "factory":
+					for name, text := range files {
+						text = strings.ReplaceAll(text, "import express from 'express';", "import { App, Router } from 'routing';")
+						files[name] = strings.ReplaceAll(strings.ReplaceAll(text, "express.Router()", "Router()"), "express()", "App()")
 					}
 				}
 				report := scanSources(t, files)
@@ -110,7 +118,7 @@ func TestMounts(t *testing.T) {
 					}
 					ids[e.ID] = true
 					// A router that a function makes is not followed as one of Express.
-					if e.HTTP.Method == "GET" && e.HTTP.Framework == generalFramework != (server == "invented" || tt.name == "a function that returns it") {
+					if e.HTTP.Method == "GET" && e.HTTP.Framework == generalFramework != (server != "express" || tt.name == "a function that returns it") {
 						t.Errorf("%s: framework %s", e.Name, e.HTTP.Framework)
 					}
 				}

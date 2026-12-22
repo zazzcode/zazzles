@@ -321,9 +321,9 @@ func TestYarnTwoParentsGraph(t *testing.T) {
 	graph := copyGraph(t, "berry-two-parents", "yarn.lock", members, nil)
 	want := []string{
 		"packages/a/package.json|minimist||prod|minimist@1.2.5|",
-		"packages/a/package.json|shared||prod||unsupported_resolution",
+		"packages/a/package.json|shared||prod|shared@link:shared|",
 		"packages/b/package.json|minimist||prod|minimist@1.2.5|",
-		"packages/b/package.json|shared||prod||unsupported_resolution",
+		"packages/b/package.json|shared||prod|shared@link:shared|",
 	}
 	if got := edgeLines(graph); !slices.Equal(got, want) {
 		t.Fatalf("edges\n%s", strings.Join(got, "\n"))
@@ -339,8 +339,12 @@ func TestYarnTwoParentsGraph(t *testing.T) {
 	if slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "reached from no declared root") }) {
 		t.Fatalf("limits %q", limits)
 	}
+	// Both members' link:../../shared is one followed package in the project (Audit 23 D-3).
+	if n := graph.Nodes["shared@link:shared"]; n.Name != "shared" || n.Version != "" || n.Public || n.InventoryOnly {
+		t.Fatalf("shared node %+v", n)
+	}
 	a := assess(t, graph, libraries, "all")
-	if a.Status != "partial" || !slices.Equal(a.Reasons, []string{"unsupported_resolution"}) {
+	if a.Status != "computed" || len(a.Reasons) != 0 {
 		t.Fatalf("assessment %s %v", a.Status, a.Reasons)
 	}
 	c := copyAt(t, a, "minimist@1.2.5")

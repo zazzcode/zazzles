@@ -174,6 +174,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	// runtime lifecycle's assessed_at.
 	now := rc.assessmentTime(env)
 	b := newBundle(target, options, d, now, "external")
+	b.vars = env.vars
 	b.reportView = view
 	rc.add("discover", rc.now().Sub(discoverStart))
 	b.Manifest.Limits = append(b.Manifest.Limits, "external audit evidence provenance is supplied by the caller; target revision is checkout metadata")

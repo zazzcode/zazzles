@@ -8,6 +8,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 // Header holds what digest.md states beyond the records: identity, run conditions and the
@@ -52,7 +53,10 @@ type ProjectHeader struct {
 	Withheld             int
 	Runtime              string
 	// ReleaseAge is the release-age condition of an npm or pnpm project, "" for others.
-	ReleaseAge     string
+	ReleaseAge string
+	// Commands names the Yarn line a Yarn project's commands are confirmed for, or why it has
+	// none; "" for other projects and for a Yarn project without its lockfile in the input.
+	Commands       string
 	CopiesComputed bool
 	// Usage is the usage scan's run condition, "" when the project was not scanned.
 	Usage          string
@@ -101,6 +105,9 @@ func newHeader(in Input) Header {
 			// Rule: the release-age condition comes from projects[].release_age_policy, in the
 			// words the report and the summary use.
 			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, appliedReleaseAge(in.Candidates, p), digestCode)
+		}
+		if p.Ecosystem == model.EcosystemYarn && i < len(in.Projects) && in.Projects[i].YarnLock {
+			ph.Commands = yarnCommands(in.Projects[i].YarnLine)
 		}
 		if p.Lockfile != nil {
 			ph.Lockfile = p.Lockfile.Path
@@ -166,6 +173,17 @@ func codeWord(s string) string {
 		return s
 	}
 	return "unknown"
+}
+
+// yarnCommands is the Commands run condition of a Yarn project on a line.
+func yarnCommands(line int) string {
+	switch {
+	case slices.Contains(yarnlock.CommandLines, line):
+		return "Yarn " + strconv.Itoa(line)
+	case line == 0:
+		return "none; the Yarn version is not known"
+	}
+	return "none; Yarn " + strconv.Itoa(line) + " is not confirmed"
 }
 
 // fillHeader records the project's totals and run conditions once its rows are placed.

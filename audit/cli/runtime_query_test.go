@@ -102,7 +102,7 @@ func TestQueryRuntime(t *testing.T) {
 			{[]string{"--scope", "prod"}, "--scope does not apply to runtime"},
 			{[]string{"--format", "table"}, "--format must be jsonl for runtime"},
 		} {
-			r := queryRun(append([]string{"runtime", "--bundle", out}, tc.args...)...)
+			r := queryRun(t, append([]string{"runtime", "--bundle", out}, tc.args...)...)
 			if r.code != 2 || !strings.Contains(r.stderr, tc.want) {
 				t.Errorf("%v: exit %d, stderr %s", tc.args, r.code, r.stderr)
 			}
@@ -121,7 +121,7 @@ func TestQueryRuntime(t *testing.T) {
 			queryOK(t, "validate", "--bundle", bundle)
 			swapRunObject(t, bundle, tc.from, tc.key)
 			for _, sub := range []string{"validate", "runtime"} {
-				if r := queryRun(sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "runtime") {
+				if r := queryRun(t, sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "runtime") {
 					t.Errorf("%s swapped, query %s: exit %d\n%s%s", tc.key, sub, r.code, r.stdout, r.stderr)
 				}
 			}
@@ -135,7 +135,7 @@ func TestQueryRuntime(t *testing.T) {
 			raw["assessed_at"], raw["algorithm"] = "2020-01-01T00:00:00Z", "audit-lifecycle-0"
 		})
 		for _, sub := range []string{"validate", "runtime"} {
-			if r := queryRun(sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "algorithm") {
+			if r := queryRun(t, sub, "--bundle", bundle); r.code != 3 || !strings.Contains(r.stdout+r.stderr, "algorithm") {
 				t.Errorf("query %s: exit %d\n%s%s", sub, r.code, r.stdout, r.stderr)
 			}
 		}
@@ -165,7 +165,7 @@ func TestQueryRuntime(t *testing.T) {
 
 // TestReevaluateMigrationIntoNewFolder: the evaluator migration docs/audit documents,
 // `audit ingest --raw <bundle>/raw --reevaluate --out <new folder>`, run on a copy of the frozen
-// evaluator-10 bundle offline, writes an evaluator-11 bundle into the new folder and leaves every
+// evaluator-10 bundle offline, writes an evaluator-12 bundle into the new folder and leaves every
 // byte of the source unchanged.
 func TestReevaluateMigrationIntoNewFolder(t *testing.T) {
 	dir := t.TempDir()
@@ -183,12 +183,12 @@ func TestReevaluateMigrationIntoNewFolder(t *testing.T) {
 	if err := json.Unmarshal(get(t, filepath.Join(migrated, "raw", "run.json")), &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.CandidateEvaluationVersion == nil || *m.CandidateEvaluationVersion != recommendationEvaluator || recommendationEvaluator != 11 ||
+	if m.CandidateEvaluationVersion == nil || *m.CandidateEvaluationVersion != recommendationEvaluator || recommendationEvaluator != 12 ||
 		m.ReevaluatedFrom == nil {
 		t.Fatalf("migrated run.json: evaluator %v, reevaluated from %+v", m.CandidateEvaluationVersion, m.ReevaluatedFrom)
 	}
 	companion := companionDocument(t, migrated)
-	if v, _ := companion["candidate_evaluation_version"].(float64); v != 11 {
+	if v, _ := companion["candidate_evaluation_version"].(float64); v != 12 {
 		t.Fatalf("migrated companion evaluator %v", companion["candidate_evaluation_version"])
 	}
 	queryOK(t, "validate", "--bundle", migrated)

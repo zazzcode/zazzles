@@ -154,9 +154,10 @@ both production and all-dependency outcomes with fresh Audit evidence for the
 exact revision. The quick-start bundle above supports planning. Signed
 promotion for locked npm and pnpm requires qualified evidence for both scopes,
 a comparison context and a pinned frozen advisory source. A Yarn project is
-qualified with them, but its recommendations are held until Yarn commands are
-verified. Python and Composer evidence can inform planning and requires
-separate qualification.
+qualified with them; its recommendations are available when its committed
+files show Yarn 1 or Yarn 4 and an ordinary install layout, and held otherwise.
+Python and Composer evidence can inform planning and requires separate
+qualification.
 [Runtime prerequisites](docs/agent/running-a-remediation.md#check-runtime-support-before-selecting-packages) ·
 [Qualify the baseline](docs/agent/running-a-remediation.md#capture-and-inspect-the-baseline) ·
 [Coverage limits](docs/agent/how-it-works.md#coverage-limits)

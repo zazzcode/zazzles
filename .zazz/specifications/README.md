@@ -20,14 +20,18 @@ Working notes, run logs, QA findings, and handoffs do **not** live here — they
 Each module's specifications live in a folder named like the code directory they change:
 [`audit/`](audit/README.md) for Dependency Audit, [`agent/`](agent/README.md) for the
 Remediation Framework and [`scan/`](scan/) for Code Scan.
-Repository-wide specifications (layout, tooling, release) stay in this directory's root. A series of
-specifications gets its own folder inside its module's folder, with a `README.md` index.
+Individual repository-wide specifications (layout, tooling, release) stay in this directory's root.
+A series gets its own folder with a `README.md` index under its module or, for repository-wide
+work, directly under this directory.
 
 ## Specification index
 
 The [index](spec-index.md) lists every specification grouped by module, in delivery order, with a
 one-line description of what each delivers, and **it owns the state of each one**. The entries below
 describe what each one is about.
+
+- [Agent tooling implementation plan](token-optomization-tools/README.md) sequences measurement,
+  gopls, QMD, active specification selection, a three-worktree trial and an optional graph pilot.
 
 - [Markdown diff linting](markdown-diff-linting.md) covers agent-facing text checks in CI.
 

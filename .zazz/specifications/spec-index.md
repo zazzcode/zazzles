@@ -15,7 +15,7 @@ order. **Reconciled 2026-12-16** against `stage` at `b1287b42` for the rows that
 **Order** is one sequence across all modules, so the numbers show what was delivered or is planned
 before what. Each module's specifications live in a folder named like its code directory:
 [`audit/`](audit/README.md), [`agent/`](agent/README.md) and [`scan/`](scan/). Repository-wide
-specifications stay in this directory's root.
+specifications stay in this directory's root or in a series folder under it.
 
 ## 1. Code Scan (`scan/`)
 
@@ -118,6 +118,7 @@ Specifications live in [`scan/`](scan/).
 | 78.12 | [Functions that are called from outside the project](scan/functions-called-from-outside.md) | A dangerous call is found although the registration of its function was not read, in every language | 2026-12-16 | In work |
 | 78.13 | [Operations that are known by their name](scan/operations-known-by-name.md) | A dangerous call of a package is found although no list names the package | 2026-12-16 | In work |
 | 78.14 | [Common forms of Python web code](scan/python-common-forms.md) | Templates, SQL and logs are found in the forms of real Python applications | 2026-12-17 | In work |
+| 78.15 | [A form-route record shows every use of its handler](scan/328-form-route-uses.md) | Every use of a function as a value (A), then the record of a route known only by its form with all uses of its handler (B) | 2026-12-21 | In work. A first; B a draft until its paid check |
 
 ### Planned
 
@@ -138,7 +139,11 @@ Specifications live in [`scan/`](scan/).
 | 81.5 | [Result columns C](report-shared-code-middleware/350-result-columns.md#review-model) | One saved protection answer for every reader | 2026-12-19 | Planned after step 05 |
 | 81.6 | [Result columns D1](report-shared-code-middleware/350-result-columns.md#review-model) | Result terminology in guides | 2026-12-19 | Planned after step 05 |
 | 81.7 | [Result columns D2](report-shared-code-middleware/350-result-columns.md#review-model) | Sample views and final vocabulary checks | 2026-12-19 | Planned after step 05 |
-| 81.12 | [Hold triggers once](report-shared-code-middleware/363-hold-triggers-once.md) | A packet v2 response stores each distinct hold trigger once; a hold names its triggers by position | 2026-12-21 | In work |
+| 81.8 | [Route identity under a mount](report-shared-code-middleware/350-router-mount-identity.md) | One entry for each way to a route, a saved fact for a prefix that was not read, and a comparison that explains a folded duplicate | 2026-12-21 | Proposed. No model request |
+| 81.9 | [Outbound destination question](report-shared-code-middleware/350-outbound-destination.md) | One closed question that settles outbound records whose destination no input chooses | 2026-12-21 | Proposed. Paid check after step 07 |
+| 81.10 | [A smaller report page](report-shared-code-middleware/350-page-size.md) | Each repeated text of the HTML page is printed once; only the page changes, and no detail is removed | 2026-12-21 | Proposed. No model request. Before the sample re-export |
+| 81.11 | [Logging a whole configured address](report-shared-code-middleware/350-log-configured-address.md) | A scanner rule gives Poor practice when the whole value of a configured address is written to a log, with its own strategy “log the host only”; a host-only line is Protected by rule; one closed question for a value through unread code | 2026-12-21 | Proposed. Paid check after step 07 |
+| 81.16 | [Hold triggers once](report-shared-code-middleware/363-hold-triggers-once.md) | A packet v2 response stores each distinct hold trigger once; a hold names its triggers by position | 2026-12-21 | In work |
 
 ## 2. Dependency Audit (`audit/`)
 
@@ -166,7 +171,8 @@ Specifications live in [`audit/`](audit/README.md).
 
 ## 4. Repository and release
 
-Layout, tooling and release work that spans modules. These specifications stay in this directory's root.
+Layout, tooling and release work that spans modules. The
+[agent tooling plan](token-optomization-tools/README.md) gives the review order for series 85.
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
@@ -177,6 +183,12 @@ Layout, tooling and release work that spans modules. These specifications stay i
 | 68 | [PR slices and file-count limits](pr-size-limits.md) | A file-class counter, a configurable cap on counted files checked in draft review and CI, and slice rules for Zazzles pull requests | 2026-12-13 | Merged (PR #180) |
 | 79 | [Documentation improvement](docs-improvement.md) | User guides, module landing pages and architecture references reorganized; kept as history | 2026-12-01 | Merged (PR #64) |
 | 83 | [Project HTML detail views](report-detail-views.md) | One project default and an offline view selector for Code Scan and Dependency Audit | 2026-12-19 | Planned after the 350 checkpoint |
+| 85.1 | [Worktree identity and baseline](token-optomization-tools/01-baseline.md) | Root checks and comparable client usage records | 2026-12-21 | In progress · live baselines pending |
+| 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify Claude, Codex and Antigravity navigation against the baseline | 2026-12-21 | Planned |
+| 85.3 | [QMD indexing](token-optomization-tools/03-qmd.md) | Persistent local search with automatic incremental refresh | 2026-12-21 | Planned |
+| 85.4 | [Active work](token-optomization-tools/04-active-work.md) | Select specs and standards for each stacked PR | 2026-12-21 | Planned |
+| 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |
+| 85.6 | [Graphicle experiment](token-optomization-tools/06-graphicle.md) | Measure added value on unresolved cross-package tasks | 2026-12-21 | Conditional on 85.5 |
 
 ## Maintaining this index
 

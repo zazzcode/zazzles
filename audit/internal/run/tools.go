@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 const installGuide = "docs/audit/install-tools.md"
@@ -33,9 +34,11 @@ type CheckedTool struct {
 	// ecosystem keys the OSV-Scanner check and invocation: Yarn requires --all-packages, a
 	// Python lockfile does not (D-3).
 	ecosystem string
-	env       []string
-	timeout   time.Duration
-	generate  bool
+	// vars is the environment the check reads; the tool runs with env, which it derives.
+	vars     sysenv.Vars
+	env      []string
+	timeout  time.Duration
+	generate bool
 }
 
 // CanGenerate reports whether manual consent can be offered for this configuration.
@@ -44,9 +47,10 @@ func (t CheckedTool) CanGenerate() bool { return t.Reason == "" && t.generate }
 // Supports reports whether the tool may run an audit.
 func (t CheckedTool) Supports() bool { return t.Reason == "" && t.HasFlags }
 
-// CheckTool validates configuration and checks version and help in dir.
-func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.Duration) CheckedTool {
-	tool := CheckedTool{name: name, dir: dir, timeout: timeout}
+// CheckTool validates configuration and checks version and help in dir. vars is the
+// environment it reads; the zero Vars is the process environment.
+func CheckTool(ctx context.Context, vars sysenv.Vars, name, target, dir, pin string, timeout time.Duration) CheckedTool {
+	tool := CheckedTool{name: name, dir: dir, timeout: timeout, vars: vars}
 	if name == Composer {
 		return checkComposer(ctx, tool, target)
 	}
@@ -57,7 +61,7 @@ func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.
 		tool.Reason = "unsupported audit tool"
 		return tool
 	}
-	toolPath, searchPath := trustedTool(name, target)
+	toolPath, searchPath := trustedTool(vars, name, target)
 	if toolPath == "" {
 		tool.Reason = name + " was not found on a trusted absolute PATH; " + InstallHint(name, runtime.GOOS)
 		return tool
@@ -72,7 +76,7 @@ func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.
 		}
 		expected = match[2]
 	}
-	env, gen, reason := validatedConfig(name, dir, target, searchPath, toolPath)
+	env, gen, reason := validatedConfig(vars, name, dir, target, searchPath, toolPath)
 	if reason != "" {
 		tool.Reason = reason
 		return tool
@@ -122,10 +126,10 @@ func hasFlag(help, flag string) bool {
 	}), flag)
 }
 
-func trustedTool(name, target string) (string, string) {
+func trustedTool(vars sysenv.Vars, name, target string) (string, string) {
 	var entries []string
 	var executable string
-	for _, entry := range filepath.SplitList(os.Getenv("PATH")) {
+	for _, entry := range filepath.SplitList(vars.Get("PATH")) {
 		if !filepath.IsAbs(entry) {
 			continue
 		}

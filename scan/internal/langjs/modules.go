@@ -166,6 +166,8 @@ type moduleSet struct {
 	// storeActive is set when a scanned file names a database package of
 	// storePackages; without one no call can derive from it (package_origin.go).
 	storeActive bool
+	// valueUses is the collection of value uses, when it is asked for (value_uses.go).
+	valueUses *jsValueUses
 }
 
 // readResolvedInput retains the original logical input path after the caller

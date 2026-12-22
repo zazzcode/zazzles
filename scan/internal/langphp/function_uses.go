@@ -185,10 +185,16 @@ func (s *phpSet) functionUses() *phpFunctionUses {
 	for _, file := range s.files {
 		m := s.modules[file]
 		if m == nil || phpTestFile(file) || m.tree.RootNode().HasError() {
+			if s.values != nil {
+				s.values.skipped = append(s.values.skipped, file) // read once the report has its entries
+			}
 			continue
 		}
 		phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
 			kind := n.Kind()
+			if s.values != nil {
+				s.noteValue(m, n, kind) // the collection of value uses, beside the uses
+			}
 			switch kind {
 			case "function_definition", "method_declaration", "anonymous_function", "arrow_function":
 				if phpField(n, "body") != nil {
@@ -229,6 +235,9 @@ func (s *phpSet) functionUses() *phpFunctionUses {
 	}
 	for _, c := range calls {
 		s.noteCall(u, c.m, c.n)
+	}
+	if s.values != nil {
+		s.values.read = true
 	}
 	return u
 }

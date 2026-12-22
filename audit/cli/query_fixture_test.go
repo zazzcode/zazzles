@@ -209,15 +209,15 @@ func copyBundle(t *testing.T, from string) string {
 	return out
 }
 
-// queryRun runs one query and returns its result.
-func queryRun(args ...string) cliResult {
-	return invoke(testEnv(), append([]string{"query"}, args...)...)
+// queryRun runs one query in t's environment and returns its result.
+func queryRun(t *testing.T, args ...string) cliResult {
+	return invoke(ownEnv(t, testEnv()), append([]string{"query"}, args...)...)
 }
 
 // queryOK runs one query that must succeed.
 func queryOK(t *testing.T, args ...string) string {
 	t.Helper()
-	r := queryRun(args...)
+	r := queryRun(t, args...)
 	if r.code != 0 || r.stderr != "" {
 		t.Fatalf("audit query %v: exit %d\nstdout: %s\nstderr: %s", args, r.code, r.stdout, r.stderr)
 	}

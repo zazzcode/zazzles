@@ -92,12 +92,12 @@ func TestRecommendationReportParity(t *testing.T) {
 	}
 	// Release checks run per project: a Python or Composer project in a mixed bundle has none.
 	for _, project := range []string{"pins", "php"} {
-		r := queryRun("release", recommendationChild, "1.1.0", "--bundle", out, "--project", project)
+		r := queryRun(t, "release", recommendationChild, "1.1.0", "--bundle", out, "--project", project)
 		if r.code != 3 || !strings.HasPrefix(r.stderr, `{"error":"copies_not_computed"`) {
 			t.Fatalf("%s: exit %d\nstdout: %q\nstderr: %s", project, r.code, r.stdout, r.stderr)
 		}
 	}
-	if r := queryRun("release", recommendationParent, "1.0.2", "--bundle", out, "--project", "node"); r.code != 0 {
+	if r := queryRun(t, "release", recommendationParent, "1.0.2", "--bundle", out, "--project", "node"); r.code != 0 {
 		t.Fatalf("npm release check: exit %d %s", r.code, r.stderr)
 	}
 	var npmTarget, pyTarget string

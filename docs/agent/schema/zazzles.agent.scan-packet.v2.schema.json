@@ -330,7 +330,17 @@
         "event": {"$ref": "#/$defs/label"},
         "registration": {"$ref": "#/$defs/index"},
         "access": {"description": "Null when no access is recorded, which proves nothing.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/access"}]},
-        "registration_ids": {"type": "null"}
+        "registration_ids": {"type": "null"},
+        "prefix_unread": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "location"],
+          "description": "Left out when the report has no such fact. The route's router is handed, with a second router or application of the project, to code that was not read, and no way to it is read: the path can lack a prefix. location is the call that hands it over.",
+          "properties": {
+            "text": {"const": "The path can lack a prefix: the router is handed to code that was not read."},
+            "location": {"$ref": "#/$defs/index"}
+          }
+        }
       }
     },
     "placeEntry": {

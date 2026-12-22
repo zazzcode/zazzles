@@ -26,7 +26,7 @@ func wireInvocation(use analysis.CandidateUse, ref func(analysis.Evidence) strin
 	if e := use.EntryFacts; e != nil {
 		out["instance_id"] = e.InstanceID
 		out["registration_evidence"] = ref(e.Location)
-		out["http"] = e.HTTP
+		out["http"] = sentHTTP(e.HTTP)
 		out["browser"] = e.Browser
 		out["graphql"] = e.GraphQL
 		out["grpc"] = e.GRPC
@@ -85,4 +85,15 @@ func wireInvocation(use analysis.CandidateUse, ref func(analysis.Evidence) strin
 		out["context_gaps"] = uniqueGaps(ctx.Gaps)
 	}
 	return out
+}
+
+// sentHTTP is what a request says of a route. That its path can lack a prefix is shown in
+// reports and never sent: the request keeps its bytes (350 M).
+func sentHTTP(h *analysis.HTTPEntryMetadata) *analysis.HTTPEntryMetadata {
+	if h == nil || h.PrefixUnread == nil {
+		return h
+	}
+	sent := *h
+	sent.PrefixUnread = nil
+	return &sent
 }

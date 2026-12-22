@@ -19,6 +19,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 const (
@@ -45,6 +46,10 @@ type Env struct {
 	buildInfo          func() (*debug.BuildInfo, bool)
 	// fetchWorkers bounds concurrent OSV, EPSS and registry fetches; zero means 4.
 	fetchWorkers int
+	// vars is the environment the command reads, NVD_API_KEY and ZAZZLES_AUDIT_CACHE included,
+	// and the one the package managers run with; the zero Vars is the process environment. The
+	// default shared cache location comes from userCacheDir.
+	vars sysenv.Vars
 }
 
 // userCacheDir locates the default shared cache. Tests replace it so no test touches the

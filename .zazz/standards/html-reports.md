@@ -1,5 +1,5 @@
 ---
-last_updated_at: 2026-12-19
+last_updated_at: 2026-12-21
 ---
 
 # HTML report styling and interaction
@@ -78,6 +78,49 @@ defines the counting rule.
 Audit MUST retain its own advisory severity, dependency paths and maintenance terms. Runtime support
 belongs in Audit’s [Runtime lifecycle](../../docs/audit/how-it-works.md#runtime-lifecycle) section.
 A Node.js end-of-life declaration MUST NOT increase a Scan count or an Audit advisory count.
+
+## Flags and notes
+
+A flag is a short label that qualifies the line, row or term beside it. Every Dependency Audit
+flag MUST use the amber flag palette: `#8c401d` text on `#fff1e8`, a contrast of 6.6 to 1.
+Audit's [`.flag` style](../../audit/internal/report/report.css) is the reference, and its
+`.maintenance-flag` labels, such as **Update overdue** and **Deprecated**, share the palette.
+Code Scan has no flag today; the rule binds it when it adds a flag. Scan's outcome labels, such
+as **Poor practice**, are badges, not flags. The palette is shared, so the text label MUST
+carry the meaning.
+
+| Label | Marks | Effect on counts |
+| --- | --- | --- |
+| **Coverage gap** | A limit on what was checked | May make a count incomplete |
+| **known exploited** | An advisory listed in CISA's Known Exploited Vulnerabilities catalog | Changes no count or severity |
+| **binding_not_bound** | A comparison clear on a pair that is not bound | Changes no count; the comparison claim becomes partial |
+| **Note** | How the tool read the project | Changes no count |
+
+A flag never replaces or recolours a severity band or an outcome badge; those keep their own
+colours.
+
+### Note callout
+
+A note says how the tool read the project and changes no count. A limit uses the **Coverage
+gap** flag instead, and severity keeps its own colours. Each note MUST be a block of its own
+directly under the line or heading it explains, never inline after a line break, and MUST open
+with the **Note** chip. Above a table, it sits under the table's heading.
+
+| Property | Value |
+| --- | --- |
+| Margin | `8px 0 6px` |
+| Padding | `7px 12px` |
+| Left border | `3px solid #d9a47e` |
+| Background | `#fffaf5` |
+| Corner radius | `0 6px 6px 0` |
+| Line height | `1.5` |
+
+Every note MUST use the one shared class, Audit's `.note-callout`, and never an inline style.
+`--ink` text on `#fffaf5` has a contrast of 13.8 to 1. A note appears once per project in each
+section and never in the report header or verdict. For example, a Yarn project's sections note
+that Audit, not the lockfile, separated its production and development packages. The rule binds
+Code Scan and Dependency Audit. Scan has its own stylesheet and no notes today; a Scan note
+uses these same values.
 
 ## Detail views and evidence
 

@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"path"
+	"slices"
 
 	"github.com/zazzcode/zazzles/agent/internal/comparison"
 	"github.com/zazzcode/zazzles/agent/internal/intake"
@@ -46,4 +49,29 @@ func validateSource(g Genesis, a Action, head string) error {
 		}
 	}
 	return r.Validate(feed, a.IDs, base.Projects, a.Kind == "finish")
+}
+
+// checkYarnLocks refuses a plan without a design that changes a yarn.lock other than the lock of
+// a Yarn project the gate admitted (Audit 22 D-12). The admitted projects are read from the
+// signed baseline inventory at the pinned base, never from the plan, so a held project's
+// yarn.lock still needs a design. A plan that changes no yarn.lock reads nothing.
+func (s *State) checkYarnLocks(ids []string, p *Plan) error {
+	designed := len(ids) > 0 && !slices.ContainsFunc(ids, func(id string) bool { w := s.Items[id]; return w == nil || w.Design == nil })
+	if designed || p == nil || !slices.ContainsFunc(p.Paths, func(f string) bool { return path.Base(f) == "yarn.lock" }) {
+		return nil
+	}
+	var base intake.Request
+	if json.Unmarshal(s.Genesis.Baseline, &base) != nil || base.Revision != s.Genesis.Base || base.Tree != s.Genesis.Tree {
+		return errors.New("a yarn.lock plan needs the signed baseline inventory of the pinned base")
+	}
+	admitted, err := intake.AdmittedYarnLocks(s.Genesis.Repository, base)
+	if err != nil {
+		return fmt.Errorf("read the admitted Yarn projects: %w", err)
+	}
+	for _, f := range p.Paths {
+		if path.Base(f) == "yarn.lock" && !slices.Contains(admitted, f) {
+			return fmt.Errorf("yarn.lock of a held Yarn project requires design: %s", f)
+		}
+	}
+	return nil
 }

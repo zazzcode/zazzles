@@ -70,6 +70,7 @@ func (s *moduleSet) expressModule(out *analysis.AnalysisReport, m *sourceModule,
 				before := len(out.Entries)
 				s.analyzeRoute(out, m, place.owner(m), place.mounted(r.Route, s.isPattern(routeValue{m: m, n: r.reg.path, row: r.reg.row}, r.PathPattern)), r.reg, receiver, append(r.reg.row.rowEvidence(), place.evidence()...), r.PathPattern, place.prefix, seeds)
 				place.noteOpen(out, before, r.Registration, s.loginOnEveryWay(m, reg.call, receiver))
+				place.noteUnread(out, before)
 				if len(s.mounts.calls[call.Id()]) > 0 {
 					containerGaps(out.Entries[before:])
 				}

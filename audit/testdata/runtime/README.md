@@ -109,6 +109,12 @@ Audit code at `93b061f2`. The captures used today's fixture inputs and the same 
 fake tools and clocks as `TestRuntimeCaptureAddsNoBundleReference`. It also pins the stored
 recommendation manifests as they existed at that commit. The test compares the current
 capture to these pairs and checks each inline lifecycle and schedule object recursively.
+A comparison context records the candidate evaluator, so the five `compare/*` digests of
+`raw/comparison-context.json` follow each raise of `candidate_evaluation_version`; they were
+last updated for evaluator 12.
+
+`pre-target/` holds bundles frozen by evaluator 11 before the adaptive runtime target (19H).
+Plain replay and `enrich` refuse them; the tests re-evaluate them.
 
 ## Baseline evidence (19E)
 

@@ -32,7 +32,9 @@ use the selection recorded in `raw/run.json`.
 
 ## Tools and advisory data
 
-Audit supports npm, pnpm, Yarn, Python, and Composer-based PHP projects. Bun is planned.
+Audit supports npm, pnpm, Yarn, Python, and Composer-based PHP projects. A Bun project is listed
+as `unsupported` with no findings until Bun support lands
+([issue 398](https://github.com/zazzcode/zazzles/issues/398)); see [Bun projects](reference/rules/discovery.md#bun-projects).
 
 See [detection tools by input](reference/rules/discovery.md#where-findings-come-from) for the tool,
 advisory source and role of OSV in each ecosystem.
@@ -73,8 +75,11 @@ the project. The run saves the lockfile, the output and the declarations it need
 that could hold a URL or path saved as digests, so a replay reads no checkout file. Drift between
 the manifests and the lockfile is reported. Affected copies are computed from the lockfile, one
 per locked resolution. Candidates, runtime lifecycle, database drivers and package freshness work
-as for npm, and the root `resolutions` act as overrides; Audit writes no Yarn command.
-[Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn)
+as for npm, and the root `resolutions` act as overrides. Actions carry the Yarn commands that
+recorded runs of Yarn 1 and Yarn 4 confirmed; a row without one, or a project on another line,
+gets a prose next step.
+[Yarn setup](install-tools.md#yarn) · [Yarn rules](reference/rules/ecosystems.md#yarn) ·
+[Yarn commands](reference/rules/planning.md#yarn-commands)
 
 ## PHP audits
 

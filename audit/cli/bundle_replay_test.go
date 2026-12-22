@@ -20,6 +20,7 @@ import (
 var update = flag.Bool("update", false, "regenerate audit golden outputs")
 
 func TestIngestMatchesRun(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -86,6 +87,7 @@ func TestIngestMatchesRun(t *testing.T) {
 }
 
 func TestReplayPreservesUncapturedLockfile(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -105,6 +107,7 @@ func TestReplayPreservesUncapturedLockfile(t *testing.T) {
 }
 
 func TestIngestExternal(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -136,6 +139,7 @@ func TestIngestExternal(t *testing.T) {
 }
 
 func TestRunFolderLayout(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target")
@@ -158,6 +162,7 @@ func TestRunFolderLayout(t *testing.T) {
 }
 
 func TestReplaceClearsRaw(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -182,6 +187,7 @@ func TestReplaceClearsRaw(t *testing.T) {
 }
 
 func TestReportCommand(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -203,7 +209,7 @@ func TestReportCommand(t *testing.T) {
 	if err := os.Remove(log); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PATH", t.TempDir())
+	setenv(t, "PATH", t.TempDir())
 	expect(t, 1, testEnv(), "report", "--out", out)
 	for _, name := range files {
 		if !bytes.Equal(before[name], get(t, filepath.Join(out, name))) {
@@ -258,6 +264,7 @@ func goldenBundle(t *testing.T, fixture string) string {
 }
 
 func TestFindingsGolden(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		fixture string
 		files   []string
@@ -276,6 +283,7 @@ func TestFindingsGolden(t *testing.T) {
 }
 
 func TestSummaryGolden(t *testing.T) {
+	parallel(t)
 	out := goldenBundle(t, "pnpm/vuln-nextjs")
 	checkGolden(t, "vuln-nextjs", "summary.md", out)
 }
@@ -296,6 +304,7 @@ func checkGolden(t *testing.T, key, file, out string) {
 }
 
 func TestDeterministic(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
@@ -311,6 +320,7 @@ func TestDeterministic(t *testing.T) {
 }
 
 func TestRepositoryLayout(t *testing.T) {
+	parallel(t)
 	out := goldenBundle(t, "layouts/monorepo")
 	f := findings(t, out)
 	if f.Layout != "monorepo" || strings.Join(f.Ecosystems, ",") != "go,npm,pnpm,python" || len(f.Projects) != 4 {
@@ -339,6 +349,7 @@ func TestRepositoryLayout(t *testing.T) {
 }
 
 func TestEcosystemsFlag(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "layouts/monorepo")
@@ -353,6 +364,7 @@ func TestEcosystemsFlag(t *testing.T) {
 }
 
 func TestFailOn(t *testing.T) {
+	parallel(t)
 	for _, threshold := range []string{"info", "low", "moderate", "high", "critical"} {
 		for _, severity := range []string{"info", "low", "moderate", "high", "critical", "unknown"} {
 			project := model.Project{Status: "audited", Libraries: []model.Library{{Advisories: []model.Advisory{{Severity: severity, IDs: []string{"id"}}}}}}
@@ -394,7 +406,8 @@ func TestFailOn(t *testing.T) {
 }
 
 func TestBundleHasNoCacheFiles(t *testing.T) {
-	t.Setenv("NVD_API_KEY", "test-capture-key")
+	parallel(t)
+	setenv(t, "NVD_API_KEY", "test-capture-key")
 	fakeTools(t, "pnpm")
 	dir := t.TempDir()
 	full := cloneFixture(t, filepath.Join(dir, "full"), "pnpm/vuln-nextjs")

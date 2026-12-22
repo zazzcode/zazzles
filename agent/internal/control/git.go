@@ -93,6 +93,9 @@ func (s *State) precheck(a Action, prior *Item) error {
 	}
 	switch a.Kind {
 	case "propose":
+		if err := s.checkYarnLocks(a.IDs, a.Plan); err != nil {
+			return err
+		}
 		return g.checkPlan(a.Plan)
 	case "dispatch", "observe", "verify", "absent":
 		w := s.Items[a.IDs[0]]
@@ -100,6 +103,9 @@ func (s *State) precheck(a Action, prior *Item) error {
 			w = prior
 		}
 		if a.Kind != "absent" {
+			if err := s.checkYarnLocks(w.Group, w.Plan); err != nil {
+				return err
+			}
 			if err := g.checkPlan(w.Plan); err != nil {
 				return err
 			}

@@ -30,7 +30,7 @@ func installFakeComposer(t *testing.T, target, log, fixtures string, all, prod c
 
 func installFakeComposerVersion(t *testing.T, version, target, log, fixtures string, all, prod composerFakePass) string {
 	t.Helper()
-	tool := filepath.Join(strings.Split(os.Getenv("PATH"), string(os.PathListSeparator))[0], run.Composer)
+	tool := filepath.Join(strings.Split(getenv(t, "PATH"), string(os.PathListSeparator))[0], run.Composer)
 	script := fmt.Sprintf(`#!/bin/sh
 set -eu
 test -z "${COMPOSER_AUTH:-}${COMPOSER_POLICY:-}${COMPOSER_NO_DEV:-}${NPM_TOKEN:-}${GITHUB_TOKEN:-}${HTTPS_PROXY:-}${PHPRC:-}${SSH_AUTH_SOCK:-}"
@@ -81,6 +81,7 @@ const composerDevPolicy = `{"advisories":[],"abandoned":[],"filter":{"dev/pkg":[
 const composerProdFinding = `{"advisories":{"prod/pkg":[{"advisoryId":"PKSA-x001-test-test","packageName":"prod/pkg"}]},"abandoned":[]}`
 
 func TestRunComposer(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, lock, manifest string
 		all, prod            composerFakePass
@@ -111,7 +112,7 @@ func TestRunComposer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			fakeTools(t)
 			for _, key := range []string{"COMPOSER_AUTH", "COMPOSER_POLICY", "COMPOSER_NO_DEV", "NPM_TOKEN", "GITHUB_TOKEN", "HTTPS_PROXY", "PHPRC", "SSH_AUTH_SOCK"} {
-				t.Setenv(key, "private-test-value")
+				setenv(t, key, "private-test-value")
 			}
 			dir, fixtures := t.TempDir(), t.TempDir()
 			target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
@@ -179,6 +180,7 @@ func TestRunComposer(t *testing.T) {
 }
 
 func TestToolsComposer(t *testing.T) {
+	parallel(t)
 	for _, found := range []bool{true, false} {
 		t.Run(fmt.Sprint(found), func(t *testing.T) {
 			fakeTools(t, "npm", "pnpm")
@@ -208,6 +210,7 @@ func TestToolsComposer(t *testing.T) {
 }
 
 func TestIngestComposer(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	target, fixtures := filepath.Join(dir, "target"), filepath.Join(dir, "fixtures")
@@ -277,6 +280,7 @@ type composerTransport func(*http.Request) (*http.Response, error)
 func (c composerTransport) RoundTrip(r *http.Request) (*http.Response, error) { return c(r) }
 
 func TestComposerFindingsGolden(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "composer/vuln-symfony")
@@ -300,6 +304,7 @@ func TestComposerFindingsGolden(t *testing.T) {
 }
 
 func TestComposerPatchedBoundCapture(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		version  string
 		wantExit int

@@ -1,0 +1,17 @@
+{
+  "name": "v1-local",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "zz-file-dir": "file:./vendor/zz-file-dir",
+    "zz-file-tar": "file:./vendor/zz-file-tar-1.0.0.tgz",
+    "zz-git": "git+https://git.example.test/owner/zz-git.git#v1.0.0",
+    "zz-left": "^1.0.0",
+    "zz-link": "link:./vendor/zz-link",
+    "zz-outside": "file:../zz-outside",
+    "zz-url": "https://downloads.example.test/zz-url-1.0.0.tgz"
+  },
+  "devDependencies": {
+    "zz-dev-dir": "file:./tools/zz-dev-dir"
+  }
+}

@@ -92,12 +92,19 @@ registry. The authorized agent owns any collection or recovery.
 
 The intake adapter inventories the committed Git tree and reconciles locked
 npm, pnpm and Yarn projects, workspace members, and lock digests against a combined
-saved Audit bundle. A Yarn project is bound but its recommendations are held
-(`yarn_commands_unverified`) until Yarn commands are verified: its strategy row
-omits candidate details, as during evaluator recovery, while its affected
-copies stay in the signed objective. It validates bound file digests in a private snapshot and
+saved Audit bundle. A Yarn project is admitted when its committed lockfile,
+pin and Yarn settings show Yarn 1 or Yarn 4, the lines whose commands Audit
+confirmed, any `yarnPath` is a committed release of that major, and it has no
+zero-install layout; the intake reads those files from the repository at the
+pinned revision, and `propose` reads them again so that only an admitted
+project's `yarn.lock` changes without a design. Any other Yarn project is bound but
+its recommendations are held (`yarn_commands_unverified`, then
+`yarn_line_unconfirmed` or `yarn_zero_installs`): its strategy row omits
+candidate details, as during evaluator recovery, while its affected copies
+stay in the signed objective. It validates bound file digests in a private snapshot and
 uses the public Audit CLI to replay the detector evidence. It checks both the
-all-dependency and production passes. The signed workflow additionally binds the
+all-dependency and production passes; for Yarn, whose detector has no
+production mode, Audit saves one pass with scope `all` that serves both. The signed workflow additionally binds the
 capture's observed, stable inputs to Git and the declared baseline, checks the
 runtime and source evidence through Audit, and requires the pinned frozen feed
 on both sides. A capture from a dirty project can have the same Git revision
@@ -294,8 +301,20 @@ The comparison cannot advance the signed journal or publish a change.
 ## Coverage limits
 
 The local run supports saved Audit evidence for the qualified npm and pnpm
-inventory; a Yarn project is qualified and held. Python and Composer sources, container images, and deployed runtime
-coverage require independent qualification. The controller consumes
+inventory, and Yarn projects on Yarn 1 or Yarn 4 without a zero-install
+layout; any other Yarn project is qualified and held. Python and Composer sources, container images, and deployed runtime
+coverage require independent qualification. Bun projects are not supported yet
+([issue 398](https://github.com/zazzcode/zazzles/issues/398)). `inventory`, and every command
+that reads the committed tree again, such as `inspect`, refuses the whole repository when that
+tree holds a `bun.lock` or Bun's older binary `bun.lockb`, or a `package.json` outside a claimed
+workspace that declares dependencies or workspaces with no npm, pnpm or Yarn lockfile beside it. It
+exits 1 with an error that names the project and the lockfiles it found, for example
+`project "." requires one supported lockfile; found [bun.lockb]`; a Bun lockfile beside another
+lockfile is refused the same way, and a `bun` pin beside another manager's lockfile is refused as
+`packageManager conflicts with ...`. A workspace member that keeps a `bun.lock` or `bun.lockb` is
+refused as an independent lockfile. The content of `bun.lockb` is never read. This is a command
+error, not a hold with a reason code, so no npm, pnpm or Yarn project in that repository is
+inventoried either. The controller consumes
 observations from trusted external trial and verification environments. A
 lockfile result alone establishes neither the contents of a deployment nor
 the behavior of a running service. Work that requires an unqualified source,

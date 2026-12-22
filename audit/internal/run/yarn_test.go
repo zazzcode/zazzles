@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
 func yarnFixture(t *testing.T, name string) []byte {
@@ -164,8 +166,8 @@ func TestOSVScannerCheckByEcosystem(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	python := CheckTool(context.Background(), OSVScanner, "", dir, "", 10*time.Second)
-	yarn := CheckYarnTool(context.Background(), "", dir, 10*time.Second)
+	python := CheckTool(context.Background(), sysenv.Vars{}, OSVScanner, "", dir, "", 10*time.Second)
+	yarn := CheckYarnTool(context.Background(), sysenv.Vars{}, "", dir, 10*time.Second)
 	if !python.Supports() {
 		t.Fatalf("python check: %+v", python)
 	}

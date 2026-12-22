@@ -40,6 +40,7 @@ var queryGoldenCases = map[string][]struct {
 // TestQueryGoldens is AC1: each subcommand's jsonl and table output on the two-controller
 // fixture and the pnpm workspace fixture equals its golden.
 func TestQueryGoldens(t *testing.T) {
+	parallel(t)
 	twoControllers := queryTwoControllers(t)
 	retouchFindings(t, twoControllers, queryFixtureMetadata)
 	bundles := map[string]string{"two-controllers": twoControllers, "pnpm-workspace": queryWorkspace(t)}
@@ -74,6 +75,7 @@ func fileLines(t *testing.T, name string) []string {
 
 // TestQueryDepsBytesAndFilters is AC2.
 func TestQueryDepsBytesAndFilters(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	stored := fileLines(t, filepath.Join(out, dependenciesName))
 	records := jsonLines(t, strings.Join(stored, "\n"))
@@ -126,6 +128,7 @@ func TestQueryDepsBytesAndFilters(t *testing.T) {
 
 // TestQueryErrors is AC3.
 func TestQueryErrors(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	workspace := queryWorkspace(t)
 	tampered := copyBundle(t, out)
@@ -151,7 +154,7 @@ func TestQueryErrors(t *testing.T) {
 		{"no bundle", []string{"summary", "--bundle", filepath.Join(t.TempDir(), "absent")}, 3, `"error":"unreadable"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r := queryRun(tc.args...)
+			r := queryRun(t, tc.args...)
 			if r.code != tc.exit || r.stdout != "" || !strings.Contains(r.stderr, tc.stderr) {
 				t.Fatalf("exit %d (want %d)\nstdout: %q\nstderr: %s", r.code, tc.exit, r.stdout, r.stderr)
 			}
@@ -288,6 +291,7 @@ func releaseOutcome(result, reason string, blocking []string) string {
 // reason and blocking edges the evaluator's ledger holds; the evaluation trace, which does not
 // record the install, holds the same outcomes per (copy, action).
 func TestQueryReleaseMatchesTrace(t *testing.T) {
+	parallel(t)
 	compared, otherPackage, twoInstalls := 0, false, false
 	actions := map[string]map[string]bool{}
 	for fixture, out := range map[string]string{"two-controllers": queryTwoControllers(t), "two-installs": queryTwoInstalls(t)} {
@@ -392,7 +396,7 @@ func TestQueryReleaseMatchesTrace(t *testing.T) {
 		{evaluatorFourBundle(t, t.TempDir()), `{"error":"evaluator_mismatch","saved":4,"current":` + itoa(recommendationEvaluator) + "}\n"},
 		{queryWorkspace(t), `{"error":"inputs_missing"}` + "\n"},
 	} {
-		r := queryRun("release", "zq-alpha", "1.1.0", "--bundle", tc.bundle)
+		r := queryRun(t, "release", "zq-alpha", "1.1.0", "--bundle", tc.bundle)
 		if r.code != 3 || r.stdout != "" || r.stderr != tc.want {
 			t.Errorf("release: exit %d, stdout %q, stderr %q, want %q", r.code, r.stdout, r.stderr, tc.want)
 		}

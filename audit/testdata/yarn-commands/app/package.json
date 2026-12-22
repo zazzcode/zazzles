@@ -1,0 +1,17 @@
+{
+  "name": "zz-app",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@zz-scope/pkg": "1.0.0",
+    "zz-other": "^1.0.0",
+    "zz-parent": "^1.0.0",
+    "zz-second": "1.0.0"
+  },
+  "optionalDependencies": {
+    "zz-opt": "^1.0.0"
+  },
+  "devDependencies": {
+    "zz-tool": "^1.0.0"
+  }
+}

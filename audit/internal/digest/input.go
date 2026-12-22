@@ -46,6 +46,11 @@ type ProjectInput struct {
 	Policy facts.VersionPolicy
 	// Usage is the project's captured usage scan; nil when it was not assessed.
 	Usage *usage.Result
+	// YarnLock is set for a Yarn project whose saved lockfile is in the input, and YarnLine is
+	// then the Yarn major that installs it (yarnlock.Line of the lockfile and the
+	// packageManager pin), 0 when it is not known. Neither is saved: both come from the bundle.
+	YarnLock bool
+	YarnLine int
 }
 
 // LockEntry is a lockfile entry's source evidence.

@@ -50,6 +50,11 @@ var nodeManagers = map[string]nodeManager{
 	"yarn": {lock: yarnLock, tool: "osv-scanner", onePass: "all"},
 }
 
+// OnePassScope is the scope of the one detector pass Audit saves for a manager whose detector
+// has no production mode, "" for a manager with one pass per scope: "all" for Yarn. That pass
+// serves every scope, in intake and in the comparison.
+func OnePassScope(manager string) string { return nodeManagers[manager].onePass }
+
 // lockManager returns the manager whose lockfile has this name, or "" for none.
 func lockManager(lock string) string {
 	for manager, m := range nodeManagers {
@@ -196,7 +201,7 @@ func (s *committedSnapshot) inventoryFiles(list []byte) (map[string]map[string]g
 			file == "poetry.lock" || file == "pyproject.toml" || file == "requirements.txt" || strings.HasPrefix(file, "requirements-") && strings.HasSuffix(file, ".txt") {
 			return nil, fmt.Errorf("%q requires an ecosystem inventory outside automatic npm, pnpm and Yarn discovery", name)
 		}
-		if !slices.Contains([]string{"package.json", npmLock, pnpmLock, "pnpm-workspace.yaml", yarnLock, "bun.lock", "npm-shrinkwrap.json"}, file) {
+		if !slices.Contains([]string{"package.json", npmLock, pnpmLock, "pnpm-workspace.yaml", yarnLock, "bun.lock", "bun.lockb", "npm-shrinkwrap.json"}, file) {
 			continue
 		}
 		if !relativePath(name) || (object.mode != "100644" && object.mode != "100755") || object.kind != "blob" {
@@ -292,7 +297,7 @@ func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([
 
 func nodeLocks(files map[string]gitFile) []string {
 	var names []string
-	for _, name := range []string{npmLock, pnpmLock, yarnLock, "bun.lock", "npm-shrinkwrap.json"} {
+	for _, name := range []string{npmLock, pnpmLock, yarnLock, "bun.lock", "bun.lockb", "npm-shrinkwrap.json"} {
 		if files[name].id != "" {
 			names = append(names, name)
 		}

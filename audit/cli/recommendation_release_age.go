@@ -15,14 +15,16 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
+	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
 
 // releaseAgeDeclaration is the package manager's minimum release age for a project, saved so a
 // replay needs no live files. Minutes 0 means no minimum. Source names where it came from:
-// "pnpm-workspace.yaml", ".npmrc", "pnpm-11-default", ".yarnrc.yml", or "unknown" when the pnpm
-// version that supplies the default could not be determined, or Yarn's gate could not be read
-// (no policy is then assumed).
+// "pnpm-workspace.yaml", ".npmrc", "pnpm-11-default", ".yarnrc.yml", one of Yarn's default
+// sources (model.YarnDefaultPackageManager, YarnDefaultYarnPath, YarnDefaultLockfile), or
+// "unknown" when the pnpm version that supplies the default could not be determined, or Yarn's
+// gate could not be read (no policy is then assumed).
 type releaseAgeDeclaration struct {
 	Minutes int      `json:"minutes"`
 	Source  string   `json:"source"`
@@ -37,6 +39,11 @@ func validReleaseAge(d *releaseAgeDeclaration) bool {
 	}
 	switch d.Source {
 	case "pnpm-workspace.yaml", ".npmrc", "pnpm-11-default", yarnSettings:
+	case model.YarnDefaultPackageManager, model.YarnDefaultYarnPath, model.YarnDefaultLockfile:
+		// Rule: a default is one day, never disabled, and has no exclusions.
+		if d.Minutes != run.YarnDefaultGateMinutes || len(d.Exclude) != 0 {
+			return false
+		}
 	case "unknown":
 		if d.Minutes != 0 || len(d.Exclude) != 0 {
 			return false
@@ -124,17 +131,20 @@ const yarnSettings = ".yarnrc.yml"
 // the limits it gives. A v1 lockfile has no such setting. For Berry, npmMinimalAgeGate is read
 // from the nearest .yarnrc.yml that sets it in the project directory or an ancestor inside the
 // repository, the locations of Audit 12; a per-scope gate in any of them raises the minimum to the
-// longest. A gate Yarn refuses, or a file that cannot be read, is unknown, never absent. Yarn's
-// own default and YARN_NPM_MINIMAL_AGE_GATE are not read; a gate in a .yarnrc.yml outside the
-// repository is stated, not read.
-func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, project model.Project, lock []byte) []string {
+// longest. A gate Yarn refuses, or a file that cannot be read, is unknown, never absent. Without
+// the key, Yarn's default applies when the project uses Yarn 4.15 or later (yarnDefaultSource,
+// #402). YARN_NPM_MINIMAL_AGE_GATE is not read; a gate in a .yarnrc.yml outside the repository
+// is stated, not read.
+func (d *copyDeclarations) readYarnReleaseAge(vars sysenv.Vars, root *os.Root, target string, project model.Project, lock []byte) []string {
 	d.ReleaseAgeChecked = true
-	if parsed, err := yarnlock.Read(lock); err != nil || parsed.Format != yarnlock.Berry {
+	parsed, err := yarnlock.Read(lock)
+	if err != nil || parsed.Format != yarnlock.Berry {
 		return nil
 	}
 	var limits []string
-	found, scoped := false, false
+	found, scoped, pathSet := false, false, false
 	minutes, longest := 0, 0
+	yarnPath := ""
 	for _, dir := range run.ReleaseAgeDirs(project.Dir) {
 		name := path.Join(dir, yarnSettings)
 		if _, err := root.Lstat(name); errors.Is(err, os.ErrNotExist) {
@@ -152,31 +162,81 @@ func (d *copyDeclarations) readYarnReleaseAge(root *os.Root, target string, proj
 		if gate.Scoped {
 			scoped, longest = true, max(longest, gate.ScopedMinutes)
 		}
+		// The nearest .yarnrc.yml that sets yarnPath is the one Yarn reads, even when its value
+		// cannot be read.
+		if gate.YarnPathSet && !pathSet {
+			pathSet, yarnPath = true, gate.YarnPath
+		}
 	}
-	limits = append(limits, yarnGateOutside(target, project.Dir)...)
+	limits = append(limits, yarnGateOutside(vars, target, project.Dir)...)
+	source := yarnSettings
 	if !found {
-		limits = append(limits, yarnReleaseAgeDefaultLimit)
+		if evidence, limit := yarnDefaultSource(project.Tool.Pinned, yarnPath, parsed.Version); evidence != "" {
+			found, minutes, source = true, run.YarnDefaultGateMinutes, evidence
+		} else {
+			limits = append(limits, limit)
+		}
 	}
 	if scoped {
 		limits = append(limits, yarnReleaseAgeScopeLimit)
 	}
-	if longest > 0 {
+	if longest > minutes {
 		// A per-scope gate of zero disables nothing beyond its scope, so only a positive one
-		// sets the project's minimum.
-		minutes, found = max(minutes, longest), true
+		// sets the project's minimum, and only when it is longer than the top-level gate or
+		// Yarn's default.
+		minutes, source, found = longest, yarnSettings, true
 	}
 	if found {
-		d.setReleaseAge(minutes, yarnSettings, nil)
+		d.setReleaseAge(minutes, source, nil)
 	}
 	return limits
+}
+
+// yarnDefaultSource returns the source of Yarn's default release age for a Berry project without
+// npmMinimalAgeGate, or "" and the limit that says why the default is not applied (#402). The
+// Yarn that runs decides: yarnPath, which Yarn executes in place of itself, then the project's
+// own packageManager pin (one in an ancestor package.json is not read). A readable pin to a Yarn
+// before 4.15.0 has no default and wins over the lockfile, with its own limit. A pin whose
+// version cannot be read (a release file without a version such as yarn-berry.cjs, a prerelease
+// of 4.15.0 or earlier, a range, a URL) is unknown, and the next evidence decides; so is a Yarn 1
+// pin, since Yarn 1 cannot have written a Berry lockfile; a pin of another manager is no Yarn
+// pin. Without a readable pin, a lockfile at metadata 10 or later shows that Yarn 4.15 or later
+// wrote it. An older Yarn at install only makes Audit stricter than Yarn.
+func yarnDefaultSource(pin, yarnPath string, metadata int) (source, limit string) {
+	releaseVersion, releaseFound := yarnlock.ReleaseVersion(yarnPath)
+	pinVersion, pinFound := yarnlock.PinVersion(pin)
+	for _, evidence := range []struct {
+		version string
+		found   bool
+		source  string
+	}{
+		{releaseVersion, releaseFound, model.YarnDefaultYarnPath},
+		{pinVersion, pinFound, model.YarnDefaultPackageManager},
+	} {
+		if !evidence.found || strings.HasPrefix(evidence.version, "1.") {
+			continue
+		}
+		applies, known := run.YarnDefaultGate(evidence.version)
+		if !known {
+			continue
+		}
+		if applies {
+			return evidence.source, ""
+		}
+		return "", yarnReleaseAgeEarlierLimit
+	}
+	if metadata >= 10 {
+		return model.YarnDefaultLockfile, ""
+	}
+	return "", yarnReleaseAgeDefaultLimit
 }
 
 // yarnGateOutside returns the limits for the .yarnrc.yml files Yarn reads outside the
 // repository (in the home directory or above the target): a gate set there is stated and not
 // read, and a file there that cannot be read (not a regular file, too large, not valid YAML or a
 // gate Yarn refuses) leaves the gate there unknown.
-func yarnGateOutside(target, dir string) []string {
-	home, err := os.UserHomeDir()
+func yarnGateOutside(vars sysenv.Vars, target, dir string) []string {
+	home, err := vars.HomeDir()
 	if err != nil || !filepath.IsAbs(home) {
 		return nil
 	}

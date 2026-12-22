@@ -120,11 +120,11 @@ func TestBerryKinds(t *testing.T) {
 	}
 	want := map[string]string{
 		"a": "other||||",
-		"b": "other||||",
+		"b": "url||||",
 		"c": "registry|unknown|||",
 		"d": "patch|||d@npm:1.0.0|",
 		"e": "workspace||packages/e||",
-		"f": "other||||0123456789abcdef0123456789abcdef01234567",
+		"f": "git||||0123456789abcdef0123456789abcdef01234567",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("kinds %q", got)

@@ -14,9 +14,9 @@ import (
 )
 
 // CopyGraph builds the keyed copy graph of a yarn.lock and its saved declarations: one node per
-// locked name and version, whatever folders an installer places it in, a member node for each
-// workspace member a dependency links to, and one edge per declaration, resolved by lockfile key
-// or named as a gap (D-5, D-7). It shares the resolution of the scope and path walk.
+// locked name and version, whatever folders an installer places it in, one per followed local
+// package, a member node for each workspace member a dependency links to, and one edge per
+// declaration, resolved by lockfile key or named as a gap (D-5, D-7; Audit 23). It shares the resolution of the scope and path walk.
 //
 // A registry copy that no declared root reaches, such as a peer the package manager installed
 // itself, keeps production scope (D-7): its node is inventory evidence with scope prod, so the
@@ -29,7 +29,8 @@ func CopyGraph(lockData, declData []byte) (facts.Graph, error) {
 	scopes, _ := g.scopes()
 	reached := g.reach(g.roots)
 	graph := facts.Graph{Nodes: make(map[string]facts.Node, len(g.copies))}
-	for _, key := range g.copies {
+	// A local package is a node as a copy is, never public (Audit 23 D-5).
+	for _, key := range append(slices.Clone(g.copies), g.locals...) {
 		n := g.nodes[key]
 		node := facts.Node{Location: key, Name: n.name, Version: n.version, Public: n.public,
 			Platforms: n.platforms, Architectures: n.architectures}
@@ -40,6 +41,10 @@ func CopyGraph(lockData, declData []byte) (facts.Graph, error) {
 	}
 	linked := map[string]bool{}
 	for _, l := range g.links {
+		if n := g.nodes[l.to]; n != nil && n.source {
+			// A git or URL package is listed, not followed: its edge stays a gap (Audit 23 D-7).
+			l.to, l.reason = "", "unsupported_resolution"
+		}
 		if l.from == "" {
 			graph.Edges = append(graph.Edges, l.edge(path.Join(l.member, "package.json")))
 		} else {

@@ -9,7 +9,7 @@ import (
 )
 
 // sharedDeclarationSnapshot writes a minimal bundle in which two workspace members declare
-// the same package and each recommendation edits both declarations.
+// the same package and each recommendation carries the given manifest edits.
 func sharedDeclarationSnapshot(t *testing.T, edits []controller) (snapshot, objective) {
 	t.Helper()
 	const pkg, location = "zz-json", "zz-json@2.2.1"
@@ -68,34 +68,50 @@ func sharedDeclarationSnapshot(t *testing.T, edits []controller) (snapshot, obje
 
 func TestRelationsSharedDeclaration(t *testing.T) {
 	const pkg, location = "zz-json", "zz-json@2.2.1"
-	both := []controller{{"packages/api/package.json", pkg, location}, {"packages/web/package.json", pkg, location}}
-	s, o := sharedDeclarationSnapshot(t, both)
-	r, err := loadRelations(s, o)
-	if err != nil {
-		t.Fatal(err)
-	}
-	key := o.Targets[0].key()
-	if len(r.report.Parents) != 2 || len(r.report.UnmappedTargets) != 0 {
-		t.Fatalf("parents %+v unmapped %v", r.report.Parents, r.report.UnmappedTargets)
-	}
-	for _, p := range r.report.Parents {
-		other := both[0].Manifest
-		if p.Manifest == other {
-			other = both[1].Manifest
-		}
-		if p.RecommendationID == "" || p.SuggestedRelease != "2.2.3" || !slices.Equal(p.ProjectedCopies, []string{"c-json"}) ||
-			!slices.Equal(p.ProjectedTargets, []string{key}) || !slices.Equal(p.SharedManifests, []string{other}) {
-			t.Fatalf("shared declaration parent %+v", p)
-		}
-	}
-	if got := r.byTarget[key].candidate; len(got) != 2 {
-		t.Fatalf("shared recommendation labels %v", got)
+	api, web := controller{"packages/api/package.json", pkg, location}, controller{"packages/web/package.json", pkg, location}
+	// Each case lists the manifest edits both recommendations carry and the shared_manifests
+	// each controller's parent should report.
+	for name, tc := range map[string]struct {
+		edits  []controller
+		shared map[string][]string
+	}{
+		"both ranges exclude the target": {[]controller{api, web},
+			map[string][]string{api.Manifest: {web.Manifest}, web.Manifest: {api.Manifest}}},
+		// The api range admits the target, so Audit lists only the web declaration's edit; the
+		// api recommendation still moves the package and edits web with it.
+		"controller range admits the target": {[]controller{web},
+			map[string][]string{api.Manifest: {web.Manifest}, web.Manifest: nil}},
+		"duplicate edit": {[]controller{api, web, web},
+			map[string][]string{api.Manifest: {web.Manifest}, web.Manifest: {api.Manifest}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, o := sharedDeclarationSnapshot(t, tc.edits)
+			r, err := loadRelations(s, o)
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := o.Targets[0].key()
+			if len(r.report.Parents) != 2 || len(r.report.UnmappedTargets) != 0 {
+				t.Fatalf("parents %+v unmapped %v", r.report.Parents, r.report.UnmappedTargets)
+			}
+			for _, p := range r.report.Parents {
+				if p.RecommendationID == "" || p.SuggestedRelease != "2.2.3" || !slices.Equal(p.ProjectedCopies, []string{"c-json"}) ||
+					!slices.Equal(p.ProjectedTargets, []string{key}) || !slices.Equal(p.SharedManifests, tc.shared[p.Manifest]) {
+					t.Fatalf("shared declaration parent %+v", p)
+				}
+			}
+			if got := r.byTarget[key].candidate; len(got) != 2 {
+				t.Fatalf("shared recommendation labels %v", got)
+			}
+		})
 	}
 
 	for name, edits := range map[string][]controller{
-		"another package":           append(slices.Clone(both), controller{both[0].Manifest, "zz-other", "zz-other@1.0.0"}),
-		"another target":            {both[0], {both[1].Manifest, pkg, "zz-json@2.2.0"}},
-		"no controller declaration": {{"packages/zz-third/package.json", pkg, location}},
+		"another package": {api, web, {api.Manifest, "zz-other", "zz-other@1.0.0"}},
+		"another target":  {api, {web.Manifest, pkg, "zz-json@2.2.0"}},
+		"unsafe path":     {api, web, {"../x/package.json", pkg, location}},
+		"absolute path":   {api, {"/zz-root/package.json", pkg, location}},
+		"aliased name":    {api, {web.Manifest, "zz-json-alias", location}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s, o := sharedDeclarationSnapshot(t, edits)

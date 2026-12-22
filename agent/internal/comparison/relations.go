@@ -33,8 +33,8 @@ type RelationReport struct {
 }
 
 // Parent identifies a declaration and the exact copies a path or recommendation relates to it.
-// SharedManifests lists the other manifests that declare the same package and that the
-// recommendation edits together with this one.
+// SharedManifests lists the other manifests whose declaration of the package the
+// recommendation also edits.
 type Parent struct {
 	Dir              string            `json:"dir"`
 	Ecosystem        string            `json:"ecosystem"`
@@ -341,7 +341,7 @@ func hasControllerPath(copy relationCopy, c controller) bool {
 }
 
 // controllerRelease returns the release a recommendation moves its controller to and the
-// other manifests that declare the same package and are edited with it.
+// other manifests whose declaration of the package the recommendation also edits.
 func controllerRelease(r recommendation) (string, []string) {
 	var release string
 	var shared []string
@@ -358,21 +358,21 @@ func controllerRelease(r recommendation) (string, []string) {
 		if json.Unmarshal(raw, &a) != nil {
 			return "", nil
 		}
-		// A declaration shared by several workspace members is bumped by one recommendation
-		// whose edits name every declaring manifest. Each edit must move the controller's
-		// package at the controller's location, and one edit must be the controller's own.
-		own := false
+		// Audit lists a declaration in manifest_edits only when its range excludes the target,
+		// and a declaration shared by several workspace members gets one recommendation per
+		// declaring manifest, each listing the edits it needs. The controller's own manifest is
+		// absent when its range already admits the target. Each edit must move the controller's
+		// package at the controller's location in a safe path; an aliased declaration, which
+		// names another package, drops the projection.
 		for _, edit := range a.ManifestEdits {
 			if edit.Name != r.Controller.Name || edit.To != r.Controller.To || !safePath(edit.Manifest) {
 				return "", nil
 			}
-			if edit.Manifest == r.Controller.Manifest {
-				own = true
-			} else {
+			if edit.Manifest != r.Controller.Manifest {
 				shared = append(shared, edit.Manifest)
 			}
 		}
-		if (a.ManifestEdit || len(a.ManifestEdits) != 0) && !own {
+		if a.ManifestEdit && len(a.ManifestEdits) == 0 {
 			return "", nil
 		}
 		if a.Action != "parent-upgrade" && a.Action != "direct-upgrade" && a.Action != "range-refresh" {

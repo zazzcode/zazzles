@@ -178,8 +178,11 @@ declarations and upgrades that may clear several children. A parent is identifie
 by project, ecosystem, declaring manifest, and package. Its reachable targets
 come from observed paths. Its projected targets come from a full eligible
 recommendation whose action list moves only that package to one release. When
-several workspace members declare the package, one recommendation edits every
-declaring manifest and each parent lists the others in `shared_manifests`.
+several workspace members declare the package, Audit writes a recommendation per
+declaring manifest, each listing the edits it needs. Each parent's
+`shared_manifests` names the other manifests whose declaration of the package the
+recommendation also edits. An aliased declaration, under another name, drops the
+projection.
 Shared children can appear under several parents. Count the association keys
 once and verify every child in the actual trial.
 

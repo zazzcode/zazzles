@@ -242,6 +242,35 @@ func TestYarnDrift(t *testing.T) {
 	}
 }
 
+// A v1 member's file: declaration is matched after Yarn 1 rewrites it from the member's
+// directory, as a saved digest: a member's file:../shared is keyed file:packages/shared and is no
+// drift, while a member's file:./libs/x names no key when only the root's file:./libs/x exists,
+// also for a member whose package name was not kept (Audit 23 D-3).
+func TestYarnDriftV1Local(t *testing.T) {
+	lock, err := yarnlock.Read([]byte("# yarn lockfile v1\n\n\n\"zz-shared@file:packages/shared\":\n  version \"1.0.0\"\n\n\"zz-x@file:./libs/x\":\n  version \"1.0.0\"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := yarnlock.Member{Dir: ".", Name: "zz-root", Dependencies: map[string]string{"zz-x": yarnlock.RangeDigest("zz-x", "file:./libs/x")}}
+	member := func(name, dep, rng string) yarnlock.Member {
+		return yarnlock.Member{Dir: "packages/a", Name: name, Dependencies: map[string]string{dep: yarnlock.RangeDigest(dep, rng)}}
+	}
+	drift := manifestDrift{Manifest: "packages/a/package.json", Name: "zz-x"}
+	for _, test := range []struct {
+		label  string
+		member yarnlock.Member
+		want   []manifestDrift
+	}{
+		{"parent path", member("zz-a", "zz-shared", "file:../shared"), nil},
+		{"root's key of the same text", member("zz-a", "zz-x", "file:./libs/x"), []manifestDrift{drift}},
+		{"unnamed member", member("", "zz-x", "file:./libs/x"), []manifestDrift{drift}},
+	} {
+		if got := yarnDrift(lock, yarnlock.Declarations{Members: []yarnlock.Member{root, test.member}}); !reflect.DeepEqual(got, test.want) {
+			t.Errorf("%s: drift %+v, want %+v", test.label, got, test.want)
+		}
+	}
+}
+
 // yarnResolutionSet is the recorded Yarn override command, as text or escaped in HTML.
 var yarnResolutionSet = regexp.MustCompile(`npm pkg set (?:'|&#39;|&#x27;)resolutions\[`)
 

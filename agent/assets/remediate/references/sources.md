@@ -67,8 +67,10 @@ rules and ordinary behavior tests. Hand over the output as a saved file, by
 its path and with the [reading rule](#read-packet-v2), never as pasted text. The
 packet is the scanner hand-off and adds no work. A hold's `to_verify` text
 names evidence for the operator to obtain and is not proof.
-`same_operation` lists only callers the saved report has a use for. Keep
-answer keys, expected findings, prior solutions and evaluator hints out of
+`same_operation` lists only callers the saved report has a use for. A sink
+without a byte range or a file digest, such as a setting without a range, is
+no operation: its `same_operation` is empty and its packet v2 `site` is null.
+Keep answer keys, expected findings, prior solutions and evaluator hints out of
 planning, design and implementation.
 If an evaluation is requested, a separate evaluator may check the frozen
 run for missed findings. Route misses to scanner review. After a scanner
@@ -179,7 +181,7 @@ jq '. as $r | .packets[] | . as $p | {
   - any other place, and `linked`: packet v1 for the same work ID;
   - `groups`: packet v1 for the representative, which lists its members;
   - `sites` and the item's `same_operation_omitted`: the `uses` of
-    `findings.json` with the same `sink.span`;
+    `findings.json` with the same `sink.span` file and byte range;
   - `functions[].other_members`: the `uses` with the same `function_id`;
   - entries of `applications` and `setting_groups`: `applications[].entry_ids`
     and `uses[].setting_scope.entry_ids` of `findings.json`;

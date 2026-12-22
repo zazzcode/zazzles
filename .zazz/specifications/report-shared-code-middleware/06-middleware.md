@@ -753,9 +753,9 @@ work and by entry, were re-pinned with the compact form of point 4. They differ 
 `sites` and in a site's location. The cause predates 06: the Agent's `operationSite` keys a site on file and bytes and gives
 one whenever the file is set, so two settings of `config/packages/framework.yaml` whose sink spans have no bytes (lines 6 and
 10) become one site with two peers, located at the first peer in work-ID order, which follows the findings digest. The
-scanner gives no operation for such a span (`OperationOf`). A separate pull request from `stage` makes `operationSite` give
-no site for a span without bytes and re-pins these two answers; they then no longer follow the digest, and 06.9 holds for
-them again (review pass 3).
+scanner gives no operation for such a span (`OperationOf`). Pull request 465 makes `operationSite` give no site for a
+span without bytes and re-pins the four packet answers of this capture (v1 and v2, by work and by entry); they no longer
+follow the digest, and 06.9 holds for them again (review pass 3).
 
 **Use and cost** · The JavaScript reader resolves the uses of one function on demand. This
 step asks for many functions. Measure the scan time on the application with the most entries

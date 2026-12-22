@@ -16,7 +16,7 @@ The [implementation plan](../project/implementation-plan.md) records delivery st
 | [Three worktrees](agent-context-tools.md#three-active-worktrees) | How all three clients share each checkout's index across stacked PRs |
 | [Automatic refresh](agent-context-tools.md#automatic-incremental-refresh) | How branch switches and uncommitted edits update the right index |
 | [Active work](agent-context-tools.md#active-specifications-and-standards-first) | How the current PR selects the assigned contract and applicable standards |
-| [gopls](agent-context-tools.md#b-improve-gopls-first) | Claude LSP, Codex MCP and Antigravity setup, with checks using real symbols |
+| [gopls](agent-context-tools.md#b-improve-gopls-first) | Direct Go language-server lookups in Claude Code, Codex and Antigravity, verified against source |
 | [QMD](agent-context-tools.md#c-add-qmd-and-observe-normal-use) | Which documents to index and how to prioritize current guidance |
 | [Graphicle](agent-context-tools.md#d-optional-graphicle-integration) | When a graph adds enough value to justify a third tool |
 | [Measurement](agent-context-tools.md#measuring-token-savings) | Paired tasks, cache accounting, quality checks, adoption and rollback |

@@ -97,6 +97,8 @@ func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, op
 		searches = append(searches, &rootSearch{set: set, files: rest, uses: map[nodeKey]*functionUse{}, resolved: map[uintptr][]originRef{}, targets: map[string]map[nodeKey][]originRef{}})
 	}
 	defer set.cacheScopes()() // the scopes of the files, as the search of the report keeps them
+	set.defsMemo = map[calledPlaceKey][]originDef{}
+	defer func() { set.defsMemo = nil }()
 	collectValues(set, searches)
 	noteCallValues(set, searches)
 	v.uses.Sort()

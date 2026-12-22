@@ -187,6 +187,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	for i := range entries {
 		readEntry(&entries[i], uses)
 	}
+	holding := classesHolding(entries, classes)
 	copies := classMarkCopies(uses)
 
 	// The objects and their entries with a registration of their own.
@@ -255,7 +256,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		if u.Site == SiteMark && !u.MarkObject || u.Site == SiteBase {
 			continue // a mark of a package or a decorator of the project, or a base: its values give the rows
 		}
-		if copies.of(u) || dropped(u, entries, classes) {
+		if copies.of(u) || dropped(u, entries, holding) {
 			continue
 		}
 		row := RegistrationRow{Definition: &u.Definition, DefinitionKind: u.DefinitionKind, Site: u.Site, Line: u.Line, Value: u.Value, ResultHanded: u.ResultHanded,
@@ -469,7 +470,7 @@ func handsOver(u ValueUse) bool {
 // dropped applies the span rule of section 4: no row from inside an entry with a
 // registration of its own, except the marks on its handler and on its class, and no row
 // for the entry itself.
-func dropped(u ValueUse, entries []registrationEntry, classes []analysis.Span) bool {
+func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span][]analysis.Span) bool {
 	mark := isMark(u)
 	for _, e := range entries {
 		if !e.own {
@@ -482,14 +483,37 @@ func dropped(u ValueUse, entries []registrationEntry, classes []analysis.Span) b
 			if within(u.Line, h) && !(mark && slices.Contains(e.marks, u.Line)) {
 				return true // inside the handler
 			}
-			for _, c := range classes {
-				if within(h, c) && within(u.Line, c) && !mark {
+			for _, c := range holding[h] {
+				if within(u.Line, c) && !mark {
 					return true // inside a class whose methods are entries: its marks only
 				}
 			}
 		}
 	}
 	return false
+}
+
+// classesHolding gives, for each handler of an entry of its own, the classes that hold it:
+// read once for a scan, not again for each use (06.P).
+func classesHolding(entries []registrationEntry, classes []analysis.Span) map[analysis.Span][]analysis.Span {
+	out := map[analysis.Span][]analysis.Span{}
+	for _, e := range entries {
+		if !e.own {
+			continue
+		}
+		for _, h := range e.handlers {
+			if _, done := out[h]; done {
+				continue
+			}
+			out[h] = nil
+			for _, c := range classes {
+				if within(h, c) {
+					out[h] = append(out[h], c)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // functionEntryOf returns the function entry whose function the definition is, or holds.

@@ -125,6 +125,11 @@ type moduleSet struct {
 	prismaSchemas   map[string]map[string]map[string]string
 	browserStates   map[string]*browserEvents
 	tsConfigs       map[string]*tsConfig
+	// defsMemo keeps nameDefs for each name while the collection of value uses of step 06
+	// runs (runValueUses): it resolves many places through the same names, and defsOf
+	// climbs the tree again each time (06.P). Nil outside it. The trees and the import
+	// tables do not change in a scan, and no caller changes the definitions it gets.
+	defsMemo        map[calledPlaceKey][]originDef
 	next            *nextState
 	nextConfigs     map[string]*nextConfigFacts
 	nextMiddlewares map[string]*nextMiddleware

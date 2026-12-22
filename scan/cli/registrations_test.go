@@ -809,6 +809,44 @@ export function Audit() { return (t: any, k: string, d: PropertyDescriptor) => d
 	})
 }
 
+// TestRegistrationBoundResultObject: the name that the result of a call is bound to is one
+// object with every later use of that name (section 4: "Two names are the same object only
+// when the language reader already resolves them to one binding"), so a function handed to
+// the call that makes the server ties to the server's entries by the same object.
+func TestRegistrationBoundResultObject(t *testing.T) {
+	checkRegistrationCases(t, map[string]registrationCase{
+		"python": {"py", map[string]string{
+			"app.py": `import os
+from hooks import Pipeline
+from auth import on_error
+
+bus = Pipeline(on_error=on_error)
+bus.route("/a", lambda req: os.system(req.args["a"]))
+`,
+			"auth.py": "def on_error(e):\n    return e\n",
+		}, []string{"app.py:5 function@auth.py:1 bus same object [/a]"}},
+		"javascript": {"js", map[string]string{
+			"app.js": `const quill = require('quill');
+const { exec } = require('child_process');
+const { onError } = require('./auth');
+const app = quill(onError);
+app.get('/a', (req, res) => { exec(req.query.a); });
+`,
+			"auth.js": "function onError(e) { return e; }\nmodule.exports = { onError };\n",
+		}, []string{"app.js:4 function@auth.js:1 app same object [/a]"}},
+		"php": {"php", map[string]string{
+			"composer.json": `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"public/index.php": `<?php
+use App\Auth;
+
+$bus = make_pipeline([Auth::class, 'onError']);
+$bus->route('/a', function ($req) { return shell_exec($req->query('a')); });
+`,
+			"src/Auth.php": "<?php\nnamespace App;\n\nclass Auth\n{\n    public static function onError($e) { return $e; }\n}\n",
+		}, []string{"public/index.php:4 method@src/Auth.php:6 $bus same object [/a]"}},
+	})
+}
+
 // TestRegistrationBases (06 revision V4): a class of the project named in the header of a
 // handler's class gives the row of the base, tied by its own line like a mark on the
 // handler's class; the subclass gives no row for its header, and a base of a package gives

@@ -558,9 +558,9 @@ func jsBoundTarget(value *sitter.Node) (target, bound *sitter.Node) {
 	for at, p := value, value.Parent(); p != nil && p.Kind() != "arguments" && !jsPlaceEnds(p); at, p = p, p.Parent() {
 		switch {
 		case p.Kind() == "variable_declarator" && sameNode(p.ChildByFieldName("value"), at):
-			if target, bound = p.ChildByFieldName("name"), p; p.Parent() != nil {
-				bound = p.Parent()
-			}
+			// The declarator is the binding, as for every other use of the name
+			// (declarationOf): const server = make(f) and server.on(g) name one object.
+			target, bound = p.ChildByFieldName("name"), p
 		case (p.Kind() == "assignment_expression" || p.Kind() == "augmented_assignment_expression") && sameNode(p.ChildByFieldName("right"), at):
 			target, bound = p.ChildByFieldName("left"), p
 		default:

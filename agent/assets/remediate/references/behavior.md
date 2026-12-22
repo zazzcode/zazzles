@@ -5,8 +5,9 @@ plan, raw inputs, original logs and run records private.
 
 1. **Inspect tests before editing the implementation.** Map case IDs to
    callers, success and rejection paths, ordinary use and unaffected controls.
-   Keep adequate tests. Add missing coverage or revise obsolete expectations
-   first. Explain changed behavior to the owner and preserve required approvals.
+   Keep adequate tests. Add missing coverage first. Revise only what
+   [change an expectation](stack.md#change-an-expectation) allows.
+   Explain changed behavior to the owner and preserve required approvals.
 2. **Check the same behavior.** Reuse the original input on both revisions.
    Assert both absence of the unsafe effect and presence of the intended
    response, state or usable UI. Preserve any additional controls required

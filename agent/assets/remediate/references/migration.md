@@ -92,7 +92,8 @@ Retain the reviewed design revision with the test evidence.
 
 Run suites with mutable fixtures separately from a fresh state. Keep initial
 failures and investigate any difference from CI. After the last manifest edit,
-regenerate only justified snapshots and check the diff against a fresh baseline.
+regenerate only the snapshots that [change an expectation](stack.md#change-an-expectation)
+allows and check the diff against a fresh baseline.
 Record expected behavior changes and preserve positive and rejection coverage.
 
 Rehearse the reviewed design in an authorized isolated environment. Qualify source,

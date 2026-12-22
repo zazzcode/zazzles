@@ -45,7 +45,7 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 			"never force-update a published branch",
 			"run the target's own checks on the unchanged base", "never re-record a test or behavior snapshot",
 			"never add to a list that makes a check ignore or accept advisories", "its check also fails when an entry disappears",
-			"only three kinds of expectation may change", "never one that asserts a rejection, a permission, escaping or another control",
+			"only three kinds of expectation may change", "never when the new behavior accepts, permits or leaves unescaped what the old one did not",
 			"may then newly fail only the checks which that draft retires", "exists to keep the vulnerability",
 			"owner merges the stacked draft into the fix's branch first", "trial-merge each pair in a disposable checkout",
 		},

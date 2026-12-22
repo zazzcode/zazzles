@@ -46,12 +46,14 @@ may change, each explained in its draft:
 - A committed snapshot of published data, such as the advisories for the locked
   versions. When it is already stale, it is refreshed in its own draft below the
   drafts that touch it, with the source of each changed entry. The agent never
-  adds to a list that makes a check ignore or accept advisories.
+  adds to a list that makes a check ignore or accept advisories, lint errors or
+  type errors.
 - A check of the vulnerability itself, such as an exploit probe. When the target
   wants that check retired separately, the retirement is a draft stacked on the
   fix. Merge it into the fix's branch first, then merge the fix.
-- Behavior that the library documents as changed, when the code cannot
-  reasonably keep the old behavior. This never applies to a security control.
+- Behavior or output that the library changed, shown by its documentation or
+  source, when the code cannot reasonably keep the old one. A change that weakens
+  a security control is never accepted.
 
 A target rule that keeps a vulnerable version on purpose is overridden only when
 your request covers that project, and the draft says so.

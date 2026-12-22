@@ -49,8 +49,8 @@ each of these gaps in the drafts:
   there is reported and never re-recorded.
 - A unit accounts for target rules, probes and expected findings tied to the version it moves.
   An expectation changes only for stale published data, for a check of the vulnerability itself,
-  or for documented library behavior that is not a control. Nothing is added to a list of accepted
-  advisories.
+  or for a shown library change that weakens no control. Nothing is added to a list of accepted
+  advisories, lint errors or type errors.
 - Text naming the old version changes with the version. A companion package left behind is named.
 - "Independent" siblings are shown by a trial merge of each pair.
 - An override's evidence shows the moved copy being loaded, not only a passing suite.

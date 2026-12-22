@@ -23,7 +23,9 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 - Before planning units, run the target's own checks on the unchanged base and
   record each failure. On every later head, a check that passed there passes,
   and one that failed there does not fail in a new way. The only exceptions are
-  under [change an expectation](#change-an-expectation).
+  under [change an expectation](#change-an-expectation). A check that is
+  unstable or cannot run there gives no base result: [diagnose](ci.md) its later
+  failures, and never report one as already on the base.
 - For an [end-of-life release](runtimes.md), upgrade the runtime first. Use the
   Audit target by default and the fallback only for a recorded reason.
   Include only the dependency and caller changes required to make that
@@ -69,10 +71,12 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 
 ## Change an expectation
 
-When a check fails after an upgrade, repair the code, not the check. When it
-already failed on the base, report it and leave it: never re-record a test or
-behavior snapshot. Never add to a list that makes a check ignore or accept
-advisories. Before planning a unit, search the target's instructions, tests and
+When a check fails after an upgrade, repair the code, not the expectation. A
+test's own calls to the changed API are code. When a check already failed on
+the base, report it and leave it: never re-record a test or behavior snapshot
+that fails there. Never add to a list that makes a check ignore or accept advisories,
+lint errors or type errors. Remove an entry only when the change makes it
+unnecessary. Before planning a unit, search the target's instructions, tests and
 expected findings for the package and version it moves. Only three kinds of
 expectation may change, each with the reason and the old and new value in the
 PR body:
@@ -96,10 +100,11 @@ PR body:
   change, stack it on the fix. The fix's head may then newly fail only the
   checks which that draft retires, named in its PR body. Say in both PR bodies
   that the owner merges the stacked draft into the fix's branch first.
-- **Behavior that the library or runtime documents as changed**, when the
-  caller cannot reasonably keep the old behavior. Never one that asserts a
-  rejection, a permission, escaping or another control: keep the control in the
-  caller, or hold the unit.
+- **Behavior or output that the library or runtime changed**, shown by its
+  documentation or source, when the caller cannot reasonably keep the old one.
+  Every changed line of a snapshot needs that proof. Never when the new behavior
+  accepts, permits or leaves unescaped what the old one did not, or weakens
+  another control: keep the control in the caller, or hold the unit.
 
 ## Size review units
 

@@ -210,7 +210,9 @@ const (
 // with no list of kinds of arguments: a literal of the grammar and a value that holds a
 // use of the collection give none, a name of such an object is CallValueObject, a value
 // whose leftmost name is an import from outside the project is CallValuePackage, and
-// anything else is CallValueUnresolved. Added for step 06.
+// anything else is CallValueUnresolved. Added for step 06. An object of that kind passed
+// to a parameter of a function of the project is CallValueObject too, with the parameter
+// as its receiver (06, the owner's revision of 2026-12-21: one step, like a mount).
 type CallValue struct {
 	Kind string
 	// Value is the argument; Line is the call.

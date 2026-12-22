@@ -111,8 +111,13 @@ collection does not hold, it adds the fact to the collection, in the walk and by
 whether the line stands in a branch or a loop; a binding of the project that stands as a value (an object
 handed to another object); the values on a call on such a binding that name no definition of the project,
 counted as values of a package or as not resolved; the places where a definition is called, kept by name and
-resolved only for a definition with an untied row; a full name in a text. Each addition changes no report
-and no request, and A's unchanged-output test runs with it.
+resolved only for a definition with an untied row; a full name in a text. The owner's revision of 2026-12-21
+adds: whether a mark reads a member of an object of the project (`MarkObject`); the function whose body holds
+the line (`Within`); a parameter as one binding inside its body, with the parameter bindings listed, and an
+object of the project passed to such a parameter as a value on the call; a method written in an object literal
+as an inline function (JavaScript); and the manifest unit of a file (JavaScript; the other readers have no
+browser entry, so their project is one unit). Each addition changes
+no report and no request, and A's unchanged-output test runs with it.
 
 Step 0 of section 8 tests each addition on the blind fixtures before any other work. When a
 language cannot give an addition by the existing rule, stop and report to the owner. Do not write
@@ -137,6 +142,7 @@ one line of why. M means modify and N means new.
 | M | `scan/internal/parse/operation_function.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `scan/internal/report/dynamic_http_test.go`, `A/functions.go`, [02](02-functions.md), `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md` | 06.R, and the rule in the JSON reference and the architecture page. `dynamic_http_test.go` is added by review pass 1: it holds the one test of the text and the page of a card on a returned function. Only these captures may change: `scan/cli/testdata/operation-function/`, `scan/internal/langjs/testdata/string-flow/{analysis,checked-analysis}.json`, `scan/cli/testdata/architecture-baseline.json` and `agent/cli/testdata/no-loss/pins.json`. |
 | M | `C/wire_native.go` | Native presence of the two arrays. |
 | M | `docs/scan/detection-capabilities.md`, `docs/scan/analysis/node-inputs.md`, `docs/scan/{python-support,php-support}.md` | 06.U. |
+| M | `docs/scan/how-it-works.md` | The owner's principle (2026-12-21): the rules keep only what the code proves, and the decision model settles the rest. Added by the revision after the failed free measurement. |
 | M | `.zazz/specifications/scan/328-form-route-uses.md` | What 06 added to the collection (its section 2, “What 06 gets”). |
 | M | `A/function_mentions.go` | Find a full name in text for the definitions of this step. |
 | N | `A/{registrations,registrations_test}.go`, `C/{wire_registrations,wire_registrations_test}.go` | Rule 4 types, relations and both validators. |

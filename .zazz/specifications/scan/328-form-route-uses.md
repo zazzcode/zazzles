@@ -102,6 +102,18 @@ missing; it never reads an empty list of lines there as "no registration". For a
 outside the tests the same call gives no such file.
 A full name in text stays in 06 (its third case).
 
+**What 06 added to the collection** (in the files of A, each fact set by the same walk and changing no
+report): the value itself (`Value`); whether the line stands in a branch, a loop or an exception handler
+(`Conditional`); whether the receiver's leftmost name is a package (`ReceiverPackage`); the values on calls
+that name no definition (`CallValue`: an object, a package or an unresolved value); and whether the project
+calls a definition. The owner's revision of 2026-12-21 added: whether a mark reads a member of an object of
+the project (`MarkObject`), so that only such a mark hands the marked definition to an object, while a
+project decorator's own name or call, and a project class named as an attribute, is a value that the mark
+gets; the function whose body holds the line (`Within`); a parameter as one binding inside its body, with the
+parameter bindings listed (`Parameters`), and an object of the project passed to such a parameter as a
+`CallValue` of kind object; and, in JavaScript, a method written in an object literal as a function written
+in place.
+
 ## 3. Scope
 
 Paths are relative to the repository root. `A` = `scan/internal/analysis`, `C` = `agent/internal/codescan`,

@@ -63,7 +63,7 @@ func neededChoices(u analysis.CandidateUse) []map[string]string {
 	var out []map[string]string
 	for _, g := range append(append([]analysis.Gap{}, u.Completeness.Blockers...), u.Completeness.Coverage...) {
 		kind, ok := symbolGaps[g.Kind]
-		if !ok {
+		if !ok || lookedUp(u, g) {
 			continue
 		}
 		_, tail, found := strings.Cut(g.Detail, ": ")
@@ -145,8 +145,14 @@ func newSnapshot(report *analysis.AnalysisReport, recorders ...*analysis.InputRe
 }
 
 // resolve returns the one definition of symbol's final name in files of the
-// record's language, or false when there is none or more than one.
+// record's language, or false when there is none or more than one. How a definition
+// looks is the only language knowledge here. A new language (Java and Go are planned)
+// adds its extension to definitionLanguages and its pattern below; until then nothing
+// is resolved for it, and the limit stays on the record.
 func (s *snapshot) resolve(kind, symbol, language string) (analysis.Evidence, bool) {
+	if !definitionLanguages[language] {
+		return analysis.Evidence{}, false
+	}
 	name := symbol[strings.LastIndex(symbol, ".")+1:]
 	name = strings.TrimPrefix(name, "$")
 	q := regexp.QuoteMeta(name)
@@ -181,6 +187,9 @@ func (s *snapshot) resolve(kind, symbol, language string) (analysis.Evidence, bo
 	}
 	return hits[0], true
 }
+
+// definitionLanguages are the file extensions with a definition pattern in resolve.
+var definitionLanguages = map[string]bool{".py": true, ".php": true, ".js": true, ".ts": true, ".jsx": true, ".tsx": true, ".mjs": true, ".cjs": true}
 
 func sameLanguage(path, language string) bool {
 	ext := filepath.Ext(path)

@@ -349,6 +349,10 @@ func TestFunctionOriginInEveryFamily(t *testing.T) {
 							// tests the other answers.
 							a.Resolutions = []analysis.Resolution{{Question: namedQuestion, Answer: analysispacks.NamedOperationChoices(use.APIModel.ID)[0]["value"]}}
 						}
+						if destinationStart(use) {
+							// destination_start_test.go tests the other answers.
+							a.Resolutions = append(a.Resolutions, analysis.Resolution{Question: startQuestion, Answer: analysispacks.SenderChoosesStart})
+						}
 						return a
 					}
 					family := completed()

@@ -112,6 +112,22 @@ func (c *Client) withOriginQuestion(payload []byte, use analysis.CandidateUse) (
 // withQuestion adds one question to a finished request, and the facts that it names to
 // its input under field. It is the same for every family, whatever form its request has.
 func (c *Client) withQuestion(payload []byte, field string, facts any, name, instructions string, choices []map[string]string) ([]byte, error) {
+	payload, err := c.withInput(payload, field, facts)
+	if err != nil {
+		return nil, err
+	}
+	var body map[string]json.RawMessage
+	if json.Unmarshal(payload, &body) != nil {
+		return nil, errors.New("could not add the question " + name)
+	}
+	if body["questions"], err = c.addQuestion(body["questions"], name, instructions, choices); err != nil {
+		return nil, err
+	}
+	return json.Marshal(body)
+}
+
+// withInput adds facts to the input of a finished request under field.
+func (c *Client) withInput(payload []byte, field string, facts any) ([]byte, error) {
 	input := "state"
 	if c.provider == "openai" || c.provider == "gemini" {
 		input = "input"
@@ -119,18 +135,15 @@ func (c *Client) withQuestion(payload []byte, field string, facts any, name, ins
 	var body map[string]json.RawMessage
 	var text string
 	if json.Unmarshal(payload, &body) != nil || json.Unmarshal(body[input], &text) != nil || !strings.HasSuffix(text, "}") {
-		return nil, errors.New("could not add the question " + name)
+		return nil, errors.New("could not add " + field + " to the request")
 	}
 	encoded, err := json.Marshal(facts)
 	if err != nil {
-		return nil, errors.New("could not encode the facts of the question " + name)
+		return nil, errors.New("could not encode " + field)
 	}
 	text = strings.TrimSuffix(text, "}") + `,"` + field + `":` + string(encoded) + "}"
 	if body[input], err = json.Marshal(text); err != nil {
 		return nil, errors.New("could not encode evidence")
-	}
-	if body["questions"], err = c.addQuestion(body["questions"], name, instructions, choices); err != nil {
-		return nil, err
 	}
 	return json.Marshal(body)
 }

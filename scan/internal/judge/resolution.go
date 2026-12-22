@@ -3,6 +3,7 @@ package judge
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -152,11 +153,20 @@ func storedOriginAskable(u analysis.CandidateUse) bool {
 }
 
 // fixingBlockers returns the scanner blockers that fix the record's outcome
-// whatever the model answers. Path-scoped families keep a sibling witness
+// whatever the model answers. An unread helper is not one: it is a limit that
+// is left to the model (unread_helper.go).
+func fixingBlockers(u analysis.CandidateUse) []analysis.Gap {
+	return slices.DeleteFunc(slices.Clone(outcomeBlockers(u)), func(g analysis.Gap) bool { return g.Kind == unreadHelperGap })
+}
+
+// outcomeBlockers returns the blockers that the policy of the record's family
+// lets decide the outcome, unread helpers included. It is the same for every
+// language: a reader records gap kinds, and the family says which of them
+// count. Path-scoped families keep a sibling witness
 // standing beside a blocker on another dependency, so only their global
 // blockers fix the outcome; logging ignores completeness blockers and
 // validation has its own gate.
-func fixingBlockers(u analysis.CandidateUse) []analysis.Gap {
+func outcomeBlockers(u analysis.CandidateUse) []analysis.Gap {
 	if u.Completeness == nil {
 		return nil
 	}

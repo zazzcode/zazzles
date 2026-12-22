@@ -139,8 +139,9 @@ Yarn 1 reads a bare range starting with `./` as `file:`, and so does Audit.
 Any other local entry is an unread entry (D-8).
 **Why.** The rule is lexical, so it holds on replay with no checkout. In Berry the declarer's
 directory is known, so a join that stays in the project is in the project; a member that points
-at a sibling folder, `link:../../shared`, is common. In Yarn 1 the declarer is unknown, so only a
-path with no `..` is sure to stay inside.
+at a sibling folder, `link:../../shared`, is common. In Yarn 1 the key's path is already
+relative to the lockfile's folder (amended above), so a key path with no `..` stays inside and one
+with a `..` leaves.
 **Rejected alternative.** Refusing every `..`, the first draft: it left the common shared-folder
 form of Berry unread with no safety gain, since the join is checked.
 
@@ -247,7 +248,7 @@ through the existing fields. No Agent fixture and no published sample has such a
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC1 | Both readers class each fixture entry as `local` (with protocol and path), `git` (with commit when known), `url`, `registry`, `workspace`, `patch` or `other` as D-3, D-4, D-7 and D-8 say; a nested Berry `file:` is located under its parent's directory; Yarn 1's GitHub forms are `git` with their commit and a bare `./` range is `file:` | `TestLocalKinds`, `TestV1HostedAndBarePaths` in `internal/yarnlock` |
-| AC2 | A path that is absolute, has a backslash, a colon, a control character, a leading `~`, is `.` or names a tarball is not followed; in Yarn 1 neither is one with a `..` segment; in Berry a `..` is followed when the join with the declarer's directory stays in the project, also through a nested local package, and not when it leaves; a Berry declarer that is a registry entry or no entry of the lockfile is not followed | `TestLocalPathSafety`, `TestBerryLocalDeclarers` in `internal/yarnlock`; `TestYarnTwoParentsGraph`, `TestYarnTwoParents` |
+| AC2 | A path that is absolute, has a backslash, a colon, a control character, a leading `~`, is `.` or names a tarball is not followed; in Yarn 1 neither is a lockfile key path with a `..` segment after Yarn's rewrite (a member's `file:../shared` is followed as `file:packages/shared`); in Berry a `..` is followed when the join with the declarer's directory stays in the project, also through a nested local package, and not when it leaves; a Berry declarer that is a registry entry or no entry of the lockfile is not followed | `TestLocalPathSafety`, `TestBerryLocalDeclarers` in `internal/yarnlock`; `TestYarnTwoParentsGraph`, `TestYarnTwoParents`; `TestYarnV1ParentPath` |
 | AC3 | The copy graph of each fixture has a node per followed local package at `<name>@<protocol>:<path>`, not public, with resolved edges from its declarer and to its recorded dependencies, none from a `link:`; git, URL and unread entries have no node and their edges are `unsupported_resolution` | `TestYarnLocalGraph` in `audit/internal/parse/yarn` |
 | AC4 | A registry package reached only through a local package has the declarer's scope and a path through it; one reached only through a local development root is `dev`; one reached only through a git package stays unreached | `TestYarnLocalScope` |
 | AC5 | The limits: the git and URL count, the unread count of D-8 only, and the unreached count without the packages local packages reach; `berry-protocols` gives 1, 1 and none | `TestYarnLocalScope`, `TestYarnProtocols` |

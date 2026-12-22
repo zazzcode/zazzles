@@ -266,8 +266,8 @@ directory and fetches, clones or builds no git or URL source.
   layouts are not recognized as registry releases.
 - **Not read:** `exec:`, a `file:` tarball (`.tgz`, `.tar.gz`, `.tar`), a local path that is
   absolute, is `.` itself, or has a backslash, a colon, a control character or a leading `~`; a
-  Yarn 1 lockfile key whose path still has a `..` segment after Yarn's rewrite, which leaves the
-  project; a Yarn 2 or later path that leaves the project once joined, or whose declarer is no
+  Yarn 1 lockfile key whose path still has a `..` segment after Yarn's rewrite, because it then
+  leaves the project; a Yarn 2 or later path that leaves the project once joined, or whose declarer is no
   workspace or followed local package of the lockfile; any other protocol; and a patch whose
   base entry is absent. They have no node, each edge to one is
   `unsupported_resolution`, and the project gets the limit

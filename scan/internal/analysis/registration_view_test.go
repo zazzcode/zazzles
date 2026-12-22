@@ -113,7 +113,7 @@ func TestRegistrationViewSources(t *testing.T) {
 	})
 	t.Run("answers that settle nothing", func(t *testing.T) {
 		for _, p := range []*RegistrationPlacement{
-			model(PlacementRunsInsideHandlers, PlacementReachTheseEntries, nil), model("is_the_handler", PlacementReachTheseEntries, nil),
+			model(PlacementRunsInsideHandlers, PlacementReachTheseEntries, nil), model(PlacementRunsUnmatched, PlacementReachTheseEntries, nil), model("is_the_handler", PlacementReachTheseEntries, nil),
 			model("not_for_requests", PlacementReachTheseEntries, nil), model("cannot_tell", PlacementReachTheseEntries, nil),
 			model(PlacementRunsBefore, "cannot_tell", nil),
 			{Source: PlacementSourceReader, Runs: PlacementRunsBefore, Reach: PlacementReachTheseEntries},

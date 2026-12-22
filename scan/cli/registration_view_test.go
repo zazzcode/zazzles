@@ -200,6 +200,8 @@ func viewCases(t *testing.T) []viewCase {
 			set(model("before_the_handler", "these_entries", nil), "registrations", 1, "placement")}},
 		{Name: "a folder group of function entries: those that a line hands over", Capture: "py", Edits: []registrationEdit{
 			set(model("before_the_handler", "group", group("folder", nil, &root, "function")), "registrations", row(py, "check_token"), "placement")}},
+		{Name: "a row that answers unmatched requests settles nothing", Capture: "py", Edits: []registrationEdit{
+			set(model("answers_unmatched_requests", "these_entries", nil), "registrations", row(py, "check_token"), "placement")}},
 		{Name: "registered functions with a helper, a method and a returned function", Capture: "functions"},
 		{Name: "each runs and reach that settles nothing", Capture: "js", Edits: []registrationEdit{
 			set(model("called_inside_handlers", "these_entries", nil), "registrations", 4, "placement"),

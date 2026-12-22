@@ -732,7 +732,7 @@
       "required": ["source", "runs", "reach", "group", "order"],
       "properties": {
         "source": {"enum": ["reader", "model"]},
-        "runs": {"enum": ["before_the_handler", "after_the_handler", "is_the_handler", "called_inside_handlers", "not_for_requests", "cannot_tell"]},
+        "runs": {"description": "called_inside_handlers (handlers call it in their own code) and answers_unmatched_requests (it answers only requests that no recorded entry handles) come only from the source model and settle no entry.", "enum": ["before_the_handler", "after_the_handler", "is_the_handler", "called_inside_handlers", "answers_unmatched_requests", "not_for_requests", "cannot_tell"]},
         "reach": {"enum": ["these_entries", "group", "cannot_tell"]},
         "group": {"description": "Set exactly when reach is group, and only by the source model.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/placementGroup"}]},
         "order": {"description": "A number only from a reader.", "anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}

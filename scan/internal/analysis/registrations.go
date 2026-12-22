@@ -817,8 +817,10 @@ func validatePlacement(p *RegistrationPlacement, objects map[string]*Registratio
 	switch {
 	case p.Source != PlacementSourceReader && p.Source != PlacementSourceModel:
 		return errors.New("source: unknown source")
-	case !slices.Contains([]string{PlacementRunsBefore, PlacementRunsAfter, "is_the_handler", PlacementRunsInsideHandlers, "not_for_requests", "cannot_tell"}, p.Runs):
+	case !slices.Contains([]string{PlacementRunsBefore, PlacementRunsAfter, "is_the_handler", PlacementRunsInsideHandlers, PlacementRunsUnmatched, "not_for_requests", "cannot_tell"}, p.Runs):
 		return errors.New("runs: unknown value")
+	case (p.Runs == PlacementRunsInsideHandlers || p.Runs == PlacementRunsUnmatched) && p.Source != PlacementSourceModel:
+		return errors.New("runs: only the source model writes this value")
 	case !slices.Contains([]string{"these_entries", PlacementReachGroup, "cannot_tell"}, p.Reach):
 		return errors.New("reach: unknown value")
 	case (p.Group != nil) != (p.Reach == PlacementReachGroup):

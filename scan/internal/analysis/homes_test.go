@@ -1041,7 +1041,7 @@ func TestRule5Cards(t *testing.T) {
 	}
 	t.Run("a tie by the same object alone counts for no home", func(t *testing.T) {
 		for _, p := range []*RegistrationPlacement{nil, model("not_for_requests", PlacementReachTheseEntries, nil),
-			model(PlacementRunsInsideHandlers, PlacementReachTheseEntries, nil),
+			model(PlacementRunsInsideHandlers, PlacementReachTheseEntries, nil), model(PlacementRunsUnmatched, PlacementReachTheseEntries, nil),
 			model(PlacementRunsBefore, "cannot_tell", nil)} {
 			if s := settled(t, p); len(s.Cards) != 0 || len(s.Places) != 0 {
 				t.Errorf("placement %+v: %d cards, %d places", p, len(s.Cards), len(s.Places))

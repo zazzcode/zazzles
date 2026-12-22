@@ -679,6 +679,7 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		py5("rule 5: an untied row settled by the folder group of the scan root", folder),
 		py5("rule 5: two settled definitions", both),
 		py5("rule 5: a row called inside the handlers settles nothing", []registrationEdit{set(model("called_inside_handlers", "these_entries", nil), "registrations", row("audit_request"), "placement")}),
+		py5("rule 5: a row that answers unmatched requests settles nothing", []registrationEdit{set(model("answers_unmatched_requests", "these_entries", nil), "registrations", row("audit_request"), "placement")}),
 		{Name: "rule 5: one card per function", Capture: "functions"},
 	}
 	invalid = []registrationMutation{
@@ -694,6 +695,11 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		py5("rule 5: a card without entries_by_source", append(slices.Clone(auditSettled), del("cards", 0, "entries_by_source"))),
 		py5("rule 5: null count_sources", card(auditSettled, nil, "count_sources")),
 		py5("rule 5: null entries_by_source", card(auditSettled, nil, "entries_by_source")),
+	}
+	for _, runs := range []string{"called_inside_handlers", "answers_unmatched_requests"} {
+		reader := model(runs, "these_entries", nil)
+		reader["source"] = "reader"
+		invalid = append(invalid, py5("rule 5: a placement "+runs+" from a reader", []registrationEdit{set(reader, "registrations", row("audit_request"), "placement")}))
 	}
 	return valid, append(invalid, functionCardCases(t, set)...)
 }

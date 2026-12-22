@@ -2424,6 +2424,212 @@
    }
   },
   {
+   "name": "a row that answers unmatched requests settles nothing",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      0,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "answers_unmatched_requests",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52",
+        "source": "model",
+        "runs": "answers_unmatched_requests",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 5,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
    "name": "registered functions with a helper, a method and a returned function",
    "capture": "functions",
    "definitions": [

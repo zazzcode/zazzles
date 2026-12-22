@@ -32,9 +32,12 @@ import (
 const (
 	PlacementRunsBefore = "before_the_handler"
 	PlacementRunsAfter  = "after_the_handler"
-	// PlacementRunsInsideHandlers is the value of rule 5: handlers call the function in their
-	// own code. Only the source model writes it.
+	// PlacementRunsInsideHandlers and PlacementRunsUnmatched are the values of rule 5: handlers
+	// call the function in their own code; and the function answers only requests that no
+	// recorded entry handles, as a fallback does. Only the source model writes them, and
+	// neither settles an entry.
 	PlacementRunsInsideHandlers = "called_inside_handlers"
+	PlacementRunsUnmatched      = "answers_unmatched_requests"
 	PlacementReachTheseEntries  = "these_entries"
 )
 

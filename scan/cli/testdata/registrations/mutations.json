@@ -3371,6 +3371,27 @@
    ]
   },
   {
+   "name": "rule 5: a row that answers unmatched requests settles nothing",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "answers_unmatched_requests",
+      "source": "model"
+     }
+    }
+   ]
+  },
+  {
    "name": "rule 5: one card per function",
    "capture": "functions"
   }
@@ -9800,6 +9821,48 @@
       "entries_by_source"
      ],
      "value": null
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a placement called_inside_handlers from a reader",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "called_inside_handlers",
+      "source": "reader"
+     }
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a placement answers_unmatched_requests from a reader",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "answers_unmatched_requests",
+      "source": "reader"
+     }
     }
    ]
   },

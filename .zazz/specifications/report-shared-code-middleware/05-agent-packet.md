@@ -52,8 +52,8 @@ adds no kind. A route that lacks a check its similar routes have is a comparison
    stand behind the operation; else its own entry.
 3. A registration is a fact about entries, never an owner. The entries behind an operation
    are the distinct entries that reached it (the roster), together with the entries that
-   [07](07-middleware-report.md#4-decisions) counts behind the innermost registered
-   definition that holds it (ties, and a group chosen by the model after 08). Ties and a
+   [07](07-middleware-report.md#2-invariants-and-cross-branch-contract) counts behind the function
+   whose card holds it (ties, and a group chosen by the model after 08). Ties and a
    model group count for the home from rule 5 on; a build reads only its own rule, so a
    report of rule 4 under a rule 5 build is a report of another version (rescan,
    [design 2.5](design.md#25-identity-validation-and-compatibility)). Which operations are eligible is
@@ -252,8 +252,7 @@ installed guides keep every sentence that the existing install tests pin.
   `count_sources` is the sorted list of what contributed to the count, a subset of
   `roster`, `ties` and `model`, and `entries_by_source` gives the number from each. For a
   card, `entries_total` is the number of distinct entries in the roster of its operations,
-  joined as a set with the entries behind the innermost registered definition of each
-  operation from 07. `entries_active` is the distinct roster entries with an active outcome,
+  joined as a set with the entries that 07 counts behind the card's function by a registration. `entries_active` is the distinct roster entries with an active outcome,
   joined with all of those tied entries when the problem they stand behind is active. With
   no registration it is today's roster count. A route has `["roster"]`. A
   setting has `["members"]`, the members of its application or group; its `entries_active`

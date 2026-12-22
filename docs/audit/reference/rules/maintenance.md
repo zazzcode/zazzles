@@ -75,7 +75,7 @@ template literal beginning `./`, `../` or `/`; and the literal text after that s
 first expression, holds a named directory (`__dirname + "/../config/env/" + name`,
 `path.join(__dirname, "config", name)`), while no literal text, adjacent pieces joined, contains
 `node_modules`.
-[Usage fields](../records.md#usage-evidence)
+[Usage fields](../records.md#usage-evidence) · [Yarn bin names and install scripts](ecosystems.md#yarn-copies)
 
 **What we recommend.** Treat `remove-unused` as a recommendation. Confirm it with your own usage search, uninstall,
 then run the project's install, build and tests before merging. Read an `inconclusive` row's

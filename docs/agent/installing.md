@@ -123,7 +123,7 @@ and say so.
 
 - **Rollback.** The first installation in a clone has no previous bundle, so
   `rollback` works only after the next update. To go back earlier, run
-  `install` from the older Zazzles version.
+  `install` from an older Zazzles version that also writes `bundle.json`.
 - **Removal.** `remove` works in a clone too. It deletes the files with the
   listed bytes and keeps edited ones.
 

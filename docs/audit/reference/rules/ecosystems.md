@@ -242,9 +242,11 @@ directory and fetches, clones or builds no git or URL source.
   example `zz-lib@file:vendor/zz-lib`. In Yarn 2 or later the path is joined to the directory of
   the member or local package that declares it, so `link:../../shared` from `packages/a` is
   `shared@link:shared`; a path that leaves the project after the join is not followed. Yarn 1
-  does not record the declarer, so the path is as written and may not contain `..`; a bare
+  writes the path from the lockfile's directory, whichever `package.json` declares it, so the
+  path is the recorded one, cleaned; a `..` leaves that directory and is not followed. A bare
   `./` range counts as `file:`. A local package is not public, gets no candidate and is not in
-  the SBOM, as a workspace member is not.
+  the SBOM, as a workspace member is not. Discovery does not list its directory as a
+  [project of its own](discovery.md#projects-and-workspaces) unless it keeps its own lockfile.
 - **`link:` packages** are followed with no dependencies, because Yarn installs none for them,
   and have no version.
 - **Git and URL packages** are listed in the SBOM by name and version with their origin and, for

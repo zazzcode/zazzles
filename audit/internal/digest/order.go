@@ -97,6 +97,7 @@ func (b *projectBuilder) order() {
 		r.openAfter = total - len(claimed)
 	}
 	b.rows = rows
+	b.noneVia()
 }
 
 // subjectCopies are the affected copies the row's Affected column counts: those reachable

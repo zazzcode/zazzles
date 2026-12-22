@@ -77,8 +77,9 @@ func (s *coordinatedSearch) expectedChild(release Release, name string) string {
 // child version installed under it.
 func (s *coordinatedSearch) grandparentSteps(child Node, parent Node, held map[string]string, local *int) []RecommendationStep {
 	owner := ""
-	for _, edge := range s.stepSelecting(parent.Location) {
-		if edge.From == "" {
+	selecting := s.stepSelecting(parent.Location)
+	for _, edge := range selecting {
+		if edge.From == "" || s.memberRedeclaration(edge, selecting) {
 			continue
 		}
 		excludes := true
@@ -148,8 +149,9 @@ func (s *coordinatedSearch) grandparentSteps(child Node, parent Node, held map[s
 // returns false.
 func (s *coordinatedSearch) otherSelectorEdits(parent Node, version, owner string) ([]Edge, bool) {
 	var edits []Edge
-	for _, edge := range s.stepSelecting(parent.Location) {
-		if edge.From == owner && owner != "" {
+	selecting := s.stepSelecting(parent.Location)
+	for _, edge := range selecting {
+		if edge.From == owner && owner != "" || s.memberRedeclaration(edge, selecting) {
 			continue
 		}
 		if outcome, _ := s.checkSelector(parent, version, edge, false); outcome != clears {

@@ -151,6 +151,9 @@ func (r *reconciler) markRemaining(steps []RecommendationStep, node Node, locati
 		}
 		var rest []Edge
 		for _, edge := range selectors {
+			if r.memberRedeclaration(edge, selectors) {
+				continue
+			}
 			if !r.stepReplaces(*step, edge) && r.excludesAll(node, edge, clearing) {
 				rest = append(rest, edge)
 			}

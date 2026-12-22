@@ -340,7 +340,11 @@ func safeProjectWorkspaceSettings(data []byte) bool {
 	return workspaceSettings(data, true) == configSafe
 }
 
-var workspaceEntry = regexp.MustCompile(`^ +(?:'([^']*)'|"([^"]*)"|([^'"\s:][^:]*?)) *: *(?:'([^']*)'|"([^"]*)"|([^'"\s#][^#]*?)) *$`)
+// workspaceEntry is one overrides entry. An unquoted value may not start with > or |: YAML reads
+// >1 as a block header and the more indented lines below as the value, which the gate would check as
+// entries. pnpm quotes both. A file with another YAML indicator there either fails the name or range
+// check or is not valid YAML, which WorkspaceReleaseAge refuses.
+var workspaceEntry = regexp.MustCompile(`^ +(?:'([^']*)'|"([^"]*)"|([^'"\s:][^:]*?)) *: *(?:'([^']*)'|"([^"]*)"|([^'"\s#>|][^#]*?)) *$`)
 var workspaceListItem = regexp.MustCompile(`^ +- +(?:'([^']*)'|"([^"]*)"|([^'"\s#][^#]*?)) *$`)
 
 // workspaceSettings checks a pnpm YAML configuration file; outside a project (the user's
@@ -365,8 +369,8 @@ func workspaceSettings(data []byte, project bool) int {
 		// same indent on the next, ": value". Read the two as one entry.
 		if line[0] == ' ' && project && topKey == "overrides" {
 			indent := line[:len(line)-len(strings.TrimLeft(line, " "))]
-			if key, ok := strings.CutPrefix(value, "? "); ok && longKey == "" {
-				longKey = indent + strings.TrimSpace(key)
+			if key, ok := strings.CutPrefix(line, indent+"? "); ok && longKey == "" {
+				longKey = indent + strings.Trim(key, " ")
 				longValue = indent + ": "
 				continue
 			}

@@ -170,8 +170,13 @@ func TestHostileOverridesReachNoCommand(t *testing.T) {
 
 	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
 	for name, entry := range map[string]string{
-		"value":          "zz-kept: '* || `; zz-run; `'",
-		"name@range key": "'zz-kept@* || `; zz-run; `': 1.0.0",
+		"value":           "zz-kept: '* || `; zz-run; `'",
+		"name@range key":  "'zz-kept@* || `; zz-run; `': 1.0.0",
+		"name@>range key": "'zz-kept@>=1.0.0 <1.6.0 || `; zz-run; `': 1.0.0",
+		"parent's range":  "'zz-parent@>=1.0.0 `; zz-run; `>@zz-scope/kept@>=1.0.0 <1.6.0': 1.0.0",
+		"child's range":   "'zz-parent@>=1.0.0 <2>@zz-scope/kept@>=1.0.0 `; zz-run; `': 1.0.0",
+		"two-line key":    "? 'zz-kept@>=1.0.0 <1.6.0 || `; zz-run; `'\n  : 1.0.0",
+		"two-line value":  "? zz-kept@>=1.0.0 <1.6.0\n  : '* || `; zz-run; `'",
 	} {
 		t.Run(name, func(t *testing.T) {
 			hostile, tree := filepath.Join(t.TempDir(), "hostile"), t.TempDir()

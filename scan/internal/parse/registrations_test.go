@@ -223,12 +223,33 @@ func TestFullNameLinesSafePaths(t *testing.T) {
 	}
 }
 
+// TestRegistrationPackageValuesSafePaths (review pass 3 of PR 450): a package value whose
+// line fails the readers' path rule is neither counted nor kept, so it does not take one of
+// the first lines of its object either.
+func TestRegistrationPackageValuesSafePaths(t *testing.T) {
+	bus := analysis.Span{File: "app/main.py", StartLine: 1, EndLine: 1, StartByte: 0, EndByte: 10}
+	uses := &ValueUses{}
+	for i := range 10 {
+		file := unsafePaths[i%len(unsafePaths)]
+		if i == 9 {
+			file = "app/main.py"
+		}
+		line := analysis.Span{File: file, StartLine: i + 2, EndLine: i + 2, StartByte: i * 20, EndByte: i*20 + 10}
+		uses.Values = append(uses.Values, CallValue{Kind: CallValuePackage, Value: line, Line: line, Receiver: "bus", ReceiverAt: &bus})
+	}
+	g := CollectRegistrations(&analysis.AnalysisReport{}, uses, RegistrationFacts{Called: func(_, _ analysis.Span) bool { return false }})
+	if len(g.Objects) != 1 || g.Objects[0].PackageValues != 1 || len(g.Objects[0].PackageLines) != 1 || g.Objects[0].PackageLines[0].File != "app/main.py" {
+		t.Fatalf("objects %+v; want bus with the one value of the safe file", g.Objects)
+	}
+}
+
 // TestSavedRegistrationsSafePaths (review pass 2 of PR 450): every location that rule 4
 // saves passes the readers' path rule, whatever source gave it. A row whose site or
 // definition fails it, and an object whose binding fails it, give nothing, and neither does
 // a row on that object; a line that hands an object over and a package line that fail it
-// are left out, and an object with package values and no line left gives nothing. None is
-// counted: the contract has no count for a line the readers could not check.
+// are left out. None is counted: the contract has no count for a line the readers could not
+// check, so a package line left out leaves the total too, and its object keeps its rows
+// (review pass 3).
 func TestSavedRegistrationsSafePaths(t *testing.T) {
 	span := func(file string, line int) analysis.Span {
 		return analysis.Span{File: file, StartLine: line, EndLine: line, StartByte: line * 100, EndByte: line*100 + 50}
@@ -255,15 +276,32 @@ func TestSavedRegistrationsSafePaths(t *testing.T) {
 	r := &analysis.AnalysisReport{}
 	SavedRegistrations(r, g, RegistrationFacts{Digest: func(string) (string, bool) { return "ab", true }})
 	saved := r.Registered
-	if len(saved.Registrations) != 1 || saved.Registrations[0].Site.File != safe || saved.Registrations[0].Site.StartLine != 10 {
-		t.Errorf("rows %+v; want the row at line 10 only", saved.Registrations)
+	var lines []int
+	for _, g := range saved.Registrations {
+		if g.Site.File != safe {
+			t.Errorf("row in %q", g.Site.File)
+		}
+		lines = append(lines, g.Site.StartLine)
 	}
-	if len(saved.Objects) != 1 {
-		t.Fatalf("objects %+v; want bus only", saved.Objects)
+	if !slices.Equal(lines, []int{10, 14}) {
+		t.Errorf("rows at lines %v; want 10 and 14", lines)
 	}
-	o := saved.Objects[0]
-	if len(o.PackageValues.Lines) != 1 || o.PackageValues.Lines[0].File != safe || o.PackageValues.Total != 2 || len(o.HandedTo) != 0 {
-		t.Errorf("object %+v; want one package line of two values and no handed_to (the object handed to is cut)", o)
+	if len(saved.Objects) != 2 {
+		t.Fatalf("objects %+v; want bus and lonely", saved.Objects)
+	}
+	for _, o := range saved.Objects {
+		switch o.Binding.Span {
+		case bus:
+			if len(o.PackageValues.Lines) != 1 || o.PackageValues.Lines[0].File != safe || o.PackageValues.Total != 1 || len(o.HandedTo) != 1 || o.HandedTo[0].Line.File != safe {
+				t.Errorf("bus %+v; want one package line of one value and the safe handed_to line", o)
+			}
+		case lonely:
+			if len(o.PackageValues.Lines) != 0 || o.PackageValues.Total != 0 {
+				t.Errorf("lonely %+v; want no package value", o)
+			}
+		default:
+			t.Errorf("object %+v", o)
+		}
 	}
 	if saved.UntiedLeftOut != 0 || saved.UntiedWithoutObject != 0 {
 		t.Errorf("counts %d, %d; want none", saved.UntiedLeftOut, saved.UntiedWithoutObject)

@@ -311,6 +311,9 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		case CallValuePackage:
 			if v.ReceiverAt != nil {
 				o := object(v.Receiver, *v.ReceiverAt)
+				if !analysis.SafeInputPath(v.Line.File) {
+					continue // rule 4 could save no such line, so the value counts nowhere
+				}
 				o.PackageValues++
 				if len(o.PackageLines) < maxPackageLines {
 					o.PackageLines = append(o.PackageLines, v.Line)
@@ -987,9 +990,11 @@ func EntryLabel(e analysis.EntryPoint) string {
 // without a digest, or whose path fails the readers' path rule (analysis.SafeInputPath),
 // is not saved, whatever source gave it: the readers could not check it. A row or object
 // with such a site, definition or binding gives nothing, and a line handing an object over
-// or a package line is left out; an object with package values and no line left gives
-// nothing. None is counted: no count of the contract is for a line the readers could not
-// check.
+// or a package line is left out. None is counted: no count of the contract is for a line the
+// readers could not check, so a package line left out leaves the object's total too, and the
+// object keeps its rows. The collector counts no package value whose line fails the path
+// rule; when no line of the first ones is left, the total is 0, as the readers refuse a
+// total without a line.
 func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts RegistrationFacts) {
 	if r == nil {
 		return
@@ -1024,14 +1029,16 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		if !ok {
 			continue
 		}
-		lines := []analysis.Location{}
+		lines, total := []analysis.Location{}, o.PackageValues
 		for _, l := range o.PackageLines {
 			if sha, ok := digest(l.File); ok {
 				lines = append(lines, analysis.Location{Span: l, SHA256: sha})
+			} else {
+				total--
 			}
 		}
-		if o.PackageValues > 0 && len(lines) == 0 {
-			continue // the readers refuse package values without a line
+		if len(lines) == 0 {
+			total = 0 // the readers refuse package values without a line
 		}
 		id := analysis.ObjectID(o.At, sha)
 		objectIDs[o.At] = id
@@ -1040,7 +1047,7 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 			label = &o.Name
 		}
 		row := analysis.RegistrationObject{ID: id, Label: label, Binding: analysis.Location{Span: o.At, SHA256: sha}, EntryIDs: ids(slices.Concat(o.Entries, o.FunctionEntries)),
-			PackageValues: analysis.PackageValues{Total: o.PackageValues, Lines: lines}, UnresolvedValues: o.UnresolvedValues}
+			PackageValues: analysis.PackageValues{Total: total, Lines: lines}, UnresolvedValues: o.UnresolvedValues}
 		rosters[o.At] = slices.Concat(o.Entries, o.FunctionEntries)
 		saved.Objects = append(saved.Objects, row)
 	}

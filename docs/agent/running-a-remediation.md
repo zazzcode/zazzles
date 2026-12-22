@@ -107,13 +107,11 @@ directory. Its recommendations are then read as an npm project's, a plan may
 change its `yarn.lock` and `package.json` (`propose` refuses a plan without a
 design that changes any other `yarn.lock`), and the agent applies the work with
 [the Yarn steps](../../agent/assets/remediate/references/dependencies.md#apply-and-verify-yarn-work):
-it checks `yarn --version` against the `Commands: Yarn <n>` line of
-`digest.md`, runs the printed commands with scripts off, commits only
-`package.json` and `yarn.lock`, and verifies as for npm, unsigned on a real
-capture ([signed steps](#signed-steps-and-a-real-capture)). Enable Corepack in
-the trial checkout so `yarn --version` reports the project's major; otherwise
-every Yarn row is held. A Yarn 1 refresh,
-which has no command, deletes the package's lockfile entries and runs
+it checks `yarn --version`, with Corepack enabled, against the
+`Commands: Yarn <n>` line of `digest.md`, runs the printed commands with
+scripts off, commits only `package.json` and `yarn.lock`, and verifies as for
+npm, unsigned on a real capture ([signed steps](#signed-steps-and-a-real-capture)).
+A Yarn 1 refresh, which has no command, deletes the package's lockfile entries and runs
 `yarn install --ignore-scripts --non-interactive`, the procedure Audit's
 harness confirmed.
 
@@ -188,12 +186,11 @@ bind a real capture today. They need a frozen advisory feed: its fixture name,
 file and digest, and receipts for the saved detector responses. Audit does not
 produce these for a live capture; the
 [local OSV database proposal](../../.zazz/proposals/local-osv-database.md)
-weighs the options. On a real application, use the unsigned path:
-`inventory`, `inspect`, trial commits, recapture of each trial, `outcome`,
-`trials`, `stack`, `relations` and `audit compare`, and report the result as
-unsigned. Without a frozen feed, the Agent's `compare` reports holds and never
-qualifies. The signed sections below need the frozen feed, which only the
-offline rehearsal above supplies.
+weighs the options. On a real application, run the unsigned path that
+[the skill lists](../../agent/assets/remediate/references/dependencies.md#signed-steps-and-a-real-capture)
+and report the result as unsigned. Without a frozen feed, the Agent's
+`compare` reports holds and never qualifies. The signed sections below need
+the frozen feed, which only the offline rehearsal above supplies.
 
 ## Prepare and inspect the trial
 

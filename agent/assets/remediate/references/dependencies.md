@@ -72,8 +72,9 @@ The signed steps (`init`, `act` and `check`, so `verify` and `finish`) cannot
 bind a real capture today. They need a frozen advisory feed and detector
 receipts, which Audit does not produce for a live capture. On a real
 application, use the unsigned path: `inventory`, `inspect`, trial commits,
-recapture of each trial, `outcome`, `trials`, `stack`, `relations` and
-`audit compare`. Report the result as unsigned and name the open signed steps.
+recapture of each trial, `discover`, `objective`, `pin`, `relations`,
+`outcome`, `trials`, `stack` and `audit compare`. Report the result as unsigned
+and name the open signed steps.
 
 ## Apply a plan row
 
@@ -92,22 +93,30 @@ the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
 says, and the rows in a row's `action.requires` before it. Apply the members of
 a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
 order from its `cwd`, relative to the repository root. When
-`action.commands_more` is above zero, take the full command from `digest.md`.
-Use each class this way:
+`action.commands_more` is above zero, take the full command from `digest.md`
+or from the member `package` records. A row that another row or a set clears
+shows `in #n` in `digest.md`, and the row or set ID in `clears.via`. Use each
+class this way:
 
-- **`none` with `in #n`** (`clears.via`): no action. Row n clears its copies.
-  A `none` row without it leaves its copies open; read its `## Left open` line.
+- **`none` with `in #n`**: no action. Row n clears its copies. A `none` row
+  without it leaves its copies open; read its `## Left open` line.
 - **Owner rows** (`bump`, `major`, `parent-led`): run every command. With no
   command and an `Also edit` list (`action.edits`), move the row's own
   declaration to the target, edit each listed declaration so it admits what the
   row installs, then update the lock with the project's manager. The changed
   paths and the review unit include every declaring manifest the row edits.
-- **Sets**: rows of class `override` or `refresh-in-range` name their set in
-  `clears.via`. Apply the set row once and leave those rows' declarations
+- **Sets**: the override, refresh and parent sets (`set:<dir>:override`,
+  `set:<dir>:refresh`, `set:<dir>:parent`; the parent set has class
+  `parent-led`). Rows of class `override` or `refresh-in-range` name their set
+  in `clears.via`. Apply the set row once and leave those rows' declarations
   unchanged. The override set writes the manager's override field (`overrides`
-  or `resolutions`) in the root manifest, then refreshes the lock. The refresh
-  set is project-wide and runs from the project root. Member `package` records
-  repeat the set's commands per package; do not run them again.
+  or `resolutions`) in the root manifest, then refreshes the lock. It applies
+  without an owner decision, but an override can conceal an incompatible parent
+  pin: its trial must exercise the callers of each dependent whose range it
+  replaces and confirm clearance by recapture, as
+  [strategy](strategy.md) says. The refresh set is project-wide and runs from
+  the project root. Member `package` records repeat the set's commands per
+  package; do not run them again.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.
   Confirm that no code, script, configuration or CI file references the package,
   then run the remove command. If you find a reference, or the removal breaks the
@@ -115,18 +124,20 @@ Use each class this way:
   "If a reference is found").
 - **`replace`**: no release clears the copies. Use the
   [replacement strategy](substitution.md).
-- **No command** (`command_reason`): `no_command_for_class` belongs to `none`
-  rows. For `template_not_implemented`, `template_unverified`,
-  `opaque_declaration` or `command_conflicts_earlier_row`, read the reason and
-  either apply the row's class and target by a targeted trial or hold the row.
+- **No command** (`command_reason`): `no_command_for_class` means the class
+  has no command of its own (`none`, `replace`, the runtime row, a row a set
+  clears); follow that class's bullet. For `template_not_implemented`,
+  `template_unverified`, `opaque_declaration` or
+  `command_conflicts_earlier_row`, read the reason and either apply the row's class and target by a targeted trial or hold the row.
   Never borrow another row's command, or a command for another manager or line.
 
-Unless stricter project instructions apply, override rows and the removal of a
-dependency that nothing in code, scripts, configuration or CI references apply
-without an owner decision. A trial and review still check each. Escalate only
-the size of a refactor (`major` rows and `code_change.hint: likely` follow
-[migration](migration.md)). Ecosystem specifics stay in the ecosystem notes,
-such as the Yarn steps below.
+Unless stricter project instructions apply, override rows and sets and the
+removal of a dependency that nothing in code, scripts, configuration or CI
+references apply without an owner decision. A trial and review still check
+each; an override's trial exercises the dependents' callers and recaptures, as
+the Sets bullet says. Escalate only the size of a refactor (`major` rows and
+`code_change.hint: likely` follow [migration](migration.md)). Ecosystem
+specifics stay in the ecosystem notes, such as the Yarn steps below.
 
 ## Apply and verify Yarn work
 

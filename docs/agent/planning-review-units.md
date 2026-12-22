@@ -1,8 +1,9 @@
 # Plan review units
 
 The remediation agent plans each substantive change as a set of small draft PRs
-before it writes code. Each draft installs and passes its checks on its own and
-is sized for one independent review agent in one pass. A huge draft that mixes
+before it writes code. Each draft installs and passes its checks on its own,
+apart from a check that its PR body names and a stacked draft retires, and is
+sized for one independent review agent in one pass. A huge draft that mixes
 runtime pins, lockfiles, caller behavior and documentation overloads that review
 across every area at once, so the agent avoids producing one. Size checks during the work keep the
 plan honest. Slicing a finished branch is a last resort for when planning went
@@ -35,6 +36,14 @@ the original base. Dependent changes stack on their immediate parent. A runtime
 prerequisite comes first, with only the changes that depend on it stacked on
 top. A manifest and its lockfile stay together when separating them would leave
 a head that cannot install.
+
+Before planning, the agent runs the target's own checks on the unchanged base.
+It reports the failures already there and leaves them. A committed file of
+outside data that is already stale, such as an advisory list, is refreshed in
+its own draft below the drafts that touch it. A fix can make a check false that
+asserts the vulnerability itself, such as an exploit probe. When the target
+wants that check retired separately, the retirement is a draft stacked on the
+fix. Merge it into the fix's branch first, then merge the fix.
 
 ## Keep each unit small while working
 

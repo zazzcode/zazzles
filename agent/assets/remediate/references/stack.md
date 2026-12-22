@@ -20,6 +20,14 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 `independent` actions, `relations` and the caller inventory. Aim for under
 70 counted files per unit where the prerequisites allow.
 
+- Before planning units, run the target's own checks on the unchanged base and
+  record each failure. A committed file that records outside data, such as an
+  advisory list, can already be stale there. Refresh it alone, with the
+  target's own command, in a prerequisite unit, and base every unit that
+  touches the file on it, a runtime layer included. Each unit then carries only
+  its own effect on the file, in the same commit as its change. Never
+  re-record a test or behavior snapshot that fails on the base: report it as
+  an existing failure and leave it.
 - For an [end-of-life release](runtimes.md), upgrade the runtime first. Use the
   Audit target by default and the fallback only for a recorded reason.
   Include only the dependency and caller changes required to make that
@@ -31,30 +39,36 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   bumps and in-range lock refreshes.
   Include any required evidence snapshot in the same commit. Explain drift
   against a fresh unchanged baseline. Skip an empty first layer.
-- Run the target's own checks on the unchanged base first. When a committed
-  snapshot or generated file is already stale there, for example an advisory
-  list that newer advisories outgrew, refresh it alone in a prerequisite unit
-  and base the units that touch the same file on it. Siblings that each refresh
-  it conflict, and the drift hides their own effect.
-- Search the target's instructions, tests and generated expectations for the
+- Search the target's instructions, tests and expected findings for the
   package and version a unit moves. A pin kept vulnerable on purpose, an
-  exploit probe or an expected finding becomes false with the fix. Never leave
-  that check failing or delete it silently: follow the target's rule for
-  retiring it and turn the probe into one that fails on the old version and
-  passes on the new one for the stated reason. When the target wants that as a
-  separate change, stack it on the fix and say in both PR bodies that the owner
-  merges it into the fix's branch first, so the base never holds a false
-  expectation. The owner confirms a changed target rule at review.
-- Update text that names the old version, in documentation, comments and
-  messages, in the unit that moves it. Name a companion package that is
-  released with the upgraded one but stays on its old line, and why.
+  exploit probe and an expected finding assert the vulnerability itself, and
+  only such checks become false with the fix. Retire them as the target says,
+  or in the same unit when it says nothing. Never delete a probe: make it fail
+  on the old version and pass on the new one because the exploit was reached
+  and rejected, not because the request missed it. Any other test that fails
+  after the upgrade is a regression. Repair the caller, not the test.
+- When the target wants the retirement as a separate change, stack it on the
+  fix. The fix's head may then fail that one check and no other; name it in the
+  PR body. The stacked head passes every check. Say in both PR bodies that the
+  owner merges the stacked draft into the fix's branch first, so the base never
+  holds a false expectation.
+- When a target rule forbids moving a pin, move it only if the run's objective
+  covers that project, and disclose the deviation. Otherwise hold the unit.
+  When the fix makes a rule's text false, propose the new wording in the same
+  unit and ask the owner in the PR body to confirm it at review.
+- Update text that states the old version as current, in documentation,
+  comments and messages, in the unit that moves it. Leave changelogs, dated
+  records and fixtures that need the old version. In the PR body, name a
+  companion package that is released with the upgraded one but stays on its
+  old line, and why.
 - Keep a breaking upgrade with the smallest necessary caller, configuration,
   test and documentation changes. Group shared fixes once. An audit pass
   alone does not justify another branch.
 - Branch independent migrations from the compatible layer in parallel when
   they can be integrated in either order. Prefer sequential layers for shared
-  locks, callers, generated files or runtime changes. Each child targets its
-  immediate parent. Respect a target that requires one atomic change.
+  callers or runtime changes. A shared lock or generated file alone does not
+  force a sequence. Each child targets its immediate parent. Respect a target
+  that requires one atomic change.
 - Run clean installs, installed version checks, meaningful tests and both
   Audit scopes for each head. Compare to its parent and the original base.
   For layers A → B → C use an A-pinned capture pair for A and C and
@@ -63,9 +77,12 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   base using
   `audit compare --before BASE --after HEAD --parent PARENT --format evidence`.
   Recheck the integrated result. Never add sibling clearance counts.
-- Call siblings independent only after a trial merge of each pair. Name the
-  files that conflict, such as the lock, a snapshot or a document, and the
-  commands that regenerate them after a sibling merges.
+- Before calling siblings independent, trial-merge each pair in a disposable
+  checkout and discard the result. When only a manifest, the lock or a
+  generated file conflicts, they stay siblings: name the files and the commands
+  that regenerate them after a sibling merges. When source, tests or other
+  configuration conflict, make them sequential layers. For a conflict in
+  documentation, give the combined wording in both PR bodies.
 
 ## Size review units
 
@@ -196,6 +213,9 @@ Never mark ready, enable auto-merge, merge or close a PR.
 - Record the unit's planned estimate and actual counted files with the reason
   for any difference, and its lockfiles, generated outputs, depth and any
   size or depth advisory with its exception, reason and verification.
+- Record the failures already on the base, a check this head fails on purpose
+  and the draft that retires it, the check that loads each overridden copy,
+  and the result of the trial merge with each sibling.
 - Record unresolved coverage gaps, attempted recovery and affected work.
   Hold closure for unresolved gaps. The draft PR is the owner review gate.
 

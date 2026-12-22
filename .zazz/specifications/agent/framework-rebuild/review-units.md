@@ -42,11 +42,13 @@ Owner decisions (2026-12-13):
   report waits for the pilot evaluation.
 
 Added after the end-to-end dependency run of December 22, 2026, where independent review found
-each of these on otherwise passing drafts:
+each of these gaps in the drafts:
 
 - The target's checks run on the unchanged base before planning. A committed snapshot that is
-  already stale is refreshed in its own prerequisite unit.
+  already stale is refreshed in its own prerequisite unit. A test or behavior snapshot that fails
+  there is reported and never re-recorded.
 - A unit accounts for target rules, probes and expected findings tied to the version it moves.
+  Only a check that asserts the vulnerability itself is retired.
 - Text naming the old version changes with the version. A companion package left behind is named.
 - "Independent" siblings are shown by a trial merge of each pair.
 - An override's evidence shows the moved copy being loaded, not only a passing suite.

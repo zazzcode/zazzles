@@ -43,7 +43,12 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 			"slicing a finished branch is a last resort when planning went wrong", "record the planning miss",
 			"leave the original branch untouched", "top slice's tree equals the original head's tree",
 			"never force-update a published branch",
+			"run the target's own checks on the unchanged base", "never re-record a test or behavior snapshot",
+			"any other test that fails after the upgrade is a regression",
+			"owner merges the stacked draft into the fix's branch first", "trial-merge each pair in a disposable checkout",
 		},
+		"/references/strategy.md": {"show which check loads the moved copy", "only resolution was verified"},
+		"/references/behavior.md": {"take each advisory's severity from its own record"},
 		"/references/migration.md": {
 			"stack.md#choose-review-units", "unit plan", "review areas", "any planned exception",
 			"work record and implementation pr", "fit one review pass", "one independent review agent in one pass", "before implementation", "caller inventory",

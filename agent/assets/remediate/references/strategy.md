@@ -34,8 +34,9 @@ exercise the callers of each dependent whose range it replaces and confirm
 clearance by recapture. A passing suite proves nothing about a copy it never
 loads: show which check loads the moved copy, or load it from the dependent's
 directory and call it as the dependent does, on the old and the new version.
-Rebuild native dependencies and exercise their
-callers before accepting a change across a supported version boundary.
+When neither is possible, say in the PR body that only resolution was
+verified. Rebuild native dependencies and exercise their callers before
+accepting a change across a supported version boundary.
 Use [branch management](stack.md) to separate migrations from compatible work.
 
 For remaining blockers, consider a [caller migration](migration.md). Check the actual

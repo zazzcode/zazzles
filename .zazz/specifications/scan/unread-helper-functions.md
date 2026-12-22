@@ -84,6 +84,11 @@ Judge: `gemini-decision-1`. Labels from source, with a hash, before sending.
 
 Java and Go cannot be measured until their readers exist. Row 3 above is the proof for them.
 
+**After the measurement** (owner, 2026-12-22): the Django sample `vuln-django-play-plus` gets pairs of a weak and a safe example as permanent tests, in a pull
+request of its own repository: a project function, a method of a project class and a library call that reject a bad value or only seem to, and
+a redirect to the request's own path under a fixed route and under one that accepts any path. They are not part of the proof
+of this step, because their author knows its results.
+
 ## 4. Files
 
 - `scan/internal/judge`: `unread_helper.go` and `destination_start.go` (new), `resolution.go`, `policy.go`, `client.go`, `trace.go`, `schedule.go`, `followup.go`, `function_origin.go`

@@ -1,10 +1,13 @@
 package codescan
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -131,6 +134,62 @@ func TestRegistrationScanBudget(t *testing.T) {
 		_, err := readCardReport(changed)
 		if (err == nil) != (n == 512) {
 			t.Errorf("%d untied rows: %v", n, err)
+		}
+	}
+}
+
+// TestSavedRegistrationIDs pins the Agent's recipe of the registration and object IDs to
+// the vector of the scanner's TestRegistrationIDs (design 2.5; review pass 2 of PR 450,
+// P1): the same rows give the same IDs, and result_handed and the object change them.
+func TestSavedRegistrationIDs(t *testing.T) {
+	t.Parallel()
+	sum := func(text string) string {
+		s := sha256.Sum256([]byte(text))
+		return hex.EncodeToString(s[:])
+	}
+	sha := strings.Repeat("ab", 32)
+	site := span{File: "src/app.js", StartLine: 3, EndLine: 3, StartByte: 40, EndByte: 61}
+	definition := span{File: "src/auth.js", StartLine: 1, EndLine: 4, StartByte: 0, EndByte: 90}
+	object := "obj:v1:" + strings.Repeat("0", 64)
+	if got, want := savedRegistrationID("value", site, sha, &definition, false, nil), "reg:v1:"+sum(`["registration","value","src/app.js","`+sha+`",40,61,"src/auth.js",0,90,false,null]`); got != want {
+		t.Errorf("row with a definition: %s, want %s", got, want)
+	}
+	if got, want := savedRegistrationID("value", site, sha, &definition, true, &object), "reg:v1:"+sum(`["registration","value","src/app.js","`+sha+`",40,61,"src/auth.js",0,90,true,"`+object+`"]`); got != want {
+		t.Errorf("row of a result handed over, on an object: %s, want %s", got, want)
+	}
+	if got, want := savedObjectID(site, sha), "obj:v1:"+sum(`["object","src/app.js","`+sha+`",40,61]`); got != want {
+		t.Errorf("object: %s, want %s", got, want)
+	}
+}
+
+// TestRegistrationIDsBothReaders: on each capture of rule 4, the Agent's reader derives
+// for each row the ID that the scanner's reader derives, which the corpus lists (ids):
+// no saved byte holds an ID, so this is the proof that both read the writer's ID.
+func TestRegistrationIDsBothReaders(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile(filepath.Join(registrationCaptureRoot, "mutations.json"))
+	var corpus struct{ IDs map[string][]string }
+	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.IDs) != 5 {
+		t.Fatalf("registration corpus: %v", err)
+	}
+	for capture, want := range corpus.IDs {
+		raw, err := os.ReadFile(filepath.Join(registrationCaptureRoot, "capture", capture, "findings.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := decodeReport(raw, new(budget))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := index(r); err != nil {
+			t.Fatalf("%s: %v", capture, err)
+		}
+		var got []string
+		for _, g := range r.SharedCode.Registrations {
+			got = append(got, g.id)
+		}
+		if len(want) == 0 || !slices.Equal(got, want) {
+			t.Errorf("%s: the Agent derives %q, the scanner %q", capture, got, want)
 		}
 	}
 }

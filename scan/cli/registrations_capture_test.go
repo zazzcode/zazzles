@@ -105,6 +105,10 @@ type registrationCorpus struct {
 	Note    string                 `json:"note"`
 	Valid   []registrationMutation `json:"valid"`
 	Invalid []registrationMutation `json:"invalid"`
+	// IDs are the registration IDs that the scanner's reader derives for the rows of each
+	// capture, in row order: the Agent's reader derives them again and compares (review
+	// pass 2 of PR 450, P1). No saved byte holds an ID.
+	IDs map[string][]string `json:"ids"`
 }
 
 const registrationCorpusFile = "testdata/registrations/mutations.json"
@@ -321,7 +325,38 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 			return out
 		})
 	}
-	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
+	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. ids are the registration IDs that a reader derives for the rows of each capture, in row order. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
+	c.IDs = map[string][]string{}
+	for _, capture := range []string{"js", "py", "php", "express", "next"} {
+		saved, err := analysis.ReadSaved(registrationCaptureBytes(t, capture))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := []string{}
+		for _, g := range saved.SharedCode.Registrations {
+			ids = append(ids, g.ID)
+		}
+		c.IDs[capture] = ids
+	}
+	// twins gives the row tied by its object and a copy of it on another object, both tied
+	// to none of their entries: two rows that differ only in object_id, in source order, or
+	// with swapped written in the other order.
+	twins := func(swapped bool) registrationEdit {
+		out := slices.Clone(s.Registrations)
+		a := out[byObject]
+		a.ObjectTie, a.EntryIDs = analysis.ObjectTieNone, []string{}
+		b := a
+		alt := slices.IndexFunc(s.Objects, func(o analysis.RegistrationObject) bool { return o.ID != *a.ObjectID })
+		b.ObjectID = &s.Objects[alt].ID
+		if *b.ObjectID < *a.ObjectID {
+			a, b = b, a
+		}
+		if swapped {
+			a, b = b, a
+		}
+		out = slices.Concat(out[:byObject], []analysis.Registration{a, b}, out[byObject+1:])
+		return set(out, "registrations")
+	}
 	c.Valid = []registrationMutation{
 		{Name: "JavaScript capture", Capture: "js"},
 		{Name: "Python capture", Capture: "py"},
@@ -358,6 +393,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		{Name: "object without a label", Capture: "js", Edits: []registrationEdit{set(nil, "objects", withEntries, "label")}},
 		{Name: "64 untied rows in one file", Capture: "js", Edits: []registrationEdit{untied(64 - inFile)}},
 		{Name: "64 lines of one definition", Capture: "js", Edits: []registrationEdit{lines(63)}},
+		{Name: "two rows that differ only in object_id", Capture: "js", Edits: []registrationEdit{twins(false)}},
 	}
 	invalid := func(name string, edits ...registrationEdit) registrationMutation {
 		return registrationMutation{Name: name, Capture: "js", Edits: edits}
@@ -376,6 +412,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("a saved registration ID, which a reader derives", set("reg:v1:"+hex, "registrations", byObject, "id")),
 		invalid("duplicate registration", registrationEdit{Op: "append", Path: []any{"registrations"}, Value: raw(row)}),
 		invalid("registrations out of order", set(s.Registrations[1], "registrations", 0), set(s.Registrations[0], "registrations", 1)),
+		invalid("two rows that differ only in object_id, out of order", twins(true)),
 		invalid("a saved site digest", set(hex, "registrations", byObject, "site_sha256")),
 		invalid("site in a file without a digest", set(spare, "registrations", byObject, "site")),
 		invalid("definition in a file without a digest", set(spare, "registrations", byObject, "definition")),

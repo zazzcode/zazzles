@@ -1,5 +1,5 @@
 {
- "note": "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. Written by TestSharedCodeRegistrations with -update-registrations-capture.",
+ "note": "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. ids are the registration IDs that a reader derives for the rows of each capture, in row order. Written by TestSharedCodeRegistrations with -update-registrations-capture.",
  "valid": [
   {
    "name": "JavaScript capture",
@@ -2472,6 +2472,165 @@
      ]
     }
    ]
+  },
+  {
+   "name": "two rows that differ only in object_id",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
+    }
+   ]
   }
  ],
  "invalid": [
@@ -2717,6 +2876,165 @@
       "limits": [],
       "lines_left_out": 0
      }
+    }
+   ]
+  },
+  {
+   "name": "two rows that differ only in object_id, out of order",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations"
+     ],
+     "value": [
+      {
+       "site_kind": "value",
+       "site": "handlers.ts:13-13@355-375",
+       "name": "AdminGuard",
+       "result_handed": false,
+       "definition": "auth.ts:26-30@581-675",
+       "object_id": null,
+       "object_tie": "none",
+       "entry_ids": [
+        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
+       ],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:11-11@345-367",
+       "name": "checkToken",
+       "result_handed": false,
+       "definition": "auth.ts:3-6@50-187",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:13-13@402-423",
+       "name": "warmCache",
+       "result_handed": false,
+       "definition": "ops.ts:3-5@50-103",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "all_entries",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:14-14@425-447",
+       "name": "notifyOps",
+       "result_handed": false,
+       "definition": "ops.ts:7-9@112-186",
+       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:16-16@450-482",
+       "name": "listOrders",
+       "result_handed": false,
+       "definition": "handlers.ts:5-7@124-239",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "checkQuota",
+       "result_handed": false,
+       "definition": "auth.ts:8-11@196-317",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:17-17@484-518",
+       "name": "pay",
+       "result_handed": false,
+       "definition": "handlers.ts:9-11@248-353",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "server.ts:18-18@520-557",
+       "name": "ReportsHandler",
+       "result_handed": false,
+       "definition": "handlers.ts:14-18@383-507",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "inline",
+       "site": "server.ts:19-23@559-716",
+       "name": null,
+       "result_handed": false,
+       "definition": "19-23@578-715",
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "site_kind": "value",
+       "site": "wiring.ts:4-4@75-96",
+       "name": "rateLimit",
+       "result_handed": false,
+       "definition": "auth.ts:17-20@412-512",
+       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
+       "object_tie": "none",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      }
+     ]
     }
    ]
   },
@@ -6176,5 +6494,47 @@
     }
    ]
   }
- ]
+ ],
+ "ids": {
+  "express": [
+   "reg:v1:fb0e305ec3665bd581a11fd1c83570f06806f1f440c56966a45e5b053f28f366",
+   "reg:v1:69135818162159fd5eac823a8f3ec9bf57fddbd0b7889e239d4236ed3ca8f628",
+   "reg:v1:2577d6dc9391bffed16c0a1f75969fd1739468c5d59b2684155584a5c7816d60",
+   "reg:v1:59729b88966d800046ce476472c5a8f7defad67695df3e85edabee957a9b05a1"
+  ],
+  "js": [
+   "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33",
+   "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e",
+   "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255",
+   "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b",
+   "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef",
+   "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3",
+   "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f",
+   "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba",
+   "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232",
+   "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+  ],
+  "next": [
+   "reg:v1:d0acb8e6d3d4214e287e10e29474d503dcce6c9dc40a82dc50224250cd3729ee"
+  ],
+  "php": [
+   "reg:v1:e7fe54b4dedcf7b71b581065f48a0ab242fbf6299db8f7032fb2c7034747a099",
+   "reg:v1:32f976f8d62f34275e79ed4efb955fc7b308677c13fb1da8ea08011aea6b69fc",
+   "reg:v1:fae1f4634179cce6b490603a4dfcf6b64be3543d851cb06d69e653320577bce4",
+   "reg:v1:31fb5b4ec5287c0a10959f5adb1aa4160eeb2f1bc44cb38048570666b47d8091",
+   "reg:v1:398452e16fee306140c6b18a834818b7bd1ab5e2794715b7198e133a6839c137",
+   "reg:v1:38b69dba2cdd2f33be978c4da807a29d51a7ba52ffba5621a00f8d21fc7c3bb8",
+   "reg:v1:b95f8ab010eab164b228ef16f404503f6504bf267cfc77514862b94f638de507",
+   "reg:v1:8639fd7346ebd60ebea5fc6c03a83241217079054137aa4aec9aae09d081810f"
+  ],
+  "py": [
+   "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52",
+   "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec",
+   "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5",
+   "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5",
+   "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc",
+   "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9",
+   "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+  ]
+ }
 }

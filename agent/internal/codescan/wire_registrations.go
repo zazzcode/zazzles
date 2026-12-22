@@ -25,8 +25,10 @@ var savedObjectIDPattern = regexp.MustCompile(`^obj:v1:[0-9a-f]{64}$`)
 // file of its site leaves out "<file>:".
 var savedLocationPattern = regexp.MustCompile(`^(?:([^:]+):)?([1-9][0-9]{0,9})-([1-9][0-9]{0,9})@(0|[1-9][0-9]{0,9})-([1-9][0-9]{0,9})$`)
 
-// savedRegistration is one row. Its ID is not saved: savedRegistrationID derives it.
+// savedRegistration is one row. Its ID is not saved: validateRegistrations derives it
+// (savedRegistrationID) into id, the ID a reader names the row by.
 type savedRegistration struct {
+	id           string
 	SiteKind     string          `json:"site_kind"`
 	Site         string          `json:"site"`
 	Name         *string         `json:"name"`
@@ -149,10 +151,9 @@ func savedLocation(text string) (span, bool) {
 	return span{File: m[1], StartLine: n[0], EndLine: n[1], StartByte: n[2], EndByte: n[3]}, true
 }
 
-// readRow is a row read with its locations and derived ID.
+// readRow is a row read with its locations.
 type readRow struct {
 	site, definition span
-	id               string
 }
 
 // compareReadRows is the order of the saved rows, source order: site, site kind,
@@ -303,7 +304,7 @@ func validateRegistrations(r report, i reportIndex) error {
 			return err
 		}
 		row := readRow{site: site, definition: definition}
-		row.id = savedRegistrationID(g.SiteKind, site, siteDigest, &definition, g.ResultHanded, g.ObjectID)
+		g.id = savedRegistrationID(g.SiteKind, site, siteDigest, &definition, g.ResultHanded, g.ObjectID)
 		if n > 0 && compareReadRows(previous, row, &s.Registrations[n-1], g) >= 0 {
 			return errors.New("invalid_schema: registrations must be unique and in source order")
 		}

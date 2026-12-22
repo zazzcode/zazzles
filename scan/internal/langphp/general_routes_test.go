@@ -124,6 +124,9 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 });`, ""},
 		{"group with a read route keeps its prefix", `Gate::scope('/v2', function ($r) { $r->connect('/x', ['target' => 'x']); $r->get('/a', [\App\A::class, 'a']); });`, "GET /v2/a"},
 		{"group closure in a variable", `$cb = function ($r) { $r->connect('/x', ['target' => 'x']); }; Gate::scope('/', $cb);`, ""},
+		{"group with a value taken by reference", `Gate::scope('/', function ($r) use (&$o) { $r->connect('/x', ['target' => 'x', 'with' => $o]); });`, ""},
+		{"group with a target in a nowdoc text", "Gate::scope('/', function ($r) { $r->connect('/x', ['target' => <<<'T'\nArticles.index\nT]); });", ""},
+		{"group with a closure that takes a value it took with use", `Gate::scope('/', function ($r) use ($o) { $r->connect('/x', ['target' => 'x']); $r->fallback(function () use ($o) { return $o; }); });`, ""},
 		{"group with named arguments", `Gate::scope(path: '/', callback: function ($r) { $r->connect('/x', ['target' => 'x']); });`, ""},
 		{"registration followed by a chain", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x'])->setPass(['id']); });`, ""},
 		{"registration at the end of a chain", `Gate::scope('/', function ($r) { $r->prefix('v1')->connect('/x', ['target' => 'x']); });`, ""},
@@ -145,6 +148,13 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"handler with a command in an argument", "Gate::register('/a', function ($res) { $res->render('/a.html', ['ls' => `ls`]); });", "ANY /a"},
 		{"handler with a superglobal in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => $_GET['d']]); });`, "ANY /a"},
 		{"handler with a static call in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => Input::get('d')]); });`, "ANY /a"},
+		{"handler that reads a field of a value it took with use", `Gate::register('/a', function ($res) use ($req) { $res->render('/a.html', ['id' => $req->id]); });`, "ANY /a"},
+		{"handler that hands over a closure taking its parameter", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['d' => 1]); $res->after(function () use ($req) { exec('ls ' . $req->d); }); });`, "ANY /a"},
+		{"handler that hands over an arrow function", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['d' => 1]); $res->after(fn () => exec('ls ' . $req->d)); });`, "ANY /a"},
+		{"handler with a variable call name", `Gate::register('/a', function ($res) { $m = 'render'; $res->$m('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler whose only call has a variable name", `Gate::register('/a', function ($res) use ($m) { $res->$m('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler with include in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => include 'x.php']); });`, "ANY /a"},
+		{"handler with yield in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => yield]); });`, "ANY /a"},
 
 		// A call that names a verb or a route is a route, whatever its closure calls.
 		{"verb: cookie with a path and a domain", `$app->post('/login', function ($req, $res) { exec('ls ' . $req->d); $res->setCookie('sid', $req->sid, 0, '/', 'example.com'); });`, "POST /login"},
@@ -234,7 +244,7 @@ func TestGeneralRouteGroupBodyLimits(t *testing.T) {
 		// Handlers that are taken for a group body: no verb, no word for a route, a body made
 		// only of calls on its own parameters, and one of them with a path and a target.
 		{"handler that only calls its parameter", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
-		{"handler that only calls its parameters and reads a value it took with use", `Gate::register('/a', function ($res) use ($req) { $res->render('/a.html', ['id' => $req->id]); });`, ""},
+		{"handler that only calls its parameter with a value it took with use", `Gate::register('/a', function ($res) use ($d) { $res->render('/a.html', ['d' => $d]); });`, ""},
 		{"handler that only sets a cookie with a path and a domain", `Gate::register('/a', function ($res) { $res->setCookie('sid', 'x', 0, '/', 'example.com'); });`, ""},
 		{"handler that only writes a log line", `Gate::register('/a', function ($log) { $log->info('/a', ['ip' => 1]); });`, ""},
 		{"handler that only checks and renders", `Gate::register('/a', function ($req, $res) { $req->validate('/rules', ['d' => 'required']); $res->send('ok'); });`, ""},

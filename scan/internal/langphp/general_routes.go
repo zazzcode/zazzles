@@ -199,15 +199,14 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 // groupBody reports a closure whose body only registers routes, so that it is the body of a
 // group and not the handler of a route, also when none of its routes is read because their
 // targets name no function of the project. It is asked only for a call that names no verb
-// and no route. Every statement of the body is one chain of calls on one of the closure's
-// own parameters, with nothing done with what it gives, and one of these calls registers a
-// route. The arguments of these calls read nothing when the code runs: outside a closure
-// handed over, they hold no call, no new object and no variable other than one the closure
-// takes with use (a value fixed when the closure is made): texts, numbers, arrays, names of
-// constants or classes, and those values. Any other statement, a call on anything else, and an argument that reads leave
-// the closure a handler. Only a closure is asked, never a function with a name.
-// An arrow function has no statements: it returns what its call gives, as a handler returns
-// its response, so it is never a group body here.
+// and no route. Every statement of the body is one chain of calls, each by a plain name, on
+// one of the closure's own parameters, with nothing done with what it gives, and one of these
+// calls registers a route. The arguments of these calls are fixed values: what an argument
+// may be is listed by phpFixedValue, and anything else leaves the closure a handler, so a new
+// way of reading needs no new rule. Any other statement and a call on anything else leave the
+// closure a handler too. Only a closure is asked, never a function with a name. An arrow
+// function has no statements: it returns what its call gives, as a handler returns its
+// response, so it is never a group body here.
 func (r *routeReader) groupBody(fn *sitter.Node) bool {
 	if fn.Kind() != "anonymous_function" {
 		return false
@@ -216,14 +215,7 @@ func (r *routeReader) groupBody(fn *sitter.Node) bool {
 	for _, p := range phpParameters(fn) {
 		own[phpText(r.module, phpField(p, "name"))] = true
 	}
-	taken := map[string]bool{}
-	for i := uint(0); i < fn.NamedChildCount(); i++ {
-		if c := fn.NamedChild(i); c.Kind() == "anonymous_function_use_clause" {
-			for j := uint(0); j < c.NamedChildCount(); j++ {
-				taken[phpText(r.module, c.NamedChild(j))] = true
-			}
-		}
-	}
+	taken := phpUseNames(r.module, fn)
 	found := false
 	body := phpField(fn, "body")
 	for i := uint(0); i < body.NamedChildCount(); i++ {
@@ -236,7 +228,7 @@ func (r *routeReader) groupBody(fn *sitter.Node) bool {
 		}
 		n := statement.NamedChild(0)
 		for ; strings.HasSuffix(n.Kind(), "member_call_expression"); n = phpField(n, "object") {
-			if phpArgumentsRead(r.module, phpField(n, "arguments"), taken) {
+			if name := phpField(n, "name"); name == nil || name.Kind() != "name" || !phpFixedValue(r.module, phpField(n, "arguments"), taken) {
 				return false
 			}
 			found = found || r.registers(n)
@@ -248,26 +240,55 @@ func (r *routeReader) groupBody(fn *sitter.Node) bool {
 	return found
 }
 
-// phpArgumentsRead reports arguments that read a value when the code runs: a variable that
-// the closure did not take with use, a call, a new object or a command, outside a closure
-// that is handed over (a closure is its own function; a group body in it is asked by the
-// same rule).
-func phpArgumentsRead(m *phpModule, n *sitter.Node, taken map[string]bool) bool {
-	if n == nil || phpIsFunction(n) {
-		return false
-	}
-	switch k := n.Kind(); {
-	case k == "variable_name":
-		return !taken[phpText(m, n)]
-	case k == "object_creation_expression", k == "shell_command_expression", strings.HasSuffix(k, "call_expression"):
-		return true
-	}
-	for i := uint(0); i < n.NamedChildCount(); i++ {
-		if phpArgumentsRead(m, n.NamedChild(i), taken) {
-			return true
+// phpUseNames gives the names of the variables that a closure takes with use, by value or by
+// reference.
+func phpUseNames(m *phpModule, fn *sitter.Node) map[string]bool {
+	names := map[string]bool{}
+	for i := uint(0); i < fn.NamedChildCount(); i++ {
+		c := fn.NamedChild(i)
+		if c.Kind() != "anonymous_function_use_clause" {
+			continue
+		}
+		for j := uint(0); j < c.NamedChildCount(); j++ {
+			names[strings.TrimSpace(strings.TrimPrefix(phpText(m, c.NamedChild(j)), "&"))] = true
 		}
 	}
-	return false
+	return names
+}
+
+// phpFixedValue reports arguments that are fixed values: texts without a variable in them,
+// numbers, true, false and null, arrays of these, names of constants and classes, class
+// constants, these joined or negated, and values that the closure took with use. A closure
+// handed over is its own function and counts when it takes with use only such values; an
+// arrow function takes every variable it names, so it never counts. Anything else may read
+// when the code runs.
+func phpFixedValue(m *phpModule, n *sitter.Node, taken map[string]bool) bool {
+	if n == nil {
+		return true
+	}
+	switch n.Kind() {
+	case "variable_name":
+		return taken[phpText(m, n)]
+	case "anonymous_function":
+		for name := range phpUseNames(m, n) {
+			if !taken[name] {
+				return false
+			}
+		}
+		return true
+	case "arguments", "argument", "string", "string_content", "escape_sequence", "encapsed_string", "integer", "float",
+		"boolean", "null", "array_creation_expression", "array_element_initializer", "name", "qualified_name",
+		"namespace_name", "class_constant_access_expression", "unary_op_expression", "binary_expression",
+		"parenthesized_expression", "comment", "nowdoc", "nowdoc_body", "nowdoc_string", "heredoc_start", "heredoc_end":
+	default:
+		return false
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if !phpFixedValue(m, n.NamedChild(i), taken) {
+			return false
+		}
+	}
+	return true
 }
 
 // registers reports a call that hands over a path text and after it a target: an array, a

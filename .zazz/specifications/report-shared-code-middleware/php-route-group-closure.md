@@ -79,10 +79,14 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
   registers a route, so its closure is the handler. Review pass 1: without this, ordinary response calls in a
   handler (`$res->setCookie(..., '/', 'example.com')`, `$res->download('/f.pdf', 'f.pdf')`) took the route away.
 - **One rule of form, no search for reads.** A group body is made only of calls on the router it gets as a
-  parameter, and their arguments read nothing when the code runs: outside a closure handed over they hold no
-  variable other than one the closure takes with `use`, no call, no new object and no command. That is a closed
-  rule of the language (a value is read at run time only through a variable, a call, `new` or a command), not a
-  list of ways to read an object. Review passes 1 and 2: a rule that looked for what a handler reads ("a group body
+  parameter, each call by a plain name, and their arguments are fixed values. The rule lists what an argument
+  may be, not the ways to read: texts without a variable in them, numbers, `true`, `false`, `null`, arrays of
+  these, names of constants and classes, class constants, these joined or negated, values the closure took with
+  `use` (by value or by reference), and a closure handed over whose own `use` takes only such values. Anything
+  else (a variable, a field, a call, `new`, `include`, `yield`, a command, an arrow function) leaves the closure a
+  handler, so a new way of reading needs no new rule. Review pass 3: a list of the ways to read (variable, call,
+  `new`, command) missed a closure handed over that takes the handler's parameter, `include` and `yield`. Review
+  passes 1 and 2: a rule that looked for what a handler reads ("a group body
   tells, a handler reads") needed every way to read an object (a field, `self`, a closure inside, another spelling
   of a class, `compact`), and each pass found one more. That is the warning sign of the owner rules, so the
   search for reads is gone.
@@ -118,11 +122,14 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
    path, or a closure that is such a body itself. The parameter can be any object the closure gets: a response
    (`Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`, a cookie with a path and a
    domain), a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`), a validator
-   (`$req->validate('/rules', ['d' => 'required'])`), and the arguments read nothing at run time except values
-   the closure took with `use` (`function ($res) use ($req) { $res->render('/a.html', ['id' => $req->id]); }`).
-   Such a body has no dangerous call of its own outside a closure it hands over. One statement of another kind
-   keeps the route, and so does an argument that reads (`['id' => $req->id]` on a parameter, `$_GET['d']`,
-   `exec(...)`, `Input::get('d')`, `new Clock()`) or a variable after the path (`$res->render('/a.html', $data)`).
+   (`$req->validate('/rules', ['d' => 'required'])`), and every argument is a fixed value (section 4): a text,
+   a number, an array of these, a constant, or a value the closure took with `use` as a whole
+   (`function ($res) use ($d) { $res->render('/a.html', ['d' => $d]); }`). Such a body has no dangerous call of
+   its own outside a closure it hands over that takes none of its parameters. One statement of another kind keeps
+   the route, and so does an argument that is no fixed value (`$req->id`, `$_GET['d']`, `exec(...)`,
+   `Input::get('d')`, `new Clock()`, `include 'x.php'`, `yield`, an arrow function, a closure that takes a
+   parameter with `use`), a call by a variable name (`$res->$m(...)`), or a variable after the path
+   (`$res->render('/a.html', $data)`).
 
 ## 6. Acceptance criteria
 

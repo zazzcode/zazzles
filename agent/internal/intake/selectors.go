@@ -97,15 +97,15 @@ func verifyPnpmSelectors(data []byte, declared map[string]dependencySelectors[st
 }
 
 // verifyYarnSelectors reconciles through internal/yarnlock, as Audit resolves (Audit 06 D-5):
-// every declared selector of every member resolves to a lockfile key, by the member's locator
-// for a range Yarn bound to it, or in v1 to the member whose package name it is. The root
-// manifest's resolutions are applied as Audit's capture reads them: Berry keys a package a
-// resolution pins by the resolution's value. Berry also records each member's declarations in
-// its workspace entry; that entry must declare the same names with the same ranges, Yarn's
-// default npm: protocol aside, so a declaration a resolution hides is still caught there. v1
-// records none, so it gives no reverse check. A .yarnrc.yml that changes defaultProtocol, or
-// whose setting cannot be read, stops a bare range from reading as npm:, as in Audit, and a
-// failure names it.
+// every declared selector of every member resolves to a lockfile key, by the member's locator for
+// a range Yarn bound to it, in v1 for a file: or link: selector after Yarn 1 rewrites it from the
+// member's directory, or in v1 to the member whose package name it is. The root manifest's
+// resolutions are applied as Audit's capture reads them: Berry keys a package a resolution pins by
+// the resolution's value. Berry also records each member's declarations in its workspace entry;
+// that entry must declare the same names with the same ranges, Yarn's default npm: protocol aside,
+// so a declaration a resolution hides is still caught there. v1 records none, so it gives no
+// reverse check. A .yarnrc.yml that changes defaultProtocol, or whose setting cannot be read,
+// stops a bare range from reading as npm:, as in Audit, and a failure names it.
 func verifyYarnSelectors(data []byte, declared map[string]dependencySelectors[string], manifests map[string][]byte, settings []byte) error {
 	lock, err := yarnlock.Read(data)
 	if err != nil {
@@ -151,7 +151,7 @@ func verifyYarnSelectors(data []byte, declared map[string]dependencySelectors[st
 		}{{"dependencies", selectors.Dependencies}, {"devDependencies", selectors.Dev}, {"optionalDependencies", selectors.Optional}} {
 			for _, name := range slices.Sorted(maps.Keys(group.selected)) {
 				rng := group.selected[name]
-				if _, gap := lock.Resolve(m.Locator(), name, rng, d); strings.TrimSpace(rng) == "" || gap != "" {
+				if _, gap := lock.ResolveMember(m, name, rng, d); strings.TrimSpace(rng) == "" || gap != "" {
 					return fail("workspace %q %s selector for %q is missing or differs in the lockfile", m.Dir, group.name, name)
 				}
 				ranges[name] = rng

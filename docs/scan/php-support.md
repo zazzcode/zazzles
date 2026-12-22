@@ -38,6 +38,44 @@ A route is also found by the form of the code, whatever the framework is called:
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
 | A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
 
+A closure that only registers routes is the body of a group, not the handler of a route, also when none of its
+routes is found because their targets are names in text or arrays:
+`$routes->scope('/', function ($r) { $r->connect('/a', ['controller' => 'Articles']); })` gives no route `ANY /`.
+This is asked only when the call that gets the closure names no HTTP verb and no route (`get`, `'GET /a'`,
+`route`, `any`, `match`, `addRoute`): such a call is always a route. The closure is a group body when every
+statement of its body is one chain of calls on one of its own parameters, with nothing done with the result, and
+one of these calls hands over a path with a slash and after it an array, a text that is no path, or a closure
+that is a group body itself. Each call is made by a plain name, and each argument is a fixed value: a text
+without a variable in it, a number, `true`, `false`, `null`, an array of these, a constant or class name, a class
+constant, these joined or negated, a value the closure took with `use`, or a closure whose own `use` takes only
+such values; a text with a variable is fixed only when the variable is such a value. Any other statement, and
+any other argument (`$req->id`, `$_GET['d']`, `exec(...)`, `include`, `yield`, an arrow function), makes it a
+handler: an assignment, a condition, a loop, a `return`, an `echo`, a call of a function, or a call on anything that is no parameter of the closure (`$this`, a
+field, a class, a variable it takes over with `use`). The dangerous calls of a closure handed over in a group body
+are found under the function.
+
+Limits of this rule:
+
+- A handler is taken for a group body, and its dangerous calls are then found under the function and not under
+  the route, when the call that gets it names no verb the reader can read and no route (a verb given by a
+  constant, `$app->map([Request::METHOD_GET], '/a', ...)`, counts as none) and its body is made only of calls on its own
+  parameters, one of them with a path and after it an array or a text that is no path:
+  `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`. The parameter can be any
+  object the closure gets, such as a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`) or a validator,
+  and the call around it can be a function or `new`. Inside a group, such a handler makes the group a group too,
+  so neither gives a route. A value the closure took with `use` may stand whole in the
+  arguments (`function ($res) use ($d) { $res->render('/a.html', ['d' => $d]); }` is taken for a group body). One
+  more statement of another kind (`$id = $req->id;`, `exec(...)`, `return`) or an argument that is no fixed value
+  keeps the route.
+- A group body stays the handler of a route `ANY <path>` when it is an arrow function, when its routes have no
+  slash before the path or a path or target that is built (`'/' . $name`), when it holds any other statement (a
+  kept result `$x = $r->connect(...)`, a condition, a loop, `more_routes($r);`), when an argument in it is no fixed
+  value (`new Csrf([...])`, `self::T`, a heredoc, a cast, `$this`), when it registers on something
+  that is no parameter of its own (the object of the call around it taken over with `use ($app)`, `$this`, a field
+  such as `$this->router` or `$app->router`, a class), when its only registration is a group whose call has no
+  path (`$r->resources('articles', function ($r) { ... })`), or when the call around it names a route
+  (`$app->route('/v1', function ($r) { ... })`).
+
 A path needs a slash before it, or a call that names an HTTP verb or a route (`Route::get('profile', ...)` has a
 route; `$routes->add('blog_list', '/blog')` reads `blog_list` as a name, not as a prefix). A path without a slash
 in another call, such as `$router->register('profile', ...)`, gives no route: the dangerous calls of its handler are

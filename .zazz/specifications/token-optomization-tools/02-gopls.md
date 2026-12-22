@@ -1,7 +1,13 @@
 # 02 · Verify Go navigation separately in Claude Code, Codex and Antigravity
 
 **Branch** `token-tools-gopls` · **Deliverable** Reproducible local navigation and an A/B
-comparison for each client with a valid [baseline](01-baseline.md).
+comparison for each client with a valid [live baseline](01b-live-baselines.md)
+([PR #438](https://github.com/zazzcode/zazzles/pull/438), pending integration).
+
+The owner selected six GPT-6.2 Sol medium sessions on Codex CLI for this comparison.
+Do not spend Claude or Antigravity model quota. Installation, verified agent navigation
+and a measured token benefit are separate decisions. Keep the other clients pending
+until their agent checks and matched baselines are authorized.
 
 Read [the stack gates](README.md#verification-and-handoff),
 [the gopls guide](../../docs/gopls-setup.md) and
@@ -25,9 +31,11 @@ Read [the stack gates](README.md#verification-and-handoff),
    Avoid a second server through MCP. In Codex verify the gopls MCP registration, workspace,
    symbol references and diagnostics. Start each client at the correct checkout with no fixed
    shared working directory. Test each independently.
-4. Run the same Go questions and score key as A, changing only Go navigation. Replay a direct
-   known-path lookup to measure startup cost. Record B even when it performs worse. Leave an unmeasured client pending for comparison. Hold
-   the chosen configuration constant for the document trial.
+4. Repeat the six A prompts and scoring key at the original revision with Go navigation
+   available. Keep the two Go tasks as the primary comparison. Record actual tool calls
+   separately from registration and do not force an extra lookup into any prompt.
+   Replay a direct known-path lookup to measure startup cost. Record B even when it
+   performs worse. Hold the chosen configuration constant for the document trial.
 
 ## Tests and acceptance
 
@@ -41,7 +49,9 @@ Read [the stack gates](README.md#verification-and-handoff),
 - Record input, non-read input, pass rate, tool calls and warm elapsed time per client using
   [the comparison rules](../../proposals/agent-context-tools.md#calculate-and-decide).
   Explicitly distinguish improved accuracy from confirmed token savings.
-- Run the shared documentation checks. The parent diff leaves 01's accounting, client
+- Run the shared documentation checks, including `go test ./tools/mdlint` and
+  `go run ./tools/mdlint -base token-tools-smoke -head HEAD`. The prompt injection
+  and hidden character checks already come from stage. The parent diff leaves 01's accounting, client
   configuration files, application code and the Markdown search workflow untouched.
 
 ## Implementation prompt and stop rule
@@ -49,3 +59,29 @@ Read [the stack gates](README.md#verification-and-handoff),
 Correct and test the guide with each available client. Record the exact missing capability
 when a live check cannot run. Restore only the trial's local setting if it causes regressions.
 Leave QMD and Graphicle disabled during this phase.
+
+## Verification record
+
+The 2026-12-21 trial used Codex CLI 0.179.0 and gopls v0.24.0. The six paired tasks
+used source `c39e3ac5`, identical prompts and fresh read-only sessions in one worktree.
+In a separate Codex tool check, the workspace matched the checkout, symbol search and
+package summaries worked, both entry points and all five verifier calls were found,
+and diagnostics returned an unrelated style hint. Direct definitions and the bounded
+text fallback agreed. The stage Markdown linter already covered this branch.
+
+All six answers passed in both conditions. No explicit gopls MCP event was recorded
+in the six replays. Complete tool counts are unavailable. The baseline did not record
+calls and the replay excluded generic tool events. Paired warm task timings are also
+unavailable. Session times include startup, and the separate repeated reference
+lookup measured only that operation. Both checks need a separate trial.
+
+The two Go questions
+fell short of the proposed 15% median input saving and used more uncached input
+in aggregate. Keep navigation optional. This screen measures availability and does
+not establish a benefit from using the server. A separate targeted trial should
+record explicit tool use before attributing any savings. Keep per-task counters
+and local timings in the ignored worktree log.
+
+The official Claude plugin was enabled. Claude agent calls and Antigravity navigation
+remain unverified. Defer Antigravity registration until a native lookup establishes
+whether a second integration is needed.

@@ -74,6 +74,44 @@ bound. The order in which a missing detection is solved is in
 [general detection](../.zazz/standards/general-detection.md#when-something-is-not-detected), and what has been learned so far is in the
 [learnings](../.zazz/learnings/detection-generalization/README.md).
 
+<a id="missing-protections"></a>
+
+## Missing protections (planned): facts from the code, meaning from the model
+
+**This is planned, not built, and changes no result today.** Until it is built, these weaknesses are listed under
+[coverage boundaries](scan/detection-capabilities.md#coverage-boundaries). This section describes the design.
+
+A missing control leaves no call to match. To report that a login has no limit on attempts, a rule has to name
+the libraries that limit attempts and the ways to register one. To report that a parser loads external
+entities, it has to name the parser and the default of each option. A library that is on no list gives no
+result. The design needs no such list: the scanner records what is registered and what a call is given, and the
+model reads the registered function itself to say what it does. Whether this finds more is not measured yet.
+
+The design divides this problem the same way as the value flow above:
+
+1. **The scanner will record what is there.** For a route, the functions registered before the handler, and for
+   a library call the whole argument list, so an option that was left out is visible as well. The aim is to
+   record both by the grammar of the code, without a list of frameworks or libraries. Today the code before a
+   handler is read for Express, Fastify, Hapi and Next.js routes. It is not read for other frameworks or in
+   Python and PHP; for a Symfony route the access that the security configuration requires is read
+   ([entry rows 3, 5 and 8](scan/detection-capabilities.md#supported-scenarios)).
+2. **The model will answer one closed question for each fact.** Is this registered function a limit on attempts?
+   Is a login check enough for a route that lists every user? Does this parser call leave external entities on?
+   The meaning of each answer is written down before the question is built.
+3. **The scanner will set the result** from the answer and the evidence. A missing control becomes a Confirmed
+   vulnerability or a Poor practice, "cannot tell" becomes Review, and code that the scan did not read is a
+   stated limit, never a protection. A control outside the code, such as a proxy in front of the application,
+   does not change the result. The application should enforce the control in its own code, as it should check
+   its own input.
+
+**Planned first:** a limit on login attempts, a token check without an algorithm list, an XML parser that loads
+external entities, cross-site request forgery, and a route with a weaker check than the routes beside it.
+
+Each question is added on its own and measured before it changes a result.
+
+**What it costs.** Each question is a request to a provider. Whether a check is strong enough for a route is
+asked for each route, so it is expected to need the most requests.
+
 ## Design choices and their limits
 
 | Choice | Why | Limit today |
@@ -115,6 +153,34 @@ The reason is shared code. When one handler is registered twice and only one reg
 no protection, and the report must say so. An entry whose function cannot be resolved stays visible as a gap and is never
 shown as safe. Reports and the selection of entries work the same for every kind of entry.
 [Records, supported forms and limits](../.zazz/architecture/common-entry-dispatch.md)
+
+<a id="mount-chains"></a>
+
+### Mounted routers: one entry for each chain of read mounts (planned)
+
+This is planned as one model for all languages, and only parts are built
+([issue 444](https://github.com/zazzcode/zazzles/issues/444)). A router can be mounted on an application, and that
+application can be mounted again under another prefix. The full path of a route is known only from the whole chain.
+Proving that nothing else mounts an object would mean following every way its name can travel, a list that has no end.
+So Code Scan will build from what is written and never try to prove that a mount is absent:
+
+1. **Entries come from mounts that the scanner reads.** A route, its router, the call that mounts the router, the owner,
+   and the call that mounts the owner form one chain, and each chain is one entry. A router with the route `/items`,
+   mounted on `app` at `/v1` and at `/v2`, gives two entries: `/v1/items` and `/v2/items`.
+2. **The path joins the literal prefixes of the chain.** If a read call mounts `app` itself at `/api`, the paths are
+   `/api/v1/items` and `/api/v2/items`. A prefix that is not literal stays a gap of that chain.
+3. **One rule at the top of the chain.** The path may lack a prefix only when the project puts the top object together
+   with another object of the project that holds routes somewhere the scanner does not read as a mount, such as a call,
+   a list or a wrapper. Otherwise the top is taken as the top. A mount done entirely in code that was not read is a
+   stated limit.
+4. **Protections follow the chain.** Each owner on the chain adds the functions registered on it. A level above the chain
+   that was not read is a limit and never a protection.
+
+Parts of this exist for Node.js: a router with two read mounts already gives each route twice, with the joined path
+([values of a route](scan/analysis/node-inputs.md#values-of-a-route)). Rule 3 for a router that a call gets together
+with a second object is built ([pull request 420](https://github.com/zazzcode/zazzles/pull/420)). The rest of
+rule 3, rule 4, and the same model in Python and PHP are planned. Until a language has a rule, the current entries and
+limits in [Supported scenarios](scan/detection-capabilities.md#supported-scenarios) apply.
 
 ## An index instead of a graph
 

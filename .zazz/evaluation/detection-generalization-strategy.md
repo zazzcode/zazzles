@@ -15,6 +15,11 @@ index](../specifications/scan/detection-generalization/README.md) · [Architectu
    that could replace several specs, and its noise is unknown.
 4. **Defer: entry-level model review for missing controls.** It may be the strongest recall option. It
    cannot be tested offline, and it is the largest cost and repeatability risk.
+   *2026-12-21, no longer deferred:* the owner decided to plan checks for missing protections as closed
+   questions to the decision model, on facts that the scanner will record: the functions registered on each
+   route, the options that a library call gets or leaves out, and the routes beside a route. This is planned,
+   not built: no contract is on `stage` yet
+   ([the design and the checks planned first](../../docs/technical-approach.md#missing-protections)).
 5. **Defer: file keys for stored values.** Three records in ten samples.
 6. **Reject: a typed graph store and a rule that decides a verdict.** Already tried or ruled out (§4).
 

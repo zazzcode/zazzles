@@ -24,7 +24,7 @@ work, and worktree setup owns layout/operations. The cheat sheet is for Worktrun
 
 - [zazzles-agent-orientation.md](zazzles-agent-orientation.md) — **first-read** agent orientation: repo layout, branch model, routing (repo-specific)
 - [openai-decisions-setup.md](openai-decisions-setup.md) — key and Go setup for the OpenAI decision API
-- [gopls-setup.md](gopls-setup.md) — gopls benefits and setup for Claude Code and Codex (repo-specific)
+- [gopls-setup.md](gopls-setup.md) — Go navigation, verification and rollback for Claude Code, Codex and Antigravity
 - [agent-tool-integrations.md](agent-tool-integrations.md) — per-tool session and worktree settings that keep each tool inside the sibling-worktree layout (repo-specific)
 - [agent-execution-discipline.md](agent-execution-discipline.md) — agent execution discipline (vendored)
 - [worktree-setup.md](worktree-setup.md) — worktree operating model setup (adapted: stage integration branch)

@@ -147,6 +147,7 @@ Specifications live in [`scan/`](scan/).
 | 81.13 | [Options of a call](report-shared-code-middleware/10-call-options.md) | 10a saves a call on a value that is not project code with its whole argument list; 10b asks one closed question about the arguments, also those not given | 2026-12-21 | Proposed. 10a sends no request. 10b has a paid check on the owner's word |
 | 81.14 | [Cross-site change](report-shared-code-middleware/12-cross-site-change.md) | One closed question for each state-changing route that reads a cookie | 2026-12-21 | Proposed. After 10a. Paid check on the owner's word |
 | 81.15 | [Route checks](report-shared-code-middleware/11-route-checks.md) | A comparison of routes by path, and one closed question whether what runs before a route is enough for what it does | 2026-12-21 | Proposed. One owner fork open. Paid check on the owner's word |
+| 81.16 | [Hold triggers once](report-shared-code-middleware/363-hold-triggers-once.md) | A packet v2 response stores each distinct hold trigger once; a hold names its triggers by position | 2026-12-21 | In work |
 
 ## 2. Dependency Audit (`audit/`)
 
@@ -186,8 +187,9 @@ Layout, tooling and release work that spans modules. The
 | 68 | [PR slices and file-count limits](pr-size-limits.md) | A file-class counter, a configurable cap on counted files checked in draft review and CI, and slice rules for Zazzles pull requests | 2026-12-13 | Merged (PR #180) |
 | 79 | [Documentation improvement](docs-improvement.md) | User guides, module landing pages and architecture references reorganized; kept as history | 2026-12-01 | Merged (PR #64) |
 | 83 | [Project HTML detail views](report-detail-views.md) | One project default and an offline view selector for Code Scan and Dependency Audit | 2026-12-19 | Planned after the 350 checkpoint |
-| 85.1 | [Worktree identity and baseline](token-optomization-tools/01-baseline.md) | Root checks and comparable client usage records | 2026-12-21 | In progress · live baselines pending |
-| 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify Claude, Codex and Antigravity navigation against the baseline | 2026-12-21 | Planned |
+| 85.1 | [Worktree identity and baseline](token-optomization-tools/01-baseline.md) | Root checks and comparable client usage records | 2026-12-21 | In review · PR #432 |
+| 85.1b | [GPT Sol baseline and collection](token-optomization-tools/01b-live-baselines.md) | Measure six tasks once each on GPT-6.2 Sol at medium effort | 2026-12-21 | In review · PR #438 |
+| 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify client navigation and replay the six Sol tasks with gopls available | 2026-12-21 | Codex verified · savings inconclusive · other clients pending |
 | 85.3 | [QMD indexing](token-optomization-tools/03-qmd.md) | Persistent local search with automatic incremental refresh | 2026-12-21 | Planned |
 | 85.4 | [Active work](token-optomization-tools/04-active-work.md) | Select specs and standards for each stacked PR | 2026-12-21 | Planned |
 | 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |

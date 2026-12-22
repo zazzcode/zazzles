@@ -62,7 +62,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enric
 		}
 		if p.Ecosystem == "python" || p.Ecosystem == "php" {
 			p.Maintenance = &model.Maintenance{AsOf: now.Format(time.DateOnly), Packages: []model.PackageHealth{},
-				Runtime: lifecycleMaintenanceRows(b.Manifest.RuntimeLifecycle, *p, schedule, now), Notice: "Package freshness covers npm and pnpm."}
+				Runtime: lifecycleMaintenanceRows(b.Manifest.RuntimeLifecycle, *p, schedule, now), Notice: "Package freshness covers npm, pnpm and Yarn."}
 			continue
 		}
 		if !model.NodeEcosystem(p.Ecosystem) {

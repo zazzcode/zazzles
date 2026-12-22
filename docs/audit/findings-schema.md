@@ -419,7 +419,7 @@ ordering bands and `--fail-on` uses the CVSS band when a score exists. See
 With `--package-freshness`, the project's optional `maintenance` records the reference date
 (`as_of`), `packages`, `runtime` and any inventory `notice`. npm, pnpm and Yarn projects get
 package and runtime rows. Python and PHP projects get runtime rows only, with `packages: []` and the
-notice `Package freshness covers npm and pnpm.`; they send no registry request.
+notice `Package freshness covers npm, pnpm and Yarn.`; they send no registry request.
 
 Package rows include direct dependencies and any explicitly selected transitive dependencies.
 Each row records `name`, `version`,

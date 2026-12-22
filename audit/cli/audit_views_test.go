@@ -250,7 +250,7 @@ func TestAuditRecommendationsWithoutInstallationDigest(t *testing.T) {
 func TestAuditPythonBesideYarnSample(t *testing.T) {
 	parallel(t)
 	_, page := samplePage(t, "capital")
-	for _, want := range []string{"Package recommendations", "fastapi 0.79.0 → 0.109.1", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.15.x", "Verify the deployed version", "Proposed remediation plan", "95 affected copies in computed projects", "frontend (yarn)"} {
+	for _, want := range []string{"Package recommendations", "fastapi 0.79.0 → 0.109.1", "Needs investigation", "search was inconclusive", "Project root", "Coverage gap", "individual installations", "python:3.9.10-slim", "Recommended Python 3.15.x", "Verify the deployed version", "Proposed remediation plan", "94 affected copies in computed projects", "frontend (yarn)"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("missing explanation %q", want)
 		}

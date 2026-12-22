@@ -671,8 +671,9 @@ path of the saved file, not its text. Read `packets` first, then the rows
 that the item names.
 
 ```sh
-# Each selected item with its entry and the locations it points to
-jq '. as $r | .packets[] | . as $p | {item: $p,
+# Each selected item with its hold triggers, its entry and the locations it points to
+jq '. as $r | .packets[] | . as $p | {
+  item: ($p | .holds |= map(.triggers |= map($r.hold_triggers[.]))),
   entry: ($r.entries[] | select(.id == $p.entry_id)),
   locations: ([$p.evidence[].location, $p.blockers[].at, $p.operation.location,
     $p.caller.definition, $p.caller.registration] | map(values) | unique
@@ -711,6 +712,7 @@ have no row in the response's `entries`: find its route by `id` in the
 | `packets[].function_id`, `functions` | The function around the operation, with other work inside it that stands on no card |
 | `packets[].setting_scope` | How far a setting reaches, with its own qualifier |
 | `locations`, `sites`, `groups` | Tables. Evidence, callers, places and items name a location by its position. `site` and `group.roster` name the other records at the operation and in the group |
+| `hold_triggers` | Each trigger of the items' holds once, whole, as packet v1 writes it. A hold names its triggers by position in `hold_triggers`; the command above resolves them. The review log refuses a saved v2 packet without this table, or with a position that names no row: request the packet again from the same capture |
 | `entries[].access`, `protections` | The access facts recorded for an entry, and each line they come from, once |
 | `entries[].prefix_unread` | Present when the route's router is handed, together with a second router or application of the project, to code that was not read: the sentence that the path can lack a prefix, and the call in `locations`. Test the route at its full path |
 | `cards`, `setting_groups`, `repair_order` | What to repair, with counts, problems and rank |

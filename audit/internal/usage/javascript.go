@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// The reference categories for npm and pnpm projects, matched lexically on comment-blanked
+// The reference categories for npm, pnpm and Yarn projects, matched lexically on comment-blanked
 // text: no parser, so specifiers are string literals in the cases that matter.
 
 var (

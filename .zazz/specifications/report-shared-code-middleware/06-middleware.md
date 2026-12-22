@@ -375,6 +375,10 @@ rows on standard error. No saved field, no reader. Then:
    shows by hand. Report also, for each application, the route gaps of
    [07](07-middleware-report.md#4-decisions) with and without the lead's first-version
    bound, and how many the bound drops. This number informs, it passes or fails nothing.
+   Report these numbers for juice-shop by name, also when they are zero: the route gaps with
+   the bound, the route gaps without it, and the gaps of the path-neighbour comparison of
+   [11](11-route-checks.md#4-decisions) computed by hand for the review routes, the routes
+   under `/api/Users` and the premium route. This informs 11 and passes or fails nothing.
 
 A failed point stops the step. Report the table to the owner before changing the plan.
 Point 5 also informs the owner's choice of [08](08-registration-question.md). An untied row
@@ -583,3 +587,6 @@ notice for one.
 Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.
 
 2026-12-19 · Review pass 1 · Sections 3 and 6 pin the version owner and distinguish stable records from digest-bound Agent responses.
+
+2026-12-21 · Owner direction · Section 7 point 5 reports the route gaps of juice-shop by name, with the comparison by path of
+[11](11-route-checks.md) computed by hand. It passes or fails nothing.

@@ -287,7 +287,9 @@ for a registration, no status, no new styling: the cards and route lines use the
     It limits noise.
     Its cost in recall: a protection used on half or fewer of the routes of an object is not
     compared, and a route that lacks it gets no gap. The free measurement of 06 reports how
-    many gaps the bound drops.
+    many gaps the bound drops. An application that hangs all its routes on one object and gives
+    its checks by path can have no gap under this bound. That is correct for this step. The
+    comparison by path is [11](11-route-checks.md#4-decisions).
 
   A registration row without a flaw is a fact, not an item: it appears as a protection line
   with the source `registration` on the entries it is tied to. Its `runs` for an entry
@@ -629,3 +631,6 @@ Registration checks use rule 4 and cards based on ties use rule 5. Historical re
 2026-12-20 · [Issue 350](350-result-columns.md#what-the-six-columns-mean) guides · Section 4 names the six outcome keys,
 `exposed` included. The notes of 2026-12-17 and 2026-12-18 above that say five outcome words describe the plan before
 issue 350. A route gap is never counted as Confirmed vulnerability or Confirmed data exposure.
+
+2026-12-21 · Owner direction · Section 4 says that an application with all routes on one object and checks by path has no gap
+under the bound, and names [11](11-route-checks.md) as the comparison by path.

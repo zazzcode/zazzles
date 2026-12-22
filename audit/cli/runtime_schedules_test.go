@@ -20,6 +20,7 @@ import (
 // useSnapshot installs a schedule as the embedded snapshot for one test.
 func useSnapshot(t *testing.T, snapshot *freshness.Snapshot) {
 	t.Helper()
+	serial(t)
 	saved := embeddedSnapshot
 	embeddedSnapshot = func() *freshness.Snapshot { return snapshot }
 	t.Cleanup(func() { embeddedSnapshot = saved })

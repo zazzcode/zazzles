@@ -30,6 +30,7 @@ func (c *countingFiles) Read(name string, limit int64) ([]byte, error) {
 // countReads makes every later query read through a counting double and returns its counts.
 func countReads(t *testing.T) *countingFiles {
 	t.Helper()
+	serial(t)
 	counter := &countingFiles{reads: map[string]int{}}
 	saved := queryFiles
 	queryFiles = func(dir string) (schema.Files, func() error, error) {

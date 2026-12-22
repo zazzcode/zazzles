@@ -196,6 +196,7 @@ func sleepingFixture(t *testing.T) (string, string, string) {
 
 func TestTimeout(t *testing.T) {
 	// Serial: its time limits assume an unloaded machine.
+	serial(t)
 	target, out, _ := sleepingFixture(t)
 	expect(t, 3, testEnv(), "run", "--target", target, "--scope", "prod", "--timeout", "1s", "--out", out)
 	f := findings(t, out)
@@ -206,6 +207,7 @@ func TestTimeout(t *testing.T) {
 
 func TestCancel(t *testing.T) {
 	// Serial: its time limits assume an unloaded machine.
+	serial(t)
 	target, out, ready := sleepingFixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

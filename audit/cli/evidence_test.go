@@ -383,6 +383,7 @@ func TestEvidenceCompleteRun(t *testing.T) {
 // bundle validates as one without the file.
 func TestEvidenceLimit(t *testing.T) {
 	fakeTools(t, "npm", "pnpm")
+	serial(t)
 	defer func(limit int) { evidence.FileLimit = limit }(evidence.FileLimit)
 	evidence.FileLimit = 512
 	out, code := evidenceRun(t, "units/npm", "")

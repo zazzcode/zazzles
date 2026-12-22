@@ -133,6 +133,7 @@ func TestRuntimeTargetNodeManifestImpact(t *testing.T) {
 }
 
 func TestRuntimeTargetPythonSameLine(t *testing.T) {
+	serial(t)
 	savedTime := lifecycleTime
 	t.Cleanup(func() { lifecycleTime = savedTime })
 	lifecycleTime = time.Date(2032, 6, 1, 0, 0, 0, 0, time.UTC)

@@ -351,11 +351,7 @@ func TestComparisonEvidencePartialRepair(t *testing.T) {
 // html formats leave every other output unchanged and keep their usage rules.
 func TestComparisonEvidenceCompatibility(t *testing.T) {
 	parallel(t)
-	bin := filepath.Join(t.TempDir(), "audit")
-	// Build before the fake tools replace PATH.
-	if out, err := exec.Command("go", "build", "-o", bin, "../cmd/audit").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	bin := auditBinary(t)
 	fakeTools(t, "npm", "pnpm")
 	base := auditFixture(t, "npm/base", "npm")
 	run := func(want int, args ...string) (string, string) {

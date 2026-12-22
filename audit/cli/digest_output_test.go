@@ -162,6 +162,7 @@ func TestDigestBuildFailureIsRecorded(t *testing.T) {
 	target, env := recommendationFixture(t, dir)
 	normal := filepath.Join(dir, "normal")
 	recommendationRun(t, env, target, normal)
+	serial(t)
 	saved := buildRecords
 	t.Cleanup(func() { buildRecords = saved })
 	buildRecords = func(in depdigest.Input) depdigest.Result {
@@ -268,6 +269,7 @@ func TestDigestOverCapRecorded(t *testing.T) {
 // replay and leaves run.json's digest hash matching the file.
 func TestReportRerenderSkipsTrials(t *testing.T) {
 	// Serial: trialReplays counts every test's trial replays.
+	serial(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
@@ -307,6 +309,7 @@ func TestReportRerenderSkipsTrials(t *testing.T) {
 func TestDigestRecordOverCapIsRecorded(t *testing.T) {
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
+	serial(t)
 	saved := buildRecords
 	t.Cleanup(func() { buildRecords = saved })
 	buildRecords = func(in depdigest.Input) depdigest.Result {

@@ -256,6 +256,7 @@ func TestCompanionLimitIgnoresPretty(t *testing.T) {
 	full := filepath.Join(dir, "full")
 	recommendationRun(t, env, target, full)
 	compactSize := len(get(t, filepath.Join(full, companionName)))
+	serial(t)
 	saved := companionLimit
 	t.Cleanup(func() { companionLimit = saved })
 	// Between the compact and the indented size: both encodings keep the candidates. Below the

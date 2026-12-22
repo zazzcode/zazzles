@@ -352,6 +352,7 @@ func TestComparisonEvidenceLookup(t *testing.T) {
 		v := doc.Comparisons[0]
 		units, _ := json.Marshal(v.Units)
 		tracked, _ := json.Marshal(v.Tracking)
+		serial(t)
 		defer func(limit int) { evidence.ComparisonLimit = limit }(evidence.ComparisonLimit)
 		evidence.ComparisonLimit = len(full) - len(units) - len(tracked) + 300
 		cut, _ := compareEvidence(t, before, after)

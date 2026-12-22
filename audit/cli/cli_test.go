@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"html"
 	"io/fs"
 	"os"
@@ -154,7 +155,7 @@ func register(t *testing.T, from *testVars) *testVars {
 
 // inherited returns the environment of t or of its nearest parent test that has one, or nil
 // when none has: then t runs in the process environment.
-func inherited(t *testing.T) *testVars {
+func inherited(t testing.TB) *testVars {
 	for name := t.Name(); ; {
 		if v, ok := environments.Load(name); ok {
 			return v.(*testVars)
@@ -164,6 +165,16 @@ func inherited(t *testing.T) *testVars {
 			return nil
 		}
 		name = name[:i]
+	}
+}
+
+// serial fails t when t or a parent test called parallel. A test or helper calls it before it
+// changes process-wide state, a package variable, the working directory or the process
+// environment, which parallel tests would see.
+func serial(t testing.TB) {
+	t.Helper()
+	if inherited(t) != nil {
+		t.Fatalf("%s changes process-wide state, so it must not call parallel or run inside a test that does", t.Name())
 	}
 }
 
@@ -242,6 +253,61 @@ func findings(t *testing.T, out string) model.Findings {
 		t.Fatal(err)
 	}
 	return f
+}
+
+// fatalRecorder is t with Fatalf recorded instead of stopping the test.
+type fatalRecorder struct {
+	testing.TB
+	failed string
+}
+
+func (r *fatalRecorder) Helper() {}
+
+func (r *fatalRecorder) Fatalf(format string, args ...any) { r.failed = fmt.Sprintf(format, args...) }
+
+// TestSerialRefusesParallelTests checks that serial passes a serial test and fails a parallel
+// test and the subtests of one.
+func TestSerialRefusesParallelTests(t *testing.T) {
+	alone := &fatalRecorder{TB: t}
+	serial(alone)
+	if alone.failed != "" {
+		t.Fatalf("serial failed a serial test: %s", alone.failed)
+	}
+	t.Run("parallel", func(t *testing.T) {
+		parallel(t)
+		inside := &fatalRecorder{TB: t}
+		serial(inside)
+		if inside.failed == "" {
+			t.Error("serial passed a parallel test")
+		}
+		t.Run("child", func(t *testing.T) {
+			child := &fatalRecorder{TB: t}
+			serial(child)
+			if child.failed == "" {
+				t.Error("serial passed the subtest of a parallel test")
+			}
+		})
+	})
+}
+
+// TestParallelIsSerialUnderUpdate checks that parallel leaves a test serial under -update,
+// which rewrites goldens and fixture bundles that other tests read: the subtest has finished
+// when t.Run returns. Without -update it has not, so the check can see the difference.
+func TestParallelIsSerialUnderUpdate(t *testing.T) {
+	serial(t)
+	saved := *update
+	t.Cleanup(func() { *update = saved })
+	for _, set := range []bool{false, true} {
+		*update = set
+		finished := false
+		t.Run(fmt.Sprint("update=", set), func(t *testing.T) {
+			parallel(t)
+			finished = true
+		})
+		if finished != set {
+			t.Errorf("with -update=%v the subtest had finished when t.Run returned: %v", set, finished)
+		}
+	}
 }
 
 func TestRunCommands(t *testing.T) {
@@ -403,6 +469,7 @@ func TestRunNonInteractive(t *testing.T) {
 
 func nonInteractive(t *testing.T) {
 	t.Helper()
+	serial(t)
 	if prior, found := os.LookupEnv("CI"); found {
 		if err := os.Unsetenv("CI"); err != nil {
 			t.Fatal(err)

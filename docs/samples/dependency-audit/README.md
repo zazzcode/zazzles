@@ -160,21 +160,21 @@ the previous published run with the new one. Advisory sets and occurrences are t
 
 | Area | Previous | New | Cause |
 | --- | --- | --- | --- |
-| Package versions, advisory sets, occurrences | 58, 161, 193 | 59, 162, 193 | Upstream advisory changes on December 21: GHSA-c6wh-w8c3-cv3g (glob) now affects only `>= 14.0.0`, so the four glob 7.2.3 copies are no longer affected. GHSA-f27v-pv5m-c5g6 now reports http-cache-semantics 4.2.0 (two copies) and GHSA-wp8c-jm64-5g84 reports parse5 8.0.1 in the frontend. |
+| Package versions, advisory sets, occurrences | 58, 161, 193 | 59, 162, 193 | Upstream advisory changes on December 21: GHSA-c6wh-w8c3-cv3g (glob) now affects only `>= 14.0.0`, so the four glob 7.2.3 copies are no longer affected, and glob 10.5.0 loses this advisory while other advisories keep it affected. GHSA-f27v-pv5m-c5g6 now reports http-cache-semantics 4.2.0 (two copies) and GHSA-wp8c-jm64-5g84 reports parse5 8.0.1 in the frontend. |
 | Affected installations, planned, changes | 70, 63, 13 | 69, 62, 12 | The joint upgrade of `ai` to 7.1.15 and `@ai-sdk/openai-compatible` to 2.0.96 no longer covers `undici` 5.29.0 and `@fastify/busboy` 2.1.1. They move to the override set, to 6.29.2 and 3.2.7. |
-| Joint upgrade | Covers 2 installations | `unknown`, `projection_metadata_incomplete` | Release timing. `ai` 7.1.16 and `@ai-sdk/gateway` 4.0.177 were published after the previous run. The joint check reads only package data the run already fetched, and that did not include the new gateway's dependency `@vercel/oidc`. Re-evaluating the previous run with the new build gives its original plan unchanged. |
+| Joint upgrade | Covers 2 installations | `unknown`, `projection_metadata_incomplete` | Release timing. `ai` 7.1.17, published about 17 hours before the run, was under the 24-hour floor and took the last of `ai`'s evaluated targets (`release_too_new`), so no `ai` 7.x release was projected and `@vercel/oidc` was never fetched. The joint check reads only package data the run already fetched. Re-evaluating the previous run with the new build gives its original plan unchanged. Feature [#472](https://github.com/zazzcode/zazzles/issues/472) tracks this. |
 | Frontend refresh | 5 installations | 6 | The parse5 refresh; four more direct dependencies point to it. |
 | Targets | tar 8.1.10, minimatch 11.0.19, vite 8.4.4 | 8.1.12, 11.0.20, 8.4.5 | New releases older than the 24-hour floor. |
-| Other | | | npm renumbered two advisory IDs (handlebars, tar). Dates, EPSS percentiles, package activity and the evaluator version also changed. |
+| Other | | | npm renumbered two advisory IDs (handlebars, tar). With glob gone, npm's own fix hints for glob 10.5.0, minimatch and uuid name sqlite3 and sequelize instead of nyc, two nyc joint sets are gone, and the reconciled plan count drops from 3 to 1. Dates, EPSS percentiles and package activity also changed. |
 
 **vuln-nextjs** (previous run `1ccfef2`, December 20):
 
 | Area | Previous | New | Cause |
 | --- | --- | --- | --- |
 | Package versions, advisory sets, occurrences | 12, 80, 109 | 10, 79, 107 | The same glob advisory change: glob 7.1.7 and 7.2.3, both development, are no longer affected. |
-| Affected installations, changes | 12, 6 | 10, 5 | The override set no longer includes glob. `eslint-config-next` is cleared by the override set instead of its own major upgrade, and `eslint` by the refresh set. |
+| Affected installations, changes | 12, 6 | 10, 5 | The `eslint-config-next` 13.4.19 to 15.5.31 row is gone: its only extra clear was glob 7.1.7. cross-spawn is still cleared by the lockfile refresh, and the override set drops glob 7.2.3 (4 clears to 3). The `eslint` and `eslint-config-next` joint reason changes from `peer_incompatible` to `no_trial_release`. |
 | Targets | dompurify 3.5.1, minimatch 11.0.19 | 3.5.2, 11.0.20 | New releases older than the 24-hour floor. |
-| Other | | | Dates, EPSS percentiles, package activity and the evaluator version. |
+| Other | | | Dates, EPSS percentiles and package activity. |
 
 **vuln-yarn-berry and vuln-yarn-classic** (previous run `dbbf68e`, earlier the same day): the
 findings and recommendations are unchanged. Only the dates, the build and the digest of one

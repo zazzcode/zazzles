@@ -158,7 +158,7 @@ forward. It is not needed to finish Audit. The open concerns are:
 
 ## Related
 
-- Spec 24, Yarn sample applications (#407, PR #467), D-8 and halt 6.
+- Spec 24, [Yarn sample applications](../specifications/audit/24-yarn-samples.md) (#407), D-8 and halt 6.
 - Spec 15, [bundle comparison](../specifications/audit/15-bundle-comparison.md): frozen evidence
   and declared receipts.
 - [Running a remediation](../../docs/agent/running-a-remediation.md): capture context, retention.

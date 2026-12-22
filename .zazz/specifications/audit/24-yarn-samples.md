@@ -91,7 +91,7 @@ AWSGoat, AzureGoat and GCPGoat (module 1). All four are Yarn v1, one project, no
 | Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
 | --- | --- | --- | ---: | --- | --- |
 | 1. Specification, build, capture, publish | `audit-yarn-samples` | `origin/stage` | 29 (21 hand-written, 8 generated views) | D-1 confirmed; both repositories pinned | AC1 to AC8; Fable review |
-| 2. Agent runs (deferred) | `audit-yarn-samples-agent` | `origin/stage` | 5 | The owner's decision on the local OSV database proposal (`.zazz/proposals/local-osv-database.md`) | AC9, AC10 |
+| 2. Agent runs (deferred) | `audit-yarn-samples-agent` | `origin/stage` | 5 | The owner's decision on the [local OSV database proposal](../../proposals/local-osv-database.md) | AC9, AC10 |
 
 Slice 1's hand-written files: per sample `findings.json`, `remediation.json`, `sbom.cdx.json` and
 `expected-findings.json`; the two sample README pages, `index.html`, `inventory.py`, both gallery
@@ -105,7 +105,7 @@ lead runs unattended, so slice 2 does not wait for the owner to merge slice 1. W
 
 **Slice 2 is deferred (owner, 2026-12-22).** Its step 0 hit halt 6: Audit cannot bind a frozen
 feed or write receipts for a real capture. #407 closes with slice 1. The Agent runs wait for the
-owner's decision on the local OSV database proposal (`.zazz/proposals/local-osv-database.md`) and
+owner's decision on the [local OSV database proposal](../../proposals/local-osv-database.md) and
 then follow D-8 unchanged.
 
 **While only part is on `stage`:** after slice 1 merges, the gallery shows nine Audit samples;
@@ -550,5 +550,5 @@ that receipts are declared by the operator; only a test writes them. A real capt
 cannot carry a frozen feed with honest receipts (halt 6). Hand-written receipts were rejected.
 The owner chose to finish #407 with slice 1 and to decide separately whether to build a local
 OSV database: the measurements, placement, CI/CD and receipt options are in the
-local OSV database proposal (`.zazz/proposals/local-osv-database.md`). Slice 2 keeps D-8 and AC9 to
+[local OSV database proposal](../../proposals/local-osv-database.md). Slice 2 keeps D-8 and AC9 to
 AC10 and runs once that decision is made.

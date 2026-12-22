@@ -114,19 +114,16 @@ skipped 4 directories: the checkout's `.git` and three `node_modules`.
 
 ## Provenance
 
-Four reports come from fresh live audits on December 20, 2026, and capital's, juice-shop's
-and vuln-nextjs's from fresh live audits on December 22, 2026 (UTC), at the linked revisions.
-They ran with all scopes, remediation recommendations, artifact inspection and live advisory
-queries. The two [Yarn samples](#yarn-samples) ran the same way; their sections give their
-provenance and the differences between their runs and these reports. The npm and pnpm runs
-also checked package publication activity in the registry. The Audit build was
-[`1ccfef2`](https://github.com/zazzcode/zazzles/commit/1ccfef2ef816a46c7e7322e59d72ae18d1c43a8d),
-for capital
-[`c625adb`](https://github.com/zazzcode/zazzles/commit/c625adb381d81cf45d526b0722bc69a98d2b6048),
-which also writes Yarn commands, and for juice-shop and vuln-nextjs
-[`255e5e5`](https://github.com/zazzcode/zazzles/commit/255e5e59c47b371ea035ee3f0017b72e663ac0a5),
-with evaluator version 13. [What changed](#what-changed-in-the-december-22-recaptures) since
-their previous captures. vuln-symfony is the zazzcode fork of
+All nine reports come from fresh live audits on December 22, 2026 (UTC), at the linked
+revisions, by the Audit build
+[`255e5e5`](https://github.com/zazzcode/zazzles/commit/255e5e59c47b371ea035ee3f0017b72e663ac0a5)
+with evaluator version 13. Each audit repeats the previous published capture: the same
+revision, install state, roots and options. They ran with all scopes, remediation
+recommendations, artifact inspection and live advisory queries. The two
+[Yarn samples](#yarn-samples) ran the same way; their sections give their provenance and the
+differences between their runs and these reports. The npm and pnpm runs also checked package
+publication activity in the registry. [What changed](#what-changed-in-the-december-22-recaptures)
+since the previous captures. vuln-symfony is the zazzcode fork of
 [Secureaks/VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) at the same
 revision. The DVWA audit covers the API Composer project only. capital's run gives Yarn 1
 commands for two upgrades and 11 of the 20 packages in the override set. Yarn 1 has no command
@@ -134,16 +131,7 @@ for the refresh. The report here shows no Yarn commands, because the gallery ren
 the published JSON, without the lockfile that tells Audit which Yarn version the project uses.
 The upstream Damn-Vulnerable-GraphQL-Application requirements include an unpinned Git
 dependency that Audit cannot audit. Its report covers a projection at `e6210a6` that keeps the
-46 PyPI pins from upstream `a961308` and drops that one line. On December 21, 2026, the
-December 20 runs were re-evaluated from their saved runs with `ingest --raw --reevaluate` by the
-evaluator version 12 build at
-[`3b4e28b`](https://github.com/zazzcode/zazzles/commit/3b4e28b2062c397e74651b10e0f12bbfdd1697b7).
-`remediation.json` was identical apart from `candidate_evaluation_version`, and `findings.json`
-changed only in its remediation digest. Each run keeps its original `generated_at`. capital's
-fresh run used evaluator version 12. On December 22, 2026, the vuln-symfony, ThreatByte,
-capital, DVWA and Damn-Vulnerable-GraphQL-Application runs were re-evaluated the same way by
-evaluator version 13, with the same result: only `candidate_evaluation_version` and the
-remediation digest changed. The raw run folder, trials
+46 PyPI pins from upstream `a961308` and drops that one line. The raw run folder, trials
 and dependency stream are not published. For actual remediation, run Audit on the application.
 
 **Findings** and **Recommendations** open indented, searchable JSON views. Use their
@@ -191,3 +179,20 @@ the previous published run with the new one. Advisory sets and occurrences are t
 **vuln-yarn-berry and vuln-yarn-classic** (previous run `dbbf68e`, earlier the same day): the
 findings and recommendations are unchanged. Only the dates, the build and the digest of one
 saved input changed; that input records OSV-Scanner's temporary path.
+
+**vuln-symfony** (previous run `1ccfef2`, December 20):
+
+| Area | Previous | New | Cause |
+| --- | --- | --- | --- |
+| Package versions, advisory sets, occurrences | 29, 131, 131 | 29, 135, 135 | Packagist reported four new `twig/twig` advisories on December 21 (one high, one moderate and two low), fixed in 3.32.1. |
+| Twig target | 3.31.1 | 3.32.1 | The new advisories. The plan still has 23 actions and seven open items. |
+| Other | | | Dates, EPSS percentiles, NVD has no record yet for some new CVEs, and the evaluator version. |
+
+**capital** (previous run `c625adb`, earlier the same day): the recommendations are
+byte-identical. In the findings, two `node-forge` advisories swap places, and dates, EPSS
+percentiles and NVD details changed.
+
+**ThreatByte, DVWA and Damn-Vulnerable-GraphQL-Application** (previous runs `1ccfef2`,
+December 20): the recommendations are byte-identical. Only dates, EPSS percentiles, the build
+and, for the two Python samples, the digest of the saved pip-audit output changed. The Damn-Vulnerable-GraphQL-Application
+inventory stays the one generated from upstream `a961308`, not the run's SBOM of the projection.

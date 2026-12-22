@@ -184,7 +184,7 @@ func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node) {
 
 // noteMarksOf notes the decorators of a function or a class, and the bases of a class: for
 // the class and for each of its methods. A decorator of the language marks nothing
-// (plainDecorator).
+// (languageDecorator); a decorator of the project marks, also one that only wraps.
 func (s *pythonSet) noteMarksOf(m *pythonModule, def *sitter.Node) {
 	targets := []pythonDefinition{{m, def}}
 	if def.Kind() == "class_definition" {
@@ -193,7 +193,7 @@ func (s *pythonSet) noteMarksOf(m *pythonModule, def *sitter.Node) {
 		}
 	}
 	for _, d := range decorators(def) {
-		if s.plainDecorator(m, d) {
+		if s.languageDecorator(m, d) {
 			continue
 		}
 		receiver, at := s.leftmostReceiver(m, d)

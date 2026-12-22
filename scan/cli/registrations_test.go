@@ -656,6 +656,100 @@ export const events = makeEvents();
 	})
 }
 
+// TestRegistrationProjectDecorators (06 revision, round 2): a decorator of the project that
+// wraps the handler, with or without arguments, is a mark on the handler like any other
+// mark of the project, so its own name or call ties by the mark line, to a route and to a
+// function entry. Only the language's own decorators mark nothing. JavaScript and PHP
+// already note every decorator and attribute; their rows keep the same form.
+func TestRegistrationProjectDecorators(t *testing.T) {
+	checkRegistrationCases(t, map[string]registrationCase{
+		"python": {"py", map[string]string{
+			"app.py": `import os
+from hooks import Pipeline
+from auth import any_owner, limited
+
+bus = Pipeline()
+
+
+@any_owner
+def view(req):
+    os.system(req.args["v"])
+
+
+@limited(5)
+def view2(req):
+    os.system(req.args["w"])
+
+
+@any_owner
+def job(cmd):
+    os.system(cmd)
+
+
+bus.route("/v", view)
+bus.route("/w", view2)
+`,
+			"auth.py": `import functools
+
+
+def any_owner(f):
+    @functools.wraps(f)
+    def wrapped(req):
+        return f(req)
+    return wrapped
+
+
+def limited(n):
+    def deco(f):
+        def wrapped(req):
+            return f(req)
+        return wrapped
+    return deco
+`,
+		}, []string{
+			"app.py:13 function@auth.py:11 result - own line [/w]",
+			"app.py:18 function@auth.py:4 - own line [function job (app.py:19)]",
+			"app.py:8 function@auth.py:4 - own line [/v]",
+		}},
+		"javascript": {"js", map[string]string{
+			"orders.controller.ts": `import { Controller, Get } from '@nestjs/common';
+import { exec } from 'child_process';
+import { Logged } from './deco';
+
+@Controller('orders')
+export class OrdersController {
+  @Get('one')
+  @Logged
+  one() { return 1; }
+}
+
+export class Jobs {
+  @Logged
+  run(cmd: string) { return exec(cmd); }
+}
+`,
+			"deco.ts": `export function Logged(target: any, key: string, d: PropertyDescriptor) {
+  const f = d.value;
+  d.value = function (...a: any[]) { return f.apply(this, a); };
+  return d;
+}
+`,
+		}, []string{
+			"orders.controller.ts:13 function@deco.ts:1 - own line [function Jobs.run (orders.controller.ts:14)]",
+			"orders.controller.ts:8 function@deco.ts:1 - own line [/orders/one]",
+		}},
+		"php": {"php", map[string]string{
+			"composer.json":                       `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"src/Controller/OrdersController.php": "<?php\nnamespace App\\Controller;\n\nuse App\\Attr\\Guarded;\nuse Symfony\\Component\\Routing\\Attribute\\Route;\n\nclass OrdersController\n{\n    #[Route('/orders/one')]\n    #[Guarded('admin')]\n    public function one() { return 1; }\n}\n",
+			"src/Attr/Guarded.php":                "<?php\nnamespace App\\Attr;\n\n#[\\Attribute]\nclass Guarded { public function __construct(string $role) {} }\n",
+			"src/Jobs.php":                        "<?php\nnamespace App;\n\nuse App\\Attr\\Guarded;\n\nclass Jobs\n{\n    #[Guarded('ops')]\n    public function run($cmd) { shell_exec($cmd); }\n}\n",
+		}, []string{
+			"src/Controller/OrdersController.php:10 class@src/Attr/Guarded.php:4 - own line [/orders/one]",
+			"src/Jobs.php:8 class@src/Attr/Guarded.php:4 - own line [function App\\Jobs::run (src/Jobs.php:8)]",
+		}},
+	})
+}
+
 // TestRegistrationBases (06 revision V4): a class of the project named in the header of a
 // handler's class gives the row of the base, tied by its own line like a mark on the
 // handler's class; the subclass gives no row for its header, and a base of a package gives

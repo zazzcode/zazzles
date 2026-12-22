@@ -352,6 +352,26 @@ func (s *pythonSet) languageCallback(m *pythonModule, call *sitter.Node) bool {
 // plainDecorator reports a mark that hands the function to nobody outside the project:
 // one of the language, or a function of the project that wraps it.
 func (s *pythonSet) plainDecorator(m *pythonModule, d *sitter.Node) bool {
+	if s.languageDecorator(m, d) {
+		return true
+	}
+	if d.Kind() == "call" {
+		d = d.ChildByFieldName("function")
+	}
+	if wrapper, ok := s.definition(m, d); ok {
+		// A project function that wraps the function hands it to nobody, unless it also
+		// keeps it somewhere: REG[f.__name__] = f.
+		return wrapper.node.Kind() == "function_definition" && returnsOwnFunction(wrapper) && !keepsFunction(wrapper)
+	}
+	return false
+}
+
+// languageDecorator reports a decorator of the language itself and of its standard
+// modules: it marks nothing. A decorator of the project is a mark even when it only wraps
+// the function: the collection of value uses notes it (step 06, the owner's revision of
+// 2026-12-21, round 2), while the call graph still reads such a wrapper as handing the
+// function to nobody (plainDecorator).
+func (s *pythonSet) languageDecorator(m *pythonModule, d *sitter.Node) bool {
 	if d.Kind() == "call" {
 		d = d.ChildByFieldName("function")
 	}
@@ -364,15 +384,7 @@ func (s *pythonSet) plainDecorator(m *pythonModule, d *sitter.Node) bool {
 	case "functools", "contextlib", "abc", "typing", "atexit":
 		return true
 	}
-	if strings.HasSuffix(name, ".setter") || strings.HasSuffix(name, ".getter") || strings.HasSuffix(name, ".deleter") {
-		return true
-	}
-	if wrapper, ok := s.definition(m, d); ok {
-		// A project function that wraps the function hands it to nobody, unless it also
-		// keeps it somewhere: REG[f.__name__] = f.
-		return wrapper.node.Kind() == "function_definition" && returnsOwnFunction(wrapper) && !keepsFunction(wrapper)
-	}
-	return false
+	return strings.HasSuffix(name, ".setter") || strings.HasSuffix(name, ".getter") || strings.HasSuffix(name, ".deleter")
 }
 
 // keepsFunction reports a decorator that does more with the function it gets than call it,

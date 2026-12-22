@@ -88,6 +88,30 @@ func TestRouteIdentity(t *testing.T) {
 			[]string{"GET /g 8"}},
 		{"an application made with options, a router included once: no gap", map[string]string{"routes.py": identityRouter, "main.py": identityOptions + "from routes import router\napp.include_router(router, prefix='/v1')\n"},
 			[]string{"GET /v1/r/x 6"}},
+		// Python refuses a keyword that is given twice, so options beside a prefix that the call
+		// names cannot hold another one (review pass 6).
+		{"a router included with a text prefix and options: no gap", map[string]string{"routes.py": identityRouter, "main.py": "from fastapi import FastAPI\nfrom routes import router\napp = FastAPI()\nkw = {'tags': ['t']}\napp.include_router(router, prefix='/v1', **kw)\n"},
+			[]string{"GET /v1/r/x 6"}},
+		{"a Blueprint mounted with a text prefix and options: no gap", map[string]string{"bp.py": identityBlueprint, "app.py": identityFlask + "kw = {'name': 'b'}\napp.register_blueprint(bp, url_prefix='/v1', **kw)\n"},
+			[]string{"GET /v1/x 6"}},
+		{"a generated route mounted with a text prefix and options: no gap", map[string]string{"bp.py": identityGenerated, "app.py": identityFlask + "kw = {'name': 'b'}\napp.register_blueprint(bp, url_prefix='/v1', **kw)\n"},
+			[]string{"GET /v1/g 5"}},
+		// Where a Blueprint or a router is made, the value None is the literal "no prefix"
+		// (review pass 6).
+		{"the prefix None where a Blueprint is made, mounted without one: no gap", map[string]string{"bp.py": strings.Replace(identityBlueprint, "__name__)", "__name__, url_prefix=None)", 1), "app.py": identityFlask + "app.register_blueprint(bp)\n"},
+			[]string{"GET /x 6"}},
+		// PIN (review pass 6), for the follow-up of the silent prefixes: None at a mount keeps
+		// the Blueprint's own prefix, and None as the path of a namespace gives the path of its
+		// name. Both are read as a prefix that is not text: the path lacks that part, as before
+		// this step, and the gap says so now. The right path moves the ID of the entry.
+		{"PIN: a mount with the prefix None", map[string]string{"bp.py": strings.Replace(identityBlueprint, "__name__)", "__name__, url_prefix='/own')", 1), "app.py": identityFlask + "app.register_blueprint(bp, url_prefix=None)\n"},
+			[]string{"GET /x 6", "GET /x route_mount_unresolved"}},
+		{"PIN: a namespace with the path None", map[string]string{"app.py": "import os\nfrom flask import Flask, request\nfrom flask_restx import Api, Resource\napp = Flask(__name__)\napi = Api(app)\nns = api.namespace('n', path=None)\n@ns.route('/x')\nclass X(Resource):\n    def get(self):\n        os.system(request.args['c'])\n"},
+			[]string{"GET /x 10", "GET /x route_mount_unresolved"}},
+		// PIN (review pass 6): a text prefix among the options of an application is joined, as
+		// before this step. FastAPI takes and ignores such an option.
+		{"PIN: an application made with a text prefix", map[string]string{"main.py": strings.Replace(identityOptions, "**cfg", "prefix='/api'", 1) + "@app.get('/x')\ndef x(c: str):\n    os.system(c)\n"},
+			[]string{"GET /api/x 7"}},
 		// A mount on an object that is no application of the receiver's kind gives no copy.
 		{"a generated route mounted on an object that is not read", map[string]string{"bp.py": identityGenerated, "app.py": "from bp import bp\nfrom other import site\nsite.register_blueprint(bp, url_prefix='/v1')\n"},
 			[]string{"GET /v1/g 5"}},

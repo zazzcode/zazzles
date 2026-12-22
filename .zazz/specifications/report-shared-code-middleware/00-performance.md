@@ -154,6 +154,13 @@ was pinned on 2026-12-17. It was read for this design and the owner wants its Gr
 settings detected well. So it is a development and acceptance application for 06 to 09.
 Record its first scan before any step changes code. That scan is its only untouched result.
 
+**Pinned by the owner on 2026-12-21 for point 2 below:** the public
+[CakePHP RealWorld example application](https://github.com/gothinkster/cakephp-realworld-example-app)
+at commit `de154c8c5cbff108b07ad2abe4fc623ec56b5ad8`. It was chosen from its public description only:
+no reader names its framework, and its sign-in check is registered once for many routes. Until its
+inventory is committed, no agent who works on 06 to 08 reads or scans it. It is not built to be
+vulnerable, so it checks registrations and ties, not detection of weaknesses.
+
 | Step | What a held-out application would add | Rule |
 | --- | --- | --- |
 | 01 to 05 | Nothing. They change no detection and compare each build with its parent on the same input. | None needed. Never write "held out" in their results. |

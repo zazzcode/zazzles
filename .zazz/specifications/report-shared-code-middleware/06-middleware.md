@@ -287,6 +287,17 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   attribute is no miss: the mark is a line of the first case. A function entry
   already covers such a function when it holds a dangerous call, and [08](08-registration-question.md)
   asks about it. Anything beyond that is a Feature issue with a measured example.
+- **A function returned without a name gets its own reference** (owner, 2026-12-21; this changes
+  the [02 rule](02-functions.md)). In `function isAuthorized() { return (req, res, next) => { … } }`
+  the returned callable gets a reference of its own: its own span, labelled as the function
+  returned by `isAuthorized`. Its work is still never credited to the factory. A called factory
+  handed over, `app.use(isAuthorized())`, is then tied through that reference, so the problems
+  inside the middleware that runs belong to its registration and to one card. This is the most
+  common way to write middleware in Node. It is the first commit of 06, before the
+  registrations, with its own free comparison: only the new references and the cards and
+  counts they move may differ, each listed with its reason. Statuses, request bytes and
+  Finding and Use IDs stay equal. A returned callable inside another returned callable takes
+  the nearest one. An argument, an IIFE and top-level code stay without a reference.
 - **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
   on each object the entries it removed, `entries_outside_selection`. A row that loses every
   tie stays, as untied in this selection, when it would have been saved untied. Otherwise it
@@ -327,7 +338,9 @@ the affected section and change log before a material change. A cost signal alon
 | 06.7 | The free measurement of section 7 passed before the saved shape was built, and its table is in the pull request. The held-out result passed under the rule of the [held-out check](00-performance.md#held-out-check), or the pull request says “held out: failed” or “not held out”. Neither of the two is a pass: acceptance then needs the owner's recorded word, and no guide calls the design general. | Measurement record and [held-out check](00-performance.md#held-out-check) |
 | 06.8 | The collector in `scan/internal/parse/registrations.go` and the three language files `scan/internal/{langjs,langpy,langphp}/registrations.go` name no framework, queue or library. `registrations_readers.go` is the one bridge to the existing readers. It adds no reading rule, is outside the test and is checked by review. | `TestRegistrationCollectorNamesNothing` and review |
 | 06.9 | A rule 4 report gives the same HTML, text, SARIF, v1 packet and v2 packet as the rule 3 report of the same scan, apart from the printed rule number and independently verified digest-bound IDs, pins and cursors per [350 section 7](350-result-columns.md#comparison-with-the-parent). The readers of 03 to 05 accept rule 4 as known and withhold no card membership. A version check that must change is changed in `A/shared_code_check.go` or `C/shared_code.go`, already listed in section 3. A check found elsewhere is added to section 3 before it changes. | `TestRegistrationsOutputsUnchanged` |
+| 06.R | Each use inside a function returned without a name has a reference to that function, never to its factory. A called factory handed to an object is tied through it. The free comparison of the first commit lists every changed reference, card and count, and shows equal statuses, request bytes and Finding and Use IDs. | `TestReturnedFunctionReference`, the comparison table in the pull request |
 | 06.D | A reader of the JSON reference can find the registrations of one function and tell a tie from a call. | [User guide walkthrough](README.md#user-guide-walkthrough) 06 |
+| 06.U | The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: middleware handed to the server, a middleware factory, a guard mark and a middleware list in settings, per language. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | 06.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
 | 06.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) and `git diff --stat "$BASE" HEAD` |
 
@@ -362,6 +375,10 @@ rows on standard error. No saved field, no reader. Then:
    shows by hand. Report also, for each application, the route gaps of
    [07](07-middleware-report.md#4-decisions) with and without the lead's first-version
    bound, and how many the bound drops. This number informs, it passes or fails nothing.
+   Report these numbers for juice-shop by name, also when they are zero: the route gaps with
+   the bound, the route gaps without it, and the gaps of the path-neighbour comparison of
+   [11](11-route-checks.md#4-decisions) computed by hand for the review routes, the routes
+   under `/api/Users` and the premium route. This informs 11 and passes or fails nothing.
 
 A failed point stops the step. Report the table to the owner before changing the plan.
 Point 5 also informs the owner's choice of [08](08-registration-question.md). An untied row
@@ -380,12 +397,29 @@ rows are the minimum. They name sample code for the measurement only and enter n
 | nodejs-goof | `routes.current_user` on `app` in `app.js` | Name as a value, same object |
 | juice-shop | `security.isAuthorized()` on `app` and in route registrations in `server.ts`. Its inline functions on `app`. | Called, same object and own lines. Inline. |
 | vulnerable-typescript-app | The two inline functions on `app` in `src/server.ts` | Inline, same object |
-| vuln-django-play-plus | The five project names in the `MIDDLEWARE` list of `vuln_django/settings.py` | Full name in text, untied |
+| vuln-django-play-plus | The eight project names in the `MIDDLEWARE` list of `vuln_django/settings.py` at the commit pinned below: `api.exceptions.record_queries`, the two in `accounts`, the two in `api.preview`, the one in `workspaces` and the two in `integrations`. The owner built this application with many weaknesses inside middleware; its `tests/catalog.json` is the answer key for them (see below). | Full name in text, untied |
 | vulnerable-python-app | The function under `@app.errorhandler` in `app.py` | Mark through an object |
 | VCX-nestjs-key | `publicScope` and the two inline hooks on `fastify` in `apps/gateway/src/edge/edge.ts`. `SessionGuard`, `AuthGuard` and `RolesGuard` in their provider lists. `LegacyTokenGuard` named in a decorator on a resolver method. `JsonBodyMiddleware` in `consumer.apply(…)`. | Name as a value, untied. Inline, untied. Name as a value, untied. Name as a value, own lines. Name as a value, untied. |
 | oss-oopssec-store | `middleware.ts` | **Expected miss** of the general rule. Found by the existing reader in the last phase. |
 | vuln-nextjs | The exported `middleware` in `pages/secure/csp-enabled.js` | **Control.** No tie to any entry. |
 | dvwa, vuln-symfony, ThreatByte | No registration found by hand | **Control.** Every row is read and explained. |
+
+**The middleware weaknesses of vuln-django-play-plus** (owner, 2026-12-21). The owner built
+this public application to hold many weaknesses inside middleware. Before the base scan of 06,
+its pinned copy moves to commit `2ca48b3602bcc7787ca858878011f433b726652b`, and the base is captured
+again with the parent build. Its `tests/catalog.json` then lists eight expected findings in
+middleware and one safe twin. After 07 the report must tie each to its middleware's
+registration, and no finding of the eight may be lost against the base.
+
+| Catalog row | Weakness | Middleware |
+| --- | --- | --- |
+| ORIG-022, ORIG-023 | Sensitive data in logs (CWE-532) | `RequestLoggingMiddleware` and its settings entry |
+| LOG-001 | Sensitive log (CWE-532) | `TraceMiddleware` |
+| CALL-002 main and variant | Sensitive log (CWE-532) | `PreviewTrace`, `attach_store_context` |
+| CALL-002 twin | Safe: expected no finding | `PreviewTrace` on a listed route |
+| ACC-007 | Missing authorization (CWE-862) | `ManageAreaMiddleware` |
+| CONF-003 | Cross-origin (CWE-942) | `FeedOriginMiddleware` |
+| CONF-006 | Clickjacking (CWE-1021) | `FrameMiddleware` |
 
 The NestJS development application shows why the count matters and where the ties stop. Its hook `publicScope`
 removes the security headers and answers any origin. It is handed to the server object once
@@ -470,7 +504,7 @@ adaptable. Section 2 is binding.
 ## 10. Open questions
 
 - The two budgets are starting values until the free measurement.
-- The held-out application is not pinned. See the [held-out check](00-performance.md#held-out-check).
+- The held-out application is pinned (owner, 2026-12-21). See the [held-out check](00-performance.md#held-out-check).
 - Whether the object rule is widened through bindings (section 7, fixture G2) is an owner
   decision after the free measurement.
 
@@ -553,3 +587,6 @@ notice for one.
 Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.
 
 2026-12-19 · Review pass 1 · Sections 3 and 6 pin the version owner and distinguish stable records from digest-bound Agent responses.
+
+2026-12-21 · Owner direction · Section 7 point 5 reports the route gaps of juice-shop by name, with the comparison by path of
+[11](11-route-checks.md) computed by hand. It passes or fails nothing.

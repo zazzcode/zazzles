@@ -83,8 +83,9 @@ records. The rules that decide whether a problem exists stay the same.**
 - **Preserve existing findings.** With the same source and inputs, steps 01–07 preserve the
   existing findings, judgments and model requests. A new caller relationship or a change
   in the number of displayed problems does not mean a new finding. The optional step 08
-  adds one new request and changes no finding or existing request. Step 09 remains an
-  outline for a separate decision.
+  adds one new request and changes no finding or existing request. The detection steps 10b,
+  11, 12 and 13 each add one request and findings of their own, and change no existing
+  finding or request. Step 09 remains an outline for a separate decision.
 
 ### How well do we recognize shared code today?
 
@@ -138,7 +139,7 @@ a callback's registration and a problem in the callback itself.
   A directory listing enabled only at `/ftp` stays there. No new settings file is needed.
   Step 01 places the settings that are recorded today. A setting of a server library that no
   reader knows, such as the GraphQL options of the NestJS development application, is not recorded yet. That
-  is new detection and stays in the [outline 09](09-security-headers.md#settings-of-frameworks-no-reader-knows).
+  is new detection and belongs to [10 · Options of a call](10-call-options.md).
 - **Middleware.** Suppose `GET /orders` and `GET /orders/:id` both name `requireLogin` in
   their registration. Show it on both routes and link to its definition. A problem recorded
   inside that function follows the same rule as other shared code: it is a card, and the
@@ -236,14 +237,40 @@ and caller membership.
 | [350 · Result columns](350-result-columns.md) | A proven disclosure can disappear into Poor practice. | Rule 3 adds six counts and one final status per claim. | Exposed and Vulnerable share repair priority and SARIF error severity. |
 | [06 · Registered functions](06-middleware.md) | A function can run for many entries that never call it. A reader for each framework is a list that never ends. | One collector for three languages saves the line, the object and the tie as rule 4. It names no framework. Existing readers add order where they already know it. | Nothing yet. The JSON reference explains the fields. |
 | [07 · Registered functions in the report](07-middleware-report.md) | A problem inside a registered function looks local, though many entries may stand behind it. | The v2 packet carries registrations, objects and the entries behind each function. | Three homes across four sections. A registered function with a problem inside and known entries is a card. Route records show the functions registered for them and those that similar routes have. One repair list. |
+| [13 · No limit on login attempts](13-login-attempts.md) | A login route with no cap on attempts lets a password be guessed without limit. | One closed question for each route that checks or sets a credential, found from saved account facts. Built first after 07. | “No limit on login attempts was found in the scanned code.” Poor practice at most. |
+| [10a · Options of a call, collected](10-call-options.md) | A library can be told to be unsafe, or left unsafe because an option was not given. A reader for each library is a list that never ends. | One collector for three languages saves a call on a value that is not project code, with its whole argument list, in three places. It names no library and no option. | Nothing yet. The JSON reference explains the rows. |
+| [10b · Options of a call, asked](10-call-options.md#10b--the-closed-question) | Only the model can say whether the arguments, and the options that are absent, leave a weakness. | One closed question for each saved row, measured first. | Confirmed vulnerability when an input can exploit the call and the path was read whole, Poor practice for a weak setting, “in the code that was scanned”. |
+| [12 · Cross-site change](12-cross-site-change.md) | A route that changes state and trusts a cookie can be driven from another site. | One closed question for each state-changing route that reads a cookie, with the rows of 06 and 10a. | A cross-site request forgery finding, Confirmed or Review. |
+| [11 · Route checks](11-route-checks.md) | A route can lack the check its path neighbours have, or have a check too weak for what it does. | A comparison by path on the rows of 06, and one closed question for each selected route. The bound of 07 stays. | Missing authorization, Confirmed on whole text, otherwise Review, “found by comparison”. |
 | [08 · Question, optional](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each open row, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
-| [09 · Headers and unknown settings](09-security-headers.md) | A proxy can set a header that the application never mentions. A server library that no reader knows can be told to be unsafe. | Outline for a separate decision, after 01. | One qualified settings result where warranted, with unknown deployment behavior visible. |
+| [09 · Headers and deployment](09-security-headers.md) | A proxy can set a header that the application never mentions. | Outline for a separate decision, after 01. Settings of a library that no reader knows moved to 10. | One qualified settings result where warranted, with unknown deployment behavior visible. |
 
 Read 01 and 02 as independent inputs. Settings are useful immediately. Definition identity solves
 the ambiguity of assigned functions. 02 is stacked on 01 and 03 on 02, so 03 has one base that holds both. Exercise the
 projection before persisting it. This separates navigation review from compatibility review.
 05 consumes that index. [Issue 350](350-result-columns.md#review-model) adds six outcomes and a
 single check answer. 06 adds registrations to the saved facts. 07 presents them. Optional 08 follows 07.
+
+**Detection steps after 07** (owner, 2026-12-21, not yet approved for building). 13 and 10 to 12 add
+detection for weaknesses that only registration or setting facts can show. They follow 07, in this
+order: 13, 10a, 10b, 12, 11. 13 is built first: it needs 06 and 07 only. 12 needs 10a. 11 needs 07
+only and may be built beside 10; it is last because it has the most requests and the most uncertain
+answers. **A step's number is its name, not its place.** 08 stays optional and independent beside
+them. 10b, 11, 12 and 13 are exceptions to [rule 1](#rules-for-every-implementation), like 08 and
+350 O. Each is built only on the owner's word and merged only when its paid check passes. Their
+paid checks run after 07 and can share one judged scan of each application, each with its own pass
+rule and its own count of requests. They follow the [rules for steps 10 to 13](#rules-for-steps-10-to-13).
+
+**Two proposals from the checkpoint** (2026-12-21, not yet approved for building).
+[350 M · One entry for each way to a route](350-router-mount-identity.md) pins how a mounted route is
+identified and sends no request. [350 O · Who chooses the destination of an outbound request](350-outbound-destination.md)
+adds one closed question for outbound records, such as the `notify()` example above. Like 08 it is an
+exception to [rule 1](#rules-for-every-implementation). Middleware (06 and 07) is completed before any
+paid run, so the paid check of 350 O runs after 07.
+[350 H · A smaller report page](350-page-size.md) prints each repeated text of the HTML page once; it is
+built before the published samples are exported again, which happens after 07.
+[350 L · Logging a whole configured address](350-log-configured-address.md) gives Poor practice by a
+scanner rule, with the repair “log the host only”; it sends no request.
 
 **Checkpoint on 350 C.** Keep 06–08 on hold pending the owner's decision.
 
@@ -265,7 +292,7 @@ single check answer. 06 adds registrations to the saved facts. 07 presents them.
   refresh. State the app and request counts and obtain owner approval first. Build that PR with presentation 8
   before the run. Include the regenerated samples, wall time, peak memory and request and finding counts in
   that PR. Report timings in both READMEs. If middleware comes first, use the resulting current rule.
-- D2 updates views without rewriting saved reports. Steps 01–09 never change a published sample.
+- D2 updates views without rewriting saved reports. Steps 01–13 never change a published sample.
 - The [remediation workflow](../agent/result-outcomes/01-installed-workflow.md) follows the checkpoint.
   Plan once per shared item and verify every caller separately ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 - VCX-nestjs-key is a development and measurement application only. It is not one of the
@@ -303,6 +330,10 @@ Users should be able to answer the following questions without opening a specifi
 | 06 | What are `registrations` and `objects` in the saved file? | In the JSON reference show one function, the line that hands it over, its object and the entries on it. Say that a tie is not a call. Existing pages are unchanged by this step. |
 | 07 | What do “Also used by” and “Similar routes without it” mean, and what does a route say about middleware? | Explain why a registered function matters to an entry, what the count behind it means and what is not established. Distinguish a registration from a problem inside it. Show the repair list. Update the scan index, glossary, CLI example, Next.js and Agent guidance. In the [Agent guide](../../../docs/agent/code-scan-evidence.md) show how to query by registration, protection line and route gap, with `scan-index` and the selectors `registration_ids`, `protection_ids` and `gap_ids`. Explain that a route gap is Review, found by comparison. In “Where each problem is shown” in the [results guide](../../../docs/scan/interpreting-results.md) replace the card step by “on a shared code card when two or more entries stand behind the line: entries that reach it or have its function in their registration”, with the example of `requireApiToken()`, reached by one entry and in the registration of nine. Add that a registration is a fact about the entries behind a place, never an owner, and explain route gaps. Add the same sentence on registrations to the Agent guide's paragraph. |
 | 08 | Why does a row say “model answer”? | Show one row before and after. Explain that an answer changes the count behind a function and protects nothing, and what the question costs. |
+| 13 | Why is a login route Poor practice, and what did the scan read? | In [Supported scenarios](../../../docs/scan/detection-capabilities.md#supported-scenarios) add the row “A login or credential route with no limit on attempts”: Poor practice with a decision model for JavaScript and PHP, offline “saved, not judged”, partial for Python (“no field census yet”) and for a login done wholly inside a package. Remove “rate limits” from “Coverage boundaries”. Explain that a limit that was seen protects nothing else. |
+| 10 | What is a saved call row, and what does “options checked (model answer)” mean? | With 10a show one row in the JSON reference. With 10b add the rows “Options handed to a library call” and “A cookie set by the application”, per language: supported with a decision model, partial offline. Remove XML external entities and token verification from “Coverage boundaries”. Show one example on each language page and explain “in the code that was scanned”. |
+| 12 | Why is a form route a cross-site request forgery finding, or only Review? | Add the row “A state-changing route authorized by a cookie”: supported with a decision model, partial where a token check lives in a proxy or in a settings list with no tie. Remove cross-site request forgery from “Coverage boundaries”. |
+| 11 | What does “found by comparison” mean, and why is my route asked about? | Add the rows “A route without the check of its neighbours” and “A check that is present but too weak for the route”, with the partial cells for Python and for routes that touch no account data. Say in “Coverage boundaries” that a role the code never names cannot be found missing. Explain that “check judged enough” is a model answer and protects nothing. |
 
 ### User guide walkthrough
 
@@ -344,7 +375,15 @@ The rows after the two document rows describe future implementation only. Perfor
 | [350](350-result-columns.md#review-model) | A, A2, B, E, P1, P2, C1, C2, D1, D2 | `stage` then immediate parent | Per slice | Reviewed plan | Six outcomes, impact order and one saved protection answer | C supplies the checkpoint build |
 | 06 | `report-registrations` | `stage` after the approved predecessor | 44 | 350 and owner checkpoint approval, the collection of [issue 328](https://github.com/zazzcode/zazzles/issues/328) merged, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 50 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 5), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
+| 13 | `report-login-attempt-limit` | `stage` after 07 | 18 | 06 and 07 merged, the free count passed, the owner's request, the paid check passed (cap 40 requests) | Request parity, nothing above Poor practice, no word about a proxy | Credential routes get a Poor practice finding when no limit on attempts is seen |
+| 10a | `report-call-options` | `stage` after 07 | 34 | 07 merged, [issue 328](https://github.com/zazzcode/zazzles/issues/328), the free count passed | A new saved rule with both readers, three places, no library or option name, nothing else changes | Call rows saved and validated. No page change and no request |
+| 10b | `report-call-options-question` | `report-call-options` | 24 | 10a, the owner's request, the paid check passed (cap 250 requests) | Request parity, a limit forbids Confirmed and `safe_as_written`, one claim one finding | Saved rows carry a model answer; six new finding types |
+| 12 | `report-cross-site-change` | `stage` after 10a | 16 | 07 and 10a merged, the free count passed, the owner's request, the paid check passed (cap 60 requests) | Request parity, an unread registration gives Review | State-changing routes that read a cookie are judged |
+| 11 | `report-route-checks` | `stage` after 07 | 30 | 07 merged, the owner's answer to the fork on set F, the free count passed, the owner's request, the paid check passed (cap 180 requests) | Request parity, the bound of 07 and all access facts unchanged, Go never decides a check is enough | Routes selected by path neighbours, account data or fixed content are judged |
 | 08, optional | `report-registration-question` | `stage` | 19 | 07 merged, the owner's request, the paid check passed | Request parity, no status from an answer | Open rows carry a model answer in judged scans |
+
+The rows 13 to 11 stand in build order. Together they are about 122 counted files and a paid cap of
+530 requests. A cap is a proposal: no paid request is authorized by this plan. Free counts cost nothing.
 
 The base of a step is its parent's branch while the parent is open. Each pull request
 targets that parent, is retargeted to `stage` when the parent lands, and its parity compares
@@ -441,6 +480,18 @@ Decisions of 2026-12-19.
 | 21 | Use [four sections](350-repair-impact.md#html-navigation-for-a-shared-fix) for settings, shared code and middleware, Server / API and browser. Separate Shared findings from Entry-specific findings. Count each repair once and show Review separately. Let readers filter entries from a shared finding and return to its card. |
 | 22 | Use the [target repository setting](../report-detail-views.md) to set the starting view. Default to Report cards. Let readers switch among Report cards, Expandable rows and Split view. Keep surrounding code optional in each. Reuse the same setting and visual components when Audit adopts the design. |
 
+Decisions of 2026-12-21.
+
+| Decision | Consequence |
+| --- | --- |
+| 23 | The detection gaps that need registration or setting facts join this bundle as steps 10 to 13. 09 keeps headers and deployment. The options of a call are step [10](10-call-options.md): 10a collects for free, 10b asks. |
+| 24 | Step [11](11-route-checks.md) also asks whether a route's check is strong enough for what it does, for routes that touch user or role data. The owner accepts more requests and more `cannot_tell`. |
+| 25 | A missing limit on login attempts is Poor practice at most, never a vulnerability, in its own step [13](13-login-attempts.md). The application's own code should cap attempts, so the finding names no proxy or gateway. 13 is built right after 07 and depends on 06 and 07 only. |
+| 26 | 10b, 11, 12 and 13 are named exceptions to rule 1. Each is built only on the owner's word and merged only when its paid check passes. |
+
+Open: whether a route that serves fixed content with no check is asked about (set F of [11](11-route-checks.md#10-open-questions)).
+The default is Review at most. It is asked when 11 is specified for building.
+
 The owner confirmed decision 12 and decided decisions 14, 17 and 18 on 2026-12-17 and delegated decision 19 to the architect the same day. The held-out
 procedure of decision 16 is the architect's recommendation, recorded here for the owner's
 review with the revision. The others are the owner's. The missing header proposal stays an outline. Every slice begins with the
@@ -500,22 +551,23 @@ design differs from a straightforward move of today's rows.
 
 ## Rules for every implementation
 
-These rules govern steps 00–09. The interposed [350 contract](350-result-columns.md#2-invariants)
+These rules govern steps 00–13. The interposed [350 contract](350-result-columns.md#2-invariants)
 permits only its enumerated status, wording, count, priority, Agent projection and answer changes. Its [implementation plan](../scan/result-outcomes/README.md)
 defines the transfer to the installed skill.
 
 1. Preserve entry, invocation, use and finding IDs for the same source, statuses, assessments,
    strategies, evidence and exact model requests. Keep folds and links on disk. Compare
    work IDs on the same bytes only. No new analysis decisions, paid requests or manifest keys.
-   The optional step 08 is the one exception: it adds one request and still changes no
-   finding, status or existing request.
+   The optional step 08, and the steps 10b, 11, 12 and 13, are the exceptions: each adds one
+   request purpose, and 10b, 11, 12 and 13 add findings of their own. None changes an existing
+   finding, status or request.
 2. Keep the scanner's projection authoritative. Both readers validate new fields in the same
    PR. Run a common mutation corpus and check native, empty and malformed cases. Older reports
    are not read (owner, 2026-12-18, [design 2.5](design.md#25-identity-validation-and-compatibility)):
    a report of another version or rule gets one message that asks for a rescan, never a conversion.
    The Agent cannot import `scan/internal`. A malformed known rule never silently downgrades.
 3. Test with synthetic source and local stubs. Sample names and counts belong only to
-   independent acceptance measurements. No application is held out today. Follow the
+   independent acceptance measurements. The held-out application is pinned (owner, 2026-12-21). Follow the
    [held-out check](00-performance.md#held-out-check) and never call a result held out
    when it is not. Keep pinned sources read-only and results private. Do not infer a
    judged split from unjudged output. Preserve original reports for replay.
@@ -551,6 +603,54 @@ defines the transfer to the installed skill.
    acceptance row: the existing Agent tests pass unchanged, apart from a refused future
    version number moved out of the way (`/v2` to `/v99` in 05), and today's requests give
    byte-identical responses on identical accepted inputs. Use [350 section 7](350-result-columns.md#comparison-with-the-parent) for regenerated captures.
+9. **Each step documents what it supports for users** (owner, 2026-12-21). The user docs keep one
+   [Supported scenarios](../../../docs/scan/detection-capabilities.md) table: one row per scenario,
+   such as a helper shared by many routes, middleware handed to the server, a middleware factory,
+   a mounted router, a guard mark, a middleware list in settings or an outbound request, and one
+   column per language, each cell supported, partial (stays in Review, with the reason) or not
+   covered. A step that changes what a scenario does updates its rows, the language page
+   ([Node.js](../../../docs/scan/analysis/node-inputs.md), [Python](../../../docs/scan/python-support.md),
+   [PHP](../../../docs/scan/php-support.md)) and [How Code Scan works](../../../docs/scan/how-it-works.md)
+   when needed, in the same pull request. Its acceptance row `.U` checks this.
+
+### Rules for steps 10 to 13
+
+Steps [10](10-call-options.md), [11](11-route-checks.md), [12](12-cross-site-change.md) and
+[13](13-login-attempts.md) add detection. These rules hold for each of them, beside the rules above.
+
+- **How far to trace.** Each contract copies the owner's rule into its section 2, as 06 does. Go
+  starts at the call and traces back only to collect code. The model decides with a closed question.
+  Code that was not read is a limit, and the result is then never Protected and never “safe”.
+- **Go names no framework, library, option, header or cookie flag.** Go collects by grammar and by
+  kind of entry. HTTP is a kind: Go may know a route's method and path, and the request and response
+  objects of a handler. It holds no word such as `cors`, `algorithms`, `httpOnly` or `csrf`.
+- **Absence is judged only on whole text.** “Not given” is a fact of the argument list that Go sent.
+  “Not registered” is a fact only when every registration row that can cover the route was sent and
+  none has a limit (`lines_left_out`, `conditional`, `object_unresolved`). Otherwise the answer is
+  read as `cannot_tell`.
+- **What the scan cannot see is said, not guessed.** A proxy or gateway outside the scan can add a
+  header or a token check. A result from absence carries the words “in the code that was scanned”.
+  It is at most Poor practice or Review unless an input reaches the weak call. **Exception (owner,
+  2026-12-21):** a limit on login attempts belongs in the application's own code, as input
+  validation does. Step 13 names no proxy or gateway, and no answer clears its finding because of
+  infrastructure outside the code.
+- **One request for one purpose.** Its question and answer choices are fixed in
+  `scan/internal/guidelines/` with a version. Safe outcomes are choices of their own. No sentence
+  in the request argues for caution.
+- **One claim, one finding.** Where two of these steps, or one of them and an existing analyzer,
+  could report the same thing at the same place, each contract says which one owns it.
+- **Fixtures are synthetic.** They use made-up packages beside known ones: three providers for each
+  form, one of them unknown. Sample names appear only in measurements.
+- **The applications of every free count,** by name: ThreatByte, dvwa, juice-shop, nodejs-goof,
+  oss-oopssec-store, python-insecure-app, vuln-nextjs, vuln-nextjs-pollution-fixtures, vuln-symfony,
+  vulnerable-node, vulnerable-python-app, vulnerable-typescript-app, vulnpy, vuln-django-play-plus
+  and VCX-nestjs-key. The numbers of juice-shop are reported in a row of their own. The held-out
+  application follows the [held-out check](00-performance.md#held-out-check) and is not read for design.
+- **Free count first, paid check on the owner's word.** Each pass rule is written before its count
+  or its first request. A paid cap in a contract is a proposal, not an authorization.
+- **Python has no security-field census yet.** Set A of step 11 and all of step 13 give nothing in
+  Python until one exists. Each contract states this as a limit. The follow-up is a Feature, “a
+  security-field census for Python”, filed when the first of the two steps is specified for building.
 
 ## Implementation gates
 
@@ -732,3 +832,7 @@ With the fix the owner set decision 20: older reports are not read.
 Registration checks use rule 4 and cards based on ties use rule 5. Historical review notes retain their original numbering.
 
 2026-12-19 · Review pass 1 · Delivery order and completion now specify the checkpoint on 350 C, the later Agent walkthrough and one approved refresh.
+
+2026-12-21 · Owner direction · Four detection steps join the bundle: 13 (no limit on login attempts), 10 (options of a
+call, in two parts), 12 (cross-site change) and 11 (route checks). The delivery order, rule 1, the slice table, the user
+documentation table and the owner decisions name them. 09 keeps headers and deployment. One fork on step 11 is open.

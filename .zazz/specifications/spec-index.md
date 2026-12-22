@@ -139,6 +139,14 @@ Specifications live in [`scan/`](scan/).
 | 81.5 | [Result columns C](report-shared-code-middleware/350-result-columns.md#review-model) | One saved protection answer for every reader | 2026-12-19 | Planned after step 05 |
 | 81.6 | [Result columns D1](report-shared-code-middleware/350-result-columns.md#review-model) | Result terminology in guides | 2026-12-19 | Planned after step 05 |
 | 81.7 | [Result columns D2](report-shared-code-middleware/350-result-columns.md#review-model) | Sample views and final vocabulary checks | 2026-12-19 | Planned after step 05 |
+| 81.8 | [Route identity under a mount](report-shared-code-middleware/350-router-mount-identity.md) | One entry for each way to a route, a saved fact for a prefix that was not read, and a comparison that explains a folded duplicate | 2026-12-21 | Proposed. No model request |
+| 81.9 | [Outbound destination question](report-shared-code-middleware/350-outbound-destination.md) | One closed question that settles outbound records whose destination no input chooses | 2026-12-21 | Proposed. Paid check after step 07 |
+| 81.10 | [A smaller report page](report-shared-code-middleware/350-page-size.md) | Each repeated text of the HTML page is printed once; only the page changes, and no detail is removed | 2026-12-21 | Proposed. No model request. Before the sample re-export |
+| 81.11 | [Logging a whole configured address](report-shared-code-middleware/350-log-configured-address.md) | A scanner rule gives Poor practice when the whole value of a configured address is written to a log, with its own strategy “log the host only”; a host-only line is Protected by rule; one closed question for a value through unread code | 2026-12-21 | Proposed. Paid check after step 07 |
+| 81.12 | [No limit on login attempts](report-shared-code-middleware/13-login-attempts.md) | One closed question for each route that checks or sets a credential; Poor practice at most when no limit on attempts is seen in the scanned code | 2026-12-21 | Proposed. Built first after step 07. Paid check on the owner's word |
+| 81.13 | [Options of a call](report-shared-code-middleware/10-call-options.md) | 10a saves a call on a value that is not project code with its whole argument list; 10b asks one closed question about the arguments, also those not given | 2026-12-21 | Proposed. 10a sends no request. 10b has a paid check on the owner's word |
+| 81.14 | [Cross-site change](report-shared-code-middleware/12-cross-site-change.md) | One closed question for each state-changing route that reads a cookie | 2026-12-21 | Proposed. After 10a. Paid check on the owner's word |
+| 81.15 | [Route checks](report-shared-code-middleware/11-route-checks.md) | A comparison of routes by path, and one closed question whether what runs before a route is enough for what it does | 2026-12-21 | Proposed. One owner fork open. Paid check on the owner's word |
 
 ## 2. Dependency Audit (`audit/`)
 

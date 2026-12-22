@@ -128,7 +128,7 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"registration followed by a chain", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x'])->setPass(['id']); });`, ""},
 		{"registration at the end of a chain", `Gate::scope('/', function ($r) { $r->prefix('v1')->connect('/x', ['target' => 'x']); });`, ""},
 		{"group that only calls its parameter otherwise", `Gate::scope('/', function ($r) { $r->setExtensions(['json']); $r->connect('/x', 'X.show'); $r->fallbacks(); });`, ""},
-		{"group with a comment", "Gate::scope('/', function ($r) {\n    // the pages\n    $r->connect('/x', ['target' => 'x']);\n});", ""},
+		{"group with a comment, static and with a return type", "Gate::scope('/', static function ($r): void {\n    // the pages\n    $r->connect('/x', ['target' => 'x']);\n});", ""},
 		{"group whose call may have no object", `Gate::scope('/', function ($r) { $r?->connect('/x', ['target' => 'x']); });`, ""},
 		{"group under an object in a field", `class K { function boot() { $this->router->scope('/', function ($r) { $r->connect('/x', ['target' => 'x']); }); } }`, ""},
 		{"group under a class with a namespace", `\App\Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x']); });`, ""},

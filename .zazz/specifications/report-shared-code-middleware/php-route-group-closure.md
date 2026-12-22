@@ -27,15 +27,16 @@ entries, and ten expected registration lines dropped beside them.
 
 ### What changes
 
-One general rule beside the existing group rule: a closure is the body of a group when it only tells its objects
-what to do and one of these calls registers a route. Its objects are its parameters and the object of the call that
-gets the closure. It only tells them when every use of them in its body is a call whose result is not used. Such a
-call registers a route when it hands over a path text and after it an array or a text that is no path, or a closure
-that is a group body itself (a group in a group). Then the outer call gives no route. The rule is asked only when
-the outer call names no HTTP verb and no route: a call with a verb is a route. The routes inside are read as they
-are today, with the prefix the reader already gives a group. A closure that registers nothing, or that reads from
-its objects, stays a handler. The JavaScript and Python readers have no group callback rule of this kind, so the
-PHP reader's own group rule stays the one owner.
+One general rule of form beside the existing group rule. A closure is the body of a group only when every
+statement of its body is an expression statement that is one chain of calls on one of the closure's own parameters,
+with the result unused, and at least one of these calls registers a route: it hands over a path text and after it a
+target (an array or a text that is no path), or a path text and after it a closure that is a group body by this same
+rule (a group in a group). Then the outer call gives no route. Anything else in the body makes the closure a
+handler, as on `stage`: an assignment, a condition, a loop, a `return`, an `echo`, a call of a function, a call on
+`$this`, on a field, on a class or on the object of the call around it. The rule is asked only when the outer call
+names no HTTP verb and no route: a call with a verb is a route. The routes inside are read as they are today, with
+the prefix the reader already gives a group. The JavaScript and Python readers have no group callback rule of this
+kind, so the PHP reader's own group rule stays the one owner.
 
 ### Review model
 
@@ -50,9 +51,10 @@ This file. [Tracing](../../standards/tracing.md), [general detection](../../stan
 ## 2. Invariants
 
 - **No framework name in Go.** The rule reads the form of the code only.
-- **A handler stays a handler.** A closure handed to a call that names a verb or a route is a handler. So is a
-  closure that reads from its objects (`$req->d`, `check($req)`), that uses the result (`return $res->render(...)`),
-  or whose calls on its objects hand over no path and target. The one exception is limit 3.
+- **A handler stays a handler.** A closure handed to a call that names a verb or a route is a handler. So is every
+  closure whose body holds one statement that is no chain of calls on its own parameters with the result unused
+  (`$id = $req->id;`, `exec(...)`, `return $res->render(...)`, `Gate::render(...)`, `$this->app->render(...)`), or
+  whose calls on its parameters hand over no path and target. The one exception is limit 3.
 - **Nothing is lost.** A closure taken for a group keeps its dangerous calls as a function without a route.
 - **Routes inside are read as before**, with the prefix of the existing group rule only.
 - Request bytes, IDs and every other reader are unchanged.
@@ -61,7 +63,7 @@ This file. [Tracing](../../standards/tracing.md), [general detection](../../stan
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| M | `P/general_routes.go` | `groupBody`, `registers` and `phpCallObject` of the route reader; asked before a route without a verb and with a closure is recorded |
+| M | `P/general_routes.go` | `groupBody` and `registers` of the route reader; asked before a route without a verb and with a closure is recorded |
 | M | `P/general_routes_test.go` | Rows G.1 to G.5, G.7 to G.9 |
 | M | `P/registrations_test.go` | Row G.6 |
 | M | `docs/scan/php-support.md` | The rule and its limits under routes of any framework |
@@ -76,47 +78,61 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
   an argument or in its chain) or a route (`route`, `any`, `match`, `addRoute`, the words the reader already knows)
   registers a route, so its closure is the handler. Review pass 1: without this, ordinary response calls in a
   handler (`$res->setCookie(..., '/', 'example.com')`, `$res->download('/f.pdf', 'f.pdf')`) took the route away.
-- **A group body tells, a handler reads.** A group body calls its router and uses nothing it gets back. A handler
-  reads its request: a property, a result, or the object itself as a value handed on. One read makes the closure a
-  handler. A function inside has variables of its own; what a closure inside takes over (`use ($req)`) and what an
-  arrow function inside names is a read. This is one rule about every use, not a list of response calls.
-- **The proof is a registration on the group's own objects.** Its parameters (the router it gets) or the object of
-  the call around it (`$app->group('/v1', function () use ($app) { $app->register('/a', [...]); })`). A call on
-  another object proves nothing.
+- **One rule of form, no search for reads.** A group body is made only of calls on the router it gets as a
+  parameter. The rule looks at the statements of the body and at nothing inside them but the path and the target
+  of each call of the chain. Review passes 1 and 2: a rule that looked for what a handler reads ("a group body
+  tells, a handler reads") needed every way to read an object (a field, `self`, a closure inside, another spelling
+  of a class, `compact`), and each pass found one more. That is the warning sign of the owner rules, so the
+  search for reads is gone.
+- **The proof is on the closure's own parameters only.** A registration on the object of the call around it
+  (`$app->group('/v1', function () use ($app) { $app->register('/a', [...]); })`), on `$this`, on a field or on a
+  class is no proof: a handler makes the same calls on the same objects. Such groups stay `ANY <path>` as on
+  `stage` (limit 2).
 - **A path and a target, the result unused.** A path alone is a redirect (`$res->redirect('/b', 301)`) or a read; a
-  used result is a response. The target is an array or a text that is no path. A function or a closure beside a
-  path is a route that the reader records, so the existing group rule already owns that case.
+  used result is a response. The target is an array or a text that is no path. A closure counts only after a path
+  and only when it is a group body itself (`$res->stream(function ($out) { ... })` is no registration). A function
+  beside a path is a route that the reader records, so the existing group rule already owns that case.
 - **Asked only where a route would be recorded**, so other calls that get a closure cost no walk.
 - **Not chosen.** A list of method names of route builders (`connect`, `resources`, `scope`), or of response
   calls that are no registration (`render`, `setCookie`, `download`): the warning sign of the owner rules.
 
 ## 5. Limits
 
-1. An arrow function is never a group body: it returns what its call gives, as a handler returns its response.
-2. A group body stays a handler `ANY <path>`, as today, when its calls hand over no path text with a slash and no
-   group body (a route named only by a name, or a path that is built: `'/' . $name`), when it keeps a result
-   (`$x = $r->connect(...)`), when it reads from its objects or hands them on (`more_routes($r)`), or when the call
-   around it names a route (`$app->route('/v1', function ($r) { ... })`).
-3. A handler is taken for a group body when all of this holds: the call that gets it names no verb and no route;
-   it reads nothing from its parameters and nothing from the object of the call around it; and a call on one of
-   them hands over a path text and after it an array or a text that is no path, without using the result. Examples:
-   `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`,
-   `Gate::register('/a', function () { Gate::render('/a.php', ['d' => 1]); })`, a cookie with a path and a domain.
-   Its dangerous calls are then found under the function, without the route. A variable after the path
-   (`$res->render('/a.html', $data)`) is no target, so that closure stays a handler.
+1. An arrow function is never a group body: it has no statements and returns what its call gives, as a handler
+   returns its response.
+2. A group body stays a handler `ANY <path>`, as on `stage`, when:
+   - its calls hand over no path text with a slash (a route named only by a name), or a path or a target that is
+     built (`'/' . $name`, `['target' => 'x'] + $opts`);
+   - its body holds any other statement: a kept result (`$x = $r->connect(...)`), a condition, a loop, a call of a
+     function (`more_routes($r);`);
+   - it registers on something that is no parameter of its own: the object of the call around it
+     (`function () use ($app) { $app->register(...); }`), `$this`, a field (`$this->router`, `$app->router`), a
+     class (`Gate::connect(...)`);
+   - its only registration is a group whose call has no path (`$r->resources('articles', function ($r) { ... })`);
+   - the call around it names a route (`$app->route('/v1', function ($r) { ... })`).
+3. A handler is taken for a group body when all of this holds: the call that gets it names no verb and no route
+   (any call: a method, a function, `new`); its body is made only of chains of calls on its own parameters, with
+   the results unused; and one of these calls hands over a path text and after it an array or a text that is no
+   path, or a closure that is such a body itself. The parameter can be any object the closure gets: a response
+   (`Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`, a cookie with a path and a
+   domain), a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`), a validator
+   (`$req->validate('/rules', ['d' => 'required'])`). What stands in the arguments does not count, so a read there
+   (`$res->render('/a.html', ['id' => $req->id])`) or a dangerous call there does not keep the route. Its dangerous
+   calls are then found under the function, without the route. One statement of another kind keeps the route, and
+   so does a variable after the path (`$res->render('/a.html', $data)`), which is no target.
 
 ## 6. Acceptance criteria
 
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | G.1 | A static group whose closure registers two routes with targets in arrays gives no route. | `TestGeneralRouteGroupBody/static_group_on_its_parameter` |
-| G.2 | Nested groups give no route: a group in a group with a path, and one without a path. | `TestGeneralRouteGroupBody/nested_group`, `/group_in_a_group_without_a_path` |
-| G.3 | A group whose closure registers on the object of the call around it gives no route. | `TestGeneralRouteGroupBody/group_on_the_object_of_the_call` |
+| G.2 | A group that holds a group with a path gives no route. | `TestGeneralRouteGroupBody/nested_group` |
+| G.3 | NO, LIMIT: a group whose closure registers on the object of the call around it stays `ANY <path>`, as on `stage`. | `TestGeneralRouteGroupBodyLimits/group_on_the_object_of_the_call` |
 | G.4 | A route inside a group that the reader records keeps its prefix. | `TestGeneralRouteGroupBody/group_with_a_read_route_keeps_its_prefix` |
-| G.5 | A handler closure stays a route: it registers nothing, redirects, returns what its parameter gives, registers on another object, reads from its objects, or has a registration only in a function inside. | `TestGeneralRouteGroupBody/handler_*` |
+| G.5 | A handler closure stays a route: its body holds a statement that is no call on its own parameters (an assignment, a condition, a `return`, an `echo`, a call of a function, a call on a field, a class, `self`, `$this` or a variable taken over), or its calls on its parameters hand over no path and target. | `TestGeneralRouteGroupBody/handler_*` |
 | G.6 | A registration line beside a group body in a class is saved (the span rule no longer drops it). | `TestRegistrationsBesideAGroupBody` |
 | G.7 | A group body's own dangerous call keeps a record under the function. | `TestGeneralRouteGroupBodyKeepsItsRecords` |
-| G.8 | A call that names a verb or a route is a route, whatever its closure calls. Each case fails without the rule "only a call without a verb is asked". | `TestGeneralRouteGroupBody/verb*`, `/word_for_a_route` |
+| G.8 | A call that names a verb or a route is a route, whatever its closure calls. The two rows whose closure is made only of a call on its parameter fail without the rule "only a call without a verb is asked". | `TestGeneralRouteGroupBody/verb*`, `/word_for_a_route*` |
 | G.9 | NO, LIMIT: each form of limits 1 to 3 has the stated result. | `TestGeneralRouteGroupBodyLimits` |
 | G.D | The PHP guide states the rule and its limits. | Docs diff |
 | G.P | The 15-application parity changes only PHP routes `ANY <path>` whose handler registers routes, and the registration rows beside them. | The lead's comparison in the pull request |
@@ -125,4 +141,4 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
 ## 7. Test strategy
 
 Synthetic fixtures with an invented router (`Gate`, `Builder`, `connect`, `resources`); no sample name. Each of
-G.1 to G.3, G.6 and G.7 fails on `stage`. The rows of G.5 and G.8 are routes on `stage` and stay routes. Focused run: `go test ./scan/internal/langphp/ -count=1`.
+G.1, G.2, G.6 and G.7 fails on `stage`. The rows of G.5 and G.8 are routes on `stage` and stay routes. Focused run: `go test ./scan/internal/langphp/ -count=1`.

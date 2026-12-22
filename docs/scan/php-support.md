@@ -38,27 +38,35 @@ A route is also found by the form of the code, whatever the framework is called:
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
 | A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
 
-A closure that registers routes is the body of a group, not the handler of a route, also when none of its routes
-is found because their targets are names in text or arrays:
+A closure that only registers routes is the body of a group, not the handler of a route, also when none of its
+routes is found because their targets are names in text or arrays:
 `$routes->scope('/', function ($r) { $r->connect('/a', ['controller' => 'Articles']); })` gives no route `ANY /`.
 This is asked only when the call that gets the closure names no HTTP verb and no route (`get`, `'GET /a'`,
-`route`, `any`, `match`, `addRoute`): such a call is always a route. The closure's objects are its parameters and
-the object of the call around it. It is a group body when it only calls them and uses no result, and one of these
-calls hands over a path with a slash and after it an array or a text that is no path, or a closure that is a group
-body itself. A closure that reads from one of its objects (`$req->id`, `$x = $r->get('id')`, `check($req)`) is a
-handler. The dangerous calls of a group body are found under the function.
+`route`, `any`, `match`, `addRoute`): such a call is always a route. The closure is a group body when every
+statement of its body is one chain of calls on one of its own parameters, with nothing done with the result, and
+one of these calls hands over a path with a slash and after it an array, a text that is no path, or a closure
+that is a group body itself. Any other statement makes it a handler: an assignment, a condition, a loop, a
+`return`, an `echo`, a call of a function, or a call on anything that is no parameter of the closure (`$this`, a
+field, a class, a variable it takes over with `use`). What a handler reads is not looked for. The dangerous calls
+of a group body are found under the function.
 
 Limits of this rule:
 
 - A handler is taken for a group body, and its dangerous calls are then found under the function and not under
-  the route, when its call names no verb and no route, it reads nothing from its parameters or from the object of
-  the call around it, and it hands one of them a path and after it an array or a text that is no path without
-  using the result: `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`, or a cookie
-  with a path and a domain.
+  the route, when the call that gets it names no verb and no route and its body is made only of calls on its own
+  parameters, one of them with a path and after it an array or a text that is no path:
+  `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`. The parameter can be any
+  object the closure gets, such as a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`) or a validator,
+  and the call around it can be a function or `new`. What stands in the arguments does not count: with
+  `$res->render('/a.html', ['id' => $req->id])` as the whole body the closure is still taken for a group body. One
+  more statement of another kind (`$id = $req->id;`, `exec(...)`, `return`) keeps the route.
 - A group body stays the handler of a route `ANY <path>` when it is an arrow function, when its routes have no
-  slash before the path or a path that is built (`'/' . $name`), when it keeps a result
-  (`$x = $r->connect(...)`), when it reads from its parameter or hands it on (`more_routes($r)`), or when the
-  call around it names a route (`$app->route('/v1', function ($r) { ... })`).
+  slash before the path or a path or target that is built (`'/' . $name`), when it holds any other statement (a
+  kept result `$x = $r->connect(...)`, a condition, a loop, `more_routes($r);`), when it registers on something
+  that is no parameter of its own (the object of the call around it taken over with `use ($app)`, `$this`, a field
+  such as `$this->router` or `$app->router`, a class), when its only registration is a group whose call has no
+  path (`$r->resources('articles', function ($r) { ... })`), or when the call around it names a route
+  (`$app->route('/v1', function ($r) { ... })`).
 
 A path needs a slash before it, or a call that names an HTTP verb or a route (`Route::get('profile', ...)` has a
 route; `$routes->add('blog_list', '/blog')` reads `blog_list` as a name, not as a prefix). A path without a slash

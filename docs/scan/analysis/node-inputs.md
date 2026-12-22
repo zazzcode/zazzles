@@ -326,6 +326,15 @@ The decision model is asked who can set the values that the dangerous call recei
 - **A way that is not read** still gives a record, under the function that holds the call, with `work_limit`: a way up longer than 8
   functions, more than 32 callers (the gap says how many), `run.call(...)` and `run.apply(...)`, and a private method that its class names but
   whose call is not resolved to it (`other.#run(job)`). `this.#run(job)` is resolved like `this.run(job)`.
+- **A value that the flow cannot read** keeps the call's own record too. When a route or a function reaches the call but gives it no record,
+  and passes its function, at a parameter the call depends on, only a value without outside data and with a limit of its own (a stored
+  row, the result of a call that is not read, a parameter that is not bound), the call is read in its own function with
+  `function_origin_unread` and `work_limit`: `evaluate(await latest())` with `function evaluate(row) { return eval(row.expression) }`. Such a
+  record is never Protected and is Review at most. When the decision model is asked about it, the question of who sets the function's
+  values can close it (`operator`, `project_code_only`); a limit that fixes the outcome of its family keeps it at Review without a request.
+  The response of the route, also under another name (`const out = res`), is not such a value, and neither is a value at a parameter the
+  call does not use (`evaluate('1+1', await latest())` with `eval(expr)`). The cost is a Review record for a call that only start-up code
+  feeds, such as a check of a configured address.
 - **A function handed by its name to a one-shot `fs` call** (`fs.readFile(req.query.p, after)`) is read under the route or function around
   the call, with the other arguments, also where the call itself is read as a file read: `data` of `after(err, data)` gets `p`.
 - **Read:** every kind of record except a field without a check, and a log line without a secret. The second parameter can be the response, as in

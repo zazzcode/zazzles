@@ -1092,7 +1092,11 @@ type calleeTargets struct {
 // answer found while summaries are built is not kept, because loading is off
 // then and a later question may load the module the answer needs. A template
 // module gains imports when it is rendered; an answer for a callee of a module
-// whose imports changed is found again. Each caller gets its own copy.
+// whose imports changed is found again. Only the callee's own module is checked,
+// though the answer also depends on the imports of the modules on the way (a
+// module that re-exports a name, as an index file does). That is exact in practice:
+// only template modules gain imports after loading and no module imports a
+// template. Each caller gets its own copy.
 func (s *moduleSet) functionsOf(m *sourceModule, callee *sitter.Node) []originRef {
 	return append([]originRef(nil), s.functionTargets(m, callee)...)
 }

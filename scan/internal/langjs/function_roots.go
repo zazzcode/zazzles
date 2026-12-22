@@ -542,25 +542,20 @@ func (x *rootSearch) readUnit(fn originRef, phase, round int) {
 // with no value from outside but with a limit of its own is a value the flow could not
 // read: a stored row, the result of a call that is not read, a parameter that was not
 // bound. Fixed text and values the flow knows have no limit, and the response of the route
-// is known to the route.
-func (x *rootSearch) passes(f *flow, call *sitter.Node, m *sourceModule, fn *sitter.Node, args []value) {
-	nodes := call.ChildByFieldName("arguments")
+// is known to the route: response holds the positions that enterHelper bound to it.
+func (x *rootSearch) passes(m *sourceModule, fn *sitter.Node, args []value, response map[int]bool) {
 	for i, a := range args {
-		if nodes != nil && uint(i) < nodes.NamedChildCount() {
-			if arg := nodes.NamedChild(uint(i)); arg.Kind() == "identifier" && f.responseName(arg.Utf8Text(f.module.src)) {
-				continue
-			}
+		if response[i] || len(a.deps) > 0 || len(a.gaps) == 0 {
+			continue
 		}
-		if len(a.deps) == 0 && len(a.gaps) > 0 {
-			if x.unsure == nil {
-				x.unsure = map[nodeKey]map[int]bool{}
-			}
-			key := keyOf(m, fn)
-			if x.unsure[key] == nil {
-				x.unsure[key] = map[int]bool{}
-			}
-			x.unsure[key][i] = true
+		if x.unsure == nil {
+			x.unsure = map[nodeKey]map[int]bool{}
 		}
+		key := keyOf(m, fn)
+		if x.unsure[key] == nil {
+			x.unsure[key] = map[int]bool{}
+		}
+		x.unsure[key][i] = true
 	}
 }
 
@@ -576,11 +571,6 @@ func (x *rootSearch) unsureCall(c *openCall) bool {
 		return true
 	}
 	return slices.ContainsFunc(c.params, func(i int) bool { return unsure[i] })
-}
-
-// responseName reports the name of the response of the route that the flow reads.
-func (f *flow) responseName(name string) bool {
-	return name != "" && (name == f.response || name == f.redirectResponse)
 }
 
 // note marks a dangerous call that the flow being read comes to.

@@ -78,6 +78,15 @@ the verifier declaration and all five callers. Neither task needed a fallback.
 | Earlier routing | 219,724 | 198,981 | 20,743 | 984 | 33.545 |
 | Direct gopls | 209,992 | 187,904 | 22,088 | 1,082 | 33.091 |
 
+| Paired task | Baseline input | Direct input | Input saving |
+| --- | ---: | ---: | ---: |
+| G1 · Scan entry points | 97,219 | 106,123 | −9.16% |
+| G2 · Verifier callers | 87,827 | 103,869 | −18.27% |
+
+Compute each saving as (baseline minus direct) divided by baseline. The median
+of the unrounded pair is −13.71%, with a range of −18.27% to −9.16%.
+Negative savings mean more input tokens.
+
 Product sources, module files, orientation and task prompts matched the baseline.
 The routing instructions, active integrations and cache state differed. Only the
 private scratch directory was writable during the direct lookups. Sessions used

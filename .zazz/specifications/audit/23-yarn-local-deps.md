@@ -131,6 +131,10 @@ Yarn 1 reads a bare range starting with `./` as `file:`, and so does Audit.
   decision of 2026-12-21 (review r1).
 - **Yarn 1.** The lockfile does not record the declarer, so a path with a `..` segment is not
   followed, and the location is the path as written, cleaned.
+  *Amended 2026-12-21:* Yarn 1 writes every `file:` and `link:` key path relative to the
+  lockfile's folder, so the key's path is the location and a `..` in it leaves the project. A
+  member's declaration is matched after Yarn's own rewrite (see the change log, Yarn 1 path
+  rewrite).
 
 Any other local entry is an unread entry (D-8).
 **Why.** The rule is lexical, so it holds on replay with no checkout. In Berry the declarer's
@@ -315,3 +319,30 @@ state the new behavior; the run log records the evidence.
 13. Fixtures match Yarn's output: `uid ""` on the v1 `link:` entry and `::hash=…&locator=` on the
     Berry `file:` tarball.
 14. The rules page names every D-3 refusal, the control character and `.` included.
+
+### Yarn 1 path rewrite (2026-12-21)
+
+1. Yarn 1 rewrites each `file:` and `link:` range of every manifest it reads before it forms the
+   key (`src/util/normalize-manifest/resolve-relative.js`): the path is joined to the manifest's
+   directory and made relative to the lockfile's folder, `.` for the folder itself, with a
+   leading `./` only when the range had one and the result does not climb. A bare `./` range is
+   not rewritten; an absolute path becomes a path relative to where the project lies, which the
+   lockfile alone does not tell, so it stays a gap. Yarn 1.22.22, run offline on invented manifests,
+   wrote `file:./packages/a/libs/x` for `file:./libs/x` in `packages/a`, `file:packages/shared`
+   for `file:../shared`, `link:shared-link` for `link:../../shared-link` and `file:./tools/x` for
+   `file:./tools/x/` at the root.
+2. A member's declaration, saved as the digest of its text, is matched to the key it forms from
+   the member's directory: the digest is compared with the shortest relative spellings of each
+   key's path, with or without `./` and a trailing slash. A key another manifest formed from the
+   same text is not matched. A path spelled another way, such as `./a/../b`, stays a gap
+   (`TestV1PathKey`, `TestV1ResolveFromDeclarer`).
+3. Yarn 1 records a local package's own `file:` and `link:` dependencies relative to its cache
+   copy, not to the project (Yarn 1.22.22 wrote
+   `file:../cache/v6/npm-zz-tools-…/node_modules/zz-tools/nested` for `file:./nested` in
+   `tools/x`, keyed `file:./tools/x/nested`). Such a dependency that names no key resolves to the
+   one entry of that name whose keys all name a local path; with several it stays a gap (D-6;
+   `TestV1ResolveFromDeclarer`).
+4. The registry packages a member's local package brings in take the member, its scope and a
+   path through the local package, `dev` when the member declares it in `devDependencies`
+   (`TestYarnV1MemberLocals`). Saved declarations keep the digest of the manifest's text; no
+   saved field changes.

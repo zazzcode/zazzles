@@ -1,6 +1,7 @@
 package yarnlock
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -228,5 +229,108 @@ func TestV1HostedAndBarePaths(t *testing.T) {
 		if e.Kind != test.kind || e.Protocol != test.protocol || e.Path != test.path || e.Commit != test.commit {
 			t.Errorf("%s: kind %q protocol %q path %q commit %q", test.descriptor, e.Kind, e.Protocol, e.Path, e.Commit)
 		}
+	}
+}
+
+// Yarn 1 rewrites a file: or link: range relative to the lockfile's folder before it forms the
+// key (resolve-relative.js). The first six rows are what Yarn 1.22.22 wrote for invented
+// manifests; the rest follow the same code: "." for the folder itself, "./" kept only when the
+// range had it and the path does not climb, no rewrite of a bare path, an absolute path or
+// another protocol.
+func TestV1PathKey(t *testing.T) {
+	for _, test := range []struct{ dir, rng, want string }{
+		{".", "file:./tools/x/", "file:./tools/x"},
+		{".", "file:vendor/zz-plain", "file:vendor/zz-plain"},
+		{"packages/a", "file:./libs/x", "file:./packages/a/libs/x"},
+		{"packages/a", "file:../shared", "file:packages/shared"},
+		{"packages/a", "link:../../shared-link", "link:shared-link"},
+		{"packages/a", "file:../../../outside", "file:../outside"},
+		{"packages/a", "file:./../shared", "file:./packages/shared"},
+		{"packages/a", "file:./../../../outside", "file:../outside"},
+		{"packages/a", "file:../..", "file:."},
+		{".", "file:.", "file:."},
+		{".", "link:./x", "link:./x"},
+		{"packages/a", "file:./../../..", "file:./.."},
+		{"packages/a", "file:/opt/zz", ""},
+		{"packages/a", "./libs/x", ""},
+		{"packages/a", "portal:./libs/x", ""},
+		{"packages/a", "^1.0.0", ""},
+	} {
+		got, ok := v1PathKey(test.dir, test.rng)
+		if got != test.want || ok != (test.want != "") {
+			t.Errorf("%s %s: %q %v, want %q", test.dir, test.rng, got, ok, test.want)
+		}
+		// A digest of the declared range is matched through the ranges that form the key.
+		if ok && !slices.Contains(v1PathRanges(test.dir, got), test.rng) {
+			t.Errorf("%s %s: not among %q", test.dir, test.rng, v1PathRanges(test.dir, got))
+		}
+	}
+}
+
+// A member's file: and link: declarations, kept as written or saved as digests, resolve to the
+// key Yarn 1 formed from the member's directory, never to a key another manifest formed from the
+// same text. A lockfile entry's local dependency, which Yarn 1 records relative to its cache
+// copy, resolves to the one local entry of that name.
+func TestV1ResolveFromDeclarer(t *testing.T) {
+	lock, err := Read([]byte(`# yarn lockfile v1
+
+
+"zz-lib@file:./libs/x":
+  version "1.0.0"
+
+"zz-lib@file:./packages/a/libs/x":
+  version "2.0.0"
+
+"zz-nested@file:./tools/x/nested":
+  version "1.0.0"
+
+"zz-shared@file:packages/shared":
+  version "1.0.0"
+
+"zz-tools@file:./tools/x":
+  version "1.0.0"
+  dependencies:
+    zz-lib "file:../cache/v6/npm-zz-tools-1.0.0-0000/node_modules/zz-tools/libs/x"
+    zz-nested "file:../cache/v6/npm-zz-tools-1.0.0-0000/node_modules/zz-tools/nested"
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := Member{Dir: "packages/a", Name: "zz-a"}
+	d := Declarations{Members: []Member{{Dir: "."}, a}}
+	version := func(target Target, gap string) string {
+		if gap != "" {
+			return gap
+		}
+		return lock.Entries[target.Entry].Name + "@" + lock.Entries[target.Entry].Version
+	}
+	for _, test := range []struct{ from, name, rng, want string }{
+		{"", "zz-lib", "file:./libs/x", "zz-lib@1.0.0"},
+		{a.Locator(), "zz-lib", "file:./libs/x", "zz-lib@2.0.0"},
+		{a.Locator(), "zz-lib", "file:./libs/x/", "zz-lib@2.0.0"},
+		{a.Locator(), "zz-lib", "file:libs/x", MissingSnapshot},
+		{a.Locator(), "zz-shared", "file:../shared", "zz-shared@1.0.0"},
+		{a.Locator(), "zz-shared", "file:./../shared", MissingSnapshot},
+		{a.Locator(), "zz-nested", "file:../../tools/x/nested", MissingSnapshot},
+		{a.Locator(), "zz-nested", "file:./../../tools/x/nested", "zz-nested@1.0.0"},
+	} {
+		for _, rng := range []string{test.rng, RangeDigest(test.name, test.rng)} {
+			if got := version(lock.Resolve(test.from, test.name, rng, d)); got != test.want {
+				t.Errorf("from %q %s %s: %s, want %s", test.from, test.name, rng, got, test.want)
+			}
+		}
+	}
+	tools, _ := lock.Entry("zz-tools@file:./tools/x")
+	deps := lock.Entries[tools].Dependencies
+	if got := version(lock.ResolveDependency("", "zz-nested", deps["zz-nested"], d)); got != "zz-nested@1.0.0" {
+		t.Errorf("nested dependency: %s", got)
+	}
+	// Two local entries of the name: the cache path names neither.
+	if got := version(lock.ResolveDependency("", "zz-lib", deps["zz-lib"], d)); got != MissingSnapshot {
+		t.Errorf("ambiguous nested dependency: %s", got)
+	}
+	// A member's declaration is never matched by name.
+	if got := version(lock.Resolve(a.Locator(), "zz-nested", "file:./nested", d)); got != MissingSnapshot {
+		t.Errorf("member matched by name: %s", got)
 	}
 }

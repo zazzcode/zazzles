@@ -118,9 +118,14 @@ func read(lockData, declData []byte) (*graph, error) {
 			}
 		}
 	}
-	// from is the declarer's locator, which picks the key Yarn bound a relative range to.
-	resolve := func(from, name, rng string) (string, string) {
-		target, gap := lock.Resolve(from, name, rng, decl)
+	// from is the declarer's locator, which picks the key Yarn bound a relative range to; entry
+	// tells a lockfile entry's dependency from a member's declaration.
+	resolve := func(entry bool, from, name, rng string) (string, string) {
+		lookup := lock.Resolve
+		if entry {
+			lookup = lock.ResolveDependency
+		}
+		target, gap := lookup(from, name, rng, decl)
 		switch {
 		case gap != "":
 			return "", gap
@@ -136,7 +141,7 @@ func read(lockData, declData []byte) (*graph, error) {
 	}
 	declare := func(from, member, locator, kind string, deps map[string]string) {
 		for _, name := range slices.Sorted(maps.Keys(deps)) {
-			to, reason := resolve(locator, name, deps[name])
+			to, reason := resolve(from != "", locator, name, deps[name])
 			g.links = append(g.links, link{from: from, member: member, name: name, rng: deps[name], kind: kind, to: to, reason: reason})
 		}
 	}

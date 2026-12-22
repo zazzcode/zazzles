@@ -242,8 +242,12 @@ directory and fetches, clones or builds no git or URL source.
   example `zz-lib@file:vendor/zz-lib`. In Yarn 2 or later the path is joined to the directory of
   the member or local package that declares it, so `link:../../shared` from `packages/a` is
   `shared@link:shared`; a path that leaves the project after the join is not followed. Yarn 1
-  does not record the declarer, so the path is as written and may not contain `..`; a bare
-  `./` range counts as `file:`. A local package is not public, gets no candidate and is not in
+  writes each `file:` and `link:` path relative to the folder of `yarn.lock`, so the path is as
+  written there and may not contain `..`; a bare `./` range counts as `file:`. Yarn 1
+  declarations are matched to their keys after Yarn's own path rewrite, so `file:../shared` in
+  `packages/a` is `file:packages/shared`, and a local package's own `file:` or `link:`
+  dependency, which Yarn 1 records relative to its cache copy, is the one local package of that
+  name (a gap when there are several). A local package is not public, gets no candidate and is not in
   the SBOM, as a workspace member is not.
 - **`link:` packages** are followed with no dependencies, because Yarn installs none for them,
   and have no version.
@@ -266,8 +270,7 @@ directory and fetches, clones or builds no git or URL source.
   `unsupported_resolution`, and the project gets the limit
   `N locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory`.
 
-**What we recommend.** Keep local packages inside the project (in Yarn 1, reference them without
-`..`), and replace git and URL dependencies of production code with registry releases where you
+**What we recommend.** Keep local packages inside the project, and replace git and URL dependencies of production code with registry releases where you
 can.
 
 **Why.** A path Audit can check from the lockfile alone gives the same result on replay, with no

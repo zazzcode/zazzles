@@ -23,7 +23,7 @@ func localReference(reference string) (protocol, raw string, ok bool) {
 // localPath cleans a local path: relative, with no backslash, colon, control character or
 // leading "~", not the declaring directory itself, and not an archive, which is not source in the
 // project (Audit 23 D-3, D-4). Without parent, no ".." segment is allowed, so the path stays in
-// the directory that declares it, wherever that is (Yarn 1). With parent, ".." is kept for the
+// the lockfile's folder, to which Yarn 1 writes it relative. With parent, ".." is kept for the
 // join with the declarer's directory, which locate checks (Berry).
 func localPath(raw string, parent bool) (string, bool) {
 	if raw == "" || strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "~") || strings.ContainsAny(raw, `\:`) ||
@@ -224,4 +224,113 @@ func (l *Lock) locate() {
 func validMember(dir string) bool {
 	clean, ok := localPath(dir, false)
 	return ok && clean == dir
+}
+
+// v1PathKey returns the range of the key Yarn 1 forms for a file: or link: range declared in the
+// manifest at dir, a directory relative to the lockfile's folder. Yarn 1 rewrites such a range
+// of every manifest it reads before it forms the key (normalize-manifest/resolve-relative.js):
+// the path joined to the manifest's directory, relative to the lockfile's folder, "." for the
+// folder itself, with a leading "./" when the range had one and the result does not climb, and
+// backslashes written as slashes. ok is false for any other range and for an absolute path,
+// whose key depends on where the project is.
+func v1PathKey(dir, rng string) (string, bool) {
+	protocol, raw, ok := v1Rewritten(rng)
+	if !ok {
+		return "", false
+	}
+	target := path.Join(dir, raw)
+	if target != "." && (raw == "." || strings.HasPrefix(raw, "./")) && !strings.HasPrefix(target, "../") {
+		target = "./" + target
+	}
+	return protocol + ":" + strings.ReplaceAll(target, `\`, "/"), true
+}
+
+// v1Rewritten splits a range Yarn 1 rewrites relative to the lockfile's folder: file: or link:
+// with a path that is not absolute.
+func v1Rewritten(rng string) (protocol, raw string, ok bool) {
+	protocol, raw, ok = strings.Cut(rng, ":")
+	if !ok || protocol != "file" && protocol != "link" || strings.HasPrefix(raw, "/") {
+		return "", "", false
+	}
+	return protocol, raw, true
+}
+
+// v1PathRanges returns the ranges a manifest at dir may declare for which Yarn 1 forms the key
+// range key: the shortest relative path, with or without a leading "./" and a trailing slash. A
+// saved digest is matched against them, since the declared range itself is not saved; a path
+// written another way, such as "./a/../b", is not matched.
+func v1PathRanges(dir, key string) []string {
+	protocol, raw, ok := v1Rewritten(key)
+	if !ok {
+		return nil
+	}
+	rel := relative(dir, path.Clean(raw))
+	var out []string
+	for _, candidate := range []string{rel, "./" + rel, rel + "/", "./" + rel + "/"} {
+		if k, ok := v1PathKey(dir, protocol+":"+candidate); ok && k == key && !slices.Contains(out, protocol+":"+candidate) {
+			out = append(out, protocol+":"+candidate)
+		}
+	}
+	return out
+}
+
+// relative is the lexical path from dir to target, both clean and relative to one folder.
+func relative(dir, target string) string {
+	split := func(p string) []string {
+		if p == "." {
+			return nil
+		}
+		return strings.Split(p, "/")
+	}
+	from, to := split(dir), split(target)
+	common := 0
+	for common < len(from) && common < len(to) && from[common] == to[common] && to[common] != ".." {
+		common++
+	}
+	parts := slices.Repeat([]string{".."}, len(from)-common)
+	if rel := path.Join(append(parts, to[common:]...)...); rel != "" {
+		return rel
+	}
+	return "."
+}
+
+// pathRange reports a v1 range that names a local path: file:, link: or a bare relative path.
+func pathRange(rng string) bool {
+	for _, prefix := range []string{"file:", "link:", "./", "../"} {
+		if strings.HasPrefix(rng, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// v1Dir is the directory of a v1 declarer: that of the member whose locator is from,
+// "<name>@workspace:<dir>", or the lockfile's folder for any other declarer, whose ranges Yarn
+// already wrote relative to it.
+func v1Dir(from string) string {
+	_, selector := SplitSpecifier(from)
+	if dir, ok := strings.CutPrefix(selector, "workspace:"); ok && (dir == "." || validMember(dir)) {
+		return dir
+	}
+	return "."
+}
+
+// localNamed returns the one entry of a name whose keys all name a local path, and false when
+// there is none or more than one.
+func (l Lock) localNamed(name string) (int, bool) {
+	found := -1
+	for i, e := range l.Entries {
+		named, local := false, true
+		for _, descriptor := range e.Descriptors {
+			n, r := SplitSpecifier(descriptor)
+			named, local = named || n == name, local && pathRange(r)
+		}
+		if named && local {
+			if found >= 0 {
+				return 0, false
+			}
+			found = i
+		}
+	}
+	return found, found >= 0
 }

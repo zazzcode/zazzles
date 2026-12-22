@@ -241,7 +241,9 @@ func (m Member) Locator() string {
 // the declarer wrote it (with no declarer, only a range every parent binds to one entry); in
 // Berry, name@npm:range when the range has no protocol and defaultProtocol is unchanged; an
 // understood resolutions entry, as the key of its value; in v1, the member whose package name it
-// is. Otherwise the edge is a gap.
+// is. Otherwise the edge is a gap. In v1 a file: or link: range is looked up as Yarn 1 rewrites it
+// from the declarer's directory (v1PathKey): a member's, named by its locator, or the lockfile's
+// folder for an entry and a declarer with no locator.
 func (l Lock) Resolve(from, name, rng string, d Declarations) (Target, string) {
 	if strings.HasPrefix(rng, DigestPrefix) {
 		if i, ok := l.byDigest(from, name, rng); ok {
@@ -268,12 +270,34 @@ func (l Lock) Resolve(from, name, rng string, d Declarations) (Target, string) {
 	return Target{Entry: -1}, MissingSnapshot
 }
 
+// ResolveDependency resolves a dependency that a lockfile entry records, as Resolve does with the
+// entry's resolution as from. In v1, a file: or link: range that resolves to nothing resolves to
+// the one entry of that name whose keys all name a local path: Yarn 1 records a local package's
+// own local dependencies relative to its cache copy of the package, while it formed their keys
+// from the package's directory (Audit 23 D-6). With none or several such entries it stays a gap.
+func (l Lock) ResolveDependency(from, name, rng string, d Declarations) (Target, string) {
+	target, gap := l.Resolve(from, name, rng, d)
+	if _, _, rewritten := v1Rewritten(rng); gap != "" && rewritten && l.Format == V1 {
+		if i, ok := l.localNamed(name); ok {
+			return Target{Entry: i}, ""
+		}
+	}
+	return target, gap
+}
+
 // byDigest finds the key, or the key bound to the declarer as it declares it, whose range has
 // the digest.
 func (l Lock) byDigest(from, name, digest string) (int, bool) {
 	matches := func(descriptor string) bool {
 		n, _ := SplitSpecifier(descriptor)
-		return n == name && RangeDigest(name, descriptor[len(name)+1:]) == digest
+		if n != name {
+			return false
+		}
+		key := descriptor[len(name)+1:]
+		if _, _, rewritten := v1Rewritten(key); rewritten && l.Format == V1 {
+			return slices.ContainsFunc(v1PathRanges(v1Dir(from), key), func(r string) bool { return RangeDigest(name, r) == digest })
+		}
+		return RangeDigest(name, key) == digest
 	}
 	for descriptor, i := range l.descriptors {
 		if matches(descriptor) {
@@ -289,6 +313,10 @@ func (l Lock) byDigest(from, name, digest string) (int, bool) {
 }
 
 func (l Lock) lookup(from, name, rng string, d Declarations) (int, bool) {
+	if key, ok := v1PathKey(v1Dir(from), rng); ok && l.Format == V1 {
+		i, found := l.descriptors[name+"@"+key]
+		return i, found
+	}
 	if i, ok := l.descriptors[name+"@"+rng]; ok {
 		return i, true
 	}

@@ -605,6 +605,10 @@ declining a refactor leaves anything critical or high. `reason` is a code, never
 
 ### Command templates
 
+[Audit 25](../25-pnpm-commands.md) amends the pnpm rows and the version-scoped override key
+(2026-12-22): pnpm refresh and override are confirmed on pnpm 11 and 12 in new forms, and
+`override-scoped` is confirmed for no tool.
+
 `commands.go` holds one table. A template is emitted only when its row in the table is marked
 confirmed, for the tool's major version, by the integration check described in section 7.
 Until a confirmation is recorded in `commands.go`, every row of that template has empty

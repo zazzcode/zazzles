@@ -5,6 +5,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -18,24 +19,24 @@ import (
 // namespaced name of a class (App\Http\Trace), of a method (App\Http\Trace::handle) and of
 // a function (App\install), without a leading backslash. A full name that two definitions
 // share names neither: a lookup is exact and gives one definition or none.
-func (s *phpSet) fullNames() map[string]analysis.Span {
-	table, shared := map[string]analysis.Span{}, map[string]bool{}
-	add := func(name string, m *phpModule, n *sitter.Node) {
+func (s *phpSet) fullNames() map[string]parse.FullName {
+	table, shared := map[string]parse.FullName{}, map[string]bool{}
+	add := func(name string, m *phpModule, n *sitter.Node, kind string) {
 		at := parse.Span(m.file, n)
-		if old, ok := table[name]; ok && old != at {
+		if old, ok := table[name]; ok && old.At != at {
 			shared[name] = true
 		}
-		table[name] = at
+		table[name] = parse.FullName{At: at, Kind: kind}
 	}
 	idx := s.classIndex()
 	for _, decls := range idx.byName {
 		for _, d := range decls {
 			name := strings.TrimPrefix(d.fqn, `\`)
-			add(name, d.module, d.node)
+			add(name, d.module, d.node, parse.ValueClass)
 			body := phpField(d.node, "body")
 			for i := uint(0); body != nil && i < body.NamedChildCount(); i++ {
 				if c := body.NamedChild(i); c.Kind() == "method_declaration" {
-					add(name+"::"+phpText(d.module, phpField(c, "name")), d.module, c)
+					add(name+"::"+phpText(d.module, phpField(c, "name")), d.module, c, parse.ValueMethod)
 				}
 			}
 		}
@@ -49,7 +50,7 @@ func (s *phpSet) fullNames() map[string]analysis.Span {
 			if ns := idx.namespaceAt(m.file, fn.StartByte()); ns != "" {
 				name = ns + `\` + name
 			}
-			add(name, m, fn)
+			add(name, m, fn, parse.ValueFunction)
 		}
 	}
 	for name := range shared {
@@ -95,12 +96,13 @@ func (s *phpSet) noteTexts() {
 	}
 	table := s.fullNames()
 	for _, t := range v.texts {
-		at, ok := table[t.text]
-		if !ok {
-			continue
+		name, ok := table[t.text]
+		if !ok || name.Kind != parse.ValueClass {
+			continue // a function or a method in a text is read by 328 already (textFunction)
 		}
 		func() {
 			defer v.uses.Recover(t.module.file)
+			at := name.At
 			d := s.modules[at.File]
 			node := d.tree.RootNode().NamedDescendantForByteRange(uint(at.StartByte), uint(at.EndByte))
 			for node != nil && (int(node.StartByte()) != at.StartByte || int(node.EndByte()) != at.EndByte) {
@@ -113,4 +115,23 @@ func (s *phpSet) noteTexts() {
 			s.addValue(t.module, phpDefinition{d, node}, parse.SiteText, t.node, line, call, handed, false, false)
 		}()
 	}
+}
+
+// RunWithRegistrations builds the report as Run does and collects the registration rows of
+// step 06 while the files are open. The report is the same as Run's.
+func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.Check) (*analysis.AnalysisReport, parse.Registrations, error) {
+	if entry == "" && !inv.HasLanguage(lang.PHP) {
+		return nil, parse.Registrations{}, nil
+	}
+	ph, err := openPHPSet(inv)
+	if err != nil {
+		return nil, parse.Registrations{}, err
+	}
+	defer ph.close()
+	r, uses, err := ph.withValueUses(entry, checks)
+	if err != nil {
+		return nil, parse.Registrations{}, err
+	}
+	parse.AddFullNameLines(&uses, ph.fullNames(), inv)
+	return r, parse.CollectRegistrations(r, &uses, ph.calledInProject), nil
 }

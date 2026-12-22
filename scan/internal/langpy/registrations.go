@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/lang"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -21,14 +22,14 @@ import (
 // one that importModule reads: the path of the file, without .py and /__init__, and
 // without a leading src/. A full name that two definitions share names neither: a lookup
 // is exact and gives one definition or none.
-func (s *pythonSet) fullNames() map[string]analysis.Span {
-	table, shared := map[string]analysis.Span{}, map[string]bool{}
-	add := func(name string, m *pythonModule, n *sitter.Node) {
+func (s *pythonSet) fullNames() map[string]parse.FullName {
+	table, shared := map[string]parse.FullName{}, map[string]bool{}
+	add := func(name string, m *pythonModule, n *sitter.Node, kind string) {
 		at := parse.Span(m.file, n)
-		if old, ok := table[name]; ok && old != at {
+		if old, ok := table[name]; ok && old.At != at {
 			shared[name] = true
 		}
-		table[name] = at
+		table[name] = parse.FullName{At: at, Kind: kind}
 	}
 	for _, file := range s.files {
 		m := s.modules[file]
@@ -37,15 +38,15 @@ func (s *pythonSet) fullNames() map[string]analysis.Span {
 		}
 		for _, module := range modulePaths(file) {
 			for name, fn := range m.funcs {
-				add(module+"."+name, m, fn)
+				add(module+"."+name, m, fn, parse.ValueFunction)
 			}
 			for name, n := range m.vars {
 				if n.Kind() != "class_definition" {
 					continue
 				}
-				add(module+"."+name, m, n)
+				add(module+"."+name, m, n, parse.ValueClass)
 				for _, fn := range classFunctions(n) {
-					add(module+"."+name+"."+pyText(m, fn.ChildByFieldName("name")), m, fn)
+					add(module+"."+name+"."+pyText(m, fn.ChildByFieldName("name")), m, fn, parse.ValueMethod)
 				}
 			}
 		}
@@ -101,12 +102,13 @@ func (s *pythonSet) noteTexts() {
 	}
 	table := s.fullNames()
 	for _, t := range v.texts {
-		at, ok := table[t.text]
+		name, ok := table[t.text]
 		if !ok {
 			continue
 		}
 		func() {
 			defer v.uses.Recover(t.module.file)
+			at := name.At
 			d := s.modules[at.File]
 			node := d.tree.RootNode().NamedDescendantForByteRange(uint(at.StartByte), uint(at.EndByte))
 			for node != nil && (int(node.StartByte()) != at.StartByte || int(node.EndByte()) != at.EndByte) {
@@ -119,4 +121,23 @@ func (s *pythonSet) noteTexts() {
 			s.addValue(t.module, pythonDefinition{d, node}, parse.SiteText, t.node, line, call, handed, false, false)
 		}()
 	}
+}
+
+// RunWithRegistrations builds the report as Run does and collects the registration rows of
+// step 06 while the files are open. The report is the same as Run's.
+func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.Check) (*analysis.AnalysisReport, parse.Registrations, error) {
+	if entry == "" && !inv.HasLanguage(lang.Python) {
+		return nil, parse.Registrations{}, nil
+	}
+	py, err := openPythonSet(inv)
+	if err != nil {
+		return nil, parse.Registrations{}, err
+	}
+	defer py.close()
+	r, uses, err := py.withValueUses(entry, checks)
+	if err != nil {
+		return nil, parse.Registrations{}, err
+	}
+	parse.AddFullNameLines(&uses, py.fullNames(), inv)
+	return r, parse.CollectRegistrations(r, &uses, py.calledInProject), nil
 }

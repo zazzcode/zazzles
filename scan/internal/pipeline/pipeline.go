@@ -7,6 +7,8 @@
 package pipeline
 
 import (
+	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"slices"
@@ -66,6 +68,9 @@ type stages struct {
 }
 
 func productionStages() stages {
+	if os.Getenv(registrationSwitch) == "1" {
+		return registrationStages()
+	}
 	return stages{
 		walk:         func(root string) (parse.Inventory, error) { return readInventory(root, nil) },
 		walkObserved: readInventory,
@@ -209,4 +214,54 @@ func (st stages) run(inv parse.Inventory, entry string, checks []analysis.Check,
 		}
 	}
 	return reports, nil
+}
+
+// registrationSwitch is the unexported switch of step 06, registered functions
+// (.zazz/specifications/report-shared-code-middleware/06-middleware.md; s13 D14). With
+// ZAZZLES_DEBUG_REGISTRATIONS=1 each language runner also collects the registration rows
+// and lists them on standard error, one JSON object per line, for the free measurement of
+// the contract's section 7. The report is the same as without it: no saved field, no
+// reader, no flag and no manifest key. The rule 4 commit, which saves the rows, removes it.
+const registrationSwitch = "ZAZZLES_DEBUG_REGISTRATIONS"
+
+// registrationStages are the production stages with runners that list the registrations.
+func registrationStages() stages {
+	var mu sync.Mutex
+	list := func(language string, r *analysis.AnalysisReport, g parse.Registrations) {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, l := range g.Listing(language, r) {
+			line, err := json.Marshal(l)
+			if err == nil {
+				fmt.Fprintf(os.Stderr, "registration %s\n", line)
+			}
+		}
+	}
+	return stages{
+		walk:         func(root string) (parse.Inventory, error) { return readInventory(root, nil) },
+		walkObserved: readInventory,
+		runners: [runnerCount]runFunc{
+			javascriptRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, opts parse.Options) (*analysis.AnalysisReport, error) {
+				r, g, err := langjs.RunWithRegistrations(inv, entry, checks, opts)
+				if err == nil && r != nil {
+					list("javascript", r, g)
+				}
+				return r, err
+			},
+			pythonRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
+				r, g, err := langpy.RunWithRegistrations(inv, entry, checks)
+				if err == nil && r != nil {
+					list("python", r, g)
+				}
+				return r, err
+			},
+			phpRunner: func(inv parse.Inventory, entry string, checks []analysis.Check, _ parse.Options) (*analysis.AnalysisReport, error) {
+				r, g, err := langphp.RunWithRegistrations(inv, entry, checks)
+				if err == nil && r != nil {
+					list("php", r, g)
+				}
+				return r, err
+			},
+		},
+	}
 }

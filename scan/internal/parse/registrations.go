@@ -1,0 +1,601 @@
+package parse
+
+import (
+	"cmp"
+	"path/filepath"
+	"slices"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// This file is the neutral part of step 06, registered functions
+// (.zazz/specifications/report-shared-code-middleware/06-middleware.md, section 4). It
+// selects, from the collection of value uses of one language (ValueUses), the lines that
+// hand a function of the project to other code, and ties each line to the entries that it
+// can run for. It reads no code and names no framework, queue or library: each language
+// reader has already mapped its grammar to the sites and facts of the collection.
+//
+// For now the rows are only listed (Registrations.Lines) for the free measurement of the
+// contract's section 7; no report carries them.
+
+// The ties of a row (section 4, "Tie a line to entries in two ways, and no third").
+const (
+	// TieOwnLine: the line is an own line of the tied entries: the registration of an entry,
+	// a mark on its handler or on the handler's class, or, for a function entry, a line
+	// that hands its function over.
+	TieOwnLine = "own line"
+	// TieSameObject: the line is a call on an object, or a mark through it, on which the
+	// tied entries are registered or handed over.
+	TieSameObject = "same object"
+	// TieNone: the line is tied to no entry.
+	TieNone = "none"
+)
+
+// The limits of a row (section 4, "Say what was not read").
+const (
+	LimitConditional          = "conditional"
+	LimitObjectUnresolved     = "object_unresolved"
+	LimitDefinitionUnresolved = "definition_unresolved"
+	LimitLinesLeftOut         = "lines_left_out"
+	LimitFilesUnread          = "files_unread"
+)
+
+// The budgets of section 4 ("Keep budgets and show every cut"); the free measurement sets them.
+const (
+	maxLinesPerDefinition = 64
+	maxUntiedRows         = 512
+	maxPackageLines       = 8
+)
+
+// RegistrationRow is one line that hands a function of the project to other code.
+type RegistrationRow struct {
+	// Definition is the function, method, class or inline function handed over, and
+	// DefinitionKind says which. Both are empty for a value that names no definition
+	// (LimitDefinitionUnresolved).
+	Definition     *analysis.Span
+	DefinitionKind string
+	// Site is the site of the use (SiteValue, SiteMark, SiteBase, SiteInline, SiteText).
+	Site string
+	Line analysis.Span
+	// ResultHanded says that the result of a call of the definition is handed over.
+	ResultHanded bool
+	// Object is the receiver, ObjectAt the binding the reader resolves it to. A receiver
+	// that is a name of a package, and a line with no receiver, have no object.
+	Object   string
+	ObjectAt *analysis.Span
+	Tie      string
+	// Tied are the indexes of the tied entries in the report's entries.
+	Tied   []int
+	Limits []string
+	// LinesLeftOut counts the lines of the same definition after the budget.
+	LinesLeftOut int
+	// TopLevel says that the line is in no function, method or inline function that the
+	// collection knows; the free measurement counts rows at top level and inside bodies apart.
+	TopLevel bool
+}
+
+// RegistrationObject is an object on which lines hand functions over.
+type RegistrationObject struct {
+	Name string
+	At   analysis.Span
+	// Entries are the indexes of the entries with a registration of their own that are
+	// registered on the object.
+	Entries []int
+	// HandedTo are the objects that this object, with its entries, is handed to.
+	HandedTo []analysis.Span
+	// PackageValues counts the values of a package handed to the object; PackageLines are
+	// the first lines.
+	PackageValues int
+	PackageLines  []analysis.Span
+}
+
+// Registrations is what the collector gives for one language.
+type Registrations struct {
+	Rows    []RegistrationRow
+	Objects []RegistrationObject
+	// UntiedLeftOut counts the untied rows after the budget of the scan.
+	UntiedLeftOut int
+	// Part, Unclear and TextName count the uses that give no row by 328 A's limits
+	// (HandedPart, LimitUnclear, LimitTextName), for the free measurement.
+	Part     int
+	Unclear  int
+	TextName int
+}
+
+// registrationEntry is what the collector knows of one entry.
+type registrationEntry struct {
+	index    int
+	handlers []analysis.Span
+	// own says that the entry has a registration of its own: a registration whose origin
+	// lies outside its handler (a route, a resolver, a mark that registers). A function
+	// entry has none (its kind says so; its origin is the function itself), and neither
+	// has a file that a server opens by its path (its origin is the file, its handler).
+	own      bool
+	origins  []analysis.Span
+	marks    []analysis.Span // the marks on its handler and on the handler's class
+	handedAt []analysis.Span // a function entry: the lines that hand its function over
+	objects  map[analysis.Span]bool
+}
+
+// CollectRegistrations selects and ties the registration rows of one language report.
+// called says whether the project calls a definition; it is asked only for a definition
+// with an untied row.
+func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called func(analysis.Span) bool) Registrations {
+	var out Registrations
+	if r == nil || uses == nil {
+		return out
+	}
+	entries := registrationEntries(r)
+	classes := classSpans(uses)
+	for i := range entries {
+		readEntry(&entries[i], uses, classes)
+	}
+	functions := functionSpans(uses)
+
+	// The objects and their entries with a registration of their own.
+	objects := map[analysis.Span]*RegistrationObject{}
+	object := func(name string, at analysis.Span) *RegistrationObject {
+		o := objects[at]
+		if o == nil {
+			o = &RegistrationObject{Name: name, At: at}
+			objects[at] = o
+		}
+		return o
+	}
+	for _, u := range uses.Uses {
+		if u.ReceiverAt == nil {
+			continue
+		}
+		for _, e := range entries {
+			if e.own && e.objects[*u.ReceiverAt] {
+				o := object(u.Receiver, *u.ReceiverAt)
+				if !slices.Contains(o.Entries, e.index) {
+					o.Entries = append(o.Entries, e.index)
+				}
+			}
+		}
+	}
+
+	var rows []RegistrationRow
+	for _, u := range uses.Uses {
+		if !selected(u, &out) {
+			continue
+		}
+		if dropped(u, entries, classes) {
+			continue
+		}
+		row := RegistrationRow{Definition: &u.Definition, DefinitionKind: u.DefinitionKind, Site: u.Site, Line: u.Line, ResultHanded: u.ResultHanded,
+			TopLevel: !insideAny(u.Line, functions)}
+		row.Object, row.ObjectAt, row.Limits = objectOf(u.Receiver, u.ReceiverAt, u.ReceiverPackage, u.Conditional)
+		fn := functionEntryOf(u.Definition, entries)
+		row.Tie, row.Tied = ties(u.Line, row.ObjectAt, fn, entries)
+		if row.Tie == TieNone && !keepUntied(row, fn, called) {
+			continue
+		}
+		rows = append(rows, row)
+	}
+
+	for _, v := range uses.Values {
+		switch v.Kind {
+		case CallValueObject:
+			// One link between objects: an object with entries handed to another object.
+			if v.Object != nil && v.ReceiverAt != nil && objects[*v.Object] != nil && len(objects[*v.Object].Entries) > 0 {
+				o := objects[*v.Object]
+				if !slices.Contains(o.HandedTo, *v.ReceiverAt) {
+					o.HandedTo = append(o.HandedTo, *v.ReceiverAt)
+				}
+			}
+		case CallValuePackage:
+			if v.ReceiverAt != nil {
+				o := object(v.Receiver, *v.ReceiverAt)
+				o.PackageValues++
+				if len(o.PackageLines) < maxPackageLines {
+					o.PackageLines = append(o.PackageLines, v.Line)
+				}
+			}
+		case CallValueUnresolved:
+			// A value that names no definition, on an object with entries.
+			if v.ReceiverAt == nil || objects[*v.ReceiverAt] == nil || len(objects[*v.ReceiverAt].Entries) == 0 {
+				continue
+			}
+			row := RegistrationRow{Site: SiteValue, Line: v.Line, TopLevel: !insideAny(v.Line, functions)}
+			row.Object, row.ObjectAt, row.Limits = objectOf(v.Receiver, v.ReceiverAt, false, v.Conditional)
+			row.Limits = append(row.Limits, LimitDefinitionUnresolved)
+			row.Tie, row.Tied = ties(v.Line, row.ObjectAt, nil, entries)
+			if row.Tie != TieNone {
+				rows = append(rows, row)
+			}
+		}
+	}
+
+	out.Rows = budget(rows, &out)
+	for i := range out.Rows {
+		row := &out.Rows[i]
+		if row.ObjectAt != nil {
+			object(row.Object, *row.ObjectAt) // one roster for each object that a row names
+		}
+		files := []string{}
+		if row.Definition != nil {
+			files = append(files, row.Definition.File)
+		}
+		for _, e := range row.Tied {
+			files = append(files, r.Entries[e].Location.Span.File)
+		}
+		if len(uses.FilesHidingUsesOf(files...)) > 0 {
+			row.Limits = append(row.Limits, LimitFilesUnread)
+		}
+		slices.Sort(row.Limits)
+		row.Limits = slices.Compact(row.Limits)
+	}
+	for _, o := range objects {
+		slices.Sort(o.Entries)
+		slices.SortFunc(o.HandedTo, compareSpan)
+		out.Objects = append(out.Objects, *o)
+	}
+	slices.SortFunc(out.Objects, func(a, b RegistrationObject) int { return compareSpan(a.At, b.At) })
+	return out
+}
+
+// registrationEntries reads the handlers and the registration origins of each entry from
+// the neutral rows of the report.
+func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
+	byID := map[string]int{}
+	for i, e := range r.Entries {
+		byID[e.ID] = i
+	}
+	callables := map[string]analysis.Span{}
+	for _, c := range r.Callables {
+		callables[c.ID] = c.Definition.Span
+	}
+	out := make([]registrationEntry, len(r.Entries))
+	for i := range out {
+		out[i] = registrationEntry{index: i, objects: map[analysis.Span]bool{}}
+	}
+	for _, b := range r.DispatchBindings {
+		if i, ok := byID[b.EntryID]; ok {
+			if at, ok := callables[b.CallableID]; ok && !slices.Contains(out[i].handlers, at) {
+				out[i].handlers = append(out[i].handlers, at)
+			}
+		}
+	}
+	for _, g := range r.Registrations {
+		if i, ok := byID[g.EntryID]; ok && g.Origin.Span.File != "" {
+			out[i].origins = append(out[i].origins, g.Origin.Span)
+		}
+	}
+	for i := range out {
+		e := &out[i]
+		for _, o := range e.origins {
+			if r.Entries[i].Kind != analysis.FunctionEntryKind && !insideAny(o, e.handlers) {
+				e.own = true
+			}
+		}
+		if !e.own {
+			e.origins = nil
+		}
+	}
+	return out
+}
+
+// readEntry reads, from the collection, the own lines and the objects of an entry. The
+// object of an entry with a registration of its own is the receiver of the uses on its
+// registration; the object of a function entry is the receiver of the lines that hand its
+// function over.
+func readEntry(e *registrationEntry, uses *ValueUses, classes []analysis.Span) {
+	for _, u := range uses.Uses {
+		if e.own {
+			if u.Site == SiteMark && marksHandler(u.Definition, e.handlers, classes) {
+				e.marks = append(e.marks, u.Line)
+			}
+			if u.ReceiverAt != nil && onAny(u.Line, e.origins) {
+				e.objects[*u.ReceiverAt] = true
+			}
+			continue
+		}
+		if handsOver(u) && holdsAny(u.Definition, e.handlers) {
+			e.handedAt = append(e.handedAt, u.Line)
+			if u.ReceiverAt != nil {
+				e.objects[*u.ReceiverAt] = true
+			}
+		}
+	}
+}
+
+// marksHandler reports a mark on a handler, or on the class that holds a handler.
+func marksHandler(definition analysis.Span, handlers, classes []analysis.Span) bool {
+	for _, h := range handlers {
+		if definition == h {
+			return true
+		}
+		if slices.Contains(classes, definition) && within(h, definition) {
+			return true
+		}
+	}
+	return false
+}
+
+// selected reports a use that the collector reads (section 4): a use that a call or a mark
+// gets, a use assigned to a field of an object (no handing, a receiver), a base or a mark
+// on the definition, and a full name in text. A use handed in part, and a use with the
+// limit unclear or text_name, give no row and are counted.
+func selected(u ValueUse, out *Registrations) bool {
+	switch {
+	case u.HandedTo == HandedPart:
+		out.Part++
+		return false
+	case slices.Contains(u.Limits, LimitUnclear):
+		out.Unclear++
+		return false
+	case slices.Contains(u.Limits, LimitTextName):
+		out.TextName++
+		return false
+	}
+	return handsOver(u) || u.Site == SiteText
+}
+
+// handsOver reports a use that hands the definition to other code.
+func handsOver(u ValueUse) bool {
+	return Handed(u.HandedTo) || u.Site == SiteMark || u.Site == SiteBase || u.HandedTo == "" && u.Receiver != ""
+}
+
+// dropped applies the span rule of section 4: no row from inside an entry with a
+// registration of its own, except the marks on its handler and on its class, and no row
+// for the entry itself.
+func dropped(u ValueUse, entries []registrationEntry, classes []analysis.Span) bool {
+	mark := u.Site == SiteMark || u.HandedTo == HandedMark
+	for _, e := range entries {
+		if !e.own {
+			continue
+		}
+		for _, h := range e.handlers {
+			if within(h, u.Definition) {
+				return true // the handler, or the class or object that holds it
+			}
+			if within(u.Line, h) && !(mark && slices.Contains(e.marks, u.Line)) {
+				return true // inside the handler
+			}
+			for _, c := range classes {
+				if within(h, c) && within(u.Line, c) && !mark {
+					return true // inside a class whose methods are entries: its marks only
+				}
+			}
+		}
+	}
+	return false
+}
+
+// functionEntryOf returns the function entry whose function the definition is, or holds.
+func functionEntryOf(definition analysis.Span, entries []registrationEntry) *registrationEntry {
+	for i := range entries {
+		if !entries[i].own && len(entries[i].handedAt) > 0 && holdsAny(definition, entries[i].handlers) {
+			return &entries[i]
+		}
+	}
+	return nil
+}
+
+// objectOf returns the object of a line and its limits: no object for a receiver of a
+// package or no receiver; object_unresolved for a name of the project with no binding.
+func objectOf(receiver string, at *analysis.Span, pkg, conditional bool) (string, *analysis.Span, []string) {
+	var limits []string
+	if conditional {
+		limits = append(limits, LimitConditional)
+	}
+	switch {
+	case receiver == "" || pkg:
+		return "", nil, limits
+	case at == nil:
+		return receiver, nil, append(limits, LimitObjectUnresolved)
+	}
+	return receiver, at, limits
+}
+
+// ties ties a line to entries. fn is the function entry that the row hands over, if any:
+// it is tied only to entries with a registration of their own. A line that is an entry's
+// registration ties by its own line only.
+func ties(line analysis.Span, object *analysis.Span, fn *registrationEntry, entries []registrationEntry) (string, []int) {
+	var own, same []int
+	registration := false
+	for _, e := range entries {
+		if e.own && onAny(line, e.origins) {
+			registration = true
+		}
+	}
+	for _, e := range entries {
+		if fn != nil && !e.own {
+			continue // two function entries are never tied to each other, nor one to itself
+		}
+		switch {
+		case e.own && (onAny(line, e.origins) || slices.Contains(e.marks, line)):
+			own = append(own, e.index)
+		case !e.own && slices.Contains(e.handedAt, line):
+			own = append(own, e.index)
+		case !registration && object != nil && e.objects[*object]:
+			same = append(same, e.index)
+		}
+	}
+	switch {
+	case len(own) > 0:
+		return TieOwnLine, slices.Concat(own, same)
+	case len(same) > 0:
+		return TieSameObject, same
+	}
+	return TieNone, nil
+}
+
+// keepUntied applies "Save a line only when it can matter": an untied line of a function
+// entry when it names an object, any other when the project never calls the definition.
+func keepUntied(row RegistrationRow, fn *registrationEntry, called func(analysis.Span) bool) bool {
+	if fn != nil {
+		return row.Object != ""
+	}
+	return called == nil || !called(*row.Definition)
+}
+
+// budget keeps at most maxLinesPerDefinition rows for one definition and maxUntiedRows
+// untied rows, in source order, and counts the cuts.
+func budget(rows []RegistrationRow, out *Registrations) []RegistrationRow {
+	slices.SortStableFunc(rows, func(a, b RegistrationRow) int {
+		return cmp.Or(compareSpan(a.Line, b.Line), compareDefinition(a.Definition, b.Definition))
+	})
+	kept := rows[:0]
+	perDefinition := map[analysis.Span]int{}
+	last := map[analysis.Span]int{}
+	untied := 0
+	for _, row := range rows {
+		if row.Definition != nil {
+			d := *row.Definition
+			if perDefinition[d] >= maxLinesPerDefinition {
+				kept[last[d]].LinesLeftOut++
+				continue
+			}
+			perDefinition[d]++
+		}
+		if row.Tie == TieNone {
+			if untied >= maxUntiedRows {
+				out.UntiedLeftOut++
+				continue
+			}
+			untied++
+		}
+		if row.Definition != nil {
+			last[*row.Definition] = len(kept)
+		}
+		kept = append(kept, row)
+	}
+	for i := range kept {
+		if kept[i].LinesLeftOut > 0 {
+			kept[i].Limits = append(kept[i].Limits, LimitLinesLeftOut)
+		}
+	}
+	return kept
+}
+
+func compareDefinition(a, b *analysis.Span) int {
+	switch {
+	case a == nil && b == nil:
+		return 0
+	case a == nil:
+		return -1
+	case b == nil:
+		return 1
+	}
+	return compareSpan(*a, *b)
+}
+
+// classSpans returns the classes that the collection knows.
+func classSpans(uses *ValueUses) []analysis.Span {
+	var out []analysis.Span
+	for _, u := range uses.Uses {
+		if u.DefinitionKind == ValueClass && !slices.Contains(out, u.Definition) {
+			out = append(out, u.Definition)
+		}
+	}
+	return out
+}
+
+// functionSpans returns the functions, methods and inline functions that the collection knows.
+func functionSpans(uses *ValueUses) []analysis.Span {
+	var out []analysis.Span
+	for _, u := range uses.Uses {
+		if u.DefinitionKind != ValueClass && !slices.Contains(out, u.Definition) {
+			out = append(out, u.Definition)
+		}
+	}
+	return out
+}
+
+// within reports that a span lies inside another, or is it.
+func within(inner, outer analysis.Span) bool {
+	return inner.File == outer.File && inner.StartByte >= outer.StartByte && inner.EndByte <= outer.EndByte
+}
+
+// insideAny reports that a span lies inside one of the spans.
+func insideAny(s analysis.Span, spans []analysis.Span) bool {
+	return slices.ContainsFunc(spans, func(o analysis.Span) bool { return within(s, o) })
+}
+
+// holdsAny reports that a definition is one of the spans, or holds it.
+func holdsAny(definition analysis.Span, spans []analysis.Span) bool {
+	return slices.ContainsFunc(spans, func(h analysis.Span) bool { return within(h, definition) })
+}
+
+// onAny reports that a line holds a registration, or lies in one: the line of a use is the
+// call or mark that gets it, and a reader records the call, or a part of it, as the origin.
+func onAny(line analysis.Span, origins []analysis.Span) bool {
+	return slices.ContainsFunc(origins, func(o analysis.Span) bool { return within(o, line) || within(line, o) })
+}
+
+// FullName is a definition of the project that a full name in text names: the dotted
+// module path and name in Python, the namespaced name in PHP.
+type FullName struct {
+	At   analysis.Span
+	Kind string // ValueFunction, ValueMethod or ValueClass
+}
+
+// AddFullNameLines adds a use of the site SiteText for each line of a file that is no
+// program (a configuration or deployment file of the inventory) that spells a full name of
+// the table exactly (analysis.FindFullNames). Such a line has no receiver.
+func AddFullNameLines(uses *ValueUses, table map[string]FullName, inv Inventory) {
+	if len(table) == 0 {
+		return
+	}
+	names := make([]string, 0, len(table))
+	for name := range table {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	paths := slices.Concat(inv.Config, inv.Deploy)
+	for _, l := range analysis.FindFullNames(names, paths, func(path string) ([]byte, error) {
+		return inv.Inputs.ReadFile(filepath.Join(inv.Root, filepath.FromSlash(path)), "source")
+	}) {
+		d := table[l.Name]
+		uses.Add(ValueUse{Definition: d.At, DefinitionKind: d.Kind, Site: SiteText, Line: l.Line, Value: l.Line})
+	}
+	uses.Sort()
+}
+
+// RegistrationListing is one line of the listing that the free measurement reads.
+type RegistrationListing struct {
+	Language string
+	// Row, Object or Scan is set.
+	Row    *RegistrationRow
+	Object *RegistrationObject
+	Scan   *Registrations
+	// Entries are the labels of the tied entries of a row, or of the entries of an object:
+	// the method and path of an HTTP entry, else the name, else the identifier.
+	Entries []string
+}
+
+// Listing returns the rows, the objects and the counts of the scan, one by one, for the
+// free measurement of section 7.
+func (g Registrations) Listing(language string, r *analysis.AnalysisReport) []RegistrationListing {
+	var out []RegistrationListing
+	labels := func(indexes []int) []string {
+		var l []string
+		for _, i := range indexes {
+			l = append(l, EntryLabel(r.Entries[i]))
+		}
+		return l
+	}
+	for i := range g.Rows {
+		out = append(out, RegistrationListing{Language: language, Row: &g.Rows[i], Entries: labels(g.Rows[i].Tied)})
+	}
+	for i := range g.Objects {
+		out = append(out, RegistrationListing{Language: language, Object: &g.Objects[i], Entries: labels(g.Objects[i].Entries)})
+	}
+	counts := Registrations{UntiedLeftOut: g.UntiedLeftOut, Part: g.Part, Unclear: g.Unclear, TextName: g.TextName}
+	return append(out, RegistrationListing{Language: language, Scan: &counts})
+}
+
+// EntryLabel names an entry in the listing: the path of an HTTP entry, else its name,
+// else its identifier.
+func EntryLabel(e analysis.EntryPoint) string {
+	switch {
+	case e.HTTP != nil && e.HTTP.Path != "":
+		return e.HTTP.Path
+	case e.Name != "":
+		return e.Name
+	}
+	return e.ID
+}

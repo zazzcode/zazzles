@@ -24,3 +24,21 @@ sessions. Keep all of them inside the assigned sibling worktree:
   worktree, which the [delegated-agent rules](../../AGENTS.md#delegated-agents) forbid.
 - When starting another session with `start_session`, set `cwd` to the assigned worktree and
   `use_worktree: false`.
+
+## Worktree checks for Go sessions
+
+Open one session at each assigned sibling root. Leave the server working directory
+unset in shared user configuration. Compare the physical path from the session with
+the expected checkout before using navigation. The branch and module name alone do
+not identify a worktree. After switching stacked branches, confirm the new HEAD and
+recheck a symbol from the changed files. See [the common checks](gopls-setup.md#verify-the-checkout)
+and [recovery steps](gopls-setup.md#switching-branches-and-rollback).
+
+| Client | Session check |
+| --- | --- |
+| [Claude Code](gopls-setup.md#claude-code) | Verify the plugin's LSP lookup from this checkout. Avoid a second MCP instance. |
+| [Codex](gopls-setup.md#codex) | Start a new session at the worktree root. Require the expected absolute module path from `go_workspace`. |
+| [Antigravity](gopls-setup.md#antigravity) | Verify an agent lookup in the active workspace before adding another server. |
+
+A configured plugin and a successful agent lookup are separate checks. Record which
+surface actually returned paths. A CLI result does not establish desktop support.

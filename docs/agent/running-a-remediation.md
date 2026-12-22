@@ -70,7 +70,10 @@ the strict check holds.
 
 Use `inspect --require-recommendations REQUEST REPO` for the combined npm,
 pnpm and Yarn inventory. The repository lets intake read a Yarn project's
-committed settings; without it every Yarn project is held. For Python and
+committed settings; without it every Yarn project is held. It also lets intake
+check the saved comparison context against the committed inventory: a
+`comparison binding:` reason means `outcome` would refuse the capture, so
+correct the declaration and capture again before planning. For Python and
 Composer run `coverage --require-recommendations REPO REVISION BUNDLE` on each
 scope. Exit 2 returns diagnostic JSON with a planning hold. Preserve this
 evidence and follow each project's recovery step within the grant. A held Yarn

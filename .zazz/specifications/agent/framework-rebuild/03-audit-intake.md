@@ -35,7 +35,24 @@ the distinction through an installed launcher. Require Agent race tests,
 vet, Markdown, formatting and independent review on the exact stacked
 revision. Leave detectors and their documentation unchanged.
 
+## Bind the comparison capture at intake
+
+`inspect REQUEST REPOSITORY` also binds a saved comparison context to the
+committed inventory, with the checks `outcome`, `trials` and `init` run
+later. It uses the baseline the capture declares, because only those later
+commands know which baseline was pinned. A capture that does not bind adds a
+`comparison binding:` reason, so the result is not qualified and strict
+inspection exits 2; the objective and coverage stay readable. A difference
+in project roots names the declared and the inventory directories. A bundle
+without a comparison context, and `inspect` without a repository, behave as
+before. Verified by `TestInspectRepositoryBindsTheCapture` and
+`TestSignedAuditJourney`.
+
 ## Implementation and review change log
+
+- December 22, 2026. A declaration that listed a workspace member as a
+  project root passed `inspect` and failed only at `outcome`, after the trial
+  had been captured. Bind the capture when `inspect` reads the repository.
 
 - December 13, 2026. Sharded Audit 19 review tightened detector evidence checks on evaluator
   fallback and withheld candidate assessments from Inspect strategy during recovery.

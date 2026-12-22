@@ -147,7 +147,7 @@ func execute(args []string, in io.Reader) (any, error) {
 			}
 			return control.Retain(f, file)
 		case "inspect":
-			return request(f, func(r intake.Request) (intake.Result, error) { return intake.InspectCommitted(args[2], r) })
+			return request(f, func(r intake.Request) (intake.Result, error) { return intake.InspectRepository(args[2], r) })
 		case "init":
 			return initialize(f, args[2])
 		case "status":

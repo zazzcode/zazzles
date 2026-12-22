@@ -164,17 +164,9 @@ func validateCaptureBinding(b Bundle, revision, baseline string, projects map[st
 	if m.Context == nil {
 		return m, fmt.Errorf("comparison capture is missing from saved Audit manifest")
 	}
-	if m.Context.Path != comparisonContextPath || !hexSize(m.Context.SHA256, 64) {
-		return m, fmt.Errorf("comparison capture has an invalid path or SHA-256 pin")
-	}
-	raw, err = readPinned(root, comparisonContextPath, m.Context.SHA256, comparisonContextLimit)
+	c, err := readComparisonCapture(root, m)
 	if err != nil {
 		return m, err
-	}
-	var c comparisonCapture
-	if json.Unmarshal(raw, &c) != nil || c.Schema != comparisonContextSchema || c.Kind != "capture" ||
-		c.Declared.Schema != comparisonContextSchema || c.Declared.Kind != "declaration" || c.Declared.Lineage == "" {
-		return m, fmt.Errorf("saved comparison context is not a supported Audit capture")
 	}
 	if c.Declared.BaselineRevision != baseline {
 		return m, fmt.Errorf("comparison capture baseline revision does not match the pinned baseline")
@@ -190,9 +182,73 @@ func validateCaptureBinding(b Bundle, revision, baseline string, projects map[st
 		roots = append(roots, p.Dir)
 	}
 	if !sameSet(c.Declared.ProjectRoots, roots) {
-		return m, fmt.Errorf("comparison capture declared project roots differ from the committed inventory")
+		slices.Sort(roots)
+		return m, fmt.Errorf("comparison capture declared project roots %q differ from the committed inventory's project directories %q; declare the inventory's directories and capture again",
+			slices.Sorted(slices.Values(c.Declared.ProjectRoots)), roots)
 	}
 	return m, verifyCaptureProjects(m.Projects, c.Observed.Projects, projects, inputs)
+}
+
+// readComparisonCapture reads the comparison capture m pins in the bundle opened at root.
+func readComparisonCapture(root *os.Root, m manifest) (comparisonCapture, error) {
+	var c comparisonCapture
+	if m.Context.Path != comparisonContextPath || !hexSize(m.Context.SHA256, 64) {
+		return c, fmt.Errorf("comparison capture has an invalid path or SHA-256 pin")
+	}
+	raw, err := readPinned(root, comparisonContextPath, m.Context.SHA256, comparisonContextLimit)
+	if err != nil {
+		return c, err
+	}
+	if json.Unmarshal(raw, &c) != nil || c.Schema != comparisonContextSchema || c.Kind != "capture" ||
+		c.Declared.Schema != comparisonContextSchema || c.Declared.Kind != "declaration" || c.Declared.Lineage == "" {
+		return c, fmt.Errorf("saved comparison context is not a supported Audit capture")
+	}
+	return c, nil
+}
+
+// InspectRepository is InspectCommitted that also binds the request's comparison capture to the
+// committed inventory, as Bind does before outcome, trials and init. A capture that does not bind
+// holds the result, so a wrong declaration shows at intake and not after the next capture. The
+// baseline is the one the capture declares: only the later commands know which one was pinned.
+// A bundle saved without a comparison context is inspected as before.
+func InspectRepository(repository string, request Request) (Result, error) {
+	result, err := InspectCommitted(repository, request)
+	if err != nil {
+		return result, err
+	}
+	baseline, saved, err := declaredBaseline(request)
+	if !saved {
+		return result, nil
+	}
+	if err == nil {
+		err = Bind(repository, request, baseline)
+	}
+	if err != nil {
+		result.Reasons = append(result.Reasons, "comparison binding: "+err.Error())
+		slices.Sort(result.Reasons)
+		result.Qualified, result.RecommendationsAvailable = false, false
+	}
+	return result, nil
+}
+
+// declaredBaseline returns the baseline revision the first readable bundle's comparison capture
+// declares, and whether any bundle saved one. Inspect holds a bundle whose manifest cannot be read.
+func declaredBaseline(request Request) (baseline string, saved bool, err error) {
+	for _, b := range request.Bundles {
+		root, err := os.OpenRoot(bundleBase(b.Directory))
+		if err != nil {
+			continue
+		}
+		defer root.Close()
+		raw, err := readPinned(root, manifestPath, b.ManifestSHA256, manifestLimit)
+		var m manifest
+		if err != nil || json.Unmarshal(raw, &m) != nil || m.Context == nil {
+			continue
+		}
+		c, err := readComparisonCapture(root, m)
+		return c.Declared.BaselineRevision, true, err
+	}
+	return "", false, nil
 }
 
 func verifyCaptureProjects(runs []projectRun, observed []observedProject, projects map[string]Project, inputs map[string]map[string]committedInput) error {

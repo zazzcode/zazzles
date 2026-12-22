@@ -72,6 +72,54 @@ func journeyCommand(args []string, seed string, out, diag *bytes.Buffer) int {
 	return 0
 }
 
+// inspectBindsTheCapture checks that the inspect command, given the repository, holds a copy of
+// the request's bundle whose comparison context declares a project root the inventory does not
+// have, and accepts the original. Without the repository nothing is bound.
+func inspectBindsTheCapture(t *testing.T, dir, repo string, request intake.Request) {
+	t.Helper()
+	changed := request
+	changed.Bundles = slices.Clone(request.Bundles)
+	bundle := filepath.Join(dir, "changed-context")
+	if err := os.CopyFS(bundle, os.DirFS(request.Bundles[0].Directory)); err != nil {
+		t.Fatal(err)
+	}
+	object := func(raw []byte) map[string]any {
+		var v map[string]any
+		if err := json.Unmarshal(raw, &v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	file, manifestFile := filepath.Join(bundle, "raw", "comparison-context.json"), filepath.Join(bundle, "raw", "run.json")
+	saved := object(get(t, file))
+	saved["declared"].(map[string]any)["project_roots"] = []string{".", "elsewhere"}
+	manifest := object(get(t, manifestFile))
+	manifest["comparison_context"].(map[string]any)["sha256"] = pin(t, put(t, file, saved))
+	put(t, manifestFile, manifest)
+	for i := range changed.Bundles {
+		changed.Bundles[i].Directory, changed.Bundles[i].ManifestSHA256 = bundle, pin(t, manifestFile)
+	}
+	for _, tc := range []struct {
+		request intake.Request
+		args    []string
+		held    bool
+	}{{request, []string{repo}, false}, {changed, []string{repo}, true}, {changed, nil, false}} {
+		var out, diag bytes.Buffer
+		args := append([]string{"inspect", put(t, filepath.Join(dir, "inspect-binding.json"), tc.request)}, tc.args...)
+		var r intake.Result
+		if code := Run(args, nil, &out, &diag); code != 0 {
+			t.Fatalf("%v: exit %d: %s", args, code, diag.String())
+		}
+		if err := json.Unmarshal(out.Bytes(), &r); err != nil {
+			t.Fatal(err)
+		}
+		held := slices.ContainsFunc(r.Reasons, func(reason string) bool { return strings.HasPrefix(reason, "comparison binding: ") })
+		if held != tc.held || r.Qualified == tc.held {
+			t.Fatalf("%v: qualified=%t reasons=%v, want held %t", args, r.Qualified, r.Reasons, tc.held)
+		}
+	}
+}
+
 func TestSignedAuditJourney(t *testing.T) {
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -89,6 +137,7 @@ func TestSignedAuditJourney(t *testing.T) {
 	if err != nil || len(findings.Keys) != 1 {
 		t.Fatal(err, findings.Reasons, findings.Keys)
 	}
+	inspectBindsTheCapture(t, dir, repo, before)
 	id := findings.Keys[0]
 	b, a, err := comparison.Discover(before.Bundles[0].Directory, after.Bundles[0].Directory)
 	if err != nil {

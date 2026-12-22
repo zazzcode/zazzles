@@ -1,0 +1,3877 @@
+{
+ "note": "The registered functions of the rule 4 captures under testdata/registrations/capture, with hand-written placements, grouped by definition by the scanner's view (analysis.BuildRegistrationView): for each definition its registration_context row and the use IDs inside it, and for each use the smallest definition that holds its sink. The Agent's registration context gives the same rows. Written by TestRegistrationViewCorpus with -update-registrations-capture.",
+ "cases": [
+  {
+   "name": "JavaScript capture, offline",
+   "capture": "js",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:e95b4e6c34546ddd5f32e533b9b710df999b63920c1a77f124750d3af96d7fee",
+      "name": "checkToken",
+      "path": "auth.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+      "name": "checkQuota",
+      "path": "auth.ts",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+      "name": "rateLimit",
+      "path": "auth.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2a790989a2a2bb68b9f41eb4d4fa7a81afec6e61365019b68602eaf2792b7c46",
+      "name": "AdminGuard",
+      "path": "auth.ts",
+      "start_line": 26,
+      "end_line": 30,
+      "registration_ids": [
+       "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+      "name": "listOrders",
+      "path": "handlers.ts",
+      "start_line": 5,
+      "end_line": 7,
+      "registration_ids": [
+       "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc",
+      "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+      "name": "pay",
+      "path": "handlers.ts",
+      "start_line": 9,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+      "name": "ReportsHandler",
+      "path": "handlers.ts",
+      "start_line": 14,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece",
+      "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bedd61ef86a15cd28e49289bbdc673f9031a4bbf554969fcf5973874cbbe2398",
+      "name": "warmCache",
+      "path": "ops.ts",
+      "start_line": 3,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+      "name": "notifyOps",
+      "path": "ops.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": null,
+      "path": "server.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "registration_ids": [
+       "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+    "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+    "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+    "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+    "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  },
+  {
+   "name": "Python capture, offline",
+   "capture": "py",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 4,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
+   "name": "PHP capture, offline",
+   "capture": "php",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:3914ee6ce035d2ff29fb1c87829937561e4b951814b2c8db69877fa3981f4771",
+      "name": "Auth::checkToken",
+      "path": "Auth.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:fae1f4634179cce6b490603a4dfcf6b64be3543d851cb06d69e653320577bce4"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:93a8757f20031e3ec731298938b10f5958f161e680dd0feb3e4f5bbb0aa0184f",
+      "name": "Auth::checkLimit",
+      "path": "Auth.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:b95f8ab010eab164b228ef16f404503f6504bf267cfc77514862b94f638de507"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+      "name": "Auth::audit",
+      "path": "Auth.php",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:31fb5b4ec5287c0a10959f5adb1aa4160eeb2f1bc44cb38048570666b47d8091"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+      "name": "Auth::rateLimit",
+      "path": "Auth.php",
+      "start_line": 22,
+      "end_line": 25,
+      "registration_ids": [
+       "reg:v1:32f976f8d62f34275e79ed4efb955fc7b308677c13fb1da8ea08011aea6b69fc"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 3,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:47f33376f850e9aa28d2c0efac5d6a6563deb76ed96a61d6279a168908d0821c",
+      "name": "AdminGuard",
+      "path": "Auth.php",
+      "start_line": 33,
+      "end_line": 39,
+      "registration_ids": [
+       "reg:v1:e7fe54b4dedcf7b71b581065f48a0ab242fbf6299db8f7032fb2c7034747a099"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+      "name": "ReportsHandler",
+      "path": "Handlers.php",
+      "start_line": 20,
+      "end_line": 27,
+      "registration_ids": [
+       "reg:v1:8639fd7346ebd60ebea5fc6c03a83241217079054137aa4aec9aae09d081810f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2d0612235fcae68bc0baa4dc24a8b35fe8324528c9b7c60958eee7e232ffd8b2",
+      "name": "Ops::warmCache",
+      "path": "Ops.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:398452e16fee306140c6b18a834818b7bd1ab5e2794715b7198e133a6839c137"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5",
+      "name": "Ops::notifyOps",
+      "path": "Ops.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:38b69dba2cdd2f33be978c4da807a29d51a7ba52ffba5621a00f8d21fc7c3bb8"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+    "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+    "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+    "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5"
+   }
+  },
+  {
+   "name": "Express capture, the placements of the reader",
+   "capture": "express",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:aaf1150df320ec70b0c1d659199d99bb642e82284ab62edeb1680159d8946fd8",
+      "name": "requireLogin",
+      "path": "auth.js",
+      "start_line": 1,
+      "end_line": 1,
+      "registration_ids": [
+       "reg:v1:69135818162159fd5eac823a8f3ec9bf57fddbd0b7889e239d4236ed3ca8f628"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 1,
+      "entries_handed_on": 0,
+      "entries_total": 2,
+      "count_source": "ties",
+      "placements": [
+       {
+        "registration_id": "reg:v1:69135818162159fd5eac823a8f3ec9bf57fddbd0b7889e239d4236ed3ca8f628",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:1884f1c7707fc6f3eee8d779f1655acbdb34cc6d65b2462a032e675a7d72e009",
+      "name": "adminOnly",
+      "path": "auth.js",
+      "start_line": 2,
+      "end_line": 2,
+      "registration_ids": [
+       "reg:v1:2577d6dc9391bffed16c0a1f75969fd1739468c5d59b2684155584a5c7816d60"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [
+       {
+        "registration_id": "reg:v1:2577d6dc9391bffed16c0a1f75969fd1739468c5d59b2684155584a5c7816d60",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:4bd016f3337b249008242f4ca14a9de2cc440388c5b3a5fbd07b0125a7547b37",
+      "name": "rateLimit",
+      "path": "auth.js",
+      "start_line": 3,
+      "end_line": 3,
+      "registration_ids": [
+       "reg:v1:59729b88966d800046ce476472c5a8f7defad67695df3e85edabee957a9b05a1"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 1,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [
+       {
+        "registration_id": "reg:v1:59729b88966d800046ce476472c5a8f7defad67695df3e85edabee957a9b05a1",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2451b571549adffe74d5c404a9b41c1b0feb8c26359f80df3883219586dcebb7",
+      "name": "audit",
+      "path": "auth.js",
+      "start_line": 4,
+      "end_line": 4,
+      "registration_ids": [
+       "reg:v1:fb0e305ec3665bd581a11fd1c83570f06806f1f440c56966a45e5b053f28f366"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 2,
+      "entries_handed_on": 1,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    }
+   ],
+   "registered_in": {}
+  },
+  {
+   "name": "Next.js capture, a row of the site kind reader",
+   "capture": "next",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:8f351d8b8682a00bd0820e7f3d2b1d27fa65b50bffe341013b7cbfcc6b467364",
+      "name": "middleware",
+      "path": "middleware.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:d0acb8e6d3d4214e287e10e29474d503dcce6c9dc40a82dc50224250cd3729ee"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [
+       {
+        "registration_id": "reg:v1:d0acb8e6d3d4214e287e10e29474d503dcce6c9dc40a82dc50224250cd3729ee",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    }
+   ],
+   "registered_in": {}
+  },
+  {
+   "name": "a function entry's row on bus settled before its routes",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "entries_total": 4,
+      "count_source": "model",
+      "placements": [
+       {
+        "registration_id": "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 4,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
+   "name": "a same-object row settled by a group of its object",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      0,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "object",
+       "kind": "http",
+       "object_id": null,
+       "path": null
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "after_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": 4,
+      "count_source": "model",
+      "placements": [
+       {
+        "registration_id": "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52",
+        "source": "model",
+        "runs": "after_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "object",
+         "object_id": null,
+         "path": null,
+         "kind": "http"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 4,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
+   "name": "an untied function entry's row settled by the folder group of the scan root",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      6,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "folder",
+       "kind": "http",
+       "object_id": null,
+       "path": "."
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 4,
+      "entries_total": 4,
+      "count_source": "model",
+      "placements": [
+       {
+        "registration_id": "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "folder",
+         "object_id": null,
+         "path": ".",
+         "kind": "http"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
+   "name": "a function entry's row given a group of function entries, none counted",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      3,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "named_object",
+       "kind": "function",
+       "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
+       "path": null
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 4,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "named_object",
+         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
+         "path": null,
+         "kind": "function"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
+   "name": "a folder group without a member",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      0,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "folder",
+       "kind": "http",
+       "object_id": null,
+       "path": "src"
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:38b063ee55ae7c42442f63d24c995fae037173fa079dd478d0ae4cf9df9db809",
+      "name": "check_token",
+      "path": "auth.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "folder",
+         "object_id": null,
+         "path": "src",
+         "kind": "http"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:b26e537971a31b3dc93696b8dbf1e8652574923fffc231a4f271b40f017de337",
+      "name": "check_limit",
+      "path": "auth.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+      "name": "audit_request",
+      "path": "auth.py",
+      "start_line": 12,
+      "end_line": 13,
+      "registration_ids": [
+       "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 4,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+      "name": "rate_limit",
+      "path": "auth.py",
+      "start_line": 16,
+      "end_line": 17,
+      "registration_ids": [
+       "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 4,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:3f73a1950e9071106b1da0d21e30b404b492098cd9fb2931ca83592f6e7d0b6c",
+      "name": "AdminGuard",
+      "path": "auth.py",
+      "start_line": 24,
+      "end_line": 26,
+      "registration_ids": [
+       "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6c8a1dc289fa6b0805e91fe3f43a98623171ba3e478a27698290b0b381b9436c",
+      "name": "warm_cache",
+      "path": "ops.py",
+      "start_line": 4,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+      "name": "notify_ops",
+      "path": "ops.py",
+      "start_line": 8,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:23973f47ebcaae3b864c5b2f5185c93b57072d2309981f932e6cc8cf38618e29": "fn:v1:bbdd405b57e43ad1939afa6a2933a7e9c79a5c13149717fa7c0bd608418b0212",
+    "candidate:v1:d9a0bc52b37640f846c7817d6b10d52b1732d618902673411bb22615f796ef80": "fn:v1:0ff3cf2b505600999d6eff6d3f7bff02961765905e9bded39f6d329f91ea8908",
+    "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a"
+   }
+  },
+  {
+   "name": "a same-object row settled with these entries, every function entry on the object",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:e95b4e6c34546ddd5f32e533b9b710df999b63920c1a77f124750d3af96d7fee",
+      "name": "checkToken",
+      "path": "auth.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": 5,
+      "count_source": "model",
+      "placements": [
+       {
+        "registration_id": "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+      "name": "checkQuota",
+      "path": "auth.ts",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+      "name": "rateLimit",
+      "path": "auth.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2a790989a2a2bb68b9f41eb4d4fa7a81afec6e61365019b68602eaf2792b7c46",
+      "name": "AdminGuard",
+      "path": "auth.ts",
+      "start_line": 26,
+      "end_line": 30,
+      "registration_ids": [
+       "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+      "name": "listOrders",
+      "path": "handlers.ts",
+      "start_line": 5,
+      "end_line": 7,
+      "registration_ids": [
+       "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc",
+      "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+      "name": "pay",
+      "path": "handlers.ts",
+      "start_line": 9,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+      "name": "ReportsHandler",
+      "path": "handlers.ts",
+      "start_line": 14,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece",
+      "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bedd61ef86a15cd28e49289bbdc673f9031a4bbf554969fcf5973874cbbe2398",
+      "name": "warmCache",
+      "path": "ops.ts",
+      "start_line": 3,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+      "name": "notifyOps",
+      "path": "ops.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": null,
+      "path": "server.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "registration_ids": [
+       "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+    "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+    "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+    "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+    "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  },
+  {
+   "name": "each runs and reach that settles nothing",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      4,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "called_inside_handlers",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      5,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "not_for_requests",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      6,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "cannot_tell",
+      "runs": "cannot_tell",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      7,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "cannot_tell",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    },
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      3,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "is_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:e95b4e6c34546ddd5f32e533b9b710df999b63920c1a77f124750d3af96d7fee",
+      "name": "checkToken",
+      "path": "auth.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+      "name": "checkQuota",
+      "path": "auth.ts",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3",
+        "source": "model",
+        "runs": "not_for_requests",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+      "name": "rateLimit",
+      "path": "auth.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2a790989a2a2bb68b9f41eb4d4fa7a81afec6e61365019b68602eaf2792b7c46",
+      "name": "AdminGuard",
+      "path": "auth.ts",
+      "start_line": 26,
+      "end_line": 30,
+      "registration_ids": [
+       "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+      "name": "listOrders",
+      "path": "handlers.ts",
+      "start_line": 5,
+      "end_line": 7,
+      "registration_ids": [
+       "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef",
+        "source": "model",
+        "runs": "called_inside_handlers",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc",
+      "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+      "name": "pay",
+      "path": "handlers.ts",
+      "start_line": 9,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f",
+        "source": "model",
+        "runs": "cannot_tell",
+        "reach": "cannot_tell",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+      "name": "ReportsHandler",
+      "path": "handlers.ts",
+      "start_line": 14,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "cannot_tell",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece",
+      "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bedd61ef86a15cd28e49289bbdc673f9031a4bbf554969fcf5973874cbbe2398",
+      "name": "warmCache",
+      "path": "ops.ts",
+      "start_line": 3,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+      "name": "notifyOps",
+      "path": "ops.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b",
+        "source": "model",
+        "runs": "is_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": null,
+      "path": "server.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "registration_ids": [
+       "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+    "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+    "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+    "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+    "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  },
+  {
+   "name": "an inline function entry's row given a group of its own object's function entries",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      8,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "object",
+       "kind": "function",
+       "object_id": null,
+       "path": null
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:e95b4e6c34546ddd5f32e533b9b710df999b63920c1a77f124750d3af96d7fee",
+      "name": "checkToken",
+      "path": "auth.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+      "name": "checkQuota",
+      "path": "auth.ts",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+      "name": "rateLimit",
+      "path": "auth.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2a790989a2a2bb68b9f41eb4d4fa7a81afec6e61365019b68602eaf2792b7c46",
+      "name": "AdminGuard",
+      "path": "auth.ts",
+      "start_line": 26,
+      "end_line": 30,
+      "registration_ids": [
+       "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+      "name": "listOrders",
+      "path": "handlers.ts",
+      "start_line": 5,
+      "end_line": 7,
+      "registration_ids": [
+       "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc",
+      "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+      "name": "pay",
+      "path": "handlers.ts",
+      "start_line": 9,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+      "name": "ReportsHandler",
+      "path": "handlers.ts",
+      "start_line": 14,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece",
+      "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bedd61ef86a15cd28e49289bbdc673f9031a4bbf554969fcf5973874cbbe2398",
+      "name": "warmCache",
+      "path": "ops.ts",
+      "start_line": 3,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+      "name": "notifyOps",
+      "path": "ops.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": null,
+      "path": "server.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "registration_ids": [
+       "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [
+       {
+        "registration_id": "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "object",
+         "object_id": null,
+         "path": null,
+         "kind": "function"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+    "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+    "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+    "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+    "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  },
+  {
+   "name": "limits of a row and the scan's cut",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      1,
+      "limits"
+     ],
+     "value": [
+      "conditional",
+      "object_unresolved"
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "untied_left_out"
+     ],
+     "value": 3
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:e95b4e6c34546ddd5f32e533b9b710df999b63920c1a77f124750d3af96d7fee",
+      "name": "checkToken",
+      "path": "auth.ts",
+      "start_line": 3,
+      "end_line": 6,
+      "registration_ids": [
+       "reg:v1:e6fa4d4b2b49dedb47e41d01d800b2a2bc257b1c55e3d648e19b07ca24e4d31e"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "conditional",
+       "object_unresolved",
+       "untied_left_out"
+      ],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+      "name": "checkQuota",
+      "path": "auth.ts",
+      "start_line": 8,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:9a71d11efa8b62c4368cb7a5792685df66c9624150d2a3b2b0d7c4f29d2b4ff3"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+      "name": "rateLimit",
+      "path": "auth.ts",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:56ac9eb32270961a7fe6c6f47af5e6dea4baff9c07f95f4bba88ff97c924f9d2"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2a790989a2a2bb68b9f41eb4d4fa7a81afec6e61365019b68602eaf2792b7c46",
+      "name": "AdminGuard",
+      "path": "auth.ts",
+      "start_line": 26,
+      "end_line": 30,
+      "registration_ids": [
+       "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+      "name": "listOrders",
+      "path": "handlers.ts",
+      "start_line": 5,
+      "end_line": 7,
+      "registration_ids": [
+       "reg:v1:b793117a0753193b555ae2e82ed05f00631d525b3124f2cf70f5b579ae17b8ef"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc",
+      "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+      "name": "pay",
+      "path": "handlers.ts",
+      "start_line": 9,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:8f6b41d208138533a2b67de69d50b207a36b4598ad74b763f98e7a3f36a5190f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+      "name": "ReportsHandler",
+      "path": "handlers.ts",
+      "start_line": 14,
+      "end_line": 18,
+      "registration_ids": [
+       "reg:v1:a53bb94383ac4e97a0dcf7e32ed7717b8c36c2d0390067febb558cbd2994b4ba"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece",
+      "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:bedd61ef86a15cd28e49289bbdc673f9031a4bbf554969fcf5973874cbbe2398",
+      "name": "warmCache",
+      "path": "ops.ts",
+      "start_line": 3,
+      "end_line": 5,
+      "registration_ids": [
+       "reg:v1:aa29b6166319fa7f1ca96332f73234bb879a596a57401e3fe98f4708a5277255"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+      "name": "notifyOps",
+      "path": "ops.ts",
+      "start_line": 7,
+      "end_line": 9,
+      "registration_ids": [
+       "reg:v1:6c124129c888d8003aac05dcaccc9678c2d4df125cbfcaa91f151b4a90d9775b"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": null,
+      "path": "server.ts",
+      "start_line": 19,
+      "end_line": 23,
+      "registration_ids": [
+       "reg:v1:970a8a06aa96a53dfe226056cf8005e7aa2f9978eaa681843e4e29f7e5c5c232"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [
+       "untied_left_out"
+      ],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:008aa4a1c2584b300556b70e45576b2636861f7b0caed754accf4ab9433d4bbc": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:13762060d74f2980cdfada31f27de22fa4ca613e63f082ad4a3e5726fcfac266": "fn:v1:76d1997e257ebe34bcdb1e75aa096af925975971cbadf1408098c09550a5900a",
+    "candidate:v1:23a497bbccfba94ca80f0d6682ae9fb5a749f911e369706a32d19e5fad031f39": "fn:v1:ed60f06c5828656e72122836d7d0b77d9d07a684ca7c560afdabda18bcc5b455",
+    "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:39c6c099b87d1776cad2f1be15d7608abdfac0703497e9ef03cee98fa40aaece": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1": "fn:v1:aafcc6c69c56f849b970f9a522503fff29524f100af3d340b150344c0b7fa90b",
+    "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
+    "candidate:v1:6a50bb3748466eb4e043e70e04f0ec1b928116ee4db3a03fe548e09b0615da90": "fn:v1:d503610018a7c4c7bd1abf9adccff449c0b52f885895ff7382babe32a304fee0",
+    "candidate:v1:972230d239029c373a03f4980b85801ad2c6648dd9eb734f836916a905544a74": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
+    "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+    "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f"
+   }
+  },
+  {
+   "name": "a function entry's row settled after the routes of its object",
+   "capture": "php",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      3,
+      "placement"
+     ],
+     "value": {
+      "group": null,
+      "order": null,
+      "reach": "these_entries",
+      "runs": "after_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:3914ee6ce035d2ff29fb1c87829937561e4b951814b2c8db69877fa3981f4771",
+      "name": "Auth::checkToken",
+      "path": "Auth.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:fae1f4634179cce6b490603a4dfcf6b64be3543d851cb06d69e653320577bce4"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:93a8757f20031e3ec731298938b10f5958f161e680dd0feb3e4f5bbb0aa0184f",
+      "name": "Auth::checkLimit",
+      "path": "Auth.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:b95f8ab010eab164b228ef16f404503f6504bf267cfc77514862b94f638de507"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+      "name": "Auth::audit",
+      "path": "Auth.php",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:31fb5b4ec5287c0a10959f5adb1aa4160eeb2f1bc44cb38048570666b47d8091"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "entries_total": 3,
+      "count_source": "model",
+      "placements": [
+       {
+        "registration_id": "reg:v1:31fb5b4ec5287c0a10959f5adb1aa4160eeb2f1bc44cb38048570666b47d8091",
+        "source": "model",
+        "runs": "after_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+      "name": "Auth::rateLimit",
+      "path": "Auth.php",
+      "start_line": 22,
+      "end_line": 25,
+      "registration_ids": [
+       "reg:v1:32f976f8d62f34275e79ed4efb955fc7b308677c13fb1da8ea08011aea6b69fc"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 3,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:47f33376f850e9aa28d2c0efac5d6a6563deb76ed96a61d6279a168908d0821c",
+      "name": "AdminGuard",
+      "path": "Auth.php",
+      "start_line": 33,
+      "end_line": 39,
+      "registration_ids": [
+       "reg:v1:e7fe54b4dedcf7b71b581065f48a0ab242fbf6299db8f7032fb2c7034747a099"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+      "name": "ReportsHandler",
+      "path": "Handlers.php",
+      "start_line": 20,
+      "end_line": 27,
+      "registration_ids": [
+       "reg:v1:8639fd7346ebd60ebea5fc6c03a83241217079054137aa4aec9aae09d081810f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2d0612235fcae68bc0baa4dc24a8b35fe8324528c9b7c60958eee7e232ffd8b2",
+      "name": "Ops::warmCache",
+      "path": "Ops.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:398452e16fee306140c6b18a834818b7bd1ab5e2794715b7198e133a6839c137"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5",
+      "name": "Ops::notifyOps",
+      "path": "Ops.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:38b69dba2cdd2f33be978c4da807a29d51a7ba52ffba5621a00f8d21fc7c3bb8"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+    "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+    "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+    "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5"
+   }
+  },
+  {
+   "name": "a group by folder on a class handed to the router",
+   "capture": "php",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      7,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "folder",
+       "kind": "http",
+       "object_id": null,
+       "path": "."
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:3914ee6ce035d2ff29fb1c87829937561e4b951814b2c8db69877fa3981f4771",
+      "name": "Auth::checkToken",
+      "path": "Auth.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:fae1f4634179cce6b490603a4dfcf6b64be3543d851cb06d69e653320577bce4"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:93a8757f20031e3ec731298938b10f5958f161e680dd0feb3e4f5bbb0aa0184f",
+      "name": "Auth::checkLimit",
+      "path": "Auth.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:b95f8ab010eab164b228ef16f404503f6504bf267cfc77514862b94f638de507"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+      "name": "Auth::audit",
+      "path": "Auth.php",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:31fb5b4ec5287c0a10959f5adb1aa4160eeb2f1bc44cb38048570666b47d8091"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+      "name": "Auth::rateLimit",
+      "path": "Auth.php",
+      "start_line": 22,
+      "end_line": 25,
+      "registration_ids": [
+       "reg:v1:32f976f8d62f34275e79ed4efb955fc7b308677c13fb1da8ea08011aea6b69fc"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 3,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:47f33376f850e9aa28d2c0efac5d6a6563deb76ed96a61d6279a168908d0821c",
+      "name": "AdminGuard",
+      "path": "Auth.php",
+      "start_line": 33,
+      "end_line": 39,
+      "registration_ids": [
+       "reg:v1:e7fe54b4dedcf7b71b581065f48a0ab242fbf6299db8f7032fb2c7034747a099"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+      "name": "ReportsHandler",
+      "path": "Handlers.php",
+      "start_line": 20,
+      "end_line": 27,
+      "registration_ids": [
+       "reg:v1:8639fd7346ebd60ebea5fc6c03a83241217079054137aa4aec9aae09d081810f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "entries_total": 8,
+      "count_source": "model",
+      "placements": [
+       {
+        "registration_id": "reg:v1:8639fd7346ebd60ebea5fc6c03a83241217079054137aa4aec9aae09d081810f",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "folder",
+         "object_id": null,
+         "path": ".",
+         "kind": "http"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2d0612235fcae68bc0baa4dc24a8b35fe8324528c9b7c60958eee7e232ffd8b2",
+      "name": "Ops::warmCache",
+      "path": "Ops.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:398452e16fee306140c6b18a834818b7bd1ab5e2794715b7198e133a6839c137"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5",
+      "name": "Ops::notifyOps",
+      "path": "Ops.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:38b69dba2cdd2f33be978c4da807a29d51a7ba52ffba5621a00f8d21fc7c3bb8"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+    "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+    "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+    "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5"
+   }
+  },
+  {
+   "name": "own lines of a route and a group of function entries: kinds mixed",
+   "capture": "php",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "registrations",
+      6,
+      "placement"
+     ],
+     "value": {
+      "group": {
+       "by": "named_object",
+       "kind": "function",
+       "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
+       "path": null
+      },
+      "order": null,
+      "reach": "group",
+      "runs": "before_the_handler",
+      "source": "model"
+     }
+    }
+   ],
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:3914ee6ce035d2ff29fb1c87829937561e4b951814b2c8db69877fa3981f4771",
+      "name": "Auth::checkToken",
+      "path": "Auth.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:fae1f4634179cce6b490603a4dfcf6b64be3543d851cb06d69e653320577bce4"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:93a8757f20031e3ec731298938b10f5958f161e680dd0feb3e4f5bbb0aa0184f",
+      "name": "Auth::checkLimit",
+      "path": "Auth.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:b95f8ab010eab164b228ef16f404503f6504bf267cfc77514862b94f638de507"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 3,
+      "count_source": "model",
+      "placements": [
+       {
+        "registration_id": "reg:v1:b95f8ab010eab164b228ef16f404503f6504bf267cfc77514862b94f638de507",
+        "source": "model",
+        "runs": "before_the_handler",
+        "reach": "group",
+        "group": {
+         "by": "named_object",
+         "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
+         "path": null,
+         "kind": "function"
+        }
+       }
+      ],
+      "limits": [],
+      "outcomes": {},
+      "kinds": {
+       "function": 2,
+       "http": 1
+      }
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+      "name": "Auth::audit",
+      "path": "Auth.php",
+      "start_line": 17,
+      "end_line": 20,
+      "registration_ids": [
+       "reg:v1:31fb5b4ec5287c0a10959f5adb1aa4160eeb2f1bc44cb38048570666b47d8091"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+      "name": "Auth::rateLimit",
+      "path": "Auth.php",
+      "start_line": 22,
+      "end_line": 25,
+      "registration_ids": [
+       "reg:v1:32f976f8d62f34275e79ed4efb955fc7b308677c13fb1da8ea08011aea6b69fc"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 3,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:47f33376f850e9aa28d2c0efac5d6a6563deb76ed96a61d6279a168908d0821c",
+      "name": "AdminGuard",
+      "path": "Auth.php",
+      "start_line": 33,
+      "end_line": 39,
+      "registration_ids": [
+       "reg:v1:e7fe54b4dedcf7b71b581065f48a0ab242fbf6299db8f7032fb2c7034747a099"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+      "name": "ReportsHandler",
+      "path": "Handlers.php",
+      "start_line": 20,
+      "end_line": 27,
+      "registration_ids": [
+       "reg:v1:8639fd7346ebd60ebea5fc6c03a83241217079054137aa4aec9aae09d081810f"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 3,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:2d0612235fcae68bc0baa4dc24a8b35fe8324528c9b7c60958eee7e232ffd8b2",
+      "name": "Ops::warmCache",
+      "path": "Ops.php",
+      "start_line": 7,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:398452e16fee306140c6b18a834818b7bd1ab5e2794715b7198e133a6839c137"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 5,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {},
+      "kinds": null
+     },
+     "records": []
+    },
+    {
+     "row": {
+      "id": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5",
+      "name": "Ops::notifyOps",
+      "path": "Ops.php",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:38b69dba2cdd2f33be978c4da807a29d51a7ba52ffba5621a00f8d21fc7c3bb8"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:32f3e569ae2a45192a01580b6bddcf6ae50050c59122fc42ac4ff6d36003ec10": "fn:v1:9a4e02c01d61f2da63b8aba6ede68445eb28f100fdf41b1465aaa674f1f28505",
+    "candidate:v1:38e3f6a3fae845bff9769c2f139ed7f4740d73c9d9f8e3f1800499c648cc0191": "fn:v1:6d79e90bd9dafdfb3047fe6a773020e01f1e1767d8db557d0f97a28bcbedc4bb",
+    "candidate:v1:7396321d97f4a4b9fe317b975d5c9d65b04094424034e7ae969424b98b58754e": "fn:v1:4b5cd560da83d5245732ae03f28ba5686f45e171ac8ff87140ea3884e868732a",
+    "candidate:v1:9a3b5e77a0572a32577c8f62363d0297c1b4e6c43ac07721a145ede1d4108233": "fn:v1:11c837786991c7f496d0547ed7b1b5bcc0dc87b96abbae15b89c3c6e00b1a8e5"
+   }
+  }
+ ]
+}

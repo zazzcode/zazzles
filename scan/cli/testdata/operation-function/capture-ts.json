@@ -9168,30 +9168,11 @@
     "included_pages": [],
     "registrations": [
       {
-        "id": "reg:v1:226bb6d2f9988f8e8da95e236e2fcd1981346d88010bbe255d1524a1b084b85d",
-        "site": {
-          "kind": "value",
-          "sha256": "203e5eb48467e348a703e308f4871d371ec9b7d971e40c5d3daa98b2bec6dff7",
-          "span": {
-            "file": "server.ts",
-            "start_line": 30,
-            "end_line": 30,
-            "start_byte": 746,
-            "end_byte": 781
-          }
-        },
-        "definition": {
-          "name": "guard",
-          "result_handed": true,
-          "sha256": "a4d8fb6de2d06e912ccd4cd9e8fc08e3723d2fce58e4b7491ba4f8ab868d200a",
-          "span": {
-            "file": "lib/tasks.ts",
-            "start_line": 8,
-            "end_line": 13,
-            "start_byte": 190,
-            "end_byte": 343
-          }
-        },
+        "site_kind": "value",
+        "site": "server.ts:30-30@746-781",
+        "name": "guard",
+        "result_handed": true,
+        "definition": "lib/tasks.ts:8-13@190-343",
         "object_id": "obj:v1:171cd971df4fb1cf980f75b3435cf97b9d860175282ad4cbeb8a0814650633fc",
         "object_tie": "none",
         "entry_ids": [
@@ -9206,14 +9187,7 @@
       {
         "id": "obj:v1:171cd971df4fb1cf980f75b3435cf97b9d860175282ad4cbeb8a0814650633fc",
         "label": "app",
-        "sha256": "203e5eb48467e348a703e308f4871d371ec9b7d971e40c5d3daa98b2bec6dff7",
-        "span": {
-          "file": "server.ts",
-          "start_line": 6,
-          "end_line": 6,
-          "start_byte": 181,
-          "end_byte": 196
-        },
+        "binding": "server.ts:6-6@181-196",
         "entry_ids": [
           "entry:v1:35a75d86e8ed103879ffd73c94570d4ea2feb0c13dc0a18a8be6a800d4f2a26c",
           "entry:v1:5d99cf0519fe271d0fab90df870b57dcb0c9146ccfefb699217fd6f40104cbb2",
@@ -9233,6 +9207,7 @@
         "unresolved_values": 0
       }
     ],
+    "file_digests": [],
     "untied_left_out": 0,
     "untied_without_object": 0
   },

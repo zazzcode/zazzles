@@ -6377,224 +6377,11 @@
     "included_pages": [],
     "registrations": [
       {
-        "id": "reg:v1:31fb5b4ec5287c0a10959f5adb1aa4160eeb2f1bc44cb38048570666b47d8091",
-        "site": {
-          "kind": "value",
-          "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e",
-          "span": {
-            "file": "index.php",
-            "start_line": 19,
-            "end_line": 19,
-            "start_byte": 350,
-            "end_byte": 383
-          }
-        },
-        "definition": {
-          "name": "Auth::audit",
-          "result_handed": false,
-          "sha256": "965c736baa576ac7b527433bf8c9b32412430a084eceb5cda81cd8b863d1671c",
-          "span": {
-            "file": "Auth.php",
-            "start_line": 17,
-            "end_line": 20,
-            "start_byte": 258,
-            "end_byte": 358
-          }
-        },
-        "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
-        "object_tie": "not_function_entries",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:32f976f8d62f34275e79ed4efb955fc7b308677c13fb1da8ea08011aea6b69fc",
-        "site": {
-          "kind": "value",
-          "sha256": "f44ae6d7b2d11afb920015a4445d686d496955ab3f60ebcffa71d6bce4167964",
-          "span": {
-            "file": "Wiring.php",
-            "start_line": 7,
-            "end_line": 7,
-            "start_byte": 52,
-            "end_byte": 92
-          }
-        },
-        "definition": {
-          "name": "Auth::rateLimit",
-          "result_handed": false,
-          "sha256": "965c736baa576ac7b527433bf8c9b32412430a084eceb5cda81cd8b863d1671c",
-          "span": {
-            "file": "Auth.php",
-            "start_line": 22,
-            "end_line": 25,
-            "start_byte": 364,
-            "end_byte": 477
-          }
-        },
-        "object_id": "obj:v1:9b063ca703346939a96fd36dcc8d81014cbd873a9827b9b1109cf3757315e240",
-        "object_tie": "none",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:38b69dba2cdd2f33be978c4da807a29d51a7ba52ffba5621a00f8d21fc7c3bb8",
-        "site": {
-          "kind": "value",
-          "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e",
-          "span": {
-            "file": "index.php",
-            "start_line": 21,
-            "end_line": 21,
-            "start_byte": 429,
-            "end_byte": 474
-          }
-        },
-        "definition": {
-          "name": "Ops::notifyOps",
-          "result_handed": false,
-          "sha256": "1815fe947a4f9d47c13a03421bddfdd7e832782e331bc6a947c1ea27da81b765",
-          "span": {
-            "file": "Ops.php",
-            "start_line": 12,
-            "end_line": 15,
-            "start_byte": 128,
-            "end_byte": 230
-          }
-        },
-        "object_id": "obj:v1:f684346f22e1439ae7e133fd07e4ed89346741f745d2010cb1c9cf7c2a06939b",
-        "object_tie": "none",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:398452e16fee306140c6b18a834818b7bd1ab5e2794715b7198e133a6839c137",
-        "site": {
-          "kind": "value",
-          "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e",
-          "span": {
-            "file": "index.php",
-            "start_line": 20,
-            "end_line": 20,
-            "start_byte": 385,
-            "end_byte": 427
-          }
-        },
-        "definition": {
-          "name": "Ops::warmCache",
-          "result_handed": false,
-          "sha256": "1815fe947a4f9d47c13a03421bddfdd7e832782e331bc6a947c1ea27da81b765",
-          "span": {
-            "file": "Ops.php",
-            "start_line": 7,
-            "end_line": 10,
-            "start_byte": 39,
-            "end_byte": 122
-          }
-        },
-        "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
-        "object_tie": "all_entries",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:8639fd7346ebd60ebea5fc6c03a83241217079054137aa4aec9aae09d081810f",
-        "site": {
-          "kind": "value",
-          "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e",
-          "span": {
-            "file": "index.php",
-            "start_line": 25,
-            "end_line": 25,
-            "start_byte": 624,
-            "end_byte": 673
-          }
-        },
-        "definition": {
-          "name": "ReportsHandler",
-          "result_handed": false,
-          "sha256": "8241f7b10b9eefa380340e3bc5bc9e1d1963375c4c80e6e6e0c8c188c9ab2dc8",
-          "span": {
-            "file": "Handlers.php",
-            "start_line": 20,
-            "end_line": 27,
-            "start_byte": 313,
-            "end_byte": 474
-          }
-        },
-        "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
-        "object_tie": "not_function_entries",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:b95f8ab010eab164b228ef16f404503f6504bf267cfc77514862b94f638de507",
-        "site": {
-          "kind": "value",
-          "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e",
-          "span": {
-            "file": "index.php",
-            "start_line": 24,
-            "end_line": 24,
-            "start_byte": 537,
-            "end_byte": 622
-          }
-        },
-        "definition": {
-          "name": "Auth::checkLimit",
-          "result_handed": false,
-          "sha256": "965c736baa576ac7b527433bf8c9b32412430a084eceb5cda81cd8b863d1671c",
-          "span": {
-            "file": "Auth.php",
-            "start_line": 12,
-            "end_line": 15,
-            "start_byte": 150,
-            "end_byte": 252
-          }
-        },
-        "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
-        "object_tie": "none",
-        "entry_ids": [
-          "entry:v1:3c5b73a3c520e7a41bc69e5704f2944f228653a64f0237ffeb6b83b6a91f1dee"
-        ],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:e7fe54b4dedcf7b71b581065f48a0ab242fbf6299db8f7032fb2c7034747a099",
-        "site": {
-          "kind": "value",
-          "sha256": "8241f7b10b9eefa380340e3bc5bc9e1d1963375c4c80e6e6e0c8c188c9ab2dc8",
-          "span": {
-            "file": "Handlers.php",
-            "start_line": 20,
-            "end_line": 20,
-            "start_byte": 315,
-            "end_byte": 341
-          }
-        },
-        "definition": {
-          "name": "AdminGuard",
-          "result_handed": false,
-          "sha256": "965c736baa576ac7b527433bf8c9b32412430a084eceb5cda81cd8b863d1671c",
-          "span": {
-            "file": "Auth.php",
-            "start_line": 33,
-            "end_line": 39,
-            "start_byte": 580,
-            "end_byte": 691
-          }
-        },
+        "site_kind": "value",
+        "site": "Handlers.php:20-20@315-341",
+        "name": "AdminGuard",
+        "result_handed": false,
+        "definition": "Auth.php:33-39@580-691",
         "object_id": null,
         "object_tie": "none",
         "entry_ids": [
@@ -6605,32 +6392,93 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:fae1f4634179cce6b490603a4dfcf6b64be3543d851cb06d69e653320577bce4",
-        "site": {
-          "kind": "value",
-          "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e",
-          "span": {
-            "file": "index.php",
-            "start_line": 18,
-            "end_line": 18,
-            "start_byte": 304,
-            "end_byte": 348
-          }
-        },
-        "definition": {
-          "name": "Auth::checkToken",
-          "result_handed": false,
-          "sha256": "965c736baa576ac7b527433bf8c9b32412430a084eceb5cda81cd8b863d1671c",
-          "span": {
-            "file": "Auth.php",
-            "start_line": 7,
-            "end_line": 10,
-            "start_byte": 40,
-            "end_byte": 144
-          }
-        },
+        "site_kind": "value",
+        "site": "Wiring.php:7-7@52-92",
+        "name": "Auth::rateLimit",
+        "result_handed": false,
+        "definition": "Auth.php:22-25@364-477",
+        "object_id": "obj:v1:9b063ca703346939a96fd36dcc8d81014cbd873a9827b9b1109cf3757315e240",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "index.php:18-18@304-348",
+        "name": "Auth::checkToken",
+        "result_handed": false,
+        "definition": "Auth.php:7-10@40-144",
         "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
         "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "index.php:19-19@350-383",
+        "name": "Auth::audit",
+        "result_handed": false,
+        "definition": "Auth.php:17-20@258-358",
+        "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
+        "object_tie": "not_function_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "index.php:20-20@385-427",
+        "name": "Ops::warmCache",
+        "result_handed": false,
+        "definition": "Ops.php:7-10@39-122",
+        "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
+        "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "index.php:21-21@429-474",
+        "name": "Ops::notifyOps",
+        "result_handed": false,
+        "definition": "Ops.php:12-15@128-230",
+        "object_id": "obj:v1:f684346f22e1439ae7e133fd07e4ed89346741f745d2010cb1c9cf7c2a06939b",
+        "object_tie": "none",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "index.php:24-24@537-622",
+        "name": "Auth::checkLimit",
+        "result_handed": false,
+        "definition": "Auth.php:12-15@150-252",
+        "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
+        "object_tie": "none",
+        "entry_ids": [
+          "entry:v1:3c5b73a3c520e7a41bc69e5704f2944f228653a64f0237ffeb6b83b6a91f1dee"
+        ],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "index.php:25-25@624-673",
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "definition": "Handlers.php:20-27@313-474",
+        "object_id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
+        "object_tie": "not_function_entries",
         "entry_ids": [],
         "placement": null,
         "limits": [],
@@ -6641,14 +6489,7 @@
       {
         "id": "obj:v1:9b063ca703346939a96fd36dcc8d81014cbd873a9827b9b1109cf3757315e240",
         "label": "$app",
-        "sha256": "f44ae6d7b2d11afb920015a4445d686d496955ab3f60ebcffa71d6bce4167964",
-        "span": {
-          "file": "Wiring.php",
-          "start_line": 5,
-          "end_line": 5,
-          "start_byte": 40,
-          "end_byte": 44
-        },
+        "binding": "Wiring.php:5-5@40-44",
         "entry_ids": [
           "entry:v1:c90a757fd5ee60f3918ed36c37df0912bf9f2badd1fa4280528fbafad2759408"
         ],
@@ -6664,14 +6505,7 @@
       {
         "id": "obj:v1:d89ab847816aceefc0651f0da1d2e9fee98e9242c1f0faed89e94cd3b5e38240",
         "label": "$router",
-        "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e",
-        "span": {
-          "file": "index.php",
-          "start_line": 15,
-          "end_line": 15,
-          "start_byte": 253,
-          "end_byte": 277
-        },
+        "binding": "index.php:15-15@253-277",
         "entry_ids": [
           "entry:v1:3c5b73a3c520e7a41bc69e5704f2944f228653a64f0237ffeb6b83b6a91f1dee",
           "entry:v1:99f78e55ed9e871c0f2b9403b00d54bae3a72ae08cd79e98a6e31f6384dfb301",
@@ -6684,14 +6518,7 @@
         "handed_to": [
           {
             "object_id": "obj:v1:9b063ca703346939a96fd36dcc8d81014cbd873a9827b9b1109cf3757315e240",
-            "span": {
-              "file": "index.php",
-              "start_line": 32,
-              "end_line": 32,
-              "start_byte": 845,
-              "end_byte": 865
-            },
-            "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e"
+            "line": "index.php:32-32@845-865"
           }
         ],
         "package_values": {
@@ -6703,14 +6530,7 @@
       {
         "id": "obj:v1:f684346f22e1439ae7e133fd07e4ed89346741f745d2010cb1c9cf7c2a06939b",
         "label": "$ledger",
-        "sha256": "70b46b511c998dc9a20a039ae25cadddc7fcb35d0ea06c60a70dbc3b0403006e",
-        "span": {
-          "file": "index.php",
-          "start_line": 16,
-          "end_line": 16,
-          "start_byte": 279,
-          "end_byte": 301
-        },
+        "binding": "index.php:16-16@279-301",
         "entry_ids": [
           "entry:v1:34a55e0b3c0487047195ce00e8ce34935e2381730e7b6054bdde1293debbf6fc"
         ],
@@ -6724,6 +6544,7 @@
         "unresolved_values": 0
       }
     ],
+    "file_digests": [],
     "untied_left_out": 0,
     "untied_without_object": 0
   },

@@ -2,8 +2,10 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -225,24 +227,26 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		return registrationEdit{Op: "set", Path: path, Value: raw(value)}
 	}
 	del := func(path ...any) registrationEdit { return registrationEdit{Op: "delete", Path: path} }
-	// rows gives the rows after a change of one row, with its ID derived again and the
-	// list sorted again, as a writer saves them.
+	// rows gives the rows after a change of one row, the list sorted again in source order
+	// (by site, site kind, definition, result handed over and object), as a writer saves
+	// them.
 	rows := func(change func(rows []analysis.Registration) []analysis.Registration) registrationEdit {
 		out := slices.Clone(s.Registrations)
 		for i := range out {
-			out[i].Definition = cloneDefinition(out[i].Definition)
 			out[i].EntryIDs, out[i].Limits = slices.Clone(out[i].EntryIDs), slices.Clone(out[i].Limits)
 		}
 		out = change(out)
-		for i := range out {
-			var definition *analysis.Span
-			resultHanded := false
-			if out[i].Definition != nil {
-				definition, resultHanded = &out[i].Definition.Span, out[i].Definition.ResultHanded
+		object := func(id *string) string {
+			if id == nil {
+				return ""
 			}
-			out[i].ID = analysis.RegistrationID(out[i].Site.Kind, out[i].Site.Span, out[i].Site.SHA256, definition, resultHanded, out[i].ObjectID)
+			return *id
 		}
-		slices.SortFunc(out, func(a, b analysis.Registration) int { return strings.Compare(a.ID, b.ID) })
+		slices.SortFunc(out, func(a, b analysis.Registration) int {
+			return cmp.Or(compareRegistrationSpans(a.Site.Span, b.Site.Span), strings.Compare(a.SiteKind, b.SiteKind),
+				compareRegistrationSpans(a.Definition.Span, b.Definition.Span), strings.Compare(fmt.Sprint(a.ResultHanded), fmt.Sprint(b.ResultHanded)),
+				strings.Compare(object(a.ObjectID), object(b.ObjectID)))
+		})
 		return set(out, "registrations")
 	}
 	// The rows used by the cases: one tied by the same object, one by its own lines.
@@ -275,7 +279,15 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	group := func(g map[string]any) map[string]any {
 		return map[string]any{"source": "model", "runs": "before_the_handler", "reach": "group", "group": g, "order": nil}
 	}
-	line := map[string]any{"span": row.Site.Span, "sha256": row.Site.SHA256}
+	line := row.Site
+	// sameFile is a row whose definition is in the file of its site, saved without the file.
+	sameFile := slices.IndexFunc(s.Registrations, func(g analysis.Registration) bool { return g.Definition.File == g.Site.File })
+	if sameFile < 0 {
+		t.Fatal("the JavaScript capture lacks a definition in the file of its site")
+	}
+	// spare is a location in a file that files does not list: valid with its digest in
+	// file_digests, invalid without.
+	spare := analysis.Location{Span: analysis.Span{File: "config/extra.yaml", StartLine: 1, EndLine: 1, StartByte: 0, EndByte: 4}}
 	hex := strings.Repeat("ab", 32)
 	// untied adds n untied rows in the file of the row tied by its object, each at its own
 	// byte, with a definition of its own; inFile are the untied rows already there.
@@ -289,7 +301,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		return rows(func(out []analysis.Registration) []analysis.Registration {
 			for i := range n {
 				g := out[byObject]
-				g.ObjectID, g.ObjectTie, g.EntryIDs, g.Limits, g.Definition = nil, analysis.ObjectTieNone, []string{}, []string{}, cloneDefinition(g.Definition)
+				g.ObjectID, g.ObjectTie, g.EntryIDs, g.Limits = nil, analysis.ObjectTieNone, []string{}, []string{}
 				g.Site.Span.StartByte, g.Site.Span.EndByte = i, i+1
 				g.Definition.Span.StartByte, g.Definition.Span.EndByte = i, i+1
 				out = append(out, g)
@@ -334,7 +346,11 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		{Name: "placement of a group by folder", Capture: "js", Edits: []registrationEdit{placement(group(map[string]any{"by": "folder", "object_id": nil, "path": "src/routes", "kind": "http"}))}},
 		{Name: "placement cannot tell", Capture: "js", Edits: []registrationEdit{placement(map[string]any{"source": "model", "runs": "cannot_tell", "reach": "cannot_tell", "group": nil, "order": nil})}},
 		{Name: "package values with a line", Capture: "js", Edits: []registrationEdit{set(map[string]any{"total": 3, "lines": []any{line}}, "objects", withEntries, "package_values")}},
-		{Name: "object handed to another object", Capture: "js", Edits: []registrationEdit{set([]any{map[string]any{"object_id": other.ID, "span": row.Site.Span, "sha256": row.Site.SHA256}}, "objects", withEntries, "handed_to")}},
+		{Name: "object handed to another object", Capture: "js", Edits: []registrationEdit{set([]any{map[string]any{"object_id": other.ID, "line": row.Site}}, "objects", withEntries, "handed_to")}},
+		{Name: "a package value in a file that files does not list, with its digest", Capture: "js", Edits: []registrationEdit{
+			set(map[string]any{"total": 1, "lines": []any{spare}}, "objects", withEntries, "package_values"),
+			set([]any{map[string]any{"file": spare.File, "sha256": hex}}, "file_digests"),
+		}},
 		{Name: "counts of the scan and of the selection", Capture: "js", Edits: []registrationEdit{
 			set(4, "untied_left_out"), set(7, "untied_without_object"), set(2, "objects", withEntries, "entries_outside_selection"),
 			set(1, "objects", withEntries, "entries_left_out"), set(2, "objects", withEntries, "unresolved_values"),
@@ -347,23 +363,39 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		return registrationMutation{Name: name, Capture: "js", Edits: edits}
 	}
 	c.Invalid = []registrationMutation{
-		{Name: "rule 3, before the registered functions", Capture: "js", Rescan: true, Edits: []registrationEdit{set(3, "version"), del("registrations"), del("objects"), del("untied_left_out"), del("untied_without_object")}},
+		{Name: "rule 3, before the registered functions", Capture: "js", Rescan: true, Edits: []registrationEdit{set(3, "version"), del("registrations"), del("objects"), del("file_digests"), del("untied_left_out"), del("untied_without_object")}},
 		{Name: "rule 5", Capture: "js", Rescan: true, Edits: []registrationEdit{set(5, "version")}},
 		invalid("registrations missing", del("registrations")),
 		invalid("objects missing", del("objects")),
 		invalid("untied count missing", del("untied_left_out")),
 		invalid("count of untied candidates missing", del("untied_without_object")),
+		invalid("file digests missing", del("file_digests")),
+		invalid("null file digests", set(nil, "file_digests")),
 		invalid("null registrations", set(nil, "registrations")),
 		invalid("negative untied count", set(-1, "untied_left_out")),
-		invalid("malformed registration ID", set("reg:v1:xyz", "registrations", byObject, "id")),
-		invalid("registration ID not derived from its site", set("reg:v1:"+hex, "registrations", byObject, "id")),
+		invalid("a saved registration ID, which a reader derives", set("reg:v1:"+hex, "registrations", byObject, "id")),
 		invalid("duplicate registration", registrationEdit{Op: "append", Path: []any{"registrations"}, Value: raw(row)}),
 		invalid("registrations out of order", set(s.Registrations[1], "registrations", 0), set(s.Registrations[0], "registrations", 1)),
-		invalid("site digest differs from the file's", set(hex, "registrations", byObject, "site", "sha256")),
-		invalid("site digest malformed", set("ABC", "registrations", byObject, "site", "sha256")),
-		invalid("site path escapes the root", set("../server.ts", "registrations", byObject, "site", "span", "file")),
-		invalid("definition digest differs from the file's", set(hex, "registrations", byObject, "definition", "sha256")),
-		invalid("unknown site kind", set("call", "registrations", byObject, "site", "kind")),
+		invalid("a saved site digest", set(hex, "registrations", byObject, "site_sha256")),
+		invalid("site in a file without a digest", set(spare, "registrations", byObject, "site")),
+		invalid("definition in a file without a digest", set(spare, "registrations", byObject, "definition")),
+		invalid("site path escapes the root", set("../"+row.Site.String(), "registrations", byObject, "site")),
+		invalid("site saved as an object", set(map[string]any{"kind": row.SiteKind, "span": row.Site.Span}, "registrations", byObject, "site")),
+		invalid("site without its bytes", set(fmt.Sprintf("%s:%d-%d", row.Site.File, row.Site.StartLine, row.Site.EndLine), "registrations", byObject, "site")),
+		invalid("site lines reversed", set(fmt.Sprintf("%s:%d-%d@%d-%d", row.Site.File, row.Site.StartLine+1, row.Site.StartLine, row.Site.StartByte, row.Site.EndByte), "registrations", byObject, "site")),
+		invalid("site of no byte", set(fmt.Sprintf("%s:%d-%d@%d-%d", row.Site.File, row.Site.StartLine, row.Site.EndLine, row.Site.StartByte, row.Site.StartByte), "registrations", byObject, "site")),
+		invalid("site line with a leading zero", set(fmt.Sprintf("%s:0%d-%d@%d-%d", row.Site.File, row.Site.StartLine, row.Site.EndLine, row.Site.StartByte, row.Site.EndByte), "registrations", byObject, "site")),
+		invalid("definition that repeats the file of its site", set(s.Registrations[sameFile].Definition.String(), "registrations", sameFile, "definition")),
+		invalid("site without a file", set(fmt.Sprintf("%d-%d@%d-%d", row.Site.StartLine, row.Site.EndLine, row.Site.StartByte, row.Site.EndByte), "registrations", byObject, "site")),
+		invalid("file digest of a file that files lists", set([]any{map[string]any{"file": row.Site.File, "sha256": hex}}, "file_digests")),
+		invalid("file digest that no location uses", set([]any{map[string]any{"file": spare.File, "sha256": hex}}, "file_digests")),
+		invalid("file digest malformed", set(map[string]any{"total": 1, "lines": []any{spare}}, "objects", withEntries, "package_values"),
+			set([]any{map[string]any{"file": spare.File, "sha256": "ABC"}}, "file_digests")),
+		invalid("file digests out of order", set(map[string]any{"total": 2, "lines": []any{spare, analysis.Location{Span: analysis.Span{File: "config/a.yaml", StartLine: 1, EndLine: 1, StartByte: 0, EndByte: 4}}}}, "objects", withEntries, "package_values"),
+			set([]any{map[string]any{"file": spare.File, "sha256": hex}, map[string]any{"file": "config/a.yaml", "sha256": hex}}, "file_digests")),
+		invalid("stray member of a file digest", set(map[string]any{"total": 1, "lines": []any{spare}}, "objects", withEntries, "package_values"),
+			set([]any{map[string]any{"file": spare.File, "sha256": hex, "bytes": 4}}, "file_digests")),
+		invalid("unknown site kind", set("call", "registrations", byObject, "site_kind")),
 		invalid("unknown limit", set([]string{"guessed"}, "registrations", byObject, "limits")),
 		invalid("limits out of order", set([]string{"object_unresolved", "conditional"}, "registrations", byObject, "limits")),
 		invalid("repeated limit", set([]string{"conditional", "conditional"}, "registrations", byObject, "limits")),
@@ -372,13 +404,13 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("limit definition_unresolved, which is not in the list", set([]string{"definition_unresolved"}, "registrations", byObject, "limits")),
 		invalid("lines left out without their limit", set(2, "registrations", byObject, "lines_left_out")),
 		invalid("limit lines_left_out without a count", set([]string{"lines_left_out"}, "registrations", byObject, "limits")),
-		invalid("definition name of two lines", set("check\nToken", "registrations", byObject, "definition", "name")),
+		invalid("definition name of two lines", set("check\nToken", "registrations", byObject, "name")),
 		invalid("unknown object of a row", set("obj:v1:"+hex, "registrations", byObject, "object_id")),
 		invalid("unknown entry of a row", set([]string{"entry:v1:" + hex}, "registrations", own, "entry_ids")),
 		invalid("repeated entry of a row", set(slices.Concat(s.Registrations[own].EntryIDs, s.Registrations[own].EntryIDs), "registrations", own, "entry_ids")),
 		invalid("stray member of a row", set(true, "registrations", byObject, "tied")),
-		invalid("stray member of a site", set("x", "registrations", byObject, "site", "text")),
-		invalid("stray member of a definition", set("x", "registrations", byObject, "definition", "kind")),
+		invalid("row without its name member", del("registrations", byObject, "name")),
+		invalid("row without its result_handed member", del("registrations", byObject, "result_handed")),
 		invalid("row without its placement member", del("registrations", byObject, "placement")),
 		invalid("row without its object member", del("registrations", byObject, "object_id")),
 		invalid("row without its object tie", del("registrations", byObject, "object_tie")),
@@ -392,25 +424,29 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 			set(functionEntriesOf(php, php.SharedCode.Objects[ofFunctionObject]), "objects", ofFunctionObject, "entry_ids"),
 		}},
 		invalid("malformed object ID", set("obj:v1:xyz", "objects", withEntries, "id")),
-		invalid("object ID not derived from its place", set(hex, "objects", withEntries, "sha256")),
+		invalid("object ID not derived from its place", set(row.Site, "objects", withEntries, "binding")),
+		invalid("a saved object digest", set(hex, "objects", withEntries, "sha256")),
+		invalid("object binding saved as an object", set(map[string]any{"span": object.Binding.Span}, "objects", withEntries, "binding")),
 		invalid("duplicate object", set(object, "objects", (withEntries+1)%len(s.Objects))),
 		invalid("unknown entry of an object", set([]string{"entry:v1:" + hex}, "objects", withEntries, "entry_ids")),
 		invalid("entries of an object out of order", set([]string{object.EntryIDs[1], object.EntryIDs[0]}, "objects", withEntries, "entry_ids")),
-		invalid("object handed to an unknown object", set([]any{map[string]any{"object_id": "obj:v1:" + hex, "span": row.Site.Span, "sha256": row.Site.SHA256}}, "objects", withEntries, "handed_to")),
-		invalid("object handed to itself", set([]any{map[string]any{"object_id": object.ID, "span": row.Site.Span, "sha256": row.Site.SHA256}}, "objects", withEntries, "handed_to")),
+		invalid("object handed to an unknown object", set([]any{map[string]any{"object_id": "obj:v1:" + hex, "line": row.Site}}, "objects", withEntries, "handed_to")),
+		invalid("object handed to itself", set([]any{map[string]any{"object_id": object.ID, "line": row.Site}}, "objects", withEntries, "handed_to")),
+		invalid("object handed over at a line in a file without a digest", set([]any{map[string]any{"object_id": other.ID, "line": spare}}, "objects", withEntries, "handed_to")),
 		invalid("null handed_to", set(nil, "objects", withEntries, "handed_to")),
 		invalid("object label of 121 characters", set(strings.Repeat("a", 121), "objects", withEntries, "label")),
 		invalid("stray member of an object", set(1, "objects", withEntries, "entries")),
 		invalid("object without its label member", del("objects", withEntries, "label")),
 		invalid("package value lines above their total", set(map[string]any{"total": 0, "lines": []any{line}}, "objects", withEntries, "package_values")),
+		invalid("package value in a file without a digest", set(map[string]any{"total": 1, "lines": []any{spare}}, "objects", withEntries, "package_values")),
 		invalid("package values without a line", set(map[string]any{"total": 2, "lines": []any{}}, "objects", withEntries, "package_values")),
 		invalid("negative unresolved values", set(-1, "objects", withEntries, "unresolved_values")),
 		invalid("object with entries that no row names", registrationEdit{Op: "append", Path: []any{"objects"}, Value: raw(map[string]any{
-			"id": analysis.ObjectID(row.Site.Span, row.Site.SHA256), "label": "spare", "sha256": row.Site.SHA256, "span": row.Site.Span, "entry_ids": object.EntryIDs,
+			"id": analysis.ObjectID(row.Site.Span, row.Site.SHA256), "label": "spare", "binding": row.Site, "entry_ids": object.EntryIDs,
 			"entries_left_out": 0, "entries_outside_selection": 0, "handed_to": []any{}, "package_values": map[string]any{"total": 0, "lines": []any{}}, "unresolved_values": 0,
 		})}),
 		invalid("object without a use", registrationEdit{Op: "append", Path: []any{"objects"}, Value: raw(map[string]any{
-			"id": analysis.ObjectID(row.Site.Span, row.Site.SHA256), "label": "spare", "sha256": row.Site.SHA256, "span": row.Site.Span, "entry_ids": []any{},
+			"id": analysis.ObjectID(row.Site.Span, row.Site.SHA256), "label": "spare", "binding": row.Site, "entry_ids": []any{},
 			"entries_left_out": 0, "entries_outside_selection": 0, "handed_to": []any{}, "package_values": map[string]any{"total": 0, "lines": []any{}}, "unresolved_values": 0,
 		})}),
 		invalid("unknown placement source", placement(map[string]any{"source": "guess", "runs": "before_the_handler", "reach": "these_entries", "group": nil, "order": nil})),
@@ -445,14 +481,6 @@ func functionEntriesOf(r *analysis.AnalysisReport, o analysis.RegistrationObject
 	}
 	slices.Sort(out)
 	return out
-}
-
-func cloneDefinition(d *analysis.RegisteredDefinition) *analysis.RegisteredDefinition {
-	if d == nil {
-		return nil
-	}
-	out := *d
-	return &out
 }
 
 // savedTies reads the entries of a saved row as a reader of the report does (design 2.4):
@@ -492,12 +520,8 @@ func TestRegistrationSavedTies(t *testing.T) {
 				t.Fatalf("%d saved rows, %d collected", len(s.Registrations), len(g.Rows))
 			}
 			for _, row := range g.Rows {
-				var definition *analysis.Span
-				if row.Definition != nil {
-					definition = row.Definition
-				}
 				at := slices.IndexFunc(s.Registrations, func(x analysis.Registration) bool {
-					return x.Site.Span == row.Line && (x.Definition == nil) == (definition == nil) && (definition == nil || x.Definition.Span == *definition)
+					return x.Site.Span == row.Line && row.Definition != nil && x.Definition.Span == *row.Definition
 				})
 				if at < 0 {
 					t.Fatalf("%s:%d: not saved", row.Line.File, row.Line.StartLine)
@@ -514,4 +538,11 @@ func TestRegistrationSavedTies(t *testing.T) {
 			}
 		})
 	}
+}
+
+// compareRegistrationSpans orders two spans as a saved list of rule 4 does: file, start
+// byte, end byte, start line, end line.
+func compareRegistrationSpans(a, b analysis.Span) int {
+	return cmp.Or(strings.Compare(a.File, b.File), cmp.Compare(a.StartByte, b.StartByte), cmp.Compare(a.EndByte, b.EndByte),
+		cmp.Compare(a.StartLine, b.StartLine), cmp.Compare(a.EndLine, b.EndLine))
 }

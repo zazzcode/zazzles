@@ -4792,30 +4792,11 @@
     "included_pages": [],
     "registrations": [
       {
-        "id": "reg:v1:05c71d179d417c57bdc225b8d630e8c19288b38c69f083b1e59c821d1ef02506",
-        "site": {
-          "kind": "value",
-          "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0",
-          "span": {
-            "file": "server.js",
-            "start_line": 14,
-            "end_line": 14,
-            "start_byte": 690,
-            "end_byte": 720
-          }
-        },
-        "definition": {
-          "name": "ready",
-          "result_handed": false,
-          "sha256": "31e5b1265925f28fabc47921fe473d46391ea01664d24a583da0a702109bc1c8",
-          "span": {
-            "file": "worker.js",
-            "start_line": 4,
-            "end_line": 4,
-            "start_byte": 89,
-            "end_byte": 108
-          }
-        },
+        "site_kind": "value",
+        "site": "server.js:14-14@690-720",
+        "name": "ready",
+        "result_handed": false,
+        "definition": "worker.js:4-4@89-108",
         "object_id": "obj:v1:6cce4dd525e57f49eab5dee7c2efb19eb6d70bdc4f8633fd57a719f9860026df",
         "object_tie": "all_entries",
         "entry_ids": [],
@@ -4828,14 +4809,7 @@
       {
         "id": "obj:v1:6cce4dd525e57f49eab5dee7c2efb19eb6d70bdc4f8633fd57a719f9860026df",
         "label": "app",
-        "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0",
-        "span": {
-          "file": "server.js",
-          "start_line": 5,
-          "end_line": 5,
-          "start_byte": 149,
-          "end_byte": 164
-        },
+        "binding": "server.js:5-5@149-164",
         "entry_ids": [
           "entry:v1:690be664c574686d4e5405a12db52c20600535d5fbf45e251593ef5f663bef57",
           "entry:v1:6c498e079657dc9c40082ae707cb0c5d21347c3d7922ea215a227515a0ef8872",
@@ -4854,6 +4828,7 @@
         "unresolved_values": 0
       }
     ],
+    "file_digests": [],
     "untied_left_out": 0,
     "untied_without_object": 0
   },

@@ -67,7 +67,8 @@ func TestRegistrationScanBudgetTwoLanguages(t *testing.T) {
 	untied := map[string]int{}
 	for _, v := range shared["registrations"].([]any) {
 		row := v.(map[string]any)
-		untied[filepath.Ext(row["site"].(map[string]any)["span"].(map[string]any)["file"].(string))]++
+		file, _, _ := strings.Cut(row["site"].(string), ":")
+		untied[filepath.Ext(file)]++
 	}
 	if untied[".js"]+untied[".py"] != 512 || untied[".js"] == 0 || untied[".py"] == 0 || shared["untied_left_out"] != float64(288) {
 		t.Errorf("untied rows %v, untied_left_out %v; want 512 in both languages and 288", untied, shared["untied_left_out"])

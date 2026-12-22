@@ -52,11 +52,14 @@ type SharedCodeReport struct {
 	Cards         []SharedCard         `json:"cards,omitzero"`
 	IncludedPages []SharedIncludedPage `json:"included_pages,omitzero"`
 	// Registrations and Objects are the registered functions of rule 4 (step 06), facts
-	// about the code that change no status: the rows and the objects they name, each
-	// sorted by ID. UntiedLeftOut counts the untied rows that the budget of the scan
-	// left out, UntiedWithoutObject the untied candidates without a positive sign.
+	// about the code that change no status: the rows in source order and the objects
+	// they name, sorted by ID. FileDigests are the digests of the files of their
+	// locations that files does not list. UntiedLeftOut counts the untied rows that the
+	// budget of the scan left out, UntiedWithoutObject the untied candidates without a
+	// positive sign.
 	Registrations       []Registration       `json:"registrations"`
 	Objects             []RegistrationObject `json:"objects"`
+	FileDigests         []FileDigest         `json:"file_digests"`
 	UntiedLeftOut       int                  `json:"untied_left_out"`
 	UntiedWithoutObject int                  `json:"untied_without_object"`
 }
@@ -170,9 +173,9 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 	out := sharedPlaces(r)
 	out.Cards, out.IncludedPages = sharedRelations(r).saved()
 	if r != nil {
-		out.Registrations, out.Objects, out.UntiedLeftOut, out.UntiedWithoutObject = registeredReport(r.Registered)
+		registeredReport(out, r.Registered, r.Files)
 	} else {
-		out.Registrations, out.Objects, _, _ = registeredReport(nil)
+		registeredReport(out, nil, nil)
 	}
 	return out
 }

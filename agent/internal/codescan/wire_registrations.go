@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -17,34 +18,26 @@ import (
 // their own: the Agent does not import the scanner, so the rules are written again here.
 // A row is a fact about the code. It names no status and changes no work item.
 
-var (
-	savedRegistrationIDPattern = regexp.MustCompile(`^reg:v1:[0-9a-f]{64}$`)
-	savedObjectIDPattern       = regexp.MustCompile(`^obj:v1:[0-9a-f]{64}$`)
-)
+var savedObjectIDPattern = regexp.MustCompile(`^obj:v1:[0-9a-f]{64}$`)
 
+// savedLocationPattern is the one form of a location of rule 4 (design 2.4):
+// "<file>:<start line>-<end line>@<start byte>-<end byte>"; the definition of a row in the
+// file of its site leaves out "<file>:".
+var savedLocationPattern = regexp.MustCompile(`^(?:([^:]+):)?([1-9][0-9]{0,9})-([1-9][0-9]{0,9})@(0|[1-9][0-9]{0,9})-([1-9][0-9]{0,9})$`)
+
+// savedRegistration is one row. Its ID is not saved: savedRegistrationID derives it.
 type savedRegistration struct {
-	ID           string                `json:"id"`
-	Site         savedRegistrationSite `json:"site"`
-	Definition   *savedRegisteredDef   `json:"definition"`
-	ObjectID     *string               `json:"object_id"`
-	ObjectTie    string                `json:"object_tie"`
-	EntryIDs     []string              `json:"entry_ids"`
-	Placement    *savedPlacement       `json:"placement"`
-	Limits       []string              `json:"limits"`
-	LinesLeftOut int                   `json:"lines_left_out"`
-}
-
-type savedRegistrationSite struct {
-	Kind   string `json:"kind"`
-	SHA256 string `json:"sha256"`
-	Span   span   `json:"span"`
-}
-
-type savedRegisteredDef struct {
-	Name         *string `json:"name"`
-	ResultHanded bool    `json:"result_handed"`
-	SHA256       string  `json:"sha256"`
-	Span         span    `json:"span"`
+	SiteKind     string          `json:"site_kind"`
+	Site         string          `json:"site"`
+	Name         *string         `json:"name"`
+	ResultHanded bool            `json:"result_handed"`
+	Definition   string          `json:"definition"`
+	ObjectID     *string         `json:"object_id"`
+	ObjectTie    string          `json:"object_tie"`
+	EntryIDs     []string        `json:"entry_ids"`
+	Placement    *savedPlacement `json:"placement"`
+	Limits       []string        `json:"limits"`
+	LinesLeftOut int             `json:"lines_left_out"`
 }
 
 type savedPlacement struct {
@@ -65,8 +58,7 @@ type savedPlacementGroup struct {
 type savedObject struct {
 	ID                      string             `json:"id"`
 	Label                   *string            `json:"label"`
-	SHA256                  string             `json:"sha256"`
-	Span                    span               `json:"span"`
+	Binding                 string             `json:"binding"`
 	EntryIDs                []string           `json:"entry_ids"`
 	EntriesLeftOut          int                `json:"entries_left_out"`
 	EntriesOutsideSelection int                `json:"entries_outside_selection"`
@@ -77,24 +69,23 @@ type savedObject struct {
 
 type savedHandedTo struct {
 	ObjectID string `json:"object_id"`
-	Span     span   `json:"span"`
-	SHA256   string `json:"sha256"`
+	Line     string `json:"line"`
 }
 
 type savedPackageValues struct {
-	Total int               `json:"total"`
-	Lines []savedSourceLine `json:"lines"`
+	Total int      `json:"total"`
+	Lines []string `json:"lines"`
 }
 
-type savedSourceLine struct {
-	Span   span   `json:"span"`
+// savedFileDigest is the digest of a file of a location of rule 4 that files does not list.
+type savedFileDigest struct {
+	File   string `json:"file"`
 	SHA256 string `json:"sha256"`
 }
 
 // registrationNullable are the members of rule 4 that are present and may be null.
 var registrationNullable = map[reflect.Type][]string{
-	reflect.TypeFor[savedRegistration]():   {"object_id", "placement"},
-	reflect.TypeFor[savedRegisteredDef]():  {"name"},
+	reflect.TypeFor[savedRegistration]():   {"name", "object_id", "placement"},
 	reflect.TypeFor[savedObject]():         {"label"},
 	reflect.TypeFor[savedPlacement]():      {"group", "order"},
 	reflect.TypeFor[savedPlacementGroup](): {"object_id", "path"},
@@ -104,9 +95,8 @@ var registrationNullable = map[reflect.Type][]string{
 // one present (design 2.4).
 func registrationClosedType(t reflect.Type) bool {
 	switch t {
-	case reflect.TypeFor[savedRegistration](), reflect.TypeFor[savedRegistrationSite](), reflect.TypeFor[savedRegisteredDef](),
-		reflect.TypeFor[savedPlacement](), reflect.TypeFor[savedPlacementGroup](), reflect.TypeFor[savedObject](),
-		reflect.TypeFor[savedHandedTo](), reflect.TypeFor[savedPackageValues](), reflect.TypeFor[savedSourceLine]():
+	case reflect.TypeFor[savedRegistration](), reflect.TypeFor[savedPlacement](), reflect.TypeFor[savedPlacementGroup](),
+		reflect.TypeFor[savedObject](), reflect.TypeFor[savedHandedTo](), reflect.TypeFor[savedPackageValues](), reflect.TypeFor[savedFileDigest]():
 		return true
 	}
 	return false
@@ -120,7 +110,7 @@ const (
 )
 
 // savedRegistrationID derives a row's ID from its site, definition, result_handed and
-// object (design 2.5).
+// object (design 2.5). The ID is not saved; a reader that names a row derives it.
 func savedRegistrationID(kind string, site span, siteSHA string, definition *span, resultHanded bool, objectID *string) string {
 	values := []any{"registration", kind, site.File, siteSHA, site.StartByte, site.EndByte, nil, nil, nil, resultHanded, objectID}
 	if definition != nil {
@@ -142,19 +132,62 @@ func compareSavedSpan(a, b span) int {
 		cmp.Compare(a.StartLine, b.StartLine), cmp.Compare(a.EndLine, b.EndLine))
 }
 
-// validateRegistrations checks the rows and objects of rule 4: well formed, unique and
-// sorted IDs derived from their coordinates; line spans of safe paths with the digest of
-// the file where files lists it; every object and entry reference resolved; no object
-// that no row names; closed site kinds, limits, object ties and placements; an object tie
-// that reaches an entry of the row's object; the budgets kept, a row being untied when it
-// states no entry.
+// savedLocation reads the string of a location; the short form gives no file.
+func savedLocation(text string) (span, bool) {
+	m := savedLocationPattern.FindStringSubmatch(text)
+	if m == nil {
+		return span{}, false
+	}
+	var n [4]int
+	for k := range n {
+		v, err := strconv.Atoi(m[k+2])
+		if err != nil {
+			return span{}, false
+		}
+		n[k] = v
+	}
+	return span{File: m[1], StartLine: n[0], EndLine: n[1], StartByte: n[2], EndByte: n[3]}, true
+}
+
+// readRow is a row read with its locations and derived ID.
+type readRow struct {
+	site, definition span
+	id               string
+}
+
+// compareReadRows is the order of the saved rows, source order: site, site kind,
+// definition, result_handed, object.
+func compareReadRows(a, b readRow, ga, gb *savedRegistration) int {
+	object := func(id *string) string {
+		if id == nil {
+			return ""
+		}
+		return *id
+	}
+	handed := func(v bool) int {
+		if v {
+			return 1
+		}
+		return 0
+	}
+	return cmp.Or(compareSavedSpan(a.site, b.site), strings.Compare(ga.SiteKind, gb.SiteKind), compareSavedSpan(a.definition, b.definition),
+		cmp.Compare(handed(ga.ResultHanded), handed(gb.ResultHanded)), strings.Compare(object(ga.ObjectID), object(gb.ObjectID)))
+}
+
+// validateRegistrations checks the rows and objects of rule 4: object IDs unique, sorted
+// and derived from their bindings; rows unique and in source order, their IDs derived;
+// locations of safe paths, each in a file whose digest files or file_digests gives, and
+// file_digests sorted, used and only for files that files does not list; every object and
+// entry reference resolved; no object that no row names; closed site kinds, limits, object
+// ties and placements; an object tie that reaches an entry of the row's object; the
+// budgets kept, a row being untied when it states no entry.
 func validateRegistrations(r report, i reportIndex) error {
 	s := r.SharedCode
 	if s == nil {
 		return nil
 	}
-	if s.Registrations == nil || s.Objects == nil {
-		return errors.New("invalid_schema: shared code rule 4 needs registrations and objects arrays")
+	if s.Registrations == nil || s.Objects == nil || s.FileDigests == nil {
+		return errors.New("invalid_schema: shared code rule 4 needs registrations, objects and file_digests arrays")
 	}
 	if s.UntiedLeftOut < 0 || s.UntiedWithoutObject < 0 {
 		return errors.New("invalid_schema: untied counts are not negative")
@@ -165,10 +198,30 @@ func validateRegistrations(r report, i reportIndex) error {
 			files[e.Span.File] = e.SHA256
 		}
 	}
-	line := func(at span, sha string) bool {
+	other := map[string]string{}
+	for n, d := range s.FileDigests {
+		if _, listed := files[d.File]; listed || !safePath(d.File) || !utf8.ValidString(d.File) || !isHex(d.SHA256, 64) || n > 0 && s.FileDigests[n-1].File >= d.File {
+			return errors.New("invalid_schema: file_digests lists sorted, unique files that files does not list, with their digests")
+		}
+		other[d.File] = d.SHA256
+	}
+	usedFile := map[string]bool{}
+	// location reads a location and the digest of its file.
+	location := func(text, file string) (span, string, bool) {
+		at, ok := savedLocation(text)
+		if !ok {
+			return span{}, "", false
+		}
+		if at.File == "" {
+			at.File = file
+		}
 		digest, listed := files[at.File]
-		return safePath(at.File) && utf8.ValidString(at.File) && at.StartByte >= 0 && at.EndByte > at.StartByte &&
-			at.StartLine >= 1 && at.EndLine >= at.StartLine && isHex(sha, 64) && (!listed || digest == sha)
+		if !listed {
+			if digest, listed = other[at.File]; listed {
+				usedFile[at.File] = true
+			}
+		}
+		return at, digest, listed && safePath(at.File) && utf8.ValidString(at.File) && at.EndByte > at.StartByte && at.EndLine >= at.StartLine
 	}
 	entries := func(ids []string) bool {
 		if ids == nil {
@@ -185,11 +238,13 @@ func validateRegistrations(r report, i reportIndex) error {
 	used := map[string]bool{}
 	for n := range s.Objects {
 		o := &s.Objects[n]
-		switch {
-		case !savedObjectIDPattern.MatchString(o.ID) || n > 0 && s.Objects[n-1].ID >= o.ID:
+		if !savedObjectIDPattern.MatchString(o.ID) || n > 0 && s.Objects[n-1].ID >= o.ID {
 			return errors.New("invalid_schema: objects need unique, sorted obj:v1 IDs")
-		case !line(o.Span, o.SHA256) || o.ID != savedObjectID(o.Span, o.SHA256):
-			return referenceError("an object's ID must derive from its file, digest and range")
+		}
+		at, digest, ok := location(o.Binding, "")
+		switch {
+		case !ok || o.ID != savedObjectID(at, digest):
+			return referenceError("an object's ID must derive from its binding and the digest of its file")
 		case o.Label != nil && !settingLabel(*o.Label):
 			return errors.New("invalid_schema: an object label is one line of 1 to 120 characters, or null")
 		case !entries(o.EntryIDs):
@@ -201,10 +256,13 @@ func validateRegistrations(r report, i reportIndex) error {
 		if p.Lines == nil || p.Total < len(p.Lines) || len(p.Lines) > savedPackageLines || p.Total > 0 && len(p.Lines) == 0 {
 			return errors.New("invalid_schema: package values are a total and at most 8 of their lines")
 		}
+		var previous span
 		for k, l := range p.Lines {
-			if !line(l.Span, l.SHA256) || k > 0 && compareSavedSpan(p.Lines[k-1].Span, l.Span) >= 0 {
+			at, _, ok := location(l, "")
+			if !ok || k > 0 && compareSavedSpan(previous, at) >= 0 {
 				return errors.New("invalid_schema: package value lines must be valid, unique and sorted")
 			}
+			previous = at
 		}
 		objects[o.ID] = o
 	}
@@ -213,41 +271,45 @@ func validateRegistrations(r report, i reportIndex) error {
 		if o.HandedTo == nil {
 			return errors.New("invalid_schema: an object needs a handed_to array")
 		}
+		var previous span
 		for k, h := range o.HandedTo {
 			if objects[h.ObjectID] == nil || h.ObjectID == o.ID {
 				return referenceError("an object is handed to an unknown object")
 			}
-			if !line(h.Span, h.SHA256) {
-				return errors.New("invalid_schema: a handed_to line needs a valid span and digest")
+			at, _, ok := location(h.Line, "")
+			if !ok {
+				return errors.New("invalid_schema: a handed_to line needs a valid location")
 			}
-			if k > 0 {
-				prev := o.HandedTo[k-1]
-				if cmp.Or(strings.Compare(prev.ObjectID, h.ObjectID), compareSavedSpan(prev.Span, h.Span), strings.Compare(prev.SHA256, h.SHA256)) >= 0 {
-					return errors.New("invalid_schema: handed_to lines must be unique and sorted")
-				}
+			if k > 0 && cmp.Or(strings.Compare(o.HandedTo[k-1].ObjectID, h.ObjectID), compareSavedSpan(previous, at)) >= 0 {
+				return errors.New("invalid_schema: handed_to lines must be unique and sorted")
 			}
+			previous = at
 		}
 	}
 	perDefinition, perFile, untied := map[span]int{}, map[string]int{}, 0
+	var previous readRow
 	for n := range s.Registrations {
 		g := &s.Registrations[n]
-		if !savedRegistrationIDPattern.MatchString(g.ID) || n > 0 && s.Registrations[n-1].ID >= g.ID {
-			return errors.New("invalid_schema: registrations need unique, sorted reg:v1 IDs")
-		}
 		function := func(id string) bool { return i.entries[id].Kind == "function" }
-		if err := validateRegistrationRow(g, line, entries, objects, function); err != nil {
+		site, siteDigest, ok := location(g.Site, "")
+		if !ok {
+			return errors.New("invalid_schema: a registration site needs a valid location in a file with a digest")
+		}
+		definition, _, ok := location(g.Definition, site.File)
+		if !ok || strings.HasPrefix(g.Definition, site.File+":") {
+			return errors.New("invalid_schema: a registration definition needs a valid location, without the file of its site")
+		}
+		if err := validateRegistrationRow(g, entries, objects, function); err != nil {
 			return err
 		}
-		var definition *span
-		resultHanded := false
-		if g.Definition != nil {
-			definition, resultHanded = &g.Definition.Span, g.Definition.ResultHanded
-			if perDefinition[*definition]++; perDefinition[*definition] > savedLinesPerDefinition {
-				return errors.New("invalid_schema: more than 64 lines of one definition")
-			}
+		row := readRow{site: site, definition: definition}
+		row.id = savedRegistrationID(g.SiteKind, site, siteDigest, &definition, g.ResultHanded, g.ObjectID)
+		if n > 0 && compareReadRows(previous, row, &s.Registrations[n-1], g) >= 0 {
+			return errors.New("invalid_schema: registrations must be unique and in source order")
 		}
-		if g.ID != savedRegistrationID(g.Site.Kind, g.Site.Span, g.Site.SHA256, definition, resultHanded, g.ObjectID) {
-			return referenceError("a registration's ID must derive from its site, definition and object")
+		previous = row
+		if perDefinition[definition]++; perDefinition[definition] > savedLinesPerDefinition {
+			return errors.New("invalid_schema: more than 64 lines of one definition")
 		}
 		if g.ObjectID != nil {
 			used[*g.ObjectID] = true
@@ -258,9 +320,9 @@ func validateRegistrations(r report, i reportIndex) error {
 		// A row is untied when it states no entry, in entry_ids or through its object: the
 		// rows that the writer's last budget counts.
 		if len(g.EntryIDs) == 0 && g.ObjectTie == "none" {
-			perFile[g.Site.Span.File]++
+			perFile[site.File]++
 			untied++
-			if perFile[g.Site.Span.File] > savedUntiedPerFile || untied > savedUntiedPerScan {
+			if perFile[site.File] > savedUntiedPerFile || untied > savedUntiedPerScan {
 				return errors.New("invalid_schema: more untied registrations than the budget of a file or the scan")
 			}
 		}
@@ -270,15 +332,17 @@ func validateRegistrations(r report, i reportIndex) error {
 			return errors.New("invalid_schema: an object that no registration names")
 		}
 	}
+	for _, d := range s.FileDigests {
+		if !usedFile[d.File] {
+			return errors.New("invalid_schema: a file digest that no location of rule 4 uses")
+		}
+	}
 	return nil
 }
 
-func validateRegistrationRow(g *savedRegistration, line func(span, string) bool, entries func([]string) bool, objects map[string]*savedObject, function func(string) bool) error {
-	if !oneOf(g.Site.Kind, "value", "inline", "text", "reader") {
+func validateRegistrationRow(g *savedRegistration, entries func([]string) bool, objects map[string]*savedObject, function func(string) bool) error {
+	if !oneOf(g.SiteKind, "value", "inline", "text", "reader") {
 		return errors.New("invalid_schema: unknown registration site kind")
-	}
-	if !line(g.Site.Span, g.Site.SHA256) {
-		return errors.New("invalid_schema: a registration site needs a valid span and digest")
 	}
 	if g.Limits == nil {
 		return errors.New("invalid_schema: a registration needs a limits array")
@@ -291,8 +355,8 @@ func validateRegistrationRow(g *savedRegistration, line func(span, string) bool,
 			return errors.New("invalid_schema: registration limits must be unique and sorted")
 		}
 	}
-	if d := g.Definition; d == nil || d.Name != nil && !settingLabel(*d.Name) || !line(d.Span, d.SHA256) {
-		return errors.New("invalid_schema: a registration needs a definition with a valid name, span and digest")
+	if g.Name != nil && !settingLabel(*g.Name) {
+		return errors.New("invalid_schema: a registration's definition name is one line of 1 to 120 characters, or null")
 	}
 	if g.LinesLeftOut < 0 || (g.LinesLeftOut > 0) != slices.Contains(g.Limits, "lines_left_out") {
 		return errors.New("invalid_schema: lines_left_out counts exactly with its limit")

@@ -25,9 +25,11 @@ type savedSharedCode struct {
 	Cards         []savedCard         `json:"cards"`
 	IncludedPages []savedIncludedPage `json:"included_pages"`
 	// Registrations and Objects are the registered functions of rule 4
-	// (wire_registrations.go).
+	// (wire_registrations.go); FileDigests the digests of the files of their
+	// locations that files does not list.
 	Registrations       []savedRegistration `json:"registrations"`
 	Objects             []savedObject       `json:"objects"`
+	FileDigests         []savedFileDigest   `json:"file_digests"`
 	UntiedLeftOut       int                 `json:"untied_left_out"`
 	UntiedWithoutObject int                 `json:"untied_without_object"`
 }

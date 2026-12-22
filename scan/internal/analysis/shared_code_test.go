@@ -441,19 +441,17 @@ func TestSharedCodeSchema(t *testing.T) {
 		"sharedCard":         reflect.TypeFor[analysis.SharedCard](),
 		"sharedIncludedPage": reflect.TypeFor[analysis.SharedIncludedPage](),
 		// Rule 4: every member is present, the nullable ones too.
-		"registeredFunction":   reflect.TypeFor[analysis.Registration](),
-		"registeredSite":       reflect.TypeFor[analysis.RegistrationSite](),
-		"registeredDefinition": reflect.TypeFor[analysis.RegisteredDefinition](),
-		"registeredPlacement":  reflect.TypeFor[analysis.RegistrationPlacement](),
-		"placementGroup":       reflect.TypeFor[analysis.PlacementGroup](),
-		"registeredObject":     reflect.TypeFor[analysis.RegistrationObject](),
-		"objectHandedTo":       reflect.TypeFor[analysis.ObjectHandedTo](),
-		"packageValues":        reflect.TypeFor[analysis.PackageValues](),
-		"sourceLine":           reflect.TypeFor[analysis.SourceLine](),
+		"registeredFunction":  reflect.TypeFor[analysis.Registration](),
+		"registeredPlacement": reflect.TypeFor[analysis.RegistrationPlacement](),
+		"placementGroup":      reflect.TypeFor[analysis.PlacementGroup](),
+		"registeredObject":    reflect.TypeFor[analysis.RegistrationObject](),
+		"objectHandedTo":      reflect.TypeFor[analysis.ObjectHandedTo](),
+		"packageValues":       reflect.TypeFor[analysis.PackageValues](),
+		"fileDigest":          reflect.TypeFor[analysis.FileDigest](),
 	} {
 		var names, mandatory []string
 		for i := range ty.NumField() {
-			if !ty.Field(i).IsExported() {
+			if !ty.Field(i).IsExported() || ty.Field(i).Tag.Get("json") == "-" {
 				continue
 			}
 			name, _, _ := strings.Cut(ty.Field(i).Tag.Get("json"), ",")
@@ -479,8 +477,7 @@ func TestSharedCodeSchema(t *testing.T) {
 	}
 	// The types of rule 4 are closed lists in both readers, and in the schema (review pass 1,
 	// S2).
-	for _, def := range []string{"registeredFunction", "registeredSite", "registeredDefinition", "registeredPlacement", "placementGroup",
-		"registeredObject", "objectHandedTo", "packageValues", "sourceLine"} {
+	for _, def := range []string{"registeredFunction", "registeredPlacement", "placementGroup", "registeredObject", "objectHandedTo", "packageValues", "fileDigest"} {
 		if closed, _ := defs[def].(map[string]any)["additionalProperties"].(bool); closed || defs[def].(map[string]any)["additionalProperties"] == nil {
 			t.Errorf("%s: the schema does not close the type (additionalProperties false)", def)
 		}

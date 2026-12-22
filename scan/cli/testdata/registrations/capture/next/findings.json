@@ -2427,30 +2427,11 @@
     "included_pages": [],
     "registrations": [
       {
-        "id": "reg:v1:d0acb8e6d3d4214e287e10e29474d503dcce6c9dc40a82dc50224250cd3729ee",
-        "site": {
-          "kind": "reader",
-          "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb",
-          "span": {
-            "file": "middleware.ts",
-            "start_line": 3,
-            "end_line": 6,
-            "start_byte": 52,
-            "end_byte": 209
-          }
-        },
-        "definition": {
-          "name": "middleware",
-          "result_handed": false,
-          "sha256": "a6e0d49b3c928d2d3e9c06580b23c8f64a59c0d4387ed80c0f3e8225a729babb",
-          "span": {
-            "file": "middleware.ts",
-            "start_line": 3,
-            "end_line": 6,
-            "start_byte": 52,
-            "end_byte": 209
-          }
-        },
+        "site_kind": "reader",
+        "site": "middleware.ts:3-6@52-209",
+        "name": "middleware",
+        "result_handed": false,
+        "definition": "3-6@52-209",
         "object_id": null,
         "object_tie": "none",
         "entry_ids": [
@@ -2468,6 +2449,7 @@
       }
     ],
     "objects": [],
+    "file_digests": [],
     "untied_left_out": 0,
     "untied_without_object": 0
   },

@@ -419,7 +419,7 @@ func registrationReportsDiffer(r valueRunner, inv parse.Inventory, entry string)
 	a, b := analysis.SharedCode(plain), analysis.SharedCode(with)
 	counts = registeredCounts{len(b.Registrations), len(b.Objects)}
 	for _, s := range []*analysis.SharedCodeReport{a, b} {
-		s.Registrations, s.Objects, s.UntiedLeftOut, s.UntiedWithoutObject = nil, nil, 0, 0
+		s.Registrations, s.Objects, s.FileDigests, s.UntiedLeftOut, s.UntiedWithoutObject = nil, nil, nil, 0, 0
 	}
 	different, err = jsonDiffer(a, b)
 	if different != "" {

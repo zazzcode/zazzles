@@ -116,29 +116,21 @@ func TestRegistrationScanBudget(t *testing.T) {
 	for _, n := range []int{512, 513} {
 		changed := editSharedCode(t, raw, func(r map[string]any) {
 			s := r["shared_code"].(map[string]any)
-			var rows []any
+			var rows, digests []any
 			for i := range n {
-				file, sha := fmt.Sprintf("budget/%d.ts", i/64), strings.Repeat("ab", 32)
-				at := span{File: file, StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + 1}
-				rows = append(rows, map[string]any{"id": savedRegistrationID("value", at, sha, &at, false, nil),
-					"site":       map[string]any{"kind": "value", "sha256": sha, "span": at},
-					"definition": map[string]any{"name": nil, "result_handed": false, "sha256": sha, "span": at}, "object_id": nil, "object_tie": "none",
-					"entry_ids": []any{}, "placement": nil, "limits": []any{}, "lines_left_out": 0})
+				// Rows in source order, each file a file that files does not list.
+				file := fmt.Sprintf("budget/%d.ts", i/64)
+				if i%64 == 0 {
+					digests = append(digests, map[string]any{"file": file, "sha256": strings.Repeat("ab", 32)})
+				}
+				rows = append(rows, map[string]any{"site_kind": "value", "site": fmt.Sprintf("%s:1-1@%d-%d", file, i, i+1), "name": nil, "result_handed": false,
+					"definition": fmt.Sprintf("1-1@%d-%d", i, i+1), "object_id": nil, "object_tie": "none", "entry_ids": []any{}, "placement": nil, "limits": []any{}, "lines_left_out": 0})
 			}
-			sortRowsByID(rows)
-			s["registrations"], s["objects"] = rows, []any{}
+			s["registrations"], s["objects"], s["file_digests"] = rows, []any{}, digests
 		})
 		_, err := readCardReport(changed)
 		if (err == nil) != (n == 512) {
 			t.Errorf("%d untied rows: %v", n, err)
-		}
-	}
-}
-
-func sortRowsByID(rows []any) {
-	for i := 1; i < len(rows); i++ {
-		for j := i; j > 0 && rows[j].(map[string]any)["id"].(string) < rows[j-1].(map[string]any)["id"].(string); j-- {
-			rows[j], rows[j-1] = rows[j-1], rows[j]
 		}
 	}
 }

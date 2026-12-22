@@ -693,55 +693,37 @@
     "sharedCode": {
       "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 4. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. Rule 4 lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages, and counts each repair outcome on its own; a reader derives problems, keys, counts and order from them. Rule 4 adds the registered functions: the lines that hand a function of the project to other code, with the object they name and the entries tied to them. They are facts about the code: they change no status, no card and no count. A report of another version asks for a rescan.",
       "type": "object",
-      "required": ["version", "places", "registrations", "objects", "untied_left_out", "untied_without_object"],
+      "required": ["version", "places", "registrations", "objects", "file_digests", "untied_left_out", "untied_without_object"],
       "properties": {
         "version": {"type": "integer", "minimum": 1},
         "places": {"type": "array", "items": {"$ref": "#/$defs/sharedPlace"}},
         "cards": {"description": "One card for each function whose operation places two or more entries reach with a record that is no setting, or for one such place without a function. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
         "included_pages": {"description": "An operation place in a file that one page includes and one other entry opens directly, instead of a card. Sorted by place ID.", "type": "array", "items": {"$ref": "#/$defs/sharedIncludedPage"}},
-        "registrations": {"description": "The registered functions, sorted by ID. A row states its ties: the entries in entry_ids, and the entries of its object that object_tie reaches. A reader infers no tie from the object's roster. A row that states none is untied, kept only by the rules of an untied row and never shown beside a route.", "type": "array", "items": {"$ref": "#/$defs/registeredFunction"}},
+        "registrations": {"description": "The registered functions in source order: by site, site kind, definition, result_handed and object. A row states its ties: the entries in entry_ids, and the entries of its object that object_tie reaches. A reader infers no tie from the object's roster. A row that states none is untied, kept only by the rules of an untied row and never shown beside a route.", "type": "array", "items": {"$ref": "#/$defs/registeredFunction"}},
         "objects": {"description": "The objects that rows name, sorted by ID. An object that no row names is not saved.", "type": "array", "items": {"$ref": "#/$defs/registeredObject"}},
+        "file_digests": {"description": "The digest of each file of a location of the registrations and objects that files does not list, such as a configuration file; sorted by file. A location's file digest is the one of files, else the one here.", "type": "array", "items": {"$ref": "#/$defs/fileDigest"}},
         "untied_left_out": {"description": "Untied rows that the budget of the scan left out.", "type": "integer", "minimum": 0},
         "untied_without_object": {"description": "Untied candidates without a positive sign: counted, not saved.", "type": "integer", "minimum": 0}
       },
       "if": {"properties": {"version": {"const": 4}}}, "then": {"required": ["cards", "included_pages"]}
     },
     "registeredFunction": {
-      "description": "reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id].",
+      "description": "One line that hands a function of the project to other code. Its ID is derived, not saved: reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site file digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id]. The digest of a file comes from files, or from file_digests.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "site", "definition", "object_id", "object_tie", "entry_ids", "placement", "limits", "lines_left_out"],
+      "required": ["site_kind", "site", "name", "result_handed", "definition", "object_id", "object_tie", "entry_ids", "placement", "limits", "lines_left_out"],
       "properties": {
-        "id": {"type": "string", "pattern": "^reg:v1:[0-9a-f]{64}$"},
-        "site": {"$ref": "#/$defs/registeredSite"},
-        "definition": {"$ref": "#/$defs/registeredDefinition"},
+        "site_kind": {"description": "value: the name stands as a value, or a mark or base clause on the definition; inline: a function written in the call; text: a full name in a string or in a file that is no program; reader: supplied by an existing reader.", "enum": ["value", "inline", "text", "reader"]},
+        "site": {"description": "The line that hands the definition over, a location: <file>:<start line>-<end line>@<start byte>-<end byte>.", "type": "string", "pattern": "^[^:]+:[1-9][0-9]{0,9}-[1-9][0-9]{0,9}@(0|[1-9][0-9]{0,9})-[1-9][0-9]{0,9}$"},
+        "name": {"description": "The display name of the definition: one line of at most 120 characters, or null for a definition without a name.", "anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 120}]},
+        "result_handed": {"description": "The line hands over the result of calling the definition, not the definition.", "type": "boolean"},
+        "definition": {"description": "The function, method, class or inline function handed over, a location; without <file>: when it is in the file of the site.", "type": "string", "pattern": "^([^:]+:)?[1-9][0-9]{0,9}-[1-9][0-9]{0,9}@(0|[1-9][0-9]{0,9})-[1-9][0-9]{0,9}$"},
         "object_id": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"}]},
         "object_tie": {"description": "Which entries of the object's entry_ids the row is tied to: none; all_entries; or not_function_entries, those not of the kind function (the row of a function entry: two function entries are never tied to each other). Any value but none needs an object and reaches at least one of its entries.", "enum": ["none", "all_entries", "not_function_entries"]},
         "entry_ids": {"description": "The entries whose own lines are this line, and the entries that an existing reader records the line for, sorted; never the other entries of its object, which object_tie names. Empty for a row tied by its object only, or untied.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
         "placement": {"description": "When the function runs for its entries: only from an existing reader in this build; step 08 writes the source model.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/registeredPlacement"}]},
         "limits": {"type": "array", "uniqueItems": true, "items": {"enum": ["conditional", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"]}},
         "lines_left_out": {"description": "Further lines of the same definition that the budget of 64 lines left out; above zero exactly with the limit lines_left_out.", "type": "integer", "minimum": 0}
-      }
-    },
-    "registeredSite": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["kind", "sha256", "span"],
-      "properties": {
-        "kind": {"enum": ["value", "inline", "text", "reader"]},
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "span": {"$ref": "#/$defs/span"}
-      }
-    },
-    "registeredDefinition": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["name", "result_handed", "sha256", "span"],
-      "properties": {
-        "name": {"description": "One line of at most 120 characters, or null for a definition without a name.", "anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 120}]},
-        "result_handed": {"description": "The line hands over the result of calling the definition, not the definition.", "type": "boolean"},
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "span": {"$ref": "#/$defs/span"}
       }
     },
     "registeredPlacement": {
@@ -771,12 +753,11 @@
       "description": "obj:v1: and the SHA-256 of the compact JSON array [\"object\", file, file digest, start byte, end byte] of the place that binds the object.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "label", "sha256", "span", "entry_ids", "entries_left_out", "entries_outside_selection", "handed_to", "package_values", "unresolved_values"],
+      "required": ["id", "label", "binding", "entry_ids", "entries_left_out", "entries_outside_selection", "handed_to", "package_values", "unresolved_values"],
       "properties": {
         "id": {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"},
         "label": {"anyOf": [{"type": "null"}, {"type": "string", "minLength": 1, "maxLength": 120}]},
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "span": {"$ref": "#/$defs/span"},
+        "binding": {"description": "The place that binds the object, a location.", "type": "string", "pattern": "^[^:]+:[1-9][0-9]{0,9}-[1-9][0-9]{0,9}@(0|[1-9][0-9]{0,9})-[1-9][0-9]{0,9}$"},
         "entry_ids": {"description": "The entries whose own lines name the object, a function entry by the lines that hand its function over; sorted.", "type": "array", "uniqueItems": true, "items": {"type": "string"}},
         "entries_left_out": {"type": "integer", "minimum": 0},
         "entries_outside_selection": {"description": "Entries on the object that a selection of entries removed.", "type": "integer", "minimum": 0},
@@ -788,11 +769,10 @@
     "objectHandedTo": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["object_id", "span", "sha256"],
+      "required": ["object_id", "line"],
       "properties": {
         "object_id": {"type": "string", "pattern": "^obj:v1:[0-9a-f]{64}$"},
-        "span": {"$ref": "#/$defs/span"},
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        "line": {"description": "The line that hands the object over, a location.", "type": "string", "pattern": "^[^:]+:[1-9][0-9]{0,9}-[1-9][0-9]{0,9}@(0|[1-9][0-9]{0,9})-[1-9][0-9]{0,9}$"}
       }
     },
     "packageValues": {
@@ -802,15 +782,16 @@
       "required": ["total", "lines"],
       "properties": {
         "total": {"type": "integer", "minimum": 0},
-        "lines": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/sourceLine"}}
+        "lines": {"description": "Locations, sorted.", "type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[^:]+:[1-9][0-9]{0,9}-[1-9][0-9]{0,9}@(0|[1-9][0-9]{0,9})-[1-9][0-9]{0,9}$"}}
       }
     },
-    "sourceLine": {
+    "fileDigest": {
+      "description": "The digest of a file of a location of rule 4 that files does not list.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["span", "sha256"],
+      "required": ["file", "sha256"],
       "properties": {
-        "span": {"$ref": "#/$defs/span"},
+        "file": {"type": "string", "minLength": 1},
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
       }
     },

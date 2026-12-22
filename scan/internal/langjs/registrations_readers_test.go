@@ -52,7 +52,7 @@ func savedTies(s *analysis.SharedCodeReport, g analysis.Registration) []string {
 func registeredRow(t *testing.T, s *analysis.SharedCodeReport, name string) analysis.Registration {
 	t.Helper()
 	for _, g := range s.Registrations {
-		if g.Definition != nil && g.Definition.Name != nil && *g.Definition.Name == name {
+		if g.Name != nil && *g.Name == name {
 			return g
 		}
 	}
@@ -167,7 +167,7 @@ func TestRegistrationReaders(t *testing.T) {
 	}
 	for _, g := range on.Registrations {
 		if g.Placement != nil && g.Placement.Source == "reader" && g.Placement.Reach == "these_entries" && slices.Contains(g.EntryIDs, early) {
-			t.Errorf("%s: the reader's reach lists /early, which no access evidence records", *g.Definition.Name)
+			t.Errorf("%s: the reader's reach lists /early, which no access evidence records", *g.Name)
 		}
 	}
 	if g := registeredRow(t, on, "audit"); g.Placement != nil {
@@ -181,7 +181,7 @@ func TestRegistrationReaders(t *testing.T) {
 	rNext, nextOn := registeredWith(t, inv, true)
 	var readerRows []analysis.Registration
 	for _, g := range nextOn.Registrations {
-		if g.Site.Kind == analysis.RegistrationSiteReader {
+		if g.SiteKind == analysis.RegistrationSiteReader {
 			readerRows = append(readerRows, g)
 		}
 	}
@@ -190,7 +190,7 @@ func TestRegistrationReaders(t *testing.T) {
 	}
 	g := readerRows[0]
 	admin := entryOf(t, rNext, "/api/admin")
-	if g.Definition == nil || g.Definition.Span.File != "middleware.ts" || g.ObjectID != nil || !slices.Equal(g.EntryIDs, []string{admin}) ||
+	if g.Definition.Span.File != "middleware.ts" || g.ObjectID != nil || !slices.Equal(g.EntryIDs, []string{admin}) ||
 		g.Placement == nil || g.Placement.Source != "reader" || g.Placement.Reach != "these_entries" {
 		t.Errorf("the row of middleware.ts: %+v", g)
 	}

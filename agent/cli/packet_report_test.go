@@ -264,7 +264,7 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 		rows = append(rows, cards[id])
 	}
 	return map[string]any{"version": 4, "places": places, "cards": rows, "included_pages": []any{},
-		"registrations": []any{}, "objects": []any{}, "untied_left_out": 0, "untied_without_object": 0}
+		"registrations": []any{}, "objects": []any{}, "file_digests": []any{}, "untied_left_out": 0, "untied_without_object": 0}
 }
 
 // repeatRecords is n pages with the same records.

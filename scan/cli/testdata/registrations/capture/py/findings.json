@@ -6912,30 +6912,11 @@
     "included_pages": [],
     "registrations": [
       {
-        "id": "reg:v1:151835045b65775cd67c7d84c93874754ecde7e165f43abae167977c94232a52",
-        "site": {
-          "kind": "value",
-          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-          "span": {
-            "file": "app.py",
-            "start_line": 13,
-            "end_line": 13,
-            "start_byte": 264,
-            "end_byte": 287
-          }
-        },
-        "definition": {
-          "name": "check_token",
-          "result_handed": false,
-          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
-          "span": {
-            "file": "auth.py",
-            "start_line": 4,
-            "end_line": 5,
-            "start_byte": 20,
-            "end_byte": 91
-          }
-        },
+        "site_kind": "value",
+        "site": "app.py:13-13@264-287",
+        "name": "check_token",
+        "result_handed": false,
+        "definition": "auth.py:4-5@20-91",
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
         "object_tie": "all_entries",
         "entry_ids": [],
@@ -6944,62 +6925,11 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:3950d60d52234e3ab615ffca951f33b4d784d2fb442514944623db96c79ed5d5",
-        "site": {
-          "kind": "value",
-          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-          "span": {
-            "file": "app.py",
-            "start_line": 16,
-            "end_line": 16,
-            "start_byte": 345,
-            "end_byte": 373
-          }
-        },
-        "definition": {
-          "name": "notify_ops",
-          "result_handed": false,
-          "sha256": "729bf7b32d44f48cd836f9a853722c2063589a43dd27a493224c0f7fbf81fb3c",
-          "span": {
-            "file": "ops.py",
-            "start_line": 8,
-            "end_line": 9,
-            "start_byte": 81,
-            "end_byte": 162
-          }
-        },
-        "object_id": "obj:v1:22ec4e92716e0aad4f900d52281d1ebd5a59f5af4dadd20716b7083722dc1221",
-        "object_tie": "none",
-        "entry_ids": [],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:470085904f1eb325d1a0da179629330630bbe4d1808d65ae8d6d86d0bc238dec",
-        "site": {
-          "kind": "text",
-          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-          "span": {
-            "file": "app.py",
-            "start_line": 14,
-            "end_line": 14,
-            "start_byte": 288,
-            "end_byte": 319
-          }
-        },
-        "definition": {
-          "name": "audit_request",
-          "result_handed": false,
-          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
-          "span": {
-            "file": "auth.py",
-            "start_line": 12,
-            "end_line": 13,
-            "start_byte": 160,
-            "end_byte": 244
-          }
-        },
+        "site_kind": "text",
+        "site": "app.py:14-14@288-319",
+        "name": "audit_request",
+        "result_handed": false,
+        "definition": "auth.py:12-13@160-244",
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
         "object_tie": "not_function_entries",
         "entry_ids": [],
@@ -7008,31 +6938,25 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:4ae9735afe1b2e54ade358855617d55889d957420e7392c3f4af686f1d046c41",
-        "site": {
-          "kind": "value",
-          "sha256": "9468f0fd2774c05cb571c4882c7e889202151a55ff75468ee8594d89872ac66d",
-          "span": {
-            "file": "wiring.py",
-            "start_line": 5,
-            "end_line": 5,
-            "start_byte": 52,
-            "end_byte": 74
-          }
-        },
-        "definition": {
-          "name": "rate_limit",
-          "result_handed": false,
-          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
-          "span": {
-            "file": "auth.py",
-            "start_line": 16,
-            "end_line": 17,
-            "start_byte": 247,
-            "end_byte": 340
-          }
-        },
-        "object_id": "obj:v1:153677e617c58feef48dcf5cdb8ede69a592c457704ff95f4bfa9db9557349ba",
+        "site_kind": "value",
+        "site": "app.py:15-15@320-344",
+        "name": "warm_cache",
+        "result_handed": false,
+        "definition": "ops.py:4-5@20-78",
+        "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
+        "object_tie": "all_entries",
+        "entry_ids": [],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "app.py:16-16@345-373",
+        "name": "notify_ops",
+        "result_handed": false,
+        "definition": "ops.py:8-9@81-162",
+        "object_id": "obj:v1:22ec4e92716e0aad4f900d52281d1ebd5a59f5af4dadd20716b7083722dc1221",
         "object_tie": "none",
         "entry_ids": [],
         "placement": null,
@@ -7040,64 +6964,11 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:c1fd943ee87e734090895c21e4087a1aa75091e8d58cce30d341b3f30b4f0ff9",
-        "site": {
-          "kind": "value",
-          "sha256": "b6d0c013906653cd064b5a21fd370a72d6c7e85c8bc9b5c97e08c0cf7c7e5acd",
-          "span": {
-            "file": "handlers.py",
-            "start_line": 16,
-            "end_line": 16,
-            "start_byte": 265,
-            "end_byte": 285
-          }
-        },
-        "definition": {
-          "name": "AdminGuard",
-          "result_handed": false,
-          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
-          "span": {
-            "file": "auth.py",
-            "start_line": 24,
-            "end_line": 26,
-            "start_byte": 396,
-            "end_byte": 479
-          }
-        },
-        "object_id": null,
-        "object_tie": "none",
-        "entry_ids": [
-          "entry:v1:64dbb90658241fd9aeb00b687ef73c3120ccd98c444cfd94d2b15a27bcb0382f"
-        ],
-        "placement": null,
-        "limits": [],
-        "lines_left_out": 0
-      },
-      {
-        "id": "reg:v1:d0794f0e4677bd7565e9d2e64a0136002d774b7e2054416d54741e3620525abc",
-        "site": {
-          "kind": "value",
-          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-          "span": {
-            "file": "app.py",
-            "start_line": 19,
-            "end_line": 19,
-            "start_byte": 409,
-            "end_byte": 453
-          }
-        },
-        "definition": {
-          "name": "check_limit",
-          "result_handed": false,
-          "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
-          "span": {
-            "file": "auth.py",
-            "start_line": 8,
-            "end_line": 9,
-            "start_byte": 94,
-            "end_byte": 157
-          }
-        },
+        "site_kind": "value",
+        "site": "app.py:19-19@409-453",
+        "name": "check_limit",
+        "result_handed": false,
+        "definition": "auth.py:8-9@94-157",
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
         "object_tie": "none",
         "entry_ids": [
@@ -7108,32 +6979,28 @@
         "lines_left_out": 0
       },
       {
-        "id": "reg:v1:e2fe98bbe18cce23dec2988bf315f39c1edefabcb0bf5f552ac92f3ebae207e5",
-        "site": {
-          "kind": "value",
-          "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-          "span": {
-            "file": "app.py",
-            "start_line": 15,
-            "end_line": 15,
-            "start_byte": 320,
-            "end_byte": 344
-          }
-        },
-        "definition": {
-          "name": "warm_cache",
-          "result_handed": false,
-          "sha256": "729bf7b32d44f48cd836f9a853722c2063589a43dd27a493224c0f7fbf81fb3c",
-          "span": {
-            "file": "ops.py",
-            "start_line": 4,
-            "end_line": 5,
-            "start_byte": 20,
-            "end_byte": 78
-          }
-        },
-        "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
-        "object_tie": "all_entries",
+        "site_kind": "value",
+        "site": "handlers.py:16-16@265-285",
+        "name": "AdminGuard",
+        "result_handed": false,
+        "definition": "auth.py:24-26@396-479",
+        "object_id": null,
+        "object_tie": "none",
+        "entry_ids": [
+          "entry:v1:64dbb90658241fd9aeb00b687ef73c3120ccd98c444cfd94d2b15a27bcb0382f"
+        ],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      },
+      {
+        "site_kind": "value",
+        "site": "wiring.py:5-5@52-74",
+        "name": "rate_limit",
+        "result_handed": false,
+        "definition": "auth.py:16-17@247-340",
+        "object_id": "obj:v1:153677e617c58feef48dcf5cdb8ede69a592c457704ff95f4bfa9db9557349ba",
+        "object_tie": "none",
         "entry_ids": [],
         "placement": null,
         "limits": [],
@@ -7144,14 +7011,7 @@
       {
         "id": "obj:v1:153677e617c58feef48dcf5cdb8ede69a592c457704ff95f4bfa9db9557349ba",
         "label": "app",
-        "sha256": "9468f0fd2774c05cb571c4882c7e889202151a55ff75468ee8594d89872ac66d",
-        "span": {
-          "file": "wiring.py",
-          "start_line": 4,
-          "end_line": 4,
-          "start_byte": 42,
-          "end_byte": 45
-        },
+        "binding": "wiring.py:4-4@42-45",
         "entry_ids": [
           "entry:v1:7e7c184785334a2788999715491c082dc98b18762365ef7f98540a76af9e2dda"
         ],
@@ -7167,14 +7027,7 @@
       {
         "id": "obj:v1:22ec4e92716e0aad4f900d52281d1ebd5a59f5af4dadd20716b7083722dc1221",
         "label": "events",
-        "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-        "span": {
-          "file": "app.py",
-          "start_line": 11,
-          "end_line": 11,
-          "start_byte": 247,
-          "end_byte": 262
-        },
+        "binding": "app.py:11-11@247-262",
         "entry_ids": [
           "entry:v1:f45eda4dbde12725fd2889167e6c8c931c24feadb01d2df8d93bdc6ce02c44c7"
         ],
@@ -7190,14 +7043,7 @@
       {
         "id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
         "label": "bus",
-        "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a",
-        "span": {
-          "file": "app.py",
-          "start_line": 10,
-          "end_line": 10,
-          "start_byte": 230,
-          "end_byte": 246
-        },
+        "binding": "app.py:10-10@230-246",
         "entry_ids": [
           "entry:v1:200f4262152d19a202b8f09106cb53b6f9b3d89a39d6d430bf9eaac6a469c887",
           "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
@@ -7210,14 +7056,7 @@
         "handed_to": [
           {
             "object_id": "obj:v1:153677e617c58feef48dcf5cdb8ede69a592c457704ff95f4bfa9db9557349ba",
-            "span": {
-              "file": "app.py",
-              "start_line": 23,
-              "end_line": 23,
-              "start_byte": 600,
-              "end_byte": 612
-            },
-            "sha256": "d79aef9f1a66729042d97f6cdeee16492d37117f57861769028d38989336d96a"
+            "line": "app.py:23-23@600-612"
           }
         ],
         "package_values": {
@@ -7227,6 +7066,7 @@
         "unresolved_values": 0
       }
     ],
+    "file_digests": [],
     "untied_left_out": 0,
     "untied_without_object": 0
   },

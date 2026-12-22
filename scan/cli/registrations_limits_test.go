@@ -108,7 +108,7 @@ def a():
 	}
 	guards := 0
 	for _, row := range s.Registrations {
-		if row.Site.Span.File != "app.py" || row.Definition == nil || row.Definition.Name == nil || *row.Definition.Name != "guard" {
+		if row.Site.Span.File != "app.py" || row.Name == nil || *row.Name != "guard" {
 			continue
 		}
 		guards++
@@ -209,7 +209,9 @@ this.app.post('/b', audit, (req, res) => { exec(req.query.c); res.send('b'); });
 	if row := savedRowAt(py, "app.py", 6); row == nil || len(row.Limits) != 0 {
 		t.Errorf("app.py:6, a row of the application beside an unread test: %+v, want no limit", row)
 	}
-	object := slices.IndexFunc(py.Objects, func(o analysis.RegistrationObject) bool { return o.Span.File == "app.py" && o.Span.StartLine == 5 })
+	object := slices.IndexFunc(py.Objects, func(o analysis.RegistrationObject) bool {
+		return o.Binding.File == "app.py" && o.Binding.StartLine == 5
+	})
 	// Two: handlers[0] and *more. __name__ in Flask(__name__), a name that the language
 	// binds in every module, is no value of the project.
 	if object < 0 || py.Objects[object].UnresolvedValues != 2 {
@@ -217,7 +219,7 @@ this.app.post('/b', audit, (req, res) => { exec(req.query.c); res.send('b'); });
 	}
 	for _, s := range []*analysis.SharedCodeReport{py, js} {
 		for _, row := range s.Registrations {
-			if row.Definition == nil || slices.Contains(row.Limits, analysis.RegistrationLimitEntriesLeftOut) {
+			if slices.Contains(row.Limits, analysis.RegistrationLimitEntriesLeftOut) {
 				t.Errorf("%s:%d: %v, a limit that 06 never sets", row.Site.Span.File, row.Site.Span.StartLine, row.Limits)
 			}
 		}
@@ -263,7 +265,7 @@ app.include_router(orders)
 	for _, o := range s.Objects {
 		for _, h := range o.HandedTo {
 			if h.ObjectID == o.ID {
-				t.Errorf("object %v is handed to itself at line %d", o.Label, h.Span.StartLine)
+				t.Errorf("object %v is handed to itself at line %d", o.Label, h.Line.Span.StartLine)
 			}
 			handed++
 		}

@@ -1387,8 +1387,8 @@ app.get('/a', (req, res) => res.send('a'));
 	s := analysis.SharedCode(r)
 	handed := map[bool]string{}
 	for _, g := range s.Registrations {
-		if g.Site.Span.StartLine == 7 && g.Definition.Name != nil && *g.Definition.Name == "limit" {
-			handed[g.Definition.ResultHanded] = g.ID
+		if g.Site.Span.StartLine == 7 && g.Name != nil && *g.Name == "limit" {
+			handed[g.ResultHanded] = g.ID
 		}
 	}
 	if len(handed) != 2 || handed[true] == handed[false] {

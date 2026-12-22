@@ -1023,12 +1023,12 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		if analysis.ValidFunctionLabel(o.Name) {
 			label = &o.Name
 		}
-		row := analysis.RegistrationObject{ID: id, Label: label, SHA256: sha, Span: o.At, EntryIDs: ids(slices.Concat(o.Entries, o.FunctionEntries)),
-			PackageValues: analysis.PackageValues{Total: o.PackageValues, Lines: []analysis.SourceLine{}}, UnresolvedValues: o.UnresolvedValues}
+		row := analysis.RegistrationObject{ID: id, Label: label, Binding: analysis.Location{Span: o.At, SHA256: sha}, EntryIDs: ids(slices.Concat(o.Entries, o.FunctionEntries)),
+			PackageValues: analysis.PackageValues{Total: o.PackageValues, Lines: []analysis.Location{}}, UnresolvedValues: o.UnresolvedValues}
 		rosters[o.At] = slices.Concat(o.Entries, o.FunctionEntries)
 		for _, l := range o.PackageLines {
 			if sha, ok := digest(l.File); ok {
-				row.PackageValues.Lines = append(row.PackageValues.Lines, analysis.SourceLine{Span: l, SHA256: sha})
+				row.PackageValues.Lines = append(row.PackageValues.Lines, analysis.Location{Span: l, SHA256: sha})
 			}
 		}
 		saved.Objects = append(saved.Objects, row)
@@ -1042,7 +1042,7 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 				continue
 			}
 			i := slices.IndexFunc(saved.Objects, func(x analysis.RegistrationObject) bool { return x.ID == from })
-			saved.Objects[i].HandedTo = append(saved.Objects[i].HandedTo, analysis.ObjectHandedTo{ObjectID: to, Span: h.Line, SHA256: sha})
+			saved.Objects[i].HandedTo = append(saved.Objects[i].HandedTo, analysis.ObjectHandedTo{ObjectID: to, Line: analysis.Location{Span: h.Line, SHA256: sha}})
 		}
 	}
 	for _, row := range g.Rows {
@@ -1059,7 +1059,7 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		if !ok {
 			continue
 		}
-		out := analysis.Registration{Site: analysis.RegistrationSite{Kind: kind, SHA256: sha, Span: row.Line}, ObjectTie: analysis.ObjectTieNone, EntryIDs: []string{},
+		out := analysis.Registration{SiteKind: kind, Site: analysis.Location{Span: row.Line, SHA256: sha}, ObjectTie: analysis.ObjectTieNone, EntryIDs: []string{},
 			Limits: slices.Clone(row.Limits), LinesLeftOut: row.LinesLeftOut}
 		if row.Definition == nil {
 			continue // no rule gives such a row (a value that names no definition is a count)
@@ -1069,7 +1069,8 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 			continue
 		}
 		definition := row.Definition
-		out.Definition = &analysis.RegisteredDefinition{Name: name(*row.Definition), ResultHanded: row.ResultHanded, SHA256: definitionSHA, Span: *row.Definition}
+		out.Name, out.ResultHanded = name(*row.Definition), row.ResultHanded
+		out.Definition = analysis.Location{Span: *row.Definition, SHA256: definitionSHA}
 		if row.ObjectAt != nil {
 			id, known := objectIDs[*row.ObjectAt]
 			if !known {

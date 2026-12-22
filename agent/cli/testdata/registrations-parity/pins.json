@@ -601,14 +601,14 @@
   },
   "setting-scope/capture-php-rangeless packet v2 entries": {
     "exit": 0,
-    "stdout_bytes": 226332,
-    "stdout_sha256": "6562f3ce653120d4356244a127e2a8c7e72885cf7d39f74784c8c314f7283920",
+    "stdout_bytes": 226326,
+    "stdout_sha256": "937b1e2d0c2e640d63cfaa552cae1a7088bdbeec9b9bb3c550510a62fedc1c4c",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet v2 work": {
     "exit": 0,
-    "stdout_bytes": 226181,
-    "stdout_sha256": "c6c2906729229a469d7f7c2d4c126c91bafe35d0e95d4ad4ec78764146b29af0",
+    "stdout_bytes": 226175,
+    "stdout_sha256": "98b6ff01d83426fbef2029116e8ef4add859bfe683da0b64cd8d53705d29a50a",
     "stderr": ""
   },
   "setting-scope/capture-php-repair inspect": {

@@ -140,8 +140,8 @@ class this way:
   version moved, narrow the key and repeat, or hold the row. The set
   applies without an owner decision, but an override can conceal an
   incompatible parent pin: its trial must exercise the callers of each
-  dependent whose range it replaces and confirm clearance by recapture, as
-  [strategy](strategy.md) says. Where the field lives and how to write it is
+  dependent whose range it replaces, show that a check loads the moved copy, and
+  confirm clearance by recapture, as [strategy](strategy.md) says. Where the field lives and how to write it is
   manager-specific ([pnpm](#apply-and-verify-pnpm-work)). The refresh set is
   project-wide and runs from the project root. Member `package` records repeat
   the set's commands per package; do not run them again. A member with a
@@ -165,8 +165,7 @@ class this way:
 Unless stricter project instructions apply, override rows and sets and the
 removal of a dependency that nothing in code, scripts, configuration or CI
 references apply without an owner decision. A trial and review still check
-each; an override's trial exercises the dependents' callers and recaptures, as
-the Sets bullet says. Escalate only the size of a refactor (`major` rows and
+each, an override as the Sets bullet says. Escalate only the size of a refactor (`major` rows and
 `code_change.hint: likely` follow [migration](migration.md)). Ecosystem
 specifics stay in the ecosystem notes, such as the Yarn steps below.
 

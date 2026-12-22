@@ -373,10 +373,11 @@ more entries reach has a card in any case, whichever entries they are.
 
 A registration counts for the function that its line hands over. With `result_handed` `false` that is the
 definition; with `true` it is the function that the definition returns, and the entries of the row do not
-stand behind the definition's own code, which ran once at the registration. They stand behind a function
-that the one handed over returns too, step by step: a row does not say whether its line is a mark such as
-`@guarded`, which is called once and whose returned function then runs for each request, so both have the
-entries. They also stand behind an operation that a function entry reaches
+stand behind the definition's own code, which ran once at the registration. When the function that is
+handed over returns a function of its own, a row of `functions` with `returned` that names it, neither has
+the entries: a row does not say whether its line is a mark such as `@guarded`, which is called once and
+whose returned function then runs for each request, or hands over a middleware. No function further in
+has them either. The entries also stand behind an operation that a function entry reaches
 whose function has them, so the entries behind a registered caller also stand behind the helper that
 it calls. The entries of a registered class
 stand behind none of its methods, and those of a registered function behind no other function with a

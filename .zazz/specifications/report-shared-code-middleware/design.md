@@ -378,8 +378,9 @@ the operation itself when no function is recorded. A function is eligible when t
 block, or when two or more entries reach one operation in it. The entries behind it are the union over its operations of three sources: `roster`, the entries that reach them with a record that is no setting; and, by the registered definitions behind each
 operation, `ties`, the rows' `entry_ids`, and `model`, the entries that a saved model placement settles
 ([section 2.4](#24-registered-functions)). A row counts for the function that its line hands over: the definition itself, or with `result_handed` the function that
-the definition returns, and then never the definition's own code. The definitions behind an operation are the registered definition that the function of its block is
-(its rows without `result_handed`) or that returns this function, step by step (all its rows), and the same for the function of each function entry that reaches it, so
+the definition returns, and then never the definition's own code. When the function that is handed over returns one of its own (a row of `functions` with `returned` names it), neither
+has the entries, and no function further in ever has: the rows do not say which of the two a request runs. The definitions behind an operation are the registered definition that the function of its block is
+(its rows without `result_handed`) or that returns this function directly (its rows with `result_handed`), and the same for the function of each function entry that reaches it, so
 that the entries behind a registered caller stand behind the helper it calls
 ([table](07-middleware-report.md#who-gets-the-entries-of-a-registration)). A registered class, or a registered function around a named one, gives its entries to no other function inside its span: the code does not
 say which one runs. A tie by the same

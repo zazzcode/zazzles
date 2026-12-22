@@ -47,6 +47,8 @@ type savedBlocks struct {
 	alone map[string]bool
 	// ofEntry is the row of the function of each entry of the kind function.
 	ofEntry map[string]string
+	// returns are the rows that return another row.
+	returns map[string]bool
 }
 
 // functionsOfEntries finds the row of each function entry: a location names
@@ -71,7 +73,7 @@ func functionsOfEntries(r report) map[string]string {
 // newSavedBlocks reads the blocks; tied are the IDs of the registered
 // definitions that a row ties to entries.
 func newSavedBlocks(r report, tied map[string]bool) savedBlocks {
-	b := savedBlocks{rows: map[string]savedEnclosingFunction{}, alone: map[string]bool{}, ofEntry: functionsOfEntries(r)}
+	b := savedBlocks{rows: map[string]savedEnclosingFunction{}, alone: map[string]bool{}, ofEntry: functionsOfEntries(r), returns: map[string]bool{}}
 	kinds := map[string]string{}
 	for _, e := range r.Entries {
 		kinds[e.ID] = e.Kind
@@ -91,6 +93,9 @@ func newSavedBlocks(r report, tied map[string]bool) savedBlocks {
 	}
 	for _, f := range r.Functions {
 		b.rows[f.ID] = f
+		if f.Returned {
+			b.returns[str(f.ParentID)] = true
+		}
 		if f.ParentID == nil || f.Returned {
 			continue
 		}
@@ -121,25 +126,6 @@ func (b savedBlocks) block(id string) string {
 		id = outer
 	}
 	return id
-}
-
-// registered gives the functions whose registrations count for the row id: the
-// function of its block, and each one that returns that function.
-func (b savedBlocks) registered(id string) []string {
-	id = b.block(id)
-	if id == "" {
-		return nil
-	}
-	out := []string{id}
-	for b.rows[id].Returned {
-		outer, ok := b.outward(id)
-		if !ok {
-			break
-		}
-		id = outer
-		out = append(out, id)
-	}
-	return out
 }
 
 // inside reports a function entry whose function is in the block of the

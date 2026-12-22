@@ -999,12 +999,12 @@ func blockCardCases(t *testing.T, set func(any, ...any) registrationEdit) []regi
 }
 
 // handedCardCases are the reports that a reader without the rule of result_handed would write:
-// the places and cards of the fixture as if each line handed over the function itself, which
-// gives the routes to the code of the factory and to the helper that only this code calls.
+// the places and cards of the fixture as if each line handed over the function itself. The
+// function that the called one returns then has no route from the row.
 func handedCardCases(t *testing.T, set func(any, ...any) registrationEdit) []registrationMutation {
 	t.Helper()
 	var out []registrationMutation
-	for _, name := range []string{"quota", "limited", "limiter"} {
+	for _, name := range []string{"quota", "limiter"} {
 		r, _ := captureCards(t, "handed")
 		for i := range r.SharedCode.Registrations {
 			if g := &r.SharedCode.Registrations[i]; g.Name != nil && *g.Name == name {
@@ -1012,10 +1012,10 @@ func handedCardCases(t *testing.T, set func(any, ...any) registrationEdit) []reg
 			}
 		}
 		s := analysis.SharedCode(r)
-		if len(s.Cards) <= len(r.SharedCode.Cards) {
-			t.Fatalf("%s: %d cards, want more than the capture's %d", name, len(s.Cards), len(r.SharedCode.Cards))
+		if len(s.Cards) >= len(r.SharedCode.Cards) {
+			t.Fatalf("%s: %d cards, want fewer than the capture's %d", name, len(s.Cards), len(r.SharedCode.Cards))
 		}
-		out = append(out, registrationMutation{Name: "rule 5: the code of " + name + " with the routes that get its result", Capture: "handed",
+		out = append(out, registrationMutation{Name: "rule 5: the rows of " + name + " read without result_handed", Capture: "handed",
 			Edits: []registrationEdit{set(s.Places, "places"), set(s.Cards, "cards")}})
 	}
 	return out
@@ -1055,13 +1055,22 @@ func TestRule5HandedOver(t *testing.T) {
 		{"the code of the called one", "site/index.php:9", 0},
 		{"a helper that only this code calls", "rules.py:27", 0},
 		{"a function inside it that it does not return", "node/server.js:17", 0},
-		{"a method of a base class", "rules.py:68", 0},
-		{"LIMIT: a function that the one handed over returns, as a mark does", "rules.py:39", 2},
-		{"LIMIT: the code of a mark", "rules.py:36", 2},
-		{"LIMIT: the same two steps inside a called one, as a called mark does", "rules.py:51", 2},
-		{"the code of a mark that is called", "rules.py:47", 0},
-		{"LIMIT: one of two that a called one returns", "rules.py:61", 2},
-		{"LIMIT: one of two that a called one returns", "rules.py:62", 2},
+		{"the code of the called one, whose returned function has no row", "node/server.js:27", 0},
+		{"a helper that only this code calls, the same", "node/server.js:25", 0},
+		{"the code of the called one, whose returned function has no row", "rules.py:89", 0},
+		{"a helper that only this code calls, by the function entry of the called one", "rules.py:99", 0},
+		{"a method of a base class", "rules.py:73", 0},
+		// The function handed over returns one of its own: no saved fact says which of the
+		// two a request runs, so neither has the routes.
+		{"the setup code of a mark, @guarded", "rules.py:38", 0},
+		{"the function that a mark returns, @guarded", "rules.py:41", 0},
+		{"a middleware that returns a function of its own", "rules.py:78", 0},
+		{"the function that a middleware returns", "rules.py:81", 0},
+		{"the code of a called one, as a mark and in a call", "rules.py:50", 0},
+		{"what a called one returns: runs for limited(\"a\"), not for @limited(\"c\")", "rules.py:53", 0},
+		{"one step further in: runs for @limited(\"c\"), not for limited(\"a\")", "rules.py:56", 0},
+		{"LIMIT: one of two that a called one returns", "rules.py:66", 2},
+		{"LIMIT: one of two that a called one returns", "rules.py:67", 2},
 	} {
 		if !recorded[tc.at] {
 			t.Errorf("%s: no operation at %s", tc.row, tc.at)

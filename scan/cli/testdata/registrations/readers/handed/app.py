@@ -2,7 +2,7 @@ import subprocess
 
 from quillwire import Pipeline
 
-from rules import Base, choose, guarded, limited, quota, session
+from rules import Base, choose, fence, guarded, limited, quota, session, trail
 
 bus = Pipeline()
 
@@ -17,8 +17,8 @@ def note(req):
     bus.after_response(lambda res: subprocess.run("logger row " + req.headers["x-row"], shell=True))
 
 
-bus.route("/a", ping, before=[session, quota("a"), choose(True), note])
-bus.route("/b", ping, before=[session, quota("b"), choose(False), note])
+bus.route("/a", ping, before=[session, quota("a"), choose(True), note, trail, limited("a"), fence("a")])
+bus.route("/b", ping, before=[session, quota("b"), choose(False), note, trail, limited("b"), fence("b")])
 
 
 @bus.get("/c")

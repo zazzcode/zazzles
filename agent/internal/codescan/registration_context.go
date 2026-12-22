@@ -91,13 +91,14 @@ type registrationContext struct {
 }
 
 // behindOperation gives the entries that stand behind an operation by a registration, each
-// list sorted. A registration counts for the function that its line hands over, not for each
-// function written inside its range: for an operation in the block of that function or of one
-// that it returns, whose innermost row is function, and for an operation that such a function
-// reaches as one of entries, the function entries among them. A row with result_handed hands
-// over what a call of its definition returns, so the definition's own code gets none of its
-// entries. A registered class gives its entries to no method, since no saved row says which one
-// runs.
+// list sorted. A registration counts for the function that its line hands over, with the
+// callbacks of its block: the definition, or with result_handed a function that the definition
+// returns, and then never the definition's own code. When the function handed over returns a
+// function of its own, the saved rows do not say which of the two a request runs, so neither has
+// the entries, and no function further in ever has. The entries stand behind an operation whose
+// innermost row is function, and behind one that such a function reaches as one of entries, the
+// function entries among them. A registered class gives its entries to no method, since no
+// saved row says which one runs.
 func (c *registrationContext) behindOperation(function string, entries []string) (ties, model []string) {
 	own, settled := map[string]bool{}, map[string]bool{}
 	join := func(e entriesBehind) {
@@ -105,14 +106,15 @@ func (c *registrationContext) behindOperation(function string, entries []string)
 		maps.Copy(settled, e.model)
 	}
 	count := func(id string) {
-		// The function of the block comes first, then each one that returns the one before.
-		for step, f := range c.blocks.registered(id) {
-			n, ok := c.byID[f]
-			if !ok {
-				continue
-			}
+		id = c.blocks.block(id)
+		if id == "" || c.blocks.returns[id] {
+			return
+		}
+		if n, ok := c.byID[id]; ok {
 			join(c.definitions[n].value)
-			if step > 0 {
+		}
+		if outer, ok := c.blocks.outward(id); ok && c.blocks.rows[id].Returned {
+			if n, ok := c.byID[outer]; ok {
 				join(c.definitions[n].called)
 			}
 		}
@@ -120,7 +122,7 @@ func (c *registrationContext) behindOperation(function string, entries []string)
 	count(function)
 	for _, id := range entries {
 		count(c.blocks.ofEntry[id])
-		if n, ok := c.byEntry[id]; ok {
+		if n, ok := c.byEntry[id]; ok && !c.blocks.returns[c.definitions[n].id] {
 			join(c.definitions[n].value)
 		}
 	}

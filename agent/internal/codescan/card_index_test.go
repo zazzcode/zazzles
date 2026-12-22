@@ -234,3 +234,35 @@ func TestBlockHandler(t *testing.T) {
 		}
 	}
 }
+
+// TestBehindOperationHandedOver is the rule of who gets the entries of a registration (07
+// section 4) on the Agent's side, for the cases that need no capture: a row with result_handed
+// counts for the function that the called one returns, not for a callback of its own code that
+// is a function of its own, and for neither when the returned function returns a further one.
+func TestBehindOperationHandedOver(t *testing.T) {
+	t.Parallel()
+	at := func(start, end int) span {
+		return span{File: "a.js", StartLine: 1, EndLine: 9, StartByte: start, EndByte: end}
+	}
+	factory, further := "fn-factory", "fn-returned"
+	rows := map[string]savedEnclosingFunction{
+		factory:       {ID: factory, Name: "limiter", Span: at(0, 900)},
+		"fn-handler":  {ID: "fn-handler", Name: "function (no name) (a.js:2)", Span: at(100, 200), ParentID: &factory},
+		"fn-returned": {ID: "fn-returned", Name: "function returned by limiter", Span: at(300, 800), ParentID: &factory, Returned: true},
+	}
+	c := &registrationContext{byID: map[string]int{factory: 0}, byEntry: map[string]int{},
+		definitions: []registeredDefinition{{id: factory, called: entriesBehind{ties: map[string]bool{"r1": true, "r2": true}, model: map[string]bool{}}}},
+		blocks:      savedBlocks{rows: rows, alone: map[string]bool{"fn-handler": true}, ofEntry: map[string]string{}, returns: map[string]bool{factory: true}}}
+	for id, want := range map[string]int{factory: 0, "fn-handler": 0, "fn-returned": 2} {
+		if ties, _ := c.behindOperation(id, nil); len(ties) != want {
+			t.Errorf("%s: %d routes of the result, want %d", id, len(ties), want)
+		}
+	}
+	rows["fn-further"] = savedEnclosingFunction{ID: "fn-further", Name: "function returned by limiter", Span: at(400, 700), ParentID: &further, Returned: true}
+	c.blocks.returns[further] = true
+	for _, id := range []string{"fn-returned", "fn-further"} {
+		if ties, _ := c.behindOperation(id, nil); len(ties) != 0 {
+			t.Errorf("%s, when the returned function returns a further one: %d routes, want none", id, len(ties))
+		}
+	}
+}

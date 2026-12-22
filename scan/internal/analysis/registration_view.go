@@ -154,43 +154,39 @@ func (v *RegistrationView) Holding(file, sha string, start, end int) int {
 // BehindOperation gives the entries that stand behind an operation by a registration, by
 // source, each sorted. function is the innermost recorded function that holds the operation, or
 // "", and entries are the entries that reach it. A registration counts for the function that its
-// line hands over, for the callbacks of that function's block and for a function that it returns
-// (07 section 4, "Who gets the entries of a registration"). The line hands over the definition
-// itself, or with result_handed what a call of it returns: the definition's own code then ran
-// once, with the registration, and no entry stands behind it. No other function inside the
-// definition's range gets the entries: which method of a registered class runs is not proven by
-// the code. They stand behind a helper too, when a function entry that reaches it has them by the
-// same rule.
+// line hands over, with the callbacks of its block (07 section 4, "Who gets the entries of a
+// registration"): the definition itself, or with result_handed a function that the definition
+// returns, and then never the definition's own code, which ran once with the registration. When
+// the function handed over returns a function of its own, the saved rows do not say which of the
+// two a request runs, as a mark and a middleware differ in it, so neither has the entries, and no
+// function further in ever has. No other function inside the definition's range gets them either:
+// which method of a registered class runs is not proven by the code. They stand behind a helper
+// too, when a function entry that reaches it has them by the same rule.
 func (v *RegistrationView) BehindOperation(function string, entries []string) (ties, model []string) {
 	add := func(h handedEntries) {
 		ties = append(ties, h.ties...)
 		model = append(model, h.model...)
 	}
-	// of adds the entries behind the block that holds the function id, and behind the ones that
-	// return it.
+	// of adds the entries of the lines that hand over the function whose block holds the row id.
 	of := func(id string) {
-		returned := false
-		for id = v.blocks.root(id); id != ""; {
-			if n, ok := v.byID[id]; ok {
-				add(v.Definitions[n].value)
-				if returned {
-					add(v.Definitions[n].result)
-				}
-			}
-			f := v.blocks.rows[id]
-			if returned = f.Returned; !returned {
-				return
-			}
-			id = f.ParentID
-			if outer := v.blocks.rows[id]; outer == nil || !spanInside(outer.Span, f.Span) {
-				return
+		id = v.blocks.root(id)
+		f := v.blocks.rows[id]
+		if f == nil || v.blocks.returns[id] {
+			return
+		}
+		if n, ok := v.byID[id]; ok {
+			add(v.Definitions[n].value)
+		}
+		if outer := v.blocks.rows[f.ParentID]; f.Returned && outer != nil && spanInside(outer.Span, f.Span) {
+			if n, ok := v.byID[outer.ID]; ok {
+				add(v.Definitions[n].result)
 			}
 		}
 	}
 	of(function)
 	for _, id := range entries {
 		of(v.blocks.entries[id])
-		if n, ok := v.started[id]; ok {
+		if n, ok := v.started[id]; ok && !v.blocks.returns[v.Definitions[n].ID] {
 			add(v.Definitions[n].value)
 		}
 	}

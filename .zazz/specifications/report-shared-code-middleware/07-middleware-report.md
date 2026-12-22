@@ -220,11 +220,13 @@ A placement with the source `reader` settles only its `entry_ids`, which are alr
 tied only by the same object adds no entry behind any function until 08 settles it.
 
 **Behind which code the entries of a registered definition count.** Behind the function that the
-line hands over, with the callbacks of its [block](#the-block-of-a-function), and behind a function
-that this one returns, step by step. With `result_handed: false` the line hands over the definition
+line hands over, with the callbacks of its [block](#the-block-of-a-function), and behind no other
+function. With `result_handed: false` the line hands over the definition
 itself. With `result_handed: true` it hands over what a call of the definition returns: the entries
 count behind that function, never behind the definition's own code, which ran once at the
-registration. They count behind no other function inside the span: not a method of a registered class,
+registration. **When the function that is handed over returns a function of its own, neither has the
+entries**: the saved rows do not say which of the two a request runs, and a wrong route is an error
+(section 0). They count behind no other function inside the span: not a method of a registered class,
 and not a named function inside a registered one that this one does not return. Two rows of one
 definition count each by its own `result_handed`. Section 4 has [the whole
 table](#who-gets-the-entries-of-a-registration).
@@ -412,26 +414,27 @@ reads every placement that rule 5 admits, tested on reports written by hand.
   | A helper that this returned one calls | Yes | `count`, `rules.py:31` |
   | The own code of the called one | No | `rules.py:17`, `node/server.js:8`, `site/index.php:9` |
   | A helper that only this own code calls | No | `make_folder`, `rules.py:27` |
+  | The same when the returned function has no row of its own | No | `node/server.js:27` and `:25`, `rules.py:89` and `:99` |
   | A function inside a registered one that this one does not return | No | `check`, `node/server.js:17` |
   | A method of a class that is handed over | No | `Guard.export` in `readers/blocks` |
-  | A method of a base class | No | `Base.record`, `rules.py:68` |
-  | A function that the one handed over returns, step by step: the function that a mark `@guarded` puts in place of the marked one | Yes, LIMIT | `rules.py:39` |
-  | The own code of a mark, `@guarded` | Yes, LIMIT | `rules.py:36` |
-  | The same two steps inside a called one: the function that runs for a called mark, `@limited("c")` | Yes, LIMIT | `rules.py:51` |
-  | The own code of a called mark | No | `rules.py:47` |
-  | Each of two functions, of which a called one returns either | Yes, LIMIT | `rules.py:61` and `rules.py:62` |
+  | A method of a base class | No | `Base.record`, `rules.py:73` |
+  | A function that is handed over and returns one of its own: a mark `@guarded`, a middleware `trail` | No, routes not established | `rules.py:38`, `rules.py:78` |
+  | The function that such a one returns | No, routes not established | `rules.py:41`, `rules.py:81` |
+  | The own code of a called one, as a mark `@limited("c")` and in a call `limited("a")` | No | `rules.py:50` |
+  | The function that the called one returns, when it returns one of its own | No, routes not established | `mark`, `rules.py:53` |
+  | The function one step further in | No, routes not established | `rules.py:56` |
+  | Each of two functions, of which a called one returns either | Yes, LIMIT | `rules.py:66` and `rules.py:67` |
 
-  - **LIMIT: what the handed-over function returns.** A saved row does not say whether the receiver calls
-    the function that it gets for each request, as a server calls a middleware, or once, to get the function
-    that then runs, as a mark does: `@guarded` and `before=[guarded]` are the same row, with `result_handed:
-    false`. So the function that is handed over and each function that it returns have the entries, step by
-    step. For a mark this is right for the returned function and wrong for the setup code, which ran once at
-    the definition. For a middleware that returns a function of its own it is right for the middleware and
-    not proven for the returned function. The same holds one step further in for a row with `result_handed:
-    true`: `@limited("c")` runs the function two steps inside, `app.use(limited("c"))` the one that
-    `limited` returns. A problem stands in such code only when an entry brings a value to it, so the cases
-    are few. Telling them apart needs a saved fact that the line is a mark, which the collection of
-    [06](06-middleware.md) knows and does not save. It is an open question of section 10.
+  - **Routes not established: the function handed over returns one of its own.** A saved row does not say
+    whether the receiver calls the function that it gets for each request, as a server calls a middleware,
+    or once, to get the function that then runs, as a mark does: `@guarded` and `before=[guarded]` are the
+    same row, with `result_handed: false`. One of the two functions runs for the entries and the saved
+    facts do not say which, so neither has them, and no function further in ever has. The same holds one
+    step further in for a row with `result_handed: true`: `@limited("c")` runs the function two steps
+    inside, `limited("a")` in a call the one that `limited` returns. Each problem stays shown, at its
+    function entry or on a card that the roster gives it, with “Registered function” and routes not
+    established (below). Both readers see that a function returns one by a row of `functions` with
+    `returned` that names it.
   - **LIMIT: one of several returned.** `return a ? one : two` returns either. The code does not say which
     one a line gets, so both have the entries.
   - **A function counts as returned with a name** only by the strict rule of
@@ -768,12 +771,14 @@ closed by decision 19 (owner, 2026-12-17, by the membership recommendation): a p
 function with two or more entries behind it has its home on the card, and no view card exists.
 Report any contradiction with an owner decision before proceeding.
 
-**Open, for the owner (2026-12-22, review pass 2): a saved fact for a mark.** The table of
-[who gets the entries](#who-gets-the-entries-of-a-registration) has one limit that only a new saved
-fact removes: a row does not say whether its line is a mark. With that fact a mark would count only
-for the function that the marked one is replaced by, a plain line only for the function that it hands
-over, and no function further in would be guessed. It changes the saved row of 06, both readers and
-every capture, so it is no part of this step. Until then both have the entries, as the table says.
+**Open, for the lead (2026-12-22, review pass 2): a saved fact for a mark, in its own pull request before
+[08](08-registration-question.md).** A row does not say whether its line is a mark. Two things follow.
+(1) The routes of `@guarded` and `@limited("c")` are not established today, although the code decides
+them. (2) One wrong route is still possible: the table rests on a saved row of the returned function, and a
+row of `functions` is saved only for a function with a record or one that such a function names. So a mark
+that returns the marked function itself (`return view`), or whose wrapper has no record, keeps the routes of
+the marked functions behind its setup code, which ran once. Both readers would then take a mark for the
+function that it returns only, a plain line for the function that it hands over only, and (2) is closed.
 
 - **Function entries in a folder group.** A reader proves a hand-over only from the saved rows and
   objects, so a function entry whose lines were counted and not saved is missing from such a
@@ -980,3 +985,11 @@ statement of a binding is read from a table of the grammar. The draft took any s
 ends with the binding, which let a label and the branch of an `if` through. (3) The JSON reference said
 that a row with `result_handed` names the returned function as its definition. It names the called one, in
 every capture and in the code, and the rule above relies on that. No reader and no saved field changed.
+
+2026-12-22 · Lead decision on that limit · A limit that knowingly names a wrong route is not allowed, so
+the entries go to neither: when the function that is handed over returns one of its own, both have routes
+not established, one step and, for `result_handed`, the step further in. Sections 2 and 4 say so, and both
+readers drop the walk through further returned functions. Lost against the day's earlier state, in the
+fixture `readers/handed` only: the cards of the wrapper and the setup code of `@guarded` and of the function
+inside `@limited`. No problem leaves the report, and no finding ID, status or key moves. Section 10 names
+the one wrong route that still needs the saved fact.

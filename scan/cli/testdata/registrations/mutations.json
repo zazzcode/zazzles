@@ -11105,7 +11105,7 @@
    ]
   },
   {
-   "name": "rule 5: the code of quota with the routes that get its result",
+   "name": "rule 5: the rows of quota read without result_handed",
    "capture": "handed",
    "edits": [
     {
@@ -11173,17 +11173,17 @@
        "siblings_without": []
       },
       {
-       "id": "place:v1:8782b13b6e8d7965f1188f02bf90c7cc197bc8a6917e9ba3fa9ab783b127f77f",
+       "id": "place:v1:75294657412f4dfe8d827906d60eaacceb2dd748a4a8faf7b15c9f4056f36fcf",
        "role": "operation",
        "evidence_kind": "command_execution_candidate",
        "location": {
         "file": "app.py",
         "start_line": 17,
         "end_line": 17,
-        "start_byte": 381,
-        "end_byte": 445
+        "start_byte": 395,
+        "end_byte": 459
        },
-       "sha256": "95a4ab48f79215f62869217eab32ee539411a0ebef42228783d8410c134ad0e0",
+       "sha256": "398d5e479212aa901bf1f18e1f4753b543f581b89e025621e2ed240dff31f6a6",
        "title": "subprocess.run(\"logger row \" + req.headers[\"x-row\"], shell=True)",
        "counts": {
         "entries": 2,
@@ -11197,9 +11197,9 @@
        },
        "entries": [
         {
-         "entry_id": "entry:v1:2d9c1c4340ff9a7aa62e9f5187ef2f586937d596b9691628ae75042009ad6e8d",
+         "entry_id": "entry:v1:8543675186d2f1ca3f7d6813fe8f9245fccbc0a7b755596db54db7b68398be9c",
          "use_ids": [
-          "candidate:v1:fd82a50a6f26a00d7f82ddb96df46c098449591eb8331fb8d5bca5590d678f4f"
+          "candidate:v1:cf6b4b87c9024343981a82509b00d1f89feeb0bf691c55657c0edc9542f25a19"
          ],
          "statuses": [
           "needs_review"
@@ -11207,9 +11207,9 @@
          "input_source_here": null
         },
         {
-         "entry_id": "entry:v1:6af4980aa1d232682358df7f23ac2b991c13b59c1bb86ba25aef279a068c36e2",
+         "entry_id": "entry:v1:a1c3029236b5e0984e1d89e1593e7865309a4483347a4baad4d1862084eb5d7e",
          "use_ids": [
-          "candidate:v1:f5d1a368bd5be20dbacf76252013b18c6ca21e4b0eba2820ae17a3c0a70aeea2"
+          "candidate:v1:ce3b5b50807f9c8eba57954f4c08ced0832f19d94730c13ce4f53b050537a09a"
          ],
          "statuses": [
           "needs_evidence"
@@ -11220,202 +11220,17 @@
        "siblings_without": []
       },
       {
-       "id": "place:v1:0c187309fd5cb5541d0fad445915eff76a2aecc658269452f51d5d00b1b7283f",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 51,
-        "end_line": 51,
-        "start_byte": 1319,
-        "end_byte": 1388
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"limitctl hit \" + req.headers[\"x-client\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:5f072ddd98fed7a32ae3896d17c009b523794f2b046246484c0108ec3948292a",
-         "use_ids": [
-          "candidate:v1:042b3d78cd9c00adb3237ebe69004d474ec358f4a007c7d9924af4b187611f49"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:143c65a3ef554369b6b2d1e79f85f8452487f1421aff88d886119e7d9b8b134e",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 62,
-        "end_line": 62,
-        "start_byte": 1702,
-        "end_byte": 1769
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger plain \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:6aca711aa46bd8f2712fb9bfc548a0be6f4ac8d6783c3d731611ea6848b26b82",
-         "use_ids": [
-          "candidate:v1:d87f9eeb09ad1c83657e4fd00bc9a9371bc99da8164cf034fa1ac901ee664f73"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:38e2a96ec8e667d6f7f735a15163a23e3a18a0bb2b067a2de16461a1b2c0de84",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 17,
-        "end_line": 17,
-        "start_byte": 479,
-        "end_byte": 531
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"ratectl create \" + name, shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:f95449dec30a6dc6064284b0f8843adebc081d2b26d63f653c454044a1665bed",
-         "use_ids": [
-          "candidate:v1:1b8a4db4200cc7350b60d78b455839fc4902b791ed73e3c5acd583f3559633ab"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:3d93c40e678ff43bc27b26bde75686cec75cc69d5466d1034be8b8eaa9cd29f8",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "node/server.js",
-        "start_line": 9,
-        "end_line": 9,
-        "start_byte": 366,
-        "end_byte": 400
-       },
-       "sha256": "3fb7c144ccd0f99e993cbb55f8e83b47780bd50a1f892e01129be5e8904e542b",
-       "title": "exec(\"ratectl hit \" + req.query.k)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:7ff351b08756448240c269989b4fa388e5ec6d8e758cc551101951e7615c34ce",
-         "use_ids": [
-          "candidate:v1:7afa408b7c8dccd7c997237de4a2346dec12abb2ad08f3e66a1ac301b90984da"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:4861454b0f5e8e6e9462d0f14988cf05e2d9a5bd9fdec0a87ae054ddc743e597",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 61,
-        "end_line": 61,
-        "start_byte": 1595,
-        "end_byte": 1663
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger strict \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:e16a3e9763503d7d02279096b7e5ab8a937bd93da3089ec72508e5352cfde1c6",
-         "use_ids": [
-          "candidate:v1:a028019ca95faa7e1c4ee68264f64d30b3fe8c0af21b539ee248452eb32d18da"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:66706dfdcad45b6df8f32b8a671fdf527567dbca2faba74e02693f3e366fe949",
+       "id": "place:v1:1058b63f0756299d3cd71ba14eec5b44e51163b092ba66a58effef19fedfde4c",
        "role": "operation",
        "evidence_kind": "command_execution_candidate",
        "location": {
         "file": "app.py",
         "start_line": 16,
         "end_line": 16,
-        "start_byte": 279,
-        "end_byte": 345
+        "start_byte": 293,
+        "end_byte": 359
        },
-       "sha256": "95a4ab48f79215f62869217eab32ee539411a0ebef42228783d8410c134ad0e0",
+       "sha256": "398d5e479212aa901bf1f18e1f4753b543f581b89e025621e2ed240dff31f6a6",
        "title": "subprocess.run(\"logger user \" + req.headers[\"x-user\"], shell=True)",
        "counts": {
         "entries": 1,
@@ -11429,9 +11244,9 @@
        },
        "entries": [
         {
-         "entry_id": "entry:v1:2d9c1c4340ff9a7aa62e9f5187ef2f586937d596b9691628ae75042009ad6e8d",
+         "entry_id": "entry:v1:8543675186d2f1ca3f7d6813fe8f9245fccbc0a7b755596db54db7b68398be9c",
          "use_ids": [
-          "candidate:v1:7e8dae4d2bb05043e0bc205d894f337cc86938aacbbdf3244e9b5efbf11d786a"
+          "candidate:v1:70b70c9f7ad976c9a0a0bc830f7c6c88806e98d712212c85dd77f3aa267cf1c6"
          ],
          "statuses": [
           "needs_evidence"
@@ -11442,18 +11257,18 @@
        "siblings_without": []
       },
       {
-       "id": "place:v1:7148caf97f271c5582da0c2822e6025cd6541d959b4bb74cc2f067e861b4c2af",
+       "id": "place:v1:3aa512eef90c6379af79966dc168a22e8eb68965f6af383deaa802e04e0db394",
        "role": "operation",
        "evidence_kind": "command_execution_candidate",
        "location": {
-        "file": "rules.py",
-        "start_line": 36,
-        "end_line": 36,
-        "start_byte": 902,
-        "end_byte": 956
+        "file": "node/server.js",
+        "start_line": 9,
+        "end_line": 9,
+        "start_byte": 366,
+        "end_byte": 400
        },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger mark \" + str(view), shell=True)",
+       "sha256": "2e6f64f1ad5899c7a5dcc0df7cc9c2c78fda2c15ecaecba25b88b5e79c9868ec",
+       "title": "exec(\"ratectl hit \" + req.query.k)",
        "counts": {
         "entries": 1,
         "entries_to_repair": 0,
@@ -11466,12 +11281,12 @@
        },
        "entries": [
         {
-         "entry_id": "entry:v1:086ad8ab9c8712c14b51e1733e0b710c86e9072b041ca1e9574bbe7d8bd13242",
+         "entry_id": "entry:v1:92f302ac4f87c9c29798399610b9a7c7bdba465870c82537295d9be8f03d9199",
          "use_ids": [
-          "candidate:v1:43b833293545fc1f84726ba5c2e5f6d7f21caa2f23b92e3bf4976240661dcf49"
+          "candidate:v1:55335db9fa5aaa2aac7c183e792e9afe9ff8766b4e65008b3282c122a9441aba"
          ],
          "statuses": [
-          "needs_review"
+          "needs_evidence"
          ],
          "input_source_here": null
         }
@@ -11479,7 +11294,81 @@
        "siblings_without": []
       },
       {
-       "id": "place:v1:99fb9b4be2444d72a8936a78e71edd08c43421708d1dbe3727611080155195ad",
+       "id": "place:v1:52df0014b9017aef5299b22d0545c7ebfbc522c928acb2a43bbed61c82eb5984",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "rules.py",
+        "start_line": 66,
+        "end_line": 66,
+        "start_byte": 1916,
+        "end_byte": 1984
+       },
+       "sha256": "fb7412968f81f74ff436944bc986454b3a372ef53d99856e672ab14d892809bc",
+       "title": "subprocess.run(\"logger strict \" + req.headers[\"x-user\"], shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:55421634ccfe468673e5b038600a73c8eb06efbc8132136fef3c75c488002ed9",
+         "use_ids": [
+          "candidate:v1:b0ed07d9bd70412266c074cb1cb2b40f78fb5c9e298091d216570fe228596c3d"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:8677efc9102fa40f4683749daf51e928c4437c898d09d5baa90529d53b50ec95",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "rules.py",
+        "start_line": 67,
+        "end_line": 67,
+        "start_byte": 2023,
+        "end_byte": 2090
+       },
+       "sha256": "fb7412968f81f74ff436944bc986454b3a372ef53d99856e672ab14d892809bc",
+       "title": "subprocess.run(\"logger plain \" + req.headers[\"x-user\"], shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:fb22e22a98d57ae62af8860c349750138f75d8d148713d201a3079ca313fa379",
+         "use_ids": [
+          "candidate:v1:8e316f9c9240e143fc1092405420e2c3c37de38874596723787b808cbcb7eabb"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:a9a413bfa4c9b3031eda0e3780f202c1675b95536638f9b41fe95b2e7ae371e2",
        "role": "operation",
        "evidence_kind": "command_execution_candidate",
        "location": {
@@ -11489,7 +11378,7 @@
         "start_byte": 181,
         "end_byte": 236
        },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
+       "sha256": "fb7412968f81f74ff436944bc986454b3a372ef53d99856e672ab14d892809bc",
        "title": "def touch(value):",
        "counts": {
         "entries": 1,
@@ -11503,123 +11392,12 @@
        },
        "entries": [
         {
-         "entry_id": "entry:v1:c72a13fb2bab53b7a941aac885e1fa294335e10c9c8a2a058d479dca3afe5192",
+         "entry_id": "entry:v1:d744f60ab9b6b5f47cf12c25b268d312c11eef1d989618f30f02d855b28755a3",
          "use_ids": [
-          "candidate:v1:bac9099fdbc4a251a0527f7819d9f367ee2f3d4e1a291951fe869c615efde019"
+          "candidate:v1:cd3c6e3cfb9c9d7db425abc078b540fab1171ec7521aea9170e10ba6fe6c34e2"
          ],
          "statuses": [
           "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:a24c722f08f039b579b782b25e77aebaca8b5144e6c954792421673edd057522",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 39,
-        "end_line": 39,
-        "start_byte": 986,
-        "end_byte": 1053
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger enter \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:767fd0ce212208dbb32699881d759c6e311cf9185f1632f3ef381651bc9c76f5",
-         "use_ids": [
-          "candidate:v1:f56f3ca3d7fd4e326cf5ead0959dcd9b130a8259a48c84de63f171a143b36836"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:cba4b6bc6f40e77a5f8b2006cc630d54b0538ad15ad2feb75fa48f35624e4c4e",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 31,
-        "end_line": 31,
-        "start_byte": 739,
-        "end_byte": 790
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "def count(client):",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:e8cadd4482d25dc17dac6890bc7cb3876ec8b7d603e212b23126a0af080e9c89",
-         "use_ids": [
-          "candidate:v1:06d5459d0c33f543fc6c73a5d0fe16ddbbfd0400c8fe9fbf5da29c2b0c81970b"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:ccd2daf61f7b555f9fb1e1e84180634f37fb6a101d1c41dd3c89eca4869ad341",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 27,
-        "end_line": 27,
-        "start_byte": 661,
-        "end_byte": 713
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "def make_folder(name):",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:f95449dec30a6dc6064284b0f8843adebc081d2b26d63f653c454044a1665bed",
-         "use_ids": [
-          "candidate:v1:3e77998561af75cba7d2e9fc1c8522c09e4010fe519875997db4709c59591dc6"
-         ],
-         "statuses": [
-          "needs_review"
          ],
          "input_source_here": null
         }
@@ -11635,10 +11413,10 @@
      ],
      "value": [
       {
-       "id": "card:v1:180fa42120502cc891a6aa91a83ce406642b38f1fcf993fd86369e7e5d5f9032",
-       "function_id": "fn:v1:b2bc797666fac026a323c5c82aa015575cb8f189453169a2adec895728e3ec78",
+       "id": "card:v1:19a6d25d20721617b811ca2ba96862daacdbeb030305f486c1fe02e512fa1c9b",
+       "function_id": "fn:v1:ef7fd2db0790e8c3fd7d37a75b4cda5059929e0341ab05a8a3d49d837ef790b6",
        "place_ids": [
-        "place:v1:38e2a96ec8e667d6f7f735a15163a23e3a18a0bb2b067a2de16461a1b2c0de84"
+        "place:v1:3aa512eef90c6379af79966dc168a22e8eb68965f6af383deaa802e04e0db394"
        ],
        "count_sources": [
         "roster",
@@ -11650,10 +11428,10 @@
        }
       },
       {
-       "id": "card:v1:21560a7d788b5aaacc41c4eeb0001db176a972bb076130b7114683517a9cc6be",
-       "function_id": "fn:v1:c90d45ec744da8ea1bffb3d1c88152b7e98b39491ece3ceb2053a855ab845a55",
+       "id": "card:v1:3df59aa6338f173faf3d1e45eef724b665fdbc7b61d3e732dbf4c8a82eedc11a",
+       "function_id": "fn:v1:9431d3858238e7c145431282447265c8685c3b2670dc6cd272bf3f60809e28d7",
        "place_ids": [
-        "place:v1:cba4b6bc6f40e77a5f8b2006cc630d54b0538ad15ad2feb75fa48f35624e4c4e"
+        "place:v1:1058b63f0756299d3cd71ba14eec5b44e51163b092ba66a58effef19fedfde4c"
        ],
        "count_sources": [
         "roster",
@@ -11665,47 +11443,17 @@
        }
       },
       {
-       "id": "card:v1:2730e635dfb2ff86e90ef6ca76e942710d4032835542b363b66c0e5c35e7ad69",
-       "function_id": "fn:v1:f93b8a12d8e7f5ff05f5d2812fad856f2b907fb364720b4cfb5eccc377aaaa93",
+       "id": "card:v1:6c3dad4cbf81944c64bda51920799c5169e4a061620b12d889d865308f850629",
+       "function_id": "fn:v1:f46cd2ab18c6efc7fbf5c79a55d0f60cc4410d994df57e056f11ef238407bc0d",
        "place_ids": [
-        "place:v1:4861454b0f5e8e6e9462d0f14988cf05e2d9a5bd9fdec0a87ae054ddc743e597"
+        "place:v1:75294657412f4dfe8d827906d60eaacceb2dd748a4a8faf7b15c9f4056f36fcf"
        ],
        "count_sources": [
         "roster",
         "ties"
        ],
        "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:5d8f6583d92691c53db224e033bdc7cc3ec2ecb8219f271fefdbd718bf1dc04d",
-       "function_id": "fn:v1:4a3090d70c41f3ac7be21fa439539c477462641d92efceb3cf4188132f654c05",
-       "place_ids": [
-        "place:v1:a24c722f08f039b579b782b25e77aebaca8b5144e6c954792421673edd057522"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:5f6132d6a78db7b9f1c0b5c977cca73a1cd186bdcf8929320a72557111319f31",
-       "function_id": "fn:v1:2846b38a7a22797436139e10adcbc492009f4810d28641f5955dd8f73cc07f29",
-       "place_ids": [
-        "place:v1:99fb9b4be2444d72a8936a78e71edd08c43421708d1dbe3727611080155195ad"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
+        "roster": 2,
         "ties": 2
        }
       },
@@ -11725,10 +11473,10 @@
        }
       },
       {
-       "id": "card:v1:91d5f05e36d68eff6c949a0b27d973c613f9a9f9eb7093e30dfdfb1bc55b3971",
-       "function_id": "fn:v1:f75be5128a2df24435c5c0942b7171b63c29865e916fb41d282989db88b11d4b",
+       "id": "card:v1:b726076d7cd33d9e91167039f2ed57ac41e5357a7ecdb9cfa240df948970a85d",
+       "function_id": "fn:v1:5065ca206605a37d1c0046dd044fc6f8a52fdf1ee07c4e15cd372408560d9394",
        "place_ids": [
-        "place:v1:66706dfdcad45b6df8f32b8a671fdf527567dbca2faba74e02693f3e366fe949"
+        "place:v1:8677efc9102fa40f4683749daf51e928c4437c898d09d5baa90529d53b50ec95"
        ],
        "count_sources": [
         "roster",
@@ -11740,10 +11488,10 @@
        }
       },
       {
-       "id": "card:v1:95c842e42e5aa57ac5d922baf6377c848bdb6464b05ef36b4781aa1bbbca9976",
-       "function_id": "fn:v1:784cba740783b98d5b95909ac5c42490bdf120d787bb2d1426ead43c1b895fff",
+       "id": "card:v1:cd6a5454f0575b585b257f09d75141cbf0ff597bdc4e2484a98aa31b09684595",
+       "function_id": "fn:v1:43b76c15bc551ab902f8df813b239d1d22b5002940f08085a5b33f0a05e7e9f7",
        "place_ids": [
-        "place:v1:ccd2daf61f7b555f9fb1e1e84180634f37fb6a101d1c41dd3c89eca4869ad341"
+        "place:v1:a9a413bfa4c9b3031eda0e3780f202c1675b95536638f9b41fe95b2e7ae371e2"
        ],
        "count_sources": [
         "roster",
@@ -11755,70 +11503,10 @@
        }
       },
       {
-       "id": "card:v1:baa33bcfe8d0024a93ef681ea0cb36475d3ffee5cc0de5580e3db525a7ae6fef",
-       "function_id": "fn:v1:e13b30c6691d5606a95e337da5ff2a7ff1c83dfe84dac3ae8749f76e223ec335",
+       "id": "card:v1:e804fa40a6e870d2c729b3704186e790061bd57b4e53daf64dd86e22eea1938e",
+       "function_id": "fn:v1:967f6e44201a18276c55f317fe2af6ac4c15eb7aee45a4d9680cf1419efcb89d",
        "place_ids": [
-        "place:v1:7148caf97f271c5582da0c2822e6025cd6541d959b4bb74cc2f067e861b4c2af"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:bc13d6cc40f21fa5efa061ae2e00c6c14ce3fc4c0b53919a69c59fc5e2da9a8f",
-       "function_id": "fn:v1:03db1366b3c93c176aae25e9889f693a4eced079da1e9fee318dc6d8d9a1c941",
-       "place_ids": [
-        "place:v1:8782b13b6e8d7965f1188f02bf90c7cc197bc8a6917e9ba3fa9ab783b127f77f"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 2,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:bf002e7c635dc9438b2c51c2fff414bd3e8d931c15b098dd2dc9b16dff1d3639",
-       "function_id": "fn:v1:552cf18640e7d5f3a3b5fa407f0586ba7eb7568cbe8b9d1a18faf2af31dd0d64",
-       "place_ids": [
-        "place:v1:143c65a3ef554369b6b2d1e79f85f8452487f1421aff88d886119e7d9b8b134e"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:c11ed8127bdd821d54d6e758b30642d0c181692f82ee3b2fdbe1bc8d7dce4816",
-       "function_id": "fn:v1:503405e27625816fad18de6d6301061dd3360aff07f78f69cc3a248d992db2a8",
-       "place_ids": [
-        "place:v1:0c187309fd5cb5541d0fad445915eff76a2aecc658269452f51d5d00b1b7283f"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:c31ca210e807b5aa94483613bea28fbe8bdb8d814d30ed30121e654793303dc0",
-       "function_id": "fn:v1:33207a10f68633ba5f1d136c7312c2dc8ae70d1cea20840d85d23edf02c51dae",
-       "place_ids": [
-        "place:v1:3d93c40e678ff43bc27b26bde75686cec75cc69d5466d1034be8b8eaa9cd29f8"
+        "place:v1:52df0014b9017aef5299b22d0545c7ebfbc522c928acb2a43bbed61c82eb5984"
        ],
        "count_sources": [
         "roster",
@@ -11834,7 +11522,7 @@
    ]
   },
   {
-   "name": "rule 5: the code of limited with the routes that get its result",
+   "name": "rule 5: the rows of limiter read without result_handed",
    "capture": "handed",
    "edits": [
     {
@@ -11902,17 +11590,17 @@
        "siblings_without": []
       },
       {
-       "id": "place:v1:8782b13b6e8d7965f1188f02bf90c7cc197bc8a6917e9ba3fa9ab783b127f77f",
+       "id": "place:v1:75294657412f4dfe8d827906d60eaacceb2dd748a4a8faf7b15c9f4056f36fcf",
        "role": "operation",
        "evidence_kind": "command_execution_candidate",
        "location": {
         "file": "app.py",
         "start_line": 17,
         "end_line": 17,
-        "start_byte": 381,
-        "end_byte": 445
+        "start_byte": 395,
+        "end_byte": 459
        },
-       "sha256": "95a4ab48f79215f62869217eab32ee539411a0ebef42228783d8410c134ad0e0",
+       "sha256": "398d5e479212aa901bf1f18e1f4753b543f581b89e025621e2ed240dff31f6a6",
        "title": "subprocess.run(\"logger row \" + req.headers[\"x-row\"], shell=True)",
        "counts": {
         "entries": 2,
@@ -11926,9 +11614,9 @@
        },
        "entries": [
         {
-         "entry_id": "entry:v1:2d9c1c4340ff9a7aa62e9f5187ef2f586937d596b9691628ae75042009ad6e8d",
+         "entry_id": "entry:v1:8543675186d2f1ca3f7d6813fe8f9245fccbc0a7b755596db54db7b68398be9c",
          "use_ids": [
-          "candidate:v1:fd82a50a6f26a00d7f82ddb96df46c098449591eb8331fb8d5bca5590d678f4f"
+          "candidate:v1:cf6b4b87c9024343981a82509b00d1f89feeb0bf691c55657c0edc9542f25a19"
          ],
          "statuses": [
           "needs_review"
@@ -11936,9 +11624,9 @@
          "input_source_here": null
         },
         {
-         "entry_id": "entry:v1:6af4980aa1d232682358df7f23ac2b991c13b59c1bb86ba25aef279a068c36e2",
+         "entry_id": "entry:v1:a1c3029236b5e0984e1d89e1593e7865309a4483347a4baad4d1862084eb5d7e",
          "use_ids": [
-          "candidate:v1:f5d1a368bd5be20dbacf76252013b18c6ca21e4b0eba2820ae17a3c0a70aeea2"
+          "candidate:v1:ce3b5b50807f9c8eba57954f4c08ced0832f19d94730c13ce4f53b050537a09a"
          ],
          "statuses": [
           "needs_evidence"
@@ -11949,303 +11637,7 @@
        "siblings_without": []
       },
       {
-       "id": "place:v1:0c187309fd5cb5541d0fad445915eff76a2aecc658269452f51d5d00b1b7283f",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 51,
-        "end_line": 51,
-        "start_byte": 1319,
-        "end_byte": 1388
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"limitctl hit \" + req.headers[\"x-client\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:5f072ddd98fed7a32ae3896d17c009b523794f2b046246484c0108ec3948292a",
-         "use_ids": [
-          "candidate:v1:042b3d78cd9c00adb3237ebe69004d474ec358f4a007c7d9924af4b187611f49"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:143c65a3ef554369b6b2d1e79f85f8452487f1421aff88d886119e7d9b8b134e",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 62,
-        "end_line": 62,
-        "start_byte": 1702,
-        "end_byte": 1769
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger plain \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:6aca711aa46bd8f2712fb9bfc548a0be6f4ac8d6783c3d731611ea6848b26b82",
-         "use_ids": [
-          "candidate:v1:d87f9eeb09ad1c83657e4fd00bc9a9371bc99da8164cf034fa1ac901ee664f73"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:3d93c40e678ff43bc27b26bde75686cec75cc69d5466d1034be8b8eaa9cd29f8",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "node/server.js",
-        "start_line": 9,
-        "end_line": 9,
-        "start_byte": 366,
-        "end_byte": 400
-       },
-       "sha256": "3fb7c144ccd0f99e993cbb55f8e83b47780bd50a1f892e01129be5e8904e542b",
-       "title": "exec(\"ratectl hit \" + req.query.k)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:7ff351b08756448240c269989b4fa388e5ec6d8e758cc551101951e7615c34ce",
-         "use_ids": [
-          "candidate:v1:7afa408b7c8dccd7c997237de4a2346dec12abb2ad08f3e66a1ac301b90984da"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:4861454b0f5e8e6e9462d0f14988cf05e2d9a5bd9fdec0a87ae054ddc743e597",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 61,
-        "end_line": 61,
-        "start_byte": 1595,
-        "end_byte": 1663
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger strict \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:e16a3e9763503d7d02279096b7e5ab8a937bd93da3089ec72508e5352cfde1c6",
-         "use_ids": [
-          "candidate:v1:a028019ca95faa7e1c4ee68264f64d30b3fe8c0af21b539ee248452eb32d18da"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:66706dfdcad45b6df8f32b8a671fdf527567dbca2faba74e02693f3e366fe949",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "app.py",
-        "start_line": 16,
-        "end_line": 16,
-        "start_byte": 279,
-        "end_byte": 345
-       },
-       "sha256": "95a4ab48f79215f62869217eab32ee539411a0ebef42228783d8410c134ad0e0",
-       "title": "subprocess.run(\"logger user \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:2d9c1c4340ff9a7aa62e9f5187ef2f586937d596b9691628ae75042009ad6e8d",
-         "use_ids": [
-          "candidate:v1:7e8dae4d2bb05043e0bc205d894f337cc86938aacbbdf3244e9b5efbf11d786a"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:7148caf97f271c5582da0c2822e6025cd6541d959b4bb74cc2f067e861b4c2af",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 36,
-        "end_line": 36,
-        "start_byte": 902,
-        "end_byte": 956
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger mark \" + str(view), shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:086ad8ab9c8712c14b51e1733e0b710c86e9072b041ca1e9574bbe7d8bd13242",
-         "use_ids": [
-          "candidate:v1:43b833293545fc1f84726ba5c2e5f6d7f21caa2f23b92e3bf4976240661dcf49"
-         ],
-         "statuses": [
-          "needs_review"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:99fb9b4be2444d72a8936a78e71edd08c43421708d1dbe3727611080155195ad",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 10,
-        "end_line": 10,
-        "start_byte": 181,
-        "end_byte": 236
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "def touch(value):",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:c72a13fb2bab53b7a941aac885e1fa294335e10c9c8a2a058d479dca3afe5192",
-         "use_ids": [
-          "candidate:v1:bac9099fdbc4a251a0527f7819d9f367ee2f3d4e1a291951fe869c615efde019"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:a24c722f08f039b579b782b25e77aebaca8b5144e6c954792421673edd057522",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 39,
-        "end_line": 39,
-        "start_byte": 986,
-        "end_byte": 1053
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger enter \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:767fd0ce212208dbb32699881d759c6e311cf9185f1632f3ef381651bc9c76f5",
-         "use_ids": [
-          "candidate:v1:f56f3ca3d7fd4e326cf5ead0959dcd9b130a8259a48c84de63f171a143b36836"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:cba4b6bc6f40e77a5f8b2006cc630d54b0538ad15ad2feb75fa48f35624e4c4e",
+       "id": "place:v1:0aec70ddde1e2307c5b470aeb0d64e204963f0e0e125d5afdb3a95004aca3aed",
        "role": "operation",
        "evidence_kind": "command_execution_candidate",
        "location": {
@@ -12255,7 +11647,7 @@
         "start_byte": 739,
         "end_byte": 790
        },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
+       "sha256": "fb7412968f81f74ff436944bc986454b3a372ef53d99856e672ab14d892809bc",
        "title": "def count(client):",
        "counts": {
         "entries": 1,
@@ -12269,9 +11661,9 @@
        },
        "entries": [
         {
-         "entry_id": "entry:v1:e8cadd4482d25dc17dac6890bc7cb3876ec8b7d603e212b23126a0af080e9c89",
+         "entry_id": "entry:v1:f20ba9793d4621a2ebebc8f105472be2e56a090e5992bfd0181c1db47adc5c3c",
          "use_ids": [
-          "candidate:v1:06d5459d0c33f543fc6c73a5d0fe16ddbbfd0400c8fe9fbf5da29c2b0c81970b"
+          "candidate:v1:b1906a691a1335cb3d1cbfc396c1943c7dbdf5cd3bf18c639b5e89093e995c5d"
          ],
          "statuses": [
           "needs_evidence"
@@ -12282,18 +11674,18 @@
        "siblings_without": []
       },
       {
-       "id": "place:v1:e3ddf1fad53e773f53d5a7c4e247df4ca790eeabcb3b9a85dc1d4672e01ee5cf",
+       "id": "place:v1:1058b63f0756299d3cd71ba14eec5b44e51163b092ba66a58effef19fedfde4c",
        "role": "operation",
        "evidence_kind": "command_execution_candidate",
        "location": {
-        "file": "rules.py",
-        "start_line": 47,
-        "end_line": 47,
-        "start_byte": 1208,
-        "end_byte": 1261
+        "file": "app.py",
+        "start_line": 16,
+        "end_line": 16,
+        "start_byte": 293,
+        "end_byte": 359
        },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"limitctl create \" + name, shell=True)",
+       "sha256": "398d5e479212aa901bf1f18e1f4753b543f581b89e025621e2ed240dff31f6a6",
+       "title": "subprocess.run(\"logger user \" + req.headers[\"x-user\"], shell=True)",
        "counts": {
         "entries": 1,
         "entries_to_repair": 0,
@@ -12306,9 +11698,120 @@
        },
        "entries": [
         {
-         "entry_id": "entry:v1:525e7e629878d4a35a64f820f63cdae638d3bb716dd775977a125e464482a262",
+         "entry_id": "entry:v1:8543675186d2f1ca3f7d6813fe8f9245fccbc0a7b755596db54db7b68398be9c",
          "use_ids": [
-          "candidate:v1:53649e4d0c10680f78c24b0a32d0d3f248cd66a91f193baf6604713658e5447d"
+          "candidate:v1:70b70c9f7ad976c9a0a0bc830f7c6c88806e98d712212c85dd77f3aa267cf1c6"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:52df0014b9017aef5299b22d0545c7ebfbc522c928acb2a43bbed61c82eb5984",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "rules.py",
+        "start_line": 66,
+        "end_line": 66,
+        "start_byte": 1916,
+        "end_byte": 1984
+       },
+       "sha256": "fb7412968f81f74ff436944bc986454b3a372ef53d99856e672ab14d892809bc",
+       "title": "subprocess.run(\"logger strict \" + req.headers[\"x-user\"], shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:55421634ccfe468673e5b038600a73c8eb06efbc8132136fef3c75c488002ed9",
+         "use_ids": [
+          "candidate:v1:b0ed07d9bd70412266c074cb1cb2b40f78fb5c9e298091d216570fe228596c3d"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:8677efc9102fa40f4683749daf51e928c4437c898d09d5baa90529d53b50ec95",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "rules.py",
+        "start_line": 67,
+        "end_line": 67,
+        "start_byte": 2023,
+        "end_byte": 2090
+       },
+       "sha256": "fb7412968f81f74ff436944bc986454b3a372ef53d99856e672ab14d892809bc",
+       "title": "subprocess.run(\"logger plain \" + req.headers[\"x-user\"], shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:fb22e22a98d57ae62af8860c349750138f75d8d148713d201a3079ca313fa379",
+         "use_ids": [
+          "candidate:v1:8e316f9c9240e143fc1092405420e2c3c37de38874596723787b808cbcb7eabb"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:a9a413bfa4c9b3031eda0e3780f202c1675b95536638f9b41fe95b2e7ae371e2",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "rules.py",
+        "start_line": 10,
+        "end_line": 10,
+        "start_byte": 181,
+        "end_byte": 236
+       },
+       "sha256": "fb7412968f81f74ff436944bc986454b3a372ef53d99856e672ab14d892809bc",
+       "title": "def touch(value):",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:d744f60ab9b6b5f47cf12c25b268d312c11eef1d989618f30f02d855b28755a3",
+         "use_ids": [
+          "candidate:v1:cd3c6e3cfb9c9d7db425abc078b540fab1171ec7521aea9170e10ba6fe6c34e2"
          ],
          "statuses": [
           "needs_evidence"
@@ -12327,10 +11830,10 @@
      ],
      "value": [
       {
-       "id": "card:v1:21560a7d788b5aaacc41c4eeb0001db176a972bb076130b7114683517a9cc6be",
-       "function_id": "fn:v1:c90d45ec744da8ea1bffb3d1c88152b7e98b39491ece3ceb2053a855ab845a55",
+       "id": "card:v1:354809a162ee60fde6cbe535b2b6367abfcc9efeaaf8efae028d3c6ae4010105",
+       "function_id": "fn:v1:95d0bf9990df037684e0dff535a070aad9df51a31008ede114a163f27f8108a8",
        "place_ids": [
-        "place:v1:cba4b6bc6f40e77a5f8b2006cc630d54b0538ad15ad2feb75fa48f35624e4c4e"
+        "place:v1:0aec70ddde1e2307c5b470aeb0d64e204963f0e0e125d5afdb3a95004aca3aed"
        ],
        "count_sources": [
         "roster",
@@ -12342,10 +11845,10 @@
        }
       },
       {
-       "id": "card:v1:2730e635dfb2ff86e90ef6ca76e942710d4032835542b363b66c0e5c35e7ad69",
-       "function_id": "fn:v1:f93b8a12d8e7f5ff05f5d2812fad856f2b907fb364720b4cfb5eccc377aaaa93",
+       "id": "card:v1:3df59aa6338f173faf3d1e45eef724b665fdbc7b61d3e732dbf4c8a82eedc11a",
+       "function_id": "fn:v1:9431d3858238e7c145431282447265c8685c3b2670dc6cd272bf3f60809e28d7",
        "place_ids": [
-        "place:v1:4861454b0f5e8e6e9462d0f14988cf05e2d9a5bd9fdec0a87ae054ddc743e597"
+        "place:v1:1058b63f0756299d3cd71ba14eec5b44e51163b092ba66a58effef19fedfde4c"
        ],
        "count_sources": [
         "roster",
@@ -12357,100 +11860,10 @@
        }
       },
       {
-       "id": "card:v1:36da07f1d29b55ab86898914d048df6f60f938c592d43bacf93a82af1ddb3372",
-       "function_id": "fn:v1:589d40d2732ffa4bb0569e8fe9065fb4dd98b7e5ef2debdedea3e1a353ddf231",
+       "id": "card:v1:6c3dad4cbf81944c64bda51920799c5169e4a061620b12d889d865308f850629",
+       "function_id": "fn:v1:f46cd2ab18c6efc7fbf5c79a55d0f60cc4410d994df57e056f11ef238407bc0d",
        "place_ids": [
-        "place:v1:e3ddf1fad53e773f53d5a7c4e247df4ca790eeabcb3b9a85dc1d4672e01ee5cf"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:5d8f6583d92691c53db224e033bdc7cc3ec2ecb8219f271fefdbd718bf1dc04d",
-       "function_id": "fn:v1:4a3090d70c41f3ac7be21fa439539c477462641d92efceb3cf4188132f654c05",
-       "place_ids": [
-        "place:v1:a24c722f08f039b579b782b25e77aebaca8b5144e6c954792421673edd057522"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:5f6132d6a78db7b9f1c0b5c977cca73a1cd186bdcf8929320a72557111319f31",
-       "function_id": "fn:v1:2846b38a7a22797436139e10adcbc492009f4810d28641f5955dd8f73cc07f29",
-       "place_ids": [
-        "place:v1:99fb9b4be2444d72a8936a78e71edd08c43421708d1dbe3727611080155195ad"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:7c5ebc20393adfd615f60b861354a72aac45a358b97261cf4290031f2ff6239c",
-       "function_id": "fn:v1:801665de9fda7958c7f3787dff48eb3ff54a5e8944d7bc4d447850630de44399",
-       "place_ids": [
-        "place:v1:764e06703f71816ee180f359e236494f2149105058b2bcf91ba671afdc4f365f"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 3,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:91d5f05e36d68eff6c949a0b27d973c613f9a9f9eb7093e30dfdfb1bc55b3971",
-       "function_id": "fn:v1:f75be5128a2df24435c5c0942b7171b63c29865e916fb41d282989db88b11d4b",
-       "place_ids": [
-        "place:v1:66706dfdcad45b6df8f32b8a671fdf527567dbca2faba74e02693f3e366fe949"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:baa33bcfe8d0024a93ef681ea0cb36475d3ffee5cc0de5580e3db525a7ae6fef",
-       "function_id": "fn:v1:e13b30c6691d5606a95e337da5ff2a7ff1c83dfe84dac3ae8749f76e223ec335",
-       "place_ids": [
-        "place:v1:7148caf97f271c5582da0c2822e6025cd6541d959b4bb74cc2f067e861b4c2af"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:bc13d6cc40f21fa5efa061ae2e00c6c14ce3fc4c0b53919a69c59fc5e2da9a8f",
-       "function_id": "fn:v1:03db1366b3c93c176aae25e9889f693a4eced079da1e9fee318dc6d8d9a1c941",
-       "place_ids": [
-        "place:v1:8782b13b6e8d7965f1188f02bf90c7cc197bc8a6917e9ba3fa9ab783b127f77f"
+        "place:v1:75294657412f4dfe8d827906d60eaacceb2dd748a4a8faf7b15c9f4056f36fcf"
        ],
        "count_sources": [
         "roster",
@@ -12462,664 +11875,23 @@
        }
       },
       {
-       "id": "card:v1:bf002e7c635dc9438b2c51c2fff414bd3e8d931c15b098dd2dc9b16dff1d3639",
-       "function_id": "fn:v1:552cf18640e7d5f3a3b5fa407f0586ba7eb7568cbe8b9d1a18faf2af31dd0d64",
-       "place_ids": [
-        "place:v1:143c65a3ef554369b6b2d1e79f85f8452487f1421aff88d886119e7d9b8b134e"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:c11ed8127bdd821d54d6e758b30642d0c181692f82ee3b2fdbe1bc8d7dce4816",
-       "function_id": "fn:v1:503405e27625816fad18de6d6301061dd3360aff07f78f69cc3a248d992db2a8",
-       "place_ids": [
-        "place:v1:0c187309fd5cb5541d0fad445915eff76a2aecc658269452f51d5d00b1b7283f"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:c31ca210e807b5aa94483613bea28fbe8bdb8d814d30ed30121e654793303dc0",
-       "function_id": "fn:v1:33207a10f68633ba5f1d136c7312c2dc8ae70d1cea20840d85d23edf02c51dae",
-       "place_ids": [
-        "place:v1:3d93c40e678ff43bc27b26bde75686cec75cc69d5466d1034be8b8eaa9cd29f8"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "name": "rule 5: the code of limiter with the routes that get its result",
-   "capture": "handed",
-   "edits": [
-    {
-     "op": "set",
-     "path": [
-      "places"
-     ],
-     "value": [
-      {
-       "id": "place:v1:764e06703f71816ee180f359e236494f2149105058b2bcf91ba671afdc4f365f",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "site/index.php",
-        "start_line": 10,
-        "end_line": 10,
-        "start_byte": 226,
-        "end_byte": 265
-       },
-       "sha256": "c2d74f33fb6669b004e18a0f8fd264d0fc72abd947f22e517c9a1fcb126884dd",
-       "title": "function limiter($name) {",
-       "counts": {
-        "entries": 3,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 4,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:256886581abfca809b4e91ea4b6e7a105822b44163d7c13cfb9e9c7e0e407388",
-         "use_ids": [
-          "candidate:v1:a5df0e6b7cd74937261b0e0d128a5b97377730fa3163bc20e1df86f4db6bc8dc"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        },
-        {
-         "entry_id": "entry:v1:35bf272eede311e9a3db8f86a884d50310bbb68b640c995dafb11863ab3b0914",
-         "use_ids": [
-          "candidate:v1:d84454610a14c034812f2b25c1f8a52f954c3b68f9801389e97b18b01cea6c08"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        },
-        {
-         "entry_id": "entry:v1:ec8f1d92b6fdbc914f6cf52b1196416519a79d442c80d787cd07dcb96e3b0937",
-         "use_ids": [
-          "candidate:v1:4088d793f7eb979e6140dbdc13d1af01e82bc8e2bea56f176255e5693cabffc8",
-          "candidate:v1:5f0f2f26702a1b8545eef2b6c5b44087cf15a7cf83ebb155201a46257e6f16c9"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:8782b13b6e8d7965f1188f02bf90c7cc197bc8a6917e9ba3fa9ab783b127f77f",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "app.py",
-        "start_line": 17,
-        "end_line": 17,
-        "start_byte": 381,
-        "end_byte": 445
-       },
-       "sha256": "95a4ab48f79215f62869217eab32ee539411a0ebef42228783d8410c134ad0e0",
-       "title": "subprocess.run(\"logger row \" + req.headers[\"x-row\"], shell=True)",
-       "counts": {
-        "entries": 2,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 2,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:2d9c1c4340ff9a7aa62e9f5187ef2f586937d596b9691628ae75042009ad6e8d",
-         "use_ids": [
-          "candidate:v1:fd82a50a6f26a00d7f82ddb96df46c098449591eb8331fb8d5bca5590d678f4f"
-         ],
-         "statuses": [
-          "needs_review"
-         ],
-         "input_source_here": null
-        },
-        {
-         "entry_id": "entry:v1:6af4980aa1d232682358df7f23ac2b991c13b59c1bb86ba25aef279a068c36e2",
-         "use_ids": [
-          "candidate:v1:f5d1a368bd5be20dbacf76252013b18c6ca21e4b0eba2820ae17a3c0a70aeea2"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:0c187309fd5cb5541d0fad445915eff76a2aecc658269452f51d5d00b1b7283f",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 51,
-        "end_line": 51,
-        "start_byte": 1319,
-        "end_byte": 1388
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"limitctl hit \" + req.headers[\"x-client\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:5f072ddd98fed7a32ae3896d17c009b523794f2b046246484c0108ec3948292a",
-         "use_ids": [
-          "candidate:v1:042b3d78cd9c00adb3237ebe69004d474ec358f4a007c7d9924af4b187611f49"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:143c65a3ef554369b6b2d1e79f85f8452487f1421aff88d886119e7d9b8b134e",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 62,
-        "end_line": 62,
-        "start_byte": 1702,
-        "end_byte": 1769
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger plain \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:6aca711aa46bd8f2712fb9bfc548a0be6f4ac8d6783c3d731611ea6848b26b82",
-         "use_ids": [
-          "candidate:v1:d87f9eeb09ad1c83657e4fd00bc9a9371bc99da8164cf034fa1ac901ee664f73"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:2ad9aa8e7c4c43e9b224b26730b60f5c1485ce24a971b4ee01d5cbe56d100282",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "site/index.php",
-        "start_line": 9,
-        "end_line": 9,
-        "start_byte": 151,
-        "end_byte": 188
-       },
-       "sha256": "c2d74f33fb6669b004e18a0f8fd264d0fc72abd947f22e517c9a1fcb126884dd",
-       "title": "function limiter($name) {",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:35bf272eede311e9a3db8f86a884d50310bbb68b640c995dafb11863ab3b0914",
-         "use_ids": [
-          "candidate:v1:331e06e39dd994695564b3aba0c1a4f881c885b4dffaed5d8ea11c82419603e0"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:3d93c40e678ff43bc27b26bde75686cec75cc69d5466d1034be8b8eaa9cd29f8",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "node/server.js",
-        "start_line": 9,
-        "end_line": 9,
-        "start_byte": 366,
-        "end_byte": 400
-       },
-       "sha256": "3fb7c144ccd0f99e993cbb55f8e83b47780bd50a1f892e01129be5e8904e542b",
-       "title": "exec(\"ratectl hit \" + req.query.k)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:7ff351b08756448240c269989b4fa388e5ec6d8e758cc551101951e7615c34ce",
-         "use_ids": [
-          "candidate:v1:7afa408b7c8dccd7c997237de4a2346dec12abb2ad08f3e66a1ac301b90984da"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:4861454b0f5e8e6e9462d0f14988cf05e2d9a5bd9fdec0a87ae054ddc743e597",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 61,
-        "end_line": 61,
-        "start_byte": 1595,
-        "end_byte": 1663
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger strict \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:e16a3e9763503d7d02279096b7e5ab8a937bd93da3089ec72508e5352cfde1c6",
-         "use_ids": [
-          "candidate:v1:a028019ca95faa7e1c4ee68264f64d30b3fe8c0af21b539ee248452eb32d18da"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:66706dfdcad45b6df8f32b8a671fdf527567dbca2faba74e02693f3e366fe949",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "app.py",
-        "start_line": 16,
-        "end_line": 16,
-        "start_byte": 279,
-        "end_byte": 345
-       },
-       "sha256": "95a4ab48f79215f62869217eab32ee539411a0ebef42228783d8410c134ad0e0",
-       "title": "subprocess.run(\"logger user \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:2d9c1c4340ff9a7aa62e9f5187ef2f586937d596b9691628ae75042009ad6e8d",
-         "use_ids": [
-          "candidate:v1:7e8dae4d2bb05043e0bc205d894f337cc86938aacbbdf3244e9b5efbf11d786a"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:7148caf97f271c5582da0c2822e6025cd6541d959b4bb74cc2f067e861b4c2af",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 36,
-        "end_line": 36,
-        "start_byte": 902,
-        "end_byte": 956
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger mark \" + str(view), shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:086ad8ab9c8712c14b51e1733e0b710c86e9072b041ca1e9574bbe7d8bd13242",
-         "use_ids": [
-          "candidate:v1:43b833293545fc1f84726ba5c2e5f6d7f21caa2f23b92e3bf4976240661dcf49"
-         ],
-         "statuses": [
-          "needs_review"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:99fb9b4be2444d72a8936a78e71edd08c43421708d1dbe3727611080155195ad",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 10,
-        "end_line": 10,
-        "start_byte": 181,
-        "end_byte": 236
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "def touch(value):",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:c72a13fb2bab53b7a941aac885e1fa294335e10c9c8a2a058d479dca3afe5192",
-         "use_ids": [
-          "candidate:v1:bac9099fdbc4a251a0527f7819d9f367ee2f3d4e1a291951fe869c615efde019"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:a24c722f08f039b579b782b25e77aebaca8b5144e6c954792421673edd057522",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 39,
-        "end_line": 39,
-        "start_byte": 986,
-        "end_byte": 1053
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "subprocess.run(\"logger enter \" + req.headers[\"x-user\"], shell=True)",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:767fd0ce212208dbb32699881d759c6e311cf9185f1632f3ef381651bc9c76f5",
-         "use_ids": [
-          "candidate:v1:f56f3ca3d7fd4e326cf5ead0959dcd9b130a8259a48c84de63f171a143b36836"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:cba4b6bc6f40e77a5f8b2006cc630d54b0538ad15ad2feb75fa48f35624e4c4e",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "rules.py",
-        "start_line": 31,
-        "end_line": 31,
-        "start_byte": 739,
-        "end_byte": 790
-       },
-       "sha256": "691111b4bd63404ba9e80c53860278ab0d2cfac21ec80a26ad4695b4660dfc4d",
-       "title": "def count(client):",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:e8cadd4482d25dc17dac6890bc7cb3876ec8b7d603e212b23126a0af080e9c89",
-         "use_ids": [
-          "candidate:v1:06d5459d0c33f543fc6c73a5d0fe16ddbbfd0400c8fe9fbf5da29c2b0c81970b"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      },
-      {
-       "id": "place:v1:d6eb0ec869ee380f5af8c6f33e860b14f5f2bdfb83b96837cd05ada14c9e1246",
-       "role": "operation",
-       "evidence_kind": "command_execution_candidate",
-       "location": {
-        "file": "node/server.js",
-        "start_line": 8,
-        "end_line": 8,
-        "start_byte": 255,
-        "end_byte": 285
-       },
-       "sha256": "3fb7c144ccd0f99e993cbb55f8e83b47780bd50a1f892e01129be5e8904e542b",
-       "title": "function limiter(name) {",
-       "counts": {
-        "entries": 1,
-        "entries_to_repair": 0,
-        "vulnerable": 0,
-        "exposed": 0,
-        "poor_practice": 0,
-        "review": 1,
-        "protected": 0,
-        "not_applicable": 0
-       },
-       "entries": [
-        {
-         "entry_id": "entry:v1:7490656389fdba0634fe74f039009f5420eb7c70a0606f29f55c1d8f6d8889b4",
-         "use_ids": [
-          "candidate:v1:bb8b7f0ffe3b52a5c8df5dbe98e9c46fe9cd0bc66bc64c0a0e9dc3f3b86bc8c3"
-         ],
-         "statuses": [
-          "needs_evidence"
-         ],
-         "input_source_here": null
-        }
-       ],
-       "siblings_without": []
-      }
-     ]
-    },
-    {
-     "op": "set",
-     "path": [
-      "cards"
-     ],
-     "value": [
-      {
-       "id": "card:v1:21560a7d788b5aaacc41c4eeb0001db176a972bb076130b7114683517a9cc6be",
-       "function_id": "fn:v1:c90d45ec744da8ea1bffb3d1c88152b7e98b39491ece3ceb2053a855ab845a55",
-       "place_ids": [
-        "place:v1:cba4b6bc6f40e77a5f8b2006cc630d54b0538ad15ad2feb75fa48f35624e4c4e"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:2730e635dfb2ff86e90ef6ca76e942710d4032835542b363b66c0e5c35e7ad69",
-       "function_id": "fn:v1:f93b8a12d8e7f5ff05f5d2812fad856f2b907fb364720b4cfb5eccc377aaaa93",
-       "place_ids": [
-        "place:v1:4861454b0f5e8e6e9462d0f14988cf05e2d9a5bd9fdec0a87ae054ddc743e597"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:5d8f6583d92691c53db224e033bdc7cc3ec2ecb8219f271fefdbd718bf1dc04d",
-       "function_id": "fn:v1:4a3090d70c41f3ac7be21fa439539c477462641d92efceb3cf4188132f654c05",
-       "place_ids": [
-        "place:v1:a24c722f08f039b579b782b25e77aebaca8b5144e6c954792421673edd057522"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:5f6132d6a78db7b9f1c0b5c977cca73a1cd186bdcf8929320a72557111319f31",
-       "function_id": "fn:v1:2846b38a7a22797436139e10adcbc492009f4810d28641f5955dd8f73cc07f29",
-       "place_ids": [
-        "place:v1:99fb9b4be2444d72a8936a78e71edd08c43421708d1dbe3727611080155195ad"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
        "id": "card:v1:7c5ebc20393adfd615f60b861354a72aac45a358b97261cf4290031f2ff6239c",
        "function_id": "fn:v1:801665de9fda7958c7f3787dff48eb3ff54a5e8944d7bc4d447850630de44399",
        "place_ids": [
         "place:v1:764e06703f71816ee180f359e236494f2149105058b2bcf91ba671afdc4f365f"
        ],
        "count_sources": [
-        "roster",
-        "ties"
+        "roster"
        ],
        "entries_by_source": {
-        "roster": 3,
-        "ties": 2
+        "roster": 3
        }
       },
       {
-       "id": "card:v1:9099450b659046a39503e09b910b20f36612253353fd05f269f07e83e29e40ed",
-       "function_id": "fn:v1:c81b437709564646cf134797da725910b098fa6807881416843fd5dd3edbfa65",
+       "id": "card:v1:b726076d7cd33d9e91167039f2ed57ac41e5357a7ecdb9cfa240df948970a85d",
+       "function_id": "fn:v1:5065ca206605a37d1c0046dd044fc6f8a52fdf1ee07c4e15cd372408560d9394",
        "place_ids": [
-        "place:v1:d6eb0ec869ee380f5af8c6f33e860b14f5f2bdfb83b96837cd05ada14c9e1246"
+        "place:v1:8677efc9102fa40f4683749daf51e928c4437c898d09d5baa90529d53b50ec95"
        ],
        "count_sources": [
         "roster",
@@ -13131,10 +11903,10 @@
        }
       },
       {
-       "id": "card:v1:91d5f05e36d68eff6c949a0b27d973c613f9a9f9eb7093e30dfdfb1bc55b3971",
-       "function_id": "fn:v1:f75be5128a2df24435c5c0942b7171b63c29865e916fb41d282989db88b11d4b",
+       "id": "card:v1:cd6a5454f0575b585b257f09d75141cbf0ff597bdc4e2484a98aa31b09684595",
+       "function_id": "fn:v1:43b76c15bc551ab902f8df813b239d1d22b5002940f08085a5b33f0a05e7e9f7",
        "place_ids": [
-        "place:v1:66706dfdcad45b6df8f32b8a671fdf527567dbca2faba74e02693f3e366fe949"
+        "place:v1:a9a413bfa4c9b3031eda0e3780f202c1675b95536638f9b41fe95b2e7ae371e2"
        ],
        "count_sources": [
         "roster",
@@ -13146,85 +11918,10 @@
        }
       },
       {
-       "id": "card:v1:b6cf2c45577b17d70fa06de99aa645c5c5302c27eb4ff3a7a1e83c51d3d5af80",
-       "function_id": "fn:v1:0a0815c9c3f04bf0941c1a52beee372ed61ee088a3017e52ea5ead5cb95ee39b",
+       "id": "card:v1:e804fa40a6e870d2c729b3704186e790061bd57b4e53daf64dd86e22eea1938e",
+       "function_id": "fn:v1:967f6e44201a18276c55f317fe2af6ac4c15eb7aee45a4d9680cf1419efcb89d",
        "place_ids": [
-        "place:v1:2ad9aa8e7c4c43e9b224b26730b60f5c1485ce24a971b4ee01d5cbe56d100282"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:baa33bcfe8d0024a93ef681ea0cb36475d3ffee5cc0de5580e3db525a7ae6fef",
-       "function_id": "fn:v1:e13b30c6691d5606a95e337da5ff2a7ff1c83dfe84dac3ae8749f76e223ec335",
-       "place_ids": [
-        "place:v1:7148caf97f271c5582da0c2822e6025cd6541d959b4bb74cc2f067e861b4c2af"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:bc13d6cc40f21fa5efa061ae2e00c6c14ce3fc4c0b53919a69c59fc5e2da9a8f",
-       "function_id": "fn:v1:03db1366b3c93c176aae25e9889f693a4eced079da1e9fee318dc6d8d9a1c941",
-       "place_ids": [
-        "place:v1:8782b13b6e8d7965f1188f02bf90c7cc197bc8a6917e9ba3fa9ab783b127f77f"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 2,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:bf002e7c635dc9438b2c51c2fff414bd3e8d931c15b098dd2dc9b16dff1d3639",
-       "function_id": "fn:v1:552cf18640e7d5f3a3b5fa407f0586ba7eb7568cbe8b9d1a18faf2af31dd0d64",
-       "place_ids": [
-        "place:v1:143c65a3ef554369b6b2d1e79f85f8452487f1421aff88d886119e7d9b8b134e"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:c11ed8127bdd821d54d6e758b30642d0c181692f82ee3b2fdbe1bc8d7dce4816",
-       "function_id": "fn:v1:503405e27625816fad18de6d6301061dd3360aff07f78f69cc3a248d992db2a8",
-       "place_ids": [
-        "place:v1:0c187309fd5cb5541d0fad445915eff76a2aecc658269452f51d5d00b1b7283f"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:c31ca210e807b5aa94483613bea28fbe8bdb8d814d30ed30121e654793303dc0",
-       "function_id": "fn:v1:33207a10f68633ba5f1d136c7312c2dc8ae70d1cea20840d85d23edf02c51dae",
-       "place_ids": [
-        "place:v1:3d93c40e678ff43bc27b26bde75686cec75cc69d5466d1034be8b8eaa9cd29f8"
+        "place:v1:52df0014b9017aef5299b22d0545c7ebfbc522c928acb2a43bbed61c82eb5984"
        ],
        "count_sources": [
         "roster",
@@ -13278,25 +11975,33 @@
    "reg:v1:c96903e06f89c1e5d52f22c1dd483c32b2ae4085bbb8b6b240e86dac6837cf56"
   ],
   "handed": [
-   "reg:v1:92e331174fb5e4e496a53a65d46a61af3b21c09806c9954f10d79842e04a6769",
-   "reg:v1:790184a427c3a312eedb87922c836d6ac93751419d29a4b5485a3ebc0fea05de",
-   "reg:v1:790240d3fbb57d71e284e417353b1794d5db9051bcbba50b17c0685fc99ab0e0",
-   "reg:v1:d7f357f3a32754a88b00f42faf382f82508313ae1d29cc6fdf4374ac0f93ee3e",
-   "reg:v1:ba6c36c9e5817806433bcc4bcc17814e3e707af127927c9414be9a179ec7f4e2",
-   "reg:v1:dfada8917fab04a7c63cc70c5473e0bc245831cf91da83e371dd6a813c140e96",
-   "reg:v1:d53901cfaba8707a3e0b21f7acb82937d765f67009420e059851c5ac060e30ab",
-   "reg:v1:f87eb3883e98dc507b3a599a37e69b04d353dd4d708facbf2502c513eb6ef517",
-   "reg:v1:17190fd3ffd3fa55e975760711966b19d5036b830dec0d71ee060d829a3bc76f",
-   "reg:v1:f669c4b32efc54b0e4c5749b0f2ca223a88252e71291a9a50ff462c53a945603",
-   "reg:v1:7129825d696663899b87f03e7bafbea689586527f9fb4736d7dcbffa34ba4e87",
-   "reg:v1:5246d4b6af1cd49e3bac5384024a7e89b6bab13187271f45523e005857de761e",
-   "reg:v1:290e24cdc4410f9626aac1356db6315a96f672689d3837b642411fb69dcab602",
-   "reg:v1:8d17aea5ee1dbbcc28ec093ade57095c1531ee2206c867a4cc0929c04d797119",
-   "reg:v1:c327ff9638d1eece775666a2e86cd5777bc632e379bea6326d1aa4b0691c2df1",
-   "reg:v1:c73072513d6559646d71e75f65ea7cbf34816a58f7fdd67dd5c0294572833a13",
-   "reg:v1:98af54577e7ad7df30d8183e8c51df2d87a447fc17d338e8b481ee59fe352448",
-   "reg:v1:f100245027778528c50026b05676fc89e185219e468704bb777391a2b0ebc7c7",
-   "reg:v1:2864770715b31be97615f4fb55f037c5d8b152b50e11d68bc6098f760ac63e01",
+   "reg:v1:0931b7c259218e10444d5ac97427c32a561df9c920ac9d09e4c93c461f03a649",
+   "reg:v1:ae8eea80f581b278e0925996ade0a80b63e3d2e3ac091620b1df38d6aa077137",
+   "reg:v1:4fbb1f73199da17b3c7a2b599a6f30030ed927a775c850184f35930f455ad3d4",
+   "reg:v1:9624c634c7d0d3fd7ce2caabdb926bc8f8c9bdcbe15b568bd94d74318a6e2996",
+   "reg:v1:41b83e7cfe2a0956c1394724d5d7ea031495014b0de292f42a5abeae4adb2922",
+   "reg:v1:73139cd6028572f367bb0672b00220c5eab19a8e0f63bc64ea388fe56a3c2e4c",
+   "reg:v1:e32eb84da89b151859c8cf49b78ed5085db3f46880b2241abac6ad75bc8cd324",
+   "reg:v1:097b39bcee17b25297637d2e7104b940cf208af722523cb67f5f581999c8a2f3",
+   "reg:v1:9a3b892f3585c03745c7510b25ac0f207955bc41f8eb605a77ad8a09a9c499b4",
+   "reg:v1:0846de17c8c735974b04397cc76c6a7ea2d0264284a8be7c719e1d1436dfc8e5",
+   "reg:v1:580f248f916f2df492c2046c8fd3db7cb7d7d4c2aaab3cb8d797bc5ee2db83a0",
+   "reg:v1:4868e38519bebf10cc787f9fe31f48e6799a7e5c34a5aafeaa08bb5bb6641708",
+   "reg:v1:c41d68cb3ccfe00da84cf370096dea6080578df1677f273095efdbb36b6c1d35",
+   "reg:v1:9d3a81e852e9590c44360ad3fe43595d026c137fb067790d6cf13ef1c3bffa1a",
+   "reg:v1:ed2097df936d5080d4e404b309036e891b7469e58aa4497412f6db13ca92412c",
+   "reg:v1:9ae519cdeb66ba0a616c822c86e570fad600d4a79797aa0e3846d5a517df91d3",
+   "reg:v1:0ede8afd640d8c3507c7d9fab6e46830c0d19e63e89854961e8359c619da8278",
+   "reg:v1:8c345c198858ef3ecc4e34b7dc56d8050126e83d2ec8df7f914ed8e25530ad92",
+   "reg:v1:3e5148b1c29d5b547d1dfed88452eabdb2f578d7f292ad57541993c3ca4bed46",
+   "reg:v1:5056016ba4e80e7ea356e06a528ba37a82f0fef31a6fb08a53613688606a5c20",
+   "reg:v1:2f353ee154568a1d3a298cf3a58a4d3491afc25ad189e0422af7cb3cc9733304",
+   "reg:v1:3bab79b728eed9e05e044c91129246abe6776f9aa7d26b46f366b5dedb0a6512",
+   "reg:v1:ff8a20e374d057b64c6476f11c372bf7da18e3e35ce0ac3bbbb34ce5a27c916a",
+   "reg:v1:380894bdb0886bd2493c0b1c3412110e2bb83fc6f7077642b2bcfb767a63bf96",
+   "reg:v1:b0e8c9c3b9e6cf774956f0e9f4bd237b866f0831e773477eb5cfdeca9cff5f75",
+   "reg:v1:d601d347d5ae538e0fb79783d847b26cbd219fe8eae8201ce544b2c1f4733c3a",
+   "reg:v1:042377ccc7c22b3372d8898d591da0239767b5c49cf3eb538fdf8d2a9c4517e3",
    "reg:v1:90d08b7fd0394354a894ac946dea495b9c58977f7b49d752389dfd6c21715366",
    "reg:v1:777c274cf1d4b9120199c89fd781475fe76bb24afecb3871edfa364e7b751e79"
   ],

@@ -130,10 +130,11 @@ Yarn 1 reads a bare range starting with `./` as `file:`, and so does Audit.
   `.`, `..`, starts with `../` or is absolute leaves the project and is not followed. Owner
   decision of 2026-12-21 (review r1).
 - **Yarn 1.** The lockfile does not record the declarer, so a path with a `..` segment is not
-  followed, and the location is the path as written, cleaned. Amended 2026-12-21: Yarn 1 writes
-  every manifest's relative path from the lockfile's directory, so the recorded path is already
-  the location from the lockfile's directory, whichever manifest declares it; a `..` leaves that
-  directory and is not followed.
+  followed, and the location is the path as written, cleaned.
+  *Amended 2026-12-21, replacing the sentence above:* Yarn 1 writes every `file:` and `link:` key
+  path relative to the lockfile's folder, whichever manifest declares it, so the key's path is
+  the location and a `..` in it leaves the project. A member's declaration is matched after
+  Yarn's own rewrite (see the change log, Yarn 1 path rewrite).
 
 Any other local entry is an unread entry (D-8).
 **Why.** The rule is lexical, so it holds on replay with no checkout. In Berry the declarer's
@@ -337,3 +338,38 @@ claims a member or local package whose name sorts before `.`. A lockfile from a 
 before 1.0, which may record a member's path as declared, is read the same way.
 No saved field changes (`TestDetectLocalPackages`, `TestDetectRootClaimsFirst` in
 `audit/internal/run`; `docs/audit/reference/rules/discovery.md`).
+
+### Yarn 1 path rewrite (2026-12-21)
+
+1. Yarn 1 rewrites each `file:` and `link:` range of every manifest it reads before it forms the
+   key (`src/util/normalize-manifest/resolve-relative.js`): the path is joined to the manifest's
+   directory and made relative to the lockfile's folder, `.` for the folder itself, with a
+   leading `./` only when the range had one and the result does not climb. A bare `./` range is
+   not rewritten; an absolute path becomes a path relative to where the project lies, which the
+   lockfile alone does not tell, so it stays a gap. Yarn 1.22.22, run offline on invented manifests,
+   wrote `file:./packages/a/libs/x` for `file:./libs/x` in `packages/a`, `file:packages/shared`
+   for `file:../shared`, `link:shared-link` for `link:../../shared-link` and `file:./tools/x` for
+   `file:./tools/x/` at the root.
+2. A member's declaration, saved as the digest of its text, is matched to the key it forms from
+   the member's directory: the digest is compared with the shortest relative spellings of each
+   key's path, with or without `./` and a trailing slash. A key another manifest formed from the
+   same text is not matched. A path spelled another way, such as `./a/../b`, stays a gap
+   (`TestV1PathKey`, `TestV1ResolveFromDeclarer`).
+3. Yarn 1 records a local package's own `file:` and `link:` dependencies relative to its cache
+   copy, not to the project (Yarn 1.22.22 wrote
+   `file:../cache/v6/npm-zz-tools-…/node_modules/zz-tools/nested` for `file:./nested` in
+   `tools/x`, keyed `file:./tools/x/nested`). Such a dependency that names no key resolves to the
+   one entry of that name whose keys all name a local path; with several it stays a gap (D-6;
+   `TestV1ResolveFromDeclarer`).
+4. The registry packages a member's local package brings in take the member, its scope and a
+   path through the local package, `dev` when the member declares it in `devDependencies`
+   (`TestYarnV1MemberLocals`). Saved declarations keep the digest of the manifest's text; no
+   saved field changes.
+5. Review r1: the rewrite starts from the member's own directory, also for a member whose package
+   name was not kept and so has no locator; an entry's ranges start from the lockfile's folder. A
+   backslash in the path is read as a slash. A member's `file:` tarball is keyed as any path and
+   stays an unread entry. A `file:` or `link:` range that names no key is not resolved to the
+   workspace member of its name, since Yarn 1 tries the exotic resolvers first
+   (`package-request.js`); a saved digest does not show its protocol, so this holds for ranges
+   read as written, as the Agent's selector check reads them (`TestV1PathRangeNotMember`,
+   `TestYarnDriftV1Local`, `TestYarnV1LocalSelectors`).

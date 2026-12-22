@@ -74,8 +74,9 @@ type Entry struct {
 	Kind          string   // Registry, Workspace, Patch, Local, Git, URL or Other
 	Member        string   // directory, for a workspace entry
 	Protocol      string   // file, portal or link, for a local entry
-	// Path is a local entry's directory: in Berry joined to its declarer's directory, in v1, whose
-	// lockfile does not record the declarer, as written. Clean and inside the project.
+	// Path is a local entry's directory: in Berry joined to its declarer's directory, in v1 as
+	// written, since Yarn 1 writes it relative to the lockfile's folder. Clean and inside the
+	// project.
 	Path         string
 	Base         string // the locator a patch entry patches, for example "name@npm:1.0.0"
 	BuiltinPatch bool   // a patch Yarn applies to every project

@@ -185,6 +185,27 @@ func coverageOf(t *testing.T, r Result, id, scope string) Coverage {
 	return r.Coverage[i]
 }
 
+// A v1 member's file: selector is matched after Yarn 1 rewrites it from the member's directory:
+// a member's file:../shared binds the key file:packages/shared, while a member's file:./libs/x
+// is refused when only the root's file:./libs/x key exists, also for a member with no package
+// name (Audit 23 D-3).
+func TestYarnV1LocalSelectors(t *testing.T) {
+	lock := []byte("# yarn lockfile v1\n\n\n\"zz-shared@file:packages/shared\":\n  version \"1.0.0\"\n\n\"zz-x@file:./libs/x\":\n  version \"1.0.0\"\n")
+	root := `{"name":"zz-root","private":true,"workspaces":["packages/a"],"dependencies":{"zz-x":"file:./libs/x"}}`
+	for _, tc := range []struct{ name, member, want string }{
+		{"parent path", `{"name":"zz-a","dependencies":{"zz-shared":"file:../shared"}}`, ""},
+		{"root's key of the same text", `{"name":"zz-a","dependencies":{"zz-x":"file:./libs/x"}}`, `workspace "packages/a" dependencies selector for "zz-x" is missing or differs`},
+		{"unnamed member", `{"dependencies":{"zz-x":"file:./libs/x"}}`, `workspace "packages/a" dependencies selector for "zz-x" is missing or differs`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := verifyLockedSelectors("yarn", lock, map[string][]byte{".": []byte(root), "packages/a": []byte(tc.member)})
+			if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 // AC21: the intake binds a v1 and a Berry project, alone and with members, from a saved bundle:
 // its inventory names the ecosystem yarn and the members, coverage qualifies with no unsupported
 // reason for the ecosystem, the committed inputs (.yarnrc.yml among them) match the capture,

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -55,6 +56,7 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 			"reevaluate_copy", "candidate_evaluator_outdated", "audit ingest --raw", "--reevaluate", "lifecycle_replay_mismatch",
 			"other than `recommended_below_locked_minimum`, which is a planning decision", "the strict check does not hold on it",
 			"retrying the capture with the same inputs leaves the limitation in place", "candidate_evaluator_newer", "never reevaluate it",
+			"do not repeat a capture that cannot improve", "each digest row with a target is ready for a trial",
 		}},
 	}
 	for _, dir := range []string{skillDir, guidesDir} {
@@ -79,6 +81,28 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestSkillShowsAuditsContextDeclaration keeps the skill's declaration the same as the one in
+// Audit's reference, which names every field.
+func TestSkillShowsAuditsContextDeclaration(t *testing.T) {
+	const start = "```json\n{\n  \"schema\": \"zazzles.audit.comparison-context/v1\""
+	block := func(path ...string) string {
+		body, err := os.ReadFile(filepath.Join(append([]string{"..", ".."}, path...)...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, rest, found := strings.Cut(string(body), start)
+		example, _, closed := strings.Cut(rest, "\n```")
+		if !found || !closed {
+			t.Fatalf("%v has no context declaration", path)
+		}
+		return example
+	}
+	want := block("docs", "audit", "reference", "compare.md")
+	if got := block("agent", "assets", "remediate", "references", "records.md"); got != want {
+		t.Errorf("the skill's declaration is\n%s\nAudit's reference has\n%s", got, want)
 	}
 }
 

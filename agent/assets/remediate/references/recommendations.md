@@ -47,6 +47,11 @@ Exit 0 means the assessed projects returned recommendation evidence
 without reported gaps, other than `recommended_below_locked_minimum`, which
 is a planning decision. Exit 2 preserves the JSON and signals a planning
 hold. Read the reasons, recover within authority and rerun the check.
+Do not repeat a capture that cannot improve. When the run used the registries
+and both evidence flags, `qualified` is true and the only recovery reported is
+`review_gaps`, plan now: each digest row with a target is ready for a trial.
+Record the reasons once as gaps, keep rows without a target open, and let the
+trial, the recapture and `outcome` decide clearance.
 A held Yarn project (below) also exits 2. When the only rows that are not
 ready are held Yarn rows, plan the other projects from their own rows.
 A top-level `comparison binding:` reason from `inspect` holds the whole

@@ -60,6 +60,27 @@ each inventory project, one per lockfile, never a workspace member. Preserve the
 exact input files.
 Audit's offline flag controls enrichment. Isolate the package manager separately.
 
+A run against live registries needs only this declaration, with no receipts.
+`audit query schema comparison-context` prints the whole format.
+
+```json
+{
+  "schema": "zazzles.audit.comparison-context/v1",
+  "kind": "declaration",
+  "lineage": "accounts-service",
+  "baseline_revision": "3f9a1c0e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
+  "project_roots": ["."],
+  "resolver": {"executable": "npm", "version": "12.2.0"},
+  "runtime": [{"runtime": "node 24", "platform": "linux/amd64"}],
+  "evidence_origin": {"class": "public_registry"}
+}
+```
+
+`lineage` is any fixed name for the project. `baseline_revision` is the full
+commit ID of the original baseline in every capture, trials included. The
+other origin classes are `private_registry`, `frozen_fixture` and
+`saved_outputs`; only `frozen_fixture` takes receipts.
+
 Use `retain` for all digest fields naming evidence, including resolver and runtime
 records, runner and harness, setup, teardown, logs, blocker and recovery evidence.
 Never retain credentials. Each trial's Evidence is a retained JSON object with the

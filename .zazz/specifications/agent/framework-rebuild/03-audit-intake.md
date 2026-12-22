@@ -51,8 +51,21 @@ inventory, stays a command error. A bundle without a comparison context, and
 `TestInspectRepositoryClearsAvailableRecommendations` and
 `TestSignedAuditJourney`.
 
+## Say how to declare a capture and when to stop recapturing
+
+The skill shows a complete comparison context declaration and names the
+command that prints its format. It says that a qualified online capture whose
+only recovery is `review_gaps` is planned from the digest rows that have a
+target, because a new capture of the same inputs reports the same reasons.
+Strict inspection still exits 2. Verified by
+`TestInstallRecommendationEvidenceGuidance` and
+`TestSkillShowsAuditsContextDeclaration`.
+
 ## Implementation and review change log
 
+- December 22, 2026. In the second unattended pnpm run the agent had to find
+  the declaration format in the tool, and strict inspection exited 2 for every
+  capture although the digest plan cleared every finding.
 - December 22, 2026. A declaration that listed a workspace member as a
   project root passed `inspect` and failed only at `outcome`, after the trial
   had been captured. Bind the capture when `inspect` reads the repository.

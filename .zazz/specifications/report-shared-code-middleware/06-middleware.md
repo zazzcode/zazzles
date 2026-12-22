@@ -748,6 +748,15 @@ the inputs of `scan-run.json` may gain observations: the lookup of a file's mani
 of `package.json` files that are missing (vuln-django-play-plus gains 7, found by review pass 2). `target.inputs_sha256`
 is unchanged; the record is true and changes no output.
 
+**06.9 deviation: settings without a byte range.** The two packet v2 answers of `setting-scope/capture-php-rangeless`, by
+work and by entry, were re-pinned with the compact form of point 4. They differ from the rule 3 answers in the order of
+`sites` and in a site's location. The cause predates 06: the Agent's `operationSite` keys a site on file and bytes and gives
+one whenever the file is set, so two settings of `config/packages/framework.yaml` whose sink spans have no bytes (lines 6 and
+10) become one site with two peers, located at the first peer in work-ID order, which follows the findings digest. The
+scanner gives no operation for such a span (`OperationOf`). A separate pull request from `stage` makes `operationSite` give
+no site for a span without bytes and re-pins these two answers; they then no longer follow the digest, and 06.9 holds for
+them again (review pass 3).
+
 **Use and cost** · The JavaScript reader resolves the uses of one function on demand. This
 step asks for many functions. Measure the scan time on the application with the most entries
 and on a synthetic file with 2,000 registrations on one object. Count lines visited, rows,
@@ -951,3 +960,9 @@ location; a line it cuts is counted nowhere, as no count of this contract is for
 Agent's registration ID recipe is pinned to the scanner's vector, and the corpus lists the IDs the scanner's reader
 derives for each capture, which the Agent derives again. Row 9 of the supported scenarios states the Python decorator
 order; section 7 notes the run manifest's added input observations.
+
+2026-12-22 · Review pass 3 · Both readers check every location of rule 4 in a file that `files` lists against that file's
+end line and end byte, as they check every other saved span, and refuse a second row of one derived ID. A package line whose
+path fails the readers' rule is not counted in the object's total either, and the object keeps its rows. The scanner refuses
+a location number that does not fit its int, as the Agent does. Section 7 records the 06.9 deviation of the settings
+without a byte range.

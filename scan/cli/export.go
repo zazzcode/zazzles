@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bufio"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -84,13 +83,11 @@ func exportSaved(path string, asHTML bool, stdout, stderr io.Writer) int {
 		}
 		return exitOK
 	}
-	enc := json.NewEncoder(stdout)
-	enc.SetIndent("", "  ")
 	// A saved report is read as written, without Enrich, as for the page.
 	// A report without homes is not dropped: SARIFPrepared gives its reason
 	// as the log's error notification, as SARIF did.
 	prepared, _ := report.PrepareSaved(saved)
-	if err := enc.Encode(report.SARIFPrepared(prepared)); err != nil {
+	if err := report.WriteIndentedJSON(stdout, report.SARIFPrepared(prepared)); err != nil {
 		fmt.Fprintf(stderr, "scan: %v\n", err)
 		return exitError
 	}

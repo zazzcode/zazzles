@@ -2,7 +2,6 @@ package report
 
 import (
 	"bufio"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -58,22 +57,22 @@ func writeBundle(base string, p *Prepared, publication *runPublication) (string,
 		name  string
 		write func(io.Writer) error
 	}{
-		{"findings.json", func(w io.Writer) error { enc := json.NewEncoder(w); enc.SetIndent("", "  "); return enc.Encode(r) }},
+		{"findings.json", func(w io.Writer) error { return WriteIndentedJSON(w, r) }},
 		{"findings.html", func(w io.Writer) error {
 			if publication != nil {
 				return HTMLSaved(w, prepared.pair.saved, &prepared.pair.manifest)
 			}
 			return HTMLPrepared(w, p, nil)
 		}},
-		{"findings.sarif", func(w io.Writer) error {
-			enc := json.NewEncoder(w)
-			enc.SetIndent("", "  ")
-			return enc.Encode(SARIFPrepared(p))
-		}},
+		{"findings.sarif", func(w io.Writer) error { return WriteIndentedJSON(w, SARIFPrepared(p)) }},
 	}
+	// Each output is written under a hidden partial name and renamed to its
+	// own name only once it is complete and closed, so an output that fails
+	// or is interrupted part way never appears under its name.
 	for _, output := range outputs {
 		path := filepath.Join(dir, output.name)
-		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		partial := filepath.Join(dir, "."+output.name+".partial")
+		f, err := os.OpenFile(partial, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 		if err != nil {
 			return dir, err
 		}
@@ -84,7 +83,11 @@ func writeBundle(base string, p *Prepared, publication *runPublication) (string,
 			writer = publication.findingsWriter(w)
 		}
 		err = writeBundleFile(output.name, output.write, writer, w, f, publication)
+		if err == nil {
+			err = os.Rename(partial, path)
+		}
 		if err != nil {
+			os.Remove(partial)
 			return dir, fmt.Errorf("write %s: %w", path, err)
 		}
 		if publication != nil && output.name == analysis.RunFindingsName {

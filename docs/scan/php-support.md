@@ -57,7 +57,8 @@ are found under the function.
 Limits of this rule:
 
 - A handler is taken for a group body, and its dangerous calls are then found under the function and not under
-  the route, when the call that gets it names no verb and no route and its body is made only of calls on its own
+  the route, when the call that gets it names no verb the reader can read and no route (a verb given by a
+  constant, `$app->map([Request::METHOD_GET], '/a', ...)`, counts as none) and its body is made only of calls on its own
   parameters, one of them with a path and after it an array or a text that is no path:
   `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`. The parameter can be any
   object the closure gets, such as a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`) or a validator,

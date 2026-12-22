@@ -130,6 +130,7 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"group with joined texts, a class name, a constant and a text in double quotes", `Gate::scope('/', function ($r) { $r->connect('/x' . '/y', ['target' => X::class, 'mode' => MODE, 'name' => "x"]); });`, ""},
 		{"group whose route is a group body", `Gate::scope('/v1', function ($r) { $r->register('/a', function ($g) { $g->connect('/b', ['target' => 'b']); }); });`, ""},
 		{"real group inside a group on the object of the call", `$app->group('/v1', function () use ($app) { $app->group('/admin', function ($a) { $a->connect('/x', ['target' => 'x']); }); });`, ""},
+		{"group in a group, given as a closure in a variable", "$cb = function ($r) { $r->register('/a', function ($g) { $g->connect('/b', ['target' => 'b']); }); };\nGate::scope('/v1', $cb);", ""},
 		{"group with named arguments", `Gate::scope(path: '/', callback: function ($r) { $r->connect('/x', ['target' => 'x']); });`, ""},
 		{"registration followed by a chain", `Gate::scope('/', function ($r) { $r->connect('/x', ['target' => 'x'])->setPass(['id']); });`, ""},
 		{"registration at the end of a chain", `Gate::scope('/', function ($r) { $r->prefix('v1')->connect('/x', ['target' => 'x']); });`, ""},
@@ -162,6 +163,7 @@ func TestGeneralRouteGroupBody(t *testing.T) {
 		{"handler that hands a superglobal whole", `Gate::register('/a', function ($res) { $res->render('/a.html', ['get' => $_GET]); });`, "ANY /a"},
 		{"handler that hands $this", `class K { function boot() { Gate::register('/a', function ($res) { $res->render('/a.html', ['self' => $this]); }); } }`, "ANY /a"},
 		{"handler with a variable in a text in double quotes", `Gate::register('/a', function ($req, $res) { $res->render('/a.html', ['d' => "x $req"]); });`, "ANY /a"},
+		{"handler with a function call in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => file_get_contents('php://input')]); });`, "ANY /a"},
 		{"handler with yield in an argument", `Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => yield]); });`, "ANY /a"},
 
 		// A call that names a verb or a route is a route, whatever its closure calls.
@@ -259,6 +261,7 @@ func TestGeneralRouteGroupBodyLimits(t *testing.T) {
 		{"handler with a path and a closure that only calls its parameter", `Gate::register('/a', function ($res) { $res->stream('/a', function ($out) { $out->write('/a', 'b'); }); });`, ""},
 		{"handler given to a plain function", `add_route('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
 		{"handler given to a new object", `new Route('/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
+		{"handler under a verb the reader cannot read", `$app->map([Request::METHOD_GET], '/a', function ($res) { $res->render('/a.html', ['d' => 1]); });`, ""},
 		{"handler taken for a group inside a group on the object of the call", `$app->group('/v1', function () use ($app) { $app->register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); }); });`, ""},
 		{"handler taken for a group inside a group that makes another call", `Gate::scope('/v1', function ($r) { $r->use(new Auth()); $r->register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); }); });`, ""},
 

@@ -118,17 +118,22 @@ for groups beyond the existing one; the "positive sign" rule of 06 for lines on 
      (`function () use ($app) { $app->register(...); }`), `$this`, a field (`$this->router`, `$app->router`), a
      class (`Gate::connect(...)`);
    - its only registration is a group whose call has no path (`$r->resources('articles', function ($r) { ... })`);
-   - the call around it names a route (`$app->route('/v1', function ($r) { ... })`).
-3. A handler is taken for a group body when all of this holds: the call that gets it names no verb and no route
-   (any call: a method, a function, `new`); its body is made only of chains of calls on its own parameters, with
+   - the call around it names a route (`$app->route('/v1', function ($r) { ... })`);
+   - in general: whenever the body is not made only of chains of calls by plain names on its own parameters with
+     fixed values as arguments (section 4), or is not given as a closure (a body given by name, `'routes'` or
+     `[$this, 'routes']`). The cases above are examples of this rule, not a list to extend.
+3. A handler is taken for a group body when all of this holds: the call that gets it names no verb the reader
+   can read and no route (a verb given by a constant, `$app->map([Request::METHOD_GET], '/a', ...)`, or a word the
+   reader does not know, `$app->all('/a', ...)`, counts as none; any call: a method, a function, `new`); its body is made only of chains of calls on its own parameters, with
    the results unused; and one of these calls hands over a path text and after it an array or a text that is no
    path, or a closure that is such a body itself. The parameter can be any object the closure gets: a response
    (`Gate::register('/a', function ($res) { $res->render('/a.html', ['d' => 1]); })`, a cookie with a path and a
    domain), a logger (`function ($log) { $log->info('/a', ['ip' => 1]); }`), a validator
    (`$req->validate('/rules', ['d' => 'required'])`), and every argument is a fixed value (section 4): a text,
    a number, an array of these, a constant, or a value the closure took with `use` as a whole
-   (`function ($res) use ($d) { $res->render('/a.html', ['d' => $d]); }`). Such a body has no dangerous call of
-   its own outside a closure it hands over that takes none of its parameters. One statement of another kind keeps
+   (`function ($res) use ($d) { $res->render('/a.html', ['d' => $d]); }`). Such a body makes no dangerous call
+   in its own lines; one it reaches through a method of the project called on its parameter is kept under
+   `function (no name)`, where `stage` had it under the route. One statement of another kind keeps
    the route, and so does an argument that is no fixed value (`$req->id`, `$_GET['d']`, `exec(...)`,
    `Input::get('d')`, `new Clock()`, `include 'x.php'`, `yield`, an arrow function, a closure that takes a
    parameter with `use`), a call by a variable name (`$res->$m(...)`), or a variable after the path

@@ -446,7 +446,7 @@ def fb(e):
 			"app.py:22 function@auth.py:28 events none []",
 			"app.py:23 function@auth.py:32 events none []",
 			"app.py:24 function@auth.py:24 events same object [function fa (auth.py:28) function fb (auth.py:32)]",
-			"app.py:27 class@app.py:27 - none []",
+			"app.py:27 class@auth.py:12 - none []", // the base, not the subclass
 			"app.py:32 function@auth.py:16 app none [] [object_unresolved]",
 			"app.py:37 function@auth.py:4 app same object [/inner]",
 			"app.py:9 function@app.py:10 bus same object [/a /b /c]",
@@ -510,7 +510,7 @@ export class RoleGuard { canActivate() { return true; } }
 			"app.js:14 function@auth.js:9 events none []",
 			"app.js:15 function@auth.js:7 events same object [function fa (auth.js:8) function fb (auth.js:9)]",
 			"app.js:16 function@auth.js:2 app same object [/a /b /c]",
-			"app.js:18 class@app.js:18 - none []",
+			"app.js:18 class@auth.js:4 - none []", // the base, not the subclass
 			"app.js:21 function@auth.js:5 srv none [] [object_unresolved]",
 			"app.js:6 function@auth.js:3 result app same object [/a /b /c]",
 			"app.js:8 inline@app.js:8 app same object [/a /b /c]",
@@ -538,7 +538,7 @@ export class RoleGuard { canActivate() { return true; } }
 			"public/index.php:20 class@src/Guard/AuthGuard.php:4 - none []",
 			"public/index.php:24 method@src/Auth.php:8 $app none [] [object_unresolved]",
 			"public/index.php:9 method@src/Auth.php:7 result $bus same object [/a /b /c]",
-			"src/Base.php:5 class@src/Base.php:5 - none []",
+			"src/Base.php:5 class@src/Base.php:4 - none []", // the base, not the subclass
 			"src/Controller/OrdersController.php:15 class@src/Guard/RoleGuard.php:4 - own line [/orders/two]",
 			"src/Controller/OrdersController.php:8 class@src/Guard/AuthGuard.php:4 - own line [/orders/one /orders/two]",
 		}},
@@ -645,6 +645,49 @@ export const events = makeEvents();
 		}, []string{
 			"src/Controller/OrdersController.php:10 class@src/Attr/Guarded.php:4 - own line [/orders/one]",
 		}},
+	})
+}
+
+// TestRegistrationBases (06 revision V4): a class of the project named in the header of a
+// handler's class gives the row of the base, tied by its own line like a mark on the
+// handler's class; the subclass gives no row for its header, and a base of a package gives
+// none.
+func TestRegistrationBases(t *testing.T) {
+	checkRegistrationCases(t, map[string]registrationCase{
+		"bases python": {"py", map[string]string{
+			"app.py": `import os
+from hooks import Pipeline, View
+from auth import Mixin
+
+bus = Pipeline()
+
+
+class Kinds(View, Mixin):
+    def get(self, req):
+        os.system(req.args["k"])
+
+
+bus.mount("/k", Kinds)
+`,
+			"auth.py": "class Mixin:\n    pass\n",
+		}, []string{"app.py:8 class@auth.py:1 - own line [/k]"}},
+		"bases javascript": {"js", map[string]string{
+			"orders.controller.ts": `import { Controller, Get } from '@nestjs/common';
+import { BaseController } from './base';
+
+@Controller('orders')
+export class OrdersController extends BaseController {
+  @Get('one')
+  one() { return 1; }
+}
+`,
+			"base.ts": "export class BaseController { log() { return 0; } }\n",
+		}, []string{"orders.controller.ts:5 class@base.ts:1 - own line [/orders/one]"}},
+		"bases php": {"php", map[string]string{
+			"composer.json":                       `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"src/Controller/OrdersController.php": "<?php\nnamespace App\\Controller;\n\nuse App\\BaseController;\nuse Symfony\\Component\\Routing\\Attribute\\Route;\n\nclass OrdersController extends BaseController\n{\n    #[Route('/orders/one')]\n    public function one() { return 1; }\n}\n",
+			"src/BaseController.php":              "<?php\nnamespace App;\n\nclass BaseController {}\n",
+		}, []string{"src/Controller/OrdersController.php:7 class@src/BaseController.php:4 - own line [/orders/one]"}},
 	})
 }
 

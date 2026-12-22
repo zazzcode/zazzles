@@ -125,6 +125,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 	if r == nil || uses == nil {
 		return out
 	}
+	uses = withBases(uses)
 	entries := registrationEntries(r)
 	classes := classSpans(uses)
 	functions := functionSpans(uses)
@@ -162,8 +163,8 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 		if !selected(u, &out) {
 			continue
 		}
-		if u.Site == SiteMark && !u.MarkObject {
-			continue // a mark of a package or a decorator of the project: its values give the rows
+		if u.Site == SiteMark && !u.MarkObject || u.Site == SiteBase {
+			continue // a mark of a package or a decorator of the project, or a base: its values give the rows
 		}
 		if copies.of(u) || dropped(u, entries, classes) {
 			continue
@@ -281,6 +282,29 @@ func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
 	return out
 }
 
+// withBases returns the collection in which a class of the project named in a class
+// header (a base, a mixin or an interface: a value at the line of a SiteBase use, which
+// nothing gets) is a value that the header gets as a mark gets one. Its row is the row of
+// the base, an own line of the entries whose handler the class holds, like a mark on the
+// handler's class; the class itself gives no row for its header (06, the owner's revision
+// of 2026-12-21). The collection itself is not changed.
+func withBases(uses *ValueUses) *ValueUses {
+	headers := map[analysis.Span]bool{}
+	for _, u := range uses.Uses {
+		if u.Site == SiteBase {
+			headers[u.Line] = true
+		}
+	}
+	view := *uses
+	view.Uses = slices.Clone(uses.Uses)
+	for i, u := range view.Uses {
+		if u.Site == SiteValue && u.HandedTo == "" && u.Receiver == "" && headers[u.Line] {
+			view.Uses[i].HandedTo = HandedMark
+		}
+	}
+	return &view
+}
+
 // readEntry reads, from the collection, the own lines and the objects of an entry. The
 // object of an entry with a registration of its own is the receiver of the uses whose value
 // stands in its registration (own), outside its handlers; the object of a function entry
@@ -288,7 +312,7 @@ func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
 func readEntry(e *registrationEntry, uses *ValueUses, functions []analysis.Span) {
 	for _, u := range uses.Uses {
 		if e.own {
-			if u.Site == SiteMark && marksHandler(u.Definition, e.handlers) {
+			if (u.Site == SiteMark || u.Site == SiteBase) && marksHandler(u.Definition, e.handlers) {
 				e.marks = append(e.marks, u.Line)
 			}
 			if u.ReceiverAt != nil && !insideAny(u.Line, e.handlers) && slices.ContainsFunc(e.origins, func(o analysis.Span) bool { return ownAt(placeOf(u), o, functions) != ownNone }) {

@@ -183,6 +183,9 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 	default:
 		return out
 	}
+	if r.groupBody(call, site.handler.fn) {
+		return out // a group whose routes are not read: X::scope('/', function ($routes) { ... })
+	}
 	route := generalRoute{module: m, at: call, path: joinRoute(joinRoute(prefix, chained), site.path), handler: *site.handler, methods: site.methods}
 	if verb != "" {
 		route.methods = []string{verb}
@@ -191,6 +194,74 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 		route.methods = r.chainVerbs(call)
 	}
 	return append(out, route)
+}
+
+// groupBody reports a closure that registers routes, so that it is the body of a group and
+// not the handler of a route, also when none of its routes is read because their targets
+// name no function of the project. Its body registers a route when it holds a call on one of
+// the closure's parameters, or on the object of the call that gets the closure, whose result
+// is not used and that hands over a path text and after it a target: a function, an array,
+// a text or a closure. A closure handed to such a call that is a group body itself counts
+// too: a group in a group. An arrow function returns what its call gives, as a handler
+// returns its response, so it is never a group body here.
+func (r *routeReader) groupBody(outer, fn *sitter.Node) bool {
+	if fn.Kind() != "anonymous_function" {
+		return false
+	}
+	m := r.module
+	receivers := map[string]bool{}
+	for _, p := range phpParameters(fn) {
+		if name := phpText(m, phpField(p, "name")); name != "" {
+			receivers[name] = true
+		}
+	}
+	if own := r.receiver(outer); own != "" {
+		receivers[own] = true
+	}
+	found := false
+	var walk func(n *sitter.Node)
+	walk = func(n *sitter.Node) {
+		if found || n == nil || phpIsFunction(n) || strings.HasSuffix(n.Kind(), "_declaration") {
+			return // a function inside has parameters of its own; it counts when a call hands it over
+		}
+		if receivers[r.receiver(n)] && !phpResultUsed(n) && r.registers(n) {
+			found = true
+			return
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			walk(n.NamedChild(i))
+		}
+	}
+	walk(phpField(fn, "body"))
+	return found
+}
+
+// receiver is the text of what a method call is made on, at the start of its chain: $routes
+// in $routes->prefix('v1')->connect(...), Gate in Gate::scope(...). Other calls have none.
+func (r *routeReader) receiver(call *sitter.Node) string {
+	switch call.Kind() {
+	case "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
+		return r.set.receiverText(r.module, call)
+	}
+	return ""
+}
+
+// registers reports a call that hands over a path text and after it a target, or a closure
+// that is a group body.
+func (r *routeReader) registers(call *sitter.Node) bool {
+	path := false
+	for _, p := range phpArguments(r.module, phpField(call, "arguments")) {
+		text, isText := r.set.textOf(r.module, p.value, 0)
+		switch {
+		case p.value.Kind() == "anonymous_function" && r.groupBody(call, p.value):
+			return true
+		case !path:
+			path = isText && phpPathText(text)
+		case isText && !phpPathText(text), phpIsClosure(p.value), p.value.Kind() == "array_creation_expression", r.set.functionOf(r.module, p.value, 0) != nil:
+			return true
+		}
+	}
+	return false
 }
 
 // phpResultUsed reports that the code does something with what a call returns. What a

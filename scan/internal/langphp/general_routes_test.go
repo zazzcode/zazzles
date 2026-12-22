@@ -103,3 +103,57 @@ func TestGeneralRouteOfAFileEntry(t *testing.T) {
 		t.Errorf("records under %q, want %q", records, want)
 	}
 }
+
+// A closure that registers routes is the body of a group, not the handler of a route, also
+// when the reader records none of its routes: their targets name no function of the
+// project. A closure that registers nothing stays a handler.
+func TestGeneralRouteGroupBody(t *testing.T) {
+	const handler = "<?php\nnamespace App;\nclass A { public function a($r) { exec('ls ' . $r->get('d')); } }\n"
+	for _, tc := range []struct{ name, code, want string }{
+		{"static group on its parameter", `Gate::scope('/', function (Builder $routes) {
+    $routes->connect('/articles', ['target' => 'articles', 'do' => 'index']);
+    $routes->connect('/articles/{id}', ['target' => 'articles', 'do' => 'view']);
+});`, ""},
+		{"nested group", `Gate::scope('/', $options, function ($routes) use ($options) {
+    $routes->resources('articles', $options, function ($routes) {
+        $routes->connect('/feed', 'Feed.show');
+    });
+    $routes->scope('/admin', function ($admin) {
+        $admin->connect('/users', ['target' => 'users']);
+    });
+});`, ""},
+		{"group in a group without a path", `Gate::scope('/', $options, function ($routes) use ($options) {
+    $routes->resources('articles', $options, function ($routes) {
+        $routes->connect('/feed', 'Feed.show');
+    });
+});`, ""},
+		{"group on the object of the call", `$app->group('/v1', function () use ($app) { $app->register('/a', ['target' => 'a']); });`, ""},
+		{"group with a read route keeps its prefix", `Gate::scope('/v2', function ($r) { $r->connect('/x', ['target' => 'x']); $r->get('/a', [\App\A::class, 'a']); });`, "GET /v2/a"},
+
+		{"handler that registers nothing", `Gate::register('/a', function ($r) { exec('ls ' . $r->q['d']); });`, "ANY /a"},
+		{"handler that redirects on its parameter", `Gate::register('/a', function ($req, $res) { $res->redirect('/b', 301); exec('ls ' . $req->d); });`, "ANY /a"},
+		{"handler that returns what its parameter gives", `Gate::register('/a', function ($req, $res) { exec('ls ' . $req->d); return $res->render('/a.html', ['d' => 1]); });`, "ANY /a"},
+		{"handler that registers on another object", `Gate::register('/a', function ($r) use ($hub) { $hub->connect('/b', ['target' => 'b']); exec('ls ' . $r->d); });`, "ANY /a"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{"src/A.php": handler, "index.php": "<?php\n" + tc.code}
+			names, records := outsideEntries(t, files)
+			names = slices.DeleteFunc(names, func(n string) bool { return strings.HasPrefix(n, "function ") })
+			if got := strings.Join(names, ", "); got != tc.want {
+				t.Errorf("routes %q, want %q", got, tc.want)
+			}
+			if tc.want != "" && !strings.Contains(strings.Join(records, ", "), tc.want) {
+				t.Errorf("records under %q, want %q", records, tc.want)
+			}
+		})
+	}
+}
+
+// A group body is no route, but its own dangerous calls keep a record: under the function,
+// as a closure handed to a call that was not read.
+func TestGeneralRouteGroupBodyKeepsItsRecords(t *testing.T) {
+	_, records := outsideEntries(t, map[string]string{"index.php": "<?php\nGate::scope('/', function ($routes) { $routes->connect('/a', ['target' => 'a']); exec('ls ' . $routes->d); });\n"})
+	if want := []string{"function (no name) (index.php:2)"}; !slices.Equal(records, want) {
+		t.Errorf("records under %q, want %q", records, want)
+	}
+}

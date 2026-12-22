@@ -91,8 +91,12 @@ in these rows. Composer and Python projects have no rows; their plan is in
 Apply rows in their order. Apply the runtime row (class `runtime-prerequisite`,
 the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
 says, and the rows in a row's `action.requires` before it. Apply the members of
-a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
-order from its `cwd`, relative to the repository root. When
+a joint row (`action.with`, flag `joint:#n`) together. A row's `Alone` is what
+it clears applied by itself; its `Clears` counts the copies it clears after the
+rows above it, such as a copy an upgrade above turns into the version the row
+moves (`becomes_locked_copy` in `audit query copy`). That difference alone is
+not a prerequisite for a separate unit: verify it on the integrated result.
+Run a row's commands in order from its `cwd`, relative to the repository root. When
 `action.commands_more` is above zero, take the full command from `digest.md`
 or from the member `package` records. A row that another row or a set clears
 shows `in #n` in `digest.md`, and the row or set ID in `clears.via`. Use each
@@ -110,13 +114,20 @@ class this way:
   `parent-led`). Rows of class `override` or `refresh-in-range` name their set
   in `clears.via`. Apply the set row once and leave those rows' declarations
   unchanged. The override set writes the manager's override field (`overrides`
-  or `resolutions`) in the root manifest, then refreshes the lock. It applies
-  without an owner decision, but an override can conceal an incompatible parent
-  pin: its trial must exercise the callers of each dependent whose range it
-  replaces and confirm clearance by recapture, as
-  [strategy](strategy.md) says. The refresh set is project-wide and runs from
-  the project root. Member `package` records repeat the set's commands per
-  package; do not run them again.
+  or `resolutions`) where the manager reads it, then refreshes the lock. Key
+  each override to the installed version the set moves (`<name>@<from>`, from
+  the member's `package.from` or the digest's `Override set` lines) when the
+  manager has version-scoped keys, as npm and pnpm do and Yarn does not. A key
+  by name alone also moves copies of that name that no advisory affects, which
+  can cross a major line for a dependent that never needed it. After the
+  refresh, check in the lock that only the moved versions changed. The set
+  applies without an owner decision, but an override can conceal an
+  incompatible parent pin: its trial must exercise the callers of each
+  dependent whose range it replaces and confirm clearance by recapture, as
+  [strategy](strategy.md) says. Where the field lives and how to write it is
+  manager-specific ([pnpm](#apply-and-verify-pnpm-work)). The refresh set is
+  project-wide and runs from the project root. Member `package` records repeat
+  the set's commands per package; do not run them again.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.
   Confirm that no code, script, configuration or CI file references the package,
   then run the remove command. If you find a reference, or the removal breaks the
@@ -172,6 +183,26 @@ Do this only for a Yarn project that inspect admitted (see
 6. With a frozen feed, `verify` and, when every association is cleared,
    `finish`. A real capture has no frozen feed: stop at the
    [unsigned path](#signed-steps-and-a-real-capture).
+
+## Apply and verify pnpm work
+
+1. Run the project's pinned pnpm (Corepack and the `packageManager` field). A
+   row whose `command_reason` is `template_unverified` was not confirmed on
+   that major: apply its class and target by a targeted trial, then check
+   that the changed files are the ones its class allows (the lock alone for a
+   refresh; the declaring manifests and the lock for an owner row).
+2. Overrides: pnpm 11 reads `overrides` only from the top level of
+   `pnpm-workspace.yaml` and ignores `pnpm.overrides` in `package.json`.
+   `pnpm config set --location=project --json overrides '<map>'` writes the
+   field and keeps the file's comments, but replaces the whole map: include
+   the overrides the lock's `overrides:` block already lists. Then run
+   `pnpm install --lockfile-only`.
+3. A refresh with `pnpm update -r <names>` changes only the lock when no
+   manifest declares any of the names; pnpm rewrites the range of a declared
+   one. Check that no manifest changed.
+4. Keep the repository's own pnpm settings, such as `allowBuilds`, `saveExact`
+   and the release age, unchanged. Verify as for npm: recapture, `outcome` on
+   both inventory requests, and `audit compare`.
 
 ## Investigate a pnpm inventory hold
 

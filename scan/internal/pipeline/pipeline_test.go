@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -200,7 +202,8 @@ func BenchmarkPipelineMixed(b *testing.B) {
 // TestRegistrationListing checks the measurement listing of step 06 (06-middleware.md
 // section 7): with ZAZZLES_DEBUG_REGISTRATIONS=1 each language lists its registration
 // rows, objects and counts as "registration {json}" lines, and the report is byte-equal
-// with the switch off.
+// with the switch off. A candidate for the judge (06c section 4) is one such line with the
+// labels of the entries on its object: the hook of each language's file.
 func TestRegistrationListing(t *testing.T) {
 	root := t.TempDir()
 	for name, text := range map[string]string{
@@ -260,6 +263,7 @@ def a():
 	}
 	languages := map[string]bool{}
 	rows := 0
+	var candidates []string
 	for _, line := range strings.Split(strings.TrimSpace(listed), "\n") {
 		text, ok := strings.CutPrefix(line, "registration ")
 		var l parse.RegistrationListing
@@ -270,6 +274,13 @@ def a():
 		if l.Row != nil {
 			rows++
 		}
+		if c := l.Candidate; c != nil {
+			candidates = append(candidates, fmt.Sprintf("%s %s:%d %s@%s:%d %s %v", l.Language, c.Site.File, c.Site.StartLine, c.SiteKind, c.Definition.File, c.Definition.StartLine, c.Object, l.Entries))
+		}
+	}
+	slices.Sort(candidates)
+	if want := []string{"javascript server.js:4 value@auth.js:1 app [/orders]", "python app.py:5 value@guard.py:1 app [/a]"}; !slices.Equal(candidates, want) {
+		t.Errorf("candidate lines %q, want %q\n%s", candidates, want, listed)
 	}
 	if !languages["javascript"] || !languages["python"] || rows < 2 {
 		t.Errorf("languages %v, rows %d: want a row of each language\n%s", languages, rows, listed)

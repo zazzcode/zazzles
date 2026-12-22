@@ -1,6 +1,7 @@
 package langphp
 
 import (
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -133,7 +134,7 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 		return nil, parse.Registrations{}, err
 	}
 	texts := parse.AddFullNameLines(&uses, ph.fullNames(), inv)
-	facts := parse.RegistrationFacts{Called: ph.calledInProject, Name: ph.definitionLabel, Digest: func(file string) (string, bool) {
+	facts := parse.RegistrationFacts{Called: ph.calledInProject, Name: ph.definitionLabel, Importers: ph.importersOf(), Digest: func(file string) (string, bool) {
 		if m := ph.modules[file]; m != nil {
 			return m.hash, true
 		}
@@ -155,4 +156,60 @@ func (s *phpSet) definitionLabel(at analysis.Span) *string {
 	return parse.DefinitionLabel(parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
 		return phpCallable(n, m.src)
 	}, Decorator: phpAttribute}, m.src, at)
+}
+
+// importersOf gives the files of the set that import a file (step 06c, the importer fact
+// of a candidate). PHP has no import of a file: a class is loaded by its name. The reader's
+// name resolution (classIndex) gives, for a file, the files that can name one of its
+// classes: a file whose use clause names a class that only this file declares, and a file
+// in the namespace of a class that this file declares, which names it without a use
+// clause. A file included by its path is not read here, nor a name written in full in
+// code: an importer of the application can so be missing while a test's use clause is
+// seen, and the fact then names tests only for a file that the application loads. That is
+// why the importers are a fact for the decision model and drop no candidate.
+func (s *phpSet) importersOf() func(file string) []string {
+	var index map[string][]string
+	return func(file string) []string {
+		if index != nil {
+			return index[file]
+		}
+		index = map[string][]string{}
+		add := func(target, from string) {
+			if target != from && !slices.Contains(index[target], from) {
+				index[target] = append(index[target], from)
+			}
+		}
+		x := s.classIndex()
+		namespaces := map[string][]string{} // lower-cased namespace -> the files with a scope of it
+		for _, from := range s.files {
+			for _, sc := range x.scopes[from] {
+				ns := strings.ToLower(sc.namespace)
+				if !slices.Contains(namespaces[ns], from) {
+					namespaces[ns] = append(namespaces[ns], from)
+				}
+				for _, alias := range sortedStrings(sc.uses) {
+					if decls := x.byName[strings.ToLower(sc.uses[alias])]; len(decls) == 1 {
+						add(decls[0].module.file, from)
+					}
+				}
+			}
+		}
+		names := make([]string, 0, len(x.byName))
+		for name := range x.byName {
+			names = append(names, name)
+		}
+		slices.Sort(names)
+		for _, name := range names {
+			ns := ""
+			if i := strings.LastIndex(name, `\`); i >= 0 {
+				ns = name[:i]
+			}
+			for _, d := range x.byName[name] {
+				for _, from := range namespaces[ns] {
+					add(d.module.file, from)
+				}
+			}
+		}
+		return index[file]
+	}
 }

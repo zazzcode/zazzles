@@ -338,25 +338,28 @@ func TestDigestCommands(t *testing.T) {
 	if got, _ := npm12.refreshCommand([]string{"zz-b", "zz-a.js", "zz-b", "@zz-scope/c"}); !slices.Equal(got, []string{"npm update @zz-scope/c zz-a.js zz-b"}) {
 		t.Errorf("refresh %v", got)
 	}
-	if got, _ := cc("pnpm", "12.23.0", true, allConfirmed).refreshCommand([]string{"zz-b"}); !slices.Equal(got, []string{"pnpm update -r zz-b"}) {
+	pnpmWorkspace := cc("pnpm", "12.23.0", true, allConfirmed)
+	pnpmWorkspace.declared = map[string]bool{}
+	if got, _ := pnpmWorkspace.refreshCommand([]string{"zz-b"}); !slices.Equal(got, []string{"pnpm update -r zz-b"}) {
 		t.Errorf("pnpm workspace refresh %v", got)
 	}
 	got, _ := npm12.overrideCommands([][2]string{{"zz-a.js", "1.0.1"}, {"@zz-scope/c", "2.0.0"}, {"bad name!", "1.0.0"}})
 	if want := []string{"npm pkg set 'overrides[zz-a.js]=1.0.1'", "npm pkg set 'overrides[@zz-scope/c]=2.0.0'", "npm install --package-lock-only"}; !slices.Equal(got, want) {
 		t.Errorf("override %v", got)
 	}
+	pnpm12.overrides = map[string]string{}
 	got, _ = pnpm12.overrideCommands([][2]string{{"zz-a.js", "1.0.1"}})
-	if want := []string{"pnpm pkg set 'pnpm.overrides[zz-a.js]=1.0.1'", "pnpm install --lockfile-only"}; !slices.Equal(got, want) {
+	if want := []string{`pnpm config set --location=project --json overrides '{"zz-a.js":"1.0.1"}'`, "pnpm install --lockfile-only"}; !slices.Equal(got, want) {
 		t.Errorf("pnpm override %v", got)
 	}
-	// The recorded table: npm 12 templates and the pnpm 12 install template are confirmed;
-	// pnpm 12 refresh and override are not.
+	// The recorded table: pnpm refresh and override are confirmed on 11 and 12, the
+	// version-scoped pnpm override on neither (TestPnpmCommands).
 	pnpmRecorded := cc("pnpm", "12.23.0", false, confirmed)
 	if _, reason := pnpmRecorded.refreshCommand([]string{"zz-a"}); reason != commandUnverified {
-		t.Errorf("pnpm refresh reason %q", reason)
+		t.Errorf("pnpm refresh without declared names: reason %q", reason)
 	}
 	if _, reason := pnpmRecorded.overrideCommands([][2]string{{"zz-a", "1.0.0"}}); reason != commandUnverified {
-		t.Errorf("pnpm override reason %q", reason)
+		t.Errorf("pnpm override without the lock's overrides: reason %q", reason)
 	}
 	// manifest_edit follows the table through the builder.
 	f := newFixture(t)

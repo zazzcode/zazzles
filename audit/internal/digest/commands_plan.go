@@ -49,6 +49,13 @@ func (b *projectBuilder) assignCommands() {
 			}
 		}
 		switch {
+		case set == setOverride && len(commands) > 0 && cc.tool == "pnpm":
+			// The pnpm template writes the whole overrides map: one line for every member.
+			if line, ok := mergePnpmOverrides(commands); ok {
+				s.commands = []string{line, closing}
+			} else {
+				s.commandReason = commandUnverified
+			}
 		case set == setOverride && len(commands) > 0:
 			s.commands = append(commands, closing)
 		case set != setOverride && len(names) > 0:

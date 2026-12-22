@@ -195,6 +195,12 @@ func safePNPMManifestSettings(raw json.RawMessage) bool {
 	return true
 }
 
+// SafeOverride reports whether the configuration gate accepts one override entry of a project:
+// a plain selector and a version or range value.
+func SafeOverride(selector, value string) bool {
+	return safeOverrideSelector(selector) && safeOverrideValue(value)
+}
+
 // safeOverrideSelector accepts a package name, name@range or parent>name.
 func safeOverrideSelector(selector string) bool {
 	if model.IsNPMPackageName(selector) {

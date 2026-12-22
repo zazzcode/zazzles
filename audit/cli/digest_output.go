@@ -13,6 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 )
@@ -84,6 +85,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
+			in.Projects[i].PNPMOverrides = b.pnpmOverrides(i, p)
 		}
 	}
 	if b.candidates != nil {
@@ -129,6 +131,25 @@ func (b bundle) lockGraph(i int, p model.Project) (*facts.Graph, map[string]depd
 		}
 	}
 	return graph, entries
+}
+
+// pnpmOverrides are the top-level overrides a pnpm project's saved lockfile records, keys and
+// values; nil when the project is not pnpm or the lockfile is not in the bundle or cannot be
+// read.
+func (b bundle) pnpmOverrides(i int, p model.Project) map[string]string {
+	lock := b.Manifest.Projects[i].Lock
+	if p.Ecosystem != "pnpm" || lock == nil {
+		return nil
+	}
+	data, saved := b.Raw[lock.Path]
+	if !saved {
+		return nil
+	}
+	declarations, err := pnpm.LockDeclarations(data)
+	if err != nil {
+		return nil
+	}
+	return declarations.OverrideValues
 }
 
 // yarnLine reports whether a Yarn project's saved lockfile is in the bundle and, when it is,

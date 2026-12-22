@@ -707,7 +707,8 @@ func more(n int) string {
 // wholeCommands is a row's whole command sequence. A set record whose list was cut to fit
 // its cap (commands_more) is reassembled from its member package records in file order: one
 // update naming every member for a refresh or parent set, every member's pkg set and the
-// closing lockfile command for an override set.
+// closing lockfile command for an override set; pnpm's members' override maps join into one
+// config set line.
 func wholeCommands(r Record, v view) []string {
 	if r.Action == nil {
 		return nil
@@ -734,6 +735,13 @@ func wholeCommands(r Record, v view) []string {
 		}
 		if kept := r.Action.Commands; len(kept) > 0 {
 			closing = kept[len(kept)-1]
+		}
+		if len(out) > 0 && strings.HasPrefix(out[0], pnpmOverridePrefix) {
+			line, ok := mergePnpmOverrides(out)
+			if !ok {
+				return r.Action.Commands
+			}
+			out = []string{line}
 		}
 		return append(out, closing)
 	}

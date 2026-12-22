@@ -48,7 +48,7 @@
 <div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
 <tbody class="action" data-id="set:.:refresh" data-scope="prod" data-class="refresh-in-range">
 <tr class="action-row"><td>1</td><td>set:.:refresh</td><td><a href="#d-c8ac0d249a">refresh set</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>1/1/0/0/0</td><td>refresh-in-range</td><td>-</td><td>2</td><td>2</td><td>0</td><td>8</td><td>-</td><td></td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Packages: <code>cross-spawn</code>, <code>dompurify</code>.</p>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p><code>pnpm update -r cross-spawn dompurify</code>.</p>
 
 
 
@@ -72,7 +72,7 @@
 </details></td></tr></tbody>
 <tbody class="action" data-id="dep:targets/react2shell/package.json:next" data-scope="prod" data-class="bump" data-flags="deprecated-installed exploited">
 <tr class="action-row"><td>4</td><td>dep:targets/react2shell/package.json:next</td><td><a href="#d-c1f9cb8076">next</a></td><td>15.0.4</td><td>15.0.4</td><td>prod</td><td>n/a</td><td>2/1/0/0/0</td><td>bump</td><td>15.5.31</td><td>2</td><td>2</td><td>0</td><td>6</td><td>node ^18.18.0 || ^19.8.0 || &gt;= 20.0.0</td><td>deprecated-installed exploited</td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Code change unlikely: within the installed line.</p>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p><code>pnpm add --filter ./targets/react2shell next@15.5.31</code>. Code change unlikely: within the installed line.</p>
 
 
 
@@ -80,7 +80,7 @@
 </details></td></tr></tbody>
 <tbody class="action" data-id="dep:package.json:next" data-scope="prod" data-class="major" data-flags="code-change deprecated-installed exploited">
 <tr class="action-row"><td>5</td><td>dep:package.json:next</td><td><a href="#d-e080e050be">next</a></td><td>13.4.19</td><td>13.4.19</td><td>prod</td><td>n/a</td><td>2/1/0/0/0</td><td>major</td><td>15.5.31</td><td>2</td><td>2</td><td>0</td><td>4</td><td>node ^18.18.0 || ^19.8.0 || &gt;= 20.0.0</td><td>code-change deprecated-installed exploited</td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary (lines <code>14</code>, <code>15</code>); usage not assessed. Notes: <code>no_within_line_candidate</code>, <code>alternative_leaves_unknown</code>.</p>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p><code>pnpm add -w next@15.5.31</code>. Code change likely: crosses a breaking boundary (lines <code>14</code>, <code>15</code>); usage not assessed. Notes: <code>no_within_line_candidate</code>, <code>alternative_leaves_unknown</code>.</p>
 
 
 <p>Alternatives:</p><ul><li>minimum <code>15.5.29</code> (major): clears 2 · partial</li><li>full-coverage <code>16.4.6</code> (major): clears 3 · partial</li></ul>
@@ -88,7 +88,7 @@
 </details></td></tr></tbody>
 <tbody class="action" data-id="dep:package.json:mongodb-memory-server" data-scope="prod" data-class="major" data-flags="code-change">
 <tr class="action-row"><td>6</td><td>dep:package.json:mongodb-memory-server</td><td><a href="#d-ff22e8f4d9">mongodb-memory-server</a></td><td>11.4.0</td><td>11.4.0</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>major</td><td>12.0.0</td><td>1</td><td>1</td><td>0</td><td>3</td><td>node &gt;=20.19.0</td><td>code-change</td></tr>
-<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary; usage not assessed. Notes: <code>no_within_line_candidate</code>.</p>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p><code>pnpm add -w mongodb-memory-server@12.0.0</code>. Code change likely: crosses a breaking boundary; usage not assessed. Notes: <code>no_within_line_candidate</code>.</p>
 
 
 
@@ -384,7 +384,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details><summary>Installed locations and packages</summary><div id="copies-act-0-1"><a href="#instance-c-102e7303f1">Root · dompurify@3.4.18</a><br><a href="#instance-c-c2d3d247ad">Root · cross-spawn@7.0.6</a><br></div>
 <div id="packages-act-0-1"><a href="#lib-0-dompurify_403.4.18_40prod">dompurify 3.4.18</a> <a href="#lib-0-cross-spawn_407.0.6_40dev">cross-spawn 7.0.6</a> </div></details>
 <details><summary>Saved assessment</summary><a href="#d-c8ac0d249a">set:.:refresh</a> · declared  · installed  · usage unassessed
-<p>No command recorded · template_unverified</p></details>
+<pre>pnpm update -r cross-spawn dompurify</pre></details>
 </details>
 <details data-record="change" id="act-0-4" data-phase="2">
 <summary><strong>next 15.0.4 → 15.5.31</strong> <span>Root step 4</span> <small>prod</small>
@@ -402,7 +402,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details><summary>Installed locations and packages</summary><div id="copies-act-0-4"><a href="#instance-c-7c7c9f2734">Root · sharp@0.33.5</a><br><a href="#instance-c-991778639b">Root · next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</a><br></div>
 <div id="packages-act-0-4"><a href="#lib-0-sharp_400.33.5_40prod">sharp 0.33.5</a> <a href="#lib-0-next_4015.0.4_40prod">next 15.0.4</a> </div></details>
 <details><summary>Saved assessment</summary><a href="#d-c1f9cb8076">dep:targets/react2shell/package.json:next</a> · declared 15.0.4 · installed 15.0.4 · usage not-assessed
-<p>No command recorded · template_unverified</p></details>
+<pre>pnpm add --filter ./targets/react2shell next@15.5.31</pre></details>
 </details>
 <details data-record="change" id="act-0-5" data-phase="2" data-refactor="true">
 <summary><strong>next 13.4.19 → 15.5.31</strong> <span>Root step 5</span> <small>prod</small>
@@ -421,7 +421,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details><summary>Installed locations and packages</summary><div id="copies-act-0-5"><a href="#instance-c-45161e29af">Root · zod@3.21.4</a><br><a href="#instance-c-e76d51d501">Root · next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</a><br></div>
 <div id="packages-act-0-5"><a href="#lib-0-zod_403.21.4_40prod">zod 3.21.4</a> <a href="#lib-0-next_4013.4.19_40prod">next 13.4.19</a> </div></details>
 <details><summary>Saved assessment</summary><a href="#d-e080e050be">dep:package.json:next</a> · declared 13.4.19 · installed 13.4.19 · usage not-assessed
-<p>No command recorded · template_unverified</p></details>
+<pre>pnpm add -w next@15.5.31</pre></details>
 </details>
 <details data-record="change" id="act-0-6" data-phase="2" data-refactor="true">
 <summary><strong>mongodb-memory-server 11.4.0 → 12.0.0</strong> <span>Root step 6</span> <small>prod</small>
@@ -440,7 +440,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <details><summary>Installed locations and packages</summary><div id="copies-act-0-6"><a href="#instance-c-69e6f3a732">Root · mongodb@7.5.0</a><br></div>
 <div id="packages-act-0-6"><a href="#lib-0-mongodb_407.5.0_40prod">mongodb 7.5.0</a> </div></details>
 <details><summary>Saved assessment</summary><a href="#d-ff22e8f4d9">dep:package.json:mongodb-memory-server</a> · declared 11.4.0 · installed 11.4.0 · usage not-assessed
-<p>No command recorded · template_unverified</p></details>
+<pre>pnpm add -w mongodb-memory-server@12.0.0</pre></details>
 </details>
 <details data-record="change" id="act-0-7" data-phase="3" data-refactor="true">
 <summary><strong>Grouped overrides</strong> <span>Root step 7</span> <small>prod dev</small>
@@ -2080,7 +2080,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <ul><li title="recommendation 4ce29e9984dc499db8370c0d52fbde6200b3a674c6750d1d6c3e9db078592f19">Not in the plan: eslint — adds no coverage</li><li>Remaining <code>minimatch@9.0.3</code> · range excludes<ul><li>Next step: override minimatch at minimatch@9.0.3 → 11.0.20 (blocked by @typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2) → minimatch 9.0.3 (prod)) · major change: refactor specification</li></ul></li><li>Remaining <code>postcss@8.4.14</code> · becomes another installed copy once the plan is applied → postcss@8.4.31</li><li>Remaining <code>postcss@8.4.31</code> · range excludes<ul><li>Next step: upgrade parent next at next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0) → 16.4.5 (admits 8.5.23) · major change: refactor specification</li><li>Next step: override postcss at postcss@8.4.31 → 8.5.35 (blocked by next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0) → postcss 8.4.31 (prod))</li></ul></li></ul>
 <p>For grouped remaining instances, see the <a href="#left-open">Left open</a> table.</p></details>
 <section class="dependency-detail" id="d-c8ac0d249a"><h3><code>refresh set</code> <small><code>set:.:refresh</code></small></h3>
-<p>No command (<code>template_unverified</code>). Packages: <code>cross-spawn</code>, <code>dompurify</code>.</p>
+<p><code>pnpm update -r cross-spawn dompurify</code>.</p>
 <p><a href="#act-0-1">Root step 1</a> · <a href="#packages-act-0-1" data-group="package">View 2 packages</a></p>
 </section><section class="dependency-detail" id="d-3c10ad48a3"><h3><code>eslint</code> <small><code>dep:package.json:eslint</code></small></h3>
 <p>No package-manager command. Its copies are cleared by row 1 (<code>set:.:refresh</code>).</p>
@@ -2107,7 +2107,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
 </details>
 </section><section class="dependency-detail" id="d-c1f9cb8076"><h3><code>next</code> <small><code>dep:targets/react2shell/package.json:next</code></small></h3>
-<p>No command (<code>template_unverified</code>). Code change unlikely: within the installed line.</p>
+<p><code>pnpm add --filter ./targets/react2shell next@15.5.31</code>. Code change unlikely: within the installed line.</p>
 <p><a href="#act-0-4">Root step 4</a> · <a href="#packages-act-0-4" data-group="package">View 2 packages</a></p>
 <details class="controller"><summary><code>next</code> · . (pnpm) · <code>13.4.19 → 15.5.31</code> · partial coverage · 2 covered · 0 require a named child resolution · 3 remaining · Check postcss 8.4.14</summary>
 <p>package.json <code>13.4.19</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · becomes another installed copy once the plan is applied · installed next release is deprecated</p>
@@ -2128,10 +2128,10 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
 </details>
 </section><section class="dependency-detail" id="d-e080e050be"><h3><code>next</code> <small><code>dep:package.json:next</code></small></h3>
-<p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary (lines <code>14</code>, <code>15</code>); usage not assessed. Notes: <code>no_within_line_candidate</code>, <code>alternative_leaves_unknown</code>.</p>
+<p><code>pnpm add -w next@15.5.31</code>. Code change likely: crosses a breaking boundary (lines <code>14</code>, <code>15</code>); usage not assessed. Notes: <code>no_within_line_candidate</code>, <code>alternative_leaves_unknown</code>.</p>
 <p><a href="#act-0-5">Root step 5</a> · <a href="#packages-act-0-5" data-group="package">View 2 packages</a></p>
 </section><section class="dependency-detail" id="d-ff22e8f4d9"><h3><code>mongodb-memory-server</code> <small><code>dep:package.json:mongodb-memory-server</code></small></h3>
-<p>No command (<code>template_unverified</code>). Code change likely: crosses a breaking boundary; usage not assessed. Notes: <code>no_within_line_candidate</code>.</p>
+<p><code>pnpm add -w mongodb-memory-server@12.0.0</code>. Code change likely: crosses a breaking boundary; usage not assessed. Notes: <code>no_within_line_candidate</code>.</p>
 <p><a href="#act-0-6">Root step 6</a> · <a href="#packages-act-0-6" data-group="package">View 1 package</a></p>
 <details class="controller"><summary><code>mongodb-memory-server</code> · . (pnpm) · <code>11.4.0 → 12.0.0</code> · partial coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
 <p>package.json <code>11.4.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · minimum unknown · Minimum unknown</p>

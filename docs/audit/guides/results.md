@@ -188,8 +188,8 @@ Audit prints commands only for templates confirmed by a manual integration check
 
 | Tool | Verified templates |
 |---|---|
-| npm 12 | `npm install`, `npm update`, `npm uninstall` and version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'` |
-| pnpm 12 | `pnpm add` and `pnpm remove` |
+| npm 12 | `npm install`, `npm update`, `npm uninstall` and `npm pkg set 'overrides[<name>]=<to>'` |
+| pnpm 11 and 12 | `pnpm add`, `pnpm remove`, `pnpm update` of names no manifest declares, and `pnpm config set --location=project --json overrides '<map>'`, which writes `pnpm-workspace.yaml` ([pnpm commands](../reference/rules/planning.md#pnpm-commands)) |
 
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)

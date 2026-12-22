@@ -8,10 +8,12 @@ import (
 )
 
 // Declarations is what a pnpm lock's project document declares: each importer's specifiers
-// by name, and the selectors of the lock's own overrides, sorted.
+// by name, and the selectors of the lock's own overrides, sorted, with each selector's value.
+// A value that is not a scalar is recorded as "".
 type Declarations struct {
-	Importers map[string]map[string]string
-	Overrides []string
+	Importers      map[string]map[string]string
+	Overrides      []string
+	OverrideValues map[string]string
 }
 
 // declaredDependency is one importer dependency: a v9 entry's specifier, or nothing for an
@@ -69,13 +71,21 @@ func LockDeclarations(data []byte) (Declarations, error) {
 	}
 	var lock struct {
 		importerDeclarations `yaml:",inline"`
-		Overrides            map[string]any                   `yaml:"overrides"`
+		Overrides            map[string]yaml.Node             `yaml:"overrides"`
 		Importers            map[string]*importerDeclarations `yaml:"importers"`
 	}
 	if err := docs.Project.Decode(&lock); err != nil {
 		return Declarations{}, err
 	}
-	d := Declarations{Importers: map[string]map[string]string{}, Overrides: slices.Sorted(maps.Keys(lock.Overrides))}
+	d := Declarations{Importers: map[string]map[string]string{}, Overrides: slices.Sorted(maps.Keys(lock.Overrides)),
+		OverrideValues: map[string]string{}}
+	for selector, value := range lock.Overrides {
+		if value.Kind == yaml.ScalarNode && value.Tag != "!!null" {
+			d.OverrideValues[selector] = value.Value
+		} else {
+			d.OverrideValues[selector] = ""
+		}
+	}
 	if lock.Importers == nil {
 		d.Importers["."] = lock.specs()
 	}

@@ -4,7 +4,7 @@
 
 See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
 
-[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [pnpm commands](#pnpm-commands) · [Yarn commands](#yarn-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
 
 ## Plan and next steps
 
@@ -264,12 +264,42 @@ reached from, and when none is it is left with `own_action_removed`.
 
 ## Override commands
 
-With npm 12 an override member writes one key per installed version,
-`overrides[<name>@<from>]=<to>`, so it forces only the copies the record covers. Without that
-confirmed template a flat key is written only when every installed copy of the name is a
-member copy with one target and no other row moves the name. A command that would change a
-copy an earlier row moves to another version is withheld (`command_conflicts_earlier_row`)
-and counted in the run conditions.
+An override member writes a flat key, `<name>` to its target, only when every installed copy of
+the name is a member copy with one target and no other row moves the name; otherwise it has no
+command (`template_unverified`). A command that would change a copy an earlier row moves to
+another version is withheld (`command_conflicts_earlier_row`) and counted in the run
+conditions.
+
+**Why no version-scoped key.** A key `<name>@<from>` looks as if it forced only the copies
+installed at `<from>`, but npm and pnpm match it against the range each dependent asks for. In
+a recorded run with npm 12 and pnpm 11 and 12, the key `<name>@1.0.0` also moved a copy
+installed at 1.0.1 whose dependent asks for `^1.0.0`. Audit writes no such key.
+
+## pnpm commands
+
+Audit writes pnpm commands for pnpm 11 and 12, the majors a recorded run of real pnpm against a
+local test registry confirmed. Other majors get no command (`template_unverified`).
+
+| Template | Command | Edits |
+| --- | --- | --- |
+| Install (bump, major, parent-led) | `pnpm add [-D] [--filter ./<member>\|-w] <name>@<target>` | `package.json` |
+| Remove (`remove-unused`) | `pnpm remove [--filter ./<member>] <name>` | `package.json` |
+| Refresh set | `pnpm update [-r] <name>…`, each name once, sorted; `-r` in a workspace | nothing but `pnpm-lock.yaml` |
+| Override set | `pnpm config set --location=project --json overrides '<map>'`, then `pnpm install --lockfile-only` | `pnpm-workspace.yaml` |
+
+- **Refresh.** `pnpm update` rewrites the range of a package a manifest declares, so a refresh
+  member that any manifest of the project declares has no command (`template_unverified`), and
+  the set's command names only the other members.
+- **Overrides.** pnpm 11 reads no `pnpm.overrides` from `package.json`; overrides live at the top
+  level of `pnpm-workspace.yaml`. `pnpm config set` replaces the whole map there and keeps the
+  file's comments and other keys; in a single project it creates the file. So `<map>` is every
+  override the saved `pnpm-lock.yaml` records, keys and values, plus one flat key per set member,
+  as JSON with sorted keys. The member records carry their own map and the set record the union:
+  run the set's command once, not the members' commands one after another. There is no command
+  when the lockfile's overrides cannot be read, when one of them is not a plain selector and
+  version the [configuration check](execution.md#pinned-package-manager) accepts, or when an
+  existing key forces the same package as a new key with another key or value. `manifest_edit`
+  is true; the edited file is `pnpm-workspace.yaml`.
 
 ## Yarn commands
 

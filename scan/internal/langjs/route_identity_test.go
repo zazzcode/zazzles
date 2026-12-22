@@ -352,3 +352,49 @@ func TestRouteIdentityParameterInItsOwnFile(t *testing.T) {
 		t.Errorf("entries %q, want GET /a/e", got)
 	}
 }
+
+// TestRouteIdentityMountLimitsAsBefore: the search for calls that are not read leaves the
+// ways of a router as the routes find them. Where a limit cuts the ways (routers mounted in
+// a circle, or deeper than 32 levels), what is kept depends on which router is asked first,
+// so a pass that asks before the routes do would move entries, uses and the mount that the
+// limit cites. These are the entries, uses and limits of the build before 350 M.
+func TestRouteIdentityMountLimitsAsBefore(t *testing.T) {
+	var deep strings.Builder
+	deep.WriteString("const r0 = express.Router(); r0.get('/x', show); ")
+	for i := 1; i < 40; i++ {
+		fmt.Fprintf(&deep, "const r%d = express.Router(); r%d.use('/p%d', r%d); ", i, i, i, i-1)
+	}
+	deep.WriteString("app.use('/top', r39);")
+	for _, tt := range []struct {
+		name, source, entries string
+		uses                  int
+		limit                 string // the mount that the limit of the report cites, with the count
+	}{
+		{"a circle", "b.get('/own', show); a.get('/b', show); a.use('/x', b); b.use('/y', a); app.use('/v', a);",
+			"GET /v/b, GET /v/x/own, GET /v/x/y/b", 6, "a.use('/x', b)"},
+		{"a circle, the other router first", "a.get('/b', show); b.get('/own', show); b.use('/y', a); a.use('/x', b); app.use('/v', a);",
+			"GET /v/b, GET /v/x/own", 4, "b.use('/y', a)"},
+		{"deeper than 32 levels", deep.String(), "GET /x", 2, "r33.use('/p33', r32) (8 mounts in this file)"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			source := mountServers + tt.source + "\n"
+			report := scanSources(t, map[string]string{"server.js": source})
+			if got := prefixFacts(t, report, false); got != tt.entries {
+				t.Errorf("entries %q, want %q", got, tt.entries)
+			}
+			if len(report.Uses) != tt.uses {
+				t.Errorf("%d uses, want %d", len(report.Uses), tt.uses)
+			}
+			var limits []string
+			for _, g := range report.Gaps {
+				if g.Kind == "router_mount_limit" {
+					_, count, _ := strings.Cut(g.Detail, mountLimitDetail)
+					limits = append(limits, source[g.At.StartByte:g.At.EndByte]+count)
+				}
+			}
+			if got := strings.Join(limits, ", "); got != tt.limit {
+				t.Errorf("the limit cites %q, want %q", got, tt.limit)
+			}
+		})
+	}
+}

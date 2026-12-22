@@ -184,6 +184,9 @@ func TestOperationFunctionParents(t *testing.T) {
 		{"a member with its name returned", "<?php function limiter($o) { $hit = function ($r) { sink(); }; return $o->hit; }", "$hit"},
 		{"taken by reference", "<?php function limiter($n) { $hit = function ($r) { sink(); }; on(function () use (&$hit) {}); return $hit; }", "$hit"},
 		{"bound on a branch", "<?php function limiter($n) { if ($n) $hit = function ($r) { sink(); }; return $hit; }", "$hit"},
+		{"bound in a block", "<?php function limiter($n) { { $hit = function ($r) { sink(); }; } return $hit; }", "$hit"},
+		{"bound inside another value", "<?php function limiter($n) { $x = $hit = function ($r) { sink(); }; return $hit; }", "$hit"},
+		{"returned by a closure inside", "<?php function limiter($n) { $hit = function ($r) { sink(); }; return function () use ($n) { return $hit; }; }", "$hit"},
 		{"method of a class without a name", "<?php function a() { return new class { function b() { sink(); } }; }", "b"},
 		{"function inside a function", "<?php function a() { function b() { sink(); } }", "b"},
 	} {

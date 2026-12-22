@@ -558,7 +558,10 @@ their own registration, such as [`audit`](#one-function-one-place-to-repair), ha
 middleware that is handed to the server as a whole, such as `app.use(check)`, `@app.before_request` or
 `$app->add($check)`, is shown for repair under its own `function` entry when the scan did not establish the
 routes that it runs for. The same holds for a method of a class that is handed over: the code does not say
-which method runs, so the routes of the class are counted behind none of them. The scan summary on the
+which method runs, so the routes of the class are counted behind none of them. A function that returns
+another one is a known limit: for a decorator such as `@guarded`, the routes of the marked functions are
+counted behind the function that the decorator returns and also behind the decorator's own setup code,
+which runs only once. The scan does not tell the two apart. The scan summary on the
 terminal says "middleware not listed".
 [Supported scenarios](detection-capabilities.md#supported-scenarios)
 

@@ -31,18 +31,23 @@ func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 // a returned one (pyReturnGrammar) says so, so that parse names it after the
 // function that returns it. Python writes a decorator before the def,
 // outside its parameters and body, and has none on a parameter, so the
-// adapter gives parse no decorator test.
+// adapter gives parse no decorator test. A def or a lambda in the body of a
+// class binds a member of the class, so it has no Bound.
 func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
 	switch n.Kind() {
 	case "function_definition":
 		if name := n.ChildByFieldName("name"); name != nil {
-			c.Label, c.Bound = pyOwner(n, src)+pyNodeText(name, src), name
+			owner := pyOwner(n, src)
+			c.Label = owner + pyNodeText(name, src)
+			if owner == "" {
+				c.Bound = name
+			}
 		}
 	case "lambda":
 		var left *sitter.Node
 		c.Label, left = pyLambdaLabel(n, src)
-		if left != nil && left.Kind() == "identifier" {
+		if left != nil && left.Kind() == "identifier" && pyOwner(n, src) == "" {
 			c.Bound = left
 		}
 		c.Returned = c.Label == "" && parse.Returned(n, pyReturnGrammar)
@@ -80,11 +85,14 @@ func pyLambdaLabel(n *sitter.Node, src []byte) (string, *sitter.Node) {
 // an assignment expression (name := value), either operand of or, whose
 // value is one of its operands, and the right operand of and. The left
 // operand of and is no place: a function is truthy, so the value of f and x
-// is x.
+// is x. A statement that is nothing but a binding (Binding) is an expression
+// statement, around an assignment, and a definition with its decorators,
+// which binds what the decorators give.
 var pyReturnGrammar = &parse.ReturnGrammar{
-	Return: "return_statement",
-	Name:   "identifier",
-	Body:   map[string]bool{"lambda": true},
+	Return:  "return_statement",
+	Name:    "identifier",
+	Binding: map[string]bool{"expression_statement": true, "decorated_definition": true},
+	Body:    map[string]bool{"lambda": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression": parse.AnyOperand,
 		"conditional_expression":   {{First: true}, {Last: true}},

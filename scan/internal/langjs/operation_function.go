@@ -78,11 +78,15 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 // conditional, the last operand of the comma operator, either operand of ||
 // and ??, whose value is one of their operands, and the right operand of &&.
 // The left operand of && is no place: a function is truthy, so the value of
-// f && x is x.
+// f && x is x. A statement that is nothing but a binding (Binding) is a
+// declaration with const, let or var and an expression statement, around an
+// assignment. A block, a label and the branch of an if are none: a name
+// declared there can end with the block.
 var jsReturnGrammar = &parse.ReturnGrammar{
-	Return: "return_statement",
-	Name:   "identifier",
-	Body:   map[string]bool{"arrow_function": true},
+	Return:  "return_statement",
+	Name:    "identifier",
+	Binding: map[string]bool{"lexical_declaration": true, "variable_declaration": true, "expression_statement": true},
+	Body:    map[string]bool{"arrow_function": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression": parse.AnyOperand,
 		"as_expression":            parse.AnyOperand,

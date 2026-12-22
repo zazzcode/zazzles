@@ -24,7 +24,6 @@ import (
 // and any other place are not. The adapter sets it with Returned and its
 // ReturnGrammar; the walk has that one owner.
 //
-// Method says that the callable is a member by its own syntax, such as a method
 // Bound is the plain name that the callable's own syntax binds in the function
 // around it: the name of its declaration, or the variable that is the whole left
 // side of the assignment or declaration whose value it is. It is nil for a key of
@@ -67,10 +66,15 @@ type Callable struct {
 //
 // Name is the kind of a node that is a plain name of the language (an
 // identifier, a PHP variable), by which a function can return a function that
-// it has bound before (returnsBound).
+// it has bound before (returnsBound). Binding holds the kinds of a statement
+// that is nothing but the binding of names standing directly in it: a
+// declaration of variables, an expression statement around an assignment, a
+// definition with its decorators. A kind that opens a block, a branch, a loop
+// or a label is never one.
 type ReturnGrammar struct {
 	Return    string
 	Name      string
+	Binding   map[string]bool
 	Body      map[string]bool
 	Value     map[string][]Operand
 	Operators map[string]map[string][]Operand
@@ -294,15 +298,19 @@ func (f *FunctionSource) functionAround(n *sitter.Node, steps int) (fn *sitter.N
 }
 
 // returnsBound reports whether the callable fn returns the callable n that it
-// binds to a plain name, as def limiter(): def check(): …; return check does. It
-// is one strict rule and no list of the forms that can bind a name again:
+// binds to a plain name, as def limiter(): def check(): …; return check does.
+// Three facts prove it together, and no list of the forms that can bind a name
+// again is kept:
 //
 //   - n's own syntax binds the name (Callable.Bound);
-//   - the binding and a return of the name are both statements of fn's body
-//     itself, the binding first, so that neither stands in a block, on a branch
-//     or in another scope;
+//   - the binding is a statement of fn's body: the definition, or the smallest
+//     node that holds it and the name, stands directly in the body, or directly
+//     in a statement there whose kind the grammar lists as nothing but a binding
+//     (ReturnGrammar.Binding). So it is in no block, branch, loop or other scope,
+//     and it has run when a later statement of the body runs;
 //   - the text of the name stands on exactly two tokens of fn, of whatever kind:
-//     the bound one and the returned one.
+//     the bound one and, after it, the operand of a return statement that
+//     stands directly in fn's body too, so that it is fn that returns.
 //
 // Anything else, and a function past the step bound, proves nothing: a missing
 // route is no failure, a wrong one is. steps goes on counting the nodes visited.
@@ -312,13 +320,17 @@ func (f *FunctionSource) returnsBound(fn, n *sitter.Node, steps int) (bool, int)
 	if c.Bound == nil || factory.Body == nil {
 		return false, steps
 	}
-	// The binding is the definition, or the smallest node that holds it and the
-	// name. Its statement is that node or the one directly around it (inStatement).
 	bound := n
 	for bound != nil && (c.Bound.StartByte() < bound.StartByte() || bound.EndByte() < c.Bound.EndByte()) {
 		bound = bound.Parent()
 	}
-	if bound == nil || !SameNode(bound.Parent(), factory.Body) && !inStatement(bound, factory.Body, SameNode(bound, n)) {
+	if bound == nil {
+		return false, steps
+	}
+	if p := bound.Parent(); p != nil && f.Returns.Binding[p.Kind()] {
+		bound = p
+	}
+	if !SameNode(bound.Parent(), factory.Body) {
 		return false, steps
 	}
 	// The name's own token: PHP writes a variable as $ and a name.
@@ -361,26 +373,6 @@ func (f *FunctionSource) returnsBound(fn, n *sitter.Node, steps int) (bool, int)
 		}
 	}
 	return SameNode(last.Parent(), factory.Body), steps
-}
-
-// inStatement reports whether the node around bound is a statement of body that
-// is nothing but this binding: it begins or ends with it, as an expression
-// statement or a decorated definition does, or is a declaration, whose parts are
-// all of one kind. A block with a function in it and the head of a loop are not.
-func inStatement(bound, body *sitter.Node, definition bool) bool {
-	p := bound.Parent()
-	if p == nil || !SameNode(p.Parent(), body) {
-		return false
-	}
-	if p.StartByte() == bound.StartByte() || p.EndByte() == bound.EndByte() {
-		return true
-	}
-	for i := uint(0); i < p.NamedChildCount(); i++ {
-		if definition || p.NamedChild(i).Kind() != bound.Kind() {
-			return false
-		}
-	}
-	return true
 }
 
 // outer is what the row of the callable n says of the function around it: a

@@ -82,11 +82,14 @@ func phpClosureLabel(n *sitter.Node, src []byte) (string, *sitter.Node) {
 // short conditional (a ?: b), either operand of ??, whose value is one of
 // their operands, and the result of an arm of match, the default arm
 // included. The operands of ||, &&, or and and give a boolean. The subject of
-// match and the conditions of an arm are no places.
+// match and the conditions of an arm are no places. A statement that is
+// nothing but a binding (Binding) is an expression statement, around an
+// assignment.
 var phpReturnGrammar = &parse.ReturnGrammar{
-	Return: "return_statement",
-	Name:   "variable_name",
-	Body:   map[string]bool{"arrow_function": true},
+	Return:  "return_statement",
+	Name:    "variable_name",
+	Binding: map[string]bool{"expression_statement": true},
+	Body:    map[string]bool{"arrow_function": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression":     parse.AnyOperand,
 		"conditional_expression":       {{Field: "body"}, {Field: "alternative"}, {Field: "condition", Without: "body"}},

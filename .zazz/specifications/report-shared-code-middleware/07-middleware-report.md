@@ -415,16 +415,23 @@ reads every placement that rule 5 admits, tested on reports written by hand.
   | A function inside a registered one that this one does not return | No | `check`, `node/server.js:17` |
   | A method of a class that is handed over | No | `Guard.export` in `readers/blocks` |
   | A method of a base class | No | `Base.record`, `rules.py:68` |
-  | The function that a mark returns, `@guarded` | Yes | `rules.py:39` |
+  | A function that the one handed over returns, step by step: the function that a mark `@guarded` puts in place of the marked one | Yes, LIMIT | `rules.py:39` |
   | The own code of a mark, `@guarded` | Yes, LIMIT | `rules.py:36` |
-  | The function that runs for a called mark, `@limited("c")`, two steps inside | Yes | `rules.py:51` |
+  | The same two steps inside a called one: the function that runs for a called mark, `@limited("c")` | Yes, LIMIT | `rules.py:51` |
   | The own code of a called mark | No | `rules.py:47` |
   | Each of two functions, of which a called one returns either | Yes, LIMIT | `rules.py:61` and `rules.py:62` |
 
-  - **LIMIT: a mark.** The row of `@guarded` has `result_handed: false`, as a function that is handed over
-    has, and no saved fact says that the mark runs once at the definition. Its setup code counts as if a
-    request ran it. The same holds for the function that a called mark returns, which gets the marked
-    function.
+  - **LIMIT: what the handed-over function returns.** A saved row does not say whether the receiver calls
+    the function that it gets for each request, as a server calls a middleware, or once, to get the function
+    that then runs, as a mark does: `@guarded` and `before=[guarded]` are the same row, with `result_handed:
+    false`. So the function that is handed over and each function that it returns have the entries, step by
+    step. For a mark this is right for the returned function and wrong for the setup code, which ran once at
+    the definition. For a middleware that returns a function of its own it is right for the middleware and
+    not proven for the returned function. The same holds one step further in for a row with `result_handed:
+    true`: `@limited("c")` runs the function two steps inside, `app.use(limited("c"))` the one that
+    `limited` returns. A problem stands in such code only when an entry brings a value to it, so the cases
+    are few. Telling them apart needs a saved fact that the line is a mark, which the collection of
+    [06](06-middleware.md) knows and does not save. It is an open question of section 10.
   - **LIMIT: one of several returned.** `return a ? one : two` returns either. The code does not say which
     one a line gets, so both have the entries.
   - **A function counts as returned with a name** only by the strict rule of
@@ -761,6 +768,13 @@ closed by decision 19 (owner, 2026-12-17, by the membership recommendation): a p
 function with two or more entries behind it has its home on the card, and no view card exists.
 Report any contradiction with an owner decision before proceeding.
 
+**Open, for the owner (2026-12-22, review pass 2): a saved fact for a mark.** The table of
+[who gets the entries](#who-gets-the-entries-of-a-registration) has one limit that only a new saved
+fact removes: a row does not say whether its line is a mark. With that fact a mark would count only
+for the function that the marked one is replaced by, a plain line only for the function that it hands
+over, and no function further in would be guessed. It changes the saved row of 06, both readers and
+every capture, so it is no part of this step. Until then both have the entries, as the table says.
+
 - **Function entries in a folder group.** A reader proves a hand-over only from the saved rows and
   objects, so a function entry whose lines were counted and not saved is missing from such a
   group. The count can be too low, never wrong. [08](08-registration-question.md) may save the fact.
@@ -956,3 +970,13 @@ a function with a name counts as returned by one strict rule, not by a list of t
 again. (3) Section 4: one table of who gets the entries of a registration, each row with its place in the
 fixture `readers/handed`, and the callback that is handed to an object with routes as a limit. The
 exception for an operation that several entries of its own block reach stays.
+
+2026-12-22 · Review pass 2, second fixer (Fable, asked for by the owner) · The rule was judged before the
+code. (1) Section 4, the table: a function that the handed-over one returns has the entries only as a
+stated limit, in both directions, because a saved row does not say whether its line is a mark. The rows of
+a mark were “Yes” before, which hid that a middleware that returns a function of its own gets the same
+treatment. Section 10 holds the open question of a saved fact. (2) [02](02-functions.md#4-decisions): the
+statement of a binding is read from a table of the grammar. The draft took any statement that begins or
+ends with the binding, which let a label and the branch of an `if` through. (3) The JSON reference said
+that a row with `result_handed` names the returned function as its definition. It names the called one, in
+every capture and in the code, and the rule above relies on that. No reader and no saved field changed.

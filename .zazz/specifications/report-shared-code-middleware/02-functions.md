@@ -135,8 +135,13 @@ one line of why. M means modify and N means new.
   rule: the callable's own syntax binds the plain name, by its declaration or as the value of a variable, and
   not as an object key, a member or the own name of a function expression; the binding and the return are both
   statements of the function's body itself, the binding first; and the text of the name stands on exactly
-  two tokens of the function, of whatever kind, these two. Anything else gives neither member: a missing route
-  is no failure, a wrong one is. No list of the forms that bind a name again is kept. A method and a property hook have
+  two tokens of the function, of whatever kind, these two. The binding is such a statement when the definition
+  stands directly in the body, or directly in a statement there that is nothing but a binding. Each adapter
+  lists those kinds of its grammar (`ReturnGrammar.Binding`): a declaration of variables, an assignment
+  statement, a Python definition with its marks. Under a label, in a block, on a branch or in the head of a
+  loop it is none, also where the language would let the name through. A Python definition with marks
+  counts as the function that its marks give (`@wraps(view)`). Anything else gives neither member: a missing
+  route is no failure, a wrong one is. No list of the forms that bind a name again is kept. A method and a property hook have
   neither: they run when the member is used. The rows that a row names are in the table too, step by step
   outward, also without a use of their own, and so is the row of a callback that is itself a function
   entry with a use. `function_id` stays the innermost callable. What a card makes of it is
@@ -343,3 +348,5 @@ function with its callbacks and both readers must cut the same blocks from the s
 
 2026-12-22 · Review pass 2 of [07](07-middleware-report.md) · Section 4 and 02.7: a function with a name is returned by one strict rule. The rule
 before it compared labels and counted one kind of node, and gave a function the routes of a factory that returned another value of that name.
+The statement of a binding is read from a table of the grammar, `ReturnGrammar.Binding`. A first draft took any statement that begins or ends
+with the binding, which also let a label and the branch of an `if` through.

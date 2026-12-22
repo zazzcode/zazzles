@@ -144,7 +144,10 @@ class this way:
   [strategy](strategy.md) says. Where the field lives and how to write it is
   manager-specific ([pnpm](#apply-and-verify-pnpm-work)). The refresh set is
   project-wide and runs from the project root. Member `package` records repeat
-  the set's commands per package; do not run them again.
+  the set's commands per package; do not run them again. A member with a
+  `command_reason` is not in the set's commands, and `digest.md` marks that set
+  `Partial`. Handle it by the **No command** rule below, or hold it, before the
+  set row counts as done.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.
   Confirm that no code, script, configuration or CI file references the package,
   then run the remove command. If you find a reference, or the removal breaks the

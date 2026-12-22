@@ -48,6 +48,7 @@ func linkedEvidence(t *testing.T, owner string, links ...string) evidence.Eviden
 // TestEvidenceMemberLock checks that a workspace member that keeps its own lock, which predates
 // a manifest addition, is shown beside the owner's totals and linked by digest only.
 func TestEvidenceMemberLock(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	owner, _ := evidenceRun(t, "member-lock", "")
 	lockBytes := get(t, "../testdata/evidence/member-lock/apps/legacy/package-lock.json")
@@ -66,7 +67,7 @@ func TestEvidenceMemberLock(t *testing.T) {
 		t.Errorf("the root lock covers both manifests, drift %+v", drift)
 	}
 	replay := filepath.Join(t.TempDir(), "replay")
-	invoke(testEnv(), "ingest", "--raw", filepath.Join(owner, "raw"), "--out", replay)
+	invoke(ownEnv(t, testEnv()), "ingest", "--raw", filepath.Join(owner, "raw"), "--out", replay)
 	if got := savedRun(t, replay).ExcludedLocks; !slices.EqualFunc(got, m.ExcludedLocks, func(a, b excludedLock) bool {
 		return a.Path == b.Path && a.SHA256 == b.SHA256 && slices.Equal(a.DeclaredNotLocked, b.DeclaredNotLocked)
 	}) {
@@ -112,7 +113,7 @@ func TestEvidenceMemberLock(t *testing.T) {
 			t.Fatal(err)
 		}
 		out := filepath.Join(dir, "bundle")
-		invoke(testEnv(), "run", "--target", target, "--out", out, "--no-input")
+		invoke(ownEnv(t, testEnv()), "run", "--target", target, "--out", out, "--no-input")
 		plain := savedEvidence(t, out)
 		if scopesKey(plain.Exposure.Scopes) != scopesKey(e.Exposure.Scopes) || len(plain.Exposure.ExcludedLocks) != 0 {
 			t.Errorf("owner counts changed with the member lock: %s vs %s", scopesKey(plain.Exposure.Scopes), scopesKey(e.Exposure.Scopes))
@@ -127,7 +128,7 @@ func TestEvidenceMemberLock(t *testing.T) {
 	t.Run("isolated member audit", func(t *testing.T) {
 		m := savedRun(t, member)
 		replay := filepath.Join(t.TempDir(), "replay")
-		invoke(testEnv(), "ingest", "--raw", filepath.Join(member, "raw"), "--out", replay)
+		invoke(ownEnv(t, testEnv()), "ingest", "--raw", filepath.Join(member, "raw"), "--out", replay)
 		if got := savedRun(t, replay).Projects[0].ManifestDrift; !slices.Equal(got, m.Projects[0].ManifestDrift) {
 			t.Errorf("replay drift %+v", got)
 		}
@@ -227,7 +228,7 @@ func scopesKey(s evidence.Scopes) string {
 func auditTargetCode(t *testing.T, target, out, context string) string {
 	t.Helper()
 	context = filepath.Join("../testdata/compare/contexts", context+".json")
-	invoke(testEnv(), "run", "--target", target, "--out", out, "--no-input", "--comparison-context", context)
+	invoke(ownEnv(t, testEnv()), "run", "--target", target, "--out", out, "--no-input", "--comparison-context", context)
 	if _, err := os.Stat(filepath.Join(out, "raw", "run.json")); err != nil {
 		t.Fatal("no bundle written")
 	}

@@ -422,6 +422,131 @@ func validSavedSurrogates(data []byte) bool {
 	return true
 }
 
+// savedText checks a stream as utf8.Valid and validSavedSurrogates check
+// whole bytes. It keeps only the bytes of a rune that a write cut and the
+// state of an escape that a write cut.
+type savedText struct {
+	invalid bool
+	// rune holds the first n bytes of a rune that the last write cut.
+	rune [utf8.UTFMax]byte
+	n    int
+	// The escape scan of validSavedSurrogates, one byte at a time: the step
+	// of the escape it is in, and its hex digits so far.
+	step escapeStep
+	hex  [4]byte
+	hexN int
+}
+
+type escapeStep uint8
+
+const (
+	escapeNone      escapeStep = iota
+	escapeBackslash            // after a backslash
+	escapeFirst                // in the hex digits after \u
+	escapeNeedSlash            // after a high surrogate: needs \u
+	escapeNeedU                // after its backslash: needs u
+	escapeSecond               // in the hex digits of the low surrogate
+)
+
+func (t *savedText) Write(p []byte) (int, error) {
+	if !t.invalid {
+		t.utf8(p)
+	}
+	if !t.invalid {
+		t.surrogates(p)
+	}
+	return len(p), nil
+}
+
+// end reports whether the whole stream passed both checks.
+func (t *savedText) end() bool {
+	// A cut rune at the end is invalid UTF-8. validSavedSurrogates accepts
+	// a backslash at the end and rejects an escape that is not finished.
+	return !t.invalid && t.n == 0 && (t.step == escapeNone || t.step == escapeBackslash)
+}
+
+func (t *savedText) utf8(p []byte) {
+	// Finish the rune the last write cut. Its first byte started a rune,
+	// so in valid text these bytes are exactly that rune.
+	for t.n > 0 && len(p) > 0 {
+		t.rune[t.n] = p[0]
+		t.n, p = t.n+1, p[1:]
+		if utf8.FullRune(t.rune[:t.n]) {
+			if !utf8.Valid(t.rune[:t.n]) {
+				t.invalid = true
+				return
+			}
+			t.n = 0
+		}
+	}
+	if t.n > 0 {
+		return
+	}
+	// Keep a rune that this write cuts for the next one.
+	cut := len(p)
+	for i := len(p) - 1; i >= 0 && i >= len(p)-utf8.UTFMax; i-- {
+		if utf8.RuneStart(p[i]) {
+			if !utf8.FullRune(p[i:]) {
+				cut = i
+			}
+			break
+		}
+	}
+	if !utf8.Valid(p[:cut]) {
+		t.invalid = true
+		return
+	}
+	t.n = copy(t.rune[:], p[cut:])
+}
+
+func (t *savedText) surrogates(p []byte) {
+	for i := 0; i < len(p); i++ {
+		c := p[i]
+		switch t.step {
+		case escapeNone:
+			next := bytes.IndexByte(p[i:], '\\')
+			if next < 0 {
+				return
+			}
+			i += next
+			t.step = escapeBackslash
+		case escapeBackslash:
+			// The byte after a backslash is consumed whatever it is.
+			t.step, t.hexN = escapeNone, 0
+			if c == 'u' {
+				t.step = escapeFirst
+			}
+		case escapeFirst, escapeSecond:
+			t.hex[t.hexN] = c
+			if t.hexN++; t.hexN < len(t.hex) {
+				continue
+			}
+			t.hexN = 0
+			n, _ := strconv.ParseUint(string(t.hex[:]), 16, 16)
+			switch {
+			case t.step == escapeSecond && (n < 0xdc00 || n > 0xdfff):
+				t.invalid = true
+				return
+			case t.step == escapeSecond:
+				t.step = escapeNone
+			case n >= 0xd800 && n <= 0xdbff:
+				t.step = escapeNeedSlash
+			case n >= 0xdc00 && n <= 0xdfff:
+				t.invalid = true
+				return
+			default:
+				t.step = escapeNone
+			}
+		case escapeNeedSlash, escapeNeedU:
+			if t.step == escapeNeedSlash && c != '\\' || t.step == escapeNeedU && c != 'u' {
+				t.invalid = true
+				return
+			}
+			t.step++
+		}
+	}
+}
+
 func runCoverageWirePath(path string) bool {
 	return path == "$.coverage" || path == "$.judgment" || strings.HasPrefix(path, "$.coverage.") ||
 		strings.HasPrefix(path, "$.judgment.") || strings.HasPrefix(path, "$.claims[")

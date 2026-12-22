@@ -24,7 +24,10 @@ import (
 // values, and at most recordsPerCall roots keep one; a work_limit gap counts the others. A
 // call that a root or an entry leads to but whose way was not read (a limit of the way up, a
 // call by .call or .apply, a helper that is not followed) is read in its own function, with
-// a work_limit gap, so that no such call stays silent. A function of the project that a
+// a work_limit gap, so that no such call stays silent. So is a call that the flow came to
+// without a record when it entered the call's function with a value it could not read for a
+// parameter the call depends on (unsureCall): a stored value, the result of a call that is
+// not read, a parameter that is not bound. A function of the project that a
 // call of the language gets by its name (forEach(handle), setTimeout(later, 10, f)) is read
 // as a call of the function around that place, and a call from code for the browser is a
 // call from outside. A function that only code for the browser uses is code for the browser
@@ -127,6 +130,10 @@ type rootSearch struct {
 	// being read comes to.
 	sinks   map[placeKey]bool
 	reached map[placeKey]bool
+	// unsure are, by function, the positions of the arguments that a function being read
+	// enters it with and that the flow could not read: no value from outside, but a limit of
+	// its own (passes).
+	unsure map[nodeKey]map[int]bool
 	// forced is the function read for calls that no read way came to (unfollowed).
 	forced *forcedRead
 	// entering are the functions handed to the language that the flow is in.
@@ -185,6 +192,27 @@ type openCall struct {
 	cut string
 	// unread counts the callers that the limit maxCallers left out on its way up.
 	unread int
+	// params are the positions of the parameters of fn whose values the call depends on;
+	// empty when it depends on none of them, such as on a parameter of a function around.
+	params []int
+}
+
+// dependedParameters lists the positions of the parameters of fn that a dependency starts at.
+func dependedParameters(m *sourceModule, fn *sitter.Node, deps []analysis.Dependency) []int {
+	var out []int
+	for i, p := range parameterPatterns(fn) {
+		if p == nil {
+			continue
+		}
+		at := parse.Span(m.file, p)
+		if slices.ContainsFunc(deps, func(d analysis.Dependency) bool {
+			s := d.Source.Span
+			return s.File == at.File && s.StartByte >= at.StartByte && s.EndByte <= at.EndByte
+		}) {
+			out = append(out, i)
+		}
+	}
+	return out
 }
 
 // dangerousCall identifies a call by its place, whatever entry reaches it.
@@ -214,7 +242,7 @@ func (x *rootSearch) unreached() []*openCall {
 				}
 				if sink := parse.NodeAt(m.tree.RootNode(), u.Sink.Span.StartByte, u.Sink.Span.EndByte); sink != nil {
 					if fn := functionAround(sink); fn != nil && x.counts(m, fn, u) {
-						c := &openCall{key: key, place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}}
+						c := &openCall{key: key, place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}, params: dependedParameters(m, fn, u.Dependencies)}
 						x.started[key], x.sinks[spanPlace(u.Sink.Span)] = c, true
 						open = append(open, c)
 					}
@@ -516,6 +544,41 @@ func (x *rootSearch) readUnit(fn originRef, phase, round int) {
 	}
 }
 
+// passes notes the arguments with which the flow being read enters a function. An argument
+// with no value from outside but with a limit of its own is a value the flow could not
+// read: a stored row, the result of a call that is not read, a parameter that was not
+// bound. Fixed text and values the flow knows have no limit, and the response of the route
+// is known to the route: response holds the positions that enterHelper bound to it.
+func (x *rootSearch) passes(m *sourceModule, fn *sitter.Node, args []value, response map[int]bool) {
+	for i, a := range args {
+		if response[i] || len(a.deps) > 0 || len(a.gaps) == 0 {
+			continue
+		}
+		if x.unsure == nil {
+			x.unsure = map[nodeKey]map[int]bool{}
+		}
+		key := keyOf(m, fn)
+		if x.unsure[key] == nil {
+			x.unsure[key] = map[int]bool{}
+		}
+		x.unsure[key][i] = true
+	}
+}
+
+// unsureCall reports a call whose function a read flow entered with a value it could not
+// read for a parameter that the call depends on, or for any parameter when the call
+// depends on none of them.
+func (x *rootSearch) unsureCall(c *openCall) bool {
+	unsure := x.unsure[keyOf(c.fn.m, c.fn.n)]
+	if len(unsure) == 0 {
+		return false
+	}
+	if len(c.params) == 0 {
+		return true
+	}
+	return slices.ContainsFunc(c.params, func(i int) bool { return unsure[i] })
+}
+
 // note marks a dangerous call that the flow being read comes to.
 func (x *rootSearch) note(m *sourceModule, n *sitter.Node) {
 	if at := (placeKey{m.file, int(n.StartByte()), int(n.EndByte())}); x.sinks[at] {
@@ -592,6 +655,14 @@ func (x *rootSearch) unfollowed(calls []*openCall) {
 			continue
 		}
 		if len(x.pick.existing[c.key]) > 0 || have[c.key] {
+			continue
+		}
+		// The flow came to the call and gave it no record, but it passed the call's function
+		// a value that it could not read. The call is read in its own function, as one that
+		// the project does not call, so that it does not stay silent.
+		if len(c.units) > 0 && x.unsureCall(c) && !slices.ContainsFunc(c.way, func(fn originRef) bool { return x.use(fn.m, fn.n).language }) {
+			wanted[spanPlace(c.place)] = true
+			add(c.fn, c, "an entry leads to this function and its value flow came to the dangerous call, but passed it a value that the flow could not read: a stored value, the result of a call that is not read, or a parameter that is not bound", true)
 			continue
 		}
 		// The question alone is asked of each function on the way that the language calls:

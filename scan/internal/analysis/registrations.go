@@ -269,6 +269,10 @@ type RegisteredFunctions struct {
 	// UntiedLeftOut counts the untied rows that the budget of the scan left out;
 	// UntiedWithoutObject the untied candidates without a positive sign, counted, not saved.
 	UntiedLeftOut, UntiedWithoutObject int
+	// Candidates are the lines that the judged phase asks the decision model about (06c),
+	// in memory only: no reader sees them and no output changes with them. It is the only
+	// list of candidates that the judged phase reads.
+	Candidates []RegistrationCandidate
 }
 
 // RegistrationID derives the ID of a row from its site, its definition, whether the line
@@ -329,12 +333,13 @@ func (r *AnalysisReport) AddRegistered(other *RegisteredFunctions) {
 	r.Registered.Objects = append(r.Registered.Objects, other.Objects...)
 	r.Registered.UntiedLeftOut += other.UntiedLeftOut
 	r.Registered.UntiedWithoutObject += other.UntiedWithoutObject
+	r.Registered.Candidates = append(r.Registered.Candidates, other.Candidates...)
 	r.Registered.Canonical()
 }
 
 // Canonical sorts the rows in source order (compareRegistrations) and the objects by ID,
 // joins rows and objects of one ID, sorts every list in them and keeps only the objects
-// that a row names (objectsOfRows).
+// that a row names (objectsOfRows). The candidates of 06c are sorted in source order too.
 func (g *RegisteredFunctions) Canonical() {
 	slices.SortStableFunc(g.Registrations, compareRegistrations)
 	rows := g.Registrations[:0]
@@ -395,6 +400,7 @@ func (g *RegisteredFunctions) Canonical() {
 	}
 	g.Objects = objects
 	g.objectsOfRows()
+	g.canonicalCandidates()
 }
 
 // objectsOfRows keeps only the objects that a row names, by its object_id or the object of
@@ -471,6 +477,7 @@ func (g *RegisteredFunctions) selectRegistered(keep map[string]bool, function fu
 		rows = append(rows, row)
 	}
 	g.Registrations = rows
+	g.selectCandidates(keep)
 	g.budgetUntied()
 }
 

@@ -47,8 +47,10 @@ itself, and an offline scan shows unsettled registrations only as counts.
 
 It does **not** decide whether the function runs, when it runs or what it checks. A
 registration is no finding and gives no status. Nothing is shown on a page yet.
-[07](07-middleware-report.md) shows the facts. [08](08-registration-question.md) can ask
-the decision model the one question that syntax cannot answer.
+[07](07-middleware-report.md) shows the facts. [08](08-registration-question.md), after its
+rewrite in a later pull request, will ask the decision model the two closed questions that syntax
+cannot answer: the role of a candidate function, then its placement (owner, 2026-12-22; the
+candidates are [06c](06c-judge-candidates.md)). Until then 08 asks its one question about saved rows.
 
 ### Review model
 
@@ -322,8 +324,9 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     row, tied or untied, like one at top level. The free measurement reports rows at top
     level and rows inside bodies apart.
   - **When a review finds yet another form** of an entry's own code being saved as a row,
-    the answer is a closed question in [08](08-registration-question.md), not a new case or
-    a new exclusion here.
+    the answer is one of the two closed questions that the rewritten
+    [08](08-registration-question.md) will ask in a later pull request (the role of the
+    function, then its placement; owner, 2026-12-22), not a new case or a new exclusion here.
 
   Two edge cases, both in 06.2:
   - One handler in two registrations, `bus.route("/a", pay)` and `bus.route("/b", pay)`: no
@@ -354,6 +357,11 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     is handed to an object with entries;
   - its manifest unit (the folder of the nearest manifest of its language) has an entry that
     is not a browser entry, or has no entry.
+
+  The positive sign is **offline only** (owner, 2026-12-22): it decides what a scan without the
+  decision model saves. Every untied line before it, and every line tied by its object only, is a
+  candidate for the judge, kept in memory ([06c](06c-judge-candidates.md)). Until 08 is rewritten,
+  a judged scan saves the same rows.
 
   Example · `{ provide: GUARD, useClass: SessionGuard }` hands a class that no project code
   constructs, with no object: it is counted, not saved. A service class that holds a route
@@ -541,7 +549,7 @@ line each (`parse.RegistrationListing`): after the language's budgets of a defin
 and with what the existing readers passed on, before the selection and the scan's budget of untied
 rows. A measurement that reads it sees at most 64 untied rows of a file and the counts of the cuts.
 It stays after rule 4 saves the rows: the held-out check and the measurements of 07 and 08 read
-it. It is a debug aid only: the report is byte-equal with it on and off
+it. With [06c](06c-judge-candidates.md) it also lists one line for each candidate for the judge. It is a debug aid only: the report is byte-equal with it on and off
 (`pipeline.TestRegistrationListing`), and no flag, manifest key or saved field names it.
 
 1. **Found.** Every row of the table below that is neither an expected miss nor a control
@@ -753,9 +761,9 @@ work and by entry, were re-pinned with the compact form of point 4. They differ 
 `sites` and in a site's location. The cause predates 06: the Agent's `operationSite` keys a site on file and bytes and gives
 one whenever the file is set, so two settings of `config/packages/framework.yaml` whose sink spans have no bytes (lines 6 and
 10) become one site with two peers, located at the first peer in work-ID order, which follows the findings digest. The
-scanner gives no operation for such a span (`OperationOf`). A separate pull request from `stage` makes `operationSite` give
-no site for a span without bytes and re-pins these two answers; they then no longer follow the digest, and 06.9 holds for
-them again (review pass 3).
+scanner gives no operation for such a span (`OperationOf`). Pull request 465 makes `operationSite` give no site for a
+span without bytes and re-pins the four packet answers of this capture (v1 and v2, by work and by entry); they no longer
+follow the digest, and 06.9 holds for them again (review pass 3).
 
 **Use and cost** · The JavaScript reader resolves the uses of one function on demand. This
 step asks for many functions. Measure the scan time on the application with the most entries
@@ -966,3 +974,12 @@ end line and end byte, as they check every other saved span, and refuse a second
 path fails the readers' rule is not counted in the object's total either, and the object keeps its rows. The scanner refuses
 a location number that does not fit its int, as the Agent does. Section 7 records the 06.9 deviation of the settings
 without a byte range.
+
+2026-12-22 · Owner approval (design of session 15) · The positive sign is offline only: it decides what a scan
+without the decision model saves. The lines before it are the candidates of [06c](06c-judge-candidates.md), and 08
+asks two closed questions, the role and then the placement; 08 owns them.
+
+2026-12-22 · Owner decision ("Yes, make it a fact"; review pass 2 of 06c) · Go leaves no candidate out as test
+support. That the reader took the file of a line as a file of tests, and which files import it, are facts on the
+candidate of [06c](06c-judge-candidates.md) for the decision model. Nothing of this step changes: the rows, the
+`handed_to` links and which files the collection reads are as before.

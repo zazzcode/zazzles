@@ -148,6 +148,9 @@ Specifications live in [`scan/`](scan/).
 | 81.14 | [Cross-site change](report-shared-code-middleware/12-cross-site-change.md) | One closed question for each state-changing route that reads a cookie | 2026-12-21 | Proposed. After 10a. Paid check on the owner's word |
 | 81.15 | [Route checks](report-shared-code-middleware/11-route-checks.md) | A comparison of routes by path, and one closed question whether what runs before a route is enough for what it does | 2026-12-21 | Proposed. One owner fork open. Paid check on the owner's word |
 | 81.16 | [Hold triggers once](report-shared-code-middleware/363-hold-triggers-once.md) | A packet v2 response stores each distinct hold trigger once; a hold names its triggers by position | 2026-12-21 | In work |
+| 81.17 | [Packet site needs an operation](report-shared-code-middleware/465-packet-site-operation.md) | A sink without a byte range or file digest is no operation, so it has no packet site and no same-operation peers | 2026-12-22 | In work |
+| 81.18 | [A route-group closure is no handler](report-shared-code-middleware/php-route-group-closure.md) | A PHP closure whose body registers routes is a group body, not the handler of a route `ANY /` | 2026-12-22 | In work |
+| 81.19 | [Candidates for the judge](report-shared-code-middleware/06c-judge-candidates.md) | The registration collector keeps the lines that the positive sign only counted, with their entry sets, in memory for the decision model; no saved byte changes | 2026-12-22 | In work |
 | 81.20 | [What a middleware function does](report-shared-code-middleware/14-middleware-behavior.md) | Two closed questions for each placed middleware function: what the code does, then whether that is weak; Review at most | 2026-12-22 | Planned. After step 08 |
 
 ## 2. Dependency Audit (`audit/`)
@@ -190,7 +193,8 @@ Layout, tooling and release work that spans modules. The
 | 83 | [Project HTML detail views](report-detail-views.md) | One project default and an offline view selector for Code Scan and Dependency Audit | 2026-12-19 | Planned after the 350 checkpoint |
 | 85.1 | [Worktree identity and baseline](token-optomization-tools/01-baseline.md) | Root checks and comparable client usage records | 2026-12-21 | In review · PR #432 |
 | 85.1b | [GPT Sol baseline and collection](token-optomization-tools/01b-live-baselines.md) | Measure six tasks once each on GPT-6.2 Sol at medium effort | 2026-12-21 | In review · PR #438 |
-| 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify client navigation and replay the six Sol tasks with gopls available | 2026-12-21 | Codex verified · savings inconclusive · other clients pending |
+| 85.2 | [Go navigation](token-optomization-tools/02-gopls.md) | Verify client navigation and replay the six Sol tasks with gopls available | 2026-12-21 | In review · PR #440 · savings inconclusive |
+| 85.2b | [Go lookup instructions](token-optomization-tools/02b-go-routing.md) | Verify direct LSP definitions and callers in two Sol Medium tasks | 2026-12-21 | 2/2 correct with direct gopls · savings unproven |
 | 85.3 | [QMD indexing](token-optomization-tools/03-qmd.md) | Persistent local search with automatic incremental refresh | 2026-12-21 | Planned |
 | 85.4 | [Active work](token-optomization-tools/04-active-work.md) | Select specs and standards for each stacked PR | 2026-12-21 | Planned |
 | 85.5 | [Three-worktree trial](token-optomization-tools/05-rollout.md) | Verify isolation and measure savings per client | 2026-12-21 | Planned |

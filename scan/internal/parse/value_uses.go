@@ -339,6 +339,24 @@ func (v *ValueUses) OutOfScope(file string, read bool) {
 	}
 }
 
+// TestFile reports a file that the language reader took as a file of tests (InScope): the
+// reader's own decision, kept once. Step 06c reads it for two facts on a candidate (the
+// file of its line, and the importers of that file) and drops nothing by it.
+func (v *ValueUses) TestFile(file string) bool {
+	return v.kinds[UnreadTestWithoutEntry][file]
+}
+
+// unreadFiles reports that the walk left a file unread that is a part of the application
+// (UnreadSyntax, UnreadFailed, UnreadLoad): what such a file imports was not seen.
+func (v *ValueUses) unreadFiles() bool {
+	for _, file := range v.FilesUnread {
+		if why := v.UnreadWhy[file]; why != UnreadOutOfScope && why != UnreadTestWithoutEntry {
+			return true
+		}
+	}
+	return false
+}
+
 func (v *ValueUses) ofKind(file, why string) {
 	if v.kinds == nil {
 		v.kinds = map[string]map[string]bool{}

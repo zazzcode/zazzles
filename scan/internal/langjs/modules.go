@@ -173,6 +173,13 @@ type moduleSet struct {
 	storeActive bool
 	// valueUses is the collection of value uses, when it is asked for (value_uses.go).
 	valueUses *jsValueUses
+	// functionRefs caches functionsOf by callee (package_origin.go).
+	functionRefs map[calleeKey]calleeTargets
+	// fileOrder is the sorted list moduleFiles last gave.
+	fileOrder []string
+	// resolveSteps counts the steps of resolveRefs, so a test can measure how
+	// the cost of resolving definitions grows with the repository.
+	resolveSteps int
 }
 
 // readResolvedInput retains the original logical input path after the caller

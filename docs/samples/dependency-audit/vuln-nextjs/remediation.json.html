@@ -22,10 +22,10 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
 <a href="findings.json.html">Findings</a><a href="remediation.json.html">Recommendations</a>
 <a href="remediation.json" download>Download original remediation.json</a></nav>
 <h1>vuln-nextjs · Recommendations</h1>
-<small>Original file SHA-256 <code>f221851dcd1f41db8b1faf0dd5abca28974aba3958307e9286daff60b796ae21</code></small>
+<small>Original file SHA-256 <code>786dcfdfbfd1e659e48fdc01bc9bf42d19152cb0e90c285e2b10df577abae8e1</code></small>
 <pre>{
   "schema": "zazzles.audit.remediation/v1",
-  "candidate_evaluation_version": 12,
+  "candidate_evaluation_version": 13,
   "projects": [
     {
       "dir": ".",
@@ -131,113 +131,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             {
               "dir": ".",
               "scope": "prod"
-            }
-          ]
-        },
-        {
-          "id": "c-8bcf9027cf",
-          "anchor": "package.json&gt;eslint-config-next&gt;@next/eslint-plugin-next&gt;glob",
-          "location": "glob@7.1.7",
-          "name": "glob",
-          "version": "7.1.7",
-          "scope": "dev",
-          "status": "affected",
-          "advisory_ids": [
-            "npm-advisory:1251594"
-          ],
-          "record": {
-            "name": "glob",
-            "version": "7.1.7"
-          },
-          "dependents": [
-            {
-              "from": "@next/eslint-plugin-next@13.4.19",
-              "to": "glob@7.1.7",
-              "name": "glob",
-              "kind": "prod"
-            }
-          ],
-          "paths": [
-            {
-              "manifest": "package.json",
-              "name": "eslint-config-next",
-              "range": "13.4.19",
-              "kind": "dev",
-              "scope": "dev",
-              "locations": [
-                "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-                "@next/eslint-plugin-next@13.4.19",
-                "glob@7.1.7"
-              ]
-            }
-          ],
-          "public": true,
-          "members": [
-            {
-              "dir": ".",
-              "scope": "dev"
-            }
-          ]
-        },
-        {
-          "id": "c-d8013631b9",
-          "anchor": "package.json&gt;eslint&gt;file-entry-cache&gt;flat-cache&gt;rimraf&gt;glob",
-          "location": "glob@7.2.3",
-          "name": "glob",
-          "version": "7.2.3",
-          "scope": "dev",
-          "status": "affected",
-          "advisory_ids": [
-            "npm-advisory:1251594"
-          ],
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
-          "dependents": [
-            {
-              "from": "rimraf@3.0.2",
-              "to": "glob@7.2.3",
-              "name": "glob",
-              "kind": "prod"
-            }
-          ],
-          "paths": [
-            {
-              "manifest": "package.json",
-              "name": "eslint-config-next",
-              "range": "13.4.19",
-              "kind": "dev",
-              "scope": "dev",
-              "locations": [
-                "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-                "eslint@8.48.0(supports-color@7.2.0)",
-                "file-entry-cache@6.0.1",
-                "flat-cache@3.2.0",
-                "rimraf@3.0.2",
-                "glob@7.2.3"
-              ]
-            },
-            {
-              "manifest": "package.json",
-              "name": "eslint",
-              "range": "8.48.0",
-              "kind": "dev",
-              "scope": "dev",
-              "locations": [
-                "eslint@8.48.0(supports-color@7.2.0)",
-                "file-entry-cache@6.0.1",
-                "flat-cache@3.2.0",
-                "rimraf@3.0.2",
-                "glob@7.2.3"
-              ]
-            }
-          ],
-          "public": true,
-          "members": [
-            {
-              "dir": ".",
-              "scope": "dev"
             }
           ]
         },
@@ -918,22 +811,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         },
         {
           "record": {
-            "name": "glob",
-            "version": "7.1.7"
-          },
-          "affected": 1,
-          "complete": true
-        },
-        {
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
-          "affected": 1,
-          "complete": true
-        },
-        {
-          "record": {
             "name": "minimatch",
             "version": "9.0.3"
           },
@@ -1205,198 +1082,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "status": "none-available",
               "reason": "releases_exhausted",
               "application_declared": true,
-              "minimum_known": false
-            }
-          ]
-        },
-        {
-          "location": "glob@7.1.7",
-          "record": {
-            "name": "glob",
-            "version": "7.1.7"
-          },
-          "status": "unknown",
-          "reason": "action_evidence_incomplete",
-          "results": [
-            {
-              "action": "range-refresh",
-              "package": "glob",
-              "location": "glob@7.1.7",
-              "current": "7.1.7",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "parent-upgrade",
-              "package": "@next/eslint-plugin-next",
-              "location": "@next/eslint-plugin-next@13.4.19",
-              "current": "13.4.19",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint-config-next",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "13.4.19",
-              "status": "unknown",
-              "reason": "release_limit",
-              "application_declared": true,
-              "minimum_known": false
-            }
-          ]
-        },
-        {
-          "location": "glob@7.2.3",
-          "record": {
-            "name": "glob",
-            "version": "7.2.3"
-          },
-          "status": "unknown",
-          "reason": "action_evidence_incomplete",
-          "results": [
-            {
-              "action": "range-refresh",
-              "package": "glob",
-              "location": "glob@7.2.3",
-              "current": "7.2.3",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "parent-upgrade",
-              "package": "rimraf",
-              "location": "rimraf@3.0.2",
-              "current": "3.0.2",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "flat-cache",
-              "location": "flat-cache@3.2.0",
-              "current": "3.2.0",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "file-entry-cache",
-              "location": "file-entry-cache@6.0.1",
-              "current": "6.0.1",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint",
-              "location": "eslint@8.48.0(supports-color@7.2.0)",
-              "current": "8.48.0",
-              "status": "none-available",
-              "reason": "releases_exhausted",
-              "application_declared": true,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "@eslint-community/eslint-utils",
-              "location": "@eslint-community/eslint-utils@4.10.1(eslint@8.48.0(supports-color@7.2.0))",
-              "current": "4.10.1",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "@typescript-eslint/parser",
-              "location": "@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "6.21.0",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint-config-next",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "13.4.19",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": true,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint-import-resolver-typescript",
-              "location": "eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
-              "current": "3.10.1",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint-module-utils",
-              "location": "eslint-module-utils@2.14.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-node@0.3.10(supports-color@7.2.0))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
-              "current": "2.14.0",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint-plugin-import",
-              "location": "eslint-plugin-import@2.32.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
-              "current": "2.32.0",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint-plugin-jsx-a11y",
-              "location": "eslint-plugin-jsx-a11y@6.10.2(eslint@8.48.0(supports-color@7.2.0))",
-              "current": "6.10.2",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint-plugin-react-hooks",
-              "location": "eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705(eslint@8.48.0(supports-color@7.2.0))",
-              "current": "5.0.0-canary-7118f5dd7-20230705",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
-              "minimum_known": false
-            },
-            {
-              "action": "ancestor-upgrade",
-              "package": "eslint-plugin-react",
-              "location": "eslint-plugin-react@7.37.5(eslint@8.48.0(supports-color@7.2.0))",
-              "current": "7.37.5",
-              "status": "unknown",
-              "reason": "alternate_route",
-              "application_declared": false,
               "minimum_known": false
             }
           ]
@@ -1761,7 +1446,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       "edge_gaps": [],
       "recommendations": [
         {
-          "id": "3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e",
+          "id": "36e1ddeafa2875adc1235164e2dc4984013f194785f67553732d2bb1275e4c8a",
           "controller": {
             "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
             "manifest": "package.json",
@@ -1773,23 +1458,12 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "scope": "dev",
           "actions": [
             {
-              "action": "parent-upgrade",
+              "action": "range-refresh",
               "package": "eslint-config-next",
               "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
               "current": "13.4.19",
-              "target": "15.5.31",
               "declaration": "13.4.19",
-              "manifest_edits": [
-                {
-                  "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-                  "manifest": "package.json",
-                  "name": "eslint-config-next",
-                  "range": "13.4.19",
-                  "kind": "dev",
-                  "workspace": "."
-                }
-              ],
-              "manifest_edit": true,
+              "manifest_edit": false,
               "selectors": [
                 {
                   "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
@@ -1799,83 +1473,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "dev",
                   "workspace": "."
                 }
-              ],
-              "change_size": "major",
-              "refactor_required": true,
-              "unmet_peers": [
-                "@typescript-eslint/eslint-plugin 8.76.0 → @typescript-eslint/parser ^8.76.0 (installed 6.21.0)",
-                "@typescript-eslint/eslint-plugin 8.76.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
-                "@typescript-eslint/eslint-plugin 8.76.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
               ]
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "@next/eslint-plugin-next",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "",
-              "declaration": "15.5.31",
-              "manifest_edit": false
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "@rushstack/eslint-patch",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "",
-              "declaration": "^1.10.3",
-              "manifest_edit": false
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "@typescript-eslint/eslint-plugin",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "",
-              "declaration": "^5.4.2 || ^6.0.0 || ^7.0.0 || ^8.0.0",
-              "manifest_edit": false,
-              "unmet_peers": [
-                "@typescript-eslint/eslint-plugin 8.76.0 → @typescript-eslint/parser ^8.76.0 (installed 6.21.0)",
-                "@typescript-eslint/eslint-plugin 8.76.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
-                "@typescript-eslint/eslint-plugin 8.76.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
-              ]
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "@typescript-eslint/parser",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "",
-              "declaration": "^5.4.2 || ^6.0.0 || ^7.0.0 || ^8.0.0",
-              "manifest_edit": false
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "eslint-plugin-import",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "",
-              "declaration": "^2.31.0",
-              "manifest_edit": false
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "eslint-plugin-jsx-a11y",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "",
-              "declaration": "^6.10.0",
-              "manifest_edit": false
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "eslint-plugin-react",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "",
-              "declaration": "^7.37.0",
-              "manifest_edit": false
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "eslint-plugin-react-hooks",
-              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-              "current": "",
-              "declaration": "^5.0.0",
-              "manifest_edit": false
             },
             {
               "action": "child-refresh",
@@ -1930,67 +1528,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               ],
               "target": "7.1.1",
               "reason": "requires_resolution"
-            },
-            {
-              "location": "glob@7.1.7",
-              "copy": "c-8bcf9027cf",
-              "record": {
-                "name": "glob",
-                "version": "7.1.7"
-              },
-              "name": "glob",
-              "version": "7.1.7",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [],
-              "reason": "removed_by_target"
             }
           ],
           "remaining": [
-            {
-              "location": "glob@7.2.3",
-              "copy": "c-d8013631b9",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "rimraf@3.0.2",
-                  "to": "glob@7.2.3",
-                  "name": "glob",
-                  "range": "^7.1.3",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "glob@7.2.3",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "rimraf@3.0.2",
-                      "to": "glob@7.2.3",
-                      "name": "glob",
-                      "range": "^7.1.3",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
-            },
             {
               "location": "minimatch@9.0.3",
               "copy": "c-bccdd3b123",
@@ -2022,7 +1562,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "action": "override",
                   "package": "minimatch",
                   "location": "minimatch@9.0.3",
-                  "target": "11.0.19",
+                  "target": "11.0.20",
                   "selectors": [
                     {
                       "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
@@ -2042,18 +1582,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "reason": "recommendation_limit",
           "release_evidence": [
             {
-              "package": "eslint-config-next",
-              "version": "15.5.31",
-              "source": "npm-registry",
-              "artifact": "sha512-BEz0uGwhM7vKNT4ytmnEUUcEZjfWAhm0WxPTFzgNKziP36ZwF+xLFDMw6gXsRZa5TweCHQAQggSilUgw9UEeRg==",
-              "peers": {
-                "eslint": "^7.23.0 || ^8.0.0 || ^9.0.0",
-                "typescript": "&gt;=3.3.1"
-              },
-              "deprecated": false,
-              "support": "unknown"
-            },
-            {
               "package": "cross-spawn",
               "version": "7.1.1",
               "source": "npm-registry",
@@ -2070,9 +1598,9 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "kind": "minimum",
               "target": "13.5.0",
               "change_size": "minor",
-              "coverage": "complete",
-              "covered": 0,
-              "reason": "separate_controller"
+              "coverage": "partial",
+              "covered": 1,
+              "reason": "range_excludes"
             }
           ],
           "conditional_copies": 1,
@@ -2088,16 +1616,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
             },
             {
               "target": "13.5.0",
-              "status": "none-available",
-              "coverage": "complete",
+              "status": "candidate-found",
+              "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 0,
+              "covered": 1,
               "held": [
-                "range_excludes",
-                "separate_controller"
-              ],
-              "projected": true,
-              "remaining": 4
+                "range_excludes"
+              ]
             },
             {
               "target": "13.5.1",
@@ -2106,8 +1631,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2117,8 +1641,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2128,8 +1651,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2139,8 +1661,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2150,8 +1671,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2161,8 +1681,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2172,8 +1691,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2183,8 +1701,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2194,8 +1711,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2205,22 +1721,18 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
               "target": "13.5.11",
-              "status": "none-available",
-              "coverage": "complete",
+              "status": "candidate-found",
+              "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 0,
+              "covered": 1,
               "held": [
-                "range_excludes",
-                "separate_controller"
-              ],
-              "projected": true,
-              "remaining": 4
+                "range_excludes"
+              ]
             },
             {
               "target": "14.0.0",
@@ -2229,8 +1741,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2240,8 +1751,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2251,8 +1761,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
@@ -2262,12 +1771,21 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "requires_resolution"
+                "range_excludes"
               ]
             },
             {
               "target": "14.0.4",
+              "status": "candidate-found",
+              "coverage": "partial",
+              "eligibility": "eligible",
+              "covered": 1,
+              "held": [
+                "range_excludes"
+              ]
+            },
+            {
+              "target": "14.1.0",
               "status": "unknown",
               "coverage": "unknown",
               "eligibility": "eligible",
@@ -2281,7 +1799,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 2,
+              "covered": 1,
               "held": [
                 "range_excludes"
               ]
@@ -2417,7 +1935,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "change_size": "minor"
             }
           ],
-          "minimum_known": false,
+          "minimum_known": true,
           "requires_resolution": true,
           "status": "candidate-found",
           "coverage": "partial",
@@ -2451,75 +1969,8 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "reason": "requires_resolution"
             }
           ],
-          "remaining": [
-            {
-              "location": "glob@7.1.7",
-              "copy": "c-8bcf9027cf",
-              "record": {
-                "name": "glob",
-                "version": "7.1.7"
-              },
-              "name": "glob",
-              "version": "7.1.7",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "@next/eslint-plugin-next@13.4.19",
-                  "to": "glob@7.1.7",
-                  "name": "glob",
-                  "range": "7.1.7",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "separate_controller"
-            },
-            {
-              "location": "glob@7.2.3",
-              "copy": "c-d8013631b9",
-              "record": {
-                "name": "glob",
-                "version": "7.2.3"
-              },
-              "name": "glob",
-              "version": "7.2.3",
-              "advisory_ids": [
-                "npm-advisory:1251594"
-              ],
-              "selectors": [
-                {
-                  "from": "rimraf@3.0.2",
-                  "to": "glob@7.2.3",
-                  "name": "glob",
-                  "range": "^7.1.3",
-                  "kind": "prod"
-                }
-              ],
-              "reason": "range_excludes",
-              "next_steps": [
-                {
-                  "action": "override",
-                  "package": "glob",
-                  "location": "glob@7.2.3",
-                  "target": "14.0.9",
-                  "selectors": [
-                    {
-                      "from": "rimraf@3.0.2",
-                      "to": "glob@7.2.3",
-                      "name": "glob",
-                      "range": "^7.1.3",
-                      "kind": "prod"
-                    }
-                  ],
-                  "current": "7.2.3",
-                  "change_size": "major",
-                  "refactor_required": true
-                }
-              ]
-            }
-          ],
-          "reason": "range_excludes",
+          "remaining": [],
+          "reason": "requires_resolution",
           "release_evidence": [
             {
               "package": "cross-spawn",
@@ -2541,1338 +1992,14 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "range_excludes",
-                "separate_controller"
-              ]
-            },
-            {
-              "target": "8.49.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.50.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.51.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.52.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.53.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.54.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.55.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.56.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.57.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "8.57.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "deprecated"
-              ]
-            },
-            {
-              "target": "9.0.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.1.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.1.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.2.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.3.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.4.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.5.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.6.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.7.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.8.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.9.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.9.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.10.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.11.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.11.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.12.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.13.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.14.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.15.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.16.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.17.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.18.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.19.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.20.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.20.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.21.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.22.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.23.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.24.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.25.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.25.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.26.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.27.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.28.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.29.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.30.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.30.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.31.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.32.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.33.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.34.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.35.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.36.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.37.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.38.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.39.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.39.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.39.2",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.39.3",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.39.4",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "9.39.5",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
-              ]
-            },
-            {
-              "target": "10.0.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.0.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.0.2",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.0.3",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.1.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.2.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.2.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.3.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.4.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.4.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.5.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.6.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.7.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.8.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.8.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.9.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.9.1",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.10.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.11.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.12.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.13.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.14.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.15.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.16.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
-              ]
-            },
-            {
-              "target": "10.17.0",
-              "status": "none-available",
-              "coverage": "unknown",
-              "eligibility": "ineligible",
-              "covered": 0,
-              "held": [
-                "range_excludes"
-              ],
-              "blockers": [
-                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
-                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
-                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
-                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
-                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
-                "+1 more"
+                "requires_resolution"
               ]
             }
           ],
           "installed_deprecated": true
         },
         {
-          "id": "9d148e577cb211003d910f6a6c3c522fdf301643877c19b5d501389d75953448",
+          "id": "27035a704f7c7ff3f91e91509fdbad07c1dd24dbb602845eaff1db385fc47cfc",
           "controller": {
             "to": "isomorphic-dompurify@4.7.0",
             "manifest": "package.json",
@@ -3917,7 +2044,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                   "kind": "prod"
                 }
               ],
-              "resolves_to": "3.5.1",
+              "resolves_to": "3.5.2",
               "resolves_status": "clears",
               "change_size": "minor"
             }
@@ -8388,75 +6515,13 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
       ],
       "plan": {
         "recommendations": [
-          "3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e",
           "6c9a0e3eb29c8b585b1e7cba252e005aa960baab5323da7d70fdde3d9aab41ac",
           "5db4196e0989549e6f7f9358c96e4b6224eef65ae8eb16601f7e4fd2454d8c9d",
-          "9d148e577cb211003d910f6a6c3c522fdf301643877c19b5d501389d75953448",
+          "27035a704f7c7ff3f91e91509fdbad07c1dd24dbb602845eaff1db385fc47cfc",
+          "36e1ddeafa2875adc1235164e2dc4984013f194785f67553732d2bb1275e4c8a",
           "c02f3b55140ef9504578508394cd226df54e780de73b17041d82aff13ce972d1"
         ],
         "actions": [
-          {
-            "action": "parent-upgrade",
-            "package": "eslint-config-next",
-            "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-            "current": "13.4.19",
-            "target": "15.5.31",
-            "declaration": "13.4.19",
-            "manifest_edits": [
-              {
-                "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-                "manifest": "package.json",
-                "name": "eslint-config-next",
-                "range": "13.4.19",
-                "kind": "dev",
-                "workspace": "."
-              }
-            ],
-            "manifest_edit": true,
-            "selectors": [
-              {
-                "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-                "manifest": "package.json",
-                "name": "eslint-config-next",
-                "range": "13.4.19",
-                "kind": "dev",
-                "workspace": "."
-              }
-            ],
-            "change_size": "major",
-            "refactor_required": true,
-            "unmet_peers": [
-              "@typescript-eslint/eslint-plugin 8.76.0 → @typescript-eslint/parser ^8.76.0 (installed 6.21.0)",
-              "@typescript-eslint/eslint-plugin 8.76.0 → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (installed 8.48.0)",
-              "@typescript-eslint/eslint-plugin 8.76.0 → typescript &gt;=4.8.4 &lt;6.1.0 (installed 7.0.2)"
-            ],
-            "recommendations": [
-              "3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e"
-            ]
-          },
-          {
-            "action": "child-refresh",
-            "package": "cross-spawn",
-            "location": "cross-spawn@7.0.6",
-            "current": "7.0.6",
-            "target": "7.1.1",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "from": "eslint@8.48.0(supports-color@7.2.0)",
-                "to": "cross-spawn@7.0.6",
-                "name": "cross-spawn",
-                "range": "^7.0.2",
-                "kind": "prod"
-              }
-            ],
-            "resolves_to": "7.1.2",
-            "resolves_status": "clears",
-            "change_size": "minor",
-            "recommendations": [
-              "3b79271a53eecabb10ef02360fe3ea961eeddd5897d7fcbbbcc46051288b0e5e"
-            ]
-          },
           {
             "action": "direct-upgrade",
             "package": "next",
@@ -8563,11 +6628,34 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "kind": "prod"
               }
             ],
-            "resolves_to": "3.5.1",
+            "resolves_to": "3.5.2",
             "resolves_status": "clears",
             "change_size": "minor",
             "recommendations": [
-              "9d148e577cb211003d910f6a6c3c522fdf301643877c19b5d501389d75953448"
+              "27035a704f7c7ff3f91e91509fdbad07c1dd24dbb602845eaff1db385fc47cfc"
+            ]
+          },
+          {
+            "action": "child-refresh",
+            "package": "cross-spawn",
+            "location": "cross-spawn@7.0.6",
+            "current": "7.0.6",
+            "target": "7.1.1",
+            "manifest_edit": false,
+            "selectors": [
+              {
+                "from": "eslint@8.48.0(supports-color@7.2.0)",
+                "to": "cross-spawn@7.0.6",
+                "name": "cross-spawn",
+                "range": "^7.0.2",
+                "kind": "prod"
+              }
+            ],
+            "resolves_to": "7.1.2",
+            "resolves_status": "clears",
+            "change_size": "minor",
+            "recommendations": [
+              "36e1ddeafa2875adc1235164e2dc4984013f194785f67553732d2bb1275e4c8a"
             ]
           },
           {
@@ -8652,7 +6740,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "covered": [
           "cross-spawn@7.0.6",
           "dompurify@3.4.18",
-          "glob@7.1.7",
           "mongodb@7.5.0",
           "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
           "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
@@ -8662,7 +6749,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
         "covered_copies": [
           "c-c2d3d247ad",
           "c-102e7303f1",
-          "c-8bcf9027cf",
           "c-69e6f3a732",
           "c-e76d51d501",
           "c-991778639b",
@@ -8670,49 +6756,6 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
           "c-45161e29af"
         ],
         "remaining": [
-          {
-            "location": "glob@7.2.3",
-            "copy": "c-d8013631b9",
-            "record": {
-              "name": "glob",
-              "version": "7.2.3"
-            },
-            "name": "glob",
-            "version": "7.2.3",
-            "advisory_ids": [
-              "npm-advisory:1251594"
-            ],
-            "selectors": [
-              {
-                "from": "rimraf@3.0.2",
-                "to": "glob@7.2.3",
-                "name": "glob",
-                "range": "^7.1.3",
-                "kind": "prod"
-              }
-            ],
-            "reason": "range_excludes",
-            "next_steps": [
-              {
-                "action": "override",
-                "package": "glob",
-                "location": "glob@7.2.3",
-                "target": "14.0.9",
-                "selectors": [
-                  {
-                    "from": "rimraf@3.0.2",
-                    "to": "glob@7.2.3",
-                    "name": "glob",
-                    "range": "^7.1.3",
-                    "kind": "prod"
-                  }
-                ],
-                "current": "7.2.3",
-                "change_size": "major",
-                "refactor_required": true
-              }
-            ]
-          },
           {
             "location": "minimatch@9.0.3",
             "copy": "c-bccdd3b123",
@@ -8744,7 +6787,7 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
                 "action": "override",
                 "package": "minimatch",
                 "location": "minimatch@9.0.3",
-                "target": "11.0.19",
+                "target": "11.0.20",
                 "selectors": [
                   {
                     "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
@@ -8879,15 +6922,15 @@ pre{background:var(--paper);padding:1rem;border:1px solid var(--line);border-rad
               "current": "8.48.0"
             }
           ],
-          "origin": "shared_residual",
+          "origin": "peer_link",
           "status": "none-available",
-          "reason": "peer_incompatible",
+          "reason": "no_trial_release",
           "covered": [],
           "added": 0,
           "remaining": [],
           "actions": [],
           "unmet_peers": [],
-          "trials": 3,
+          "trials": 0,
           "requires_resolution": false
         }
       ],

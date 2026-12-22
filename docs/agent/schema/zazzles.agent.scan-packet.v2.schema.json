@@ -253,7 +253,7 @@
           "description": "The finding that represents this one, and the position of the group in groups.",
           "properties": {"represented_by": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/opaque512"}]}, "roster": {"$ref": "#/$defs/index"}}
         },
-        "site": {"$ref": "#/$defs/index", "description": "The position in sites of the records at this item's exact operation. Null when there is no other."},
+        "site": {"$ref": "#/$defs/index", "description": "The position in sites of the records at this item's exact operation. Null when there is no other, or when its sink is no operation (no byte range or file digest)."},
         "same_operation_omitted": {"$ref": "#/$defs/count", "description": "Other records at the operation that the response does not hold: members_omitted of the site."},
         "linked": {"$ref": "#/$defs/memberIndexes", "description": "The items this one names as linked."},
         "linked_omitted": {"$ref": "#/$defs/count"}

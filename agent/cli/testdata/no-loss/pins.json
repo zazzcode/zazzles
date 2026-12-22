@@ -727,14 +727,14 @@
   },
   "setting-scope/capture-php-rangeless packet all entries": {
     "exit": 0,
-    "stdout_bytes": 153645,
-    "stdout_sha256": "3dd1ad88ec5782c6a7fa69a0456ea4ece368f067de7551a999447cc025617d83",
+    "stdout_bytes": 152413,
+    "stdout_sha256": "8dca77c8070f0928e7b4214b6865ca00774e9e964d5efdffcce6b7d042a61ff3",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet all work": {
     "exit": 0,
-    "stdout_bytes": 153494,
-    "stdout_sha256": "fe3e7b6b8e8ab9f116034721d914aafbd8a9d4ef6ba57e24f642b11e17fa93c7",
+    "stdout_bytes": 152262,
+    "stdout_sha256": "946542a44ff42b0cf70efb2dfa4f0a7494da969669a25e93ff969728be3d12b7",
     "stderr": ""
   },
   "setting-scope/capture-php-rangeless packet one entry": {
@@ -745,8 +745,8 @@
   },
   "setting-scope/capture-php-rangeless packet one work": {
     "exit": 0,
-    "stdout_bytes": 9010,
-    "stdout_sha256": "d23c823455b544d186223a2bd833217a6dbeff66fe77d1bda4071798001de943",
+    "stdout_bytes": 8394,
+    "stdout_sha256": "2d2ad1a376eb9fc7da05445f15f8c7e1e97e8a247aef99afe06f1134e2c0cad3",
     "stderr": ""
   },
   "setting-scope/capture-php-repair inspect": {

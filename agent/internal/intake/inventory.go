@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/internal/nodelocal"
 	"github.com/zazzcode/zazzles/internal/yarnlock"
 	"gopkg.in/yaml.v3"
 )
@@ -226,6 +227,11 @@ func inventoryExcluded(dir string) bool {
 	return false
 }
 
+// nodeProjects lists the committed Node projects as Audit's discovery does. A project's workspace
+// members and the local packages its lockfile installs (nodelocal, Audit 23 amendment) are part
+// of it. The root is visited first, so it claims a directory whose name sorts before "."; any
+// other owner sorts before its descendants, which hold every local package it lists, so one pass
+// claims them all.
 func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([]Project, error) {
 	directories := slices.Sorted(maps.Keys(files))
 	var memberCandidates []string
@@ -234,7 +240,10 @@ func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([
 			memberCandidates = append(memberCandidates, dir)
 		}
 	}
-	owners := map[string]string{}
+	if i := slices.Index(directories, "."); i > 0 {
+		directories = slices.Concat([]string{"."}, directories[:i], directories[i+1:])
+	}
+	owners, locals := map[string]string{}, map[string]bool{}
 	var projects []Project
 	for _, dir := range directories {
 		input := files[dir]
@@ -243,6 +252,9 @@ func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([
 			if len(locks) != 0 {
 				return nil, fmt.Errorf("workspace %q of %q has independent lockfile %q", dir, owner, locks[0])
 			}
+			continue
+		}
+		if locals[dir] {
 			continue
 		}
 		var m nodeManifest
@@ -290,8 +302,16 @@ func (s *committedSnapshot) nodeProjects(files map[string]map[string]gitFile) ([
 			}
 			owners[full] = dir
 		}
+		// A local package that keeps a lockfile of its own stays its own project.
+		for _, local := range nodelocal.Directories(manager, lock.data) {
+			full := path.Join(dir, local)
+			if _, member := owners[full]; !member && files[full] != nil && len(nodeLocks(files[full])) == 0 {
+				locals[full] = true
+			}
+		}
 		projects = append(projects, Project{ID: manager + ":" + dir, Dir: dir, Ecosystem: manager, Members: members, ExpectedLockSHA256: lock.sha256})
 	}
+	slices.SortFunc(projects, func(a, b Project) int { return strings.Compare(a.Dir, b.Dir) })
 	return projects, nil
 }
 

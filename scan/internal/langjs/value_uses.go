@@ -104,7 +104,7 @@ func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, op
 	v.uses.Sort()
 	if while != nil {
 		while(r, &v.uses, parse.RegistrationFacts{Called: func(def, line analysis.Span) bool { return calledInProject(set, searches, def, line) }, Unit: set.packageDir,
-			Name: set.definitionLabel, Digest: set.fileDigest, Readers: set.passReaderFacts})
+			Name: set.definitionLabel, Digest: set.fileDigest, Readers: set.passReaderFacts, Importers: set.importersOf(selected)})
 	}
 	return r, v.uses, nil
 }

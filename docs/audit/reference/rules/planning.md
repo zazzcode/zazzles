@@ -14,7 +14,13 @@ For each copy a recommendation leaves, Audit names the highest compatible eligib
 release, on the same major line as the lowest one, and how to reach it: a lock refresh when the selectors already admit it, a manifest range to edit,
 a parent release that admits it, or an override (npm and pnpm, or a Yarn `resolutions` entry). A parent upgrade is
 named only when it can be carried out: every selector of that parent admits the new parent
-release, or is a root declaration the step lists for editing. A refresh also names the
+release, or is a root declaration the step lists for editing. In an npm, pnpm or Yarn
+workspace, a member that other members link also declares its dependencies, except its
+development dependencies, on its own linked node; that edge is the member's manifest
+declaration, changed by the same edit (`member_manifest_edit` in the
+[evaluation trace's](../candidate-data.md#evaluation-trace) edge results). It is not a second
+edit, and does not block a change that edits the manifest. A controller recommendation and a
+joint trial follow the same rule. A refresh also names the
 release the package manager selects today, the highest stable release every selector
 admits, and whether that release is clear. The plan lists only actions that change
 something, and names each recommendation it leaves out with the reason: a conflicting
@@ -218,7 +224,17 @@ left. A refresh set member shows the release the package manager selects (`resol
 A left copy whose refresh step `clears` joins the refresh set; a parent move of a
 package that is not a declared dependency joins the parent set, or the override set when its
 dependents' ranges exclude the target. A step naming a declared dependency without its own
-action becomes that row's action, marked `step`. A package keeps each location's own target;
+action becomes that row's action, marked `step`. When one plan action or step edits several
+declarations of a location, for example two workspace members that pin the same version, it is
+one row: the declaration its recommendation names, else the first by manifest path, carries one
+command per edited declaration, its own first, and has no command when any of them has none, so
+its `clears` never counts a declaration its commands leave. A step counts a listed declaration
+of its location only when its range excludes the target; another action or step at the same
+target adds its declarations, a higher one replaces them. A grandparent step that also edits
+the parent's own declaration, so that it admits the parent release the grandparent installs,
+has no command (`template_not_implemented`), because installing the grandparent does not change
+that declaration. `action.edits` lists the other declarations the action edits, and
+`digest.md` says "Also edit" for them when the row has no command. A package keeps each location's own target;
 a record lists `moves` when they differ. When the plan or an earlier chosen route already
 moves a step's package at that location to the same or a higher target, the copy joins that
 move, whatever the file order. A step is dropped when its copy is already covered or when its
@@ -333,7 +349,13 @@ comes from what clears them and the record carries `partial_replace`),
 copy affected, own copy clear; a move of the dependency's own copy to a release its declared
 range admits needs no manifest edit and is a refresh, not a `bump`), then `override` or
 `refresh-in-range` when a set clears its
-copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
+copies, else `none`. `clears.via` names the set, or for a `none` row the one other row that
+clears every cleared copy it reaches once the rows are ordered (another declaration of the same
+location, a parent row whose child it shares, or the joint member last in canonical order). A
+row whose action edits the `none` row's declaration is named only when its commands edit it, or
+when it has no command and lists the declaration in `action.edits`. `digest.md` shows `in #n`
+and "Its copies are cleared by row n", or "Its copies not left open are cleared by row n" when
+the row also leaves copies. Rows sort by class, then the copies each row clears alone, worst band,
 production first, name and ID. With an unbound runtime, a target whose runtime requirement
 every line of the runtime schedule released at the assessment time satisfies needs no runtime
 move. A Python line counts only when the requirement admits all its releases.

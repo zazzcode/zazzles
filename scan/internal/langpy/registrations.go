@@ -1,7 +1,9 @@
 package langpy
 
 import (
+	"cmp"
 	"regexp"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -141,7 +143,7 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 	texts := parse.AddFullNameLines(&uses, py.fullNames(), inv)
 	// A Python decorator applies to what the decorator below it returns: one written above
 	// the decorator that registers a route wraps the function after it was registered.
-	facts := parse.RegistrationFacts{Called: py.calledInProject, Name: py.definitionLabel, MarksWrapUpward: true, Digest: func(file string) (string, bool) {
+	facts := parse.RegistrationFacts{Called: py.calledInProject, Name: py.definitionLabel, MarksWrapUpward: true, Importers: py.importersOf(), Digest: func(file string) (string, bool) {
 		if m := py.modules[file]; m != nil {
 			return m.hash, true
 		}
@@ -163,4 +165,72 @@ func (s *pythonSet) definitionLabel(at analysis.Span) *string {
 	return parse.DefinitionLabel(parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
 		return pyCallable(n, m.src)
 	}}, m.src, at)
+}
+
+// importersOf gives the files of the set that import a file, by the module resolution of
+// the set (importModule): each import statement of a module's import table, the module it
+// names and, for an import from a module, each name that is a module itself; an import of
+// a dotted name imports each package on its way (step 06c, the importer fact of a
+// candidate). The index is built once, when it is first asked. An import that the import
+// table does not hold (one inside a function, a module loaded by its name in text) is not
+// seen: the importers are a fact for the decision model and drop no candidate.
+func (s *pythonSet) importersOf() func(file string) []string {
+	var index map[string][]string
+	return func(file string) []string {
+		if index != nil {
+			return index[file]
+		}
+		index = map[string][]string{}
+		add := func(from string, target *pythonModule) {
+			if target != nil && target.file != from && !slices.Contains(index[target.file], from) {
+				index[target.file] = append(index[target.file], from)
+			}
+		}
+		for _, from := range s.files {
+			m := s.modules[from]
+			if m == nil {
+				continue // a module with a syntax error has no import table (the loader omits it)
+			}
+			var statements []*sitter.Node
+			for _, imp := range m.imports {
+				if imp.node != nil && !slices.ContainsFunc(statements, func(n *sitter.Node) bool { return sameNode(n, imp.node) }) {
+					statements = append(statements, imp.node)
+				}
+			}
+			slices.SortFunc(statements, func(a, b *sitter.Node) int { return cmp.Compare(a.StartByte(), b.StartByte()) })
+			for _, n := range statements {
+				module := n.ChildByFieldName("module_name")
+				base := pyText(m, module)
+				if module != nil {
+					add(from, s.importModule(m, base))
+				}
+				for i := uint(0); i < n.NamedChildCount(); i++ {
+					c := n.NamedChild(i)
+					if module != nil && sameNode(c, module) {
+						continue
+					}
+					name := c
+					if c.Kind() == "aliased_import" {
+						name = c.ChildByFieldName("name")
+					} else if c.Kind() != "dotted_name" {
+						continue
+					}
+					dotted := pyText(m, name)
+					if module == nil {
+						parts := strings.Split(dotted, ".")
+						for j := range parts {
+							add(from, s.importModule(m, strings.Join(parts[:j+1], ".")))
+						}
+						continue
+					}
+					path := base
+					if !strings.HasSuffix(path, ".") {
+						path += "."
+					}
+					add(from, s.importModule(m, path+dotted))
+				}
+			}
+		}
+		return index[file]
+	}
 }

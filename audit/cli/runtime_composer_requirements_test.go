@@ -12,6 +12,7 @@ import (
 )
 
 func TestComposerRuntimeActionChecksBoundExtensions(t *testing.T) {
+	parallel(t)
 	registry := runtimeFixtureRegistry(t, "php-conflict")
 	stub := func(req *http.Request) (*http.Response, error) {
 		res, err := registry(req)
@@ -59,6 +60,7 @@ func TestComposerRuntimeActionChecksBoundExtensions(t *testing.T) {
 }
 
 func TestComposerRuntimeImpactUsesConstraintBoundaries(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		spec, reason string
 		needsNewLine bool

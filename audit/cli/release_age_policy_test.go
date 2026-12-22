@@ -56,9 +56,9 @@ func releaseAgeEnv(t *testing.T, tc releaseAgeCase) (string, string, string, Env
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("PATH", bin)
-	t.Setenv("FAKE_ENV_LOG", envLog)
-	home, config := os.Getenv("HOME"), os.Getenv("XDG_CONFIG_HOME")
+	setenv(t, "PATH", bin)
+	setenv(t, "FAKE_ENV_LOG", envLog)
+	home, config := getenv(t, "HOME"), getenv(t, "XDG_CONFIG_HOME")
 	container := t.TempDir()
 	target := filepath.Join(container, "target")
 	project := filepath.Join(target, tc.project)
@@ -66,7 +66,7 @@ func releaseAgeEnv(t *testing.T, tc releaseAgeCase) (string, string, string, Env
 	lockName, native := "package-lock.json", nodeRecommendationNative(false)
 	if tc.tool == "pnpm" {
 		lockName, lock, native = "pnpm-lock.yaml", pnpmRecommendationLock(false), nodeRecommendationNative(true)
-		t.Setenv("FAKE_PNPM_VERSION", tc.pnpmVersion)
+		setenv(t, "FAKE_PNPM_VERSION", tc.pnpmVersion)
 	}
 	put(t, filepath.Join(project, "package.json"), []byte(manifest))
 	put(t, filepath.Join(project, lockName), []byte(lock))
@@ -84,7 +84,7 @@ func releaseAgeEnv(t *testing.T, tc releaseAgeCase) (string, string, string, Env
 		}
 	}
 	for key, value := range tc.env {
-		t.Setenv(key, value)
+		setenv(t, key, value)
 	}
 	env := testEnv()
 	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
@@ -134,7 +134,7 @@ func releaseAgeRun(t *testing.T, tc releaseAgeCase, env Env, target, out string)
 	if !tc.noFacts {
 		args = append(args, "--remediation-facts")
 	}
-	return invoke(env, append(args, tc.args...)...)
+	return invoke(ownEnv(t, env), append(args, tc.args...)...)
 }
 
 func companionCandidates(t *testing.T, out string) []facts.ProjectCandidates {
@@ -150,6 +150,7 @@ func companionCandidates(t *testing.T, out string) []facts.ProjectCandidates {
 // settings pass the read-only gate and reach the policy record; settings outside the
 // repository, malformed values, the other manager's key and unsafe keys fail with exit 3.
 func TestNPMReleaseAgeConfigAndPolicy(t *testing.T) {
+	parallel(t)
 	floor := 1440
 	for _, tc := range []releaseAgeCase{
 		// AC1
@@ -308,6 +309,7 @@ func TestNPMReleaseAgeConfigAndPolicy(t *testing.T) {
 // TestPNPMVersionedReleaseAgeExclusion checks the saved declaration and the release
 // evaluator used by Audit 14 AC6.
 func TestPNPMVersionedReleaseAgeExclusion(t *testing.T) {
+	parallel(t)
 	exclusion := recommendationDirect + "@1.1.0||1.2.0"
 	tc := releaseAgeCase{
 		tool: "pnpm", pnpmVersion: "11.25.0",

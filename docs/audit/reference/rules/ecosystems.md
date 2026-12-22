@@ -242,9 +242,15 @@ directory and fetches, clones or builds no git or URL source.
   example `zz-lib@file:vendor/zz-lib`. In Yarn 2 or later the path is joined to the directory of
   the member or local package that declares it, so `link:../../shared` from `packages/a` is
   `shared@link:shared`; a path that leaves the project after the join is not followed. Yarn 1
-  does not record the declarer, so the path is as written and may not contain `..`; a bare
-  `./` range counts as `file:`. A local package is not public, gets no candidate and is not in
-  the SBOM, as a workspace member is not.
+  writes the path from the lockfile's directory, whichever `package.json` declares it, so the
+  path is the recorded one, cleaned; a `..` leaves that directory and is not followed. A bare
+  `./` range counts as `file:`. Yarn 1 declarations are matched to their keys after Yarn's own
+  path rewrite, so `file:../shared` in `packages/a` is `file:packages/shared`, and a local
+  package's own `file:` or `link:` dependency, which Yarn 1 records relative to its cache copy,
+  is the one local package of that name (a gap when there are several). A local package is not
+  public, gets no candidate and is not in the SBOM, as a workspace member is not. Discovery does
+  not list its directory as a [project of its own](discovery.md#projects-and-workspaces) unless
+  it keeps its own lockfile.
 - **`link:` packages** are followed with no dependencies, because Yarn installs none for them,
   and have no version.
 - **Git and URL packages** are listed in the SBOM by name and version with their origin and, for
@@ -260,15 +266,15 @@ directory and fetches, clones or builds no git or URL source.
   layouts are not recognized as registry releases.
 - **Not read:** `exec:`, a `file:` tarball (`.tgz`, `.tar.gz`, `.tar`), a local path that is
   absolute, is `.` itself, or has a backslash, a colon, a control character or a leading `~`; a
-  Yarn 1 path with a `..` segment; a Yarn 2 or later path that leaves the project once joined, or
-  whose declarer is no workspace or followed local package of the lockfile; any other protocol;
-  and a patch whose base entry is absent. They have no node, each edge to one is
+  Yarn 1 lockfile key whose path still has a `..` segment after Yarn's rewrite, because it then
+  leaves the project; a Yarn 2 or later path that leaves the project once joined, or whose declarer is no
+  workspace or followed local package of the lockfile; any other protocol; and a patch whose
+  base entry is absent. They have no node, each edge to one is
   `unsupported_resolution`, and the project gets the limit
   `N locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory`.
 
-**What we recommend.** Keep local packages inside the project (in Yarn 1, reference them without
-`..`), and replace git and URL dependencies of production code with registry releases where you
-can.
+**What we recommend.** Keep local packages inside the project, and replace git and URL
+dependencies of production code with registry releases where you can.
 
 **Why.** A path Audit can check from the lockfile alone gives the same result on replay, with no
 checkout. A git or URL package's own dependencies are not in a registry release Audit could read.

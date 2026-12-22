@@ -1,0 +1,8 @@
+{
+  "name": "zz-root",
+  "private": true,
+  "workspaces": [
+    "packages/a",
+    "packages/b"
+  ]
+}

@@ -34,6 +34,9 @@ var largeGraph struct {
 // bundle directory. Callers must not write to it. runIsolated removes it.
 func largeGraphBundle(t *testing.T) string {
 	t.Helper()
+	// The first caller builds the bundle in its own environment, which every later caller
+	// then reads.
+	serial(t)
 	largeGraph.once.Do(func() {
 		dir, err := os.MkdirTemp("", "zazzles-audit-large-graph-")
 		if err != nil {

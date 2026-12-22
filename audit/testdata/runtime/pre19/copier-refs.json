@@ -15,7 +15,7 @@
     "raw/projects/9/composer.lock": "a31cd1819cce78dcbf7339f1782d1ae0b7c0150ef0c4970df660991775234b0c"
   },
   "compare/composer/after": {
-    "raw/comparison-context.json": "92b6b7f3d8ec7bba790f295cce1bdbeec318e45dd3603b20b34c43d3410ea6a5",
+    "raw/comparison-context.json": "318fb4184e9e705bbdc91ff0ac112a7961d76f472be3ea8e478a549ed95917d7",
     "raw/projects/1/composer-all.json": "21ed2c23bd41b4505c4b2ccf5e8d937aa1fba7c13c03bf1ae5b0575f6e91f0ae",
     "raw/projects/1/composer-all.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "raw/projects/1/composer-prod.json": "12e617798db07cb800c375b735d103b35af0a9ac7769ae8ecae9f0af59b850c5",
@@ -24,7 +24,7 @@
     "raw/projects/1/composer.lock": "763d328a7b160dd2276305261b1b7962b3952ded985a61d9788c86cfb83ce886"
   },
   "compare/composer/before": {
-    "raw/comparison-context.json": "bfe925b78e3dbf9e59d586a38c3053e1566f1d6cf8e4601fb6bcbae0d6ee9947",
+    "raw/comparison-context.json": "9b3f8818ecafd66dbd7c1de5268622b048d833493ba0486a54a11e664feeb1d6",
     "raw/projects/1/composer-all.json": "780937ae3f5b0e7ac5c8ee67d5f78cdf88b5262c6a4a2af6233469a3b712339f",
     "raw/projects/1/composer-all.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "raw/projects/1/composer-prod.json": "e206af8fbfaaf91e5112036538e2353baf7bf1fef52ac28483e4fed76c33bd93",
@@ -33,7 +33,7 @@
     "raw/projects/1/composer.lock": "ff21d09f9de616bd4effc4ec779cf236b6dd3b4c2694e4d367308e1f9a385667"
   },
   "compare/npm/base": {
-    "raw/comparison-context.json": "7f9a2995fceddd97b2621e7183d9478e4d74deb5eccf7a04358ddd16d8ec4038",
+    "raw/comparison-context.json": "181a305e4e9d1f2a275cab8a0a8310a96c37fd1bcf58e508f8964726e91690c7",
     "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
     "raw/projects/1/npm-all.json": "08e64bbab88392900da3890bff3c88a6e12bb4fe3397bf58264a40577b16aff6",
     "raw/projects/1/npm-prod.json": "08e64bbab88392900da3890bff3c88a6e12bb4fe3397bf58264a40577b16aff6",
@@ -41,14 +41,14 @@
     "raw/projects/1/usage.json": "9d5eb5a71ac76c16e445f7ea4f4ffe0374d6bc10782f180b7653c5cd4c290e1a"
   },
   "compare/npm/feed-drop": {
-    "raw/comparison-context.json": "0b778a7d0d23bd99ec7f38d2deace1d6c2e78d20ac4c22e9e51f4b219cb03fdd",
+    "raw/comparison-context.json": "24e47c2fc0b4dd2a5a08ce9b25cd58184546239c377a952c3dbaf9f6aa3a40c8",
     "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
     "raw/projects/1/npm-all.json": "882d48fe3e4e6c44058a17cc247d321896d2049aa119b13eaa151cddb17b0d32",
     "raw/projects/1/npm-prod.json": "882d48fe3e4e6c44058a17cc247d321896d2049aa119b13eaa151cddb17b0d32",
     "raw/projects/1/package-lock.json": "6b865da86f3e11048521ba08a5478398370a04dbb40ba4e5f3b09320d310797b"
   },
   "compare/npm/fix-one": {
-    "raw/comparison-context.json": "cedea90b747e970b3be72ab070de9bb6b33a91dca46c90f36faf067651fd2292",
+    "raw/comparison-context.json": "ac013f5e559633c57942424ff8b42a353b8d3fa0567dbbb121dbc002b43b001e",
     "raw/projects/1/declarations.json": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
     "raw/projects/1/npm-all.json": "bd62ba55d096962964acf585d89effe0e0cac1b12527d22422c690c83e1a2f52",
     "raw/projects/1/npm-prod.json": "bd62ba55d096962964acf585d89effe0e0cac1b12527d22422c690c83e1a2f52",

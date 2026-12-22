@@ -13,6 +13,7 @@ import (
 )
 
 func TestCopyCompanionReplay(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -92,6 +93,7 @@ func TestCopyCompanionReplay(t *testing.T) {
 }
 
 func TestCopyCompanionPublication(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -156,6 +158,7 @@ func TestCopyDeclarationsProjection(t *testing.T) {
 }
 
 func TestRepeatAuditWithEvidenceUnderTarget(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	target := cloneFixture(t, t.TempDir(), "npm/mixed")
 	outputs := filepath.Join(target, ".zazzles", "ephemeral")
@@ -171,6 +174,7 @@ func TestRepeatAuditWithEvidenceUnderTarget(t *testing.T) {
 }
 
 func TestStableCopyIDs(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	// An alias of the direct dependency beside the dependency itself.
@@ -252,6 +256,7 @@ func TestCompanionLimitIgnoresPretty(t *testing.T) {
 	full := filepath.Join(dir, "full")
 	recommendationRun(t, env, target, full)
 	compactSize := len(get(t, filepath.Join(full, companionName)))
+	serial(t)
 	saved := companionLimit
 	t.Cleanup(func() { companionLimit = saved })
 	// Between the compact and the indented size: both encodings keep the candidates. Below the

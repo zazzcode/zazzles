@@ -2,6 +2,8 @@
 
 Use this path when functionality moves to a different provider or disappears.
 For a release of the same package, use the [upgrade strategy](strategy.md).
+Audit's `remove-unused` row, for a dependency nothing references, applies
+without this path: see [Apply a plan row](dependencies.md#apply-a-plan-row).
 Keep the [dependency loop](dependencies.md) active for runtime prerequisites,
 permissions, original associations and final verification.
 

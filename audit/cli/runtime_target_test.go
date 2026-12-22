@@ -38,6 +38,7 @@ func fallbackLine(base *facts.RuntimeBaseline) string {
 // TestRuntimeTargetNode: an end-of-life Node.js pin moves to the newest LTS line, 26
 // at 2026-12-12, and the fallback is 24, the smallest line with twelve months left.
 func TestRuntimeTargetNode(t *testing.T) {
+	parallel(t)
 	out := nodeFixtureRun(t, "node-ordering", nil)
 	base := baselineOf(t, out)
 	if base.Recommended != "26.x" || base.RecommendedEOL != "2029-04-30" || base.RecommendedReason != "newest_maintained" ||
@@ -57,6 +58,7 @@ func TestRuntimeTargetNode(t *testing.T) {
 // the target, so the limit recommended_below_locked_minimum is gone and the fallback is 26; one
 // needing 27, which no maintained line admits, keeps the limit and leaves no fallback.
 func TestRuntimeTargetMeetsLockedMinimum(t *testing.T) {
+	parallel(t)
 	allow26 := func(target string) {
 		editJSON(t, filepath.Join(target, "package-lock.json"), func(doc map[string]any) {
 			doc["packages"].(map[string]any)["node_modules/zz-legacy"].(map[string]any)["engines"] = map[string]any{"node": ">=14 <20 || >=26"}
@@ -106,6 +108,7 @@ func TestRuntimeTargetMeetsLockedMinimum(t *testing.T) {
 // TestRuntimeTargetStepsDown: a locked package whose upper bound excludes Node 26 steps
 // the target down to 24 with the reason, and its row on line 26 explains the step.
 func TestRuntimeTargetStepsDown(t *testing.T) {
+	parallel(t)
 	out := nodeFixtureRun(t, "node-ordering", withLockedNodeEngines(t, "zz-capped", ">=18 <26"))
 	base := baselineOf(t, out)
 	if base.Recommended != "24.x" || base.RecommendedReason != "stepped_down:excludes_line" || base.Evaluated != "24.x" ||
@@ -131,6 +134,7 @@ func TestRuntimeTargetStepsDown(t *testing.T) {
 // TestRuntimeTargetPHP: PHP targets the newest supported branch, 8.6, with fallback
 // 8.3; a locked package's require.php cap below 8.6 steps the target down to 8.5.
 func TestRuntimeTargetPHP(t *testing.T) {
+	parallel(t)
 	base := baselineOf(t, phpFixtureRun(t, "php-conflict", nil))
 	if base.Recommended != "8.6.x" || base.RecommendedReason != "newest_maintained" || base.Evaluated != "8.6.x" || fallbackLine(base) != "8.3.x" {
 		t.Errorf("php-conflict: target %s (%s), evaluated %s, fallback %s", base.Recommended, base.RecommendedReason, base.Evaluated, fallbackLine(base))
@@ -206,6 +210,7 @@ func cappedPyPI(t *testing.T, registry adviceTransport, name, version, requires 
 // down to 3.14; capped below 3.12, three lines are projected, none is free of blockers and the
 // target stays 3.15.
 func TestRuntimeTargetPythonStepDown(t *testing.T) {
+	parallel(t)
 	registry := pythonFixtureRegistry(t, "python-eol-plan", nil)
 	entry, p := projectionOf(t, pythonFixtureRun(t, "python-eol-plan", registry, nil))
 	base := entry.Runtime
@@ -260,6 +265,7 @@ func TestRuntimeTargetPythonStepDown(t *testing.T) {
 // TestRuntimeTargetViews: the report, summary.md, the digest, audit query runtime and
 // findings.runtimes state the target, its reason and the fallback.
 func TestRuntimeTargetViews(t *testing.T) {
+	parallel(t)
 	out := nodeFixtureRun(t, "node-ordering", nil)
 	var f model.Findings
 	if err := json.Unmarshal(get(t, filepath.Join(out, "findings.json")), &f); err != nil {
@@ -310,6 +316,7 @@ func TestRuntimeTargetViews(t *testing.T) {
 }
 
 func TestRuntimeTargetViewsKeepBoundEvaluation(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		current, target, engine string
 	}{
@@ -414,6 +421,7 @@ func refuseOlderEvaluator(t *testing.T, env Env, saved string) {
 }
 
 func TestRuntimeTargetReplayWithoutDestination(t *testing.T) {
+	parallel(t)
 	expired := time.Date(2034, 1, 1, 0, 0, 0, 0, time.UTC)
 	env := replayEnv(t, expired)
 	for _, name := range []string{"node-ordering", "python-eol-plan"} {

@@ -73,7 +73,9 @@ copies, advisory IDs and coverage gaps. Treat
 projected coverage as a trial hypothesis. Compare Audit actions with native and
 targeted proposals on the same pinned base. Record decisions to adopt, reject
 or defer actions, explain divergence and verify what resolved in the actual
-locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-review-checklist).
+locks and installs. Apply the digest rows as
+[Apply a plan row](dependencies.md#apply-a-plan-row) says. Follow the
+[draft PR review checklist](stack.md#draft-pr-review-checklist).
 
 A project with no controller to recommend from, such as flat Python requirements, has an
 empty `recommendations` list and no plan. Its row then carries `groups` from the companion:

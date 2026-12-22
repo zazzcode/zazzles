@@ -2,6 +2,7 @@ package facts
 
 import (
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -139,7 +140,7 @@ func (s *candidateSearch) checkSelection(node Node, version string, allowEdit bo
 	result, reason, edit := clears, "", false
 	var evidence []CandidateEdgeResult
 	for _, edge := range edges {
-		outcome, detail := s.checkSelector(node, version, edge, allowEdit)
+		outcome, detail := s.checkDeclaration(node, version, edge, edges, allowEdit)
 		edit = edit || detail == "manifest_edit"
 		if outcome == rejected && result != rejected || outcome == unknown && result == clears {
 			result, reason = outcome, detail
@@ -150,6 +151,38 @@ func (s *candidateSearch) checkSelection(node Node, version string, allowEdit bo
 		evidence = nil
 	}
 	return result, reason, edit, evidence
+}
+
+// checkDeclaration is checkSelector for one of a location's selecting edges. Rule: a linked
+// workspace member's edge that repeats the member's own manifest declaration, also selecting
+// (memberRedeclaration), changes with that declaration, so the manifest edit that clears the
+// declaration clears it too, as member_manifest_edit. It is no second manifest edit.
+func (s *candidateSearch) checkDeclaration(node Node, version string, edge Edge, selecting []Edge, allowEdit bool) (string, string) {
+	outcome, detail := s.checkSelector(node, version, edge, allowEdit)
+	if allowEdit && outcome == rejected && s.memberRedeclaration(edge, selecting) {
+		return clears, "member_manifest_edit"
+	}
+	return outcome, detail
+}
+
+// memberRedeclaration reports whether edge is a workspace member node's edge that repeats a
+// declaration of the member's own package.json found among edges: the same name, range, kind
+// and target. npm, pnpm and Yarn record a linked member's dependencies on the member's node, so
+// the members that link it reach them; both edges are one declaration, which one manifest edit
+// changes.
+func (s *candidateSearch) memberRedeclaration(edge Edge, edges []Edge) bool {
+	if edge.From == "" || edge.Manifest != "" {
+		return false
+	}
+	member := s.graph.nodes[edge.From].Member
+	if member == "" {
+		return false
+	}
+	manifest := path.Join(member, "package.json")
+	return slices.ContainsFunc(edges, func(root Edge) bool {
+		return root.From == "" && root.Manifest == manifest && root.Name == edge.Name && root.Range == edge.Range &&
+			root.Kind == edge.Kind && root.To == edge.To
+	})
 }
 
 func (s *candidateSearch) checkSelector(node Node, version string, edge Edge, allowEdit bool) (string, string) {

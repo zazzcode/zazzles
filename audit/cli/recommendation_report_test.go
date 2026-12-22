@@ -15,6 +15,7 @@ import (
 )
 
 func TestRecommendationReportParity(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	target, out := filepath.Join(dir, "fixture"), filepath.Join(dir, "out")
@@ -296,6 +297,7 @@ func TestLibraryShowsPlanTarget(t *testing.T) {
 
 // Rule: human output names controllers, shortens pnpm locations, joins resolved-afresh actions and repeats no edge.
 func TestRecommendationReportReadability(t *testing.T) {
+	parallel(t)
 	const idA, idB = "baab5a003ebd06b7baab5a003ebd06b7baab5a003ebd06b7baab5a003ebd06b7", "74e0b2aa74e0b2aa74e0b2aa74e0b2aa74e0b2aa74e0b2aa74e0b2aa74e0b2aa"
 	const peers = "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)"
 	edge := facts.Edge{From: peers, Name: "next", Range: "13.4.19", Kind: "prod"}

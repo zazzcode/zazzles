@@ -148,7 +148,7 @@ func TestPythonRecommendationInventory(t *testing.T) {
 func TestFlatRequirementGroups(t *testing.T) {
 	const id = "python:."
 	group := json.RawMessage(`{"action":"published-fix","package":"requests","current":"2.32.3","target":"2.33.0"}`)
-	s := &capture{evaluator: 12,
+	s := &capture{evaluator: 13,
 		reports:  map[string]*projectReport{id: {Dir: ".", Ecosystem: "python", Status: "audited"}},
 		projects: map[string]*projectRun{id: {Outcome: "audited"}},
 		assessments: map[string]candidateAssessment{id: {Status: "partial", Reasons: []string{"flat_directness_unknown"},

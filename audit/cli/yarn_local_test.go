@@ -40,6 +40,7 @@ func vulnerableRows(t *testing.T, raw []byte, names ...string) []byte {
 // brings in affected for its member, makes the local declaration opaque, lists git and URL
 // packages in the SBOM, and replays.
 func TestYarnLocalRun(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct{ name, unread string }{{"v1-local", "2"}, {"berry-local", "4"}} {
 		t.Run(tc.name, func(t *testing.T) {
 			target := yarnTarget(t, tc.name)
@@ -104,6 +105,7 @@ func TestYarnLocalRun(t *testing.T) {
 // It is a git package, so a vulnerable GIT row OSV-Scanner reports by that commit matches it,
 // and the walk places it: production, direct, its own path.
 func TestYarnGitHubCommitRun(t *testing.T) {
+	parallel(t)
 	const commit = "0123456789abcdef0123456789abcdef01234567"
 	target := yarnTarget(t, "v1-local")
 	for file, pairs := range map[string][][2]string{
@@ -160,6 +162,7 @@ func TestYarnGitHubCommitRun(t *testing.T) {
 // or start a process, so listing a git or URL package fetches nothing; the reader and the parser
 // do not open files either.
 func TestYarnSourcesNoNetwork(t *testing.T) {
+	parallel(t)
 	cmd := exec.Command("go", "list", "-deps", "./internal/yarnlock", "./audit/internal/parse/yarn", "./audit/internal/sbom")
 	cmd.Dir = "../.."
 	data, err := cmd.CombinedOutput()
@@ -182,6 +185,77 @@ func TestYarnSourcesNoNetwork(t *testing.T) {
 			if imp == "os" || imp == "io/fs" || imp == "path/filepath" {
 				t.Errorf("%s imports %s", pkg, imp)
 			}
+		}
+	}
+}
+
+// #436 (Audit 23 D-3): in a Yarn 1 workspace whose members both declare file:../shared, a run
+// reads the shared package and its own file:../util as part of the root's project, keeps the path
+// that leaves the project a gap, scopes what they bring in through both members, and replays byte
+// for byte with the target removed.
+func TestYarnV1ParentPathRun(t *testing.T) {
+	parallel(t)
+	target := yarnTarget(t, "v1-parent-path")
+	yarnScanner(t, vulnerableRows(t, fixture(t, filepath.Join("yarn", "v1-parent-path"), "all.json"), "zz-reg-shared", "zz-reg-util"), 1, "")
+	root := t.TempDir()
+	out, replay := filepath.Join(root, "out"), filepath.Join(root, "replay")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache")
+	f := findings(t, out)
+	if len(f.Projects) != 1 {
+		t.Fatalf("projects %+v", f.Projects)
+	}
+	p := yarnProject(t, f)
+	want := map[string][]string{
+		"zz-reg-shared": {"packages/a:zz-shared>zz-reg-shared", "packages/b:zz-shared>zz-reg-shared"},
+		"zz-reg-util":   {"packages/a:zz-shared>zz-util>zz-reg-util", "packages/b:zz-shared>zz-util>zz-reg-util"},
+	}
+	if p.Dir != "." || p.Status != "audited" || len(p.Libraries) != len(want) {
+		t.Fatalf("project %+v", p)
+	}
+	for _, l := range p.Libraries {
+		var got []string
+		for _, path := range l.Paths {
+			got = append(got, path.Workspace+":"+strings.Join(path.Chain, ">"))
+		}
+		if l.Scope != "prod" || !slices.Equal(got, want[l.Name]) {
+			t.Errorf("%s: %s %q, want prod %q", l.Name, l.Scope, got, want[l.Name])
+		}
+	}
+	unread := "1 locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory"
+	if limits := projectLimits(f, p); !slices.Contains(limits, unread) {
+		t.Errorf("limits %q", limits)
+	}
+	var c copyCompanion
+	if err := json.Unmarshal(get(t, filepath.Join(out, companionName)), &c); err != nil {
+		t.Fatal(err)
+	}
+	a := c.Projects[0]
+	if a.Status != "partial" || !slices.Equal(a.Reasons, []string{"unsupported_resolution"}) {
+		t.Fatalf("assessment %s %q", a.Status, a.Reasons)
+	}
+	for _, location := range []string{"zz-reg-shared@1.0.0", "zz-reg-util@1.0.0"} {
+		i := slices.IndexFunc(a.Copies, func(c facts.Copy) bool { return c.Location == location })
+		var members []string
+		if i >= 0 {
+			for _, m := range a.Copies[i].Members {
+				members = append(members, m.Dir+":"+m.Scope)
+			}
+		}
+		if i < 0 || a.Copies[i].Status != "affected" || !slices.Equal(members, []string{"packages/a:prod", "packages/b:dev"}) {
+			t.Errorf("%s: copy %+v", location, a.Copies)
+		}
+	}
+	if err := os.RemoveAll(target); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	for _, file := range []string{"findings.json", "report.html", "summary.md", "sbom.cdx.json", companionName, "raw/run.json"} {
+		before, after := get(t, filepath.Join(out, file)), get(t, filepath.Join(replay, file))
+		if file == "raw/run.json" {
+			before, after = withoutRunRecord(t, before), withoutRunRecord(t, after)
+		}
+		if !bytes.Equal(withoutReplayMarker(before), withoutReplayMarker(after)) {
+			t.Errorf("replay changed %s", file)
 		}
 	}
 }

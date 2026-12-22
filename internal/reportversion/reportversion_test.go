@@ -1,9 +1,13 @@
 package reportversion
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"reflect"
 	"testing"
+	"testing/iotest"
 )
 
 // TestCheckMessages pins the one text both readers give for a report of
@@ -88,6 +92,62 @@ func TestReadHeaderRefuses(t *testing.T) {
 	} {
 		if _, err := ReadHeader([]byte(data)); err == nil {
 			t.Errorf("%s: accepted", data)
+		}
+	}
+}
+
+// TestReadHeaderFromMatchesReadHeader: the stream reader gives what
+// ReadHeader gives for the same bytes, the marks and the error, also when
+// the bytes arrive one at a time.
+func TestReadHeaderFromMatchesReadHeader(t *testing.T) {
+	for _, data := range []string{
+		`{"schema_version":4,"presentation_version":7,"uses":[]}`,
+		`{"schema_version":3,"presentation_version":7}`,
+		`{"presentation_version":7}`,
+		`{"schema_version":4,"presentation_version":7,"source_schema_version":"<b>"}`,
+		`{"schema_version":4,"presentation_version":7,"source_schema_version":2}`,
+		`{"schema_version":4,"presentation_version":7,"x":{"schema_version":3}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":3,"places":[]}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":null}`,
+		`{"shared_code": { "version" : 4 }, "schema_version":4,"presentation_version":7}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"places":[{"version":2}],"version":3}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":[{"version":2}]}`,
+		`{"schema_version":4,"schema_version":4,"presentation_version":7}`,
+		`{"Schema_version":4,"schema_version":4,"presentation_version":7}`,
+		`{"ſchema_version":4,"presentation_version":7}`,
+		`{"schema\u005fversion":4,"presentation_version":7}`,
+		`{"\u0053chema_version":4,"presentation_version":7}`,
+		`{"schema_version":"4","presentation_version":7}`,
+		`{"schema_version":4.0,"presentation_version":7}`,
+		`{"schema_version":4,"presentation_version":7`,
+		`{"schema_version":4,"presentation_version":7}x`,
+		`{"schema_version":4,"presentation_version":7} {}`,
+		" \n{\"schema_version\":4,\"presentation_version\":7}\r\n\t",
+		`{"Schema_version":4,"presentation_version":7,"uses":[}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":null}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":"2"}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":2.0}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":2,"version":3}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"Version":2,"version":3}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":2},"shared_code":{"version":3}}`,
+		`{"schema_version":4,"presentation_version":7,"Shared_Code":{"version":2}}`,
+		`{"schema_version":4,"presentation_version":7,"shared_code":{"version":3,"places":[1,}}`,
+		"{\"k\xff\":1,\"schema_version\":4,\"presentation_version\":7,\"t\":\"\xff\"}",
+		`[{"schema_version":4}]`,
+		`"text"`,
+		``,
+		` `,
+		`{}`,
+	} {
+		want, wantErr := ReadHeader([]byte(data))
+		for name, r := range map[string]io.Reader{
+			"whole":    bytes.NewReader([]byte(data)),
+			"one byte": iotest.OneByteReader(bytes.NewReader([]byte(data))),
+		} {
+			got, err := ReadHeaderFrom(r)
+			if fmt.Sprint(err) != fmt.Sprint(wantErr) || !reflect.DeepEqual(got, want) {
+				t.Errorf("%s %q: got %+v, %v; want %+v, %v", name, data, got, err, want, wantErr)
+			}
 		}
 	}
 }

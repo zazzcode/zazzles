@@ -86,6 +86,7 @@ func lifecycleRun(t *testing.T, fixture string, code int, extra ...string) (stri
 // TestLifecycleEOLZeroFindings: Node, Python and PHP projects on end-of-life lines with no
 // advisory expose their lifecycle rows on a plain run that exits 0.
 func TestLifecycleEOLZeroFindings(t *testing.T) {
+	parallel(t)
 	check := func(t *testing.T, f model.Findings) {
 		t.Helper()
 		if f.Totals != nil && f.Totals.Records != 0 || len(f.Projects) != 1 || len(f.Projects[0].Libraries) != 0 {
@@ -131,6 +132,7 @@ func TestLifecycleEOLZeroFindings(t *testing.T) {
 // TestLifecycleProvenance: a CI matrix, a CI job with two runtimes, a multi-stage image,
 // an aliased final stage and a nested project outside the workspace keep separate provenance.
 func TestLifecycleProvenance(t *testing.T) {
+	parallel(t)
 	_, out := lifecycleRun(t, "multi", 0)
 	f := findings(t, out)
 	workflow := ".github/workflows/ci.yml"
@@ -175,6 +177,7 @@ func TestLifecycleProvenance(t *testing.T) {
 // TestLifecycleBindings: missing, indirect, floating, disabled, conflicting and unresolved
 // bindings stay conditional or unknown. None yields a guessed line.
 func TestLifecycleBindings(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)
 	dir := t.TempDir()
@@ -251,6 +254,7 @@ func TestLifecycleBindings(t *testing.T) {
 // target with npm, Python and PHP projects gives each its rows; lifecycle evidence changes no
 // library, count, total or exit code of a golden fixture.
 func TestLifecycleScopesAndCounts(t *testing.T) {
+	parallel(t)
 	t.Run("scopes", func(t *testing.T) {
 		_, all := lifecycleRun(t, "multi", 0, "--scope", "all")
 		_, prod := lifecycleRun(t, "multi", 0, "--scope", "prod")

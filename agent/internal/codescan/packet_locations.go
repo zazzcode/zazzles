@@ -96,8 +96,14 @@ type sinkKey struct {
 	startByte, endByte int
 }
 
-// operationSite compares sink spans exactly as eligibleFold does.
+// operationSite is the operation of a use, as the scanner's OperationOf
+// gives it: the file and byte range of a sink with a source span and digest.
+// A sink without one, such as a setting without a range, is no operation, so
+// two of them in one file share no site.
 func operationSite(u scanUse) (sinkKey, bool) {
+	if !sharedSourceBacked(u.Sink) {
+		return sinkKey{}, false
+	}
 	s := u.Sink.Span
-	return sinkKey{s.File, s.StartByte, s.EndByte}, s.File != ""
+	return sinkKey{s.File, s.StartByte, s.EndByte}, true
 }

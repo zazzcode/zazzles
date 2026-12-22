@@ -18,6 +18,7 @@ import (
 // declarations are capped. The target is unchanged, no request is made and the package
 // managers run exactly as they do without the runtime files.
 func TestLifecycleHostileInputs(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "npm", "pnpm")
 	pythonTool(t, "pip-audit", "2.10.1", "", get(t, "../testdata/pip-audit/outputs/clean.json"), 0)
 	dir := t.TempDir()
@@ -39,7 +40,7 @@ func TestLifecycleHostileInputs(t *testing.T) {
 	env := lifecycleEnv()
 	env.packageTransport, env.advisoryTransport = refusingTransport(t), refusingTransport(t)
 	out := filepath.Join(dir, "out")
-	got := invoke(env, "run", "--target", target, "--out", out, "--no-input")
+	got := invoke(ownEnv(t, env), "run", "--target", target, "--out", out, "--no-input")
 	if got.code != 3 {
 		t.Fatalf("exit %d: %s", got.code, got.stderr)
 	}
@@ -98,7 +99,7 @@ func TestLifecycleHostileInputs(t *testing.T) {
 	put(t, filepath.Join(plain, "py", "requirements.txt"), []byte("zz-dep==1.0.0\n"))
 	put(t, filepath.Join(plain, "php", "composer.json"), get(t, filepath.Join(target, "php", "composer.json")))
 	put(t, filepath.Join(plain, "php", "composer.lock"), get(t, filepath.Join(target, "php", "composer.lock")))
-	invoke(env, "run", "--target", plain, "--out", filepath.Join(dir, "plain-out"), "--no-input")
+	invoke(ownEnv(t, env), "run", "--target", plain, "--out", filepath.Join(dir, "plain-out"), "--no-input")
 	if again := len(strings.Split(strings.TrimSpace(string(get(t, log))), "\n")); again != 2*calls {
 		t.Errorf("package manager calls %d with runtime files, %d without", calls, again-calls)
 	}
@@ -133,7 +134,7 @@ func TestLifecycleHostileInputs(t *testing.T) {
 			if r := queryRun(t, "summary", "--project", ".", "--bundle", out); r.code != 0 {
 				t.Errorf("query: exit %d, %s", r.code, r.stderr)
 			}
-			if got := invoke(replayEnv(t, lifecycleTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(dir, "replay")); got.code != 0 {
+			if got := invoke(ownEnv(t, replayEnv(t, lifecycleTime)), "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(dir, "replay")); got.code != 0 {
 				t.Errorf("ingest --raw: exit %d, %s", got.code, got.stderr)
 			}
 		})
@@ -154,6 +155,7 @@ func observationRecord(t *testing.T, dir, name, project, runtime, version string
 // invalid, mismatched, duplicate and oversized records are refused; a raw replay reproduces the
 // rows without the record files.
 func TestRuntimeEvidenceRecords(t *testing.T) {
+	parallel(t)
 	records := t.TempDir()
 	web := observationRecord(t, records, "web.json", "apps/web", "node", "22.11.0")
 	api := observationRecord(t, records, "api.json", "services/api", "python", "3.11.9")
@@ -208,7 +210,7 @@ func TestRuntimeEvidenceRecords(t *testing.T) {
 			t.Errorf("raw/platform.json php_runtimes %+v: %v", platform.PHPRuntimes, err)
 		}
 		duplicate := observationRecord(t, dir, "dup.json", ".", "php", "8.3.15")
-		if got := invoke(lifecycleEnv(), "run", "--target", target, "--out", filepath.Join(dir, "dup"), "--no-input",
+		if got := invoke(ownEnv(t, lifecycleEnv()), "run", "--target", target, "--out", filepath.Join(dir, "dup"), "--no-input",
 			"--php-runtime-evidence", alias, "--runtime-evidence", duplicate); got.code != 2 || !strings.Contains(got.stderr, "duplicate runtime evidence") {
 			t.Errorf("duplicate across flags: exit %d, %s", got.code, got.stderr)
 		}
@@ -225,13 +227,13 @@ func TestRuntimeEvidenceRecords(t *testing.T) {
 			"unknown project":    observationRecord(t, dir, "unknown.json", "apps/api", "node", "22.11.0"),
 			"33 KiB file":        big,
 		} {
-			if got := invoke(lifecycleEnv(), "run", "--target", target, "--out", filepath.Join(t.TempDir(), "out"), "--no-input",
+			if got := invoke(ownEnv(t, lifecycleEnv()), "run", "--target", target, "--out", filepath.Join(t.TempDir(), "out"), "--no-input",
 				"--runtime-evidence", record); got.code != 2 || !strings.Contains(got.stderr, "runtime evidence") {
 				t.Errorf("%s: exit %d, %s", name, got.code, got.stderr)
 			}
 		}
 		// A project --ecosystems excludes is refused like an unknown one, not silently dropped.
-		if got := invoke(lifecycleEnv(), "run", "--target", target, "--out", filepath.Join(t.TempDir(), "out"), "--no-input",
+		if got := invoke(ownEnv(t, lifecycleEnv()), "run", "--target", target, "--out", filepath.Join(t.TempDir(), "out"), "--no-input",
 			"--ecosystems", "npm,pnpm", "--runtime-evidence", observationRecord(t, dir, "excluded.json", "services/api", "python", "3.11.9")); got.code != 2 ||
 			!strings.Contains(got.stderr, "runtime evidence") {
 			t.Errorf("excluded project: exit %d, %s", got.code, got.stderr)

@@ -131,12 +131,17 @@ Yarn 1 reads a bare range starting with `./` as `file:`, and so does Audit.
   decision of 2026-12-21 (review r1).
 - **Yarn 1.** The lockfile does not record the declarer, so a path with a `..` segment is not
   followed, and the location is the path as written, cleaned.
+  *Amended 2026-12-21, replacing the sentence above:* Yarn 1 writes every `file:` and `link:` key
+  path relative to the lockfile's folder, whichever manifest declares it, so the key's path is
+  the location and a `..` in it leaves the project. A member's declaration is matched after
+  Yarn's own rewrite (see the change log, Yarn 1 path rewrite).
 
 Any other local entry is an unread entry (D-8).
 **Why.** The rule is lexical, so it holds on replay with no checkout. In Berry the declarer's
 directory is known, so a join that stays in the project is in the project; a member that points
-at a sibling folder, `link:../../shared`, is common. In Yarn 1 the declarer is unknown, so only a
-path with no `..` is sure to stay inside.
+at a sibling folder, `link:../../shared`, is common. In Yarn 1 the key's path is already
+relative to the lockfile's folder (amended above), so a key path with no `..` stays inside and one
+with a `..` leaves.
 **Rejected alternative.** Refusing every `..`, the first draft: it left the common shared-folder
 form of Berry unread with no safety gain, since the join is checked.
 
@@ -243,7 +248,7 @@ through the existing fields. No Agent fixture and no published sample has such a
 | AC | Criterion | Verified by |
 | --- | --- | --- |
 | AC1 | Both readers class each fixture entry as `local` (with protocol and path), `git` (with commit when known), `url`, `registry`, `workspace`, `patch` or `other` as D-3, D-4, D-7 and D-8 say; a nested Berry `file:` is located under its parent's directory; Yarn 1's GitHub forms are `git` with their commit and a bare `./` range is `file:` | `TestLocalKinds`, `TestV1HostedAndBarePaths` in `internal/yarnlock` |
-| AC2 | A path that is absolute, has a backslash, a colon, a control character, a leading `~`, is `.` or names a tarball is not followed; in Yarn 1 neither is one with a `..` segment; in Berry a `..` is followed when the join with the declarer's directory stays in the project, also through a nested local package, and not when it leaves; a Berry declarer that is a registry entry or no entry of the lockfile is not followed | `TestLocalPathSafety`, `TestBerryLocalDeclarers` in `internal/yarnlock`; `TestYarnTwoParentsGraph`, `TestYarnTwoParents` |
+| AC2 | A path that is absolute, has a backslash, a colon, a control character, a leading `~`, is `.` or names a tarball is not followed; in Yarn 1 neither is a lockfile key path with a `..` segment after Yarn's rewrite (a member's `file:../shared` is followed as `file:packages/shared`); in Berry a `..` is followed when the join with the declarer's directory stays in the project, also through a nested local package, and not when it leaves; a Berry declarer that is a registry entry or no entry of the lockfile is not followed | `TestLocalPathSafety`, `TestBerryLocalDeclarers` in `internal/yarnlock`; `TestYarnTwoParentsGraph`, `TestYarnTwoParents`; `TestYarnV1ParentPath` |
 | AC3 | The copy graph of each fixture has a node per followed local package at `<name>@<protocol>:<path>`, not public, with resolved edges from its declarer and to its recorded dependencies, none from a `link:`; git, URL and unread entries have no node and their edges are `unsupported_resolution` | `TestYarnLocalGraph` in `audit/internal/parse/yarn` |
 | AC4 | A registry package reached only through a local package has the declarer's scope and a path through it; one reached only through a local development root is `dev`; one reached only through a git package stays unreached | `TestYarnLocalScope` |
 | AC5 | The limits: the git and URL count, the unread count of D-8 only, and the unreached count without the packages local packages reach; `berry-protocols` gives 1, 1 and none | `TestYarnLocalScope`, `TestYarnProtocols` |
@@ -315,3 +320,146 @@ state the new behavior; the run log records the evidence.
 13. Fixtures match Yarn's output: `uid ""` on the v1 `link:` entry and `::hash=…&locator=` on the
     Berry `file:` tarball.
 14. The rules page names every D-3 refusal, the control character and `.` included.
+
+### Amendment (2026-12-21): a followed local package is no project of its own
+
+Found by the Yarn sample capture (#407): a Yarn 1 root's `file:./tools/<dir>` development
+dependency was followed by the lockfile (D-3, D-6) but discovery also listed `tools/<dir>` as an
+npm project with no lockfile, so the run was incomplete and the SBOM gained an unavailable input.
+Discovery now treats a local package whose dependencies the owner's lockfile records as part of
+the owner's project, as it treats a workspace member: a followed Yarn `file:` or `portal:` entry
+at the path the lockfile records from its own directory (Berry by its joined path; Yarn 1 writes
+every manifest's relative path from the lockfile's directory before it forms the key, see the D-3
+amendment) and a directory an npm v2 or v3 lockfile links to and records. A `link:` package, a
+directory the lockfile does not record, one that keeps its own lockfile and the local packages
+of an owner that is not audited stay projects of their own. A joined local directory that is
+itself a workspace root does not claim its own members: they stay separate projects, which
+keeps them audited (recall first). The scan root is visited before the other directories, so it
+claims a member or local package whose name sorts before `.`. A lockfile from a Yarn release
+before 1.0, which may record a member's path as declared, is read the same way.
+No saved field changes (`TestDetectLocalPackages`, `TestDetectRootClaimsFirst` in
+`audit/internal/run`; `docs/audit/reference/rules/discovery.md`).
+The Remediation Agent's inventory claims the same directories since the amendment below.
+
+### Amendment (2026-12-22): the Agent's inventory shares the local package rule
+
+**Bug.** The Remediation Agent's `inventory` refused a real capture that Audit had completed: the
+Yarn 1 sample `vuln-yarn-classic` declares `file:./tools/<dir>`, Audit claimed `tools/<dir>` for
+the root project (amendment above), and the Agent listed it as a project with no lockfile and
+stopped with `project "tools/<dir>" requires one supported lockfile; found []`. The two tools
+disagreed on a repository's projects, so the run could not be bound.
+
+**Shared rule and its boundary.** The rule moves from Audit's `run` and `parse/npm` packages into
+`internal/nodelocal`. `Directories(manager, lock)` lists the directories, relative to the
+lockfile's directory, of a Yarn lockfile's followed `file:` and `portal:` entries and an npm v2 or
+v3 lockfile's link targets with a package entry of their own; pnpm, another manager and an
+undecodable lockfile list none. The package also owns the npm lockfile location rules, `Inside`
+and `Installation`, which Audit's npm parser calls for its linked and copied locations, so one
+definition decides both. `nodelocal` imports only the standard library and `internal/yarnlock`,
+never either tool; Audit's `TestNoForbiddenImports` allows it. The npm reader decodes only the
+version, packages, `link` and `resolved` fields, so a v2 or v3 lockfile with a wrong-typed field
+elsewhere still lists its link targets where the npm parser refuses the file (`TestNPM`).
+
+**The Agent's claim.** `nodeProjects` in `agent/internal/intake/inventory.go` claims a listed
+directory for the owner when it is no workspace member of any project, holds committed inputs,
+and keeps no Node lockfile of its own, as Audit's `collect` does. A claimed directory is skipped;
+it adds no member and no binding input. A workspace member that is also a link target stays a
+member.
+
+**Root first.** The Agent visits `.` before the other directories, as Audit does, so the root
+claims a member or local package whose name sorts before `.` bytewise, such as `-m` or
+`(group)`. Projects are sorted by directory afterwards, so their order is unchanged.
+
+**Visit order (review of 2026-12-22).** Both tools claim in one sorted pass, so a review asked
+whether a local package that sorts before its owner, such as `a/` for an owner `b/` declaring
+`file:../a`, is visited while the owner's claim is still empty. No manager's lockfile can produce
+one. `Directories` lists only paths inside the lockfile's directory: a Yarn 1 key is relative to
+the lockfile and one with a `..` segment is not followed; Berry joins the path to its declarer's
+directory and drops a join that leaves the lockfile's directory; an npm link target must pass
+`Inside`. `Directories` checks `Inside` on Yarn's paths too, so the guarantee is stated where the
+claim depends on it. A listed directory is therefore a descendant of its owner, and a non-root
+owner sorts before its descendants. Only the root needs moving to the front, for a descendant
+such as `-zz-sib` that sorts before `.`. A second pass would change no result, so none is added.
+For an owner `b/` declaring `file:../a`, both tools leave `a/` a project of its own: Audit lists
+it without a lockfile and the Agent refuses it, as for any directory the lockfile does not
+follow.
+
+**Acceptance.** No saved field and no request byte changes.
+
+- `TestNPM` and `TestYarn` (`internal/nodelocal`): v2, v3, a link to another link, a link out of
+  the project or into `node_modules`, v1, wrong-typed fields; Berry `file:`, `portal:` and
+  `link:`, Yarn 1 and a climbing path.
+- `TestLocations` (`internal/nodelocal`): the location rules Audit's npm parser shares.
+- `TestInventoryLocalPackages` (`agent/internal/intake`): Yarn 1 at the root and in a nested
+  owner, Berry `file:` and `portal:`, npm v2 and v3 link targets and a member that is also a link
+  target are claimed; a local package with its own lockfile stays a project; Berry `link:`, pnpm
+  `file:`, an unrecorded directory, npm v1 and a local package holding only `npm-shrinkwrap.json`
+  are refused.
+- `TestInventoryRootClaimsFirst` (`agent/internal/intake`).
+- `TestInventoryLocalPackageOrder` (`agent/internal/intake`) and `TestDetectLocalPackageOrder`
+  (`audit/internal/run`): an owner `b/` declaring `file:../a` in Yarn 1, Berry and npm leaves `a/`
+  its own project in both tools; a Berry member's sibling `-zz-sib` is claimed from a nested owner
+  `app/` and from the root. Without the root-first visit or the claim these cases fail.
+- `TestYarn` (`internal/nodelocal`) adds a Berry path that climbs out of the lockfile's
+  directory, which is not listed, and a member's sibling, which is.
+- `TestLocalPackageInputs` (`agent/internal/intake`): for an npm v3 link target and a Berry
+  `portal:`, `committedInputs` pins the owner's roles only, `verifySelectors` reconciles the
+  root's local selector, and `Bind` accepts the capture.
+- `TestDetectLocalPackages` (`audit/internal/run`) gains the `npm-shrinkwrap.json` case on
+  Audit's side.
+- The real Yarn 1 capture of `vuln-yarn-classic` inventories with exit 0.
+
+**Known limits.**
+
+1. The Agent counts `npm-shrinkwrap.json` as a Node lockfile and Audit's discovery does not, so a
+   local package that holds only that file is claimed by Audit and refused by the Agent. The
+   Agent fails closed. Aligning them changes how both tools treat a shrinkwrap everywhere, which
+   needs its own decision.
+2. A claimed local package's own `package.json` is neither a pinned binding input nor
+   reconciled by `verifySelectors`; only the owner's manifests and lockfile are. Audit's capture
+   does not record it either.
+
+The Agent's guide ([how it works](../../../docs/agent/how-it-works.md#coverage-limits)) states
+both limits; the Agent intake specification
+([03](../agent/framework-rebuild/03-audit-intake.md)) points here.
+
+### Yarn 1 path rewrite (2026-12-21)
+
+1. Yarn 1 rewrites each `file:` and `link:` range of every manifest it reads before it forms the
+   key (`src/util/normalize-manifest/resolve-relative.js`): the path is joined to the manifest's
+   directory and made relative to the lockfile's folder, `.` for the folder itself, with a
+   leading `./` only when the range had one and the result does not climb. A bare `./` range is
+   not rewritten; an absolute path becomes a path relative to where the project lies, which the
+   lockfile alone does not tell, so it stays a gap. Yarn 1.22.22, run offline on invented manifests,
+   wrote `file:./packages/a/libs/x` for `file:./libs/x` in `packages/a`, `file:packages/shared`
+   for `file:../shared`, `link:shared-link` for `link:../../shared-link` and `file:./tools/x` for
+   `file:./tools/x/` at the root.
+2. A member's declaration, saved as the digest of its text, is matched to the key it forms from
+   the member's directory: the digest is compared with the shortest relative spellings of each
+   key's path, with or without `./` and a trailing slash. A key another manifest formed from the
+   same text is not matched. A path spelled another way, such as `./a/../b`, stays a gap
+   (`TestV1PathKey`, `TestV1ResolveFromDeclarer`).
+3. Yarn 1 records a local package's own `file:` and `link:` dependencies relative to its cache
+   copy, not to the project (Yarn 1.22.22 wrote
+   `file:../cache/v6/npm-zz-tools-…/node_modules/zz-tools/nested` for `file:./nested` in
+   `tools/x`, keyed `file:./tools/x/nested`). Such a dependency that names no key resolves to the
+   one entry of that name whose keys all name a local path; with several it stays a gap (D-6;
+   `TestV1ResolveFromDeclarer`).
+4. The registry packages a member's local package brings in take the member, its scope and a
+   path through the local package, `dev` when the member declares it in `devDependencies`
+   (`TestYarnV1MemberLocals`). Saved declarations keep the digest of the manifest's text; no
+   saved field changes.
+5. Review r1: the rewrite starts from the member's own directory, also for a member whose package
+   name was not kept and so has no locator; an entry's ranges start from the lockfile's folder. A
+   backslash in the path is read as a slash. A member's `file:` tarball is keyed as any path and
+   stays an unread entry. A `file:` or `link:` range that names no key is not resolved to the
+   workspace member of its name, since Yarn 1 tries the exotic resolvers first
+   (`package-request.js`); a saved digest does not show its protocol, so this holds for ranges
+   read as written, as the Agent's selector check reads them (`TestV1PathRangeNotMember`,
+   `TestYarnDriftV1Local`, `TestYarnV1LocalSelectors`).
+6. #436 (2026-12-22): a member's `file:../shared` needs no declarer lookup in the lockfile
+   reader, because the rewrite above already keys it from the lockfile's folder. Two members that
+   declare it reach one local package, its own `file:../util` is followed through the cache path,
+   and its registry packages take both members; a key path that climbs out stays a gap, as does
+   a cache path when two local entries share the name. Fixture `v1-parent-path`, from Yarn 1.22.22
+   offline (`TestYarnV1ParentPath`; `TestYarnV1ParentPathRun` replays byte for byte).

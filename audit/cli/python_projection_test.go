@@ -94,6 +94,7 @@ func pipfileLockOn(version string) string {
 // TestPythonCurrentBinding: a .python-version governs, then a lock record, then the project
 // floor as written; a local and a lock value on different lines leave Python unbound.
 func TestPythonCurrentBinding(t *testing.T) {
+	parallel(t)
 	manifest := func(spec string) string {
 		return "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\nrequires-python = \"" + spec +
 			"\"\ndependencies = [\"zz-tool>=1.0.0\", \"zz-web>=1.0.0\"]\n"
@@ -188,6 +189,7 @@ func changeFor(t *testing.T, entry facts.ProjectCandidates, p facts.RuntimeProje
 // blocker for the fix needing a newer line. The current assessment is unchanged, and raw
 // replay reproduces the projection with no request.
 func TestPythonProjectionPlan(t *testing.T) {
+	parallel(t)
 	out := pythonFixtureRun(t, "python-eol-plan", pythonFixtureRegistry(t, "python-eol-plan", nil), nil)
 	checkPythonBase(t, "python-eol-plan", out)
 	entry, p := projectionOf(t, out)
@@ -295,6 +297,7 @@ var paddedPatch = regexp.MustCompile(`(^|[^0-9.])[0-9]+\.[0-9]+\.0($|[^0-9.])`)
 // invented .99999 ceiling or a padded .0 patch, whether the line is bound exactly, by a floor or
 // not at all.
 func TestPythonNoInventedPatch(t *testing.T) {
+	parallel(t)
 	floor := "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.9\"\ndependencies = [\"zz-tool>=1.0.0\", \"zz-web>=1.0.0\"]\n"
 	unbound := "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\ndependencies = [\"zz-tool>=1.0.0\", \"zz-web>=1.0.0\"]\n"
 	for _, tc := range []struct {
@@ -325,6 +328,7 @@ func TestPythonNoInventedPatch(t *testing.T) {
 // unknown with metadata_unavailable and appends no action for it; the other change is kept and
 // the finding stays.
 func TestPythonProjectionPartialProvider(t *testing.T) {
+	parallel(t)
 	registry := pythonFixtureRegistry(t, "python-eol-plan", map[string]int{"zz-web/2.0.0": 500})
 	out := pythonFixtureRun(t, "python-eol-plan", registry, nil)
 	entry, p := projectionOf(t, out)
@@ -359,6 +363,7 @@ func TestPythonProjectionPartialProvider(t *testing.T) {
 // evaluated, missing metadata is unknown, and implementation and platform markers stay open. The
 // Pipfile.lock bound to 3.9.18 is still evaluated on 3.12. Raw replay reproduces it.
 func TestPythonProjectionMarkers(t *testing.T) {
+	parallel(t)
 	out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil), nil)
 	entry, target := projectionOf(t, out)
 	if target.Line != "3.15" || !slices.Contains(entry.Runtime.Limits, "projection_blocked:3.14") {
@@ -447,6 +452,7 @@ func TestPythonProjectionMarkers(t *testing.T) {
 // lock's python-versions, read from the lifecycle capture in Poetry's syntax, block a line
 // they exclude, and the lock must be regenerated.
 func TestPythonProjectionPoetryRequiresPython(t *testing.T) {
+	parallel(t)
 	manifest := "[tool.poetry]\nname = \"zz-app\"\nversion = \"0.1.0\"\n\n[tool.poetry.dependencies]\n" +
 		"python = \"~3.9\"\nzz-tool = \">=1.0.0\"\nzz-web = \">=1.0.0\"\n"
 	lock := "[[package]]\nname = \"zz-tool\"\nversion = \"1.0.0\"\noptional = false\npython-versions = \"*\"\n" +
@@ -476,6 +482,7 @@ func TestPythonProjectionPoetryRequiresPython(t *testing.T) {
 // because extras are not bound, so the projection lists it as unknown with extras_unbound and
 // is never compatible behind it, even when the extra's own dependency is affected and unreached.
 func TestPythonProjectionExtraNeverClears(t *testing.T) {
+	parallel(t)
 	manifest := "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.9\"\n" +
 		"dependencies = [\"zz-fast[speed]>=1.0.0\", \"zz-web>=1.0.0\"]\n"
 	lock := "version = 1\nrevision = 3\nrequires-python = \">=3.9\"\n\n[[package]]\nname = \"zz-app\"\nversion = \"0.1.0\"\n" +
@@ -506,6 +513,7 @@ func TestPythonProjectionExtraNeverClears(t *testing.T) {
 // is appended with the current recommendation of its affected copy, so the action keeps the
 // original advisory, and the change is recorded. No appended action is ever unlinked.
 func TestPythonProjectionActivatedKeepsAdvisory(t *testing.T) {
+	parallel(t)
 	manifest := "[project]\nname = \"zz-app\"\nversion = \"0.1.0\"\nrequires-python = \">=3.9\"\n" +
 		"dependencies = [\"zz-tool>=1.0.0\", \"zz-web>=1.0.0; python_full_version >= '3.10'\"]\n"
 	lock := "version = 1\nrevision = 3\nrequires-python = \">=3.9\"\n\n[[package]]\nname = \"zz-app\"\nversion = \"0.1.0\"\n" +
@@ -549,6 +557,7 @@ func TestPythonProjectionActivatedKeepsAdvisory(t *testing.T) {
 // named in the limits, and a projection that could judge no recommendation is unknown, never
 // conditional.
 func TestPythonProjectionGraphUnavailable(t *testing.T) {
+	parallel(t)
 	t.Run("one input", func(t *testing.T) {
 		pipfile := `{"_meta":{"pipfile-spec":5,"requires":{"python_full_version":"3.9.18"}},"default":{},"develop":{}}`
 		out := pythonFixtureRun(t, "python-markers", pythonFixtureRegistry(t, "python-markers", nil),

@@ -8,10 +8,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/internal/nodelocal"
 )
 
 // ErrCopyLockVersion identifies a v1 lockfile without exact install locations.
@@ -37,15 +37,15 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 		locals[member] = true
 	}
 	for _, entry := range lock.Packages {
-		if entry != nil && entry.Link && safeCopyLocation(entry.Resolved) {
+		if entry != nil && entry.Link && nodelocal.Inside(entry.Resolved) {
 			locals[entry.Resolved] = true
 		}
 	}
 	for location, entry := range lock.Packages {
-		if entry == nil || entry.Link || !safeCopyLocation(location) {
+		if entry == nil || entry.Link || !nodelocal.Inside(location) {
 			continue
 		}
-		_, name, installed := installation(location)
+		_, name, installed := nodelocal.Installation(location)
 		if !installed && !locals[location] {
 			continue
 		}
@@ -86,7 +86,7 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 		root := member
 		if member == "." {
 			root = ""
-		} else if !safeCopyLocation(member) {
+		} else if !nodelocal.Inside(member) {
 			return facts.Graph{}, errors.New("invalid npm workspace location")
 		}
 		manifest := path.Join(member, "package.json")
@@ -109,15 +109,9 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 	return graph, nil
 }
 
-func safeCopyLocation(location string) bool {
-	return location != "" && location != "." && location != ".." && !path.IsAbs(location) &&
-		path.Clean(location) == location && !strings.HasPrefix(location, "../") &&
-		!strings.ContainsAny(location, "\\:") && strings.IndexFunc(location, unicode.IsControl) < 0
-}
-
 func bundleOwner(nodes map[string]facts.Node, location string) string {
 	for {
-		parent, _, _ := installation(location)
+		parent, _, _ := nodelocal.Installation(location)
 		node, ok := nodes[parent]
 		if !ok {
 			return ""
@@ -161,7 +155,7 @@ func appendCopyEdges(edges []facts.Edge, nodes map[string]facts.Node, lock lockf
 			continue
 		}
 		from := location
-		if parent, _, installed := installation(location); edge.Kind == "peer" && manifest == "" && installed {
+		if parent, _, installed := nodelocal.Installation(location); edge.Kind == "peer" && manifest == "" && installed {
 			// A peer resolves beside or above an installed package.
 			from = parent
 		}

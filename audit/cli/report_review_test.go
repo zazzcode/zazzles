@@ -13,6 +13,7 @@ import (
 
 // R1: a run whose advisory sources were not fetched marks them as limiting trust.
 func TestReportMarksSourcesNotFetched(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -28,6 +29,7 @@ func TestReportMarksSourcesNotFetched(t *testing.T) {
 // P5: stored records whose Left open line IDs differ from the placement fall back to the
 // records' lists; a line never shows a count over an empty list.
 func TestReportResidualIDMismatch(t *testing.T) {
+	parallel(t)
 	out := copyBundle(t, queryTwoControllers(t))
 	records := storedDependencyRecords(t, out)
 	renamed := ""
@@ -63,6 +65,7 @@ func TestReportResidualIDMismatch(t *testing.T) {
 // S5: the first screen's text is in the static markup and in no script element; a mutation that
 // moves it into a script fails this.
 func TestFirstScreenTextIsStatic(t *testing.T) {
+	parallel(t)
 	out := queryTwoControllers(t)
 	doc := reportDoc(t, out)
 	s := screenOffsets(t, doc)

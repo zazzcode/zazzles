@@ -1,0 +1,1609 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-1ViiHTpgitVmlyXXLtf6mGpx6QqrmbXe7KHUemsPnGk='; base-uri 'none'; form-action 'none'">
+<title>vuln-yarn-berry · Dependency Audit</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23165f52'/%3E%3Cpath d='M6 7H19L7 19H20' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<noscript><style>.more-toggle,.more-label,.action-filter{display:none}.scroll tbody.more{display:table-row-group!important}</style></noscript>
+</head>
+<body data-default-view="rows">
+<header><div class="logo"><b aria-hidden="true">Z</b>Zazzles</div><h1>vuln-yarn-berry <small>Dependency Audit</small></h1>
+<div class="view" role="group" aria-label="View" hidden><button data-view="rows">Expandable rows</button><button data-view="cards">Report cards</button><button data-view="split">Split view</button></div><p class="sub">Revision <code>f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f</code> · <time>2026-12-22T13:07:26.668669Z</time> · all scope</p>
+<nav><a href="#actions">Proposed changes (6)</a> <a href="#decisions">Needs a decision (1)</a> <a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
+<section class="scope" id="verdict">
+
+<h2>Remediation overview</h2>
+<a href="#actions">Proposed remediation plan</a> · Assumes every proposed step succeeds. Changes are unverified.
+
+<div class="metrics">
+<a href="#instances">Affected dependency instances<b>7</b></a>
+<a href="#actions">Covered by proposed plan<b>6</b></a>
+<a class="warn" href="#decisions">Remaining after proposed changes<b>1</b><small>Still affected if all steps succeed</small></a>
+<a href="#refactors" data-filter-plan="refactor">Refactor likely<b>0</b></a>
+<a href="#advisories">Security advisories<b>10</b><small>Distinct advisory IDs</small></a></div>
+<div class="severity"><b>Instance severity</b><b>Critical</b><b>High</b><b>Moderate</b><b>Low</b><b>Unknown</b><b>Total</b>
+<span>Production</span><b>1</b><b>4</b><b>1</b><b>0</b><b>0</b><b>6</b><span>Development</span><b>1</b><b>0</b><b>0</b><b>0</b><b>0</b><b>1</b><span>All scopes</span><b>2</b><b>4</b><b>1</b><b>0</b><b>0</b><b>7</b></div>
+<details><summary>How instances are counted</summary>Each affected installation at a location in a project counts once, at its highest recorded severity. A package version can have multiple installations. Advisory IDs can affect multiple projects.</details>
+<details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
+<p>7 affected copies in 1 project: 6 production, 1 development.</p><p>Planned: 6 cleared by 6 rows. Left: 1 in 1 line. Code change likely: 0 rows.</p><p>Decision set: rows 7, 8, 9, 10, 11, 12. Open their records; every other row is complete here.</p>
+<div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>1</td><td>4</td><td>1</td><td>0</td><td>6</td></tr><tr><td>dev</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></div>
+</section></details></section>
+<section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>Usage and test coverage require verification. </small></summary>
+<a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>. Target revision <code>f2d6f1cc</code>.</dd><dt>Project root (yarn)</dt><dd>tool <code>osv-scanner 2.7.1</code>, lockfile <code>yarn.lock</code> <code>sha256:f2e7414e</code>. Candidate evaluation: on. Runtime: <code>node</code> <code>24.0.0</code> (supported); target <code>26.x</code> (<code>newest_maintained</code>; fallback <code>24.x</code>).</dd><dt>Advisory sources</dt><dd><code>FIRST EPSS</code> <code>fetched</code>, <code>CISA KEV</code> <code>fetched</code>, <code>NVD</code> <code>fetched</code>, <code>OSV</code> <code>fetched</code>.</dd><dt>Usage scan</dt><dd><span class="flag">Coverage gap</span> not assessed.</dd><dt>Vendored contents</dt><dd>inspected, 0 archives (<code>--inspect-artifacts</code>).</dd><dt>Limits</dt><dd><span class="flag">Coverage gap</span> <code>repository discovery skipped 2 build, cache, metadata or output directories</code>; <code>. (yarn): 1 patched copies: advisories are matched on the unpatched version</code>.</dd><dt>Other units, not used below</dt><dd>7 affected package versions; 10 advisories; 10 advisory ID sets; 10 occurrences.</dd></dl>
+<ul class="release-age"><li><code>.</code> (yarn): Release age: declared 4320 minutes (<code>.yarnrc.yml</code>); effective 4320 minutes (<code>.yarnrc.yml</code>).</li></ul>
+<div class="runtime-block" data-block="runtime"><h3>Runtime lifecycle</h3><ul><li>Runtime status: <code>node</code> <code>supported</code> (2 <code>supported</code> of 2 rows).</li><li>Lifecycle assessed <code>2026-12-22T13:07:26.668669Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:38481634</code>.</li><li>Not available: package freshness not requested.</li><li>Full lifecycle: <a href="#runtime">Runtime lifecycle</a>, <code>findings.runtimes</code> and <code>audit query runtime</code>.</li></ul></div></details></section>
+<details class="ledger no-print" id="ledger"><summary>Saved dependency records · 12 rows</summary>
+<section class="scope"><h2>Workspace members of <code>.</code> (yarn)</h2><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
+<div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
+<tr><td><code>.</code></td><td>0/0/0/0/0</td><td>0/0/0/0/0</td><td>0</td></tr><tr><td><code>packages/api</code></td><td>0/4/1/0/0</td><td>0/0/0/0/0</td><td>3</td></tr><tr><td><code>packages/shared</code></td><td>0/0/1/0/0</td><td>0/0/0/0/0</td><td>0</td></tr><tr><td><code>packages/web</code></td><td>1/1/1/0/0</td><td>1/0/0/0/0</td><td>2</td></tr></tbody></table></div></section>
+<section class="scope" id="saved-actions" data-section="actions"><h2>Actions</h2>
+<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
+<div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
+<label>Action <select data-filter="class"><option value="">all</option><option>runtime-prerequisite</option><option>remove-unused</option><option>refresh-in-range</option><option>bump</option><option>major</option><option>parent-led</option><option>override</option><option>replace</option><option>none</option></select></label>
+<label>Text <input type="search" data-filter="text"></label></div>
+<h3>Actions in order: <code>.</code> (yarn, <code>package.json</code>)</h3><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
+<div class="scroll"><table class="actions-table" data-actions><thead><tr><th>#</th><th>ID</th><th>Subject</th><th>Declared</th><th>Installed</th><th>Scope</th><th>Used</th><th>Affected C/H/M/L/U</th><th>Action</th><th>Target</th><th>Alone</th><th>Clears</th><th>Leaves</th><th>Open</th><th>Runtime</th><th>Flags</th></tr></thead>
+<tbody class="action" data-id="set:.:refresh" data-scope="prod" data-class="refresh-in-range">
+<tr class="action-row"><td>1</td><td>set:.:refresh</td><td><a href="#d-c8ac0d249a">refresh set</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>refresh-in-range</td><td>-</td><td>1</td><td>1</td><td>0</td><td>6</td><td>-</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Packages: <code>ansi-regex</code>.</p>
+
+
+
+<p>Clears:</p><ul><li>ansi-regex 3.0.0 · ansi-regex@3.0.0 → 3.0.1</li></ul>
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/api/package.json:strip-ansi" data-scope="prod" data-class="refresh-in-range">
+<tr class="action-row"><td>2</td><td>dep:packages/api/package.json:strip-ansi</td><td><a href="#d-7fd26b5419">strip-ansi</a></td><td>4.0.0</td><td>4.0.0</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>refresh-in-range</td><td>-</td><td>0</td><td>in #1</td><td>0</td><td>6</td><td>-</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 1 (<code>set:.:refresh</code>).</p>
+
+
+
+
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/web/package.json:minimist" data-scope="dev" data-class="bump">
+<tr class="action-row"><td>3</td><td>dep:packages/web/package.json:minimist</td><td><a href="#d-ba855402cc">minimist</a></td><td>1.2.5</td><td>1.2.5</td><td>dev</td><td>n/a</td><td>1/0/0/0/0</td><td>bump</td><td>1.2.8</td><td>1</td><td>1</td><td>0</td><td>5</td><td>-</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
+
+
+
+<p>Clears:</p><ul><li>minimist 1.2.5 · minimist@1.2.5 → 1.2.8</li></ul>
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/web/package.json:json5" data-scope="prod" data-class="bump">
+<tr class="action-row"><td>4</td><td>dep:packages/web/package.json:json5</td><td><a href="#d-5f38ad89c5">json5</a></td><td>2.2.1</td><td>2.2.1</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>bump</td><td>2.2.3</td><td>1</td><td>1</td><td>0</td><td>4</td><td>node &gt;=6</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Also edit <code>dep:packages/api/package.json:json5</code>. Code change unlikely: within the installed line.</p>
+
+
+
+<p>Clears:</p><ul><li>json5 2.2.1 · json5@2.2.1 → 2.2.3</li></ul>
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/api/package.json:ws" data-scope="prod" data-class="bump">
+<tr class="action-row"><td>5</td><td>dep:packages/api/package.json:ws</td><td><a href="#d-044969c73a">ws</a></td><td>8.17.0</td><td>8.17.0</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>bump</td><td>8.23.4</td><td>1</td><td>1</td><td>0</td><td>3</td><td>node &gt;=10.0.0</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
+
+
+
+<p>Clears:</p><ul><li>ws 8.17.0 · ws@8.17.0 → 8.23.4</li></ul>
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/shared/package.json:cookie-parser" data-scope="prod" data-class="parent-led">
+<tr class="action-row"><td>6</td><td>dep:packages/shared/package.json:cookie-parser</td><td><a href="#d-96dc1a929d">cookie-parser</a></td><td>1.4.6</td><td>1.4.6</td><td>prod</td><td>n/a</td><td>0/0/1/0/0</td><td>parent-led</td><td>1.4.7</td><td>1</td><td>1</td><td>0</td><td>2</td><td>node &gt;= 0.8.0</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
+
+
+
+<p>Clears:</p><ul><li>cookie 0.4.1 · cookie@0.4.1</li></ul>
+</details></td></tr></tbody>
+<tbody class="action" data-id="set:.:override" data-scope="prod" data-class="override" data-flags="step">
+<tr class="action-row"><td>7</td><td>set:.:override</td><td><a href="#d-d325e01dc9">override set</a></td><td>-</td><td>-</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>override</td><td>-</td><td>1</td><td>1</td><td>0</td><td>1</td><td>-</td><td>step</td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No command (<code>template_not_implemented</code>). Packages: <code>path-to-regexp</code>.</p>
+
+
+
+<p>Clears:</p><ul><li>path-to-regexp 1.2.1 · path-to-regexp@1.2.1 → 1.9.0</li></ul>
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/api/package.json:page" data-scope="prod" data-class="override">
+<tr class="action-row"><td>8</td><td>dep:packages/api/package.json:page</td><td><a href="#d-652911e045">page</a></td><td>1.11.6</td><td>1.11.6</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>override</td><td>-</td><td>0</td><td>in #7</td><td>0</td><td>1</td><td>-</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 7 (<code>set:.:override</code>).</p>
+
+
+
+
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/web/package.json:node-serialize" data-scope="prod" data-class="replace">
+<tr class="action-row"><td>9</td><td>dep:packages/web/package.json:node-serialize</td><td><a href="#d-a1a046260d">node-serialize</a></td><td>0.0.4</td><td>0.0.4</td><td>prod</td><td>n/a</td><td>1/0/0/0/0</td><td>replace</td><td>-</td><td>0</td><td>0</td><td>1</td><td>1</td><td>-</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Leaves 1 (see Left open).</p>
+
+
+
+
+<p>Leaves: <a href="#l-d75bba9327"><code>dep:packages/web/package.json:node-serialize#no_clearing_release</code></a></p></details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/api/package.json:json5" data-scope="prod" data-class="none">
+<tr class="action-row"><td>10</td><td>dep:packages/api/package.json:json5</td><td><a href="#d-6b7777c3fc">json5</a></td><td>2.2.1</td><td>2.2.1</td><td>prod</td><td>n/a</td><td>0/1/0/0/0</td><td>none</td><td>-</td><td>0</td><td>in #4</td><td>0</td><td>1</td><td>-</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 4 (<code>dep:packages/web/package.json:json5</code>).</p>
+
+
+
+
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/api/package.json:@harborview/shared" data-scope="prod" data-class="none">
+<tr class="action-row"><td>11</td><td>dep:packages/api/package.json:@harborview/shared</td><td><a href="#d-9aeedab579">@harborview/shared</a></td><td>workspace:*</td><td>-</td><td>prod</td><td>n/a</td><td>0/0/1/0/0</td><td>none</td><td>-</td><td>0</td><td>in #6</td><td>0</td><td>1</td><td>-</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 6 (<code>dep:packages/shared/package.json:cookie-parser</code>).</p>
+
+
+
+
+</details></td></tr></tbody>
+<tbody class="action" data-id="dep:packages/web/package.json:@harborview/shared" data-scope="prod" data-class="none">
+<tr class="action-row"><td>12</td><td>dep:packages/web/package.json:@harborview/shared</td><td><a href="#d-d128a5c373">@harborview/shared</a></td><td>workspace:*</td><td>-</td><td>prod</td><td>n/a</td><td>0/0/1/0/0</td><td>none</td><td>-</td><td>0</td><td>in #6</td><td>0</td><td>1</td><td>-</td><td></td></tr>
+<tr class="action-detail"><td colspan="16"><details><summary>Detail</summary><p>No package-manager command. Its copies are cleared by row 6 (<code>dep:packages/shared/package.json:cookie-parser</code>).</p>
+
+
+
+
+</details></td></tr></tbody>
+</table></div>
+
+</section>
+<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
+
+<div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
+<tbody class="left" data-line="dep:packages/web/package.json:node-serialize#no_clearing_release" data-kind="dependency residual" id="l-d75bba9327">
+<tr class="left-row"><td>dep:packages/web/package.json:node-serialize#no_clearing_release</td><td>dependency residual</td><td>node-serialize 0.0.4</td><td>node-serialize</td><td>1</td><td>critical</td><td>prod</td><td>replace node-serialize</td></tr>
+<tr class="left-detail"><td colspan="8"><details><summary>1 left copy</summary><ul><li data-copy="c-1fecde897d">node-serialize 0.0.4 · node-serialize@0.0.4</li></ul>
+</details></td></tr></tbody>
+</table></div>
+
+</section></details>
+<style>:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:white;border-bottom:1px solid var(--line);padding:20px max(4%,(100% - 1320px)/2)}
+main{width:92%;max-width:1320px;margin:auto;padding-bottom:60px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.22;margin:12px 0}
+h1{font-size:clamp(24px,3vw,34px)}h2{font-size:22px}h3{font-size:17px}
+.logo,.view,.tools,.pager,.pane-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.logo{font-size:17px;color:var(--green);font-weight:750}
+.logo b{background:var(--green);color:white;border-radius:6px;font:bold italic 20px/26px system-ui;width:26px;text-align:center}
+button,input,select{font:inherit;max-width:100%;padding:7px 11px;border:1px solid #abc0c2;background:white;color:var(--green);border-radius:6px}
+button,summary{cursor:pointer;font-weight:650}
+button:disabled{cursor:default;color:var(--muted);background:var(--bg)}
+button:hover:enabled,summary:hover{background:#eaf4f1;color:#10473e}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--green);color:white}
+:focus-visible{outline:3px solid #1570ad;outline-offset:2px}
+a,summary{color:var(--green)}a:hover{color:#0d473d}
+code,pre{font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+pre{background:var(--ink);color:white;border-radius:6px;padding:12px}
+.disclosure>summary{font-size:17px;padding:8px}
+.disclosure>summary small{display:block;color:var(--muted);font-weight:400;margin:5px 0 0 18px}
+.pager,.pane-nav,.tools{margin:12px 0}
+.pane-nav strong{margin-right:auto}
+.split{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);align-items:start;gap:16px}
+.choices{position:relative;max-height:65vh;overflow:auto;display:grid;gap:5px;padding:6px}
+.choices button{text-align:left;white-space:pre-line}
+.choices button[aria-current=true]{background:#e1f2ea;box-shadow:inset 4px 0 var(--green);border-color:var(--green)}
+@media(max-width:760px){.split{display:block}.choices{max-height:32vh}}
+@media print{
+ .tools,.view,.pager,.choices,.pane-nav,button,.no-print{display:none!important}
+ main{width:100%;padding:0}.split{display:block}
+ details::details-content{content-visibility:visible!important;display:block!important}
+ .scroll{overflow:visible}table{min-width:0!important;table-layout:fixed;font-size:10px}
+ td,th{white-space:normal!important;overflow-wrap:anywhere!important}
+}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.runtime-lifecycle{min-width:72rem;font-size:14px;line-height:1.45}
+.runtime-lifecycle :is(th,td,code){overflow-wrap:break-word;word-break:normal}.runtime-lifecycle :is(th,td){padding:8px 10px}
+.runtime-lifecycle th{white-space:nowrap}
+.runtime-lifecycle td:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(6)){white-space:nowrap}
+.runtime-lifecycle td:nth-child(4){min-width:16rem}.runtime-lifecycle td:nth-child(8){min-width:14rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h5{margin:0 0 8px;font-size:15px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-severity{text-transform:capitalize}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+.flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
+.note-callout{margin:8px 0 6px;padding:7px 12px;border-left:3px solid #d9a47e;background:#fffaf5;border-radius:0 6px 6px 0;line-height:1.5}
+.conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
+.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
+.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
+.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+.more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
+.more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
+.index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
+.warning{color:#8c401d;font-weight:600}
+body{--mint:#e5f3ed}
+header{display:grid;grid-template-columns:1fr auto;gap:7px 20px;align-items:center}
+header nav{grid-area:1/2;justify-content:end}
+header .view{grid-area:2/2;justify-self:end;background:#e8efed;border-radius:8px;padding:4px;gap:3px}
+header p,header h1{margin:0}
+header small{font-size:.62em;color:var(--muted)}
+nav,.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+a{font-weight:580;text-underline-offset:3px}
+nav a{text-decoration:none}a:hover{text-decoration:underline}
+.indexes a,.links a{padding:8px 12px;border-radius:6px;background:var(--mint)}
+.indexes a[aria-current]{background:var(--green);color:white}
+#verdict{background:none;border:0;padding:0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
+.metrics a{display:flex;flex-direction:column;padding:14px 16px;color:var(--ink);background:white;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--green);text-decoration:none}
+.metrics a:hover,.sequence a:hover{border-color:var(--green);background:#f8fffc}
+.metrics b{order:-1;font-size:30px;line-height:1.25;letter-spacing:-1px;color:var(--green)}
+.metrics a.warn{border-top-color:#993235}.metrics a.warn b{color:#993235}
+small,.status{font-size:13px;color:var(--muted);font-weight:450}
+.severity{display:grid;grid-template-columns:1.6fr repeat(6,1fr);background:white;padding:10px 15px;border-radius:8px;gap:6px;margin:10px 0;text-align:center}
+.severity>*:nth-child(7n+1){text-align:left}
+.severity>*:nth-child(7n+2){color:#993235}.severity>*:nth-child(7n+3){color:#963e14}.severity>*:nth-child(7n+4){color:#805314}.severity>*:nth-child(7n+5){color:#315d88}
+#verdict details,.ledger{display:inline-block;margin:3px 18px 0 0}
+.ledger[open],#verdict details[open]{display:block}
+.ledger{max-width:100%;margin-top:10px}
+#run-conditions{margin-top:8px;background:#e6efed;padding:6px 12px}
+.phase-zero{background:#f1f8f4;border-radius:8px;margin:16px 0}
+.phase-zero>summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:8px;background:var(--green);color:white}
+.phase-zero>summary:hover{background:#114b41;color:white}
+.phase-zero>summary strong:last-child{margin-left:auto}
+.phase-zero>summary:after{content:"⌄";font-size:20px}.phase-zero[open]>summary:after{content:"⌃"}
+.phase-zero>p,.phase-zero>a{display:block;padding:6px 16px;margin:0}
+.phase-zero strong b,.sequence li b{display:inline-block;text-align:center;width:26px;line-height:26px;border-radius:50%;background:white;color:var(--green)}
+.sequence,.sequence ol{display:grid;gap:28px;align-items:stretch}
+.sequence{grid-template-columns:3fr 1fr;gap:36px}
+.sequence ol{grid-template-columns:repeat(3,1fr);padding:0;margin:0;list-style:none}
+.sequence li{position:relative}
+.sequence li+li:before{content:"→";position:absolute;top:40%;left:-24px;color:#477869;font-size:20px}
+.sequence a{display:block;height:100%;padding:16px;border-radius:9px;background:#f4faf7;border:1px solid #b9d5cb;text-decoration:none}
+.sequence strong{display:block;font-size:20px;margin:8px 0}
+.sequence li b{background:var(--green);color:white;margin-right:6px}
+.sequence .decision{position:relative;background:#fff7e6;border-color:#e6c797;color:#774910}
+.decision:before{content:"";position:absolute;top:0;height:100%;border-left:1px solid var(--line);left:-19px}
+.badge,em,:where(.bands b){display:inline-block;border-radius:6px;padding:3px 8px;font:650 12px/1.5 system-ui;background:#edf0f2;color:#455865;text-transform:capitalize}
+.critical,.eol{color:#993235;background:#fff0f0}.high{color:#963e14;background:#fff2e8}
+.moderate,.ending,em{color:#805314;background:#fff5e5}.low{color:#315d88;background:#eff6ff}.supported{color:#265f45;background:#e2f5ec}
+.dataset,.layout,.pane,[data-record],.tools>*{min-width:0}
+[data-record]{border:1px solid var(--line);border-radius:8px;margin:12px 0;background:white;padding:0 18px}
+[data-record][open]{padding-bottom:16px}
+[data-record]>summary{display:flex;align-items:center;gap:8px 15px;flex-wrap:wrap;margin:0 -18px;padding:13px 18px;border-radius:8px}
+[data-record]>summary strong{flex:1 1 170px}
+[data-record]>summary:after{content:"＋";margin-left:auto}
+[data-record][open]>summary:after{content:"−"}
+[data-record][open]>summary{background:#f0f7f4;margin-bottom:12px}
+[data-record] h4{margin:15px 0 4px}
+[data-record] details{margin-top:10px}
+[data-record] details>summary{padding:5px 0}
+.bands{display:flex;flex-wrap:wrap;gap:5px}
+.bands span{display:none}
+[data-view=split] .bands span{display:block;width:100%}
+[data-view=split] .bands{order:5;width:100%}
+[data-view=split] .expand{display:none}
+[data-view=split] [data-record]>summary{pointer-events:none}
+[data-view=split] [data-record]>summary:after{display:none}
+[data-view=rows] [data-record]{margin:0;border-radius:0;border-width:0 0 1px}
+[data-view=rows] [data-record]>summary{border-radius:0}
+[data-record=advisory]>summary span{flex:2 1 260px}
+.tools input{flex:1 1 230px}
+.tools button,.tools select,.tools input{font-size:13px}
+.tools button{font-weight:600}
+.linked p{padding:8px 0;border-bottom:1px solid var(--line)}
+.pane-nav{position:relative;background:var(--bg);padding:7px;border-radius:8px}
+.affected a{display:inline-block;margin-right:8px}
+.table-wrap{overflow:auto}
+@media(max-width:1000px){
+ header{display:flex;flex-direction:column;align-items:start}
+ .sequence,.sequence ol{grid-template-columns:1fr}
+ .sequence li+li:before{content:"↓";top:-30px;left:50%}
+ .decision:before{top:-19px;width:100%;border-top:1px solid var(--line);border-left:none;left:0;height:0}
+ .conditions{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+ .scope{padding:12px}
+ .severity{display:flex;flex-wrap:wrap;text-align:left;gap:8px;padding:12px}
+ .severity>*:nth-child(-n+7){display:none}
+ .severity span{width:100%;font-weight:700}
+ .severity b:nth-child(7n+2):before{content:"Critical "}.severity b:nth-child(7n+3):before{content:"High "}
+ .severity b:nth-child(7n+4):before{content:"Moderate "}.severity b:nth-child(7n+5):before{content:"Low "}
+ .severity b:nth-child(7n+6):before{content:"Unknown "}.severity b:nth-child(7n):before{content:"Total "}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metrics a{padding:10px}
+ .phase-zero>summary span{width:100%}
+ [data-record]>summary strong{flex-basis:100%}
+ .index ul{columns:1}
+}
+@media print{
+ .ledger,.more-label,.more-toggle,.indexes,header nav,.expand,.no-print{display:none!important}
+ .scroll,.table-wrap{overflow:visible}
+ .more-toggle:not(:checked)+.scroll tbody.more{display:table-row-group}
+ .scope{padding:6px;margin-top:10px}
+ .phase-zero>summary{color:var(--ink);background:white}
+ [data-record]>summary,.phase-zero>summary{break-after:avoid}
+ .badge,.bands b{border:1px solid}
+ .layout{display:block!important}
+ .sequence,.sequence ol{display:block}
+ .sequence li+li:before,.decision:before{content:none}
+ .sequence a{height:auto;padding:6px}
+}
+.phase-zero .badge,em{text-transform:none}
+#actions>p a{margin-inline-start:8px}
+[data-record=decision] summary strong,[data-record=instance] summary strong,[data-record=package] summary strong{font-family:ui-monospace,monospace}
+[data-record=advisory] .advisory{padding-top:0;border:0}
+#findings{margin-top:28px}
+.project-effect{border-bottom:1px solid var(--line);padding:9px 0}
+.project-effect strong{display:inline-block;min-width:6em}
+.phase-zero>summary strong:first-child{font-weight:700}
+.tools button{overflow-wrap:anywhere}
+.settings,details{max-width:100%}
+@media print{.no-print{display:none!important}.severity{break-inside:avoid}pre{color:var(--ink);background:white;border:1px solid var(--line)}}
+</style>
+
+
+<section id="actions" class="scope">
+<h2>Proposed remediation plan</h2>
+<p class="project-effect"><strong>Root</strong> · <code>package.json</code> · 7 affected · 6 projected clears · 1 remaining <a href="#act-0-1">First change</a> </p><p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
+
+<details class="phase-zero"><summary><strong>Phase <b>0</b> — Runtime prerequisites</strong>
+<span>Declared Node.js 24.0.0 <b class="badge supported">● Supported</b></span><span>Root · Node.js · 2 places checked <b class="badge supported">● Supported</b></span><span>Deployed version <b class="badge unknown">● Verification required</b></span>
+<span>Plan assumes Node.js 24.0.0</span><strong>Check runtime</strong></summary>
+<p>Verify development, CI and production before dependent changes. Upgrade an unsupported runtime first. If a measured supported version already meets the target, review the declared minimum separately. <b>Verification required</b> means Audit could not establish support from the evidence: check the version that actually runs.</p>
+<p id="baseline-932b278634"><b>Root</b> · Node.js 24.0.0 · package.json · engines.node · support ends 2028-04-30 · target 24.0.0 · <a href="#maintenance"><code>Runtime baseline</code></a></p>
+
+<p>2 places checked are supported.</p>
+<a href="#runtime">Runtime lifecycle and sources</a></details>
+<h3>Suggested remediation sequence</h3>
+<div class="sequence"><ol><li><a href="#phase-1" data-filter-plan="1"><b>1</b> Lockfile refresh<strong>1 instance</strong>1 change · 0 refactor likely</a></li><li><a href="#phase-2" data-filter-plan="2"><b>2</b> Dependency upgrades<strong>4 instances</strong>4 changes · 0 refactor likely</a></li><li><a href="#phase-3" data-filter-plan="3"><b>3</b> Grouped overrides<strong>1 instance</strong>1 change · 0 refactor likely</a></li></ol>
+<a class="decision" href="#decisions">Needs a decision<strong>1 instance</strong>Review before or during any phase</a></div>
+<p>Each change counts only additional instances in its project’s saved order. The remediation agent confirms sequencing, reviews compatibility, plans any refactor and checks test coverage before changing code. Verification is unassessed.</p>
+<details class="no-print"><summary>Change groups and saved steps</summary>
+<p id="phase-1">Lockfile refresh · <a href="#act-0-1">Root step 1</a> </p><p id="phase-2">Dependency upgrades · <a href="#act-0-3">Root step 3</a> <a href="#act-0-4">Root step 4</a> <a href="#act-0-5">Root step 5</a> <a href="#act-0-6">Root step 6</a> </p><p id="phase-3">Grouped overrides · <a href="#act-0-7">Root step 7</a> </p>
+<p id="refactors">Refactor likely · </p></details></section>
+<details class="scope"><summary>Package maintenance · 0 installed-version deprecation notices</summary>
+<p>Publication activity · Not assessed</p>
+</details>
+
+<section id="changes" class="scope dataset" data-list="change"><h2>Proposed changes · 6</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+
+<details data-record="change" id="act-0-1" data-phase="1">
+<summary><strong>Lockfile refresh</strong> <span>Root step 1</span> <small>prod</small>
+<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
+<b>1 clear</b><small>Check compatibility</small></summary>
+<h4>Why this step</h4><p>Refresh within the declared ranges. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 6 open in project after step</p>
+
+<p>Further compatibility rationale unavailable.</p>
+
+
+<details><summary>Grouped attributions · 1</summary>#2 strip-ansi</details>
+
+
+<p class="links"><a data-group="instance" href="#copies-act-0-1">View 1 instance</a> <a data-group="package" href="#packages-act-0-1">View 1 package</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-1"><a href="#instance-c-1ebe43b10c">Root · ansi-regex@3.0.0</a><br></div>
+<div id="packages-act-0-1"><a href="#lib-0-ansi-regex_403.0.0_40prod">ansi-regex 3.0.0</a> </div></details>
+<details><summary>Saved assessment</summary><a href="#d-c8ac0d249a">set:.:refresh</a> · declared  · installed  · usage unassessed
+<p>No command recorded · template_not_implemented</p></details>
+</details>
+<details data-record="change" id="act-0-3" data-phase="2">
+<summary><strong>minimist 1.2.5 → 1.2.8</strong> <span>Root step 3</span> <small>dev</small>
+<span class="bands"><span>Severity by instance</span><b class="critical">Critical 1</b><b class="high">High 0</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
+<b>1 clear</b><small>Check compatibility</small></summary>
+<h4>Why this step</h4><p>Review the proposed bump change. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 5 open in project after step</p>
+
+<p>within_line</p>
+
+
+
+
+
+<p class="links"><a data-group="instance" href="#copies-act-0-3">View 1 instance</a> <a data-group="package" href="#packages-act-0-3">View 1 package</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-3"><a href="#instance-c-08b4d3a265">Root · minimist@1.2.5</a><br></div>
+<div id="packages-act-0-3"><a href="#lib-0-minimist_401.2.5_40dev">minimist 1.2.5</a> </div></details>
+<details><summary>Saved assessment</summary><a href="#d-ba855402cc">dep:packages/web/package.json:minimist</a> · declared 1.2.5 · installed 1.2.5 · usage not-assessed
+<p>No command recorded · template_not_implemented</p></details>
+</details>
+<details data-record="change" id="act-0-4" data-phase="2">
+<summary><strong>json5 2.2.1 → 2.2.3</strong> <span>Root step 4</span> <small>prod</small>
+<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
+<b>1 clear</b><small>Check compatibility</small></summary>
+<h4>Why this step</h4><p>Review the proposed bump change. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 4 open in project after step</p>
+
+<p>within_line</p>
+
+
+<details><summary>Grouped attributions · 1</summary>#10 json5</details>
+
+
+<p class="links"><a data-group="instance" href="#copies-act-0-4">View 1 instance</a> <a data-group="package" href="#packages-act-0-4">View 1 package</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-4"><a href="#instance-c-4869a0d49d">Root · json5@2.2.1</a><br></div>
+<div id="packages-act-0-4"><a href="#lib-0-json5_402.2.1_40prod">json5 2.2.1</a> </div></details>
+<details><summary>Saved assessment</summary><a href="#d-5f38ad89c5">dep:packages/web/package.json:json5</a> · declared 2.2.1 · installed 2.2.1 · usage not-assessed
+<p>No command recorded · template_not_implemented</p></details>
+</details>
+<details data-record="change" id="act-0-5" data-phase="2">
+<summary><strong>ws 8.17.0 → 8.23.4</strong> <span>Root step 5</span> <small>prod</small>
+<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
+<b>1 clear</b><small>Check compatibility</small></summary>
+<h4>Why this step</h4><p>Review the proposed bump change. · 1 affected · 1 standalone clear · 1 additional clear · 4 related advisory IDs · 0 remaining for this dependency · 3 open in project after step</p>
+
+<p>within_line</p>
+
+
+
+
+
+<p class="links"><a data-group="instance" href="#copies-act-0-5">View 1 instance</a> <a data-group="package" href="#packages-act-0-5">View 1 package</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-5"><a href="#instance-c-4b67f4ff0a">Root · ws@8.17.0</a><br></div>
+<div id="packages-act-0-5"><a href="#lib-0-ws_408.17.0_40prod">ws 8.17.0</a> </div></details>
+<details><summary>Saved assessment</summary><a href="#d-044969c73a">dep:packages/api/package.json:ws</a> · declared 8.17.0 · installed 8.17.0 · usage not-assessed
+<p>No command recorded · template_not_implemented</p></details>
+</details>
+<details data-record="change" id="act-0-6" data-phase="2">
+<summary><strong>cookie-parser 1.4.6 → 1.4.7</strong> <span>Root step 6</span> <small>prod</small>
+<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 0</b><b class="moderate">Moderate 1</b><b class="low">Low 0</b></span>
+<b>1 clear</b><small>Check compatibility</small></summary>
+<h4>Why this step</h4><p>Review the proposed parent-led change. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 2 open in project after step</p>
+
+<p>within_line</p>
+
+
+<details><summary>Grouped attributions · 2</summary>#11 @harborview/shared, #12 @harborview/shared</details>
+
+
+<p class="links"><a data-group="instance" href="#copies-act-0-6">View 1 instance</a> <a data-group="package" href="#packages-act-0-6">View 1 package</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-6"><a href="#instance-c-19358ecfdf">Root · cookie@0.4.1</a><br></div>
+<div id="packages-act-0-6"><a href="#lib-0-cookie_400.4.1_40prod">cookie 0.4.1</a> </div></details>
+<details><summary>Saved assessment</summary><a href="#d-96dc1a929d">dep:packages/shared/package.json:cookie-parser</a> · declared 1.4.6 · installed 1.4.6 · usage not-assessed
+<p>No command recorded · template_not_implemented</p></details>
+</details>
+<details data-record="change" id="act-0-7" data-phase="3">
+<summary><strong>Grouped overrides</strong> <span>Root step 7</span> <small>prod</small>
+<span class="bands"><span>Severity by instance</span><b class="critical">Critical 0</b><b class="high">High 1</b><b class="moderate">Moderate 0</b><b class="low">Low 0</b></span>
+<b>1 clear</b><small>Check compatibility</small></summary>
+<h4>Why this step</h4><p>Review the selected overrides together. · 1 affected · 1 standalone clear · 1 additional clear · 1 related advisory ID · 0 remaining for this dependency · 1 open in project after step</p>
+
+<p>Further compatibility rationale unavailable.</p>
+
+
+<details><summary>Grouped attributions · 1</summary>#8 page</details>
+
+
+<p class="links"><a data-group="instance" href="#copies-act-0-7">View 1 instance</a> <a data-group="package" href="#packages-act-0-7">View 1 package</a></p>
+<details><summary>Installed locations and packages</summary><div id="copies-act-0-7"><a href="#instance-c-0151cabdd2">Root · path-to-regexp@1.2.1</a><br></div>
+<div id="packages-act-0-7"><a href="#lib-0-path-to-regexp_401.2.1_40prod">path-to-regexp 1.2.1</a> </div></details>
+<details><summary>Saved assessment</summary><a href="#d-d325e01dc9">set:.:override</a> · declared  · installed  · usage unassessed
+<p>No command recorded · template_not_implemented</p></details>
+</details></section>
+<section class="scope dataset" id="decisions" data-list="decision"><h2>Needs a decision · 1</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="decision" id="decision-c-1fecde897d" data-reason="Replacement needed"><summary><strong>node-serialize 0.0.4</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge critical">critical</b> Replacement needed</summary>
+<h4>Why it remains</h4>No eligible release cleared this instance. <h4>Next decision</h4>Can the dependency be removed, or which replacement preserves the behavior its callers need?
+<h4>Recorded options</h4><ul><li>replace node-serialize: no clearing release</li></ul>
+<h4>Related evidence</h4><a href="#instance-c-1fecde897d">Exact instance</a>
+
+<h4>Installed location · <a href="#lib-0-node-serialize_400.0.4_40prod">Package</a></h4><pre>node-serialize@0.0.4</pre>
+<p>Plan coverage · <a href="#decision-c-1fecde897d">Needs a decision</a>
+ · <a href="#d-a1a046260d">Root step 9</a></p>
+<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-q4v7-4rhw-9hqm">Code Execution through IIFE in node-serialize · GHSA-q4v7-4rhw-9hqm</a> CVE-2017-5941</p></details>
+<details><summary>Decision evidence</summary><a href="#l-d75bba9327">dep:packages/web/package.json:node-serialize#no_clearing_release</a> · no_clearing_release</details></details></section>
+<h2 id="findings">All findings</h2>
+<nav class="indexes"><a href="#instances">Dependency instances (7)</a> <a href="#packages">Affected packages (7)</a> <a href="#advisories">Security advisories (10)</a></nav>
+<section class="scope dataset" id="instances" data-list="instance"><h2>Dependency instances</h2><div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>
+<details data-record="instance" id="instance-c-0151cabdd2"><summary><strong>path-to-regexp 1.2.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-path-to-regexp_401.2.1_40prod">Package</a></h4><pre>path-to-regexp@1.2.1</pre>
+<p>Plan coverage · Covered → 1.9.0
+ · <a href="#act-0-7">Root step 7</a> · <a href="#d-652911e045">Root step 8</a></p>
+<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-37ch-88jc-xwx2">path-to-regexp outputs backtracking regular expressions · GHSA-37ch-88jc-xwx2</a> CVE-2024-45296, CVE-2026-4867, GHSA-9wv6-86v2-598j</p></details>
+</details><details data-record="instance" id="instance-c-08b4d3a265"><summary><strong>minimist 1.2.5</strong> <span>Root · yarn</span> <small>dev</small> <b class="badge critical">critical</b></summary>
+<h4>Installed location · <a href="#lib-0-minimist_401.2.5_40dev">Package</a></h4><pre>minimist@1.2.5</pre>
+<p>Plan coverage · Covered → 1.2.8
+ · <a href="#act-0-3">Root step 3</a></p>
+<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-xvch-5gv4-984h">Prototype Pollution in minimist · GHSA-xvch-5gv4-984h</a> CVE-2021-44906</p></details>
+</details><details data-record="instance" id="instance-c-19358ecfdf"><summary><strong>cookie 0.4.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge moderate">moderate</b></summary>
+<h4>Installed location · <a href="#lib-0-cookie_400.4.1_40prod">Package</a></h4><pre>cookie@0.4.1</pre>
+<p>Plan coverage · Covered · version not predicted
+ · <a href="#act-0-6">Root step 6</a> · <a href="#d-9aeedab579">Root step 11</a> · <a href="#d-d128a5c373">Root step 12</a></p>
+<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge moderate">moderate</b> <a href="#adv-GHSA-pxg6-pf52-xh8x">cookie accepts cookie name, path, and domain with out of bounds characters · GHSA-pxg6-pf52-xh8x</a> CVE-2024-47764</p></details>
+</details><details data-record="instance" id="instance-c-1ebe43b10c"><summary><strong>ansi-regex 3.0.0</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-ansi-regex_403.0.0_40prod">Package</a></h4><pre>ansi-regex@3.0.0</pre>
+<p>Plan coverage · Covered → 3.0.1
+ · <a href="#act-0-1">Root step 1</a> · <a href="#d-7fd26b5419">Root step 2</a></p>
+<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-93q8-gq69-wqmw">Inefficient Regular Expression Complexity in chalk/ansi-regex · GHSA-93q8-gq69-wqmw</a> CVE-2021-3807</p></details>
+</details><details data-record="instance" id="instance-c-1fecde897d"><summary><strong>node-serialize 0.0.4</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge critical">critical</b> Replacement needed</summary>
+<h4>Installed location · <a href="#lib-0-node-serialize_400.0.4_40prod">Package</a></h4><pre>node-serialize@0.0.4</pre>
+<p>Plan coverage · <a href="#decision-c-1fecde897d">Needs a decision</a>
+ · <a href="#d-a1a046260d">Root step 9</a></p>
+<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge critical">critical</b> <a href="#adv-GHSA-q4v7-4rhw-9hqm">Code Execution through IIFE in node-serialize · GHSA-q4v7-4rhw-9hqm</a> CVE-2017-5941</p></details>
+</details><details data-record="instance" id="instance-c-4869a0d49d"><summary><strong>json5 2.2.1</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-json5_402.2.1_40prod">Package</a></h4><pre>json5@2.2.1</pre>
+<p>Plan coverage · Covered → 2.2.3
+ · <a href="#act-0-4">Root step 4</a> · <a href="#d-6b7777c3fc">Root step 10</a></p>
+<details class="linked"><summary>Security advisories (1)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-9c47-m6qq-7p4h">Prototype Pollution in JSON5 via Parse Method · GHSA-9c47-m6qq-7p4h</a> CVE-2022-46175</p></details>
+</details><details data-record="instance" id="instance-c-4b67f4ff0a"><summary><strong>ws 8.17.0</strong> <span>Root · yarn</span> <small>prod</small> <b class="badge high">high</b></summary>
+<h4>Installed location · <a href="#lib-0-ws_408.17.0_40prod">Package</a></h4><pre>ws@8.17.0</pre>
+<p>Plan coverage · Covered → 8.23.4
+ · <a href="#act-0-5">Root step 5</a></p>
+<details class="linked"><summary>Security advisories (4)</summary><p><b class="badge high">high</b> <a href="#adv-GHSA-3h5v-q93c-6h6q">ws affected by a DoS when handling a request with many HTTP headers · GHSA-3h5v-q93c-6h6q</a> CVE-2024-37890</p><p><b class="badge high">high</b> <a href="#adv-GHSA-37g9-w4hg-h9qr">ws: Memory exhaustion DoS via unbounded automatic pong responses · GHSA-37g9-w4hg-h9qr</a> CVE-2026-140009</p><p><b class="badge high">high</b> <a href="#adv-GHSA-58qx-3vcg-4xpx">ws: Uninitialized memory disclosure · GHSA-58qx-3vcg-4xpx</a> CVE-2026-45736</p><p><b class="badge high">high</b> <a href="#adv-GHSA-96hv-2xvq-fx4p">ws: Memory exhaustion DoS from tiny fragments and data chunks · GHSA-96hv-2xvq-fx4p</a> CVE-2026-48779</p></details>
+</details></section>
+
+<section id="packages" class="scope dataset" data-list="package"><h2>Affected packages</h2>
+<div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div><div class="native">
+<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
+<h3>Repository overview</h3><p>Layout: workspace · Ecosystems: yarn · Scope: all</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody><tr><td><a href="#project-0-yarn">.</a></td><td>vuln-yarn-berry</td><td>JavaScript</td><td>osv-scanner 2.7.1</td><td>audited</td><td>2 critical · 7 high · 1 moderate · 0 low · 0 info · 0 unknown</td><td>6</td></tr></tbody></table></div>
+
+<section class="dependency-group" id="project-0-yarn">
+<h3>vuln-yarn-berry <small>. · yarn</small></h3>
+<p>Members: ., packages/api, packages/shared, packages/web · Status: audited</p>
+<p>Scope rule: manifest roots and lockfile graph</p>
+<p class="note-callout"><span class="flag">Note</span> Yarn’s lockfile does not mark development packages. Audit works out production and development from each <code>package.json</code> and the lockfile; a locked package that no <code>dependencies</code>, <code>optionalDependencies</code> or <code>devDependencies</code> entry reaches counts as production.</p>
+<p>Package manager pin: <code>yarn@4.19.0</code></p>
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-0-prod">Production dependencies</a><a href="#dependencies-0-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-0-prod">
+<h4 class="dependency-heading" id="dependencies-0-prod">Production dependencies</h4>
+
+<p class="sub">Advisories by severity · 1 critical · 7 high · 1 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Lowest fix</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-record="package" id="lib-0-node-serialize_400.0.4_40prod" data-name="node-serialize" data-severity="-1" data-rank="1">
+<td class="library-column"><code>node-serialize</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">0.0.4</td>
+<td class="scope-column">prod</td><td class="severity-column">critical</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>1 advisory · 1 path</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>1 advisory · 1 path</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-q4v7-4rhw-9hqm">GHSA-q4v7-4rhw-9hqm</a> · <span class="advisory-severity">critical</span> · Code Execution through IIFE in node-serialize</li></ul>
+<section class="dependency-paths"><h5>Dependency paths</h5>
+<p>Shortest of 1 path: <code>packages/web · node-serialize</code></p>
+<details><summary>All paths</summary><ul><li><code>packages/web · node-serialize</code></li></ul></details></section>
+<p>Unresolved: CVE-2017-5941</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-record="package" id="lib-0-json5_402.2.1_40prod" data-name="json5" data-severity="-3" data-rank="3">
+<td class="library-column"><code>json5</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">2.2.1</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>json5 2.2.2</code></span>
+<span class="fix-note">patch</span>
+
+
+<span class="fix-note">Plan: <code>2.2.3</code></span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>1 advisory · 2 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>1 advisory · 2 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-9c47-m6qq-7p4h">GHSA-9c47-m6qq-7p4h</a> · <span class="advisory-severity">high</span> · Prototype Pollution in JSON5 via Parse Method</li></ul>
+<section class="dependency-paths"><h5>Dependency paths</h5>
+<p>Shortest of 2 paths: <code>packages/api · json5</code></p>
+<details><summary>All paths</summary><ul><li><code>packages/api · json5</code></li><li><code>packages/web · json5</code></li></ul></details></section>
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-record="package" id="lib-0-ansi-regex_403.0.0_40prod" data-name="ansi-regex" data-severity="-4" data-rank="4">
+<td class="library-column"><code>ansi-regex</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">3.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>ansi-regex 3.0.1</code></span>
+<span class="fix-note">patch</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>1 advisory · 1 path</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>1 advisory · 1 path</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-93q8-gq69-wqmw">GHSA-93q8-gq69-wqmw</a> · <span class="advisory-severity">high</span> · Inefficient Regular Expression Complexity in chalk/ansi-regex</li></ul>
+<section class="dependency-paths"><h5>Dependency paths</h5>
+<p>Shortest of 1 path: <code>packages/api · strip-ansi &gt; ansi-regex</code></p>
+<details><summary>All paths</summary><ul><li><code>packages/api · strip-ansi &gt; ansi-regex</code></li></ul></details></section>
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-record="package" id="lib-0-ws_408.17.0_40prod" data-name="ws" data-severity="-5" data-rank="5">
+<td class="library-column"><code>ws</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">8.17.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>ws 8.23.0</code></span>
+<span class="fix-note">minor</span>
+
+
+<span class="fix-note">Plan: <code>8.23.4</code></span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>4 advisories · 1 path</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>4 advisories · 1 path</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-96hv-2xvq-fx4p">GHSA-96hv-2xvq-fx4p</a> · <span class="advisory-severity">high</span> · ws: Memory exhaustion DoS from tiny fragments and data chunks</li><li><a href="#adv-GHSA-3h5v-q93c-6h6q">GHSA-3h5v-q93c-6h6q</a> · <span class="advisory-severity">high</span> · ws affected by a DoS when handling a request with many HTTP headers</li><li><a href="#adv-GHSA-37g9-w4hg-h9qr">GHSA-37g9-w4hg-h9qr</a> · <span class="advisory-severity">high</span> · ws: Memory exhaustion DoS via unbounded automatic pong responses</li><li><a href="#adv-GHSA-58qx-3vcg-4xpx">GHSA-58qx-3vcg-4xpx</a> · <span class="advisory-severity">high</span> · ws: Uninitialized memory disclosure</li></ul>
+<section class="dependency-paths"><h5>Dependency paths</h5>
+<p>Shortest of 1 path: <code>packages/api · ws</code></p>
+<details><summary>All paths</summary><ul><li><code>packages/api · ws</code></li></ul></details></section>
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-record="package" id="lib-0-path-to-regexp_401.2.1_40prod" data-name="path-to-regexp" data-severity="-6" data-rank="6">
+<td class="library-column"><code>path-to-regexp</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">1.2.1</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>path-to-regexp 1.9.0</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>1 advisory · 1 path</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-4"><summary>1 advisory · 1 path</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-37ch-88jc-xwx2">GHSA-37ch-88jc-xwx2</a> · <span class="advisory-severity">high</span> · path-to-regexp outputs backtracking regular expressions</li></ul>
+<section class="dependency-paths"><h5>Dependency paths</h5>
+<p>Shortest of 1 path: <code>packages/api · page &gt; path-to-regexp</code></p>
+<details><summary>All paths</summary><ul><li><code>packages/api · page &gt; path-to-regexp</code></li></ul></details></section>
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-record="package" id="lib-0-cookie_400.4.1_40prod" data-name="cookie" data-severity="-7" data-rank="7">
+<td class="library-column"><code>cookie</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">0.4.1</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>cookie 0.7.0</code></span>
+<span class="fix-note">major</span>
+
+
+<span class="fix-note">Plan: <code>0.7.2</code></span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-5" hidden>1 advisory · 3 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-5"><summary>1 advisory · 3 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-pxg6-pf52-xh8x">GHSA-pxg6-pf52-xh8x</a> · <span class="advisory-severity">moderate</span> · cookie accepts cookie name, path, and domain with out of bounds characters</li></ul>
+<section class="dependency-paths"><h5>Dependency paths</h5>
+<p>Shortest of 3 paths: <code>packages/shared · cookie-parser &gt; cookie</code></p>
+<details><summary>All paths</summary><ul><li><code>packages/shared · cookie-parser &gt; cookie</code></li><li><code>packages/api · @harborview/shared &gt; cookie-parser &gt; cookie</code></li><li><code>packages/web · @harborview/shared &gt; cookie-parser &gt; cookie</code></li></ul></details></section>
+
+</details></td></tr></tbody></table></div>
+
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
+<h4 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h4>
+
+<p class="sub">Advisories by severity · 1 critical · 0 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-dev">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Lowest fix</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-record="package" id="lib-0-minimist_401.2.5_40dev" data-name="minimist" data-severity="-2" data-rank="2">
+<td class="library-column"><code>minimist</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">1.2.5</td>
+<td class="scope-column">dev</td><td class="severity-column">critical</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>minimist 1.2.6</code></span>
+<span class="fix-note">patch</span>
+
+
+<span class="fix-note">Plan: <code>1.2.8</code></span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-0" hidden>1 advisory · 1 path</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-0"><summary>1 advisory · 1 path</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-xvch-5gv4-984h">GHSA-xvch-5gv4-984h</a> · <span class="advisory-severity">critical</span> · Prototype Pollution in minimist</li></ul>
+<section class="dependency-paths"><h5>Dependency paths</h5>
+<p>Shortest of 1 path: <code>packages/web · minimist</code></p>
+<details><summary>All paths</summary><ul><li><code>packages/web · minimist</code></li></ul></details></section>
+
+</details></td></tr></tbody></table></div>
+
+
+
+</section>
+</section>
+<h3>No fix available</h3>
+
+<section class="dependency-group prod" aria-labelledby="no-fix-prod">
+<h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
+<ul><li><strong>critical</strong> · . · <code>node-serialize</code> 0.0.4</li></ul>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="no-fix-dev">
+<h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+</div></section>
+<section class="scope dataset" id="advisories" data-list="advisory" data-section="advisories" data-category="advisory"><h2>Security advisories</h2><div class="tools" hidden></div><div class="status" role="status"></div>
+<div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div><h3>Advisory detail</h3>
+<article class="advisory" data-record="advisory" data-title="Code Execution through IIFE in node-serialize" id="adv-GHSA-q4v7-4rhw-9hqm" data-advisory="GHSA-q4v7-4rhw-9hqm">
+<h4>GHSA-q4v7-4rhw-9hqm</h4>
+<p class="sub">Aliases: CVE-2017-5941</p>
+<p><strong class="advisory-severity">critical</strong> · Code Execution through IIFE in node-serialize · CVSS 9.8 (nvd cvss 3.1) · EPSS 61.29%</p>
+<p class="advisory-description">Affected versions of node-serialize can be abused to execute arbitrary code via an immediately invoked function expression (IIFE) if untrusted user input is passed into unserialize().</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;=0.0.4</code></p>
+<ul><li><code>node-serialize 0.0.4</code> at <code>node-serialize@0.0.4</code>: left open (<code>no_clearing_release</code>)</li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-node-serialize_400.0.4_40prod"><code>node-serialize 0.0.4</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-q4v7-4rhw-9hqm">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2017-5941">NVD CVE-2017-5941</a></p>
+
+<p class="affected">0 of 1 covered · <a href="#instance-c-1fecde897d">Root · c-1fecde897d</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-q4v7-4rhw-9hqm</code></p></article>
+<article class="advisory" data-record="advisory" data-title="Prototype Pollution in minimist" id="adv-GHSA-xvch-5gv4-984h" data-advisory="GHSA-xvch-5gv4-984h">
+<h4>GHSA-xvch-5gv4-984h</h4>
+<p class="sub">Aliases: CVE-2021-44906</p>
+<p><strong class="advisory-severity">critical</strong> · Prototype Pollution in minimist · CVSS 9.8 (nvd cvss 3.1) · EPSS 4.58%</p>
+<p class="advisory-description">Minimist prior to 1.2.6 and 0.2.4 is vulnerable to Prototype Pollution via file index.js, function setKey() (lines 69-95).</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.0.0 &lt;1.2.6</code>, <code>&lt;0.2.4</code>; first fixed <code>1.2.6</code>, <code>0.2.4</code></p>
+<ul><li><code>minimist 1.2.5</code> at <code>minimist@1.2.5</code>: plan installs <code>1.2.8</code>, outside every affected range; at or above the fixed version <code>1.2.6</code></li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-minimist_401.2.5_40dev"><code>minimist 1.2.5</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-xvch-5gv4-984h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44906">NVD CVE-2021-44906</a> · <a href="https://github.com/minimistjs/minimist/commit/34e20b8461118608703d6485326abbb8e35e1703">Commit</a> · <a href="https://github.com/minimistjs/minimist/commit/bc8ecee43875261f4f17eb20b1243d3ed15e70eb">Commit</a> · <a href="https://github.com/minimistjs/minimist/commit/c2b981977fa834b223b408cfb860f933c9811e4d">Commit</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-08b4d3a265">Root · c-08b4d3a265</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-xvch-5gv4-984h</code></p></article>
+<article class="advisory" data-record="advisory" data-title="Prototype Pollution in JSON5 via Parse Method" id="adv-GHSA-9c47-m6qq-7p4h" data-advisory="GHSA-9c47-m6qq-7p4h">
+<h4>GHSA-9c47-m6qq-7p4h</h4>
+<p class="sub">Aliases: CVE-2022-46175</p>
+<p><strong class="advisory-severity">high</strong> · Prototype Pollution in JSON5 via Parse Method · CVSS 8.8 (nvd cvss 3.1) · EPSS 12.12%</p>
+<p class="advisory-description">The parse method of the JSON5 library before and including version 2.2.1 does not restrict parsing of keys named proto, allowing specially crafted strings to pollute the prototype of the resulting object. This vulnerability pollutes the prototype of the object returned by JSON5.parse and not the global Object prototype, which is the commonly understood definition of Prototype Pollution.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1321.html">CWE-1321</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.0.0 &lt;2.2.2</code>, <code>&lt;1.0.2</code>; first fixed <code>2.2.2</code>, <code>1.0.2</code></p>
+<ul><li><code>json5 2.2.1</code> at <code>json5@2.2.1</code>: plan installs <code>2.2.3</code>, outside every affected range; at or above the fixed version <code>2.2.2</code></li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-json5_402.2.1_40prod"><code>json5 2.2.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-9c47-m6qq-7p4h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-46175">NVD CVE-2022-46175</a> · <a href="https://github.com/json5/json5/commit/62a65408408d40aeea14c7869ed327acead12972">Commit</a> · <a href="https://github.com/json5/json5/commit/7774c1097993bc3ce9f0ac4b722a32bf7d6871c8">Commit</a> · <a href="https://github.com/json5/json5/pull/298">Pull request</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-4869a0d49d">Root · c-4869a0d49d</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-9c47-m6qq-7p4h</code></p></article>
+<article class="advisory" data-record="advisory" data-title="Inefficient Regular Expression Complexity in chalk/ansi-regex" id="adv-GHSA-93q8-gq69-wqmw" data-advisory="GHSA-93q8-gq69-wqmw">
+<h4>GHSA-93q8-gq69-wqmw</h4>
+<p class="sub">Aliases: CVE-2021-3807</p>
+<p><strong class="advisory-severity">high</strong> · Inefficient Regular Expression Complexity in chalk/ansi-regex · CVSS 7.5 (nvd cvss 3.1) · EPSS 3.55%</p>
+<p class="advisory-description">ansi-regex is vulnerable to Inefficient Regular Expression Complexity which could lead to a denial of service when parsing invalid ANSI escape codes. Proof of Concept</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/697.html">CWE-697</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=6.0.0 &lt;6.0.1</code>, <code>&gt;=5.0.0 &lt;5.0.1</code>, <code>&gt;=4.0.0 &lt;4.1.1</code>, <code>&gt;=3.0.0 &lt;3.0.1</code>; first fixed <code>6.0.1</code>, <code>5.0.1</code>, <code>4.1.1</code>, <code>3.0.1</code></p>
+<ul><li><code>ansi-regex 3.0.0</code> at <code>ansi-regex@3.0.0</code>: plan installs <code>3.0.1</code>, outside every affected range; at or above the fixed version <code>3.0.1</code></li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-ansi-regex_403.0.0_40prod"><code>ansi-regex 3.0.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-93q8-gq69-wqmw">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2021-3807">NVD CVE-2021-3807</a> · <a href="https://github.com/chalk/ansi-regex/commit/419250fa510bf31b4cc672e76537a64f9332e1f1">Commit</a> · <a href="https://github.com/chalk/ansi-regex/commit/75a657da7af875b2e2724fd6331bf0a4b23d3c9a">Commit</a> · <a href="https://github.com/chalk/ansi-regex/commit/8d1d7cdb586269882c4bdc1b7325d0c58c8f76f9">Commit</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-1ebe43b10c">Root · c-1ebe43b10c</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-93q8-gq69-wqmw</code></p></article>
+<article class="advisory" data-record="advisory" data-title="ws: Memory exhaustion DoS from tiny fragments and data chunks" id="adv-GHSA-96hv-2xvq-fx4p" data-advisory="GHSA-96hv-2xvq-fx4p">
+<h4>GHSA-96hv-2xvq-fx4p</h4>
+<p class="sub">Aliases: CVE-2026-48779</p>
+<p><strong class="advisory-severity">high</strong> · ws: Memory exhaustion DoS from tiny fragments and data chunks · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.43%</p>
+<p class="advisory-description">A high volume of exceptionally small fragments and data chunks can be sent by a peer, with modest network traffic, to force the remote peer into allocating and holding structural wrappers that consume far more memory than the default documented message-size limit, leading to process termination due to OOM.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1050.html">CWE-1050</a> <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=1.1.0 &lt;5.2.5</code>, <code>&gt;=6.0.0 &lt;6.2.4</code>, <code>&gt;=7.0.0 &lt;7.5.11</code>, <code>&gt;=8.0.0 &lt;8.21.0</code>; first fixed <code>5.2.5</code>, <code>6.2.4</code>, <code>7.5.11</code>, <code>8.21.0</code></p>
+<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.21.0</code></li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-96hv-2xvq-fx4p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48779">NVD CVE-2026-48779</a> · <a href="https://github.com/websockets/ws/commit/fd36cd864fcdf62a08273a99e19a7d975401fee8">Commit</a> · <a href="https://github.com/websockets/ws/commit/bca91adf15677e47dbe4f959653452727be28b94">Commit</a> · <a href="https://github.com/websockets/ws/commit/b5372ac67bb97a773727b8e9f5035a8123556d53">Commit</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-96hv-2xvq-fx4p</code></p></article>
+<article class="advisory" data-record="advisory" data-title="ws affected by a DoS when handling a request with many HTTP headers" id="adv-GHSA-3h5v-q93c-6h6q" data-advisory="GHSA-3h5v-q93c-6h6q">
+<h4>GHSA-3h5v-q93c-6h6q</h4>
+<p class="sub">Aliases: CVE-2024-37890</p>
+<p><strong class="advisory-severity">high</strong> · ws affected by a DoS when handling a request with many HTTP headers · CVSS 7.5 (nvd cvss 3.1) · EPSS 1.36%</p>
+<p class="advisory-description">A request with a number of headers exceeding the server.maxHeadersCount threshold could be used to crash a ws server.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/476.html">CWE-476</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=2.1.0 &lt;5.2.4</code>, <code>&gt;=6.0.0 &lt;6.2.3</code>, <code>&gt;=7.0.0 &lt;7.5.10</code>, <code>&gt;=8.0.0 &lt;8.17.1</code>; first fixed <code>5.2.4</code>, <code>6.2.3</code>, <code>7.5.10</code>, <code>8.17.1</code></p>
+<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.17.1</code></li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-3h5v-q93c-6h6q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-37890">NVD CVE-2024-37890</a> · <a href="https://github.com/websockets/ws/commit/22c28763234aa75a7e1b76f5c01c181260d7917f">Commit</a> · <a href="https://github.com/websockets/ws/commit/4abd8f6de4b0b65ef80b3ff081989479ed93377e">Commit</a> · <a href="https://github.com/websockets/ws/commit/e55e5106f10fcbaac37cfa89759e4cc0d073a52c">Commit</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-3h5v-q93c-6h6q</code></p></article>
+<article class="advisory" data-record="advisory" data-title="ws: Memory exhaustion DoS via unbounded automatic pong responses" id="adv-GHSA-37g9-w4hg-h9qr" data-advisory="GHSA-37g9-w4hg-h9qr">
+<h4>GHSA-37g9-w4hg-h9qr</h4>
+<p class="sub">Aliases: CVE-2026-140009</p>
+<p><strong class="advisory-severity">high</strong> · ws: Memory exhaustion DoS via unbounded automatic pong responses · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.99%</p>
+<p class="advisory-description">A malicious peer can flood the other peer with Ping frames while stopping reads, forcing it to buffer Pong frames that are automatically sent in response until memory is exhausted, leading to process termination due to OOM.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;5.2.8</code>, <code>&gt;=6.0.0 &lt;6.2.7</code>, <code>&gt;=7.0.0 &lt;7.5.14</code>, <code>&gt;=8.0.0 &lt;8.23.0</code>; first fixed <code>5.2.8</code>, <code>6.2.7</code>, <code>7.5.14</code>, <code>8.23.0</code></p>
+<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.23.0</code></li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-37g9-w4hg-h9qr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-140009">NVD CVE-2026-140009</a> · <a href="https://github.com/websockets/ws/commit/560e071478550f1227271b09993caff97753f1a1">Commit</a> · <a href="https://github.com/websockets/ws/commit/718c33c8e1ca09a01403eaddea9119b02a63ccfe">Commit</a> · <a href="https://github.com/websockets/ws/commit/8a10a6ad25b04b6a02c56d7237792b7e4ade12b7">Commit</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-37g9-w4hg-h9qr</code></p></article>
+<article class="advisory" data-record="advisory" data-title="ws: Uninitialized memory disclosure" id="adv-GHSA-58qx-3vcg-4xpx" data-advisory="GHSA-58qx-3vcg-4xpx">
+<h4>GHSA-58qx-3vcg-4xpx</h4>
+<p class="sub">Aliases: CVE-2026-45736</p>
+<p><strong class="advisory-severity">high</strong> · ws: Uninitialized memory disclosure · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.76%</p>
+<p class="advisory-description">The websocket.close() implementation is vulnerable to uninitialized memory disclosure when a TypedArray is passed as the reason argument.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/908.html">CWE-908</a> <a href="https://cwe.mitre.org/data/definitions/824.html">CWE-824</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=8.0.0 &lt;8.20.1</code>; first fixed <code>8.20.1</code></p>
+<ul><li><code>ws 8.17.0</code> at <code>ws@8.17.0</code>: plan installs <code>8.23.4</code>, outside every affected range; at or above the fixed version <code>8.20.1</code></li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-ws_408.17.0_40prod"><code>ws 8.17.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-58qx-3vcg-4xpx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45736">NVD CVE-2026-45736</a> · <a href="https://github.com/websockets/ws/commit/c0327ec15a54d701eb6ccefaa8bef328cfc03086">Commit</a> · <a href="https://github.com/websockets/ws/security/advisories/GHSA-58qx-3vcg-4xpx">Fix reference</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-4b67f4ff0a">Root · c-4b67f4ff0a</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-58qx-3vcg-4xpx</code></p></article>
+<article class="advisory" data-record="advisory" data-title="path-to-regexp outputs backtracking regular expressions" id="adv-GHSA-37ch-88jc-xwx2" data-advisory="GHSA-37ch-88jc-xwx2">
+<h4>GHSA-37ch-88jc-xwx2</h4>
+<p class="sub">Aliases: CVE-2024-45296, CVE-2026-4867, GHSA-9wv6-86v2-598j</p>
+<p><strong class="advisory-severity">high</strong> · path-to-regexp outputs backtracking regular expressions · CVSS 7.5 (nvd cvss 3.1) · EPSS 0.93%</p>
+<p class="advisory-description">A bad regular expression is generated any time you have three or more parameters within a single segment, separated by something that is not a period (.). For example, [local path] or [local path] The backtrack protection added in path-to-regexp@0.1.12 only prevents ambiguity for two parameters.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;0.1.13</code>; first fixed <code>0.1.13</code></p>
+<ul><li><code>path-to-regexp 1.2.1</code> at <code>path-to-regexp@1.2.1</code>: plan installs <code>1.9.0</code>, outside every affected range; at or above the fixed version <code>0.1.13</code></li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-path-to-regexp_401.2.1_40prod"><code>path-to-regexp 1.2.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-37ch-88jc-xwx2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-45296">NVD CVE-2024-45296</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-4867">NVD CVE-2026-4867</a> · <a href="https://github.com/pillarjs/path-to-regexp/commit/29b96b4a1de52824e1ca0f49a701183cc4ed476f">Commit</a> · <a href="https://github.com/pillarjs/path-to-regexp/commit/60f2121e9b66b7b622cc01080df0aabda9eedee6">Commit</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-0151cabdd2">Root · c-0151cabdd2</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-37ch-88jc-xwx2</code></p></article>
+<article class="advisory" data-record="advisory" data-title="cookie accepts cookie name, path, and domain with out of bounds characters" id="adv-GHSA-pxg6-pf52-xh8x" data-advisory="GHSA-pxg6-pf52-xh8x">
+<h4>GHSA-pxg6-pf52-xh8x</h4>
+<p class="sub">Aliases: CVE-2024-47764</p>
+<p><strong class="advisory-severity">moderate</strong> · cookie accepts cookie name, path, and domain with out of bounds characters · CVSS 6.9 (nvd cvss 4.0) · EPSS 0.74%</p>
+<p class="advisory-description">The cookie name could be used to set other fields of the cookie, resulting in an unexpected cookie value. For example, serialize(&#34;userName=alert(&#39;XSS3&#39;); Max-Age=2592000; a&#34;, value) would result in &#34;userName=alert(&#39;XSS3&#39;); Max-Age=2592000; a=test&#34;, setting userName cookie to and ignoring value.</p>
+<p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/74.html">CWE-74</a> </p>
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&lt;0.7.0</code>; first fixed <code>0.7.0</code></p>
+<ul><li><code>cookie 0.4.1</code> at <code>cookie@0.4.1</code>: cleared by <code>dep:packages/shared/package.json:cookie-parser</code>; version not predicted</li></ul>
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-cookie_400.4.1_40prod"><code>cookie 0.4.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-pxg6-pf52-xh8x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47764">NVD CVE-2024-47764</a> · <a href="https://github.com/jshttp/cookie/commit/e10042845354fea83bd8f34af72475eed1dadf5c">Commit</a> · <a href="https://github.com/jshttp/cookie/pull/167">Pull request</a></p>
+
+<p class="affected">1 of 1 covered · <a href="#instance-c-19358ecfdf">Root · c-19358ecfdf</a> </p>
+<p class="advisory-query"><code>audit query advisories --id GHSA-pxg6-pf52-xh8x</code></p></article>
+
+</section>
+<section class="scope" id="runtime" data-section="runtime" data-category="runtime-maintenance"><h2>Runtime lifecycle</h2>
+<p class="sub">Runtime maintenance: the support status of each runtime the projects declare, kept apart from package deprecation, abandoned packages and advisories. It is never a finding and never changes a count or the exit code.</p>
+<p>Lifecycle assessed <code>2026-12-22T13:07:26.668669Z</code>, <code>fresh</code>, on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>, 10 days old; recommendations assessed at an unrecorded time on schedule <code>runtime-schedules-2026-12-12</code> <code>sha256:384816344297bf10800d3cca575a7d2da223dbb5defd30da6a2a3a33ebd985a2</code>.</p><p>Not available: package freshness not requested.</p>
+<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>
+<tr data-runtime-row data-project="." data-runtime="node" data-environment="project" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>project</td>
+<td><code>package.json:9 engines.node 24 (engines, direct)</code></td>
+<td><code>supported</code></td><td>24: 2028-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 24.0.0 (current 24.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
+<td>Gaps: <code>deployment_unobserved</code></td></tr>
+<tr data-runtime-row data-project="." data-runtime="node" data-environment="local" data-context="" data-status="supported"><td><code>.</code></td><td>node</td><td>local</td>
+<td><code>.nvmrc:1 24 (nvmrc, direct)</code></td>
+<td><code>supported</code></td><td>24: 2028-04-30</td><td><code>26 until 2029-04-30</code> · <code>newest_maintained</code>; fallback <code>24 until 2028-04-30</code></td><td>node 24.0.0 (current 24.0.0, floor); target 26.x (newest_maintained), fallback 24.x</td>
+<td>none</td></tr>
+</tbody></table></div>
+
+</section>
+<section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
+
+<h3>Runtime baseline · . (yarn)</h3><ul><li>Current runtime: node 24.0.0 · source engines · supported · support ends 2028-04-30</li><li>Recommended runtime: node 26.x · support ends 2029-04-30</li><li>Recommendations evaluated on node 24.0.0</li><li>Release schedule: https://github.com/nodejs/Release/blob/c3e8696312969c95643cb52f05f124c161db87b2/schedule.json</li></ul>
+
+</section>
+<section class="scope" id="services" data-section="services"><h2>Services and images</h2>
+<p class="sub">No database or image declarations were assessed.</p>
+</section>
+<section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
+<h3>Project status</h3><ul></ul>
+<h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 2 build, cache, metadata or output directories</li><li>. (yarn): 1 patched copies: advisories are matched on the unpatched version</li></ul>
+<details><summary>Assessment details</summary>
+
+
+<ul><li>all actions exhausted · 2</li></ul>
+</details>
+
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
+</section>
+<section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
+<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
+<ul>
+<li><strong>10 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 2 critical · 7 high · 1 moderate · 0 low · 0 info · 0 unknown</li>
+<li>By tool severity · 2 critical · 6 high · 1 moderate · 0 low · 0 info · 1 unknown</li>
+<li>7 affected package-version records (distinct package name and version with an advisory)</li>
+<li>10 advisory occurrences (advisory and package-version pairs)</li>
+<li>7 affected installed copys</li>
+<li>Production records: 6 · 9 distinct advisory IDs · Development-only records: 1 · 1 distinct advisory ID</li>
+<li>Records with a fix: 6 · Records without a fix: 1</li>
+</ul>
+<p>Native tool count, per project as the native tool prints it, in that tool's unit:</p><p class="sub">Not stated: this bundle has no run evidence.</p>
+</section>
+<section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2><details class="disclosure" id="run-settings"><summary>Run settings</summary>
+<a href="#coverage">Return to coverage</a><p>Scope all · 2026-12-22T13:07:26.668669Z · Audit dev · osv-scanner 2.7.1</p>
+<p>Command run · build 255e5e59c47b371ea035ee3f0017b72e663ac0a5</p>
+<p>Sources osv, nvd, kev, epss · online · cache age 24h0m0s · timeout 5m0s</p>
+<p>Candidate evaluation Enabled · minimum release age 24h0m0s · package freshness Disabled · archive inspection Enabled</p>
+</details>
+<h3>Run evidence</h3>
+<p>No run evidence was built for this bundle.</p></section>
+<details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
+<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
+<details id="plan-5d35b3bf8e"><summary>Consolidated plan · . (yarn)</summary><p>6 actions serving 5 recommendations · 5 covered · 2 remaining</p>
+<ol><li title="recommendation 69ff1dc7e0f0cc5ed885c12c6d98acede85c705472fff9c54a024d5cdebf910b">direct-upgrade ws · 8.17.0 → 8.23.4 · manifest edit · packages/api/package.json → ws 8.17.0 (prod) · serves ws</li><li title="recommendation 764aca11b4707ad78c0119b334618c923c8119d3a87069aab466bfcaef8f1db3">direct-upgrade json5 · 2.2.1 → 2.2.3 · manifest edit · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod) · serves json5 (packages/web/package.json)</li><li title="recommendation c9b20ecaa25d0a739f1deb4ab5985a7fa00ad07f98698d1fc4c1bd2d0ee9cc3f">direct-upgrade minimist · 1.2.5 → 1.2.8 · manifest edit · packages/web/package.json → minimist 1.2.5 (dev) · serves minimist</li><li title="recommendation d38b5a1a21cc754812901f7399a034bcad3cfdee61b742484e34ed57d2fdf278">parent-upgrade cookie-parser · 1.4.6 → 1.4.7 · manifest edit · packages/shared/package.json → cookie-parser 1.4.6 (prod) · serves cookie-parser</li><li title="recommendation d38b5a1a21cc754812901f7399a034bcad3cfdee61b742484e34ed57d2fdf278">child-refresh cookie · 0.4.1 → 0.7.2 (resolves to 0.7.2, clears) · serves cookie-parser</li><li title="recommendation efc54857b6c34e1a7079eb929fb9042884eb7b04e65ade4c6be59a93d5e431d2">child-refresh ansi-regex · 3.0.0 → 3.0.1 (resolves to 3.0.1, clears) · serves strip-ansi</li></ol>
+<ul><li title="recommendation 002c71dc8648005dd17436987451681dba997a9da37f2dc2e37f154b8f1d2554">Not in the plan: page — none-available</li><li title="recommendation 7a31a9258bacf62eec5ee98d237bf6cb9c9344d2334ee413d02ac14bae0ac337">Not in the plan: json5 (packages/api/package.json) — adds no coverage</li><li title="recommendation dee38965843401b8e0d402773195f05f888fbc0267952a1a44f7126182f4bf82">Not in the plan: node-serialize — none-available</li><li>Remaining <code>node-serialize@0.0.4</code> · no clearing child release<ul><li>Next step: replace node-serialize: no clearing release</li></ul></li><li>Remaining <code>path-to-regexp@1.2.1</code> · range excludes<ul><li>Next step: override path-to-regexp at path-to-regexp@1.2.1 → 1.9.0 (blocked by page@1.11.6 → path-to-regexp ~1.2.1 (prod))</li></ul></li></ul>
+<p>For grouped remaining instances, see the <a href="#left-open">Left open</a> table.</p></details>
+<section class="dependency-detail" id="d-c8ac0d249a"><h3><code>refresh set</code> <small><code>set:.:refresh</code></small></h3>
+<p>No command (<code>template_not_implemented</code>). Packages: <code>ansi-regex</code>.</p>
+<p><a href="#act-0-1">Root step 1</a> · <a href="#packages-act-0-1" data-group="package">View 1 package</a></p>
+</section><section class="dependency-detail" id="d-7fd26b5419"><h3><code>strip-ansi</code> <small><code>dep:packages/api/package.json:strip-ansi</code></small></h3>
+<p>No package-manager command. Its copies are cleared by row 1 (<code>set:.:refresh</code>).</p>
+
+<details class="controller"><summary><code>strip-ansi</code> · . (yarn) · Refresh within <code>4.0.0</code> · complete coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
+<p>packages/api/package.json <code>4.0.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>strip-ansi</code> at <code>strip-ansi@4.0.0</code> · <code>4.0.0</code> · packages/api/package.json → strip-ansi 4.0.0 (prod)</li><li>child-refresh <code>ansi-regex</code> at <code>ansi-regex@3.0.0</code> · <code>3.0.0 → 3.0.1</code> (resolves to 3.0.1, clears) · strip-ansi@4.0.0 → ansi-regex ^3.0.0 (prod)</li></ul>
+
+<ul><li>Covered <code>ansi-regex@3.0.0</code> · requires child resolution · <code>3.0.1</code> · CVE-2021-3807 · strip-ansi@4.0.0 → ansi-regex ^3.0.0 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details>
+</section><section class="dependency-detail" id="d-ba855402cc"><h3><code>minimist</code> <small><code>dep:packages/web/package.json:minimist</code></small></h3>
+<p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
+<p><a href="#act-0-3">Root step 3</a> · <a href="#packages-act-0-3" data-group="package">View 1 package</a></p>
+<details class="controller"><summary><code>minimist</code> · . (yarn) · <code>1.2.5 → 1.2.8</code> · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>packages/web/package.json <code>1.2.5</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot</p>
+<p>Proposed actions</p><ul><li>direct-upgrade <code>minimist</code> at <code>minimist@1.2.5</code> · <code>1.2.5 → 1.2.8</code> · Manifest edit · packages/web/package.json → minimist 1.2.5 (dev)</li></ul>
+<p>Minimum clearing release: 1.2.6 (covers 1, change size patch)</p>
+<ul><li>Covered <code>minimist@1.2.5</code> · clearing controller release · <code>1.2.8</code> · CVE-2021-44906 · packages/web/package.json → minimist 1.2.5 (dev)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details>
+</section><section class="dependency-detail" id="d-5f38ad89c5"><h3><code>json5</code> <small><code>dep:packages/web/package.json:json5</code></small></h3>
+<p>No command (<code>template_not_implemented</code>). Also edit <code>dep:packages/api/package.json:json5</code>. Code change unlikely: within the installed line.</p>
+<p><a href="#act-0-4">Root step 4</a> · <a href="#packages-act-0-4" data-group="package">View 1 package</a></p>
+<details class="controller"><summary><code>json5</code> · . (yarn) · <code>2.2.1 → 2.2.3</code> · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>packages/web/package.json <code>2.2.1</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot</p>
+<p>Proposed actions</p><ul><li>direct-upgrade <code>json5</code> at <code>json5@2.2.1</code> · <code>2.2.1 → 2.2.3</code> · Manifest edit · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod)</li></ul>
+<p>Minimum clearing release: 2.2.2 (covers 1, change size patch)</p>
+<ul><li>Covered <code>json5@2.2.1</code> · clearing controller release · <code>2.2.3</code> · CVE-2022-46175 · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details>
+</section><section class="dependency-detail" id="d-044969c73a"><h3><code>ws</code> <small><code>dep:packages/api/package.json:ws</code></small></h3>
+<p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
+<p><a href="#act-0-5">Root step 5</a> · <a href="#packages-act-0-5" data-group="package">View 1 package</a></p>
+<details class="controller"><summary><code>ws</code> · . (yarn) · <code>8.17.0 → 8.23.4</code> · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>packages/api/package.json <code>8.17.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot</p>
+<p>Proposed actions</p><ul><li>direct-upgrade <code>ws</code> at <code>ws@8.17.0</code> · <code>8.17.0 → 8.23.4</code> · Manifest edit · packages/api/package.json → ws 8.17.0 (prod)</li></ul>
+<p>Minimum clearing release: 8.23.0 (covers 1, change size minor)</p>
+<ul><li>Covered <code>ws@8.17.0</code> · clearing controller release · <code>8.23.4</code> · CVE-2024-37890, CVE-2026-140009, CVE-2026-45736, CVE-2026-48779 · packages/api/package.json → ws 8.17.0 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details>
+</section><section class="dependency-detail" id="d-96dc1a929d"><h3><code>cookie-parser</code> <small><code>dep:packages/shared/package.json:cookie-parser</code></small></h3>
+<p>No command (<code>template_not_implemented</code>). Code change unlikely: within the installed line.</p>
+<p><a href="#act-0-6">Root step 6</a> · <a href="#packages-act-0-6" data-group="package">View 1 package</a></p>
+<details class="controller"><summary><code>cookie-parser</code> · . (yarn) · <code>1.4.6 → 1.4.7</code> · complete coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
+<p>packages/shared/package.json <code>1.4.6</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>cookie-parser</code> at <code>cookie-parser@1.4.6</code> · <code>1.4.6 → 1.4.7</code> · Manifest edit · packages/shared/package.json → cookie-parser 1.4.6 (prod), importer:packages/shared → cookie-parser 1.4.6 (prod)</li><li>child-refresh <code>cookie</code> at <code>cookie@0.4.1</code> · <code>0.4.1 → 0.7.2</code> (resolves to 0.7.2, clears) · cookie-parser@1.4.6 → cookie 0.7.2 (prod)</li></ul>
+
+<ul><li>Covered <code>cookie@0.4.1</code> · requires child resolution · <code>0.7.2</code> · CVE-2024-47764 · cookie-parser@1.4.6 → cookie 0.7.2 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details>
+</section><section class="dependency-detail" id="d-d325e01dc9"><h3><code>override set</code> <small><code>set:.:override</code></small></h3>
+<p>No command (<code>template_not_implemented</code>). Packages: <code>path-to-regexp</code>.</p>
+<p><a href="#act-0-7">Root step 7</a> · <a href="#packages-act-0-7" data-group="package">View 1 package</a></p>
+</section><section class="dependency-detail" id="d-652911e045"><h3><code>page</code> <small><code>dep:packages/api/package.json:page</code></small></h3>
+<p>No package-manager command. Its copies are cleared by row 7 (<code>set:.:override</code>).</p>
+
+<details class="controller"><summary><code>page</code> · . (yarn) · No clearing candidate found · range excludes · 1 remaining · Check path-to-regexp 1.2.1</summary>
+<p>packages/api/package.json <code>1.11.6</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot</p>
+<p>Actions assessed</p><ul><li>range-refresh <code>page</code> at <code>page@1.11.6</code> · <code>1.11.6</code> · packages/api/package.json → page 1.11.6 (prod)</li></ul>
+
+
+<p>1 remaining: listed once in <a href="#left-open">Left open</a>.</p>
+
+
+</details>
+</section><section class="dependency-detail" id="d-a1a046260d"><h3><code>node-serialize</code> <small><code>dep:packages/web/package.json:node-serialize</code></small></h3>
+<p>No package-manager command. Leaves 1 (see Left open).</p><p>Leaves: <a href="#l-d75bba9327"><code>dep:packages/web/package.json:node-serialize#no_clearing_release</code></a></p>
+
+<details class="controller"><summary><code>node-serialize</code> · . (yarn) · No clearing candidate found · no clearing child release · 1 remaining · Check node-serialize 0.0.4</summary>
+<p>packages/web/package.json <code>0.0.4</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot</p>
+<p>Actions assessed</p><ul><li>range-refresh <code>node-serialize</code> at <code>node-serialize@0.0.4</code> · <code>0.0.4</code> · packages/web/package.json → node-serialize 0.0.4 (prod)</li></ul>
+
+
+<p>1 remaining: listed once in <a href="#left-open">Left open</a>.</p>
+
+
+</details>
+</section><section class="dependency-detail" id="d-6b7777c3fc"><h3><code>json5</code> <small><code>dep:packages/api/package.json:json5</code></small></h3>
+<p>No package-manager command. Its copies are cleared by row 4 (<code>dep:packages/web/package.json:json5</code>).</p>
+
+<details class="controller"><summary><code>json5</code> · . (yarn) · <code>2.2.1 → 2.2.3</code> · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>packages/api/package.json <code>2.2.1</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot</p>
+<p>Proposed actions</p><ul><li>direct-upgrade <code>json5</code> at <code>json5@2.2.1</code> · <code>2.2.1 → 2.2.3</code> · Manifest edit · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod)</li></ul>
+<p>Minimum clearing release: 2.2.2 (covers 1, change size patch)</p>
+<ul><li>Covered <code>json5@2.2.1</code> · clearing controller release · <code>2.2.3</code> · CVE-2022-46175 · packages/api/package.json → json5 2.2.1 (prod), packages/web/package.json → json5 2.2.1 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details>
+</section><section class="dependency-detail" id="d-9aeedab579"><h3><code>@harborview/shared</code> <small><code>dep:packages/api/package.json:@harborview/shared</code></small></h3>
+<p>No package-manager command. Its copies are cleared by row 6 (<code>dep:packages/shared/package.json:cookie-parser</code>).</p>
+
+</section><section class="dependency-detail" id="d-d128a5c373"><h3><code>@harborview/shared</code> <small><code>dep:packages/web/package.json:@harborview/shared</code></small></h3>
+<p>No package-manager command. Its copies are cleared by row 6 (<code>dep:packages/shared/package.json:cookie-parser</code>).</p>
+
+</section>
+
+<details id="candidate-groups"><summary>6 exact-version candidate groups</summary>
+<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
+<tbody><tr><td>.</td><td>direct-upgrade <small>Application-declared package</small></td><td><code>minimist</code></td><td><code>1.2.5 → 1.2.6</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>direct-upgrade <small>Application-declared package</small></td><td><code>json5</code></td><td><code>2.2.1 → 2.2.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>range-refresh</td><td><code>ansi-regex</code></td><td><code>3.0.0 → 3.0.1</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>strip-ansi</code></td><td><code>4.0.0 → 6.0.1</code></td><td>major</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>direct-upgrade <small>Application-declared package</small></td><td><code>ws</code></td><td><code>8.17.0 → 8.23.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>cookie-parser</code></td><td><code>1.4.6 → 1.4.7</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
+<p>2 copies without an available candidate · 0 copies with unknown candidate coverage</p>
+</section>
+</details><section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
+<p><strong>vuln-yarn-berry</strong> · <a href="https://github.com/zazzcode/vuln-yarn-berry">Source repository</a> · <code>f2d6f1cc6a3f1d8390fe981b1b7548f79848bc0f</code> · <time>2026-12-22T13:07:26.668669Z</time> · Scope: all</p>
+<p>Audit dev · osv-scanner 2.7.1</p>
+
+<p><a href="remediation.json">Recommendation evidence</a> · <code>remediation.json</code></p>
+<p>. (yarn) · osv-scanner · release source npm registry · minimum release age 4320 minutes (<code>.yarnrc.yml</code>) · FIRST EPSS fetched · CISA KEV fetched · NVD fetched · OSV fetched</p>
+</section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>// One set of native disclosures. The product supplies filters, ordering and links.
+function reportViews() {
+  const selector = document.querySelector('.view');
+  const buttons = [...selector.querySelectorAll('button')];
+  const lists = [];
+  let view = document.body.dataset.defaultView;
+  function activate(next) {
+    document.body.dataset.view = next;
+    buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.view === next));
+    lists.forEach(list => list.switchTo(next, view));
+    view = next;
+  }
+  selector.hidden = false;
+  buttons.forEach(b => b.onclick = () => {
+    if (view !== b.dataset.view) activate(b.dataset.view);
+  });
+  activate(view);
+
+  function list(section, records, describe, draw) {
+    const choices = section.querySelector('.choices');
+    const nav = section.querySelector('.pane-nav');
+    const [previous, next, back] = nav.querySelectorAll('button');
+    const saved = {cards: new Map(), rows: new Map()};
+    let current, matches = [], mode, printing;
+    const disclosures = new Map();
+    function focusItem() {
+      const item = choices.querySelector('[aria-current]');
+      if (item) item.focus();
+    }
+    function select(item, focus = false) {
+      current = item;
+      draw(item);
+      if (focus) {
+        const target = mode === 'split' && matches.length > 1 ? nav : item;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start'});
+      }
+    }
+    previous.onclick = () => select(matches[matches.indexOf(current)-1], true);
+    next.onclick = () => select(matches[matches.indexOf(current)+1], true);
+    back.onclick = focusItem;
+    records.forEach(item => {
+      item.tabIndex = -1;
+      item.addEventListener('click', () => { current = item; });
+    });
+    function update(filtered, page, reveal) {
+      const changed = !page.includes(current) || (matches.length > 1 && filtered.length === 1);
+      matches = filtered;
+      current = reveal || (page.includes(current) ? current : page[0]);
+      const split = mode === 'split';
+      const multi = split && matches.length > 1;
+      section.querySelector('.layout').classList.toggle('split', multi);
+      nav.hidden = choices.hidden = !multi;
+      const keepScroll = choices.scrollTop;
+      choices.replaceChildren();
+      if (multi) {
+        const i = matches.indexOf(current);
+        nav.querySelector('strong').textContent = (i+1) + ' of ' + matches.length;
+        previous.disabled = i === 0;
+        next.disabled = i === matches.length - 1;
+        page.forEach(item => {
+          const button = document.createElement('button');
+          button.textContent = describe(item);
+          button.onclick = () => select(item, true);
+          if (current === item) button.setAttribute('aria-current','true');
+          choices.append(button);
+        });
+        choices.scrollTop = keepScroll;
+        const active = choices.querySelector('[aria-current]');
+        if (active && (active.offsetTop < choices.scrollTop ||
+            active.offsetTop + active.offsetHeight > choices.scrollTop + choices.clientHeight)) {
+          choices.scrollTop = active.offsetTop;
+        }
+      }
+      const visible = new Set(split ? [current] : page);
+      records.forEach(item => {
+        item.hidden = !visible.has(item);
+        if (split || item === reveal) item.open = true;
+        item.firstElementChild.tabIndex = split ? -1 : 0;
+      });
+      if (split && current && (changed || reveal)) {
+        const group = current.querySelector('.linked');
+        if (group) group.open = true;
+      }
+    }
+    function switchTo(to, from) {
+      if (mode && from !== 'split') records.forEach(r => saved[from].set(r,r.open));
+      if (to === 'split') {
+        records.forEach(r => {
+          const group = r.querySelector('.linked');
+          if (group) disclosures.set(group,group.open);
+        });
+      } else if (from === 'split') {
+        disclosures.forEach((open,group) => group.open = open);
+        disclosures.clear();
+      }
+      mode = to;
+      records.forEach(item => {
+        if (to !== 'split') item.open = saved[to].get(item) ?? (to === 'cards');
+      });
+      draw(from === 'split' || to === 'split' ? current : null);
+    }
+    function print(start) {
+      if (start) {
+        printing = records.map(r => r.hidden);
+        const scope = new Set(matches);
+        records.forEach(item => item.hidden = !scope.has(item));
+      } else if (printing) {
+        records.forEach((item,i) => item.hidden = printing[i]);
+        printing = null;
+      }
+    }
+    lists.push({switchTo,print});
+    mode = view;
+    records.forEach(item => item.open = view === 'cards');
+    return {update, select};
+  }
+  let closed;
+  addEventListener('beforeprint', () => {
+    if (closed) return;
+    lists.forEach(list => list.print(true));
+    closed = [...document.querySelectorAll('details:not([open])')];
+    closed.forEach(d => d.open = true);
+  });
+  addEventListener('afterprint', () => {
+    closed?.forEach(d => d.open = false);
+    closed = null;
+    lists.forEach(list => list.print(false));
+  });
+  return list;
+}
+
+(() => {
+  const one = (sel, root=document) => root.querySelector(sel);
+  const all = (sel, root=document) => [...root.querySelectorAll(sel)];
+  const byID = id => document.getElementById(id);
+  function element(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function button(text, action) {
+    const b = element('button',text);
+    b.onclick = action;
+    return b;
+  }
+  const records = new Map();
+  const lists = new Map();
+  const createList = reportViews();
+  const sections = all('[data-list]');
+  const indexes = sections.filter(s => ['instance','package','advisory'].includes(s.dataset.list));
+  const related = new Map();
+  function linkTo(item) {
+    const a = element('a',item.id.replace('instance-',''));
+    a.href = '#' + item.id;
+    return a;
+  }
+  // Move existing detail nodes, retaining the native, script-free reading order
+  // in the file and keeping only one copy of each evidence body in the DOM.
+  function wrap(source, title, project, scope, band) {
+    const d = element('details'), summary = element('summary');
+    d.id = source.id;
+    source.removeAttribute('id');
+    d.dataset.record = source.dataset.record;
+    delete source.dataset.record;
+    summary.append(element('strong',title),element('span',project),element('small',scope),
+      element('b',band,'badge '+band));
+    d.append(summary);
+    return d;
+  }
+  function asPackage(row) {
+    const project = row.closest('[id^="project-"]').querySelector('h3 small').textContent.replace(/^\. ·/,'Root ·').replace(/^frontend ·/,'Frontend ·');
+    const cells = row.cells;
+    const d = wrap(row,row.dataset.name+' '+cells[1].textContent,project,cells[2].textContent,cells[3].textContent);
+    const body = row.nextElementSibling.querySelector('details');
+    const group = element('details',null,'linked');
+    group.append(element('summary','Security advisories'),one('.advisory-list',body));
+    all('.advisory-severity',group).forEach(b => b.className = 'badge '+b.textContent);
+    d.append(element('p',one('.dependency-kind',row).textContent),element('h4','Lowest fix'),...cells[4].childNodes,group);
+    one('summary',body).remove();
+    one('h5',body).remove();
+    d.append(...body.childNodes);
+    const copies = related.get(d.id) || [];
+    if (copies.length) {
+      d.append(element('h4','Installed locations'));
+      copies.forEach(item => {
+        const link = linkTo(item);
+        link.textContent = one('pre',item).textContent;
+        d.append(link,element('br'));
+      });
+    }
+    row.closest('table').parentElement.hidden = true;
+    return d;
+  }
+  function asAdvisory(article) {
+    const severity = one('.advisory-severity',article);
+    const title = article.dataset.title;
+    severity.nextSibling.textContent = severity.nextSibling.textContent.slice((' · '+title).length).replace(/^ · /,'');
+    const d = wrap(article,article.dataset.advisory,title,'',severity.textContent);
+    severity.remove();
+    one('h4',article).remove();
+    d.append(article);
+    return d;
+  }
+  function identity(item) {
+    const summary = item.firstElementChild;
+    return [one('strong',summary).textContent,one('span',summary).textContent,
+      one('small',summary).textContent].filter(Boolean).join(' · ');
+  }
+  function prepare(section) {
+    const type = section.dataset.list;
+    const pane = one('.pane',section);
+    const rows = all('[data-record]',section).map(r => {
+      if (type === 'package') return asPackage(r);
+      if (type === 'advisory') return asAdvisory(r);
+      if (type === 'instance') {
+        const pkg = one('h4 a',r)?.hash.slice(1);
+        if (!related.has(pkg)) related.set(pkg,[]);
+        related.get(pkg).push(r);
+      }
+      return r;
+    });
+    rows.forEach(item => {
+      item.firstElementChild.addEventListener('click',e=>{
+        if (document.body.dataset.view==='split') e.preventDefault();
+      });
+      const shared = one('.shared',item);
+      if (shared) {
+        const source = byID(shared.hash.slice(1));
+        shared.parentElement.replaceWith(one('.linked',source).cloneNode(true));
+      }
+      records.set(item.id,item);
+      pane.append(item);
+    });
+    if (type === 'package') {
+      all('.native .more-label[for^=dependencies-]',section).forEach(l=>l.hidden=true);
+      const info = element('details',null,'no-print');
+      info.append(element('summary','Project and scope details'),one('.native',section));
+      section.append(info);
+    }
+    return rows;
+  }
+  const groups = sections.map(prepare);
+  function facets(item) {
+    const s = item.firstElementChild;
+    const project = one('span',s).textContent.replace(/ step \d+$/,'').split(' · ')[0];
+    return {project,scope:one('small',s).textContent,band:one('.badge',s)?.textContent};
+  }
+  function facts(item) {
+    let refs = [];
+    if (item.dataset.record === 'advisory') refs = all('.advisory-libraries a',item);
+    if (item.dataset.record === 'change') refs = all('[id^="copies-"] a',item);
+    const linked = refs.map(a=>records.get(a.hash.slice(1))).filter(Boolean);
+    return (linked.length ? linked : [item]).map(r=>({...facets(r),text:identity(r).toLowerCase()}));
+  }
+  function init(section, rows) {
+    const type = section.dataset.list, tools = one('.tools',section), status = one('.status',section);
+    const info = new Map(rows.map(r => [r,facts(r)]));
+    const counts = new Map();
+    for (const r of rows) counts.set(identity(r),(counts.get(identity(r)) || 0) + 1);
+    function describe(item) {
+      const label = identity(item);
+      if ((type === 'instance' || type === 'decision') && counts.get(label) > 1) {
+        return label + ' · ' + one('pre',item).textContent;
+      }
+      return label;
+    }
+    const ui = createList(section,rows,describe,draw);
+    let page=0, group, returnTo, matching;
+    const size=25;
+    tools.hidden=false;
+    const search=element('input');
+    search.placeholder='Search '+one('h2',section).textContent.split(' · ')[0].toLowerCase();
+    search.setAttribute('aria-label',search.placeholder);
+    search.type='search';
+    tools.append(search);
+    function menu(label, choices) {
+      const select=element('select');
+      select.setAttribute('aria-label',label);
+      select.add(new Option(label,''));
+      for (const [value,title] of choices) select.add(new Option(title,value));
+      tools.append(select);
+      return select;
+    }
+    const severityOrder = ['critical','high','moderate','low','info','unknown'];
+    const projects = [...new Set([...info.values()].flat().map(f=>f.project))];
+    const project=menu('All projects',projects.map(p=>[p,p]));
+    const scope=menu('All scopes',[['prod','Production'],['dev','Development'],['unknown','Unknown']]);
+    const category=type==='change' ? menu('All phases',[['1','Lockfile refresh'],['2','Dependency upgrades'],['3','Grouped overrides'],['refactor','Refactor likely']])
+      : type==='decision' ? menu('All reasons',[...new Set(rows.map(r=>r.dataset.reason))].map(s=>[s,s]))
+      : menu('All severities',severityOrder.map(s=>[s,s]));
+    if (type==='change' && rows.some(r=>r.dataset.phase==='0')) category.add(new Option('Runtime prerequisites','0'),1);
+    if (type==='change') {
+      all('[data-filter-plan]',byID('actions')).forEach(a=>{
+        const option=[...category.options].find(o=>o.value===a.dataset.filterPlan);
+        if(option) option.text=a.querySelector('b').nextSibling.textContent.trim();
+      });
+    }
+    const order=[['name','Name A–Z'],['reverse','Name Z–A']];
+    if (type!=='change' && rows.some(r=>facets(r).band)) order.push(['severity','Severity ↓'],['least','Severity ↑']);
+    const sort=menu('Saved order',order);
+    const clear=button('Clear filters',()=>{reset();sort.value='';redrawFilters()});
+    const back=button('Return',()=>navigate(returnTo));
+    const expand=button('Expand all',()=>matching.forEach(r=>r.open=true));
+    const collapse=button('Collapse all',()=>matching.forEach(r=>r.open=false));
+    tools.append(clear,back,expand,collapse);
+    expand.className=collapse.className='expand';
+    const pager=element('div',null,'pager');
+    const prev=button('Previous page',()=>{page--;draw()});
+    const label=element('span');
+    const next=button('Next page',()=>{page++;draw()});
+    pager.append(prev,label,next);
+    status.after(pager);
+    tools.oninput=redrawFilters;
+    function redrawFilters() {
+      page=0;
+      draw(undefined, document.body.dataset.view==='split' ? rows.find(row=>!row.hidden) : null);
+    }
+    function reset() {
+      search.value=project.value=scope.value=category.value='';
+      group=null;
+      page=0;
+    }
+    function matches(item) {
+      if (group && !group.ids.has(item.id)) return false;
+      const filter=category.value;
+      if (filter && type==='change' && !(filter==='refactor' ? item.dataset.refactor : item.dataset.phase===filter)) return false;
+      if (filter && type==='decision' && item.dataset.reason!==filter) return false;
+      if (filter && !['change','decision'].includes(type) && facets(item).band!==filter) return false;
+      const query=search.value.trim().toLowerCase();
+      const own=type==='advisory' ? item.firstElementChild.textContent+' '+(one('.sub',item)?.textContent||'')
+        : identity(item)+' '+item.id+' '+(one('pre',item)?.textContent||'')+' '+(item.dataset.reason||'');
+      return info.get(item).some(f=>(!project.value||project.value===f.project) &&
+        (!scope.value||f.scope.split(' ').includes(scope.value)) &&
+        (!query||own.toLowerCase().includes(query)||f.text.includes(query)));
+    }
+    function draw(reveal, keep) {
+      matching=rows.filter(matches);
+      if (sort.value) {
+        const rank=r=>severityOrder.indexOf(facets(r).band);
+        matching.sort((a,b)=>{
+          if (['name','reverse'].includes(sort.value)) {
+            return identity(a).localeCompare(identity(b))*(sort.value==='name'?1:-1);
+          }
+          const left=rank(a), right=rank(b);
+          // A package review can lack a severity. Keep it after ranked decisions.
+          if (left<0 || right<0) return Number(left<0)-Number(right<0);
+          return (left-right)*(sort.value==='least'?-1:1);
+        });
+      }
+      const index=matching.indexOf(reveal || keep);
+      if (index>=0) page=Math.floor(index/size);
+      const total=matching.length;
+      const active=matching.slice(page*size,(page+1)*size);
+      const criteria=[group?.label,search.value,...[project,scope,category,sort].map(s=>s.value && s.selectedOptions[0].text)].filter(Boolean);
+      status.textContent=(total?'':'No matches · ')+total+' of '+rows.length+(criteria.length?' · '+criteria.join(' · '):'');
+      back.hidden=!returnTo;
+      if (returnTo) back.textContent='Return to '+identity(returnTo);
+      label.textContent='Page '+(page+1)+' of '+Math.ceil(total/size);
+      pager.hidden=total<=size;
+      prev.disabled=page===0;
+      next.disabled=(page+1)*size>=total;
+      const pane=one('.pane',section);
+
+      matching.forEach(r=>pane.append(r));
+      ui.update(matching,active,reveal);
+    }
+    function open(item,origin) {
+      if (!matches(item)) reset();
+      if (origin && origin.closest('.dataset')!==section) returnTo=origin;
+      ui.select(item,true);
+    }
+    function filter(value, origin, ids) {
+      reset();
+      returnTo=origin;
+      if (ids) group={ids,label:identity(origin)};
+      else category.value=value;
+      draw();
+    }
+    lists.set(section,{open,filter});
+    draw();
+  }
+  sections.forEach((s,i)=>init(s,groups[i]));
+  function showIndex(section) {
+    indexes.forEach(s=>{
+      s.hidden=s!==section;
+      const a=all('.indexes a').find(a=>a.hash==='#'+s.id);
+      if (s===section) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  function navigate(target,origin) {
+    if (!target) return;
+    const section=target.closest('.dataset');
+    if (indexes.includes(section)) showIndex(section);
+    if (target.id==='findings') showIndex(indexes.find(s=>!s.hidden));
+    const record=target.closest('[data-record]');
+    if (record) {
+      lists.get(section).open(record,origin);
+      return;
+    }
+    for(let node=target;node;node=node.parentElement) {
+      if(node.matches('details')) node.open=true;
+    }
+    if (target.classList.contains('more')) {
+      const box=target.closest('.scroll')?.previousElementSibling;
+      if (box?.matches('.more-toggle')) box.checked=true;
+    }
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    target.scrollIntoView();
+  }
+  showIndex(groups[sections.indexOf(byID('instances'))].length ? byID('instances') : byID('packages'));
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href^="#"]');
+    if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    let target=byID(a.hash.slice(1));
+    if (!target) return;
+    e.preventDefault();
+    const origin=a.closest('[data-record]');
+    if(a.dataset.group) {
+      const ids=new Set(all('a',target).map(link=>link.hash.slice(1)));
+      target=one('[data-list="'+a.dataset.group+'"]');
+      lists.get(target).filter(null,origin || byID(a.hash.slice('#packages-'.length)),ids);
+    } else if(a.dataset.filterPlan) {
+      target=byID('changes');
+      lists.get(target).filter(a.dataset.filterPlan);
+    }
+    if(location.hash!=='#'+target.id)history.pushState(null,'','#'+target.id);
+    navigate(target,origin);
+  });
+  function follow(){
+    const id=location.hash.slice(1);
+    const decision=id.startsWith('l-') && all('#decisions [data-record]').find(r=>all('a',r).some(a=>a.hash==='#'+id));
+    navigate(decision||byID(id));
+  }
+  addEventListener('hashchange',follow);
+  follow();
+  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
+  const filters = document.querySelector('[data-filters]');
+  if (filters) {
+    const scope = filters.querySelector('[data-filter="scope"]');
+    const action = filters.querySelector('[data-filter="class"]');
+    const words = filters.querySelector('[data-filter="text"]');
+    const apply = () => {
+      const needle = words.value.trim().toLowerCase();
+      // A filter shows its matches among the collapsed rows too.
+      if (scope.value || action.value || needle) {
+        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
+      }
+      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
+        const shown = (!scope.value || row.dataset.scope === scope.value) &&
+          (!action.value || row.dataset.class === action.value) &&
+          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
+        row.hidden = !shown;
+      }
+    };
+    for (const control of [scope, action, words]) control.addEventListener('input', apply);
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
+  }
+})();
+</script></body>
+</html>

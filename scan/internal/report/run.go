@@ -135,8 +135,14 @@ func checkedRunBytes(manifestBytes, findings []byte) (validatedRun, error) {
 	if err != nil {
 		return pair, runProblem("invalid_schema", err)
 	}
-	digest := fmt.Sprintf("%x", sha256.Sum256(findings))
-	if m.Artifact.Bytes != int64(len(findings)) || m.Artifact.SHA256 != digest {
+	return boundRun(manifestBytes, m, saved, int64(len(findings)), fmt.Sprintf("%x", sha256.Sum256(findings)))
+}
+
+// boundRun is the rest of checkedRunBytes once the findings are decoded: the
+// binding of their size and digest and the checks of the decoded pair.
+func boundRun(manifestBytes []byte, m analysis.RunManifest, saved *analysis.AnalysisReport, size int64, digest string) (validatedRun, error) {
+	var pair validatedRun
+	if m.Artifact.Bytes != size || m.Artifact.SHA256 != digest {
 		return pair, runFormat("digest_mismatch", "recorded findings size or digest differs")
 	}
 	if err := analysis.ValidateSaved(saved); err != nil {

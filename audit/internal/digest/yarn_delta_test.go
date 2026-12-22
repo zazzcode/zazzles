@@ -53,8 +53,7 @@ func buildGraph(lock yarnlock.Lock, decls declSet) lockGraph {
 			d.Resolutions[name] = strings.TrimPrefix(value, "npm:")
 		}
 	}
-	target := func(from, name, rng string) string {
-		t, gap := lock.Resolve(from, name, rng, d)
+	target := func(t yarnlock.Target, gap string) string {
 		switch {
 		case gap != "":
 			return ""
@@ -80,7 +79,7 @@ func buildGraph(lock yarnlock.Lock, decls declSet) lockGraph {
 		file := path.Join(member.Dir, "package.json")
 		for _, section := range edgeSections {
 			for name, rng := range decls[file].sections[section] {
-				add(edgeKey{manifest: true, source: file, dep: name}, rng, target(member.Locator(), name, rng))
+				add(edgeKey{manifest: true, source: file, dep: name}, rng, target(lock.ResolveMember(member, name, rng, d)))
 			}
 		}
 	}
@@ -91,7 +90,7 @@ func buildGraph(lock yarnlock.Lock, decls declSet) lockGraph {
 		g.pairs[e.Name+"@"+e.Version] = true
 		for _, deps := range []map[string]string{e.Dependencies, e.Optional} {
 			for name, rng := range deps {
-				add(edgeKey{source: e.Name, dep: name}, rng, target(e.Resolution, name, rng))
+				add(edgeKey{source: e.Name, dep: name}, rng, target(lock.Resolve(e.Resolution, name, rng, d)))
 			}
 		}
 	}

@@ -100,6 +100,8 @@ type routeReader struct {
 	module *phpModule
 	// receivers are the calls of the file that surely register a route, by their receiver.
 	receivers map[string][]uintptr
+	// groups counts the closures taken for a group body: a call that holds one is a group too.
+	groups int
 }
 
 // read returns the routes in a piece of code. prefix is the path of the groups around it.
@@ -161,9 +163,10 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 	}
 	nested := 0
 	for _, part := range parts {
+		before := r.groups
 		routes := r.read(part.value, inner)
 		if site.node == nil || part.value.Id() == site.node.Id() {
-			nested += len(routes)
+			nested += len(routes) + r.groups - before
 		}
 		out = append(out, routes...)
 	}
@@ -183,14 +186,130 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 	default:
 		return out
 	}
-	route := generalRoute{module: m, at: call, path: joinRoute(joinRoute(prefix, chained), site.path), handler: *site.handler, methods: site.methods}
+	verbs := site.methods
 	if verb != "" {
-		route.methods = []string{verb}
+		verbs = []string{verb}
 	}
-	if len(route.methods) == 0 {
-		route.methods = r.chainVerbs(call)
+	if len(verbs) == 0 {
+		verbs = r.chainVerbs(call)
 	}
-	return append(out, route)
+	if len(verbs) == 0 && !phpRouteName(name) && r.groupBody(site.handler.fn) {
+		r.groups++
+		return out // a group whose routes are not read: X::scope('/', function ($routes) { ... })
+	}
+	return append(out, generalRoute{module: m, at: call, path: joinRoute(joinRoute(prefix, chained), site.path), handler: *site.handler, methods: verbs})
+}
+
+// groupBody reports a closure whose body only registers routes, so that it is the body of a
+// group and not the handler of a route, also when none of its routes is read because their
+// targets name no function of the project. It is asked only for a call that names no verb
+// and no route. Every statement of the body is one chain of calls, each by a plain name, on
+// one of the closure's own parameters, with nothing done with what it gives, and one of these
+// calls registers a route. The arguments of these calls are fixed values: what an argument
+// may be is listed by phpFixedValue, and anything else leaves the closure a handler, so a new
+// way of reading needs no new rule. Any other statement and a call on anything else leave the
+// closure a handler too. Only a closure is asked, never a function with a name. An arrow
+// function has no statements: it returns what its call gives, as a handler returns its
+// response, so it is never a group body here.
+func (r *routeReader) groupBody(fn *sitter.Node) bool {
+	if fn.Kind() != "anonymous_function" {
+		return false
+	}
+	own := map[string]bool{}
+	for _, p := range phpParameters(fn) {
+		own[phpText(r.module, phpField(p, "name"))] = true
+	}
+	taken := phpUseNames(r.module, fn)
+	found := false
+	body := phpField(fn, "body")
+	for i := uint(0); i < body.NamedChildCount(); i++ {
+		statement := body.NamedChild(i)
+		if statement.Kind() == "comment" {
+			continue
+		}
+		if statement.Kind() != "expression_statement" {
+			return false
+		}
+		n := statement.NamedChild(0)
+		for ; strings.HasSuffix(n.Kind(), "member_call_expression"); n = phpField(n, "object") {
+			if name := phpField(n, "name"); name == nil || name.Kind() != "name" || !phpFixedValue(r.module, phpField(n, "arguments"), taken) {
+				return false
+			}
+			found = found || r.registers(n)
+		}
+		if !own[phpText(r.module, n)] {
+			return false
+		}
+	}
+	return found
+}
+
+// phpUseNames gives the names of the variables that a closure takes with use, by value or by
+// reference.
+func phpUseNames(m *phpModule, fn *sitter.Node) map[string]bool {
+	names := map[string]bool{}
+	for i := uint(0); i < fn.NamedChildCount(); i++ {
+		c := fn.NamedChild(i)
+		if c.Kind() != "anonymous_function_use_clause" {
+			continue
+		}
+		for j := uint(0); j < c.NamedChildCount(); j++ {
+			names[strings.TrimSpace(strings.TrimPrefix(phpText(m, c.NamedChild(j)), "&"))] = true
+		}
+	}
+	return names
+}
+
+// phpFixedValue reports arguments that are fixed values: texts without a variable in them,
+// numbers, true, false and null, arrays of these, names of constants and classes, class
+// constants, these joined or negated, and values that the closure took with use. A closure
+// handed over is its own function and counts when it takes with use only such values; an
+// arrow function takes every variable it names, so it never counts. Anything else may read
+// when the code runs.
+func phpFixedValue(m *phpModule, n *sitter.Node, taken map[string]bool) bool {
+	if n == nil {
+		return true
+	}
+	switch n.Kind() {
+	case "variable_name":
+		return taken[phpText(m, n)]
+	case "anonymous_function":
+		for name := range phpUseNames(m, n) {
+			if !taken[name] {
+				return false
+			}
+		}
+		return true
+	case "arguments", "argument", "string", "string_content", "escape_sequence", "encapsed_string", "integer", "float",
+		"boolean", "null", "array_creation_expression", "array_element_initializer", "name", "qualified_name",
+		"namespace_name", "class_constant_access_expression", "unary_op_expression", "binary_expression",
+		"parenthesized_expression", "comment", "nowdoc", "nowdoc_body", "nowdoc_string", "heredoc_start", "heredoc_end":
+	default:
+		return false
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		if !phpFixedValue(m, n.NamedChild(i), taken) {
+			return false
+		}
+	}
+	return true
+}
+
+// registers reports a call that hands over a path text and after it a target: an array, a
+// text that is no path, or a closure that is a group body itself. A function beside a path
+// is a route that the reader records, so the group around it is known without this rule.
+func (r *routeReader) registers(call *sitter.Node) bool {
+	path := false
+	for _, p := range phpArguments(r.module, phpField(call, "arguments")) {
+		text, isText := r.set.textOf(r.module, p.value, 0)
+		switch {
+		case !path:
+			path = isText && phpPathText(text)
+		case isText && !phpPathText(text), p.value.Kind() == "array_creation_expression", r.groupBody(p.value):
+			return true
+		}
+	}
+	return false
 }
 
 // phpResultUsed reports that the code does something with what a call returns. What a

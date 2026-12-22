@@ -14,7 +14,7 @@ func (s *phpSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
 		if m == nil || m.tree == nil {
 			return parse.FunctionSource{}, false
 		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: phpReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
 			return phpCallable(n, m.src)
 		}, Decorator: phpAttribute}, true
 	})
@@ -41,11 +41,13 @@ func phpCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 			c.Label = phpNodeText(name, src)
 		}
 	case "method_declaration":
+		c.Method = true
 		c.Label = phpMethodLabel(n, src)
 	case "anonymous_function", "arrow_function":
 		c.Label = phpClosureLabel(n, src)
 		c.Returned = c.Label == "" && parse.Returned(n, phpReturnGrammar)
 	case "property_hook":
+		c.Method = true
 	default:
 		return parse.Callable{}, false
 	}
@@ -79,6 +81,7 @@ func phpClosureLabel(n *sitter.Node, src []byte) string {
 // match and the conditions of an arm are no places.
 var phpReturnGrammar = &parse.ReturnGrammar{
 	Return: "return_statement",
+	Name:   "variable_name",
 	Body:   map[string]bool{"arrow_function": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression":     parse.AnyOperand,

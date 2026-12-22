@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	php "github.com/tree-sitter/tree-sitter-php/bindings/go"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -157,5 +158,57 @@ func TestReturnedFunctionReference(t *testing.T) {
 				t.Fatalf("label %q bytes %q, want %q %q", label, got, c.label, c.fn)
 			}
 		})
+	}
+}
+
+// TestOperationFunctionParents is 07.16: the row of a callable without a name names the
+// callable directly around it whose own code it is, that of a returned callable, also one
+// with a name, names the one that returns it, and every other row names none. Each case
+// lists the rows of the operation sink() outward, a returned one with "returned by".
+func TestOperationFunctionParents(t *testing.T) {
+	parser, err := parse.OpenParser(php.LanguagePHP())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parser.Close()
+	for _, c := range []struct{ name, src, want string }{
+		{"closure in a function", "<?php function audit($r) { array_map(function ($x) { sink(); }, $r); }", "function (no name) (a.php:1) in audit"},
+		{"arrow function in a method", "<?php class A { function open($r) { array_map(fn($x) => sink(), $r); } }", "function (no name) (a.php:1) in A::open"},
+		{"closure of the file", "<?php $app->get('/a', function ($r) { sink(); });", "function (no name) (a.php:1)"},
+		{"returned with a closure inside", "<?php function limiter($n) { return function ($r) { on(function () { sink(); }); }; }", "function (no name) (a.php:1) in function returned by limiter returned by limiter"},
+		{"returned by its name", "<?php function limiter($n) { $hit = function ($r) { sink(); }; return $hit; }", "$hit returned by limiter"},
+		{"bound twice", "<?php function limiter($n) { $hit = function ($r) { sink(); }; $hit = $n; return $hit; }", "$hit"},
+		{"method of a class without a name", "<?php function a() { return new class { function b() { sink(); } }; }", "b"},
+		{"function inside a function", "<?php function a() { function b() { sink(); } }", "b"},
+	} {
+		tree := parser.Parse([]byte(c.src), nil)
+		root := tree.RootNode()
+		start := strings.Index(c.src, "sink()")
+		src := []byte(c.src)
+		report := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{{Sink: analysis.Evidence{SHA256: "sha", Span: analysis.Span{File: "a.php", StartByte: start, EndByte: start + len("sink()")}}}}}
+		if _, err := parse.AttachFunctions(report, 0, func(string) (parse.FunctionSource, bool) {
+			return parse.FunctionSource{Root: root, Source: src, SHA256: "sha", Returns: phpReturnGrammar, Decorator: phpAttribute,
+				Label: func(n *sitter.Node) (parse.Callable, bool) { return phpCallable(n, src) }}, true
+		}); err != nil {
+			t.Fatal(err)
+		}
+		tree.Close()
+		rows := map[string]analysis.EnclosingFunction{}
+		for _, f := range report.Functions {
+			rows[f.ID] = f
+		}
+		got := ""
+		for f, ok := rows[report.Uses[0].FunctionID]; ok; f, ok = rows[f.ParentID] {
+			got += f.Name
+			delete(rows, f.ID)
+			if f.Returned {
+				got += " returned by "
+			} else if f.ParentID != "" {
+				got += " in "
+			}
+		}
+		if got != c.want || len(rows) != 0 {
+			t.Errorf("%s: %q and %d other rows, want %q", c.name, got, len(rows), c.want)
+		}
 	}
 }

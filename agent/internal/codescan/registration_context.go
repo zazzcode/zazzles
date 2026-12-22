@@ -38,6 +38,9 @@ type registeredDefinition struct {
 	records                                []string // use IDs whose sink lies inside
 	outcomes                               map[string]int
 	kinds                                  map[string]int
+	// tied: a row ties the definition to entries, by its lines, its object or a settling
+	// placement.
+	tied bool
 }
 
 // contextPlacement is the placement of one row in a registration_context row.
@@ -74,22 +77,31 @@ type registrationContextRow struct {
 type registrationContext struct {
 	definitions []registeredDefinition
 	in          map[string]int // use ID -> index of definitions
-	// entryIn gives, for a function entry whose function a definition is or holds, the
-	// index of the smallest such definition.
-	entryIn map[string]int
+	// byID is the index of each definition by its ID, and byEntry that of the definition
+	// that is the function of a function entry.
+	byID, byEntry map[string]int
+	blocks        savedBlocks
 }
 
 // behindOperation gives the entries that stand behind an operation by a registration, each
-// list sorted: the ties and the settled entries of the smallest definition that holds it,
-// and those of the definitions of the function entries among entries, which reach it: the
-// entries behind a registered caller stand behind the helper that it calls.
-func (c *registrationContext) behindOperation(file, sha string, start, end int, entries []string) (ties, model []string) {
+// list sorted. A registration counts for the code of the function that it names, not for each
+// function written inside its range: for an operation in the block of that function or of one
+// that it returns, whose innermost row is function, and for an operation that such a function
+// reaches as one of entries, the function entries among them. A registered class gives its
+// entries to no method, since no saved row says which one runs.
+func (c *registrationContext) behindOperation(function string, entries []string) (ties, model []string) {
 	at := map[int]bool{}
-	if n := c.holding(file, sha, start, end); n >= 0 {
-		at[n] = true
+	count := func(id string) {
+		for _, f := range c.blocks.registered(id) {
+			if n, ok := c.byID[f]; ok {
+				at[n] = true
+			}
+		}
 	}
+	count(function)
 	for _, id := range entries {
-		if n, ok := c.entryIn[id]; ok {
+		count(c.blocks.ofEntry[id])
+		if n, ok := c.byEntry[id]; ok {
 			at[n] = true
 		}
 	}
@@ -167,9 +179,10 @@ func smallerSpan(a, b span) bool {
 // only and gives the same result for shuffled rows, objects, entries and records; a row
 // whose locations do not read is left out, as the reader refuses such a report first.
 func buildRegistrationContext(r report) *registrationContext {
-	c := &registrationContext{in: map[string]int{}, entryIn: map[string]int{}}
+	c := &registrationContext{in: map[string]int{}, byID: map[string]int{}, byEntry: map[string]int{}}
 	s := r.SharedCode
 	if s == nil || len(s.Registrations) == 0 {
+		c.blocks = newSavedBlocks(r, nil)
 		return c
 	}
 	digests := map[string]string{}
@@ -293,6 +306,7 @@ func buildRegistrationContext(r report) *registrationContext {
 			d.placements = append(d.placements, contextPlacement{RegistrationID: id, Source: p.Source, Runs: p.Runs, Reach: p.Reach, Group: p.Group})
 		}
 		sets := collected[k]
+		d.tied = d.tied || len(g.EntryIDs) > 0 || g.ObjectTie != "none"
 		add(sets.own, g.EntryIDs)
 		var object *savedObject
 		if g.ObjectID != nil {
@@ -306,6 +320,7 @@ func buildRegistrationContext(r report) *registrationContext {
 			}
 		}
 		if p := g.Placement; p != nil && p.Source == "model" && (p.Runs == "before_the_handler" || p.Runs == "after_the_handler") {
+			d.tied = true
 			switch p.Reach {
 			case "these_entries":
 				add(sets.model, tied)
@@ -362,21 +377,20 @@ func buildRegistrationContext(r report) *registrationContext {
 			d.kinds = kinds
 		}
 		d.outcomes, d.records = map[string]int{}, []string{}
+		c.byID[d.id] = len(c.definitions)
 		c.definitions = append(c.definitions, *d)
 	}
-	for id, e := range entries {
-		if e.Kind != "function" {
-			continue
-		}
-		for n := range c.definitions {
-			if !holdsFunctionOf(c.definitions[n].at, c.definitions[n].sha, e) {
-				continue
-			}
-			if best, seen := c.entryIn[id]; !seen || smallerSpan(c.definitions[n].at, c.definitions[best].at) {
-				c.entryIn[id] = n
+	tied := map[string]bool{}
+	for n := range c.definitions {
+		d := &c.definitions[n]
+		tied[d.id] = d.tied
+		for id, e := range entries {
+			if holdsFunctionOf(d.at, d.sha, e) && e.Location.Span.StartByte == d.at.StartByte {
+				c.byEntry[id] = n
 			}
 		}
 	}
+	c.blocks = newSavedBlocks(r, tied)
 	findings := map[string]scanFinding{}
 	for _, f := range r.Findings {
 		if _, seen := findings[f.UseID]; !seen {

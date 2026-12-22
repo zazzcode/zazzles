@@ -1,0 +1,300 @@
+{
+  "schema": "zazzles.test.page-pin/v1",
+  "findings_sha256": "9cb7aae3d212faff51def14ffa34ca9bf5f9f737bf9c7c2504d02810b35061bc",
+  "settings": [],
+  "cards": [
+    {
+      "id": "card:v1:e5e0bc1059cac9ef51ab7b3c0d6c859e54f58f071b379fcf6e729ba007d528ec",
+      "row": 1,
+      "rank": 1,
+      "worst": "vulnerable",
+      "impact_entries": 2,
+      "vulnerable": 1,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "problems": [
+        "9467c1f29dbb91ceab4426155f45bb3c073f78db64f5439831cb915dc48031d7",
+        "b678191c32eeced142015ae419f067b2a561a5e32c90d8dd179c6682c9d0cdc4"
+      ]
+    },
+    {
+      "id": "card:v1:04bfd83149d4c7c56b1b55e15d90d07344b8a18c42ad0fb5b744aa37364ac0b1",
+      "row": 2,
+      "rank": 2,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "problems": [
+        "2619c7db340d8de77bb071b9c111275d82cde3e43ff63566f1d66998ed35fc23",
+        "459b373fca4a45dc46606b2a7aa3ef4580363eb608cb82e2f768359c8db13398"
+      ]
+    },
+    {
+      "id": "card:v1:11e64063456629d68fb83f522a4997b67d00b9b42f4e9d6c44c8f9cd988a2a3b",
+      "row": 3,
+      "rank": 3,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "cb8d7efdcdc21d74d8cc56cd69d80a561ccc02a39b553a160f5bb66b65be7882"
+      ]
+    },
+    {
+      "id": "card:v1:3302c88c1b0854f60f88fa154b1567f5c99bdfe4fab0462951d2de5b8207f97e",
+      "row": 4,
+      "rank": 4,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 3,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "problems": [
+        "6af43d272c28c93b462d0af3a4b57bfe8917ea84dc5338be3134ee41dcfcbe51",
+        "b4f143aa6338ed4ad405d295a195c97a53f8907040870361366bf6ddbee4ff3f",
+        "d7b6420ea5344d9e2331327d3e4a18fa48354be94dc485c361a381036546f9e6"
+      ]
+    },
+    {
+      "id": "card:v1:370ddc9a336ef22f4bffcdf07ff67e2ec7b69b0a6a9aef106fb315233cd55600",
+      "row": 5,
+      "rank": 5,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "2de37488cc8106c68d75eefc92538a643dd84d54753f64ae41f1e10226899788",
+        "dffc5f1af4728f1f4654faad0ae33c4eb6b590bd4c104c531068e20ff09922c4"
+      ]
+    },
+    {
+      "id": "card:v1:911496af88003e7d64268f57601b610dc70b443e05d51bcc58b910a54d1af6ee",
+      "row": 6,
+      "rank": 6,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 3,
+      "entries_active": 3,
+      "kinds": {
+        "function": 1,
+        "http": 2
+      },
+      "problems": [
+        "a376e6b6e0d0704d822c2afcdd642b8893eff0a7b68d80c2c72c654427404c1f",
+        "a525efd173d147c26511136ecb556f0969690e0b690d3d957eff4ad4882d3571"
+      ]
+    },
+    {
+      "id": "card:v1:96dfa682f32ffa5d0c0b09b67989fa3fe43537090af83f5e1c210d9fa15fe984",
+      "row": 7,
+      "rank": 7,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "2f23bf9e7e5bf3d4bfa77772e151d586708dff073f0edf137d01cacbe6b1439b",
+        "cd755c9719211acc6565180cce2a051bb12c20fb2d75e758de33ee81289fb067"
+      ]
+    },
+    {
+      "id": "card:v1:9a103b7f04832730b08120e8769766944cce6ca778a15a67ccc4bd1f7ea4f8e1",
+      "row": 8,
+      "rank": 8,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "problems": [
+        "59bb22aa65adaf176f829aa70b44be54758466002f36f4a5f618b34c5bd8a2c8",
+        "98b62a2b161bac8a59cc3357287a905018e4e16b38fe59c45115db6303495f46"
+      ]
+    },
+    {
+      "id": "card:v1:aa5bb24088f81a593673396d08def89bf0e853ce839776bf33b4c9ac6ef095ab",
+      "row": 9,
+      "rank": 9,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "problems": [
+        "36af0d146e287d6148752e3ae823661079d61449837fb300fd2f025f857a1fa1"
+      ]
+    },
+    {
+      "id": "card:v1:d0094c1cfa072eac67ba2fd5a11f0b9db96e7433a3ae4eca703c67c1a0e95b9b",
+      "row": 10,
+      "rank": 10,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "problems": [
+        "1d0d348b1c4539053d19982927448c2aeb2ee86278113a49194f12a88f1f3c3b",
+        "615363a3ac03d294e15ee2284ef16fa7635529d202841fe27d1577d215b4033a"
+      ]
+    },
+    {
+      "id": "card:v1:e4d160b21c0c284d8e4d261788ca37ac187cef335a9699e4ecd50d44528cb957",
+      "row": 11,
+      "rank": 11,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "23a5f367b2c953573c9259f8abbbea21d56090b766f2a4b96e234dba20a8153a"
+      ]
+    },
+    {
+      "id": "card:v1:ec8ee1828c9e95588ee046b08f083c7950ef4dd1d9f0cf709cf60ecfc85bfc86",
+      "row": 12,
+      "rank": 12,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 3,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "problems": [
+        "256aada109878986c314ca925f2726abe36438b1c3c1310eb05ae4c9e3c4a715",
+        "be755a9a910563e100632a94ceb0aeef62e1e8c2f5a87b6c76eb62fffa502a6c",
+        "cc600572e44845a2dd95a0abd8845c1a448b7014405c221ec60e7f53144e7e0d"
+      ]
+    },
+    {
+      "id": "card:v1:f204af53a792e2720503f9c0ceebbbb47f5bbf52f0aded3c7432e8b119017e54",
+      "row": 13,
+      "rank": 13,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "719da62f28b57569ee4da485abf35a1b1c1183359ce1df61fbd2d32a8ec5ebab"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "entry:v1:3590ba63d87c0658c378a7ea2c3cef59cdf9019822145f662cc13b5038590c50",
+      "rank": 14,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:43bb7d56f6a082de63862030db1e7d780f531865989fcbb13aacb7471a1cd018",
+      "rank": 15,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:509f8de28a038cd2c9f7a2de1f032be75df33e1d751cee27e378209842a82f40",
+      "rank": 16,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:59d8fe7dfcace9a8461ee7b3fdff6fe71672b67cf1511d9c46bb6865774287ca",
+      "rank": 17,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:682ebf8677bcbcb993878c479845db364d0dcf0fae214b8dae6621a59032caf8",
+      "rank": 18,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:76d38f709549bb8163d90f222ee23d4a9b6e93d84f0539719ed5718c4e955814",
+      "rank": 19,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:960f63c758d24cd5e860d75d75e244953b720bc598af74c94a70bddef9f233bc",
+      "rank": 20,
+      "worst": "review",
+      "impact_entries": null
+    }
+  ]
+}

@@ -169,7 +169,7 @@ func TestRegistrationIDsBothReaders(t *testing.T) {
 	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join(registrationCaptureRoot, "mutations.json"))
 	var corpus struct{ IDs map[string][]string }
-	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.IDs) != 7 {
+	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.IDs) != 8 {
 		t.Fatalf("registration corpus: %v", err)
 	}
 	for capture, want := range corpus.IDs {

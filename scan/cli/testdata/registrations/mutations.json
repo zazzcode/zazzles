@@ -3398,6 +3398,10 @@
   {
    "name": "rule 5: one card per function written in the call",
    "capture": "inline"
+  },
+  {
+   "name": "rule 5: a callback on the card of the function around it",
+   "capture": "blocks"
   }
  ],
  "invalid": [
@@ -8772,6 +8776,94 @@
    ]
   },
   {
+   "name": "rule 5: a place that one entry reaches on no card",
+   "capture": "py",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "auth.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 188,
+        "end_byte": 244
+       },
+       "sha256": "1ca52b85ca743505a3ef87c6990b524635e9bf609a2fed95e5eb71cc7bf5a1c8",
+       "title": "subprocess.run(\"logger visited \" + req.path, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:48adc2f39be1e2708ca2ad57502b660b7b3ad66bc36c27b575f80ca5410a2664",
+         "use_ids": [
+          "candidate:v1:fa400701a525bb5cbc244879df5004df04d57bfd45fba1b5ad1db3955360cfb2"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:63b462704f025690db9905b52c3e304996ac4221837a14dfc14f38751b20ffb0",
+       "function_id": "fn:v1:56c37ace820083243ab945dded44d1da1604f0202e52773cd190f9eebc0f359a",
+       "place_ids": [
+        "place:v1:b99806f6949980f248f34824a9429187316f011dd6caec4909c66e5dce99b040"
+       ],
+       "count_sources": [
+        "model",
+        "roster"
+       ],
+       "entries_by_source": {
+        "model": 4,
+        "roster": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      "included_pages"
+     ],
+     "value": []
+    },
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": []
+    }
+   ]
+  },
+  {
    "name": "rule 5: a card's place left out",
    "capture": "py",
    "edits": [
@@ -10193,9 +10285,9 @@
      ],
      "value": [
       {
-       "id": "card:v1:2f7e7dcffa8ee7d360d382f8c0e6802aff4c4ab16e989eb6cc391dff18509194",
+       "id": "card:v1:29c77643ae8dca00210058f550add70b5ac56848d566c6afbfba0690f52d8b8c",
        "place_ids": [
-        "place:v1:1d3deff9e2f35782cb72ef221b1f5499de8bc73b649e307e9da83e01fee34aeb"
+        "place:v1:59c4abcf746ec710c9548747a63c704c7d5dc6470509f2780c2c81f65ab2c514"
        ],
        "count_sources": [
         "roster",
@@ -10207,8 +10299,10 @@
        }
       },
       {
-       "id": "card:v1:343f321e4c8c9227013fa301260e9ab7f1f02c54cef0b2be358b9ba49e540f73",
+       "id": "card:v1:8cfaa9a4fbad008aaa1ca934d25e9f20d95868a8d122818147f16a908e729948",
+       "function_id": "fn:v1:b9292d63588e47d228b0ec952af9df9393ef1832a2722fd4303300129f3fd135",
        "place_ids": [
+        "place:v1:1d3deff9e2f35782cb72ef221b1f5499de8bc73b649e307e9da83e01fee34aeb",
         "place:v1:992c38a8a4332f9aed0b44137aab4f0a63f9b7952f892ff57990c2216b3cab08"
        ],
        "count_sources": [
@@ -10218,22 +10312,6 @@
        "entries_by_source": {
         "roster": 1,
         "ties": 2
-       }
-      },
-      {
-       "id": "card:v1:3ad60c0a8d2d1c2f8bdc6c5f1163165a3d106abefba5d6c92ca47c8e34754719",
-       "function_id": "fn:v1:8b4fddf05394daa9f3951a25748ece7cb32a14d493461c5cea222ba2ebeddfab",
-       "place_ids": [
-        "place:v1:8fd83031bdde2bcab775d2d54389763b0b4b88c12494f61eae17816e699afe5c",
-        "place:v1:f2937733fa40303f0c8d364aaaf1e29a6861392aa69fcaf7649e671802a40e21"
-       ],
-       "count_sources": [
-        "roster",
-        "ties"
-       ],
-       "entries_by_source": {
-        "roster": 1,
-        "ties": 1
        }
       },
       {
@@ -10252,11 +10330,9 @@
        }
       },
       {
-       "id": "card:v1:eedc5aa55de8bdd2ec01d52ea61b6c775d8842b2538e7204bf4da6633083f7d6",
-       "function_id": "fn:v1:b9fdbc5baf29035ab9457395a782ec7d9e658beba46fbfee712f01b544b7ca88",
+       "id": "card:v1:d44e8c60e3aa0fd6a10d643c714dfd8588296d13e32ba2fb436c6193d0343231",
        "place_ids": [
-        "place:v1:14a311c9a37f8222aad37d42d3e06614cf2a151012b31b42e59b757acb003f27",
-        "place:v1:7eaee2e10c1636d7c2cfb8c725160563a30abb3808b5b6357710bba1fbb09825"
+        "place:v1:69dc6ddbbe677f2925fe505ca2049b42cb4a724fe863613ecce93a5665591415"
        ],
        "count_sources": [
         "roster",
@@ -10264,7 +10340,23 @@
        ],
        "entries_by_source": {
         "roster": 1,
-        "ties": 1
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:eabd14299c3c353a0bfa4c750de6aeee13fbd490f5dfa81ed26327522a6fa9bb",
+       "function_id": "fn:v1:855891161f30f8b70cce48b546929b8a62fe6e0a8a1a905782d4d4323d754b13",
+       "place_ids": [
+        "place:v1:bbd9d5a74ee5c0ba81a4fdd60c0583b6467fa0b9f2b4660cec8efa92d22d3a43",
+        "place:v1:dc92734749d91092de8fea1f59a1aa928ea7d65935660e516cc83f03b4db97a5"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
        }
       },
       {
@@ -10308,17 +10400,729 @@
      "op": "set",
      "path": [
       "cards",
-      1,
+      0,
       "place_ids"
      ],
      "value": [
-      "place:v1:1d3deff9e2f35782cb72ef221b1f5499de8bc73b649e307e9da83e01fee34aeb"
+      "place:v1:59c4abcf746ec710c9548747a63c704c7d5dc6470509f2780c2c81f65ab2c514"
      ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a callback on a card of its own beside the function around it",
+   "capture": "blocks",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:04bfd83149d4c7c56b1b55e15d90d07344b8a18c42ad0fb5b744aa37364ac0b1",
+       "function_id": "fn:v1:e9215037817fb19d030f6d3a0cf4d0047f66632ca6d469ed95c2feaf9ebfd91b",
+       "place_ids": [
+        "place:v1:2b3ad171151f9432db02fce7a2e1b32b6a8ce74221078174ac826228be652e74",
+        "place:v1:81c4966c3d5bafc59aa721353b346e646209f16c788891ccc92788e787c844e1"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 2,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:11e64063456629d68fb83f522a4997b67d00b9b42f4e9d6c44c8f9cd988a2a3b",
+       "function_id": "fn:v1:92fe7ce65054f846046bb13db9a9b7cd834b7beff6c5b894cb10cf337c38914f",
+       "place_ids": [
+        "place:v1:5e7939de4b64c7fa69e864d20deed51198b8c4a3c168c61087b970d1479d03a2"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 6
+       }
+      },
+      {
+       "id": "card:v1:147e248571d8d917ba08d99d39914500d962a7f8ef7646eb4dc76270955dc3a7",
+       "function_id": "fn:v1:a62fcdd60ab052466fc952eb84efc7062a9c5306cee5162400d093947a4bf39d",
+       "place_ids": [
+        "place:v1:27d4c4ee809eff2711fa759bb897462fed51daf448de3da7c748a123c1142eb3"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 2,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:3302c88c1b0854f60f88fa154b1567f5c99bdfe4fab0462951d2de5b8207f97e",
+       "function_id": "fn:v1:07a1d947ec5a1ae31bed5055ff4e28f572aedf7548bdb945fe839c3396b84a7b",
+       "place_ids": [
+        "place:v1:0457796647af770dd836ce18cdba9c2937729d5ca0ea4966b21c6c7e24c9c68d",
+        "place:v1:6f6cdb7294f590caf09742644c90fa16d4d3e4c54b3a506d8a5965c62fe4667c",
+        "place:v1:8836a9d3f646da9120659afa1470a69e83554476f93f1703766e06300da0faec"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:370ddc9a336ef22f4bffcdf07ff67e2ec7b69b0a6a9aef106fb315233cd55600",
+       "function_id": "fn:v1:51387e1258ac5596481df5256d1fdbcc85a24ec84d1f9706d39172b293f1a80c",
+       "place_ids": [
+        "place:v1:a4ad9e1316455116603188967e3d2dd63bb4ee596d5976493b02694ac67bc432",
+        "place:v1:b2a8a7138704cb8ae5e640ed0cbc0322e4531a0f967590e50f6a19bf50a0dc26"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:911496af88003e7d64268f57601b610dc70b443e05d51bcc58b910a54d1af6ee",
+       "function_id": "fn:v1:a7dda057d598ce5e1b1e4f4582362137b991b63ddabe6af8fa56bb450a4ab1ca",
+       "place_ids": [
+        "place:v1:38f856c2b62f5be6942cb03a345106db64255446a6c1fee5ffb35ebbc51d70a5",
+        "place:v1:7e38f6f5b053bb4792733aa1d445b559eab72c952ac2afc194dfb040e13473f9"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 3
+       }
+      },
+      {
+       "id": "card:v1:96dfa682f32ffa5d0c0b09b67989fa3fe43537090af83f5e1c210d9fa15fe984",
+       "function_id": "fn:v1:7f9c6860adc387578d05bb765339f21b25d2658a0e33f1b77dde60ec90116fa9",
+       "place_ids": [
+        "place:v1:1d55370f5d339075a401cd745a3732e2b5ecf0d29e15c6b4d0cd8d388bd24207",
+        "place:v1:7c1e31997f2c697cfab00d69b219ed82789128407b7d4dad63d03a0d63e5adc3"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:9a103b7f04832730b08120e8769766944cce6ca778a15a67ccc4bd1f7ea4f8e1",
+       "function_id": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
+       "place_ids": [
+        "place:v1:da0ba337cf3cf12fb67c85045938cdab7308d8cd1205521706a2490c713cd2e3"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 2,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:aa5bb24088f81a593673396d08def89bf0e853ce839776bf33b4c9ac6ef095ab",
+       "function_id": "fn:v1:793c066566f368d92a717c3b3dd7b2d31b929b1d5dca21d67a63f0e9a38b15e0",
+       "place_ids": [
+        "place:v1:85751ade4ee89314f11731a572815aed8e1a43a3e628194ec2e911e508cb41af"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:d0094c1cfa072eac67ba2fd5a11f0b9db96e7433a3ae4eca703c67c1a0e95b9b",
+       "function_id": "fn:v1:644c305c16841f7dc76df21a94c23602087da52b67964f9af38fff4ba64ef96c",
+       "place_ids": [
+        "place:v1:78f823a4676192d3ac9b7a0547b97ed77d87bf39d9043bb91f930630b44bed4c",
+        "place:v1:a1d98aca0e6c159232afccf62b74540fc7569a747cd9289aa7cc2a37c88206aa"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:e4d160b21c0c284d8e4d261788ca37ac187cef335a9699e4ecd50d44528cb957",
+       "function_id": "fn:v1:eb3b9ea9f0ba0d3bd73e341cfb6f035dea9fb312bf0e764096edb5ab910126c1",
+       "place_ids": [
+        "place:v1:617c4b35cfe59cbb8a00ff6cd9532a80732695dfa223aa4ba75775bc2e49072e"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 6
+       }
+      },
+      {
+       "id": "card:v1:e5e0bc1059cac9ef51ab7b3c0d6c859e54f58f071b379fcf6e729ba007d528ec",
+       "function_id": "fn:v1:a6ed3b20d7c4701e9a4b9c98174fa70ed1c40f2bde379db8d15f959336f0b6e8",
+       "place_ids": [
+        "place:v1:2fe8ea7982789f436f2ee6902116aa2bf80648c232cf86c22d9e69b97310e493",
+        "place:v1:ffa51b3ea3d0deb0b01f47e47ff3f25e4dc2234149f41954e9cf145263c8004b"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:ec8ee1828c9e95588ee046b08f083c7950ef4dd1d9f0cf709cf60ecfc85bfc86",
+       "function_id": "fn:v1:9c84db534af1fe437d8005f23f8188a7b98109c6fbc18646ede05bc15cb1ccde",
+       "place_ids": [
+        "place:v1:3d7855a0a6ad6f277dbb98865dbddffb8277b4b176e693b4c06d4991e97ff366",
+        "place:v1:4755f47d4354ba2879cd232b81cc921a943ee2398ac69eb7ff56d672aa5076bb",
+        "place:v1:6a0594c43de7b937801aeb8138efea7d8a65d79708567e49bdc6169f722a477a"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:f204af53a792e2720503f9c0ceebbbb47f5bbf52f0aded3c7432e8b119017e54",
+       "function_id": "fn:v1:2ee7ec3299998fdde1d4e9f084c42388d4dcd23cca278c4c6627d010d9aec279",
+       "place_ids": [
+        "place:v1:f68c9e1780f64c43704a749cd6da0e73ad17480fff2bf957b71e5c789b282795"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a callback left off the card of the function around it",
+   "capture": "blocks",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      6,
+      "place_ids"
+     ],
+     "value": [
+      "place:v1:da0ba337cf3cf12fb67c85045938cdab7308d8cd1205521706a2490c713cd2e3"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: the only place of a card that one entry reaches taken off it",
+   "capture": "blocks",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:04bfd83149d4c7c56b1b55e15d90d07344b8a18c42ad0fb5b744aa37364ac0b1",
+       "function_id": "fn:v1:e9215037817fb19d030f6d3a0cf4d0047f66632ca6d469ed95c2feaf9ebfd91b",
+       "place_ids": [
+        "place:v1:2b3ad171151f9432db02fce7a2e1b32b6a8ce74221078174ac826228be652e74",
+        "place:v1:81c4966c3d5bafc59aa721353b346e646209f16c788891ccc92788e787c844e1"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 2,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:11e64063456629d68fb83f522a4997b67d00b9b42f4e9d6c44c8f9cd988a2a3b",
+       "function_id": "fn:v1:92fe7ce65054f846046bb13db9a9b7cd834b7beff6c5b894cb10cf337c38914f",
+       "place_ids": [
+        "place:v1:5e7939de4b64c7fa69e864d20deed51198b8c4a3c168c61087b970d1479d03a2"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 6
+       }
+      },
+      {
+       "id": "card:v1:3302c88c1b0854f60f88fa154b1567f5c99bdfe4fab0462951d2de5b8207f97e",
+       "function_id": "fn:v1:07a1d947ec5a1ae31bed5055ff4e28f572aedf7548bdb945fe839c3396b84a7b",
+       "place_ids": [
+        "place:v1:0457796647af770dd836ce18cdba9c2937729d5ca0ea4966b21c6c7e24c9c68d",
+        "place:v1:6f6cdb7294f590caf09742644c90fa16d4d3e4c54b3a506d8a5965c62fe4667c",
+        "place:v1:8836a9d3f646da9120659afa1470a69e83554476f93f1703766e06300da0faec"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:370ddc9a336ef22f4bffcdf07ff67e2ec7b69b0a6a9aef106fb315233cd55600",
+       "function_id": "fn:v1:51387e1258ac5596481df5256d1fdbcc85a24ec84d1f9706d39172b293f1a80c",
+       "place_ids": [
+        "place:v1:a4ad9e1316455116603188967e3d2dd63bb4ee596d5976493b02694ac67bc432",
+        "place:v1:b2a8a7138704cb8ae5e640ed0cbc0322e4531a0f967590e50f6a19bf50a0dc26"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:911496af88003e7d64268f57601b610dc70b443e05d51bcc58b910a54d1af6ee",
+       "function_id": "fn:v1:a7dda057d598ce5e1b1e4f4582362137b991b63ddabe6af8fa56bb450a4ab1ca",
+       "place_ids": [
+        "place:v1:38f856c2b62f5be6942cb03a345106db64255446a6c1fee5ffb35ebbc51d70a5",
+        "place:v1:7e38f6f5b053bb4792733aa1d445b559eab72c952ac2afc194dfb040e13473f9"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 3
+       }
+      },
+      {
+       "id": "card:v1:96dfa682f32ffa5d0c0b09b67989fa3fe43537090af83f5e1c210d9fa15fe984",
+       "function_id": "fn:v1:7f9c6860adc387578d05bb765339f21b25d2658a0e33f1b77dde60ec90116fa9",
+       "place_ids": [
+        "place:v1:1d55370f5d339075a401cd745a3732e2b5ecf0d29e15c6b4d0cd8d388bd24207",
+        "place:v1:7c1e31997f2c697cfab00d69b219ed82789128407b7d4dad63d03a0d63e5adc3"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:9a103b7f04832730b08120e8769766944cce6ca778a15a67ccc4bd1f7ea4f8e1",
+       "function_id": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
+       "place_ids": [
+        "place:v1:27d4c4ee809eff2711fa759bb897462fed51daf448de3da7c748a123c1142eb3",
+        "place:v1:da0ba337cf3cf12fb67c85045938cdab7308d8cd1205521706a2490c713cd2e3"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 2,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:aa5bb24088f81a593673396d08def89bf0e853ce839776bf33b4c9ac6ef095ab",
+       "function_id": "fn:v1:793c066566f368d92a717c3b3dd7b2d31b929b1d5dca21d67a63f0e9a38b15e0",
+       "place_ids": [
+        "place:v1:85751ade4ee89314f11731a572815aed8e1a43a3e628194ec2e911e508cb41af"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:d0094c1cfa072eac67ba2fd5a11f0b9db96e7433a3ae4eca703c67c1a0e95b9b",
+       "function_id": "fn:v1:644c305c16841f7dc76df21a94c23602087da52b67964f9af38fff4ba64ef96c",
+       "place_ids": [
+        "place:v1:78f823a4676192d3ac9b7a0547b97ed77d87bf39d9043bb91f930630b44bed4c",
+        "place:v1:a1d98aca0e6c159232afccf62b74540fc7569a747cd9289aa7cc2a37c88206aa"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:e4d160b21c0c284d8e4d261788ca37ac187cef335a9699e4ecd50d44528cb957",
+       "function_id": "fn:v1:eb3b9ea9f0ba0d3bd73e341cfb6f035dea9fb312bf0e764096edb5ab910126c1",
+       "place_ids": [
+        "place:v1:617c4b35cfe59cbb8a00ff6cd9532a80732695dfa223aa4ba75775bc2e49072e"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 6
+       }
+      },
+      {
+       "id": "card:v1:e5e0bc1059cac9ef51ab7b3c0d6c859e54f58f071b379fcf6e729ba007d528ec",
+       "function_id": "fn:v1:a6ed3b20d7c4701e9a4b9c98174fa70ed1c40f2bde379db8d15f959336f0b6e8",
+       "place_ids": [
+        "place:v1:2fe8ea7982789f436f2ee6902116aa2bf80648c232cf86c22d9e69b97310e493",
+        "place:v1:ffa51b3ea3d0deb0b01f47e47ff3f25e4dc2234149f41954e9cf145263c8004b"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:ec8ee1828c9e95588ee046b08f083c7950ef4dd1d9f0cf709cf60ecfc85bfc86",
+       "function_id": "fn:v1:9c84db534af1fe437d8005f23f8188a7b98109c6fbc18646ede05bc15cb1ccde",
+       "place_ids": [
+        "place:v1:3d7855a0a6ad6f277dbb98865dbddffb8277b4b176e693b4c06d4991e97ff366",
+        "place:v1:4755f47d4354ba2879cd232b81cc921a943ee2398ac69eb7ff56d672aa5076bb",
+        "place:v1:6a0594c43de7b937801aeb8138efea7d8a65d79708567e49bdc6169f722a477a"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a method with the routes of the class that is handed over",
+   "capture": "blocks",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:04bfd83149d4c7c56b1b55e15d90d07344b8a18c42ad0fb5b744aa37364ac0b1",
+       "function_id": "fn:v1:e9215037817fb19d030f6d3a0cf4d0047f66632ca6d469ed95c2feaf9ebfd91b",
+       "place_ids": [
+        "place:v1:2b3ad171151f9432db02fce7a2e1b32b6a8ce74221078174ac826228be652e74",
+        "place:v1:81c4966c3d5bafc59aa721353b346e646209f16c788891ccc92788e787c844e1"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 2,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:11e64063456629d68fb83f522a4997b67d00b9b42f4e9d6c44c8f9cd988a2a3b",
+       "function_id": "fn:v1:92fe7ce65054f846046bb13db9a9b7cd834b7beff6c5b894cb10cf337c38914f",
+       "place_ids": [
+        "place:v1:5e7939de4b64c7fa69e864d20deed51198b8c4a3c168c61087b970d1479d03a2"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 6
+       }
+      },
+      {
+       "id": "card:v1:3302c88c1b0854f60f88fa154b1567f5c99bdfe4fab0462951d2de5b8207f97e",
+       "function_id": "fn:v1:07a1d947ec5a1ae31bed5055ff4e28f572aedf7548bdb945fe839c3396b84a7b",
+       "place_ids": [
+        "place:v1:0457796647af770dd836ce18cdba9c2937729d5ca0ea4966b21c6c7e24c9c68d",
+        "place:v1:6f6cdb7294f590caf09742644c90fa16d4d3e4c54b3a506d8a5965c62fe4667c",
+        "place:v1:8836a9d3f646da9120659afa1470a69e83554476f93f1703766e06300da0faec"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:370ddc9a336ef22f4bffcdf07ff67e2ec7b69b0a6a9aef106fb315233cd55600",
+       "function_id": "fn:v1:51387e1258ac5596481df5256d1fdbcc85a24ec84d1f9706d39172b293f1a80c",
+       "place_ids": [
+        "place:v1:a4ad9e1316455116603188967e3d2dd63bb4ee596d5976493b02694ac67bc432",
+        "place:v1:b2a8a7138704cb8ae5e640ed0cbc0322e4531a0f967590e50f6a19bf50a0dc26"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:911496af88003e7d64268f57601b610dc70b443e05d51bcc58b910a54d1af6ee",
+       "function_id": "fn:v1:a7dda057d598ce5e1b1e4f4582362137b991b63ddabe6af8fa56bb450a4ab1ca",
+       "place_ids": [
+        "place:v1:38f856c2b62f5be6942cb03a345106db64255446a6c1fee5ffb35ebbc51d70a5",
+        "place:v1:7e38f6f5b053bb4792733aa1d445b559eab72c952ac2afc194dfb040e13473f9"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 3
+       }
+      },
+      {
+       "id": "card:v1:96dfa682f32ffa5d0c0b09b67989fa3fe43537090af83f5e1c210d9fa15fe984",
+       "function_id": "fn:v1:7f9c6860adc387578d05bb765339f21b25d2658a0e33f1b77dde60ec90116fa9",
+       "place_ids": [
+        "place:v1:1d55370f5d339075a401cd745a3732e2b5ecf0d29e15c6b4d0cd8d388bd24207",
+        "place:v1:7c1e31997f2c697cfab00d69b219ed82789128407b7d4dad63d03a0d63e5adc3"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:9a103b7f04832730b08120e8769766944cce6ca778a15a67ccc4bd1f7ea4f8e1",
+       "function_id": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
+       "place_ids": [
+        "place:v1:27d4c4ee809eff2711fa759bb897462fed51daf448de3da7c748a123c1142eb3",
+        "place:v1:da0ba337cf3cf12fb67c85045938cdab7308d8cd1205521706a2490c713cd2e3"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 2,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:aa5bb24088f81a593673396d08def89bf0e853ce839776bf33b4c9ac6ef095ab",
+       "function_id": "fn:v1:793c066566f368d92a717c3b3dd7b2d31b929b1d5dca21d67a63f0e9a38b15e0",
+       "place_ids": [
+        "place:v1:85751ade4ee89314f11731a572815aed8e1a43a3e628194ec2e911e508cb41af"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:d0094c1cfa072eac67ba2fd5a11f0b9db96e7433a3ae4eca703c67c1a0e95b9b",
+       "function_id": "fn:v1:644c305c16841f7dc76df21a94c23602087da52b67964f9af38fff4ba64ef96c",
+       "place_ids": [
+        "place:v1:78f823a4676192d3ac9b7a0547b97ed77d87bf39d9043bb91f930630b44bed4c",
+        "place:v1:a1d98aca0e6c159232afccf62b74540fc7569a747cd9289aa7cc2a37c88206aa"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:d028b64e54861eee055787fde9cdc935013219ae587ecfb824723041f5413132",
+       "function_id": "fn:v1:53ead253767902bd8a7bea03d6cb8e499d327a3adb1b12bad08f4f2ec5ecba6a",
+       "place_ids": [
+        "place:v1:4bd70cede3fe93ddfa57019a9ecd8533bb6cbfc1816063bf34842f60309a60a2"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:e4d160b21c0c284d8e4d261788ca37ac187cef335a9699e4ecd50d44528cb957",
+       "function_id": "fn:v1:eb3b9ea9f0ba0d3bd73e341cfb6f035dea9fb312bf0e764096edb5ab910126c1",
+       "place_ids": [
+        "place:v1:617c4b35cfe59cbb8a00ff6cd9532a80732695dfa223aa4ba75775bc2e49072e"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 6
+       }
+      },
+      {
+       "id": "card:v1:e5e0bc1059cac9ef51ab7b3c0d6c859e54f58f071b379fcf6e729ba007d528ec",
+       "function_id": "fn:v1:a6ed3b20d7c4701e9a4b9c98174fa70ed1c40f2bde379db8d15f959336f0b6e8",
+       "place_ids": [
+        "place:v1:2fe8ea7982789f436f2ee6902116aa2bf80648c232cf86c22d9e69b97310e493",
+        "place:v1:ffa51b3ea3d0deb0b01f47e47ff3f25e4dc2234149f41954e9cf145263c8004b"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:ec8ee1828c9e95588ee046b08f083c7950ef4dd1d9f0cf709cf60ecfc85bfc86",
+       "function_id": "fn:v1:9c84db534af1fe437d8005f23f8188a7b98109c6fbc18646ede05bc15cb1ccde",
+       "place_ids": [
+        "place:v1:3d7855a0a6ad6f277dbb98865dbddffb8277b4b176e693b4c06d4991e97ff366",
+        "place:v1:4755f47d4354ba2879cd232b81cc921a943ee2398ac69eb7ff56d672aa5076bb",
+        "place:v1:6a0594c43de7b937801aeb8138efea7d8a65d79708567e49bdc6169f722a477a"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      },
+      {
+       "id": "card:v1:f204af53a792e2720503f9c0ceebbbb47f5bbf52f0aded3c7432e8b119017e54",
+       "function_id": "fn:v1:2ee7ec3299998fdde1d4e9f084c42388d4dcd23cca278c4c6627d010d9aec279",
+       "place_ids": [
+        "place:v1:f68c9e1780f64c43704a749cd6da0e73ad17480fff2bf957b71e5c789b282795"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a method counted with the routes of its class",
+   "capture": "blocks",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      12,
+      "entries_by_source"
+     ],
+     "value": {
+      "roster": 1,
+      "ties": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a method counted with its own routes and those of its class",
+   "capture": "blocks",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      12,
+      "entries_by_source"
+     ],
+     "value": {
+      "roster": 1,
+      "ties": 5
+     }
     }
    ]
   }
  ],
  "ids": {
+  "blocks": [
+   "reg:v1:c4d0277b6dcfc04765b5775455aa60c236813898460ae32a4291d4b16fbe58e3",
+   "reg:v1:c83f840ec37240d70b6dfa319e18452e3aacfe31bcfc20c85bcb4ece93fb1366",
+   "reg:v1:b0e9df8fda7c7cbff006ce42592db38c65ec5b005f2a748eae6a3f2f52fe299f",
+   "reg:v1:c45ec20742b069ac4ba4ba5947d5823c50929052be5fa09b46ebef700c3d97bd",
+   "reg:v1:c866f324f244fc8290caeeefdc4a84a8c63d9abb55fcd68af3d16037bdf087ed",
+   "reg:v1:5a59280b1a9dd41a6537e9a3ab81606156a86132bec669a7b5a8bf8d8a8403de",
+   "reg:v1:07b42307ac0fac2cd2d6dc8db8abd93f27a3d204bd0ef982c6e539f65047f15c",
+   "reg:v1:dd2d01acfa62c0481d423d0068291e80bfb353866bf7568b7b38306cb189d34f",
+   "reg:v1:ab603a43d79a3d2acb476bfc3765e4b0a41124e21cf1adb1208cfa30825ca67e",
+   "reg:v1:8b1585e7864393a23005634a8d8a0e694f5a94418d838161b14daa34f5c80648",
+   "reg:v1:34ef06796ee44e1576c330ea68e3f850d1cdb4fb47e3766a1cdb6989737913e4",
+   "reg:v1:9e415fb337a711aa90710461b988586b2437a1dda4d2a06918d2a332354971c5",
+   "reg:v1:7118aeaeba914d069494942b19bf2f2de500c6f983a2551bc9aa91686b0393cc",
+   "reg:v1:04fe157cd5432e3cce117fa103204cb4fa0d4fcc5ebb5f6fdf4b826ccbc4c471",
+   "reg:v1:a803bb9592577ef073a9de6b203a8e4aa93b0471f5e5f495e24dbb787bbdd632",
+   "reg:v1:1ea78dc57db24525821e5809a9efe2983487f5212519b587c48e46e7cef82d6c",
+   "reg:v1:14ce2cdc0bfb8d08d389cf72459b8fa3f8b732c02c3dbce3c4f18a13eb15b384",
+   "reg:v1:d9335f2c4b302e05ef0aff6b72d54972a91c851e30aa6feb9fac86a38288087f",
+   "reg:v1:b2f923b0a8c705be920d66dc180d6a11475f001ed8595abea946d10bd8797a60"
+  ],
   "express": [
    "reg:v1:fb0e305ec3665bd581a11fd1c83570f06806f1f440c56966a45e5b053f28f366",
    "reg:v1:69135818162159fd5eac823a8f3ec9bf57fddbd0b7889e239d4236ed3ca8f628",
@@ -10335,12 +11139,12 @@
    "reg:v1:c96903e06f89c1e5d52f22c1dd483c32b2ae4085bbb8b6b240e86dac6837cf56"
   ],
   "inline": [
-   "reg:v1:4707eac9327b73e54c3ac6a56e9991a0eb4fec780fe33ca20afe61e2106f632a",
+   "reg:v1:fb74003ab699167c7959e024bb6b3db7e739d3460f031d267ea29a7a8db01efc",
    "reg:v1:5dff6f282a94ff410491030d4ac0f1ff4f38af163506f6c335969629e9f4140d",
    "reg:v1:950f1d873e6e454a813985030725e05705d6729fd8f7f519494773d960cd11b5",
    "reg:v1:91d590b6edbe41ab7249d1ba2525235379c5d7d20659439d6dffe98d0a2eee14",
    "reg:v1:aa1d6f3dcefbda5d009ae38a6f846f4fb41315f1501a20e25fd2e14ac5184de9",
-   "reg:v1:a7f3ec431ed46b5ed18a519fcb376a6fca4a8d8f1367bb659acd6b51d14b4985"
+   "reg:v1:09b60dda3ad70dbfd5ea867684d2ee0e8287854e19d5584e53b7ba6c1a5485da"
   ],
   "js": [
    "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33",

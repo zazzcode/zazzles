@@ -204,6 +204,7 @@ func viewCases(t *testing.T) []viewCase {
 			set(model("answers_unmatched_requests", "these_entries", nil), "registrations", row(py, "check_token"), "placement")}},
 		{Name: "registered functions with a helper, a method and a returned function", Capture: "functions"},
 		{Name: "registered functions without a name", Capture: "inline"},
+		{Name: "callbacks, and a class handed over beside one of its methods", Capture: "blocks"},
 		{Name: "each runs and reach that settles nothing", Capture: "js", Edits: []registrationEdit{
 			set(model("called_inside_handlers", "these_entries", nil), "registrations", 4, "placement"),
 			set(model("not_for_requests", "these_entries", nil), "registrations", 5, "placement"),

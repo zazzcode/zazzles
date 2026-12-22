@@ -3,8 +3,9 @@ package analysis
 // This file gives every record of a report one home: the place where the
 // report for people shows it and counts it. The home is decided by the
 // record's own operation, in one order (BuildHomes): its setting group; else
-// the page that includes its file; else the card of the function that holds
-// it, when two or more entries stand behind that function; else its own entry.
+// the page that includes its file; else the card of the function whose block
+// holds it (functionBlocks), when two or more entries stand behind that
+// function; else its own entry.
 // An operation without a recorded function stands for itself. Nothing here
 // is saved: homes, keys and orders are computed when a report is shown.
 
@@ -102,8 +103,7 @@ func (c OutcomeCounts) Plus(o OutcomeCounts) OutcomeCounts {
 }
 
 // CardEligible is the one rule of a card: two or more distinct entries stand
-// behind the function (operationSet.relations). The kind of an entry is never
-// read.
+// behind the function (operationSet.relations).
 func CardEligible(entriesBehind int) bool { return entriesBehind >= 2 }
 
 // ProblemKey is the identity of one problem, zazzlesProblem/v1
@@ -1121,8 +1121,10 @@ type operationRelation struct {
 	roster, ties, model []string
 }
 
-// functionGroup is the operations of one function, the unit of a card, or one
-// operation without a recorded function.
+// functionGroup is the operations of one function's block, the unit of a card,
+// or one operation without a recorded function. roster and behind are the
+// entries that reach it and all entries behind it, both without the function
+// entries of the block itself: a function and its callbacks are no caller of it.
 type functionGroup struct {
 	function string
 	ops      []Operation
@@ -1131,11 +1133,18 @@ type functionGroup struct {
 	behind   map[string]bool
 }
 
+// eligible reports a group with a card: two or more entries behind the
+// function, or an operation in it that two or more entries reach, whichever
+// they are, since the one problem there has no single entry to stay at.
+func (g *functionGroup) eligible() bool {
+	return CardEligible(len(g.behind)) || slices.ContainsFunc(g.ops, func(op Operation) bool { return CardEligible(len(op.Entries)) })
+}
+
 // relations decides, once, the home of each operation of a report that does
 // not stay at its entry, keyed by place ID.
 //
-// The unit is the function, the innermost recorded one that holds the
-// operation (07 section 4, "One card per function"): two or more distinct
+// The unit is the function whose block holds the operation (functionBlocks; 07
+// section 4, "One card per function"): two or more distinct
 // entries behind the function, joined over all of its operations, put every
 // operation inside it on its one card. An operation without a recorded
 // function is a unit of its own. The entries behind an operation are those
@@ -1149,6 +1158,7 @@ type functionGroup struct {
 func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[string]EnclosingFunction) map[string]operationRelation {
 	pages := pageIndex(r)
 	view := BuildRegistrationView(r)
+	blocks := view.blocks
 	groups := map[string]*functionGroup{}
 	var order []string
 	for _, k := range set.order {
@@ -1161,6 +1171,8 @@ func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[s
 		if _, ok := functions[fn]; !ok {
 			fn = ""
 		}
+		inner := fn
+		fn = blocks.root(fn)
 		card := CardID(fn, op.PlaceID)
 		g := groups[card]
 		if g == nil {
@@ -1169,13 +1181,17 @@ func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[s
 			order = append(order, card)
 		}
 		place := operationRelation{card: card, function: fn, roster: op.Entries}
-		place.ties, place.model = view.BehindOperation(op.File, op.SHA256, op.StartByte, op.EndByte, op.Entries)
+		place.ties, place.model = view.BehindOperation(inner, op.Entries)
 		g.ops, g.places = append(g.ops, op), append(g.places, place)
 		for _, id := range op.Entries {
-			g.roster[id] = true
+			if !blocks.own(id, fn) {
+				g.roster[id], g.behind[id] = true, true
+			}
 		}
-		for _, id := range slices.Concat(place.roster, place.ties, place.model) {
-			g.behind[id] = true
+		for _, id := range slices.Concat(place.ties, place.model) {
+			if !blocks.own(id, fn) {
+				g.behind[id] = true
+			}
 		}
 	}
 	out := map[string]operationRelation{}
@@ -1189,7 +1205,7 @@ func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[s
 			}
 			continue
 		}
-		if !CardEligible(len(g.behind)) {
+		if !g.eligible() {
 			continue
 		}
 		for n, op := range g.ops {
@@ -1200,10 +1216,15 @@ func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[s
 }
 
 // owns returns the page that owns every operation of a function (owner), read
-// with the entries that reach the function.
+// with the entries that reach the function. Its two entries are the only ones
+// that reach an operation together.
 func (ev pageEvidence) owns(g *functionGroup) (owner, direct string, ok bool) {
+	roster := sortedKeys(g.roster)
 	for n, op := range g.ops {
-		op.Entries = sortedKeys(g.roster)
+		if len(op.Entries) > 1 && !slices.Equal(op.Entries, roster) {
+			return "", "", false
+		}
+		op.Entries = roster
 		o, d, held := ev.owner(op)
 		if !held || n > 0 && (o != owner || d != direct) {
 			return "", "", false

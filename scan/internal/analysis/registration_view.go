@@ -66,9 +66,12 @@ type RegistrationView struct {
 	// In is, for each finding of the report, the index in Definitions of the smallest
 	// registered definition whose span holds the sink of its use, or -1.
 	In []int
-	// EntryIn is, for each function entry whose function a registered definition is or holds,
-	// the index in Definitions of the smallest such definition.
-	EntryIn map[string]int
+	// byID is the index in Definitions of each definition.
+	byID map[string]int
+	// started is, for each function entry whose function is a registered definition, the
+	// index of that definition.
+	started map[string]int
+	blocks  functionBlocks
 }
 
 // RegisteredDefinition is one registered definition: a function, method, class or inline
@@ -79,6 +82,9 @@ type RegisteredDefinition struct {
 	Name   *string
 	Span   Span
 	SHA256 string
+	// Tied says that a row ties the definition to entries: by its own lines, by its object, or
+	// by a model placement before or after the handler.
+	Tied bool
 	// Rows are the indexes of its rows among the saved rows, in saved order; RowIDs their
 	// reg:v1: IDs, sorted.
 	Rows   []int
@@ -140,23 +146,42 @@ func (v *RegistrationView) Holding(file, sha string, start, end int) int {
 }
 
 // BehindOperation gives the entries that stand behind an operation by a registration, by
-// source, each sorted: the ties and the settled entries of the smallest registered
-// definition that holds it, and those of the function entries among entries, the entries
-// that reach it. A registered function that calls a helper reaches the helper as its own
-// function entry, so the entries behind the caller stand behind the helper too.
-func (v *RegistrationView) BehindOperation(file, sha string, start, end int, entries []string) (ties, model []string) {
+// source, each sorted. function is the innermost recorded function that holds the operation, or
+// "", and entries are the entries that reach it. A registration counts for the definition's own
+// code only (07 section 2): for the function that the definition is, for the callbacks of its
+// block and for a function that it returns. It counts for no other function inside the
+// definition's range: which method of a registered class runs is not proven by the code. The
+// entries behind a registered function stand behind a helper that it calls too, when a function
+// entry that reaches the helper is that function by the same rule.
+func (v *RegistrationView) BehindOperation(function string, entries []string) (ties, model []string) {
 	seen := map[int]bool{}
 	add := func(n int) {
-		if n < 0 || seen[n] {
-			return
+		if !seen[n] {
+			seen[n] = true
+			ties = append(ties, v.Definitions[n].OwnLines...)
+			model = append(model, v.Definitions[n].Model...)
 		}
-		seen[n] = true
-		ties = append(ties, v.Definitions[n].OwnLines...)
-		model = append(model, v.Definitions[n].Model...)
 	}
-	add(v.Holding(file, sha, start, end))
+	// of adds the definitions behind the block that holds the function id.
+	of := func(id string) {
+		for id = v.blocks.root(id); id != ""; {
+			if n, ok := v.byID[id]; ok {
+				add(n)
+			}
+			f := v.blocks.rows[id]
+			if !f.Returned {
+				return
+			}
+			id = f.ParentID
+			if outer := v.blocks.rows[id]; outer == nil || !spanInside(outer.Span, f.Span) {
+				return
+			}
+		}
+	}
+	of(function)
 	for _, id := range entries {
-		if n, ok := v.EntryIn[id]; ok {
+		of(v.blocks.entries[id])
+		if n, ok := v.started[id]; ok {
 			add(n)
 		}
 	}
@@ -180,12 +205,13 @@ func registeredSource(r *AnalysisReport) (rows []Registration, objects []Registr
 // for each registered definition"). It reads saved fields only and gives the same view for
 // shuffled rows, objects, entries and records. A report without rows has an empty view.
 func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
-	v := &RegistrationView{In: make([]int, len(r.Findings)), EntryIn: map[string]int{}}
+	v := &RegistrationView{In: make([]int, len(r.Findings)), byID: map[string]int{}, started: map[string]int{}}
 	for i := range v.In {
 		v.In[i] = -1
 	}
 	rows, objects, untiedLeftOut, extra := registeredSource(r)
 	if len(rows) == 0 {
+		v.blocks = newFunctionBlocks(r, v)
 		return v
 	}
 	digests := map[string]string{}
@@ -308,6 +334,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			d.Placements = append(d.Placements, DefinitionPlacement{RegistrationID: id, Placement: *row.Placement})
 		}
 		c := collected[k]
+		d.Tied = d.Tied || len(row.EntryIDs) > 0 || row.ObjectTie != ObjectTieNone
 		add := func(set map[string]bool, ids []string) {
 			for _, id := range present(ids) {
 				set[id] = true
@@ -322,6 +349,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			}
 		}
 		if p := row.Placement; p != nil && p.Source == PlacementSourceModel && (p.Runs == PlacementRunsBefore || p.Runs == PlacementRunsAfter) {
+			d.Tied = true
 			switch p.Reach {
 			case PlacementReachTheseEntries:
 				add(c.model, tied)
@@ -364,20 +392,17 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		if len(kinds) > 0 {
 			d.Kinds = kinds
 		}
+		v.byID[d.ID] = len(v.Definitions)
 		v.Definitions = append(v.Definitions, *d)
 	}
 	for id, e := range entries {
 		if e.Kind != FunctionEntryKind {
 			continue
 		}
-		best := -1
 		for i := range v.Definitions {
-			if d := &v.Definitions[i]; holdsEntry(d, e) && (best < 0 || sharedSmallerSpan(d.Span, v.Definitions[best].Span)) {
-				best = i
+			if d := &v.Definitions[i]; holdsEntry(d, e) && d.Span.StartByte == e.Location.Span.StartByte {
+				v.started[id] = i
 			}
-		}
-		if best >= 0 {
-			v.EntryIn[id] = best
 		}
 	}
 	uses := make(map[string]*CandidateUse, len(r.Uses))
@@ -401,6 +426,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		}
 		v.In[f] = v.Holding(s.File, u.Sink.SHA256, s.StartByte, s.EndByte)
 	}
+	v.blocks = newFunctionBlocks(r, v)
 	return v
 }
 

@@ -74,7 +74,7 @@ report needs a rule based on the code that the scan actually recorded.
 | --- | --- | --- |
 | Entry | Which route, event or other entry reached this operation? | Recorded entry ID, even when labels coincide. |
 | Operation | Which exact part of the source do these records describe? | File, revision digest and byte range. Sharing is decided here. |
-| Enclosing callable | Which function or method contains the operation? | The innermost supported named definition. Its identity groups shared sites on a card. |
+| Enclosing callable | Which function or method contains the operation? | The innermost callable, with a name or without. A card groups the sites of its [block](07-middleware-report.md#the-block-of-a-function): a callback is part of the function around it. |
 | Owner | Where is that callable declared? | A class, object binding, service, module, receiver or type can qualify the display name when the adapter can prove it. |
 | Registration | Where is a function handed to other code, and which entries share that line or object? | A recorded line and its tie. A registration by itself never transfers ownership of an operation and never shows that the function ran. |
 
@@ -206,7 +206,7 @@ Save definitions once in optional `functions`. A use can reference one with `fun
 
 Use the smallest definition enclosing the entire sink in the same file and revision. For a method, qualify with its proven declaring owner where available. A uniquely bound local
 arrow, lambda or closure can take its declaration's name. A bare anonymous callback is no reason to move a handler's work to the wrapper that receives it. Stop at
-an unnamed callable boundary, always: that callable is a definition of its own, labelled by its file and line as its entry is, `function (no name) (server.js:12)`. A rule that continued past it for callbacks that run at once would need a list of library methods, and that list grows with every review ([02](02-functions.md#4-decisions)). No unique holder, top-level code or unavailable syntax means no reference. A present
+an unnamed callable boundary, always: that callable is a definition of its own, labelled by its file and line as its entry is, `function (no name) (server.js:12)`. A rule that continued past it for callbacks that run at once would need a list of library methods, and that list grows with every review ([02](02-functions.md#4-decisions)). The row of a callback names the function directly around it (`parent_id`), and the row of a function that another returns names that one (`returned`), so that a card can hold the whole [block](07-middleware-report.md#the-block-of-a-function) without a list. No unique holder, top-level code or unavailable syntax means no reference. A present
 table with no reference means “Function unknown or outside a function”. An absent table means “Function not recorded”.
 
 The language adapters already own syntax and bindings. Capture spans while those trees are alive, using a lexical stack or a single ordered walk over sink positions
@@ -372,17 +372,19 @@ object and entry reference resolves, that a row with entries of its own lines or
 that a `placement` has a known source and values, and that every location in a file that `files` lists lies within that file's lines and bytes.
 
 **Eligible for a card, one definition.** Under rules 2 to 4 an operation is eligible when two or more entries reach it. Under rule 5
-([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) the unit is the **function**: the innermost recorded function that holds the
-operation, or the operation itself when none is recorded. A function without a name that is not handed to the server, such as a callback, is part of the
-function around it (07.16). A function is eligible when two or more distinct entries stand behind it, the union over its
-operations of three sources: `roster`, the entries that reach them with a record that is no setting; and, by the registered definitions behind each
+([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) the unit is the **function** whose
+[block](07-middleware-report.md#the-block-of-a-function) holds the operation: the innermost recorded function, or for a callback the function around it, and
+the operation itself when no function is recorded. A function is eligible when two or more distinct entries stand behind it, without the function entries of its own
+block, or when two or more entries reach one operation in it. The entries behind it are the union over its operations of three sources: `roster`, the entries that reach them with a record that is no setting; and, by the registered definitions behind each
 operation, `ties`, the rows' `entry_ids`, and `model`, the entries that a saved model placement settles
-([section 2.4](#24-registered-functions)). The definitions behind an operation are the innermost registered definition that holds it and the registered
-definition of each function entry that reaches it, so that the entries behind a registered caller stand behind the helper it calls. A tie by the same
+([section 2.4](#24-registered-functions)). The definitions behind an operation are the registered definition that the function of its block is or that returns this
+function, and the same for the function of each function entry that reaches it, so that the entries behind a registered caller stand behind the helper it
+calls. A registered class, or a registered function around a named one, gives its entries to no other function inside its span: the code does not
+say which one runs. A tie by the same
 object alone counts for no home. When exactly the two entries of an included page reach a function, it is on no card: an operation that both reach is on the
 page, and one that a single entry reaches stays at that entry.
 
-An eligible function has one card, with the `places` row of **every** operation inside it, also of one that a single entry reaches. `count_sources` and
+An eligible function has one card, with the `places` row of **every** operation in its block, also of one that a single entry reaches. `count_sources` and
 `entries_by_source` hold the distinct entries of each source for the function. The scanner and the Agent each implement the rule once over the saved rows, from
 this definition (a reader's check that [section 2](#2-data-contract) names), and the shared corpora compare the two. Both count what the saved rows hold and
 require equality: a cut of the scanner is the row's limit beside the count, never a tolerance of it. Both readers require exactly one card or included-page
@@ -440,8 +442,8 @@ services with identical labels.
    explicit include evidence avoid asserting how control reached the file. Two including pages,
    multiple possible owners or insufficient proof leave the shared operation on a card.
 5. Otherwise two or more entries **behind** the operation put it on a card: the entries that reached it and, from rule 5 on, the entries
-   behind the innermost registered definition that holds it ([step 07](07-middleware-report.md#4-decisions)). From rule 5 the count is that of
-   the operation's function, and all of its operations stand on its one card. Ties and a model group count
+   behind the registered definition that its function is or that returns it ([2.5](#25-identity-validation-and-compatibility)). From rule 5 the
+   count is that of the operation's function, and all operations of its block stand on its one card. Ties and a model group count
    for the home from rule 5 on; a report of rule 4, written by the build of 06, has the homes of rule 3 and shows its tie counts as facts on the
    record, and a build of 07 asks for a rescan of it ([2.5](#25-identity-validation-and-compatibility)). A registration is never an
    owner. The same home is the item of `repair_order` (decision 19). From step 07 the scanner saves a card for every eligible

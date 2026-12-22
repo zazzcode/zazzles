@@ -1243,7 +1243,8 @@
         "start_byte": 748,
         "end_byte": 798
       },
-      "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+      "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac",
+      "parent_id": "fn:v1:fe402b8fe216508e663bde94d88f8b7a62e8a64ac33ee16d4517fa0275877f11"
     },
     {
       "id": "fn:v1:7781a66ced85e0556b0e0f756aa60db08b3625ec747b215f2fc7aa8fb61a1d52",
@@ -1290,6 +1291,18 @@
         "end_line": 21,
         "start_byte": 313,
         "end_byte": 389
+      },
+      "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
+    },
+    {
+      "id": "fn:v1:fe402b8fe216508e663bde94d88f8b7a62e8a64ac33ee16d4517fa0275877f11",
+      "name": "mapped_route",
+      "span": {
+        "file": "app.py",
+        "start_line": 39,
+        "end_line": 42,
+        "start_byte": 674,
+        "end_byte": 823
       },
       "sha256": "1f128ac16a937cb1cd4d49d6995ccbc038cb69cfc2c6d4ac7bc9ab79cd47b4ac"
     }

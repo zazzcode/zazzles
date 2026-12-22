@@ -46,7 +46,8 @@ Use section 3 for the source entry points and section 7 for existing examples.
 Preserve each entry, use, invocation and finding ID, raw status, judgment, evidence, fold,
 strategy and exact model request. Preserve verification per item. No paid calls, new detection,
 manifest keys or changes to comparison identity. Work IDs are stable on identical input bytes.
-`functions[]` holds `id`, `name`, `span` and `sha256` once. `uses[].function_id`
+`functions[]` holds `id`, `name`, `span` and `sha256` once, and for a callback or a returned function the
+function around it (`parent_id`, `returned`, section 4). `uses[].function_id`
 is optional. `fn:v1:` identifies the coordinate in design 2.5. Missing table and present
 empty table are distinct. `functions` and `function_id` are never null when present, and
 `function_id` is never empty. A use may carry `function_id` only when the table is present,
@@ -125,6 +126,17 @@ one line of why. M means modify and N means new.
 - Resolve only source-backed sinks. For generated, inline or translated coordinates require
   a matching original digest and exact remapping. Otherwise leave the use without a reference.
   Unknown is preferable to a misleading declaration. Inconsistent saved facts fail validation.
+- **A row says which function is around it** (2026-12-22, built with [07](07-middleware-report.md)). The row
+  of a callable without a name has `parent_id`, the row of the callable directly around it, when it is that
+  one's own code: not in a decorator, its name or a computed key, and not when the one around it has a
+  syntax error or a name that cannot be saved. When that one returns it, the row has `returned` too. A
+  callable with a name has both only when the function around it returns it, directly (`return function
+  hit() {…}`) or by its plain name (`def hit(): …` and `return hit`), where that name is written nowhere
+  else in the function, so that no other line can have bound it again. A method and a property hook have
+  neither: they run when the member is used. The rows that a row names are in the table too, step by step
+  outward, also without a use of their own, and so is the row of a callback that is itself a function
+  entry with a use. `function_id` stays the innermost callable. What a card makes of it is
+  [07](07-middleware-report.md#the-block-of-a-function).
 - **A callback without a name stops the search, always.** Example · inside `notify()` the line
   `items.forEach(i => fetch(i.url))` names the callback, never `notify`. It is tempting to add "but `forEach`,
   `map` and `then` run their callback at once". That is a list of library methods, and it grows
@@ -164,7 +176,8 @@ change log before a material change. A cost signal alone calls for investigation
 | 02.1 | JS and TS declarations, typed bound arrows, methods, nested and anonymous callbacks select exactly the intended name and bytes, or, without a name, their own bytes. | `TestOperationFunctionJS` |
 | 02.2 | Python functions, qualified methods, assigned and unbound lambdas, PHP functions, methods, arrows and closures follow the same rule. Top-level operations have no reference, and neither has one in a callable with a syntax error. | `TestOperationFunctionPython` and `TestOperationFunctionPHP` |
 | 02.3 | Two lines share one definition. Same names in different files or distinct declarations remain distinct. Mixed-language assembly, single-language and filtered paths leave no orphan references. | `TestOperationFunctionJourney` |
-| 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, unused rows, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. The Agent's comparison of the new bytes against a copy stripped of the new fields leaves out `work_id` and the digest pins, because work IDs contain the findings digest. | `TestFunctionReaders` and `TestScanFunctionCapture` |
+| 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, rows that no use and no row names, a wrong function around a row, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. The Agent's comparison of the new bytes against a copy stripped of the new fields leaves out `work_id` and the digest pins, because work IDs contain the findings digest. | `TestFunctionReaders` and `TestScanFunctionCapture` |
+| 02.7 | A callback names the function directly around it, a returned function the one that returns it, and every other row names none, in each language. | `TestOperationFunctionParents` in `langjs`, `langpy` and `langphp`, `TestAttachFunctions` |
 | 02.5 | Repeated input is deterministic. Editing above the declaration changes its snapshot ID. Existing records and exact request bodies match the same-source parent. | `TestOperationFunctionParity` |
 | 02.6 | A source inventory, the original scan and the candidate account for each expected, extra, missing and unresolved caller separately by language. No new or lost caller pair. Each supported named operation has the correct enclosing definition. | Caller coverage audit and `TestOperationFunctionJourney` |
 | 02.D | A reader can locate the definition behind two operations and explain a missing function reference. | [User guide walkthrough](README.md#user-guide-walkthrough) 02 |
@@ -320,3 +333,6 @@ otherwise one card each; the search still stops at it, because its work is not t
 gives no label has the line label too, because it is as nameless as an argument. Section 6: 02.1 and 02.2 follow. The files
 that change are in [section 3 of 07](07-middleware-report.md#3-scope). Finding IDs, problem keys, statuses and request
 bodies are byte equal. The notes above keep the words of their date.
+
+2026-12-22 · Built with [07](07-middleware-report.md) (07.16) · Sections 4 and 6 (02.4, 02.7): `parent_id` and `returned`, because a card holds a
+function with its callbacks and both readers must cut the same blocks from the saved report. No range or label changes.

@@ -1081,6 +1081,18 @@
       "sha256": "361fa738e07df1cef4993579b7b63ea10937f54a06b281dfc9fd2bcf7cbe26b6"
     },
     {
+      "id": "fn:v1:66e56bdcbd015b72a357cbac5cfbe5e024ed7293a73a3e09bae9d690daa08d88",
+      "name": "limiter",
+      "span": {
+        "file": "auth.py",
+        "start_line": 20,
+        "end_line": 21,
+        "start_byte": 547,
+        "end_byte": 657
+      },
+      "sha256": "badd2e54437b39922fc5cd718cee96c58e9c1b7df11d275ee88054c06f43f4fd"
+    },
+    {
       "id": "fn:v1:b0cac20567fbea6c3d14be86874a9a6d9f394217b7d50be1d9649acbbe5322bf",
       "name": "check_token",
       "span": {
@@ -1102,7 +1114,9 @@
         "start_byte": 577,
         "end_byte": 657
       },
-      "sha256": "badd2e54437b39922fc5cd718cee96c58e9c1b7df11d275ee88054c06f43f4fd"
+      "sha256": "badd2e54437b39922fc5cd718cee96c58e9c1b7df11d275ee88054c06f43f4fd",
+      "parent_id": "fn:v1:66e56bdcbd015b72a357cbac5cfbe5e024ed7293a73a3e09bae9d690daa08d88",
+      "returned": true
     },
     {
       "id": "fn:v1:fc957d38ce2a2ef16e9cc3d2f1d97de1dffe50e2f9a5c1c524774ad89202d61b",

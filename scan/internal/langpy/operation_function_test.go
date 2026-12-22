@@ -6,6 +6,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	python "github.com/tree-sitter/tree-sitter-python/bindings/go"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -142,5 +143,61 @@ func TestReturnedFunctionReference(t *testing.T) {
 				t.Fatalf("label %q bytes %q, want %q %q", label, got, c.label, c.fn)
 			}
 		})
+	}
+}
+
+// TestOperationFunctionParents is 07.16: the row of a callable without a name names the
+// callable directly around it whose own code it is, that of a returned callable, also one
+// with a name, names the one that returns it, and every other row names none. Each case
+// lists the rows of the operation sink() outward, a returned one with "returned by".
+func TestOperationFunctionParents(t *testing.T) {
+	parser, err := parse.OpenParser(python.Language())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parser.Close()
+	for _, c := range []struct{ name, src, want string }{
+		{"lambda in a function", "def audit(req):\n    return list(map(lambda r: sink(), req))\n", "function (no name) (a.py:2) in audit"},
+		{"lambda in a method", "class A:\n    def open(self):\n        on(lambda: sink())\n", "function (no name) (a.py:3) in A.open"},
+		{"lambda in a lambda", "def audit(req):\n    on(lambda: on(lambda: sink()))\n", "function (no name) (a.py:2) in function (no name) (a.py:2) in audit"},
+		{"lambda of the module", "on(lambda: sink())\n", "function (no name) (a.py:1)"},
+		{"returned by its name", "def limiter(n):\n    def hit(req):\n        sink()\n    return hit\n", "hit returned by limiter"},
+		{"returned on a branch", "def limiter(n):\n    def hit(req):\n        sink()\n    if n:\n        return None\n    return hit\n", "hit returned by limiter"},
+		{"defined twice", "def limiter(n):\n    def hit(req):\n        sink()\n    def hit(req):\n        pass\n    return hit\n", "hit"},
+		{"handed on, not returned", "def limiter(n):\n    def stop(req):\n        sink()\n    on(stop)\n    return n\n", "stop"},
+		{"the result returned", "def limiter(n):\n    def hit(req):\n        sink()\n    return wrap(hit)\n", "hit"},
+		{"lambda in a decorator", "def a():\n    @on(lambda: sink())\n    def b():\n        pass\n", "function (no name) (a.py:2) in a"},
+		{"lambda in a default", "def a(x=lambda: sink()):\n    pass\n", "function (no name) (a.py:1) in a"},
+		{"returned lambda", "def limiter(n):\n    return lambda req: sink()\n", "function returned by limiter returned by limiter"},
+	} {
+		tree := parser.Parse([]byte(c.src), nil)
+		root := tree.RootNode()
+		start := strings.Index(c.src, "sink()")
+		src := []byte(c.src)
+		report := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{{Sink: analysis.Evidence{SHA256: "sha", Span: analysis.Span{File: "a.py", StartByte: start, EndByte: start + len("sink()")}}}}}
+		if _, err := parse.AttachFunctions(report, 0, func(string) (parse.FunctionSource, bool) {
+			return parse.FunctionSource{Root: root, Source: src, SHA256: "sha", Returns: pyReturnGrammar, Decorator: nil,
+				Label: func(n *sitter.Node) (parse.Callable, bool) { return pyCallable(n, src) }}, true
+		}); err != nil {
+			t.Fatal(err)
+		}
+		tree.Close()
+		rows := map[string]analysis.EnclosingFunction{}
+		for _, f := range report.Functions {
+			rows[f.ID] = f
+		}
+		got := ""
+		for f, ok := rows[report.Uses[0].FunctionID]; ok; f, ok = rows[f.ParentID] {
+			got += f.Name
+			delete(rows, f.ID)
+			if f.Returned {
+				got += " returned by "
+			} else if f.ParentID != "" {
+				got += " in "
+			}
+		}
+		if got != c.want || len(rows) != 0 {
+			t.Errorf("%s: %q and %d other rows, want %q", c.name, got, len(rows), c.want)
+		}
 	}
 }

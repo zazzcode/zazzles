@@ -36,6 +36,10 @@ var registrationCaptures = []struct{ root, language, file string }{
 	// The same for functions written in the call, which have no name, in JavaScript,
 	// TypeScript, Python and PHP.
 	{"readers", "inline", "testdata/registrations/capture/inline/findings.json"},
+	// The block of a function (07.16): a callback belongs to the function around it, in
+	// JavaScript, TypeScript, Python and PHP, and a class that is handed over gives its
+	// routes to no method (07.15).
+	{"readers", "blocks", "testdata/registrations/capture/blocks/findings.json"},
 }
 
 // scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with
@@ -335,7 +339,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	}
 	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. ids are the registration IDs that a reader derives for the rows of each capture, in row order. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
 	c.IDs = map[string][]string{}
-	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline"} {
+	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline", "blocks"} {
 		saved, err := analysis.ReadSaved(registrationCaptureBytes(t, capture))
 		if err != nil {
 			t.Fatal(err)
@@ -686,10 +690,12 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		py5("rule 5: a row that answers unmatched requests settles nothing", []registrationEdit{set(model("answers_unmatched_requests", "these_entries", nil), "registrations", row("audit_request"), "placement")}),
 		{Name: "rule 5: one card per function", Capture: "functions"},
 		{Name: "rule 5: one card per function written in the call", Capture: "inline"},
+		{Name: "rule 5: a callback on the card of the function around it", Capture: "blocks"},
 	}
 	invalid = []registrationMutation{
 		py5("rule 5: a settled operation without its place and card", []registrationEdit{audit}),
 		py5("rule 5: a card for an operation that only its object ties", unsettled),
+		py5("rule 5: a place that one entry reaches on no card", append(slices.Clone(unsettled), set([]any{}, "cards"))),
 		py5("rule 5: a card's place left out", append(slices.Clone(auditSettled), set([]any{}, "cards"))),
 		py5("rule 5: count_sources without the model", card(auditSettled, []string{"roster"}, "count_sources")),
 		py5("rule 5: count_sources out of order", card(auditSettled, []string{"roster", "model"}, "count_sources")),
@@ -706,7 +712,7 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		reader["source"] = "reader"
 		invalid = append(invalid, py5("rule 5: a placement "+runs+" from a reader", []registrationEdit{set(reader, "registrations", row("audit_request"), "placement")}))
 	}
-	return valid, slices.Concat(invalid, functionCardCases(t, set), inlineCardCases(t, set))
+	return valid, slices.Concat(invalid, functionCardCases(t, set), inlineCardCases(t, set), blockCardCases(t, set))
 }
 
 // functionCards gives the capture of one card per function and the index of the card of each
@@ -827,7 +833,13 @@ type inlineCard struct {
 // of their functions in the source.
 func inlineCards(t *testing.T) (*analysis.AnalysisReport, []inlineCard) {
 	t.Helper()
-	r, err := analysis.ReadSaved(registrationCaptureBytes(t, "inline"))
+	return captureCards(t, "inline")
+}
+
+// captureCards is inlineCards for any capture.
+func captureCards(t *testing.T, capture string) (*analysis.AnalysisReport, []inlineCard) {
+	t.Helper()
+	r, err := analysis.ReadSaved(registrationCaptureBytes(t, capture))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -879,17 +891,17 @@ func inlineCardCases(t *testing.T, set func(any, ...any) registrationEdit) []reg
 // TestRule5InlineFunctionCards is 07.15 for functions without a name, written in the call that
 // registers them (contract 02 section 4): in JavaScript, TypeScript, Python and PHP the two
 // operations of one such function stand on its one card, two functions on one line have a
-// card each under one label, and the named function around one of them has no row. The label
+// card each under one label, and the named function around one of them has none. The label
 // is that of the function's own entry, and each problem of one entry keeps its key.
 func TestRule5InlineFunctionCards(t *testing.T) {
 	r, got := inlineCards(t)
 	want := []inlineCard{
-		{"function (no name) (api/app.py:12)", []int{13, 14}, map[string]int{"roster": 1, "ties": 1}},
+		{"function (no name) (api/app.py:16)", []int{17, 18}, map[string]int{"roster": 1, "ties": 2}},
 		{"function (no name) (node/server.js:5)", []int{6, 7}, map[string]int{"roster": 1, "ties": 2}},
 		{"function (no name) (node/server.js:12)", []int{12}, map[string]int{"roster": 1, "ties": 2}},
 		{"function (no name) (node/server.js:12)", []int{12}, map[string]int{"roster": 1, "ties": 2}},
 		{"function (no name) (site/index.php:6)", []int{7, 8}, map[string]int{"roster": 2}},
-		{"function (no name) (web/server.ts:6)", []int{7, 8}, map[string]int{"roster": 1, "ties": 1}},
+		{"function (no name) (web/server.ts:6)", []int{7, 8}, map[string]int{"roster": 1, "ties": 2}},
 	}
 	if !slices.EqualFunc(got, want, func(a, b inlineCard) bool {
 		return a.function == b.function && slices.Equal(a.lines, b.lines) && maps.Equal(a.sources, b.sources)
@@ -903,7 +915,8 @@ func TestRule5InlineFunctionCards(t *testing.T) {
 	rows := map[string]analysis.EnclosingFunction{}
 	for _, f := range r.Functions {
 		rows[f.ID] = f
-		if !analysis.UnnamedFunction(f.Name) {
+		// Only the function around the Python one has a name.
+		if !analysis.UnnamedFunction(f.Name) && f.Name != "install" {
 			t.Errorf("row %s: the operations are inside functions without a name", f.Name)
 		}
 	}
@@ -931,6 +944,194 @@ func TestRule5InlineFunctionCards(t *testing.T) {
 		!strings.Contains(text.String(), `place Function "function (no name) (node/server.js:5)" card=`) ||
 		strings.Contains(page.String()+text.String(), ":5)()") {
 		t.Error("the page or the text does not print the label of a function without a name")
+	}
+}
+
+// blockCardCases are the forged cards and functions of blocks (07.16) and of a class that is
+// handed over (07.15) that both readers refuse.
+func blockCardCases(t *testing.T, set func(any, ...any) registrationEdit) []registrationMutation {
+	t.Helper()
+	r, _ := captureCards(t, "blocks")
+	saved := r.SharedCode.Cards
+	row := func(name string, line int) analysis.EnclosingFunction {
+		n := slices.IndexFunc(r.Functions, func(f analysis.EnclosingFunction) bool { return f.Name == name && f.Span.StartLine == line })
+		if n < 0 {
+			t.Fatalf("no row of %s at line %d", name, line)
+		}
+		return r.Functions[n]
+	}
+	card := func(id string) int {
+		return slices.IndexFunc(saved, func(c analysis.SharedCard) bool { return c.FunctionID == id })
+	}
+	place := func(line int, file string) string {
+		n := slices.IndexFunc(r.SharedCode.Places, func(p analysis.SharedPlace) bool {
+			return p.Role == analysis.SharedRoleOperation && p.Location.File == file && p.Location.StartLine == line
+		})
+		return r.SharedCode.Places[n].ID
+	}
+	audit, callback, class, method := row("audit", 6), row("function (no name) (guard.py:8)", 8), row("Guard.export", 30), row("Guard.check", 25)
+	one := func(name string, edits ...registrationEdit) registrationMutation {
+		return registrationMutation{Name: "rule 5: " + name, Capture: "blocks", Edits: edits}
+	}
+	sorted := func(cards ...analysis.SharedCard) registrationEdit {
+		slices.SortFunc(cards, func(a, b analysis.SharedCard) int { return strings.Compare(a.ID, b.ID) })
+		return set(cards, "cards")
+	}
+	at := card(audit.ID)
+	split := slices.Clone(saved)
+	split[at].PlaceIDs = []string{place(7, "guard.py")}
+	alone := analysis.SharedCard{ID: analysis.CardID(callback.ID, ""), FunctionID: callback.ID, PlaceIDs: []string{place(8, "guard.py")},
+		CountSources: saved[at].CountSources, EntriesBySource: saved[at].EntriesBySource}
+	exported := analysis.SharedCard{ID: analysis.CardID(class.ID, ""), FunctionID: class.ID, PlaceIDs: []string{analysis.SharedPlaceID(analysis.SharedRoleOperation,
+		analysis.Span{File: "guard.py", StartByte: 1, EndByte: 2}, class.SHA256)}, CountSources: []string{"roster", "ties"}, EntriesBySource: map[string]int{"roster": 1, "ties": 2}}
+	return []registrationMutation{
+		one("a callback on a card of its own beside the function around it", sorted(append(split, alone)...)),
+		one("a callback left off the card of the function around it", set([]string{place(7, "guard.py")}, "cards", at, "place_ids")),
+		one("the only place of a card that one entry reaches taken off it", sorted(slices.Delete(slices.Clone(saved), card(method.ID), card(method.ID)+1)...)),
+		one("a method with the routes of the class that is handed over", sorted(append(slices.Clone(saved), exported)...)),
+		one("a method counted with the routes of its class", set(map[string]int{"roster": 1, "ties": 2}, "cards", card(method.ID), "entries_by_source")),
+		one("a method counted with its own routes and those of its class", set(map[string]int{"roster": 1, "ties": 5}, "cards", card(method.ID), "entries_by_source")),
+	}
+}
+
+// TestRule5BlockCards is 07.16 end to end: the scan of the fixture readers/blocks gives one
+// card for a function with everything inside its callbacks, in JavaScript, TypeScript, Python
+// and PHP: a middleware, a shared helper, a function whose only problems are in the callbacks
+// of a driver, a returned function and a class method. Two functions that one setup function
+// hands over are two functions, and so are two handlers of routes in one; a callback with no function around it is one, and so is a named
+// function inside another that does not return it. A class that is handed over gives its routes
+// to no method, and a method that is handed over beside it has its own (07.15).
+func TestRule5BlockCards(t *testing.T) {
+	r, got := captureCards(t, "blocks")
+	want := []inlineCard{
+		{"audit", []int{7, 8}, map[string]int{"roster": 2, "ties": 2}},
+		{"hit", []int{14, 15}, map[string]int{"roster": 1, "ties": 2}},
+		{"Guard.check", []int{26}, map[string]int{"roster": 1, "ties": 3}},
+		{"readUser", []int{8, 9}, map[string]int{"roster": 2, "ties": 2}},
+		{"audit", []int{11, 12}, map[string]int{"roster": 2}},
+		{"function returned by limiter", []int{23, 24}, map[string]int{"roster": 1, "ties": 2}},
+		{"function (no name) (node/server.js:32)", []int{32}, map[string]int{"roster": 1, "ties": 6}},
+		{"function (no name) (node/server.js:33)", []int{33}, map[string]int{"roster": 1, "ties": 6}},
+		{"Session.open", []int{42, 43, 44}, map[string]int{"roster": 2}},
+		{"audit", []int{8, 9}, map[string]int{"roster": 2}},
+		{"archive", []int{6, 7}, map[string]int{"roster": 3}},
+		// Its own lambda and itself reach one problem together: it has one card, as any
+		// problem that several entries reach, since it has no one entry to stay at.
+		{"rebuild", []int{12}, map[string]int{"roster": 2}},
+		{"audit", []int{8, 9, 11}, map[string]int{"roster": 2}},
+	}
+	if !slices.EqualFunc(got, want, func(a, b inlineCard) bool {
+		return a.function == b.function && slices.Equal(a.lines, b.lines) && maps.Equal(a.sources, b.sources)
+	}) {
+		t.Fatalf("cards %v, want %v", got, want)
+	}
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Each weakness on a card is a problem of its own, and the rest stays at its entry.
+	stay := map[string]bool{}
+	for i, home := range h.Of {
+		u := r.Uses[h.Use[i]]
+		if home.Kind == analysis.HomeEntry {
+			stay[fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartLine)] = true
+		}
+	}
+	if !maps.Equal(stay, map[string]bool{"guard.py:18": true, "guard.py:31": true, "node/relay.js:17": true, "node/relay.js:18": true, "node/server.js:38": true, "node/server.js:53": true, "node/server.js:54": true}) {
+		t.Errorf("at their entries: %v", stay)
+	}
+	raw, err := json.Marshal(reportpkg.SARIF(r))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sarif struct {
+		Runs []struct {
+			Results []struct {
+				PartialFingerprints map[string]string
+				Properties          map[string]any
+			}
+		}
+	}
+	if err := json.Unmarshal(raw, &sarif); err != nil {
+		t.Fatal(err)
+	}
+	cardOf := map[string][]any{}
+	for _, result := range sarif.Runs[0].Results {
+		key := result.PartialFingerprints["zazzlesProblem/v1"]
+		cardOf[key] = append(cardOf[key], result.Properties["scan.cardId"])
+	}
+	for _, c := range h.Cards {
+		if places := len(c.Operations); len(c.Problems) != places {
+			t.Errorf("%s: %d problems at %d places", c.FunctionName, len(c.Problems), places)
+		}
+		for _, p := range c.Problems {
+			if got := cardOf[h.Problems[p].Key]; len(got) != 1 || got[0] != c.ID {
+				t.Errorf("%s line %d: SARIF results on cards %v, want one on %s", c.FunctionName, h.Problems[p].StartLine, got, c.ID)
+			}
+		}
+	}
+}
+
+// TestRule5BlockRepair repairs one of the two weaknesses of the JavaScript audit, the command
+// in the callback, then the other, the query: the open one keeps its key and its status on the
+// card, and the closed one is gone. Two routes reach both, so no entry is in their keys; the
+// key of a problem that one entry reaches names that entry, whose ID follows its file.
+func TestRule5BlockRepair(t *testing.T) {
+	problems := func(edit func(string) string) map[int]string {
+		dir := t.TempDir()
+		copyTree(t, filepath.Join("testdata", "registrations", "readers", "blocks"), filepath.Join(dir, "blocks"))
+		file := filepath.Join(dir, "blocks", "node", "server.js")
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		changed := edit(string(raw))
+		if err := os.WriteFile(file, []byte(changed), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		wd, err := os.Getwd()
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := analysis.ReadSaved(scanRegistrationFixture(t, dir, "blocks"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(wd)
+		h, err := analysis.BuildHomes(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[int]string{}
+		for _, c := range h.Cards {
+			if c.FunctionName != "audit" || h.Problems[c.Problems[0]].File != "node/server.js" {
+				continue
+			}
+			for _, p := range c.Problems {
+				out[h.Problems[p].StartLine] = h.Problems[p].Key + " " + h.Problems[p].Worst.Key()
+			}
+		}
+		return out
+	}
+	// Each repair keeps the length of its line, so that the other line stays where it is.
+	const own, inside = `"SELECT id FROM users WHERE name = '" + req.query.user + "'"`, `"logger " + req.query.user`
+	safe := func(line string) func(string) string {
+		return func(s string) string {
+			if strings.Count(s, line) != 1 {
+				t.Fatalf("the fixture has no single %s", line)
+			}
+			return strings.Replace(s, line, `"`+strings.Repeat("x", len(line)-2)+`"`, 1)
+		}
+	}
+	both := problems(func(s string) string { return s })
+	if len(both) != 2 || both[11] == "" || both[12] == "" || both[11] == both[12] {
+		t.Fatalf("problems of audit: %v", both)
+	}
+	if got := problems(safe(inside)); got[11] != both[11] || got[12] != "" {
+		t.Errorf("after the repair in the callback: %v, want line 11 of %v", got, both)
+	}
+	if got := problems(safe(own)); got[12] != both[12] || got[11] != "" {
+		t.Errorf("after the repair outside the callback: %v, want line 12 of %v", got, both)
 	}
 }
 

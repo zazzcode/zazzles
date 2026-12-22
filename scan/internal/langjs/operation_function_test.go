@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -196,5 +197,66 @@ func TestReturnedFunctionReference(t *testing.T) {
 				t.Fatalf("label %q bytes %q, want %q %q", label, got, c.label, c.fn)
 			}
 		})
+	}
+}
+
+// TestOperationFunctionParents is 07.16: the row of a callable without a name names the
+// callable directly around it whose own code it is, that of a returned callable, also one
+// with a name, names the one that returns it, and every other row names none. Each case
+// lists the rows of the operation sink() outward, a returned one with "returned by".
+func TestOperationFunctionParents(t *testing.T) {
+	parsers, err := newParsers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parsers.close()
+	for _, c := range []struct{ name, src, want string }{
+		{"callback in a middleware", "function audit(req) { q().then((rows) => { sink(); }); }", "function (no name) (a.ts:1) in audit"},
+		{"callback of a callback", "function audit(req) { q().then((rows) => { rows.forEach((r) => { sink(); }); }); }", "function (no name) (a.ts:1) in function (no name) (a.ts:1) in audit"},
+		{"callback in a method", "class A { open(req) { q().then(() => { sink(); }); } }", "function (no name) (a.ts:1) in A.open"},
+		{"callback at file level", "q().then(() => { sink(); });", "function (no name) (a.ts:1)"},
+		{"returned with a callback inside", "function limiter(n) { return (req) => { q().then(() => { sink(); }); }; }", "function (no name) (a.ts:1) in function returned by limiter returned by limiter"},
+		{"returned with a name", "function limiter(n) { return function hit(req) { sink(); }; }", "hit returned by limiter"},
+		{"returned by its name", "function limiter(n) { const hit = (req) => { sink(); }; return hit; }", "hit returned by limiter"},
+		{"declared and returned by its name", "function limiter(n) { function hit(req) { sink(); } return hit; }", "hit returned by limiter"},
+		{"bound twice", "function limiter(n) { let hit = (req) => { sink(); }; hit = other; return hit; }", "hit"},
+		{"called, not returned", "function limiter(n) { const hit = (req) => { sink(); }; return hit(); }", "hit"},
+		{"handed on, not returned", "function limiter(n) { function stop(req) { sink(); } on(stop); return n; }", "stop"},
+		{"returned by a callback", "function limiter(n) { function stop(req) { sink(); } on(() => { return stop; }); }", "stop"},
+		{"named inside another", "function a() { function b() { sink(); } b(); }", "b"},
+		{"method under a string key", "function a() { return { 'x-y'() { sink(); } }; }", "function (no name) (a.ts:1)"},
+		{"default value", "function a(x = () => { sink(); }) { }", "function (no name) (a.ts:1) in a"},
+		{"computed key", "function a() { class B { [(() => { sink(); })()]() {} } }", "function (no name) (a.ts:1)"},
+		{"syntax error around it", "function a() { q(() => { sink(); }); let = ; }", "function (no name) (a.ts:1)"},
+	} {
+		tree := parsers.forPath("a.ts").Parse([]byte(c.src), nil)
+		root := tree.RootNode()
+		start := strings.Index(c.src, "sink()")
+		src := []byte(c.src)
+		report := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{{Sink: analysis.Evidence{SHA256: "sha", Span: analysis.Span{File: "a.ts", StartByte: start, EndByte: start + len("sink()")}}}}}
+		if _, err := parse.AttachFunctions(report, 0, func(string) (parse.FunctionSource, bool) {
+			return parse.FunctionSource{Root: root, Source: src, SHA256: "sha", Returns: jsReturnGrammar, Decorator: jsDecorator,
+				Label: func(n *sitter.Node) (parse.Callable, bool) { return jsCallable(n, src) }}, true
+		}); err != nil {
+			t.Fatal(err)
+		}
+		tree.Close()
+		rows := map[string]analysis.EnclosingFunction{}
+		for _, f := range report.Functions {
+			rows[f.ID] = f
+		}
+		got := ""
+		for f, ok := rows[report.Uses[0].FunctionID]; ok; f, ok = rows[f.ParentID] {
+			got += f.Name
+			delete(rows, f.ID)
+			if f.Returned {
+				got += " returned by "
+			} else if f.ParentID != "" {
+				got += " in "
+			}
+		}
+		if got != c.want || len(rows) != 0 {
+			t.Errorf("%s: %q and %d other rows, want %q", c.name, got, len(rows), c.want)
+		}
 	}
 }

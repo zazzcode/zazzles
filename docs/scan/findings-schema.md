@@ -51,7 +51,7 @@ raw-input rules below as well as the schema assertions.
 | Evidence omission | `kind`, `span`, `bytes` |
 | Path-group result | `group`, `key`, `dependencies`, `status` |
 | Resolution | `question`, `question_version`, `answer`, `verified` |
-| Function around an operation | `id`, `name`, `span`, `sha256` |
+| Function around an operation | `id`, `name`, `span`, `sha256` (optional: `parent_id`, `returned`) |
 
 `uses` may be an empty array. `findings` must be an array when present and may
 be omitted only when `uses` is empty. The optional finding fields
@@ -259,8 +259,20 @@ file and first line, as [its entry](#a-function-that-the-project-does-not-call) 
 it is written, one under a string or computed key, a PHP property hook (`get`, `set`), a function
 returned by one without a name, and a closure that a PHP file itself returns
 (`<?php return function ($app) { ... };`). When the label would pass 120 characters or one line, it is
-`function (no name)`, and `span` has the place. The scanner never looks further out, because the outer
-function does not run that code itself.
+`function (no name)`, and `span` has the place. `function_id` never names a function further out,
+because the outer function does not run that code itself.
+
+A row says which function is around it, so that a reader can put a callback on the
+[card](#shared-code) of the function that it is written in:
+
+- `parent_id` is the row of the function directly around a function without a name, when this one is
+  that one's own code. In `function audit(req) { find(req).then((rows) => { ... }); }` the row of the
+  callback names `audit`.
+- `returned` is `true` when the function of `parent_id` returns this one. A function with a name has a
+  `parent_id` only then: in `def limiter(name):` with `def hit(req): ...` and `return hit`, the row of
+  `hit` names `limiter`.
+- Neither is present for any other function with a name, a method, a property hook, a function at file
+  level, one in a decorator or a computed key, or one inside a function with a syntax error.
 
 A use has no `function_id` in exactly these cases:
 
@@ -291,13 +303,13 @@ A function entry (see
 different record; nothing ties the two.
 
 The `functions` table is absent in a report from a build before it; a new report always has it,
-empty when no operation lies in a function. Rows are sorted by ID, and each is named by at
-least one use. A run of selected entries keeps only the rows that its uses name. Neither field is
-sent to the decision model, and neither changes an ID, status, assessment or request. Both readers
+empty when no operation lies in a function. Rows are sorted by ID. Each is named by a use, or by the `parent_id` of another row, or is the
+callback that a function entry of a use is. A run of selected entries keeps only the rows that its
+uses need. No field of the table is sent to the decision model, and none changes an ID, status, assessment or request. Both readers
 check that a row carries the digest of its file in `files` where the file is listed, that each
 reference names a row of the operation's file and digest whose bytes and lines hold the operation,
-that no smaller row holds it, that uses at one operation agree, and that two rows of one file are
-nested or apart. The page names the function on its row of shared code, and a saved card names it
+that no smaller row holds it, that uses at one operation agree, that two rows of one file are
+nested or apart, and that `parent_id` names the smallest other row that holds the function. The page names the function on its row of shared code, and a saved card names it
 in [`function_id`](#shared-code).
 
 ### Shared code
@@ -323,8 +335,8 @@ control is missing, or that an entry without a finding is safe.
 | `cards` | The rows of the shared code part: one card for each [function](#function-around-an-operation) that two or more distinct entries stand behind, or one for such an operation without a recorded function. A card is a code item, as a route is: its places can hold problems of several types, each reached by its own entries. Sorted by `id`. An empty array when there is none. |
 | `cards[].id` | `card:v1:` and the SHA-256 of the compact JSON array `["card", function ID]`, or `["operation", place ID]` for a card without a function. |
 | `cards[].function_id` | The function's ID; absent for a card without a function. |
-| `cards[].place_ids` | Every operation place of the function, sorted, also one that a single entry reaches. A card without a function holds one. |
-| `cards[].count_sources` | The sources of the entries behind the card's function, sorted: `roster`, the entries that reach its places; `ties`, the entries that the rows of the registered definitions behind a place name in `entry_ids`; `model`, the entries that a saved `model` placement settles, `runs` `before_the_handler` or `after_the_handler` with `reach` `these_entries` (the row's object tie) or `group` (the group's members). A source is listed when it holds an entry, so every card lists `roster`. |
+| `cards[].place_ids` | Every operation place of the function and of its callbacks, sorted, also one that a single entry reaches. A card without a function holds one. |
+| `cards[].count_sources` | The sources of the entries behind the card's function, sorted: `roster`, the entries that reach its places; `ties`, the entries that the rows of the registered definitions behind the function name in `entry_ids`; `model`, the entries that a saved `model` placement settles, `runs` `before_the_handler` or `after_the_handler` with `reach` `these_entries` (the row's object tie) or `group` (the group's members). A source is listed when it holds an entry, so every card lists `roster`. |
 | `cards[].entries_by_source` | The number of distinct entries from each source of `count_sources`, one member for each. |
 | `included_pages` | Shared operations in a file that one page includes and one other entry opens directly; the page's entry owns their records, and they are on no card. Sorted by `place_id`. An empty array when there is none. |
 | `included_pages[]` | `place_id` of the operation, `owner_entry_id` of the page, `direct_entry_id` of the entry that opens the file. |
@@ -343,10 +355,25 @@ uses.
 
 A function gets one card when two or more distinct entries stand behind it, joined over all of
 its operations: the entries that reach an operation with a record that is no setting, and the
-`ties` and `model` entries of the registered definitions behind that operation. Those are the
-smallest registered definition that holds it, and the registered definition of each function
-entry that reaches it, so the entries behind a registered caller also stand behind the helper
-that it calls. An operation counts when it has records and its file was read in one version; one
+`ties` and `model` entries of the registered definitions behind the function. Its operations are
+those of its block: its own, and those of the callbacks written in it, step by step inward. A
+function without a name is such a callback unless it is a function of its own, which it is when
+
+- it is the callable of an entry that is not of the kind `function`, such as the handler of a route;
+- it is the definition of a [registration](#registered-functions) that ties it to entries: `entry_ids` is
+  not empty, `object_tie` is not `none`, or a `model` placement says before or after the handler;
+- a function returns it (`returned`); or
+- its row has no `parent_id`.
+
+The function entries of the block, such as one for the function and one for a callback, are not
+counted toward the two, but `count_sources` and `entries_by_source` name every entry. One operation that two or
+more entries reach has a card in any case, whichever entries they are.
+
+The registered definitions behind a function are the one that it is and the one that returns it,
+and the same for the function of each function entry that reaches it, so the entries behind a
+registered caller also stand behind the helper that it calls. The entries of a registered class
+stand behind none of its methods, and those of a registered function behind no other function with a
+name inside it that it does not return: the code does not say which of them runs. An operation counts when it has records and its file was read in one version; one
 without a recorded function counts for itself. Each set leaves out the function entries whose
 function the definition is or holds; another function entry, such as a resolver, is a member like
 a route, and a group by `folder` holds one only when a saved row or object shows the line that

@@ -407,8 +407,8 @@ func usesAt(saved *analysis.AnalysisReport, file string, line int) []string {
 // through judged scans: two operations of one function name one row that
 // starts at the function's own bytes; equal names in other files or classes
 // are other rows; one table holds the rows of every language; a narrowed scan
-// keeps only the rows its uses name; and the use of a function entry names
-// the function the entry is.
+// keeps only the rows its uses name and the function around one of them; and
+// the use of a function entry names the function the entry is.
 func TestOperationFunctionJourney(t *testing.T) {
 	t.Run("two operations of one function", func(t *testing.T) {
 		saved, rows := functionRows(t, scanFunctionFixture(t, "ts"))
@@ -438,8 +438,8 @@ func TestOperationFunctionJourney(t *testing.T) {
 				}
 			}
 		}
-		if n := len(saved.Functions); n != 8 {
-			t.Fatalf("rows %d, want relay, sendDigest, the function returned by guard, four route handlers and a callback", n)
+		if n := len(saved.Functions); n != 10 {
+			t.Fatalf("rows %d, want relay, sendDigest, guard and the function it returns, four route handlers, and fanout with its callback", n)
 		}
 		// The judged records keep the reference of their use.
 		judged := 0
@@ -485,8 +485,9 @@ func TestOperationFunctionJourney(t *testing.T) {
 		}
 		saved, rows := functionRows(t, scanFunctionFixture(t, "py", "--entry-kind", "function"))
 		store, ok := rows["Vault.store @ tools.py"]
-		if _, lambda := rows["function (no name) (app.py:41) @ app.py"]; !ok || !lambda || len(rows) != 2 {
-			t.Fatalf("function-kind rows %v, want Vault.store and the lambda", rows)
+		lambda, around := rows["function (no name) (app.py:41) @ app.py"], rows["mapped_route @ app.py"]
+		if !ok || lambda.ID == "" || lambda.ParentID != around.ID || lambda.Returned || len(rows) != 3 {
+			t.Fatalf("function-kind rows %v, want Vault.store, the lambda and the function around it", rows)
 		}
 		// The entry is the function itself: its use names the row of the
 		// method that the entry's location opens.
@@ -542,16 +543,21 @@ func TestOperationFunctionEditChangesID(t *testing.T) {
 // factory returns (contract 06, 06.R) through a judged scan: the route
 // handler that guard('audit') returns in lib/tasks.ts gets a row of its own,
 // with the bytes of the returned arrow function and the label "function
-// returned by guard", and its operation names that row. The factory guard
-// gets no row: its work is not credited to it.
+// returned by guard", and its operation names that row, never the factory
+// guard, whose row is there only because the returned one names it.
 func TestReturnedFunctionReference(t *testing.T) {
 	saved, rows := functionRows(t, scanFunctionFixture(t, "ts"))
 	returned, ok := rows["function returned by guard @ lib/tasks.ts"]
 	if !ok {
 		t.Fatalf("no row for the function returned by guard: %v", saved.Functions)
 	}
-	if _, ok := rows["guard @ lib/tasks.ts"]; ok {
-		t.Fatal("the factory guard has a row")
+	if guard := rows["guard @ lib/tasks.ts"]; guard.ID == "" || returned.ParentID != guard.ID || !returned.Returned {
+		t.Fatalf("returned %+v, want returned by the factory %+v", returned, guard)
+	}
+	for _, u := range saved.Uses {
+		if u.FunctionID == rows["guard @ lib/tasks.ts"].ID {
+			t.Fatalf("use %s is credited to the factory guard", u.ID)
+		}
 	}
 	src, err := os.ReadFile(filepath.Join(functionRoot, "ts", "lib", "tasks.ts"))
 	if err != nil {

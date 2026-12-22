@@ -771,6 +771,8 @@ const (
 	functionPagePinFile = "testdata/registrations/capture/functions/page-pin.json"
 	// inlinePagePinFile pins the same for functions without a name.
 	inlinePagePinFile = "testdata/registrations/capture/inline/page-pin.json"
+	// blockPagePinFile pins it for functions with callbacks (07.16).
+	blockPagePinFile = "testdata/registrations/capture/blocks/page-pin.json"
 )
 
 type pagePin struct {
@@ -971,6 +973,7 @@ func TestCardPagePin(t *testing.T) {
 		{"testdata/data-exposure/judged/findings.json", exposurePagePinFile},
 		{"testdata/registrations/capture/functions/findings.json", functionPagePinFile},
 		{"testdata/registrations/capture/inline/findings.json", inlinePagePinFile},
+		{"testdata/registrations/capture/blocks/findings.json", blockPagePinFile},
 	} {
 		t.Run(filepath.Base(c.pin), func(t *testing.T) { checkPagePin(t, c.capture, c.pin) })
 	}
@@ -1203,7 +1206,8 @@ func checkPagePin(t *testing.T, capture, pinFile string) {
 	if want, _ := json.Marshal(pin); !bytes.Equal(must(json.Marshal(homes)), want) {
 		t.Fatalf("%s differs from BuildHomes; run go test ./scan/cli -run 'TestSharedCodeCapture|TestCardPagePin' -update-shared-code-capture", pinFile)
 	}
-	if (len(pin.Settings) == 0 && pinFile != exposurePagePinFile && pinFile != functionPagePinFile && pinFile != inlinePagePinFile) || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
+	noSettings := []string{exposurePagePinFile, functionPagePinFile, inlinePagePinFile, blockPagePinFile}
+	if (len(pin.Settings) == 0 && !slices.Contains(noSettings, pinFile)) || (pinFile == cardPagePinFile && len(pin.Cards) < 2) {
 		t.Fatalf("the pin holds %d setting groups and %d cards", len(pin.Settings), len(pin.Cards))
 	}
 

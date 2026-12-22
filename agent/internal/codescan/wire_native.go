@@ -73,6 +73,8 @@ func nativeNonNullIfPresent(t reflect.Type, key string) bool {
 		return oneOf(key, "findings", "shared_code", "sensitive_fields", "applications", "functions")
 	case reflect.TypeFor[scanUse]():
 		return oneOf(key, "sensitive_field_entries", "setting_scope", "function_id")
+	case reflect.TypeFor[savedEnclosingFunction]():
+		return oneOf(key, "parent_id", "returned")
 	case reflect.TypeFor[savedSharedCode]():
 		return oneOf(key, "cards", "included_pages")
 	case reflect.TypeFor[savedCard]():

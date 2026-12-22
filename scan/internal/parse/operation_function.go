@@ -23,10 +23,15 @@ import (
 // operator whose value is one of its operands). A call of it, an argument
 // and any other place are not. The adapter sets it with Returned and its
 // ReturnGrammar; the walk has that one owner.
+//
+// Method says that the callable is a member by its own syntax, such as a method
+// or a property hook. It runs when the member is used, so it is part of no
+// function around it, also under a string or computed key, which names none.
 type Callable struct {
 	Label            string
 	Parameters, Body *sitter.Node
 	Returned         bool
+	Method           bool
 }
 
 // ReturnGrammar is what an adapter says of its grammar for Returned. It is a
@@ -51,8 +56,13 @@ type Callable struct {
 // there. A callable is truthy, so the left operand of an operator that
 // gives its right operand when the left one is truthy (a && b, a and b) is
 // no place, and neither is the condition of a conditional.
+//
+// Name is the kind of a node that is a plain name of the language (an
+// identifier, a PHP variable), by which a function can return a function that
+// it has bound before (returnsName).
 type ReturnGrammar struct {
 	Return    string
+	Name      string
 	Body      map[string]bool
 	Value     map[string][]Operand
 	Operators map[string]map[string][]Operand
@@ -229,16 +239,125 @@ func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, 
 		if !callable || !ownCode(n, c, start, end, decorators) {
 			continue
 		}
-		name := c.Label
-		if name == "" && c.Returned {
-			name, steps = returnedLabel(n, label, decorator, steps)
-		}
-		if name != "" && !analysis.ValidFunctionLabel(name) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
+		name, ok, steps := callableName(n, c, label, decorator, steps)
+		if !ok || n.StartByte() > start || end > n.EndByte() {
 			return nil, "", false, steps
 		}
 		return n, name, true, steps
 	}
 	return nil, "", false, steps
+}
+
+// callableName is the name of the callable n: its label, or that of a returned
+// callable. ok is false for a callable that names no function: one with a name
+// that cannot be saved or with a syntax error.
+func callableName(n *sitter.Node, c Callable, label CallableLabel, decorator Decorator, steps int) (string, bool, int) {
+	name := c.Label
+	if name == "" && c.Returned {
+		name, steps = returnedLabel(n, label, decorator, steps)
+	}
+	return name, (name == "" || analysis.ValidFunctionLabel(name)) && !n.HasError(), steps
+}
+
+// functionAround returns the callable directly around the callable n, with its
+// name, when n is its own code. A callable in the name, a decorator or a
+// computed key of another one runs with that one's definition, so it belongs
+// to none, and neither does one inside a callable that names no function.
+// steps goes on counting the nodes visited.
+func (f *FunctionSource) functionAround(n *sitter.Node, steps int) (fn *sitter.Node, name string, ok bool, total int) {
+	var decorators []*sitter.Node
+	bound := steps + enclosingStepLimit
+	for p := n.Parent(); p != nil && steps < bound; p = p.Parent() {
+		steps++
+		if f.Decorator != nil && f.Decorator(p) {
+			decorators = append(decorators, p)
+		}
+		c, callable := f.Label(p)
+		if !callable {
+			continue
+		}
+		if !ownCode(p, c, n.StartByte(), n.EndByte(), decorators) {
+			return nil, "", false, steps
+		}
+		name, ok, steps = callableName(p, c, f.Label, f.Decorator, steps)
+		return p, name, ok, steps
+	}
+	return nil, "", false, steps
+}
+
+// returnsName reports whether the callable fn returns the callable that it
+// binds to the plain name name inside it, as def limiter(): def check(): …;
+// return check does. fn names it once where it binds it and otherwise only
+// returns it from its own code, so that no other line can have bound the name
+// again. Any other mention, and a function past the step bound, proves
+// nothing. steps goes on counting the nodes visited.
+func (f *FunctionSource) returnsName(fn *sitter.Node, name string, steps int) (bool, int) {
+	bound := steps + enclosingStepLimit
+	mentions, returns := 0, 0
+	var walk func(n *sitter.Node) bool
+	walk = func(n *sitter.Node) bool {
+		if steps++; steps >= bound {
+			return false
+		}
+		if n.Kind() == f.Returns.Name {
+			if string(f.Source[n.StartByte():n.EndByte()]) == name {
+				mentions++
+				if Returned(n, f.Returns) {
+					outer, _, ok, total := f.functionAround(n, steps)
+					steps = total
+					if ok && SameNode(outer, fn) {
+						returns++
+					}
+				}
+			}
+			return true
+		}
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			if !walk(n.NamedChild(i)) {
+				return false
+			}
+		}
+		return true
+	}
+	return walk(fn) && returns > 0 && mentions == returns+1, steps
+}
+
+// outer is what the row of the callable n says of the function around it: a
+// callable without a name names the callable directly around it, and says when
+// that one returns it; a callable with a name is a function of its own and
+// names the one around it only when that one returns it; a method names none.
+func (f *FunctionSource) outer(n *sitter.Node, steps int) (fn *sitter.Node, name string, returned bool, total int) {
+	c, _ := f.Label(n)
+	if c.Method || c.Label != "" && f.Returns == nil {
+		return nil, "", false, steps
+	}
+	fn, name, ok, steps := f.functionAround(n, steps)
+	if !ok {
+		return nil, "", false, steps
+	}
+	returned = c.Returned
+	if c.Label != "" {
+		if returned = Returned(n, f.Returns); !returned {
+			returned, steps = f.returnsName(fn, c.Label, steps)
+		}
+		if !returned {
+			return nil, "", false, steps
+		}
+	}
+	return fn, name, returned, steps
+}
+
+// callableAt returns the callable that starts at the byte start and holds the
+// range start..end: the function of an entry, whose location is the callable
+// or its signature.
+func (f *FunctionSource) callableAt(start, end uint) (*sitter.Node, bool) {
+	n := f.Root.NamedDescendantForByteRange(start, end)
+	for ; n != nil && n.StartByte() == start; n = n.Parent() {
+		if _, callable := f.Label(n); callable {
+			return n, true
+		}
+	}
+	return nil, false
 }
 
 // returnedLabel is the label of a returned callable fn without a name
@@ -309,13 +428,16 @@ func ownCode(n *sitter.Node, c Callable, start, end uint, decorators []*sitter.N
 }
 
 // FunctionSource is a parsed file of an adapter: the root of its live tree,
-// whose byte offsets are the file's, the SHA-256 of the file's bytes, and the
-// adapter's callables and decorators for it.
+// whose byte offsets are the file's, the file's bytes and their SHA-256, and the
+// adapter's callables, decorators and return grammar for it. Without a return
+// grammar no callable with a name is read as returned.
 type FunctionSource struct {
 	Root      *sitter.Node
+	Source    []byte
 	SHA256    string
 	Label     CallableLabel
 	Decorator Decorator
+	Returns   *ReturnGrammar
 }
 
 // FunctionCounts are the costs of AttachFunctions, for tests: syntax nodes
@@ -328,8 +450,12 @@ type FunctionCounts struct {
 // AttachFunctions gives each use of out.Uses[from:] that names no function
 // yet the callable around its operation, and adds that callable's row
 // to out.Functions, which it always leaves non-nil. A callable without a name
-// has the label of its file and line (analysis.UnnamedFunctionLabel). source
-// returns the
+// has the label of its file and line (analysis.UnnamedFunctionLabel). A row
+// that names the function around it (FunctionSource.outer) brings that
+// function's row too, step by step outward. The function of an entry of the
+// kind function that reaches a use gets its row when it names one around it:
+// a reader then knows the block that a callback without an operation of its own
+// belongs to. source returns the
 // adapter's parsed file, or false for a file the adapter did not parse. A use
 // gets no reference when its operation has no byte range, lies in another
 // file or revision than the parsed one, or EnclosingCallable finds none. The
@@ -342,11 +468,71 @@ func AttachFunctions(out *analysis.AnalysisReport, from int, source func(file st
 	}
 	var counts FunctionCounts
 	files := map[string]*FunctionSource{}
+	parsed := func(file, sha string, end int) *FunctionSource {
+		f, known := files[file]
+		if !known {
+			if src, ok := source(file); ok && src.Root != nil {
+				f = &src
+			}
+			files[file] = f
+		}
+		if f == nil || f.SHA256 != sha || end > int(f.Root.EndByte()) {
+			return nil
+		}
+		return f
+	}
 	answers := map[sink]string{}
 	added := map[string]bool{}
 	var rows []analysis.EnclosingFunction
+	// add adds the row of n and the rows of the functions around it that it names.
+	add := func(file string, f *FunctionSource, n *sitter.Node, name string) string {
+		first := ""
+		for n != nil {
+			at := Span(file, n)
+			id := analysis.FunctionID(file, f.SHA256, at.StartByte, at.EndByte)
+			if first == "" {
+				first = id
+			} else {
+				rows[len(rows)-1].ParentID = id
+			}
+			if added[id] {
+				break
+			}
+			added[id] = true
+			if name == "" {
+				name = analysis.UnnamedFunctionLabel(at)
+			}
+			row := analysis.EnclosingFunction{ID: id, Name: name, Span: at, SHA256: f.SHA256}
+			n, name, row.Returned, counts.Nodes = f.outer(n, counts.Nodes)
+			rows = append(rows, row)
+		}
+		return first
+	}
+	entries := map[string]*analysis.EntryPoint{}
+	for i := range out.Entries {
+		if e := &out.Entries[i]; e.Kind == analysis.FunctionEntryKind {
+			entries[e.ID] = e
+		}
+	}
 	for i := from; i < len(out.Uses); i++ {
 		u := &out.Uses[i]
+		if e := entries[u.EntryID]; e != nil {
+			delete(entries, u.EntryID)
+			at := e.Location.Span
+			if f := parsed(at.File, e.Location.SHA256, at.EndByte); f != nil && at.StartByte >= 0 && at.EndByte > at.StartByte {
+				if n, ok := f.callableAt(uint(at.StartByte), uint(at.EndByte)); ok {
+					c, _ := f.Label(n)
+					name, ok, steps := callableName(n, c, f.Label, f.Decorator, counts.Nodes)
+					counts.Nodes = steps
+					if ok {
+						var fn *sitter.Node
+						if fn, _, _, counts.Nodes = f.outer(n, counts.Nodes); fn != nil {
+							add(at.File, f, n, name)
+						}
+					}
+				}
+			}
+		}
 		s := u.Sink.Span
 		if u.FunctionID != "" || s.StartByte < 0 || s.EndByte <= s.StartByte {
 			continue
@@ -356,27 +542,12 @@ func AttachFunctions(out *analysis.AnalysisReport, from int, source func(file st
 		if seen {
 			counts.Reused++
 		} else {
-			f, known := files[s.File]
-			if !known {
-				if src, ok := source(s.File); ok && src.Root != nil {
-					f = &src
-				}
-				files[s.File] = f
-			}
-			if f != nil && f.SHA256 == u.Sink.SHA256 && s.EndByte <= int(f.Root.EndByte()) {
+			if f := parsed(s.File, u.Sink.SHA256, s.EndByte); f != nil {
 				counts.Lookups++
 				n, name, ok, steps := EnclosingCallable(f.Root, uint(s.StartByte), uint(s.EndByte), f.Label, f.Decorator)
 				counts.Nodes += steps
 				if ok {
-					at := Span(s.File, n)
-					id = analysis.FunctionID(s.File, f.SHA256, at.StartByte, at.EndByte)
-					if !added[id] {
-						added[id] = true
-						if name == "" {
-							name = analysis.UnnamedFunctionLabel(at)
-						}
-						rows = append(rows, analysis.EnclosingFunction{ID: id, Name: name, Span: at, SHA256: f.SHA256})
-					}
+					id = add(s.File, f, n, name)
 				}
 			}
 			answers[key] = id

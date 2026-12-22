@@ -39,6 +39,21 @@ func (x *homeFixture) function(id, name string) {
 	x.r.Functions = append(x.r.Functions, EnclosingFunction{ID: id, Name: name})
 }
 
+// functionAt adds the function at a range, under the ID that a registration of it has.
+func (x *homeFixture) functionAt(def Location, name string) string {
+	id := FunctionID(def.Span.File, def.SHA256, def.Span.StartByte, def.Span.EndByte)
+	x.r.Functions = append(x.r.Functions, EnclosingFunction{ID: id, Name: name, Span: def.Span, SHA256: def.SHA256})
+	return id
+}
+
+// callback adds a function without a name inside the function parent.
+func (x *homeFixture) callback(def Location, parent string, returned bool) string {
+	id := x.functionAt(def, UnnamedFunctionLabel(def.Span))
+	f := &x.r.Functions[len(x.r.Functions)-1]
+	f.ParentID, f.Returned = parent, returned
+	return id
+}
+
 // op is an operation: its file, line and byte range, and the function that
 // holds it ("" for none).
 type op struct {
@@ -997,22 +1012,23 @@ func TestRule5Cards(t *testing.T) {
 		return nil
 	}
 	t.Run("a registration adds the ties to a function's card and keeps its ID", func(t *testing.T) {
+		var role string
 		build := func(registered bool) *SharedCodeReport {
 			x := newViewFixture()
 			routes := x.routes("r", 9)
-			x.function("fn-role", "requireRole")
 			def := at("auth.js", 0, 400)
+			role = x.functionAt(def, "requireRole")
 			if registered {
 				x.row(10, def, "", ObjectTieNone, routes, nil)
 			}
-			ten := op{file: "auth.js", line: 10, start: 100, end: 110, fn: "fn-role"}
+			ten := op{file: "auth.js", line: 10, start: 100, end: 110, fn: role}
 			x.add(routes[0], ten, "sql_injection", "needs_review")
 			x.add(routes[1], ten, "sql_injection", "needs_review")
-			x.add(routes[2], op{file: "auth.js", line: 20, start: 200, end: 210, fn: "fn-role"}, "sql_injection", "confirmed_vulnerability")
+			x.add(routes[2], op{file: "auth.js", line: 20, start: 200, end: 210, fn: role}, "sql_injection", "confirmed_vulnerability")
 			return SharedCode(x.r)
 		}
 		before, after := build(false), build(true)
-		c, d := card(before, "fn-role"), card(after, "fn-role")
+		c, d := card(before, role), card(after, role)
 		if c == nil || d == nil || c.ID != d.ID || len(c.PlaceIDs) != 2 || !slices.Equal(d.PlaceIDs, c.PlaceIDs) {
 			t.Fatalf("cards before %+v, after %+v", c, d)
 		}
@@ -1028,15 +1044,17 @@ func TestRule5Cards(t *testing.T) {
 	})
 	// settled is a function that one route reaches, registered on an object of five routes
 	// by the same object, with a placement.
+	scope := at("scope.js", 0, 300)
+	scoped := FunctionID("scope.js", homeDigest, 0, 300)
 	settled := func(t *testing.T, placement *RegistrationPlacement) *SharedCodeReport {
 		t.Helper()
 		x := newViewFixture()
 		routes := x.routes("r", 5)
 		x.routes("s", 3) // three routes on no object, which only the folder group reaches
-		x.function("fn-scope", "publicScope")
-		def := at("scope.js", 0, 300)
+		x.functionAt(scope, "publicScope")
+		def := scope
 		x.row(10, def, x.object("app", 500, routes...), ObjectTieAll, nil, placement)
-		x.add(routes[0], op{file: "scope.js", line: 10, start: 100, end: 110, fn: "fn-scope"}, "sql_injection", "needs_review")
+		x.add(routes[0], op{file: "scope.js", line: 10, start: 100, end: 110, fn: scoped}, "sql_injection", "needs_review")
 		return SharedCode(x.r)
 	}
 	t.Run("a tie by the same object alone counts for no home", func(t *testing.T) {
@@ -1050,7 +1068,7 @@ func TestRule5Cards(t *testing.T) {
 	})
 	t.Run("a model answer with these entries settles the object's routes", func(t *testing.T) {
 		s := settled(t, model(PlacementRunsBefore, PlacementReachTheseEntries, nil))
-		c := card(s, "fn-scope")
+		c := card(s, scoped)
 		if c == nil || !slices.Equal(c.CountSources, []string{CountSourceModel, CountSourceRoster}) || c.EntriesBySource[CountSourceModel] != 5 || c.EntriesBySource[CountSourceRoster] != 1 {
 			t.Fatalf("card %+v", c)
 		}
@@ -1061,7 +1079,7 @@ func TestRule5Cards(t *testing.T) {
 	t.Run("a model group settles its members", func(t *testing.T) {
 		root := "."
 		s := settled(t, model(PlacementRunsAfter, PlacementReachGroup, &PlacementGroup{By: PlacementGroupFolder, Path: &root, Kind: "http"}))
-		if c := card(s, "fn-scope"); c == nil || !slices.Equal(c.CountSources, []string{CountSourceModel, CountSourceRoster}) || c.EntriesBySource[CountSourceModel] != 8 {
+		if c := card(s, scoped); c == nil || !slices.Equal(c.CountSources, []string{CountSourceModel, CountSourceRoster}) || c.EntriesBySource[CountSourceModel] != 8 {
 			t.Fatalf("card %+v", c)
 		}
 	})
@@ -1163,18 +1181,33 @@ func TestRule5OneCardPerFunction(t *testing.T) {
 			t.Fatalf("saved %+v", s)
 		}
 	})
-	t.Run("a method of a registered class is a function of its own", func(t *testing.T) {
+	t.Run("a registered class gives its entries to none of its methods", func(t *testing.T) {
+		// Two routes hand the class over; two others hand over the method use itself. The code does not say which method runs for the class: the method that is
+		// handed over has its own routes only, and one that nothing else reaches has none.
 		x := newViewFixture()
-		routes := x.routes("r", 3)
-		x.function("m-use", "Guard.use")
-		x.function("m-log", "Guard.log")
-		x.row(10, at("guard.js", 0, 900), "", ObjectTieNone, routes, nil)
-		use := x.add(routes[0], line("guard.js", 10, "m-use"), "sql-injection", "needs_review")
-		log := x.add(routes[1], line("guard.js", 40, "m-log"), "log-injection", "needs_review")
-		h := buildHomes(t, &AnalysisReport{Entries: x.r.Entries, Uses: x.r.Uses, Findings: x.r.Findings, Functions: x.r.Functions, SharedCode: SharedCode(x.r)})
-		on(t, x.r, h, "m-use", use)
-		on(t, x.r, h, "m-log", log)
-		saved(t, x.r, "m-use", map[string]int{CountSourceRoster: 1, CountSourceTies: 3})
+		routes := x.routes("r", 4)
+		class, handed := at("guard.js", 0, 900), at("guard.js", 100, 300)
+		use := x.functionAt(handed, "Guard.use")
+		log := x.functionAt(at("guard.js", 400, 600), "Guard.log")
+		x.functionEntry("f-use", handed)
+		x.functionEntry("f-log", at("guard.js", 400, 600))
+		x.row(10, class, "", ObjectTieNone, routes[:2], nil)
+		x.row(20, handed, "", ObjectTieNone, routes[2:], nil)
+		own := x.add("f-use", line("guard.js", 15, use), "sql-injection", "needs_review")
+		other := x.add("f-log", line("guard.js", 45, log), "log-injection", "needs_review")
+		// A helper that both methods call: the entries of the class stand behind neither.
+		x.function("fn-helper", "readSession")
+		helper := []int{x.add("f-use", line("session.js", 10, "fn-helper"), "sql-injection", "needs_review"),
+			x.add("f-log", line("session.js", 10, "fn-helper"), "sql-injection", "needs_review")}
+		s := SharedCode(x.r)
+		h := buildHomes(t, &AnalysisReport{Entries: x.r.Entries, Uses: x.r.Uses, Findings: x.r.Findings, Functions: x.r.Functions, SharedCode: s})
+		on(t, x.r, h, use, own)
+		on(t, x.r, h, "fn-helper", helper...)
+		saved(t, x.r, use, map[string]int{CountSourceRoster: 1, CountSourceTies: 2})
+		saved(t, x.r, "fn-helper", map[string]int{CountSourceRoster: 2, CountSourceTies: 2})
+		if h.Of[other] != (Home{HomeEntry, "f-log"}) || len(s.Cards) != 2 {
+			t.Errorf("the method that no line hands over is at %v; cards %+v", h.Of[other], s.Cards)
+		}
 	})
 	t.Run("an anonymous function", func(t *testing.T) {
 		// A function without a name that another returns has a row of its own: one card.
@@ -1254,6 +1287,160 @@ func TestRule5OneCardPerFunction(t *testing.T) {
 		on(t, x.r, h, "fn-inc", both, lone)
 		if len(h.Pages) != 0 {
 			t.Errorf("three entries: pages %+v", h.Pages)
+		}
+	})
+}
+
+// TestRule5FunctionBlock is 07.16 on the writer: which function's card holds the operations of
+// a function without a name, and which entries count behind it.
+func TestRule5FunctionBlock(t *testing.T) {
+	outer, inner, deep := at("auth.js", 0, 900), at("auth.js", 200, 700), at("auth.js", 300, 500)
+	// build has a function auth with a callback in it and a callback in that one, an
+	// operation in each, and the reach of two routes to all three.
+	build := func(edit func(x *viewFixture, fns [3]string)) (*viewFixture, [3]string, *SharedCodeReport) {
+		x := newViewFixture()
+		x.routes("r", 2)
+		var fns [3]string
+		fns[0] = x.functionAt(outer, "auth")
+		fns[1] = x.callback(inner, fns[0], false)
+		fns[2] = x.callback(deep, fns[1], false)
+		for n, line := range []int{5, 25, 35} {
+			for _, id := range []string{"r00", "r01"} {
+				x.add(id, op{file: "auth.js", line: line, start: line * 10, end: line*10 + 8, fn: fns[n]}, "sql-injection", "needs_review")
+			}
+		}
+		if edit != nil {
+			edit(x, fns)
+		}
+		return x, fns, SharedCode(x.r)
+	}
+	handler := func(entry string, callable Location) func(*viewFixture, [3]string) {
+		return func(x *viewFixture, _ [3]string) {
+			x.r.Callables = append(x.r.Callables, Callable{ID: "callable", Definition: Evidence{Span: callable.Span, SHA256: homeDigest}})
+			x.r.DispatchBindings = append(x.r.DispatchBindings, DispatchBinding{ID: "dispatch", EntryID: entry, CallableID: "callable"})
+		}
+	}
+	register := func(def Location, tie string, own []string, p *RegistrationPlacement) func(*viewFixture, [3]string) {
+		return func(x *viewFixture, _ [3]string) {
+			object := ""
+			if tie != ObjectTieNone || p != nil {
+				object = x.object("app", 500, "r00", "r01")
+			}
+			x.row(10, def, object, tie, own, p)
+		}
+	}
+	body := at("auth.js", 210, 700)
+	for _, tc := range []struct {
+		name  string
+		edit  func(*viewFixture, [3]string)
+		roots [3]int // the function whose card holds the operation of each function
+	}{
+		{"callbacks", nil, [3]int{0, 0, 0}},
+		{"(a) the handler of a route, its body saved", handler("r00", body), [3]int{0, 1, 1}},
+		{"(a) the callable of a function entry only", func(x *viewFixture, fns [3]string) {
+			x.functionEntry("f-inner", inner)
+			handler("f-inner", inner)(x, fns)
+		}, [3]int{0, 0, 0}},
+		{"(b) the lines of a route name it", register(inner, ObjectTieNone, []string{"r00"}, nil), [3]int{0, 1, 1}},
+		{"(b) the object ties it", register(inner, ObjectTieAll, nil, nil), [3]int{0, 1, 1}},
+		{"(b) a model answer before the handler", register(inner, ObjectTieNone, nil, model(PlacementRunsBefore, "cannot_tell", nil)), [3]int{0, 1, 1}},
+		{"(b) a model answer that settles nothing", register(inner, ObjectTieNone, nil, model(PlacementRunsInsideHandlers, "cannot_tell", nil)), [3]int{0, 0, 0}},
+		{"(b) a row without a tie, as one of a driver's callback", register(inner, ObjectTieNone, nil, nil), [3]int{0, 0, 0}},
+		{"(b) a tie of the innermost one", register(deep, ObjectTieAll, nil, nil), [3]int{0, 0, 2}},
+		{"(c) returned", func(x *viewFixture, _ [3]string) { x.r.Functions[1].Returned = true }, [3]int{0, 1, 1}},
+		{"(d) no function around it", func(x *viewFixture, _ [3]string) { x.r.Functions[1].ParentID = "" }, [3]int{0, 1, 1}},
+	} {
+		x, fns, s := build(tc.edit)
+		x.r.SharedCode = s
+		h := buildHomes(t, x.r)
+		checkPartition(t, x.r, h)
+		for n := range fns {
+			if got, want := h.Of[2*n], (Home{HomeCard, CardID(fns[tc.roots[n]], "")}); got != want {
+				t.Errorf("%s: function %d is on another card than function %d's", tc.name, n, tc.roots[n])
+			}
+		}
+	}
+
+	// own is the function auth with an operation in its callback, reached as function
+	// entries by the function itself and by the callback, and by callers.
+	own := func(both bool, callers ...string) *SharedCodeReport {
+		x := newViewFixture()
+		auth := x.functionAt(outer, "auth")
+		callback := x.callback(inner, auth, false)
+		x.functionEntry("f-auth", outer)
+		x.functionEntry("f-callback", inner)
+		x.add("f-auth", op{file: "auth.js", line: 5, start: 50, end: 58, fn: auth}, "sql-injection", "needs_review")
+		x.add("f-callback", op{file: "auth.js", line: 25, start: 250, end: 258, fn: callback}, "sql-injection", "needs_review")
+		if both {
+			x.add("f-auth", op{file: "auth.js", line: 25, start: 250, end: 258, fn: callback}, "sql-injection", "needs_review")
+		}
+		if len(callers) > 0 {
+			for _, id := range callers {
+				if strings.HasPrefix(id, "r") {
+					x.entries("http", id)
+				}
+			}
+			x.row(10, outer, "", ObjectTieNone, callers, nil)
+		}
+		return SharedCode(x.r)
+	}
+	if s := own(false); len(s.Cards) != 0 {
+		t.Errorf("the function and its callback are its only entries: cards %+v", s.Cards)
+	}
+	if s := own(false, "r00"); len(s.Cards) != 0 {
+		t.Errorf("one route behind the function, beside its own entries: cards %+v", s.Cards)
+	}
+	if s := own(false, "r00", "f-callback"); len(s.Cards) != 0 {
+		t.Errorf("the callback's own entry in the registration, beside one route: cards %+v", s.Cards)
+	}
+	if s := own(false, "r00", "r01"); len(s.Cards) != 1 || len(s.Cards[0].PlaceIDs) != 2 || !maps.Equal(s.Cards[0].EntriesBySource, map[string]int{CountSourceRoster: 2, CountSourceTies: 2}) {
+		t.Errorf("two routes behind the function: cards %+v", s.Cards)
+	}
+	// One operation that both reach is one problem with two entries: it needs a card.
+	if s := own(true); len(s.Cards) != 1 || len(s.Cards[0].PlaceIDs) != 2 {
+		t.Errorf("an operation that both entries of the function reach: cards %+v", s.Cards)
+	}
+
+	// A helper's own function entry is no caller of it either when it stands in the
+	// registration of the one caller.
+	x := newViewFixture()
+	helper := at("db.js", 0, 100)
+	x.functionAt(outer, "auth")
+	x.functionEntry("f-auth", outer)
+	x.functionEntry("f-helper", helper)
+	x.row(10, outer, "", ObjectTieNone, []string{"f-helper"}, nil)
+	x.add("f-auth", op{file: "db.js", line: 1, start: 10, end: 18, fn: x.functionAt(helper, "find")}, "sql-injection", "needs_review")
+	if s := SharedCode(x.r); len(s.Cards) != 0 {
+		t.Errorf("a helper with one caller beside its own entry: cards %+v", s.Cards)
+	}
+
+	// The registration of a function that returns another counts for that one, with the
+	// callback in it, and for no function that is only written inside it.
+	t.Run("returned", func(t *testing.T) {
+		x := newViewFixture()
+		routes := x.routes("r", 2)
+		factory := x.functionAt(outer, "limiter")
+		returned := x.callback(inner, factory, true)
+		callback := x.callback(deep, returned, false)
+		stop := x.functionAt(at("auth.js", 750, 800), "onStop")
+		x.functionEntry("f-returned", inner)
+		x.functionEntry("f-callback", deep)
+		x.functionEntry("f-stop", at("auth.js", 750, 800))
+		x.row(10, outer, "", ObjectTieNone, routes, nil)
+		x.add("f-callback", op{file: "auth.js", line: 35, start: 350, end: 358, fn: callback}, "sql-injection", "needs_review")
+		x.add("f-stop", op{file: "auth.js", line: 76, start: 760, end: 768, fn: stop}, "sql-injection", "needs_review")
+		// A helper that the callback calls, and one that onStop calls.
+		x.function("fn-count", "count")
+		x.function("fn-close", "close")
+		x.add("f-callback", op{file: "db.js", line: 1, start: 10, end: 18, fn: "fn-count"}, "sql-injection", "needs_review")
+		x.add("f-stop", op{file: "db.js", line: 5, start: 50, end: 58, fn: "fn-close"}, "sql-injection", "needs_review")
+		got := map[string]map[string]int{}
+		for _, c := range SharedCode(x.r).Cards {
+			got[c.FunctionID] = c.EntriesBySource
+		}
+		want := map[string]int{CountSourceRoster: 1, CountSourceTies: 2}
+		if len(got) != 2 || !maps.Equal(got[returned], want) || !maps.Equal(got["fn-count"], want) {
+			t.Errorf("cards %v, want the returned function and its helper", got)
 		}
 	})
 }

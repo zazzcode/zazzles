@@ -232,6 +232,7 @@ func (r *savedWireReader) object(path string, ty reflect.Type, depth int) error 
 			required = required || known && field.kind.Kind() != reflect.Pointer || ty == reflect.TypeFor[map[string]int]()
 		}
 		if !r.wireOnly && ((ty == reflect.TypeFor[CandidateUse]() || ty == reflect.TypeFor[SharedCard]()) && key == "function_id" ||
+			ty == reflect.TypeFor[EnclosingFunction]() && key == "parent_id" ||
 			ty == reflect.TypeFor[Assessment]() && key == "protection_answer") {
 			// A writer leaves the reference, or the answer, out when there is none.
 			token, err := r.decoder.Token()
@@ -300,6 +301,8 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 		return key == "cards" || key == "included_pages"
 	case reflect.TypeFor[CandidateUse]():
 		return key == "sensitive_field_entries" || key == "setting_scope" || key == "function_id"
+	case reflect.TypeFor[EnclosingFunction]():
+		return key == "parent_id" || key == "returned"
 	case reflect.TypeFor[SettingScope]():
 		return key == "entry_ids" || key == "application_id" || key == "qualifier"
 	case reflect.TypeFor[Finding]():

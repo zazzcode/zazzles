@@ -14,7 +14,7 @@ func (s *moduleSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 		if m == nil || m.tree == nil {
 			return parse.FunctionSource{}, false
 		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: jsReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
 			return jsCallable(n, m.src)
 		}, Decorator: jsDecorator}, true
 	})
@@ -55,6 +55,7 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 			c.Label = jsDefaultExport(n)
 		}
 	case "method_definition":
+		c.Method = true
 		if key := jsTarget(n.ChildByFieldName("name"), src); key != "" {
 			c.Label = jsClassOwner(n.Parent(), src) + key
 		}
@@ -79,6 +80,7 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 // f && x is x.
 var jsReturnGrammar = &parse.ReturnGrammar{
 	Return: "return_statement",
+	Name:   "identifier",
 	Body:   map[string]bool{"arrow_function": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression": parse.AnyOperand,

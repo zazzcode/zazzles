@@ -52,6 +52,8 @@ type cardIndex struct {
 	pageByPlace map[string]savedIncludedPage
 	// single are the places on a card that one entry reaches.
 	single map[string]bool
+	// blocks gives the function whose block, and card, holds a callback.
+	blocks savedBlocks
 }
 
 // sharedPlaceID is the scanner's place ID: "place:v1:" and the SHA-256 of
@@ -102,9 +104,7 @@ type sharedOperation struct {
 // stand behind it by a registration (ties, model).
 func (o *sharedOperation) behind(c *registrationContext) map[string][]string {
 	out := map[string][]string{"roster": sortedTrue(o.entries)}
-	for sha := range o.digests {
-		out["ties"], out["model"] = c.behindOperation(o.file, sha, o.startByte, o.endByte, out["roster"])
-	}
+	out["ties"], out["model"] = c.behindOperation(o.function, out["roster"])
 	return out
 }
 
@@ -113,26 +113,33 @@ func (o *sharedOperation) placeID() string {
 	return sharedPlaceID("operation", o.first.Sink.Span, o.first.Sink.SHA256)
 }
 
-// cardUnit is what a card is made of: one function with every operation that
-// it is the innermost recorded function of, or one operation without a
+// cardUnit is what a card is made of: one function with every operation of
+// its block (savedBlocks), or one operation without a
 // recorded function. An operation read in two file versions is in none.
 type cardUnit struct {
 	card, function string
 	ops            []*sharedOperation
-	entries        map[string]bool            // the entries that reach the unit
-	bySource       map[string]map[string]bool // the entries behind it by source
+	// entries are the entries that reach the unit, without the function entries
+	// of its own block.
+	entries  map[string]bool
+	bySource map[string]map[string]bool // the entries behind it by source
+	inside   func(entry string) bool    // a function entry of its own block
 }
 
-// eligible reports a unit that two or more distinct entries stand behind,
-// from all sources and over all of its operations.
+// eligible reports a unit with a card: two or more distinct entries stand
+// behind it, from all sources and over all of its operations, without the
+// function entries of its own block; or two or more entries, whichever they
+// are, reach one operation in it.
 func (u *cardUnit) eligible() bool {
 	all := map[string]bool{}
 	for _, ids := range u.bySource {
 		for id := range ids {
-			all[id] = true
+			if !u.inside(id) {
+				all[id] = true
+			}
 		}
 	}
-	return len(all) >= 2
+	return len(all) >= 2 || slices.ContainsFunc(u.ops, func(o *sharedOperation) bool { return len(o.entries) >= 2 })
 }
 
 // cardUnits groups the operations of a report by function, in the order of
@@ -149,16 +156,20 @@ func cardUnits(ops map[sharedOperationKey]*sharedOperation, order []sharedOperat
 		if !functions[fn] {
 			fn = ""
 		}
+		fn = c.blocks.block(fn)
 		id := savedCardID(fn, o.placeID())
 		u := byCard[id]
 		if u == nil {
-			u = &cardUnit{card: id, function: fn, entries: map[string]bool{}, bySource: map[string]map[string]bool{}}
+			u = &cardUnit{card: id, function: fn, entries: map[string]bool{}, bySource: map[string]map[string]bool{},
+				inside: func(entry string) bool { return c.blocks.inside(entry, fn) }}
 			byCard[id] = u
 			units = append(units, u)
 		}
 		u.ops = append(u.ops, o)
 		for id := range o.entries {
-			u.entries[id] = true
+			if !u.inside(id) {
+				u.entries[id] = true
+			}
 		}
 		for source, ids := range o.behind(c) {
 			if u.bySource[source] == nil {
@@ -187,8 +198,10 @@ func sortedTrue(set map[string]bool) []string {
 // its records:
 //  1. the shape and order of both arrays, and each card ID;
 //  2. every operation of one file version inside a function that two or more
-//     entries stand behind (the entries with a non-setting use in the function,
-//     joined with the ties and settled entries behind it, rule 5) has its
+//     entries stand behind (the entries with a non-setting use in the
+//     function's block, joined with the ties and settled entries behind it,
+//     without the block's own function entries, rule 5), or with an operation
+//     that two or more entries reach, has its
 //     place row, which lists exactly the uses at that span; an operation
 //     without a recorded function counts for itself; an operation place that
 //     one entry reaches stands on a card;
@@ -260,6 +273,7 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 	ops, order := sharedOperations(r, i)
 	pages := newPageEvidence(r)
 	context := buildRegistrationContext(r)
+	index.blocks = context.blocks
 	seen := map[string]bool{}
 	units := map[string]*cardUnit{}
 	for _, u := range cardUnits(ops, order, functions, context) {
@@ -464,9 +478,13 @@ func newPageEvidence(r report) pageEvidence {
 }
 
 // owns returns the page that owns every operation of a unit, by the two
-// entries that reach the unit.
+// entries that reach the unit. No other entry reaches an operation together
+// with another one.
 func (ev pageEvidence) owns(u *cardUnit) (owner, direct string, ok bool) {
 	for n, o := range u.ops {
+		if len(o.entries) > 1 && (len(o.entries) != len(u.entries) || slices.ContainsFunc(sortedTrue(o.entries), u.inside)) {
+			return "", "", false
+		}
 		a, b, held := ev.owner(o, u.entries)
 		if !held || n > 0 && (a != owner || b != direct) {
 			return "", "", false

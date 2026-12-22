@@ -228,8 +228,8 @@ can compute it again.
   `model` placement before or after the handler settles (`model`: the object tie's entries, or the group's members), less the
   function entries of the definition itself; the entries of the same object without such a placement are a count beside them and enter no home. `relations` in
   `homes.go` groups the operations by function and joins, over the group, the entries that reach them with the `ties` and
-  `model` of the definitions behind each (`BehindOperation`: the smallest that holds it, and those of the function entries
-  that reach it); two or more give the function its card. `sharedPlaces` then lists an operation that one entry reaches when
+  `model` of the definitions behind each (`BehindOperation`: the one that the function of its block is or that returns it, and the
+  same for the function entries that reach it; never a class for a method in it); two or more give the function its card. `sharedPlaces` then lists an operation that one entry reaches when
   it stands on a card, and every card saves `count_sources` and `entries_by_source`. The page predicate reads the entries that
   reach the function. A problem that one entry reaches keeps its key, with that entry, on a card too. The Agent's
   `cardUnits` and `validateCardIndex` apply the same rule with its own context, and both readers check the sources and counts
@@ -322,7 +322,12 @@ entry of `function_entries.go`; no rule ties the two.
   decorator or computed key holds the operation.
 - Each adapter attaches functions last, while its trees are open. The inline scripts of templates attach their own after the
   browser adapter, from the first use it added.
-- It changes no status, count, ID or request, and is not sent to the model. `scan/cli/operation_function_test.go` pins records,
+- A row names the function around it (`FunctionSource.outer`): a callable without a name the one directly around it
+  (`parent_id`), a returned one, also with a name, the one that returns it (`returned`). `functionBlocks`
+  (`analysis/functions.go`) and `savedBlocks` (`wire_functions.go`) each read the block of a function from these rows, the
+  entries, the dispatch bindings and the ties of the registrations: a callback belongs to the function around it, unless
+  it is handed to the server or returned. The card, its counts and the packet's `card_id` of a callback follow the block.
+- It changes no status, ID or request, and is not sent to the model. `scan/cli/operation_function_test.go` pins records,
   request bodies and views from before the field, and the expected function of each use of its fixtures.
 - Both readers check the rules with one corpus, `scan/cli/testdata/operation-function/mutations.json`. Each invalid case names
   the rule that must refuse it, and each reader test maps the rule to the error of its own check, so a case cannot pass by

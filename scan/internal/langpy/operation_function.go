@@ -14,7 +14,7 @@ func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 		if m == nil || m.tree == nil {
 			return parse.FunctionSource{}, false
 		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: pyReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
 			return pyCallable(n, m.src)
 		}}, true
 	})
@@ -79,6 +79,7 @@ func pyLambdaLabel(n *sitter.Node, src []byte) string {
 // is x.
 var pyReturnGrammar = &parse.ReturnGrammar{
 	Return: "return_statement",
+	Name:   "identifier",
 	Body:   map[string]bool{"lambda": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression": parse.AnyOperand,

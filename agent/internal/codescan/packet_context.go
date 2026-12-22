@@ -8,6 +8,7 @@ package codescan
 // never grows: a context row names work, it does not assign it.
 
 import (
+	"cmp"
 	"encoding/json"
 	"maps"
 	"slices"
@@ -281,7 +282,7 @@ func (p *packetContext) selectedCards() []*savedCard {
 			wanted[home.id] = true
 		}
 		if id := p.c.index.uses[p.c.items[n].UseID].FunctionID; id != nil {
-			functions[*id] = true
+			functions[*id], functions[p.c.index.cards.blocks.block(*id)] = true, true
 		}
 	}
 	var out []*savedCard
@@ -496,7 +497,8 @@ func (p *packetContext) fillSites(items []packetItemV2, sites []sinkKey) {
 
 // fillFunctions lists the function around each selected item and each listed
 // card, with the other work inside it: records that are neither on its card
-// nor selected.
+// nor selected. A callback has a row of its own, with the card of the
+// function whose block holds it.
 func (p *packetContext) fillFunctions(cards []*savedCard) {
 	if !p.tables.FunctionsRecorded {
 		return
@@ -525,7 +527,7 @@ func (p *packetContext) fillFunctions(cards []*savedCard) {
 		if !wanted[f.ID] {
 			continue
 		}
-		row := packetFunctionV2{ID: f.ID, Name: f.Name, Location: p.at(spanLocation(f.Span, f.SHA256)), CardID: nonempty(cardOf[f.ID]),
+		row := packetFunctionV2{ID: f.ID, Name: f.Name, Location: p.at(spanLocation(f.Span, f.SHA256)), CardID: nonempty(cmp.Or(cardOf[f.ID], cardOf[p.c.index.cards.blocks.block(f.ID)])),
 			OtherMembers: p.takeAll(&roster{}, others[f.ID]), OtherTotal: len(others[f.ID])}
 		row.OtherOmitted = p.omit(row.OtherTotal - len(row.OtherMembers))
 		p.tables.Functions = append(p.tables.Functions, row)

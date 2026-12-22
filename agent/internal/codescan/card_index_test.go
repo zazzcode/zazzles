@@ -200,7 +200,8 @@ func TestCardUnitPage(t *testing.T) {
 			k := sharedOperationKey{o.file, o.startByte, o.endByte}
 			ops[k], order = o, append(order, k)
 		}
-		units := cardUnits(ops, order, map[string]bool{"fn-inc": true}, &registrationContext{})
+		units := cardUnits(ops, order, map[string]bool{"fn-inc": true},
+			&registrationContext{blocks: savedBlocks{rows: map[string]savedEnclosingFunction{"fn-inc": {ID: "fn-inc", Name: "render"}}}})
 		if len(units) != 1 || len(units[0].ops) != len(tc.ops) || !units[0].eligible() {
 			t.Fatalf("%s: units %+v", tc.name, units)
 		}

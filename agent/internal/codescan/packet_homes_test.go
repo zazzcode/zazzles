@@ -119,6 +119,7 @@ func TestPacketHomesMatchPage(t *testing.T) {
 		{"data exposure", filepath.Join(exposureCaptureRoot, "findings.json"), filepath.Join(exposureCaptureRoot, "page-pin.json")},
 		{"one card per function", filepath.Join(registrationCaptureRoot, "capture", "functions", "findings.json"), filepath.Join(registrationCaptureRoot, "capture", "functions", "page-pin.json")},
 		{"one card per function without a name", filepath.Join(registrationCaptureRoot, "capture", "inline", "findings.json"), filepath.Join(registrationCaptureRoot, "capture", "inline", "page-pin.json")},
+		{"one card per function with its callbacks", filepath.Join(registrationCaptureRoot, "capture", "blocks", "findings.json"), filepath.Join(registrationCaptureRoot, "capture", "blocks", "page-pin.json")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, prose := loadTestCapture(t, readTestFile(t, tc.findings))

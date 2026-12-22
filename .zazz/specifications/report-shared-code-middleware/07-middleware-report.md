@@ -83,9 +83,9 @@ Application settings · Shared code and middleware · Server / API entries · Br
   another.
 - **The function is the innermost project function whose body holds the operation, where a callback
   is part of the function around it.** A method is its own function, and so is a function with a
-  name of its own. A function without a name is its own function only when it is handed to the
-  server: it is the handler of a recorded entry or a registered definition. It then carries its
-  line label, as its entry does: `function (no name) (server.js:12)`
+  name of its own. A function without a name is its own function in four cases only
+  ([the block of a function](#the-block-of-a-function)), such as the handler of a route. It then
+  carries its line label, as its entry does: `function (no name) (server.js:12)`
   ([02](02-functions.md#4-decisions)). Any other one, such as the callback of `.then(…)`, belongs to
   the function around it.
 
@@ -101,6 +101,8 @@ function audit(req, res, next) {                                    // one card:
 
 - **A helper that a registered function calls has its own card.** Its entries are those behind
   its callers.
+- **A registration counts for the code that it names.** It gives its entries to the function that it
+  names, and not to a method of a class that it hands over: the code does not say which method runs.
 - **A registered function without a problem of its own gets no card.** Its facts stand on the
   route records of its proven and settled entries, as a count on its object's group otherwise,
   and on the cards whose callers it covers.
@@ -169,8 +171,9 @@ manifest keys or changes to comparison identity. Work IDs are stable on identica
 `shared_code.cards` for every eligible function, by the one definition of
 [design 2.5](design.md#25-identity-validation-and-compatibility): two or more distinct entries
 stand behind the function, the union over its operations of the entries that reach them (the
-roster), the proven ties and the entries that a saved model answer settles. The card holds every
-operation of the function, also one that a single entry reaches. An operation that no function of
+roster), the proven ties and the entries that a saved model answer settles, without the function
+entries of its own [block](#the-block-of-a-function). The card holds every
+operation of the function's block, also one that a single entry reaches. An operation that no function of
 the saved table holds counts for itself, as before. The cards of shared helpers that rule 4
 wrote for each operation take the same shape. Rule 5 also adds the `runs` values
 `called_inside_handlers` and `answers_unmatched_requests` (a fallback, which answers only requests
@@ -187,6 +190,11 @@ several entries reach has no entry in it, as before. A card's ID follows its fun
 that includes the file and the entry that opens it) is on no card: an operation that both reach
 belongs to the page, and one that a single entry reaches stays at that entry. A third entry that
 reaches the function puts all of its operations on the card.
+
+**One operation that two or more entries reach has a card in any case**, also when they are the
+function entries of one block, as a function and the lambda in it that both reach the line of the
+lambda. Its one problem has no entry in its key and so no entry to stay at; without the card it
+would split into two problems with new keys.
 
 **Which entries stand behind a registered definition** (the owner's bar, section 0). One
 definition, used by the home, the card's list, the route records, the packet and the index:
@@ -208,10 +216,21 @@ methods, message handlers.
 A placement with the source `reader` settles only its `entry_ids`, which are already `ties`. A row
 tied only by the same object adds no entry behind any function until 08 settles it.
 
+**Behind which code the entries of a registered definition count.** Behind the function that the
+definition is, with the callbacks of its [block](#the-block-of-a-function), and behind a function
+that it returns. Behind no other function inside its span: not a method of a registered class, and
+not a named function inside a registered one that this one does not return.
+
+- **LIMIT: a class handed over.** `app.useGlobalGuards(ApiGuard)`, a base clause and a mark on a class
+  are one saved fact: a registration of the class. Which of its methods runs is not proven by the
+  code, so no method has the entries of the class. The method's problem stays visible as a problem in
+  a registered class, and an entry that really reaches the method counts by the roster.
+  [08](08-registration-question.md) asks which entries the class covers.
+
 **A helper that a registered function calls.** When a function entry that reaches an operation is
-the entry of a registered definition, the entries behind that definition stand behind the operation
-too, with the same sources. Both readers derive this from the saved roster and rows; no call chain
-is traced again.
+that function, a callback of its block or a function that it returns, the entries behind the
+definition stand behind the operation too, with the same sources. Both readers derive this from the
+saved roster and rows; no call chain is traced again.
 
 Every card has the shape of 04 with its `places` rows, plus `count_sources` and
 `entries_by_source`. `A/homes.go` builds them on the scanner side. Both readers validate them by
@@ -253,14 +272,15 @@ one line of why. M means modify and N means new.
 | M | `C/{packet_index,packet_index_test}.go`, `docs/agent/schema/zazzles.agent.scan-index.v1.schema.json`, `agent/cli/scan_index_test.go` | The selectors `registration_ids` and `protection_ids` and the index kinds `registration` and `protection`. |
 | M | `docs/agent/schema/zazzles.agent.scan-packet.v2.schema.json` | The inner shape of the four reserved fields, and the optional keys and values that 05 names for this step: `registered_in`, the `place_kind` `registered`, the values `ties` and `model` in `count_sources` and `entries_by_source`, `entry_sources`, `count_source` on a `registrations` context row, and protection lines with the source `registration`. |
 | M | `A/{homes,homes_test}.go`, `A/{saved,saved_wire,shared_code_check,saved_schema_test}.go`, `C/{shared_code,wire_shape_test}.go`, `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md`, `.zazz/architecture/saved-results.md`, `R/{sarif,sarif_test}.go` | Rule 5: a saved card for every eligible function, with `count_sources` and `entries_by_source`, and the two `runs` values; both readers validate them; the architecture page lists rule 5 and both readers; SARIF counts the union. |
-| M | `scan/internal/parse/{operation_function,operation_function_test,registrations}.go`, `A/{functions,functions_test,function_entries}.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `C/wire_functions.go`, `docs/scan/php-support.md` | Files of 02 and 06: a function without a name gets its row in `functions`, since one card per function is not true for `app.use((req, res, next) => { … })` without it ([02](02-functions.md#4-decisions)). The name of a registered inline function stays null. |
+| M | `scan/internal/parse/{operation_function,operation_function_test,registrations}.go`, `A/{functions,functions_test,function_entries}.go`, `scan/internal/{langjs,langpy,langphp}/{operation_function,operation_function_test}.go`, `scan/cli/operation_function_test.go`, `C/wire_functions.go`, `docs/scan/php-support.md` | Files of 02 and 06: a function without a name gets its row in `functions`, since one card per function is not true for `app.use((req, res, next) => { … })` without it ([02](02-functions.md#4-decisions)). A row says which function is directly around a callback, and which one returns a function (`parent_id`, `returned`), from which both readers read the block (section 4). The name of a registered inline function stays null. |
+| M | `C/{functions_readers_test,wire_native,packet_context,packet_v2_test,card_index}.go`, `A/functions_readers_test.go`, `scan/cli/testdata/operation-function/` | The two members in both readers and in the corpus that both read; the packet row of a callback names the card of its block. |
 | M | `docs/agent/code-scan-evidence.md`, `agent/assets/remediate/references/{shared-code,sources}.md`, `agent/install/shared_code_guide_test.go` | What a registration means for a repair and its order. |
 | M | `docs/scan/{README,glossary,interpreting-results,running-scans,nextjs-support}.md` | Registered functions on cards and routes, their words and their limits. The rule of the card (one for each function, each weakness its own item, 07.16) goes into the glossary and “Where each problem is shown” with the pull request that builds it; the rest follows with the page. |
-| M | `scan/cli/{shared_code_test,registrations_test,registrations_capture_test}.go`, `scan/cli/registration_view_test.go` (N), `scan/cli/testdata/registrations/` | End-to-end journeys on the fixtures of 06, the fixtures `readers/functions` and `readers/inline` of one card per function, with and without a name, and the corpora that both readers read. |
+| M | `scan/cli/{shared_code_test,registrations_test,registrations_capture_test}.go`, `scan/cli/registration_view_test.go` (N), `scan/cli/testdata/registrations/` | End-to-end journeys on the fixtures of 06, the fixtures `readers/functions`, `readers/inline` and `readers/blocks` of one card per function, with and without a name and with callbacks, and the corpora that both readers read. |
 | M | The pinned captures, page, text, SARIF and packet pins under `scan/cli/testdata`, `R/testdata` and `agent/cli/testdata` | Regenerated with their owning command where a card moves; the run log explains each group. |
 
-**Excluded** · No adapter edit, no change to the collection or the rows of 06, none to that of 02 beyond the row of a function without a name, no saved field
-beyond rule 5 above, no model request, no SARIF result
+**Excluded** · No adapter edit, no change to the collection or the rows of 06, none to that of 02 beyond the row of a function without a name and the function around it, no saved field
+beyond rule 5 and these two members, no model request, no SARIF result
 for a registration, no status, no route gap and no comparison of routes that gives one
 ([11](11-route-checks.md) owns it), no new styling: the cards and route lines use the look that
 [03](03-shared-cards.md#4-decisions) gives the page. No unrelated cleanup or refresh of published samples.
@@ -316,7 +336,8 @@ reads every placement that rule 5 admits, tested on reports written by hand.
 - **Find the problems inside by position.** A use belongs to a registered definition when
   its sink lies inside the definition's span in the same file and digest. This covers a
   function, a class with all its methods and an inline function with one rule. It needs no
-  name. The span of a definition comes from the saved location string; a definition in the site's
+  name. It says where a problem is, for `registered_in` and the Kind “Registered function”; it does
+  not say that the entries of the definition stand behind that code (section 2). The span of a definition comes from the saved location string; a definition in the site's
   file takes the site's file and digest.
 - **One card per function, by the one rule of section 2.** Two or more distinct entries behind the
   function put every problem inside it on its card; the status of a problem plays no part. The row
@@ -340,6 +361,32 @@ reads every placement that rule 5 admits, tested on reports written by hand.
     list for a function tied only by the object, for an untied one, or when the roster carries
     `entries_left_out` or entries outside the selection. It is a fact of the registrations: it
     names no missing protection.
+- <a id="the-block-of-a-function"></a>**The block of a function.** A block is a function with the
+  callbacks written in it. A function with a name is its own block, a method too. A function without a
+  name is its own block when one of these holds, and otherwise part of the function directly around
+  it, step by step outward:
+
+  | Its own block when | Example |
+  | --- | --- |
+  | (a) it is the callable of a recorded entry that is no function entry | The handler of `app.get("/me", (req, res) => { … })` |
+  | (b) it is the definition of a row that ties it to entries: `entry_ids` is not empty, `object_tie` is not `none`, or a model placement says before or after the handler | Each of two functions in `app.use((req, res, next) => { … })`, also inside one `setup()` |
+  | (c) a function returns it | The middleware that `limiter("search")` gives |
+  | (d) no function is around it | A `process.on("message", …)` callback of the file |
+
+  Neither a function entry of its own nor a row without a tie makes a callback a block: a scan
+  gives both to the callback that a driver takes. The function entries of a block, those of its
+  callbacks included, are no callers of it and never count toward “two or more”. `count_sources` and
+  `entries_by_source` name every entry of a source, these included.
+  - **Both readers decide it from saved facts.** A row of `functions` keeps the callback, and a use
+    names it, so `function_id` stays the innermost callable. `parent_id` names the function directly
+    around a callback, or the one that returns a function, and `returned` says the second
+    ([02](02-functions.md#4-decisions)). The rest are the entries, dispatch bindings and rows of the
+    report. Both readers refuse a card of another block, a `parent_id` that names no row, itself, a
+    row beside it or one that does not hold it, one that skips a smaller row, one of a function with a
+    name that is not returned, and a row that nothing names.
+  - **LIMIT: a callback handed to an object without a recorded route**, such as a queue
+    (`bus.subscribe("paid", (m) => { … })`) inside a setup function, belongs to the setup function.
+    The line proves no entry, and the counting rule makes no card from it alone.
 - **Fewer than two entries behind the function: a problem in middleware all the same.** The
   problem stays with the record of the entry that reaches it, or in the shared code part when it
   has none, and its item is the entry's `route` item. It says Kind “Registered function”, its
@@ -425,8 +472,8 @@ reads every placement that rule 5 admits, tested on reports written by hand.
     `card` item of its function, with `place_kind` `registered` when the card has
     `registered_in`, and `count_sources` and `entries_by_source` naming the roster, the ties
     and the model. Otherwise it is in its entry's `route` item: `publicScope`, which only its
-    own function entry reaches, stays a `route` item until 08 counts entries behind it. A registered class with two shared methods gives one
-    card for each method, each with `registered_in` the class.
+    own function entry reaches, stays a `route` item until 08 counts entries behind it. A registered class with two methods that each
+    have two or more entries behind them gives one card for each, with `registered_in` the class.
 
   A registration row without a flaw is a fact, not an item: it appears as a protection line
   with the source `registration` on its proven and settled entries (section 2). Entries on
@@ -585,8 +632,8 @@ change log before a material change. A cost signal alone calls for investigation
 | 07.12 | Rule 5 saves a card for every eligible function of design 2.5 and no other. Three cases each have the same home, `card:v1:` ID and `zazzlesProblem/v1` key in HTML, text, the packet's `problems` row and SARIF, and both readers accept them: (1) `requireRole()` registered for 9 routes, with line 10 reached by two entries and line 20 by one: both lines stand on its card by the roster, and the rows add `ties` to its sources and change neither its ID nor its places; (2) a card by a model group, `publicScope` with a saved model placement and its group, with `count_sources` `["model","roster"]`, and a card by a model answer `these_entries` on a same-object row; (3) a definition with `lines_left_out`, where both readers count the saved rows. Both readers reject a missing or forged place, a card for a function that is not eligible (among them a card counted from same-object entries without a settling answer) and any other count. The SARIF message counts the union. Every `zazzlesProblem/v1` key and finding ID is that of the same input under rule 4. Check rule 4 homes on the 06 build only. The 07 build refuses that report before rendering. | `TestRule5Cards` (`A/homes_test.go`), `TestRule5Corpus` (`C/wire_shape_test.go`), `TestSARIFRule5Cards` (`R/sarif_test.go`) |
 | 07.13 | **The owner's bar on the route lists.** On one fixture with a route's own line, a reader's records, a same-object row of a start callback and one of a catch-all handler, an untied row and a function entry's row: each route record names exactly the rows whose `entry_ids` hold it, and the two same-object rows only in the count line of its object and on the object's roster; the untied row is on no route record. A reader's row under `if (flag) { … }` with `runs` `cannot_tell` and the limit `conditional` shows its routes with “whether it runs here is not established” and the limit's words, on the route and in the card's list. With a hand-written model placement `before_the_handler` and a group on the catch-all row, its group's routes name it with “(model answer)”; with `not_for_requests` it is folded on the object. No status, finding or request differs from the build of 06 on the same input. | `TestRouteListsProvenOnly` |
 | 07.14 | **Every placement that rule 5 admits is read.** On reports written by hand, both readers accept a model placement with each `runs` value, `called_inside_handlers` and `answers_unmatched_requests` included, and each `reach`; both refuse these two from the source `reader`, and the build of 06 refuses them from any. Neither value settles an entry. For a group by `object`, `named_object` and `folder`, both readers count the same members: entries of the group's kind on the object and on objects handed to it, followed to the end and each once; on the named object; or under the folder; present entries only, less the row's own function entry. Another function entry is a member of a group of the kind `function`, by `folder` only when a saved line hands it over. The page, the text, the packet and the index give the same count and words. | `TestRule5ModelPlacements` (`A/registration_view_test.go`), `TestRule5Corpus` |
-| 07.15 | **One card per function**, the same in both readers. Two problems of one function reached by different entries: one card, the union once, each problem with its own entries and its own key. A method of a registered class, and a function that a registered function returns: a card each. A function without a name, written in the call that registers it, in JavaScript, TypeScript, Python and PHP: one card with all its operations, and two on one line are two cards. A helper that a registered function calls: its own card, with the entries behind its caller. A function that one entry stands behind, however many problems it holds: no card. An operation that no function of the saved table holds: a card for itself when two entries stand behind it. A function of an included page: section 2. Both readers refuse a place left off the card of its function, a place of a function on a card of its own, a missing card, and a helper's card without the entries behind its caller. | `TestRule5OneCardPerFunction` (`A/homes_test.go`), `TestRule5FunctionCards` and `TestRule5InlineFunctionCards` (`scan/cli/registrations_capture_test.go`), the corpus of `TestSharedCodeRegistrations` in both readers |
-| 07.16 | **A callback is part of its block.** The `audit` example of section 0, registered on two routes: one card `audit()`, the two routes once, and two items, each with its own line, status, evidence, `zazzlesProblem/v1` key and SARIF result. When one item is repaired, the other stays open with the same key. The same for a shared helper that two routes call, and in JavaScript, TypeScript, Python and PHP, each with a form that the language has. A callback inside a callback joins the same block. Two functions without a name that a setup function hands to the server stay two functions, and none of their work is on a card of the setup function. A named function inside the block keeps its own card. Both readers decide it from saved facts and refuse a report that differs. Requests, finding IDs and problem keys do not change. | A test in `A/homes_test.go`, a fixture for each language under `scan/cli/testdata/registrations/readers`, and the corpus that both readers read |
+| 07.15 | **One card per function**, the same in both readers. Two problems of one function reached by different entries: one card, the union once, each problem with its own entries and its own key. A function that a registered function returns: a card, with the entries behind the registered one. A class that is handed over, a base clause or a mark on a class: its entries count behind none of its methods, and neither do those of a function behind a named function inside it that it does not return (section 2). One nested case: a class handed over for `/a` and `/b` and one of its methods for three other routes; the method has these three only, and a method that no line hands over has no card. A function without a name, written in the call that registers it, in JavaScript, TypeScript, Python and PHP: one card with all its operations, and two on one line are two cards. A helper that a registered function calls: its own card, with the entries behind its caller. A function that one entry stands behind, however many problems it holds: no card. An operation that no function of the saved table holds: a card for itself when two entries stand behind it. A function of an included page: section 2. Both readers refuse a place left off the card of its function, a place of a function on a card of its own, a missing card, a place that one entry reaches on no card, a method with the entries of its class, and a helper's card without the entries behind its caller. | `TestRule5OneCardPerFunction` (`A/homes_test.go`), `TestRule5FunctionCards`, `TestRule5InlineFunctionCards` and `TestRule5BlockCards` (`scan/cli/registrations_capture_test.go`), the corpus of `TestSharedCodeRegistrations` in both readers |
+| 07.16 | **A callback is part of its block** ([section 4](#the-block-of-a-function)). The `audit` example of section 0, registered on two routes: one card `audit()`, the two routes once, and two items, each with its own line, status, evidence, `zazzlesProblem/v1` key and SARIF result. When one item is repaired, the other stays open with the same key. The same in TypeScript, Python and PHP, each with a form that the language has. Also one card with its callbacks: a shared helper that several routes call; a function whose only problems are in the callbacks that a driver takes; a returned middleware, by a returned function without a name and by a returned `def`; a method. Two middleware functions without a name in one setup function are two cards, and none of their work is on a card of the setup function; a callback at file level stays its own. A callback inside a callback joins the same block; a named function inside the block does not. A function that only its own callbacks and itself reach has no card, but for the operation that two of them reach (section 2). Both readers read the block from saved facts and refuse a report that differs. Requests, finding IDs, statuses and problem keys do not change. | `TestRule5FunctionBlock` (`A/homes_test.go`), `TestRule5BlockCards` and `TestRule5BlockRepair` (`scan/cli/registrations_capture_test.go`) on `readers/blocks`, `TestOperationFunctionParents` in each language, `TestFunctionReaders` and `TestSharedCodeRegistrations` in both readers, `TestPacketBlockFunctions` (`C/packet_v2_test.go`) |
 | 07.D | A reader can tell a registration from a problem, explain the entry count of one function, say why a function registered on the route's object is not listed by name, and say what is not established. | [User guide walkthrough](README.md#user-guide-walkthrough) 07 |
 | 07.U | Once 07.16 passes, the results guide and the glossary say, with the `audit` example as the report shows it: the block is one place to repair and its entries are listed once; each weakness has its own status, line and evidence, and a repair of one does not close another; it works the same for shared helpers and in JavaScript, TypeScript, Python and PHP. No guide says it before it works. The [Supported scenarios](../../../docs/scan/detection-capabilities.md) table and the language pages state what this step supports: how a reader sees a problem inside middleware and the routes it reaches. Each changed cell says supported, partial with its reason, or not covered. | Docs diff in the pull request, [README rule 9](README.md#rules-for-every-implementation) |
 | 07.P | Paired costs and improvement review for section 7 recorded. | [00 checks P1–P6](00-performance.md#6-acceptance-criteria) |
@@ -847,3 +894,14 @@ middleware and each of its operations was a card for itself. Section 10: the ope
 6b9e215c a `.then(…)` callback inside a middleware is a card of its own, because the innermost callable is
 the unit. A function without a name is now a unit only when it is handed to the server. The guides
 follow in the same pull request.
+
+2026-12-22 · Review pass 1 of the pull request, decisions of the lead · (1) Sections 0, 2, 4 and 6 (07.15): the
+entries of a registration count for the function that it names, its callbacks and a function that it
+returns, and for no other function inside the span. Before, a handed-over class and a base class gave
+their routes to every method, which was a wrong route. A base clause, a mark and a handed-over class
+need no telling apart by this rule, so no saved fact is added for that. (2) Sections 0, 2, 4 and 6
+(07.16): the block has four cases in place of “handed to the server”, since a driver's callback has a
+row and a function entry of its own too. `functions` rows carry `parent_id` and `returned`. (3) The
+function entries of a block do not count toward “two or more”, with one exception that the build
+needed: an operation that two or more entries reach keeps its card, whichever they are. Taken
+literally, the rule would split its one problem into two with new keys, which section 2 forbids.

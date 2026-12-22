@@ -10,3 +10,4 @@ app.use(async (req: Request, res: Response, next: NextFunction): Promise<unknown
   next();
 });
 app.get("/orders", (req: Request, res: Response) => { exec("ls " + req.query.dir); res.end(); });
+app.get("/pay", (req: Request, res: Response) => { res.end("pay"); });

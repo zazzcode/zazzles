@@ -373,3 +373,9 @@ No saved field changes (`TestDetectLocalPackages`, `TestDetectRootClaimsFirst` i
    (`package-request.js`); a saved digest does not show its protocol, so this holds for ranges
    read as written, as the Agent's selector check reads them (`TestV1PathRangeNotMember`,
    `TestYarnDriftV1Local`, `TestYarnV1LocalSelectors`).
+6. #436 (2026-12-22): a member's `file:../shared` needs no declarer lookup in the lockfile
+   reader, because the rewrite above already keys it from the lockfile's folder. Two members that
+   declare it reach one local package, its own `file:../util` is followed through the cache path,
+   and its registry packages take both members; a key path that climbs out stays a gap, as does
+   a cache path when two local entries share the name. Fixture `v1-parent-path`, from Yarn 1.22.22
+   offline (`TestYarnV1ParentPath`; `TestYarnV1ParentPathRun` replays byte for byte).

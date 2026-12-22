@@ -1,0 +1,442 @@
+{
+ "written_by": "[opus] implementer claude-opus-5-5, 2026-12-21, after the collector and the lead amendment C1 of the expected rows; each difference carries the clause of the reader limit that explains it. expected-rows.json stays as the lead wrote it.",
+ "clauses": {
+  "C2": "The JavaScript reader records no route entry for hub.route(...) and hub.mount(...): its general routes read calls named by an HTTP method (x.get('/path', h)), so every handler of this fixture is a function entry. 06 adds no entry (section 4, 'The collector adds no entry'). With no entry that has a registration of its own, the rows tie to function entries or to none, the handlers give rows of their own as function entries that name an object, and the body of the inline handler is read like a setup function (logFinish).",
+  "C3": "The PHP reader records no route entry for $router->mount('/reports', ReportsHandler::class): ReportsHandler::get is a function entry, not the handler of /reports. 06 adds no entry. So /reports is in no tie, the mark on ReportsHandler is an own line of that function entry, and the line that hands the class over gives a row."
+ },
+ "languages": {
+  "py": {
+   "rows": [],
+   "objects": []
+  },
+  "js": {
+   "rows": [
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "handlers.ts:13",
+      "defined_at": "auth.ts:26",
+      "object": null,
+      "object_bound_at": null,
+      "tie": "own line",
+      "tied_entries": [
+       "function@handlers.ts:15"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:11",
+      "defined_at": "auth.ts:3",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "same object",
+      "tied_entries": [
+       "function@auth.ts:8",
+       "function@handlers.ts:15",
+       "function@handlers.ts:5",
+       "function@handlers.ts:9",
+       "function@server.ts:19"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:13",
+      "defined_at": "ops.ts:3",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "same object",
+      "tied_entries": [
+       "function@auth.ts:8",
+       "function@handlers.ts:15",
+       "function@handlers.ts:5",
+       "function@handlers.ts:9",
+       "function@server.ts:19"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:16",
+      "defined_at": "handlers.ts:5",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "none",
+      "tied_entries": [],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:17",
+      "defined_at": "auth.ts:8",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "none",
+      "tied_entries": [],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:17",
+      "defined_at": "handlers.ts:9",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "none",
+      "tied_entries": [],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:18",
+      "defined_at": "handlers.ts:14",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "none",
+      "tied_entries": [],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:19",
+      "defined_at": "server.ts:19",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "none",
+      "tied_entries": [],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:21",
+      "defined_at": "auth.ts:22",
+      "object": "res",
+      "object_bound_at": null,
+      "tie": "none",
+      "tied_entries": [],
+      "limits": [
+       "object_unresolved"
+      ]
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "handlers.ts:13",
+      "defined_at": "auth.ts:26",
+      "object": null,
+      "object_bound_at": null,
+      "tie": "own line",
+      "tied_entries": [
+       "/reports"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:11",
+      "defined_at": "auth.ts:3",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay",
+       "/reports"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:13",
+      "defined_at": "ops.ts:3",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay",
+       "/reports"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C2"
+     ],
+     "row": {
+      "line": "server.ts:17",
+      "defined_at": "auth.ts:8",
+      "object": "hub",
+      "object_bound_at": "server.ts:8",
+      "tie": "own line",
+      "tied_entries": [
+       "/pay"
+      ],
+      "limits": []
+     }
+    }
+   ],
+   "objects": [
+    {
+     "name": "hub",
+     "entries": 0,
+     "expected_entries": 4,
+     "clauses": [
+      "C2"
+     ]
+    }
+   ]
+  },
+  "php": {
+   "rows": [
+    {
+     "difference": "extra",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "Handlers.php:20",
+      "defined_at": "Auth.php:33",
+      "object": null,
+      "object_bound_at": null,
+      "tie": "own line",
+      "tied_entries": [
+       "function@Handlers.php:23"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "index.php:18",
+      "defined_at": "Auth.php:7",
+      "object": "$router",
+      "object_bound_at": "index.php:15",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay",
+       "function@Auth.php:17",
+       "function@Handlers.php:23"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "index.php:19",
+      "defined_at": "Auth.php:17",
+      "object": "$router",
+      "object_bound_at": "index.php:15",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "index.php:20",
+      "defined_at": "Ops.php:7",
+      "object": "$router",
+      "object_bound_at": "index.php:15",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay",
+       "function@Auth.php:17",
+       "function@Handlers.php:23"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "extra",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "index.php:25",
+      "defined_at": "Handlers.php:20",
+      "object": "$router",
+      "object_bound_at": "index.php:15",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "Handlers.php:20",
+      "defined_at": "Auth.php:33",
+      "object": null,
+      "object_bound_at": null,
+      "tie": "own line",
+      "tied_entries": [
+       "/reports"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "index.php:18",
+      "defined_at": "Auth.php:7",
+      "object": "$router",
+      "object_bound_at": "index.php:15",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay",
+       "/reports",
+       "function@Auth.php:17"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "index.php:19",
+      "defined_at": "Auth.php:17",
+      "object": "$router",
+      "object_bound_at": "index.php:15",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay",
+       "/reports"
+      ],
+      "limits": []
+     }
+    },
+    {
+     "difference": "missing",
+     "clauses": [
+      "C3"
+     ],
+     "row": {
+      "line": "index.php:20",
+      "defined_at": "Ops.php:7",
+      "object": "$router",
+      "object_bound_at": "index.php:15",
+      "tie": "same object",
+      "tied_entries": [
+       "/echo",
+       "/orders",
+       "/pay",
+       "/reports",
+       "function@Auth.php:17"
+      ],
+      "limits": []
+     }
+    }
+   ],
+   "objects": [
+    {
+     "name": "$router",
+     "entries": 3,
+     "expected_entries": 4,
+     "clauses": [
+      "C3"
+     ]
+    }
+   ]
+  }
+ }
+}

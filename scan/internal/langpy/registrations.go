@@ -170,8 +170,10 @@ func (s *pythonSet) definitionLabel(at analysis.Span) *string {
 // importersOf gives the files of the set that import a file, by the module resolution of
 // the set (importModule): each import statement of a module's import table, the module it
 // names and, for an import from a module, each name that is a module itself; an import of
-// a dotted name imports each package on its way (step 06c, the rule of test support). The
-// index is built once, when it is first asked.
+// a dotted name imports each package on its way (step 06c, the importer fact of a
+// candidate). The index is built once, when it is first asked. An import that the import
+// table does not hold (one inside a function, a module loaded by its name in text) is not
+// seen: the importers are a fact for the decision model and drop no candidate.
 func (s *pythonSet) importersOf() func(file string) []string {
 	var index map[string][]string
 	return func(file string) []string {

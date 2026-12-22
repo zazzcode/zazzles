@@ -12,9 +12,10 @@ import (
 // collector of 06 selects every line that hands a function of the project to other code;
 // the positive sign of 06 (positive) decides which untied lines a scan without the
 // decision model saves. The judged phase asks the model about every such line instead:
-// the candidates are the selected lines outside the entries' own code, tied by their
-// object only or untied, before the positive sign. Each carries the sets of entries that
-// the model may choose from, from saved facts only. They stay in memory
+// the candidates are the selected lines outside the entries' own code and outside the files
+// of tests, tied by their object only or untied, before the positive sign. Each carries the
+// sets of entries that the model may choose from, from saved facts only, and the importers
+// of its file as a fact. They stay in memory
 // (analysis.RegisteredFunctions.Candidates) and change no output.
 
 // RegistrationCandidate is one candidate of a language, before its locations are checked
@@ -27,6 +28,8 @@ type RegistrationCandidate struct {
 	// or holds: they stand in none of its sets.
 	Functions []int
 	Sets      []EntrySet
+	// Importers is the importer fact of the file of the line (fileImporters).
+	Importers analysis.FileImporters
 }
 
 // EntrySet is one set of recorded entries of one kind (analysis.EntrySet), by index.
@@ -41,7 +44,7 @@ type EntrySet struct {
 }
 
 // candidateFacts are what the candidates read beside the rows: the entries, the objects
-// and the rule of test support, built once for a language.
+// and the importers of files, built once for a language.
 type candidateFacts struct {
 	r       *analysis.AnalysisReport
 	entries []registrationEntry
@@ -52,13 +55,13 @@ type candidateFacts struct {
 	// entries: its own entries' origins, its function entries' hand-over lines.
 	lineFolders map[analysis.Span]map[string]bool
 	// folders keeps the members of each folder (folderMembers).
-	folders map[string][]int
-	support supportFiles
+	folders   map[string][]int
+	importers fileImporters
 }
 
-func newCandidateFacts(r *analysis.AnalysisReport, entries []registrationEntry, objects map[analysis.Span]*RegistrationObject, support supportFiles) *candidateFacts {
+func newCandidateFacts(r *analysis.AnalysisReport, entries []registrationEntry, objects map[analysis.Span]*RegistrationObject, importers fileImporters) *candidateFacts {
 	f := &candidateFacts{r: r, entries: entries, objects: objects, into: map[analysis.Span][]analysis.Span{}, lineFolders: map[analysis.Span]map[string]bool{},
-		folders: map[string][]int{}, support: support}
+		folders: map[string][]int{}, importers: importers}
 	for at, o := range objects {
 		for _, h := range o.HandedTo {
 			if !slices.Contains(f.into[h.To], at) {
@@ -90,7 +93,7 @@ func (f *candidateFacts) member(i int) bool {
 // candidate gives the candidate of a row, with its sets. definition is the definition of
 // its use; the function entries that it is or holds stand in none of its sets.
 func (f *candidateFacts) candidate(row RegistrationRow, definition analysis.Span) RegistrationCandidate {
-	c := RegistrationCandidate{Row: row}
+	c := RegistrationCandidate{Row: row, Importers: f.importers.of(row.Line.File)}
 	for _, e := range f.entries {
 		if !e.own && len(e.handedAt) > 0 && holdsAny(definition, e.handlers) {
 			c.Functions = append(c.Functions, e.index)
@@ -181,49 +184,39 @@ func inFolder(file, dir string) bool {
 	return len(file) > len(dir) && file[:len(dir)] == dir && file[len(dir)] == '/'
 }
 
-// supportFiles is the rule of test support (06c section 4): a file of tests, as the
-// language reader decides it (ValueUses.TestFile), or a file that only files of tests
-// import (RegistrationFacts.Importers). A candidate whose line stands in such a file is
-// no candidate for the judge: a test harness is not the deployed application. A file that
-// holds a line that registers an entry (its own registration) or hands a function entry
-// over is deployed code whatever imports it: an importer that the reader does not read (a
-// start by a dynamic path, a name in text) must not turn the application's own file into
-// test support. A file that a server opens by its path is no such line: its origin is
-// the file itself.
-type supportFiles struct {
+// fileImporters gives the importer fact of a candidate (06c section 4): the files that the
+// language reader saw importing a file (RegistrationFacts.Importers), with those of them
+// that the reader took as files of tests (ValueUses.TestFile). It is a fact for the
+// decision model and drops nothing: a reader does not see every way a file is loaded (a
+// path built when the program runs, a name in text or in settings, a start script), so
+// "only files of tests import it" cannot prove in Go that a file is no part of the
+// application.
+type fileImporters struct {
 	test      func(file string) bool
 	importers func(file string) []string
-	deployed  map[string]bool
-	memo      map[string]bool
+	// unread says that the reader left a file of the language unread whose imports it
+	// therefore did not see.
+	unread bool
+	memo   map[string]analysis.FileImporters
 }
 
-// withEntries marks the files that hold the registration origins of an entry with a
-// registration of its own, or the lines that hand a function entry over.
-func (s supportFiles) withEntries(entries []registrationEntry) supportFiles {
-	s.deployed = map[string]bool{}
-	for _, e := range entries {
-		lines := e.handedAt
-		if e.own {
-			lines = append(slices.Clone(e.origins), lines...)
-		}
-		for _, at := range lines {
-			s.deployed[at.File] = true
-		}
-	}
-	return s
-}
-
-func (s *supportFiles) of(file string) bool {
-	if s.memo == nil {
-		s.memo = map[string]bool{}
-	}
+func (s *fileImporters) of(file string) analysis.FileImporters {
 	if v, ok := s.memo[file]; ok {
 		return v
 	}
-	v := s.test(file)
-	if !v && s.importers != nil && !s.deployed[file] {
-		importers := s.importers(file)
-		v = len(importers) > 0 && !slices.ContainsFunc(importers, func(i string) bool { return !s.test(i) })
+	v := analysis.FileImporters{Files: []string{}, Tests: []string{}, FilesUnread: s.unread}
+	if s.importers != nil {
+		v.Files = append(v.Files, s.importers(file)...)
+		slices.Sort(v.Files)
+		v.Files = slices.Compact(v.Files)
+		for _, from := range v.Files {
+			if s.test(from) {
+				v.Tests = append(v.Tests, from)
+			}
+		}
+	}
+	if s.memo == nil {
+		s.memo = map[string]analysis.FileImporters{}
 	}
 	s.memo[file] = v
 	return v

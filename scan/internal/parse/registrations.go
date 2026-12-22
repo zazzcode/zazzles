@@ -128,9 +128,13 @@ type Registrations struct {
 	// of the project (a parameter counts only when a call hands it one) and no full name
 	// in text. They are not saved (06, the owner's revision of 2026-12-21).
 	UntiedWithoutObject int
-	// Candidates are the lines that the judged phase asks the decision model about (06c,
-	// registration_candidates.go), in source order, before any budget.
-	Candidates []RegistrationCandidate
+	// CollectedCandidates are the candidates for the judge as the collector keeps them
+	// (06c, registration_candidates.go), in source order, before any budget. They are not
+	// yet what the judged phase asks: the readers place after the collection, and
+	// SavedRegistrations then leaves out a line that a reader placed and one that fails the
+	// location rule (savedCandidates). The judged phase reads only
+	// analysis.RegisteredFunctions.Candidates.
+	CollectedCandidates []RegistrationCandidate
 	// Part, Unclear and TextName count the uses that give no row by 328 A's limits
 	// (HandedPart, LimitUnclear, LimitTextName), for the free measurement.
 	Part     int
@@ -162,7 +166,7 @@ type RegistrationFacts struct {
 	// registered: it does not run for that entry and is no own line of it (review pass 1).
 	MarksWrapUpward bool
 	// Importers gives the files of the language that import a file, by the reader's own
-	// module resolution (06c, the rule of test support). nil: none is known.
+	// module resolution (06c, the importer fact of a candidate). nil: none is known.
 	Importers func(file string) []string
 }
 
@@ -265,14 +269,17 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	var rows []RegistrationRow
 	// pending are the candidates for the judge (06c), with the definitions of their uses:
 	// every row below that is tied by its object only or untied, before the positive sign.
-	// A base in a class header and a function written in a mark (a type thunk) are none.
+	// A base in a class header and a function written in a mark (a type thunk) are none,
+	// and neither is a line in a file that the reader took as a file of tests (the file
+	// itself says so). Which files import the line's file drops nothing: it is a fact on
+	// the candidate (fileImporters).
 	type pendingCandidate struct {
 		row        RegistrationRow
 		definition analysis.Span
 	}
 	var pending []pendingCandidate
 	candidate := func(i int, u ValueUse, row RegistrationRow) {
-		if !bases[i] && !(u.Site == SiteInline && u.HandedTo == HandedMark) {
+		if !bases[i] && !(u.Site == SiteInline && u.HandedTo == HandedMark) && !uses.TestFile(row.Line.File) {
 			pending = append(pending, pendingCandidate{row, u.Definition})
 		}
 	}
@@ -353,14 +360,11 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	// The candidates read the objects before the saved rows add theirs, so that a
 	// candidate changes no object.
 	if len(pending) > 0 {
-		cf := newCandidateFacts(r, entries, objects, supportFiles{test: uses.TestFile, importers: facts.Importers}.withEntries(entries))
+		cf := newCandidateFacts(r, entries, objects, fileImporters{test: uses.TestFile, importers: facts.Importers, unread: uses.unreadFiles()})
 		for _, p := range pending {
-			if cf.support.of(p.row.Line.File) {
-				continue // test support: a test harness is not the deployed application
-			}
 			c := cf.candidate(p.row, p.definition)
 			c.Row.Limits = withFilesUnread(c.Row, r, uses)
-			out.Candidates = append(out.Candidates, c)
+			out.CollectedCandidates = append(out.CollectedCandidates, c)
 		}
 	}
 
@@ -1209,7 +1213,7 @@ func savedCandidates(g Registrations, digest func(string) (string, bool), name f
 		return &id, true
 	}
 	out := []analysis.RegistrationCandidate{}
-	for _, c := range g.Candidates {
+	for _, c := range g.CollectedCandidates {
 		row := c.Row
 		if row.Definition == nil || placed[key{row.Line, *row.Definition}] {
 			continue
@@ -1229,7 +1233,7 @@ func savedCandidates(g Registrations, digest func(string) (string, bool), name f
 		}
 		saved := analysis.RegistrationCandidate{SiteKind: kind, Site: analysis.Location{Span: row.Line, SHA256: siteSHA},
 			Definition: analysis.Location{Span: *row.Definition, SHA256: definitionSHA}, Name: name(*row.Definition), ResultHanded: row.ResultHanded,
-			Object: row.Object, ObjectID: object, SameObject: []string{}, Limits: slices.Clone(row.Limits), FunctionEntries: ids(c.Functions), Sets: []analysis.EntrySet{}}
+			Object: row.Object, ObjectID: object, SameObject: []string{}, Limits: slices.Clone(row.Limits), FunctionEntries: ids(c.Functions), Sets: []analysis.EntrySet{}, Importers: c.Importers.Clone()}
 		if row.Tie == TieSameObject {
 			saved.SameObject = ids(row.Tied)
 		}

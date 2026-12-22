@@ -345,6 +345,17 @@ func (v *ValueUses) TestFile(file string) bool {
 	return v.kinds[UnreadTestWithoutEntry][file]
 }
 
+// unreadFiles reports that the walk left a file unread that is a part of the application
+// (UnreadSyntax, UnreadFailed, UnreadLoad): what such a file imports was not seen.
+func (v *ValueUses) unreadFiles() bool {
+	for _, file := range v.FilesUnread {
+		if why := v.UnreadWhy[file]; why != UnreadOutOfScope && why != UnreadTestWithoutEntry {
+			return true
+		}
+	}
+	return false
+}
+
 func (v *ValueUses) ofKind(file, why string) {
 	if v.kinds == nil {
 		v.kinds = map[string]map[string]bool{}

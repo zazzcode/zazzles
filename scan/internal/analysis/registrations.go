@@ -270,7 +270,8 @@ type RegisteredFunctions struct {
 	// UntiedWithoutObject the untied candidates without a positive sign, counted, not saved.
 	UntiedLeftOut, UntiedWithoutObject int
 	// Candidates are the lines that the judged phase asks the decision model about (06c),
-	// in memory only: no reader sees them and no output changes with them.
+	// in memory only: no reader sees them and no output changes with them. It is the only
+	// list of candidates that the judged phase reads.
 	Candidates []RegistrationCandidate
 }
 

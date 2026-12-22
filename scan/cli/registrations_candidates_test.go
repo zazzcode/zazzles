@@ -291,64 +291,264 @@ attach(new Desk(), $server);
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			r, _ := registrationsOf(t, c.language, c.files)
+			r, g := registrationsOf(t, c.language, c.files)
 			got := renderCandidates(r)
 			want := slices.Clone(c.want)
 			slices.Sort(want)
 			if !slices.Equal(got, want) {
 				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 			}
+			if got := rowsWithoutCandidate(r, g, nil); len(got) != 0 {
+				t.Errorf("saved rows without a candidate (06c.8): %q", got)
+			}
 		})
 	}
 }
 
-// TestRegistrationCandidatesTestSupport is 06c.5: a line in a file that only files of tests
-// import is test support and no candidate; the same line in a file that the application
-// imports is one.
-func TestRegistrationCandidatesTestSupport(t *testing.T) {
+// renderCandidateFacts writes, for each candidate, "<site file>:<line> limits=[<limits>]
+// importers=[<files>] tests=[<files>]", with " only-tests" when every importer that the
+// reader saw is a file of tests and " files-unread" when the reader left a file unread.
+func renderCandidateFacts(r *analysis.AnalysisReport) []string {
+	out := []string{}
+	if r.Registered == nil {
+		return out
+	}
+	for _, c := range r.Registered.Candidates {
+		s := fmt.Sprintf("%s:%d limits=%v importers=%v tests=%v", c.Site.File, c.Site.StartLine, c.Limits, c.Importers.Files, c.Importers.Tests)
+		if c.Importers.OnlyTests() {
+			s += " only-tests"
+		}
+		if c.Importers.FilesUnread {
+			s += " files-unread"
+		}
+		out = append(out, s)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// TestRegistrationCandidatesImporters is 06c.5: which files import the file of a line is a
+// fact on the candidate and drops none. A line in a file that only a test imports is a
+// candidate like the same line in a file that the application imports; the fact names the
+// importers that the reader saw and those of them that are tests. Each reader's forms are
+// pinned once: a require call, an export-from statement and an import() call of a literal
+// (JavaScript); an import of a name, of a module named by "from X import module" and of
+// each package of a dotted import (Python); a use clause and a file of the same namespace (PHP).
+func TestRegistrationCandidatesImporters(t *testing.T) {
 	cases := map[string]struct {
 		language string
 		files    map[string]string
 		want     []string
+		facts    []string
 	}{
 		"javascript": {"js", map[string]string{
-			"main.js":            "const quill = require('quill');\nconst { exec } = require('child_process');\nconst { live } = require('./real/live');\nconst app = quill();\napp.get('/a', (req, res) => { exec(req.query.a); });\nmodule.exports = { app, live };\n",
+			"main.js":            "const quill = require('quill');\nconst { exec } = require('child_process');\nconst { live } = require('./real/live');\nconst app = quill();\napp.get('/a', (req, res) => { exec(req.query.a); });\nimport('./warm').then((w) => w.warm(app));\nmodule.exports = { app, live };\n",
+			"barrel.mjs":         "export { live } from './real/live.js';\n",
 			"real/live.js":       "const quill = require('quill');\nconst { note } = require('../notes');\nconst live = quill();\nlive.before(note);\nmodule.exports = { live };\n",
 			"support/fake.js":    "const quill = require('quill');\nconst { trace } = require('../notes');\nconst fake = quill();\nfake.before(trace);\nmodule.exports = { fake };\n",
+			"warm.js":            "const quill = require('quill');\nconst { note } = require('./notes');\nconst bus = quill();\nbus.before(note);\nfunction warm(a) { return a; }\nmodule.exports = { warm };\n",
 			"notes.js":           "function note(e) { return e; }\nfunction trace(e) { return e; }\nmodule.exports = { note, trace };\n",
 			"tests/app.test.js":  "const { fake } = require('../support/fake');\ntest('x', () => fake);\n",
 			"tests/live.test.js": "const { live } = require('../real/live');\ntest('y', () => live);\n",
 		}, []string{
 			"real/live.js:4 value@notes.js:1 live same=[] sets=folder:.:http[/a]",
+			"support/fake.js:4 value@notes.js:2 fake same=[] sets=folder:.:http[/a]",
+			"warm.js:4 value@notes.js:1 bus same=[] sets=named_object::http[/a]", // the object app of main.js, in the same folder
+		}, []string{
+			"real/live.js:4 limits=[] importers=[barrel.mjs main.js tests/live.test.js] tests=[tests/live.test.js]",
+			"support/fake.js:4 limits=[] importers=[tests/app.test.js] tests=[tests/app.test.js] only-tests",
+			"warm.js:4 limits=[] importers=[main.js] tests=[]",
 		}},
 		"python": {"py", map[string]string{
-			"main.py":             "import os\nfrom quill import Pipeline\nfrom real.live import live\n\napp = Pipeline()\n\n\ndef show(req):\n    return os.system(req.args[\"a\"])\n\n\napp.route(\"/a\", show)\n",
+			"main.py":             "import os\nimport pack.part\nfrom quill import Pipeline\nfrom real.live import live\n\napp = Pipeline()\n\n\ndef show(req):\n    return os.system(req.args[\"a\"])\n\n\napp.route(\"/a\", show)\n",
+			"pack/__init__.py":    "from quill import Pipeline\nfrom notes import note\n\nhub = Pipeline()\nhub.before(note)\n",
+			"pack/part.py":        "PART = 1\n",
 			"real/__init__.py":    "",
 			"real/live.py":        "from quill import Pipeline\nfrom notes import note\n\nlive = Pipeline()\nlive.before(note)\n",
 			"support/__init__.py": "",
 			"support/fake.py":     "from quill import Pipeline\nfrom notes import trace\n\nfake = Pipeline()\nfake.before(trace)\n",
 			"notes.py":            "def note(e):\n    return e\n\n\ndef trace(e):\n    return e\n",
 			"tests/test_app.py":   "from support.fake import fake\n\n\ndef test_x():\n    assert fake\n",
-			"tests/test_live.py":  "from real.live import live\n\n\ndef test_y():\n    assert live\n",
+			"tests/test_live.py":  "from real import live\n\n\ndef test_y():\n    assert live.live\n",
 		}, []string{
+			"pack/__init__.py:5 value@notes.py:1 hub same=[] sets=folder:.:http[/a]",
 			"real/live.py:5 value@notes.py:1 live same=[] sets=folder:.:http[/a]",
+			"support/fake.py:5 value@notes.py:5 fake same=[] sets=folder:.:http[/a]",
+		}, []string{
+			"pack/__init__.py:5 limits=[] importers=[main.py] tests=[]", // import pack.part imports the package on its way
+			"real/live.py:5 limits=[] importers=[main.py tests/test_live.py] tests=[tests/test_live.py]",
+			"support/fake.py:5 limits=[] importers=[tests/test_app.py] tests=[tests/test_app.py] only-tests",
 		}},
 		"php": {"php", map[string]string{
 			"composer.json":     `{"autoload": {"psr-4": {"App\\": "src/", "Support\\": "support/"}}}`,
 			"public/index.php":  "<?php\nuse App\\Live;\nuse Quill\\Pipeline;\n\n$app = new Pipeline();\n$app->route('/a', function ($req) { return shell_exec($req->query('a')); });\n$live = Live::boot();\n",
 			"src/Live.php":      "<?php\nnamespace App;\n\nuse Quill\\Pipeline;\nuse Notes\\Note;\n\nclass Live\n{\n    public static function boot()\n    {\n        $bus = new Pipeline();\n        $bus->before([Note::class, 'note']);\n        return $bus;\n    }\n}\n",
+			"src/Start.php":     "<?php\nnamespace App;\n\nclass Start\n{\n    public static function run() { return Live::boot(); }\n}\n",
 			"support/Fake.php":  "<?php\nnamespace Support;\n\nuse Quill\\Pipeline;\nuse Notes\\Note;\n\nclass Fake\n{\n    public static function boot()\n    {\n        $bus = new Pipeline();\n        $bus->before([Note::class, 'trace']);\n        return $bus;\n    }\n}\n",
 			"notes/Note.php":    "<?php\nnamespace Notes;\n\nclass Note\n{\n    public static function note($e) { return $e; }\n    public static function trace($e) { return $e; }\n}\n",
 			"tests/AppTest.php": "<?php\nnamespace Tests;\n\nuse Support\\Fake;\n\nclass AppTest\n{\n    public function testX() { return Fake::boot(); }\n}\n",
 		}, []string{
 			"src/Live.php:12 value@notes/Note.php:6 $bus same=[] sets=folder:.:http[/a]",
+			"support/Fake.php:12 value@notes/Note.php:7 $bus same=[] sets=folder:.:http[/a]",
+		}, []string{
+			"src/Live.php:12 limits=[] importers=[public/index.php src/Start.php] tests=[]",
+			"support/Fake.php:12 limits=[] importers=[tests/AppTest.php] tests=[tests/AppTest.php] only-tests",
 		}},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			r, _ := registrationsOf(t, c.language, c.files)
+			r, g := registrationsOf(t, c.language, c.files)
 			if got := renderCandidates(r); !slices.Equal(got, c.want) {
 				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(c.want, "\n"))
+			}
+			if got := renderCandidateFacts(r); !slices.Equal(got, c.facts) {
+				t.Errorf("facts\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(c.facts, "\n"))
+			}
+			if got := rowsWithoutCandidate(r, g, nil); len(got) != 0 {
+				t.Errorf("saved rows without a candidate: %q", got)
+			}
+		})
+	}
+}
+
+// TestRegistrationCandidatesUnseenImporter is 06c.5 and 06c.8 where the reader does not
+// see how the application loads a file, and a test imports that file: the line is a row
+// that a scan saves, and it stays a candidate. The fact then says that only tests were
+// seen importing it, which is true of what the reader saw and proves nothing more. The
+// three fixtures are examples of one rule (Go drops nothing on importers), not a list of
+// forms: an import inside a function, a class named in full without a use clause, and an
+// importing file that has a syntax error, where the fact also says that a file was unread
+// and the candidate carries files_unread.
+func TestRegistrationCandidatesUnseenImporter(t *testing.T) {
+	cases := map[string]struct {
+		language string
+		files    map[string]string
+		want     string
+	}{
+		"python, an import inside a function": {"py", map[string]string{
+			"main.py":            "import os\nfrom quill import Pipeline\n\napp = Pipeline()\n\n\ndef start():\n    from real.live import live\n    return live\n\n\ndef show(req):\n    return os.system(req.args[\"a\"])\n\n\napp.route(\"/a\", show)\n",
+			"real/__init__.py":   "",
+			"real/live.py":       "from quill import Pipeline\nfrom notes import note\n\nlive = Pipeline()\nlive.before(note)\n",
+			"notes.py":           "def note(e):\n    return e\n",
+			"tests/test_live.py": "from real.live import live\n\n\ndef test_y():\n    assert live\n",
+		}, "real/live.py:5 limits=[] importers=[tests/test_live.py] tests=[tests/test_live.py] only-tests"},
+		"php, a class named in full": {"php", map[string]string{
+			"composer.json":      `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"public/index.php":   "<?php\nuse Quill\\Pipeline;\n\n$app = new Pipeline();\n$app->route('/a', function ($req) { return shell_exec($req->query('a')); });\n$live = \\App\\Boot\\Live::boot();\n",
+			"src/Boot/Live.php":  "<?php\nnamespace App\\Boot;\n\nuse Quill\\Pipeline;\nuse Notes\\Note;\n\nclass Live\n{\n    public static function boot()\n    {\n        $bus = new Pipeline();\n        $bus->before([Note::class, 'note']);\n        return $bus;\n    }\n}\n",
+			"notes/Note.php":     "<?php\nnamespace Notes;\n\nclass Note\n{\n    public static function note($e) { return $e; }\n}\n",
+			"tests/LiveTest.php": "<?php\nnamespace Tests;\n\nuse App\\Boot\\Live;\n\nclass LiveTest\n{\n    public function testX() { return Live::boot(); }\n}\n",
+		}, "src/Boot/Live.php:12 limits=[] importers=[tests/LiveTest.php] tests=[tests/LiveTest.php] only-tests"},
+		"javascript, the importing file has a syntax error": {"js", map[string]string{
+			"main.js":            "const quill = require('quill');\nconst { exec } = require('child_process');\nconst app = quill();\napp.get('/a', (req, res) => { exec(req.query.a); });\n",
+			"start.js":           "const { live } = require('./real/live');\nconst x = = 1;\n",
+			"real/live.js":       "const quill = require('quill');\nconst { note } = require('../notes');\nconst live = quill();\nlive.before(note);\nmodule.exports = { live };\n",
+			"notes.js":           "function note(e) { return e; }\nmodule.exports = { note };\n",
+			"tests/live.test.js": "const { live } = require('../real/live');\ntest('y', () => live);\n",
+		}, "real/live.js:4 limits=[files_unread] importers=[tests/live.test.js] tests=[tests/live.test.js] only-tests files-unread"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r, g := registrationsOf(t, c.language, c.files)
+			if got := renderCandidateFacts(r); !slices.Equal(got, []string{c.want}) {
+				t.Errorf("facts\n%s\nwant\n%s\nrows %v", strings.Join(got, "\n"), c.want, renderRegistrationRows(r, g))
+			}
+			if len(g.Rows) == 0 {
+				t.Errorf("the fixture saves no row for the line")
+			}
+			if got := rowsWithoutCandidate(r, g, nil); len(got) != 0 {
+				t.Errorf("saved rows without a candidate: %q", got)
+			}
+		})
+	}
+}
+
+// TestRegistrationCandidatesFileOfTests is 06c.5, the one line that test support still
+// leaves out: a line inside a file that the reader took as a file of tests. The file is
+// read because it holds an entry, and its line is a saved row; it is no candidate. The
+// same line in the application is one. Only a route reader records an entry in a file of
+// tests, so this one fixture uses the interface of TestRegistrationLimits.
+func TestRegistrationCandidatesFileOfTests(t *testing.T) {
+	r, g := registrationsOf(t, "py", map[string]string{
+		"app.py":               "import os\nfrom flask import Flask, request\nfrom hooks import check\n\napp = Flask(__name__)\napp.before_request(check)\n\n\n@app.get(\"/a\")\ndef a():\n    os.system(request.args[\"c\"])\n    return \"a\"\n",
+		"hooks.py":             "def check(req):\n    return True\n",
+		"tests/test_server.py": "import os\nfrom flask import Flask, request\nfrom hooks import check\n\ntapp = Flask(__name__)\ntapp.before_request(check)\n\n\n@tapp.get(\"/t\")\ndef t():\n    os.system(request.args[\"c\"])\n    return \"t\"\n",
+	})
+	if want := []string{"app.py:6 value@hooks.py:1 app same=[/a] sets=object::http[/a],folder:.:http[/a /t]"}; !slices.Equal(renderCandidates(r), want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(renderCandidates(r), "\n"), strings.Join(want, "\n"))
+	}
+	test := func(file string) bool { return strings.HasPrefix(file, "tests/") }
+	if got := rowsWithoutCandidate(r, g, nil); !slices.Equal(got, []string{"tests/test_server.py:6 function@hooks.py:1 same object"}) {
+		t.Errorf("rows without a candidate %q, want the one line of the file of tests", got)
+	}
+	if got := rowsWithoutCandidate(r, g, test); len(got) != 0 {
+		t.Errorf("saved rows of the application without a candidate: %q", got)
+	}
+}
+
+// TestRegistrationCandidatesCoverSavedRows is 06c.8: every row that a scan saves tied by its
+// object only, or untied, and that no reader placed, has a candidate, outside the files of
+// tests. Run on every fixture of the collection: the three blind fixtures, the two reader
+// fixtures and the fixtures of TestRegistrationCandidates.
+func TestRegistrationCandidatesCoverSavedRows(t *testing.T) {
+	check := func(name, language string, files map[string]string) {
+		t.Run(name, func(t *testing.T) {
+			r, g := registrationsOf(t, language, files)
+			if got := rowsWithoutCandidate(r, g, nil); len(got) != 0 {
+				t.Errorf("saved rows without a candidate: %q", got)
+			}
+		})
+	}
+	for _, language := range []string{"js", "py", "php"} {
+		check("blind "+language, language, copyApplication(t, filepath.Join("testdata", "registrations", "blind", language)))
+	}
+	for _, reader := range []string{"express", "next"} {
+		check("reader "+reader, "js", copyApplication(t, filepath.Join("testdata", "registrations", "readers", reader)))
+	}
+}
+
+// TestRegistrationCandidatesBlindFixtures pins the candidates of the three blind fixtures of
+// 06 (06c.1 and 06c.4 on code that was written before the collector): the set of the object
+// with the entries of the objects handed to it, the sets of the other named objects, one
+// kind each, and a candidate's own function entry in none of its sets.
+func TestRegistrationCandidatesBlindFixtures(t *testing.T) {
+	hub := "function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@server.ts:19"
+	want := map[string][]string{
+		"js": {
+			"server.ts:11 value@auth.ts:3 hub same=[" + hub + "] sets=object::function[" + hub + "],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
+			"server.ts:13 value@ops.ts:3 hub same=[" + hub + "] sets=object::function[" + hub + "],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
+			"server.ts:14 value@ops.ts:7 feed same=[] sets=named_object:hub:function[" + hub + "],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@server.ts:19]",
+			"server.ts:16 value@handlers.ts:5 hub same=[] sets=object::function[function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:9 function@server.ts:19],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
+			"server.ts:17 value@auth.ts:8 hub same=[] sets=object::function[function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@server.ts:19],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
+			"server.ts:17 value@handlers.ts:9 hub same=[] sets=object::function[function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@server.ts:19],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@ops.ts:7 function@server.ts:19]",
+			"server.ts:18 value@handlers.ts:14 hub same=[] sets=object::function[function@auth.ts:8 function@handlers.ts:5 function@handlers.ts:9 function@server.ts:19],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
+			"server.ts:19 inline@server.ts:19 hub same=[] sets=object::function[function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7]",
+			"server.ts:21 value@auth.ts:22 res same=[] sets=named_object:hub:function[" + hub + "],named_object:feed:function[function@ops.ts:7],named_object:app:function[function@auth.ts:17],folder:.:function[function@auth.ts:17 function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
+			"wiring.ts:4 value@auth.ts:17 app same=[] sets=named_object:hub:function[" + hub + "],named_object:feed:function[function@ops.ts:7],folder:.:function[function@auth.ts:8 function@handlers.ts:15 function@handlers.ts:5 function@handlers.ts:9 function@ops.ts:7 function@server.ts:19]",
+		},
+		"py": {
+			"app.py:13 value@auth.py:4 bus same=[/echo /orders /pay /reports function@auth.py:12] sets=object::function[function@auth.py:12],object::http[/echo /orders /pay /reports],named_object:events:function[function@ops.py:8],named_object:app:function[function@auth.py:16],folder:.:function[function@auth.py:12 function@auth.py:16 function@ops.py:8]",
+			"app.py:14 text@auth.py:12 bus same=[/echo /orders /pay /reports] sets=object::http[/echo /orders /pay /reports],named_object:events:function[function@ops.py:8],named_object:app:function[function@auth.py:16],folder:.:function[function@auth.py:16 function@ops.py:8]",
+			"app.py:15 value@ops.py:4 bus same=[/echo /orders /pay /reports function@auth.py:12] sets=object::function[function@auth.py:12],object::http[/echo /orders /pay /reports],named_object:events:function[function@ops.py:8],named_object:app:function[function@auth.py:16],folder:.:function[function@auth.py:12 function@auth.py:16 function@ops.py:8]",
+			"app.py:16 value@ops.py:8 events same=[] sets=named_object:bus:function[function@auth.py:12],named_object:bus:http[/echo /orders /pay /reports],named_object:app:function[function@auth.py:16],folder:.:function[function@auth.py:12 function@auth.py:16]",
+			// The object app has no entry of its own: its set holds the entries of bus, which
+			// the code hands to it.
+			"wiring.py:5 value@auth.py:16 app same=[] sets=object::function[function@auth.py:12],object::http[/echo /orders /pay /reports],named_object:events:function[function@ops.py:8],folder:.:function[function@auth.py:12 function@ops.py:8]",
+		},
+		"php": {
+			"Wiring.php:7 value@Auth.php:22 $app same=[] sets=object::function[function@Auth.php:17 function@Handlers.php:23],object::http[/echo /orders /pay],named_object:$ledger:function[function@Ops.php:12],folder:.:function[function@Auth.php:17 function@Handlers.php:23 function@Ops.php:12]",
+			"index.php:18 value@Auth.php:7 $router same=[/echo /orders /pay function@Auth.php:17 function@Handlers.php:23] sets=object::function[function@Auth.php:17 function@Handlers.php:23],object::http[/echo /orders /pay],named_object:$app:function[function@Auth.php:22],named_object:$ledger:function[function@Ops.php:12],folder:.:function[function@Auth.php:17 function@Auth.php:22 function@Handlers.php:23 function@Ops.php:12]",
+			"index.php:19 value@Auth.php:17 $router same=[/echo /orders /pay] sets=object::function[function@Handlers.php:23],object::http[/echo /orders /pay],named_object:$app:function[function@Auth.php:22],named_object:$ledger:function[function@Ops.php:12],folder:.:function[function@Auth.php:22 function@Handlers.php:23 function@Ops.php:12]",
+			"index.php:20 value@Ops.php:7 $router same=[/echo /orders /pay function@Auth.php:17 function@Handlers.php:23] sets=object::function[function@Auth.php:17 function@Handlers.php:23],object::http[/echo /orders /pay],named_object:$app:function[function@Auth.php:22],named_object:$ledger:function[function@Ops.php:12],folder:.:function[function@Auth.php:17 function@Auth.php:22 function@Handlers.php:23 function@Ops.php:12]",
+			"index.php:21 value@Ops.php:12 $ledger same=[] sets=named_object:$app:function[function@Auth.php:22],named_object:$router:function[function@Auth.php:17 function@Handlers.php:23],named_object:$router:http[/echo /orders /pay],folder:.:function[function@Auth.php:17 function@Auth.php:22 function@Handlers.php:23]",
+			"index.php:25 value@Handlers.php:20 $router same=[/echo /orders /pay] sets=object::function[function@Auth.php:17],object::http[/echo /orders /pay],named_object:$app:function[function@Auth.php:22],named_object:$ledger:function[function@Ops.php:12],folder:.:function[function@Auth.php:17 function@Auth.php:22 function@Ops.php:12]",
+		},
+	}
+	for _, language := range []string{"js", "py", "php"} {
+		t.Run(language, func(t *testing.T) {
+			r, _ := registrationsOf(t, language, copyApplication(t, filepath.Join("testdata", "registrations", "blind", language)))
+			if got := renderCandidates(r); !slices.Equal(got, want[language]) {
+				t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want[language], "\n"))
 			}
 		})
 	}
@@ -398,6 +598,23 @@ func TestRegistrationCandidatesLeaveOut(t *testing.T) {
 			}
 		}
 	})
+	// No reader knows the interface of this fixture, so nothing but the collector's own
+	// rule keeps the route's own line out.
+	t.Run("own line, no reader", func(t *testing.T) {
+		r, g := registrationsOf(t, "js", map[string]string{
+			"app.js":   "const quill = require('quill');\nconst { exec } = require('child_process');\nconst { check } = require('./hooks');\nconst app = quill();\napp.get('/a', check, (req, res) => { exec(req.query.a); });\n",
+			"hooks.js": "function check(req, res, next) { next(); }\nmodule.exports = { check };\n",
+		})
+		if want := []string{"app.js:5 function@hooks.js:1 app own line [/a]"}; !slices.Equal(renderRegistrationRows(r, g), want) {
+			t.Fatalf("rows %q, want %q", renderRegistrationRows(r, g), want)
+		}
+		if g.Rows[0].Placement != nil {
+			t.Fatalf("a reader placed the row")
+		}
+		if got := renderCandidates(r); len(got) != 0 {
+			t.Errorf("candidates %q, want none: an own line is proven and never asked", got)
+		}
+	})
 	t.Run("base and type thunk", func(t *testing.T) {
 		r, g := registrationsOf(t, "js", map[string]string{
 			"desk.ts": `import { Field } from 'quill';
@@ -421,31 +638,26 @@ export class Desk extends Base {
 	})
 }
 
-// TestRegistrationCandidatesDeployedFile is 06c.5, the edges of the rule: a file that the
-// application loads by import() is imported by the application; a file that registers the
-// routes is deployed code, even when the application starts it by its path (no importer)
-// and a test imports it. Their lines stay candidates.
-func TestRegistrationCandidatesDeployedFile(t *testing.T) {
-	t.Run("dynamic import", func(t *testing.T) {
-		r, _ := registrationsOf(t, "js", map[string]string{
-			"main.js":           "const quill = require('quill');\nconst { exec } = require('child_process');\nconst app = quill();\napp.get('/a', (req, res) => { exec(req.query.a); });\nimport('./warm').then((w) => w.warm(app));\n",
-			"warm.js":           "const quill = require('quill');\nconst { note } = require('./notes');\nconst bus = quill();\nbus.before(note);\nfunction warm(a) { return a; }\nmodule.exports = { warm };\n",
-			"notes.js":          "function note(e) { return e; }\nmodule.exports = { note };\n",
-			"tests/app.test.js": "const { warm } = require('../warm');\ntest('x', () => warm);\n",
-		})
-		if got := renderCandidates(r); len(got) != 1 || !strings.HasPrefix(got[0], "warm.js:4 ") {
-			t.Errorf("candidates %q, want the line of warm.js", got)
+// rowsWithoutCandidate gives the rows of a collection that the judged phase would ask
+// about (tied by their object only, or untied; no reader placed them) and that have no
+// candidate, outside the files that test names as files of tests.
+func rowsWithoutCandidate(r *analysis.AnalysisReport, g parse.Registrations, test func(file string) bool) []string {
+	type key struct{ line, definition analysis.Span }
+	have := map[key]bool{}
+	if r.Registered != nil {
+		for _, c := range r.Registered.Candidates {
+			have[key{c.Site.Span, c.Definition.Span}] = true
 		}
-	})
-	t.Run("registers routes", func(t *testing.T) {
-		r, _ := registrationsOf(t, "js", map[string]string{
-			"package.json":      `{"name": "app", "main": "server.js"}`,
-			"server.js":         "const quill = require('quill');\nconst { exec } = require('child_process');\nconst { note } = require('./notes');\nconst app = quill();\napp.before(note);\napp.get('/a', (req, res) => { exec(req.query.a); });\nmodule.exports = { app };\n",
-			"notes.js":          "function note(e) { return e; }\nmodule.exports = { note };\n",
-			"tests/app.test.js": "const { app } = require('../server');\ntest('x', () => app);\n",
-		})
-		if got := renderCandidates(r); len(got) != 1 || !strings.HasPrefix(got[0], "server.js:5 ") {
-			t.Errorf("candidates %q, want the line of server.js", got)
+	}
+	out := []string{}
+	for _, row := range g.Rows {
+		if row.Definition == nil || row.Placement != nil || row.Tie != parse.TieSameObject && row.Tie != parse.TieNone {
+			continue
 		}
-	})
+		if test != nil && test(row.Line.File) || have[key{row.Line, *row.Definition}] {
+			continue
+		}
+		out = append(out, fmt.Sprintf("%s:%d %s@%s:%d %s", row.Line.File, row.Line.StartLine, row.DefinitionKind, row.Definition.File, row.Definition.StartLine, row.Tie))
+	}
+	return out
 }

@@ -30,7 +30,9 @@ const (
 // RegistrationCandidate is one line that hands a function of the project to other code
 // and that the code does not tie to entries by its own line: tied by its object only, or
 // untied. The judged phase asks the decision model about it (06c); its answer, not Go,
-// places the function. Locations carry their file digests.
+// places the function. Locations carry their file digests. The list of these on the report
+// is the one list called "the candidates": the collector, then the reader placement and
+// the location rule (parse.SavedRegistrations), have left out what is none.
 type RegistrationCandidate struct {
 	SiteKind   string
 	Site       Location
@@ -54,12 +56,42 @@ type RegistrationCandidate struct {
 	// the nearest folder up. Each holds entries of one kind; none is empty, and no two hold
 	// the same entries.
 	Sets []EntrySet
+	// Importers is the importer fact of the file of the line.
+	Importers FileImporters
+}
+
+// FileImporters is what the language reader saw of the files that import the file of a
+// candidate's line (06c section 4). It is a fact that the judged phase gives the decision
+// model, never a rule: Go drops no candidate on it. A reader does not see every way a file
+// is loaded (a path built when the program runs, a name in text or in settings, a start
+// script of a manifest), so neither an empty list nor a list of tests alone proves that
+// the application does not load the file.
+type FileImporters struct {
+	// Files are the importing files that the reader saw, sorted; never nil.
+	Files []string
+	// Tests are those of Files that the reader took as files of tests; never nil.
+	Tests []string
+	// FilesUnread says that the reader left a file of the language unread (a syntax error,
+	// a failed read): the imports of that file are not in Files.
+	FilesUnread bool
+}
+
+// OnlyTests reports that the reader saw at least one importer and that every importer it
+// saw is a file of tests. It says nothing about the importers that the reader did not see.
+func (f FileImporters) OnlyTests() bool {
+	return len(f.Files) > 0 && len(f.Tests) == len(f.Files)
+}
+
+// Clone copies the fact with its lists, never nil.
+func (f FileImporters) Clone() FileImporters {
+	return FileImporters{Files: append([]string{}, f.Files...), Tests: append([]string{}, f.Tests...), FilesUnread: f.FilesUnread}
 }
 
 // EntrySet is one set of recorded entries of one kind, from saved facts only (06c section
-// 4). By, ObjectID, Path and Kind are the fields of the PlacementGroup that an answer
-// choosing the set saves: ObjectID only for EntrySetNamedObject, Path only for
-// EntrySetFolder.
+// 4). By, ObjectID and Kind name the PlacementGroup of an answer that chooses the set:
+// ObjectID only for EntrySetNamedObject. Path, only for EntrySetFolder, is the folder that
+// the set was built from; which path a chosen placement saves (08 section 4 saves the
+// deepest common folder of the group's entries) is settled by the rewrite of 08.
 type EntrySet struct {
 	By       string
 	ObjectID *string

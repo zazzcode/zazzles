@@ -158,13 +158,15 @@ func (s *phpSet) definitionLabel(at analysis.Span) *string {
 	}, Decorator: phpAttribute}, m.src, at)
 }
 
-// importersOf gives the files of the set that import a file (step 06c, the rule of test
-// support). PHP has no import of a file: a class is loaded by its name. The reader's name
-// resolution (classIndex) gives, for a file, the files that can name one of its classes: a
-// file whose use clause names a class that only this file declares, and a file in the
-// namespace of a class that this file declares, which names it without a use clause. A
-// file included by its path is not read here, nor a fully qualified name in code: such a
-// file then has fewer importers, and a file that no file imports is no test support.
+// importersOf gives the files of the set that import a file (step 06c, the importer fact
+// of a candidate). PHP has no import of a file: a class is loaded by its name. The reader's
+// name resolution (classIndex) gives, for a file, the files that can name one of its
+// classes: a file whose use clause names a class that only this file declares, and a file
+// in the namespace of a class that this file declares, which names it without a use
+// clause. A file included by its path is not read here, nor a name written in full in
+// code: an importer of the application can so be missing while a test's use clause is
+// seen, and the fact then names tests only for a file that the application loads. That is
+// why the importers are a fact for the decision model and drop no candidate.
 func (s *phpSet) importersOf() func(file string) []string {
 	var index map[string][]string
 	return func(file string) []string {

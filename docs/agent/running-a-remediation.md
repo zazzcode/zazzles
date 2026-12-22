@@ -148,11 +148,11 @@ checkout of that revision. Inspect the baseline before choosing or preparing a t
 Use a combined all-dependency and production capture at each revision. Supply an
 [Audit comparison context declaration](../audit/query.md#capture-context)
 as `base_context`. Set `baseline_revision` to `base`, the full commit ID;
-intake rejects a tag or a short ID. Set `project_roots` to exactly
-the project directories that `inventory` reports: the `dir` of each
-`projects[]` entry, one per lockfile. A workspace's members are not roots.
-Record the lineage, runtime and resolver. The context must describe the actual capture. Run the inspection
-blocks as scripts with the paths above in scope.
+intake rejects a tag or a short ID. Set `project_roots` to exactly the
+project directories that `inventory` reports: the `dir` of each `projects[]`
+entry, one per lockfile. A workspace's members are not roots. Record the
+lineage, runtime and resolver. The context must describe the actual capture.
+Run the inspection blocks as scripts with the paths above in scope.
 
 ```sh
 "$audit" run --target "$base_checkout" --out "$work/before" \

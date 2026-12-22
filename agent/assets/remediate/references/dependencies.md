@@ -94,9 +94,12 @@ says, and the rows in a row's `action.requires` before it. Apply the members of
 a joint row (`action.with`, flag `joint:#n`) together. A row's `Alone` is what
 it clears applied by itself; its `Clears` counts the copies it clears after the
 rows above it, such as a copy an upgrade above turns into the version the row
-moves (`becomes_locked_copy` in `audit query copy`). That difference alone is
-not a prerequisite for a separate unit: verify it on the integrated result.
-Run a row's commands in order from its `cwd`, relative to the repository root. When
+moves (`remaining[].reason: becomes_locked_copy`, with `becomes`, in
+`remediation.json`; `audit query copy` shows that copy cleared `by` the row).
+That difference does not make a row above the parent of this row's unit; only
+`action.requires` and `relations` do. A unit applied by itself clears `Alone`;
+confirm `Clears` on the integrated result. Run a row's commands in order from
+its `cwd`, relative to the repository root. When
 `action.commands_more` is above zero, take the full command from `digest.md`
 or from the member `package` records. A row that another row or a set clears
 shows `in #n` in `digest.md`, and the row or set ID in `clears.via`. Use each
@@ -114,13 +117,20 @@ class this way:
   `parent-led`). Rows of class `override` or `refresh-in-range` name their set
   in `clears.via`. Apply the set row once and leave those rows' declarations
   unchanged. The override set writes the manager's override field (`overrides`
-  or `resolutions`) where the manager reads it, then refreshes the lock. Key
-  each override to the installed version the set moves (`<name>@<from>`, from
-  the member's `package.from` or the digest's `Override set` lines) when the
-  manager has version-scoped keys, as npm and pnpm do and Yarn does not. A key
-  by name alone also moves copies of that name that no advisory affects, which
-  can cross a major line for a dependent that never needed it. After the
-  refresh, check in the lock that only the moved versions changed. The set
+  or `resolutions`) where the manager reads it, then refreshes the lock. Run
+  printed commands as they are. When the set row has no command and you write
+  the field yourself, move each member's versions in `package.from` to
+  `package.to`, or each `package.moves[]` pair when the targets differ (the
+  digest's `Override set` lines show the same), with the narrowest key that
+  moves only those copies. A key by name alone moves every copy of the name,
+  including copies no advisory affects, which can cross a major line for a
+  dependent that never needed it; use it only when the set moves every
+  installed copy of the name to the same target. A `<name>@<from>` key (npm,
+  pnpm) moves every copy whose dependent's requested range admits `<from>`,
+  not only the copy installed at `<from>`. A parent-scoped key (the manager's
+  `parent>name` or nested form) moves only that dependent's copy. After the
+  refresh, check in the lock that only the moved versions changed. If another
+  version moved, narrow the key and repeat, or hold the row. The set
   applies without an owner decision, but an override can conceal an
   incompatible parent pin: its trial must exercise the callers of each
   dependent whose range it replaces and confirm clearance by recapture, as
@@ -190,16 +200,20 @@ Do this only for a Yarn project that inspect admitted (see
    row whose `command_reason` is `template_unverified` was not confirmed on
    that major: apply its class and target by a targeted trial, then check
    that the changed files are the ones its class allows (the lock alone for a
-   refresh; the declaring manifests and the lock for an owner row).
-2. Overrides: pnpm 11 reads `overrides` only from the top level of
-   `pnpm-workspace.yaml` and ignores `pnpm.overrides` in `package.json`.
+   refresh; the declaring manifests and the lock for an owner row; the file
+   that holds the overrides and the lock for the override set).
+2. Overrides: after `pnpm install --lockfile-only`, the lock's top-level
+   `overrides:` block must list every key you wrote; if it does not, pnpm did
+   not read the field where you wrote it. pnpm 11.25.0 reads `overrides`
+   only from the top level of `pnpm-workspace.yaml` and ignores
+   `pnpm.overrides` in `package.json`.
    `pnpm config set --location=project --json overrides '<map>'` writes the
-   field and keeps the file's comments, but replaces the whole map: include
-   the overrides the lock's `overrides:` block already lists. Then run
-   `pnpm install --lockfile-only`.
+   field there and keeps the file's comments, but replaces the whole map:
+   include the overrides the lock's `overrides:` block already lists.
 3. A refresh with `pnpm update -r <names>` changes only the lock when no
    manifest declares any of the names; pnpm rewrites the range of a declared
-   one. Check that no manifest changed.
+   one. If a manifest changed, discard the trial: refresh only the names no
+   manifest declares, and hold a declared one for its own row.
 4. Keep the repository's own pnpm settings, such as `allowBuilds`, `saveExact`
    and the release age, unchanged. Verify as for npm: recapture, `outcome` on
    both inventory requests, and `audit compare`.

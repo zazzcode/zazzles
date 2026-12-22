@@ -100,8 +100,8 @@ changes: nothing that a reader of the results can see changes.
   that passes "the project never calls it", the span rule and the browser unit, all before the positive sign. Out, as
   in 06: own lines (proven, never asked), rows tied only to browser entries, a base named in a class header and a
   function written in a mark (a type thunk). Out, new: a line that an existing reader placed (it knows the order), and
-  a line inside a file of tests. One candidate for each line and definition; the judged phase asks once for each definition
-  (`CandidateFunctions`).
+  a line inside a file of tests. One candidate for each line and definition; the judged phase asks once for each
+  definition (`CandidateFunctions`).
 - **Function entries as set members** (design 2.3 and 2.5). A function entry whose function a line or a mark hands
   over (`handedAt`) is a member of the entry sets like a route. A function entry with no such line (a script helper
   with a finding) is not. A candidate's own definition is never a member of its sets.
@@ -225,3 +225,12 @@ or a start script of the NestJS application that only its test imports (5). Cost
 
 2026-12-22 · Implementation · The free scan of juice-shop showed the rule of test support dropping the server file:
 the importers read `import()` too, and a file that registers entries is deployed code.
+
+2026-12-22 · Owner decision and review pass 1 · A line inside a file of tests stays out. "Only files of tests import
+this file" no longer drops anything: it is a fact on the candidate for the model, with the importers that the reader
+saw. The guard for deployed files is gone with the rule. Row 06c.8 added; section 2 names every rule that leaves a
+line out; `parse.Registrations.CollectedCandidates` is named for what it holds. Free scans, candidates by line and by
+function, before and after: NestJS development application 382 and 265, then 387 and 270 (the five lines of its
+launcher are back; 13 lines carry the fact "only tests seen importing"); juice-shop 174 and 159, unchanged (every
+candidate says that a file was left unread); vuln-django-play-plus 65 and 47, unchanged; DVWA 9 and 9, unchanged.
+`findings.json` and SARIF are byte-equal with `stage` on the four.

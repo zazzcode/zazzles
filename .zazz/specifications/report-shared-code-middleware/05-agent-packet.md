@@ -37,7 +37,8 @@ this”). `repair_order` is the list of what to fix. Each item groups its record
 and is one of three kinds in this step: `setting`, one setting group, ranked first because
 one change covers the whole application or group, `card`, a shared place (one repair, then a
 check of each caller), or `route`, a route's own problems. [07](07-middleware-report.md#4-decisions)
-adds a fourth, `route_gap`, a route that lacks a function its similar routes have.
+adds no kind. A route that lacks a check its similar routes have is a comparison of its own, in
+[11](11-route-checks.md).
 
 **The item of a record is its home** (decision 19), here and in
 [03](03-shared-cards.md#4-decisions) and [07](07-middleware-report.md#4-decisions):
@@ -61,7 +62,7 @@ adds a fourth, `route_gap`, a route that lacks a function its similar routes hav
    or the one operation when no function is saved. No item is keyed by a registered
    definition, and no card item has unknown counts.
 5. Selectors and index lines are queries. They may overlap each other and the items, and
-   they never define an item. A `route_gap` holds no work ID and stands outside the partition.
+   they never define an item.
 
 A record has one use, so one operation, one entry, at most one function and at most one
 setting scope, and every step reads only these: no work ID can be in two items. A further
@@ -70,7 +71,7 @@ the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry
 ([navigate and query privately](../../../docs/agent/code-scan-evidence.md#navigate-and-query-privately)),
 and packets by `work_ids` or `entry_ids`. This step adds the selector `card_ids` and the
 `scan-index` command, which lists cards. [07](07-middleware-report.md#4-decisions) adds
-`registration_ids`, `protection_ids`, `gap_ids` and their index lines.
+`registration_ids`, `protection_ids` and their index lines.
 
 **A protection is never a blanket.** It holds for some attacks and not others. Each record
 shows its own saved protection answer for its own claim, and a record has one primary type, so the
@@ -208,7 +209,7 @@ installed guides keep every sentence that the existing install tests pin.
   07 also adds, in the change that first writes them, keys and values that this step does
   not emit: a nullable `registered_in` on a selected item and a card, the `place_kind`
   `registered` on a `card` item that has `registered_in`, the values `ties` and `model` in
-  `count_sources` and `entries_by_source`, the item kind `route_gap`, the selector `gap_ids` and protection lines with the source
+  `count_sources` and `entries_by_source`, and protection lines with the source
   `registration`. Both packet readers, the v2 schema check and `ReadSavedPacket`, validate
   them in 07. This step's schema does not carry them and its writer never emits them. The
   installed guide and the binary ship together, so a client of this step never meets them.
@@ -240,14 +241,13 @@ installed guides keep every sentence that the existing install tests pin.
   its index line: a packet lists only the referenced items, so their place in the whole list
   is not otherwise visible. Routes rank after every card, so a card's rank is the number of
   setting groups, counted by the one definition of [design 2.5](design.md#25-identity-validation-and-compatibility), plus its row on the page (05.16). There are three
-  kinds in this step, and four from 07, which adds `route_gap`:
+  kinds, and 07 adds none:
 
   | Kind | What it is | `id` | Keys that are null |
   | --- | --- | --- | --- |
   | `setting` | One [setting group](design.md#25-identity-validation-and-compatibility) of the settings part: the records whose home it is. One application's settings are one item whatever their qualifiers; a group of entries is one item by its qualifier and members; a setting problem whose scope is not recorded is an item of its own, labelled “scope not recorded”, with the records of that one problem. A single mount stays local, so its record is a route's record | The group's key, `setting:` and its hash, from `SettingGroupKey` (design 2.5), as the page and the pin of 04.7 hold it | `place_kind`, `entry_id`, `function_id`. Both counts when the group's reach is not recorded |
   | `card` | A shared place. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded), and from 07 `registered` for a card that has `registered_in` | The `card:v1:` ID | `entry_id`. `function_id` when no function is recorded |
   | `route` | The home's owner entry, of any kind, with 1 entry. It also holds the records of an included file that this page owns and records with an unknown home | The entry ID | `place_kind`, `function_id` |
-  | `route_gap` | From 07: a route that lacks a function its similar routes have | The `gap:v1:` ID | `place_kind`. `work_ids` is empty |
 
   `count_sources` is the sorted list of what contributed to the count, a subset of
   `roster`, `ties` and `model`, and `entries_by_source` gives the number from each. For a
@@ -255,7 +255,7 @@ installed guides keep every sentence that the existing install tests pin.
   joined as a set with the entries behind the innermost registered definition of each
   operation from 07. `entries_active` is the distinct roster entries with an active outcome,
   joined with all of those tied entries when the problem they stand behind is active. With
-  no registration it is today's roster count. A route and a route gap have `["roster"]`. A
+  no registration it is today's roster count. A route has `["roster"]`. A
   setting has `["members"]`, the members of its application or group; its `entries_active`
   is all of them when the group has an active problem, else 0, as 03 defines it. Only a
   setting whose reach is not recorded has null counts and an empty list.
@@ -266,9 +266,7 @@ installed guides keep every sentence that the existing install tests pin.
   **`repair_rank`** orders the whole list: by kind (`setting`, `card`, `route`), then by
   entries behind it with an active outcome, descending, then by all entries behind it,
   descending, with null counts (a setting whose reach is not recorded) after known ones,
-  then by worst outcome, then by ID. From
-  07, a `route_gap` stands right after its route's own item, or after the last card when the
-  route has none. The rows of the settings part and of the shared code part follow this
+  then by worst outcome, then by ID. The rows of the settings part and of the shared code part follow this
   order by default, as [03](03-shared-cards.md#4-decisions) builds them. The entry tables of the page keep their own default sort, so route
   items follow this key and not the page.
   Example ·
@@ -296,7 +294,8 @@ installed guides keep every sentence that the existing install tests pin.
   `size_limit: work_ids: the selection holds N items; at most 256 can be selected` (and the
   same for `entry_ids`), today's limit and meaning. A `cursor` with them is rejected:
   `invalid_schema: cursor: only card_ids, registration_ids, protection_ids and gap_ids are
-  paged`. v1 keeps its own texts byte for byte. **A selection of more than 256
+  paged` (the built text; no step writes `gap_ids` any more, and the slice of 07 that adds the
+  other two selectors takes it out). v1 keeps its own texts byte for byte. **A selection of more than 256
   items comes in pages**, as the index does: the response holds the first 256 selected items
   in work-ID order and `next_cursor`, and the next request repeats the selector with
   `cursor`. Each page is a complete response with its own context and limits. The cursor is
@@ -332,7 +331,7 @@ installed guides keep every sentence that the existing install tests pin.
   last line, or null on the last page. A cursor from another report is rejected: “cursor
   belongs to another report or selection”, with its class prefix. A `setting` line also lists the item's
   `work_ids`; there is no setting selector, and the Agent selects a setting group by those
-  work IDs. 07 adds the kinds `registration`, `protection` and `gap`. The index is a query: it selects nothing and holds no work.
+  work IDs. 07 adds the kinds `registration` and `protection`. The index is a query: it selects nothing and holds no work.
 - **Protections per claim, never a blanket.** A saved assessment holds one `protection`
   answer for its record and a reason, and names no protecting line. So the packet keeps two
   facts apart, both read from saved fields and never decided in the Agent:
@@ -524,7 +523,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 05.9 | A selected local line returns its enclosing function and bounded other work with and without a shared card. Caller and home stay unchanged. Unknown and truncated cases are distinct. | `TestPacketV2LocalFunction` |
 | 05.10 | A card with 44 entries, 129 unselected members and a selected member past the cutoff reports `entries_total` 44 and the same outcome counts as the report. `repair_order` follows `repair_rank` on shuffled input, each row carries its `repair_rank` and `worst` is one of the five count keys, its setting items equal, by ID and in order, the setting groups that the pins of 04.7 list in page order, and its card items the order of the rows in the shared code part, as 03 built them (03.14). On `setting-scope/capture-php.json` of 01 the application with settings under `project`, `deployment` and `when@prod` is one setting item that holds all of its records, each keeping its own qualifier in `setting_scope`, and the groups `public` and `docs`, whose reach is not recorded, have equal counts and worst outcome and come in the pin's order, the order of their IDs. On `setting-scope/capture-php-rangeless.json` of 04.7 the two settings without reliable coordinates, whose scope is not recorded, are two setting items, each named by `scanmeaning.SettingRecordName`, with the IDs and in the order of `page-pin-php-rangeless.json`. A synthetic record with a declared check and no finding type is counted under the check's kind, the middle step of the primary type, and its card's `problems` hold the `zazzlesProblem/v1` key of that kind. `entry_sources` is `{}` on every card. The registration keys are `null` and the schema rejects any other value for them. | `TestPacketV2Impact` |
 | 05.11 | Every row of the test table of `scanmeaning.ProtectionAnswer` (section 4) holds, the six words the judges write today included, and an unknown word, for example `partly`, reads `not_judged`, is carried in `saved_protection` and is accepted by both readers; the test that collects the words assigned to `Protection` in `scan/internal/judge` and `scan/internal/analysis` fails on a word without a row. `TestAnswerWords` in `internal/scanmeaning` holds each answer beside each of the five outcomes; on every row `answer_with_status` is its result. In packets, two records at one line, SQL injection judged `sufficient` and reflected output judged `insufficient`, have `protects` and `does_not_protect`; a confirmed setting saved as `vulnerable` has `does_not_protect`; an output record that the scanner settled as Protected without a request has `protects` from `without_model_request`; a record whose request failed has `not_judged` with a null source; on every row `protection_answer` and `answer_source` are the function's result and `saved_protection` is the saved string or null. The words give the answer with the record's status, reason or limit wherever the two differ in meaning, whatever `status_from_assessment` holds: a record judged `sufficient` whose final status is Poor practice, set by a scanner rule (`status_from_assessment` false); a function entry record saved as `completed`, `sufficient`, `needs_evidence` with its blocking limit, Review because what runs around the function was not read (`status_from_assessment` true), which has `protects` and never reads “protects” alone; and a closed function entry saved as `insufficient` with `not_applicable`, which has `does_not_protect` and reads it only beside its status Not applicable and its reason. A record judged `sufficient` with status Protected has the answer's words alone. Each stays in its `repair_order` item. An access source of their entry is one `protections` row with `runs_here`, its saved `kind`, both work IDs and no answer of its own; no invocation control is a `protections` row. Its `prot:v1:` ID is recomputed from the row by both readers, and a changed byte offset is rejected. No text calls a line the protection or a route protected without the claim. | `TestPacketV2ProtectionPerClaim`; `TestProtectionAnswer` and `TestAnswerWords` in `internal/scanmeaning`; `TestProtectionWordsHaveMeaning` in `scan/internal/judge`, which also fails on a choice added to the `protection` question of `PracticeChoices` and on a right-hand side that is neither a literal, a copied answer nor another assessment's `Protection` |
-| 05.12 | `repair_order` has the three kinds of this step, `setting`, `card` and `route`, and their keys with their nulls; the schema of this step rejects `route_gap`. Each referenced work ID is in exactly one item by the rule of section 0: a setting record in its `setting` item, one item per setting group of design 2.5 with the group's key as ID, equal on identical report bytes, the records of one setting problem whose scope is not recorded in one item of their own “scope not recorded”, a single-mount setting in the item of its mount's entry and never on a card, also on a place that two entries reach, a record on a card in the card item, an included file's records in the `route` item of its owning page, a record with an unknown home in its own entry's item, and none of them in another item; no item has the place kind `included_file`, an `fn:v1:` ID or null counts except a setting with unrecorded reach; a route left without records has no item. Items follow `repair_rank`: settings, cards, routes, each by active entries, all entries, worst and ID, null counts after known ones. | `TestPacketV2RepairList` |
+| 05.12 | `repair_order` has the three kinds of this step, `setting`, `card` and `route`, and their keys with their nulls; the schema rejects any other kind, such as the withdrawn `route_gap`. Each referenced work ID is in exactly one item by the rule of section 0: a setting record in its `setting` item, one item per setting group of design 2.5 with the group's key as ID, equal on identical report bytes, the records of one setting problem whose scope is not recorded in one item of their own “scope not recorded”, a single-mount setting in the item of its mount's entry and never on a card, also on a place that two entries reach, a record on a card in the card item, an included file's records in the `route` item of its owning page, a record with an unknown home in its own entry's item, and none of them in another item; no item has the place kind `included_file`, an `fn:v1:` ID or null counts except a setting with unrecorded reach; a route left without records has no item. Items follow `repair_rank`: settings, cards, routes, each by active entries, all entries, worst and ID, null counts after known ones. | `TestPacketV2RepairList` |
 | 05.13 | `card_ids` selects every item of two cards with their callers. Each validation step fails with its own text, class prefix and position in the stated order: two selectors, 0 and 257 IDs, unsorted, duplicate, then a broken capture with today's error, then a report without cards, an unknown card, a cursor of another report. No text repeats a value of the request. A card of 600 items comes in pages of 256, 256 and 88 items that together select each item once. `work_ids` and `entry_ids` keep their results; an `entry_ids` selection of 257 items fails with its limit text after steps 1 to 4, and a `cursor` with either fails with its text. | `TestPacketV2SelectCards` |
 | 05.14 | `scan-index` on 600 cards gives three pages of 256, 256 and 88 lines by `repair_rank` over the whole report, with no item bodies. The sort puts a constructed line without a rank after the ranked lines, by ID. Lines carry `types` and the problem counts by worst outcome. A card line lists its problems, each with one work ID, and selecting that work ID returns one item body with the card as context. A report without cards answers `cards_recorded: false` with no card line. There are no `route` lines. A `setting` line comes before every card line and lists its `work_ids`, and selecting those work IDs returns the group's records. The cursor resumes exactly and is rejected for another report. A setting line whose reach is not recorded shows null counts; no card line has them. | `TestScanIndexPages` |
 | 05.15 | The existing Agent tests pass unchanged, except one line of `agent/cli/scan_packet_test.go`, where the refused future version `/v2` becomes `/v99`. Every v1 request gives a byte-identical response before and after on the saved reports used for parity, and intake, lookup, binding, comparison, rescan verification and history checkpoints are unchanged. | Existing `agent/...` suites and `TestPacketNoLoss` |
@@ -764,3 +763,7 @@ Registration checks use rule 4 and cards based on ties use rule 5. Historical re
 
 2026-12-22 · [PR 465](465-packet-site-operation.md) · Section 4: a site needs an operation by `OperationOf`. A
 sink without a byte range or a file digest has none, so it has no site and no v1 peers.
+
+2026-12-22 · [07](07-middleware-report.md) has no route gap any more (owner, 2026-12-22; the comparison is
+[11](11-route-checks.md)) · Sections 0 and 4 and 05.12 no longer announce the item kind `route_gap`, the selector
+`gap_ids` and the index kind `gap`. Nothing built changes. The notes above keep the words of their date.

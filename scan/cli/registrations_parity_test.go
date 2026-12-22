@@ -6,6 +6,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -52,10 +53,19 @@ func parityCaptures(t *testing.T) []string {
 	return out
 }
 
+// parityPinnedRule is the rule of the captures whose outputs the pins hold.
+const parityPinnedRule = 3
+
+// parityRendererBinary finds the SHA-256 of the binary that renders the page: the page
+// names the current renderer, which is the test binary, so the digest changes with every
+// build and is left out of the pin. Any other byte of the page stays.
+var parityRendererBinary = regexp.MustCompile(`(data-review-renderer-binary><code>)[0-9a-f]{64}(</code>)`)
+
 // TestRegistrationsOutputsUnchanged is 06.9 for the scanner: a report of rule 4 gives the
-// same HTML page, text and SARIF log as the rule 3 report of the same scan. No output
-// prints the rule number, and none holds a digest of findings.json, so the digests are
-// compared as they are.
+// same HTML page, text and SARIF log as the rule 3 report of the same scan, apart from
+// the rule number in the SARIF log, which the test sets back to 3, and the digest of the
+// renderer binary on the page, which no report holds. No output holds a digest of
+// findings.json, so the digests are compared as they are.
 func TestRegistrationsOutputsUnchanged(t *testing.T) {
 	got := map[string]parityOutputs{}
 	for _, file := range parityCaptures(t) {
@@ -79,11 +89,21 @@ func TestRegistrationsOutputsUnchanged(t *testing.T) {
 			t.Fatalf("%s: %v", file, err)
 		}
 		report.TextPrepared(&text, p)
+		// The SARIF log prints the rule number, the one value that 06.9 lets differ: it
+		// is put back to the number of the pinned outputs.
+		if p.Report.SharedCode == nil {
+			t.Fatalf("%s: no shared code", file)
+		}
+		p.Report.SharedCode.Version = parityPinnedRule
 		sarif, err := json.Marshal(report.SARIFPrepared(p))
 		if err != nil {
 			t.Fatal(err)
 		}
-		got[filepath.ToSlash(file)] = parityOutputs{HTML: sha256Hex(page.Bytes()), Text: sha256Hex(text.Bytes()), SARIF: sha256Hex(sarif)}
+		html := parityRendererBinary.ReplaceAll(page.Bytes(), []byte("${1}<renderer binary>${2}"))
+		if bytes.Equal(html, page.Bytes()) {
+			t.Fatalf("%s: the page names no renderer binary to leave out", file)
+		}
+		got[filepath.ToSlash(file)] = parityOutputs{HTML: sha256Hex(html), Text: sha256Hex(text.Bytes()), SARIF: sha256Hex(sarif)}
 	}
 	encoded, err := json.MarshalIndent(got, "", "  ")
 	if err != nil {

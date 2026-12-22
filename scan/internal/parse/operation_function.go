@@ -131,7 +131,8 @@ func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, 
 // named after the nearest labelled factory and keeps its own range. Any
 // other factory, a factory with a syntax error, no factory, a label that
 // cannot be saved and the step bound give "". steps goes on counting the
-// nodes visited.
+// nodes visited. Rule: contract 06, section 4, "a function returned without a
+// name".
 func returnedLabel(fn *sitter.Node, label CallableLabel, decorator Decorator, steps int) (string, int) {
 	inner := fn
 	var decorators []*sitter.Node

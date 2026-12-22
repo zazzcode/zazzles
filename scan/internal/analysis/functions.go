@@ -67,7 +67,8 @@ func ValidFunctionLabel(s string) bool { return ValidSettingLabel(s) }
 // that a function returns: "function returned by" and the label of the
 // nearest labelled function that returns it, its factory. ok is false when
 // the label cannot be saved, as when it passes 120 characters: no label is
-// better than a cut one.
+// better than a cut one. Rule: contract 06, section 4, "a function returned
+// without a name".
 func ReturnedFunctionLabel(factory string) (string, bool) {
 	label := "function returned by " + factory
 	return label, factory != "" && ValidFunctionLabel(label)

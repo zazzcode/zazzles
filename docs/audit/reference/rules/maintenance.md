@@ -6,7 +6,7 @@
 
 ## Usage evidence
 
-`run` scans the files of each npm and pnpm project with affected copies for references to the
+`run` scans the files of each npm, pnpm and Yarn project with affected copies for references to the
 declared direct dependencies those copies are reached from, and captures the result in
 `raw/projects/<n>/usage.json`. The scan root is the project directory, which for a workspace
 is the workspace root, so a dependency one member declares is matched in every member's files

@@ -676,6 +676,10 @@ what Audit can read from files it may open.
 
 ### D-10 — No fix commands; prose next steps (owner)
 
+**Status (2026-12-21).** Superseded for commands by
+[22 Yarn fix commands](22-yarn-commands.md): Yarn 1 and Yarn 4 commands are printed where a
+recorded run of real Yarn confirms them (22 D-6 to D-10); the rest keep their reasons.
+
 **Decision.** A Yarn recommendation has its target, its change size and its prose next step, and
 no `commands`. The command templates stay keyed on the `npm` and `pnpm` tools, so a Yarn project
 gets `template_not_implemented` (`commandNotImpl` in `digest/ids.go`) with no new code; a test
@@ -690,6 +694,11 @@ the table `digest/commands.go` already reads.
 and none of them has been run against these templates.
 
 ### D-11 — Agent intake binds a Yarn project and holds its recommendations
+
+**Status (2026-12-21).** The binding stands; the hold is superseded by
+[22 D-11 to D-13](22-yarn-commands.md#d-11--the-agents-recommendation-gate): a Yarn project on a
+confirmed line without a zero-install layout is admitted, `yarn.lock` joins the plan list, and
+the rest stay held with a second reason.
 
 **Decision.** The intake accepts a project with exactly one `yarn.lock`: its inventory entry has
 the ecosystem `yarn` and the members of D-7; `lockVersions` and the selector reconciliation use

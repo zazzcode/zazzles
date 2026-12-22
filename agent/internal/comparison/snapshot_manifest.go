@@ -35,6 +35,7 @@ type runManifest struct {
 		Composer           *fileRef       `json:"composer_manifest"`
 		PythonDeclarations *fileRef       `json:"python_declarations"`
 		CopyDeclarations   *fileRef       `json:"copy_declarations"`
+		YarnDeclarations   *fileRef       `json:"yarn_declarations"`
 		Usage              *fileRef       `json:"usage_evidence"`
 		Passes             []manifestPass `json:"passes"`
 		Python             []struct {
@@ -172,7 +173,9 @@ func (c *snapshotCopier) projectEvidence(m runManifest) error {
 				return err
 			}
 		}
-		for _, ref := range []*fileRef{p.PythonDeclarations, p.CopyDeclarations, p.Usage} {
+		// A Yarn project's declarations are read with its lockfile when Audit validates or
+		// replays the bundle.
+		for _, ref := range []*fileRef{p.PythonDeclarations, p.CopyDeclarations, p.YarnDeclarations, p.Usage} {
 			if err := read(ref, 1<<20); err != nil {
 				return err
 			}

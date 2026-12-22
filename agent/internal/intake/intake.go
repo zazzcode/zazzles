@@ -96,7 +96,12 @@ type Strategy struct {
 
 // Inspect qualifies both detector passes and enumerates the immutable all-scope objective.
 // A held project leaves independent coverage and readable strategy evidence in the result.
-func Inspect(request Request) (Result, error) {
+// It reads no committed file, so it holds every Yarn project; InspectCommitted reads them.
+func Inspect(request Request) (Result, error) { return inspect(request, nil) }
+
+// inspect is Inspect with the second reason holding each Yarn project, "" for one admitted, as
+// read from the committed revision (Audit 22 D-11).
+func inspect(request Request, yarnGates map[string]string) (Result, error) {
 	result := Result{
 		Revision: request.Revision, Tree: request.Tree,
 		Keys: []string{}, Reasons: []string{}, Coverage: []Coverage{},
@@ -109,6 +114,7 @@ func Inspect(request Request) (Result, error) {
 	if err != nil {
 		return result, err
 	}
+	held := yarnHolds(projects, yarnGates)
 	scopes := map[string][]Bundle{}
 	for _, b := range request.Bundles {
 		if b.Scope != "all" && b.Scope != "production" {
@@ -157,7 +163,7 @@ func Inspect(request Request) (Result, error) {
 			}
 			continue
 		}
-		result.addScope(request.Revision, scope, projects, saved)
+		result.addScope(request.Revision, scope, projects, saved, held)
 	}
 	slices.Sort(result.Reasons)
 	result.Reasons = slices.Compact(result.Reasons)
@@ -172,7 +178,9 @@ func Inspect(request Request) (Result, error) {
 	return result, nil
 }
 
-func (r *Result) addScope(revision, scope string, projects map[string]Project, saved *capture) {
+// held maps each held Yarn project to its second reason (yarnHolds): its candidates are
+// withheld from the strategy and its recommendations are not read.
+func (r *Result) addScope(revision, scope string, projects map[string]Project, saved *capture, held map[string]string) {
 	var global []string
 	if saved.manifest.Revision != revision || saved.findings.Revision != revision {
 		global = append(global, "Audit target revision does not match the expected revision")
@@ -216,7 +224,11 @@ func (r *Result) addScope(revision, scope string, projects map[string]Project, s
 		if report != nil {
 			copies := saved.copies[id]
 			if scope == "all" {
-				r.Strategy = append(r.Strategy, report.strategy(id, saved.candidates[id], copies))
+				candidates := saved.candidates[id]
+				if held[id] != "" {
+					candidates = nil
+				}
+				r.Strategy = append(r.Strategy, report.strategy(id, candidates, copies))
 			}
 			// Combined findings do not expose exact production advisory associations.
 			if len(global) == 0 && (scope == "all" || saved.manifest.Scope == "prod") {
@@ -244,7 +256,7 @@ func (r *Result) addScope(revision, scope string, projects map[string]Project, s
 			}
 		}
 		c.Qualified = len(c.Reasons) == 0
-		c.RecommendationEvidence = saved.recommendations(id, c.Qualified && !saved.manifest.Incomplete && !saved.findings.Incomplete)
+		c.RecommendationEvidence = saved.evidence(id, c.Qualified && !saved.manifest.Incomplete && !saved.findings.Incomplete, held[id])
 		for _, reason := range c.Reasons {
 			r.Reasons = append(r.Reasons, fmt.Sprintf("%s %s: %s", scope, id, reason))
 		}

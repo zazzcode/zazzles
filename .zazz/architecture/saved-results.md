@@ -163,6 +163,9 @@ into `findings.json`.
 
 **Publication order.** The scanner writes `findings.json` first, reads it back, validates it as a pair with the new manifest, then
 writes the views and checks that the file did not change. `scan-run.json` comes last, through a rename that never replaces a file.
+The read-back runs the checks of `--validate-run` in three passes over the one open file, each of which must read the recorded size
+and digest, so the whole file is never held in memory; a file the passes do not accept is read whole and checked again, which gives
+the code and message (`streamedRun` in `report/run_publication.go`).
 So a folder with a manifest is complete, and a folder without one is not proof. This needs file operations that exist on macOS and
 Linux only; other systems refuse.
 

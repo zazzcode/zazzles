@@ -43,9 +43,12 @@ later. It uses the baseline the capture declares, because only those later
 commands know which baseline was pinned. A capture that does not bind adds a
 `comparison binding:` reason, so the result is not qualified and strict
 inspection exits 2; the objective and coverage stay readable. A difference
-in project roots names the declared and the inventory directories. A bundle
-without a comparison context, and `inspect` without a repository, behave as
-before. Verified by `TestInspectRepositoryBindsTheCapture` and
+in project roots names the declared and the inventory directories. A
+repository that cannot be read, or that does not hold the request's tree and
+inventory, stays a command error. A bundle without a comparison context, and
+`inspect` without a repository, behave as before. Verified by
+`TestInspectRepositoryBindsTheCapture`,
+`TestInspectRepositoryClearsAvailableRecommendations` and
 `TestSignedAuditJourney`.
 
 ## Implementation and review change log

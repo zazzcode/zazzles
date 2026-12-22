@@ -77,28 +77,45 @@ func Bind(repository string, req Request, baselineRevision string) error {
 }
 
 func (s *committedSnapshot) bind(req Request, baselineRevision string) error {
-	if !gitHex(baselineRevision) {
-		return fmt.Errorf("comparison capture binding requires a full baseline revision")
-	}
-	tree, projects, err := s.inventory(req.Revision)
+	expected, err := s.requestedProjects(req)
 	if err != nil {
 		return err
+	}
+	return s.bindCaptures(req, baselineRevision, expected)
+}
+
+// requestedProjects returns the request's projects by ID when they are the committed inventory
+// of its revision and tree.
+func (s *committedSnapshot) requestedProjects(req Request) (map[string]Project, error) {
+	tree, projects, err := s.inventory(req.Revision)
+	if err != nil {
+		return nil, err
 	}
 	expected, err := expectedProjects(req.Projects)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if tree != req.Tree || len(projects) != len(expected) {
-		return fmt.Errorf("requested tree or project inventory differs from the committed revision")
+		return nil, fmt.Errorf("requested tree or project inventory differs from the committed revision")
 	}
 	for _, p := range projects {
 		want := expected[p.ID]
 		if p.ID != want.ID || p.ExpectedLockSHA256 != want.ExpectedLockSHA256 || !sameSet(p.Members, want.Members) {
-			return fmt.Errorf("requested inventory for %s differs from the committed revision", p.ID)
+			return nil, fmt.Errorf("requested inventory for %s differs from the committed revision", p.ID)
 		}
 	}
-	inputs := make(map[string]map[string]committedInput, len(projects))
-	for _, p := range projects {
+	return expected, nil
+}
+
+// bindCaptures checks the request's saved captures against the committed inputs of its projects.
+func (s *committedSnapshot) bindCaptures(req Request, baselineRevision string, expected map[string]Project) error {
+	if !gitHex(baselineRevision) {
+		return fmt.Errorf("comparison capture binding requires a full baseline revision")
+	}
+	inputs := make(map[string]map[string]committedInput, len(expected))
+	for _, id := range slices.Sorted(maps.Keys(expected)) {
+		p := expected[id]
+		var err error
 		inputs[p.ID], err = s.committedInputs(p)
 		if err != nil {
 			return fmt.Errorf("%s: %w", p.ID, err)
@@ -169,7 +186,7 @@ func validateCaptureBinding(b Bundle, revision, baseline string, projects map[st
 		return m, err
 	}
 	if c.Declared.BaselineRevision != baseline {
-		return m, fmt.Errorf("comparison capture baseline revision does not match the pinned baseline")
+		return m, fmt.Errorf("comparison capture declares baseline revision %q, not the expected %q", c.Declared.BaselineRevision, baseline)
 	}
 	if !c.Observed.InputsStable {
 		return m, fmt.Errorf("comparison capture inputs were not stable")
@@ -208,9 +225,10 @@ func readComparisonCapture(root *os.Root, m manifest) (comparisonCapture, error)
 
 // InspectRepository is InspectCommitted that also binds the request's comparison capture to the
 // committed inventory, as Bind does before outcome, trials and init. A capture that does not bind
-// holds the result, so a wrong declaration shows at intake and not after the next capture. The
-// baseline is the one the capture declares: only the later commands know which one was pinned.
-// A bundle saved without a comparison context is inspected as before.
+// holds the result, so a wrong declaration shows at intake and not after the next capture. A
+// repository that cannot be read, or that does not hold the request's tree and inventory, is an
+// error. The baseline is the one the capture declares: only the later commands know which one was
+// pinned. A bundle saved without a comparison context is inspected as before.
 func InspectRepository(repository string, request Request) (Result, error) {
 	result, err := InspectCommitted(repository, request)
 	if err != nil {
@@ -220,8 +238,13 @@ func InspectRepository(repository string, request Request) (Result, error) {
 	if !saved {
 		return result, nil
 	}
+	snapshot := newSnapshot(repository)
+	expected, inventoryErr := snapshot.requestedProjects(request)
+	if inventoryErr != nil {
+		return result, inventoryErr
+	}
 	if err == nil {
-		err = Bind(repository, request, baseline)
+		err = snapshot.bindCaptures(request, baseline, expected)
 	}
 	if err != nil {
 		result.Reasons = append(result.Reasons, "comparison binding: "+err.Error())

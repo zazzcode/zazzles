@@ -49,6 +49,9 @@ is a planning decision. Exit 2 preserves the JSON and signals a planning
 hold. Read the reasons, recover within authority and rerun the check.
 A held Yarn project (below) also exits 2. When the only rows that are not
 ready are held Yarn rows, plan the other projects from their own rows.
+A top-level `comparison binding:` reason from `inspect` holds the whole
+capture, even when its coverage rows look ready: `outcome` would refuse it.
+Correct what the reason names and capture again before planning.
 Exit 1 means the command failed. Only use results from a validated capture.
 The `recommendations_available` field answers the same question in ordinary
 diagnostic output. It cannot establish runtime support, installed clearance

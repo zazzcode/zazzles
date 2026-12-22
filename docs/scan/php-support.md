@@ -38,6 +38,16 @@ A route is also found by the form of the code, whatever the framework is called:
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
 | A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
 
+A closure that registers routes is the body of a group, not the handler of a route, also when none of its routes
+is found because their targets are names in text or arrays:
+`$routes->scope('/', function ($r) { $r->connect('/a', ['controller' => 'Articles']); })` gives no route `ANY /`.
+It registers routes when a call in it, on one of its parameters or on the object of the call around it, hands over
+a path with a slash and after it a function, an array, a text or a closure, and does nothing with the result; a
+closure that such a call gets and that registers routes counts too. Its own dangerous calls are found under the
+function. An arrow function is never such a body. A handler that hands a path and a target to its own parameter
+without using the result, such as `$res->render('/a.html', $data);`, is taken for one, and its dangerous calls are
+then found under the function too.
+
 A path needs a slash before it, or a call that names an HTTP verb or a route (`Route::get('profile', ...)` has a
 route; `$routes->add('blog_list', '/blog')` reads `blog_list` as a name, not as a prefix). A path without a slash
 in another call, such as `$router->register('profile', ...)`, gives no route: the dangerous calls of its handler are

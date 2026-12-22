@@ -195,9 +195,10 @@ func (s *pythonSet) noteMarksOf(m *pythonModule, def *sitter.Node) {
 			continue
 		}
 		receiver, at := s.leftmostReceiver(m, d)
+		object := s.markObject(m, d)
 		for _, t := range targets {
 			s.addUse(m, parse.ValueUse{Definition: parse.Span(t.module.file, t.node), DefinitionKind: valueKind(t.node), Site: parse.SiteMark,
-				HandedTo: parse.HandedMark, Line: parse.Span(m.file, d.Parent()), Receiver: receiver, ReceiverAt: at}, d.Parent())
+				HandedTo: parse.HandedMark, Line: parse.Span(m.file, d.Parent()), Receiver: receiver, ReceiverAt: at, MarkObject: object}, d.Parent())
 		}
 	}
 	if bases := def.ChildByFieldName("superclasses"); def.Kind() == "class_definition" && bases != nil && bases.NamedChildCount() > 0 {
@@ -231,8 +232,14 @@ func (s *pythonSet) noteName(m *pythonModule, n *sitter.Node, family map[string]
 		return
 	case use == isCalled && p.Kind() == "decorator":
 		line = p // @register: the name of a definition in a mark
+		if !s.markObject(m, n) {
+			handed = parse.HandedMark // the decorator's own name: a value that the mark gets
+		}
 	case use == isCalled && p.Kind() == "call" && p.Parent() != nil && p.Parent().Kind() == "decorator":
 		line, result, value = p.Parent(), true, p // @limit(10)
+		if !s.markObject(m, p) {
+			handed = parse.HandedMark
+		}
 	case use == isCalled && p.Kind() == "call":
 		if line, call, handed = valuePlace(m, p); !parse.Handed(handed) {
 			return // a call of the definition, also when only a part of its result is handed
@@ -562,6 +569,29 @@ func assignedTo(m *pythonModule, value *sitter.Node) string {
 		return pyText(m, target)
 	}
 	return ""
+}
+
+// markObject reports a decorator expression that reads a member of its leftmost name, a
+// name bound to an object of the project that is no definition of the project: bus in
+// @bus.before (parse.ValueUse.MarkObject).
+func (s *pythonSet) markObject(m *pythonModule, d *sitter.Node) bool {
+	n := d
+	if n != nil && n.Kind() == "call" {
+		n = n.ChildByFieldName("function")
+	}
+	if n == nil || n.Kind() != "attribute" {
+		return false
+	}
+	for n != nil && n.Kind() == "attribute" {
+		n = n.ChildByFieldName("object")
+	}
+	if n == nil || n.Kind() != "identifier" {
+		return false
+	}
+	if _, ok := s.definition(m, n); ok {
+		return false
+	}
+	return s.receiverBinding(m, n) != nil
 }
 
 // leftmostReceiver returns the leftmost name of an expression, with its binding: bus in

@@ -166,7 +166,7 @@ def register(f):
 @register
 def task(x):
     pass
-`}, []string{"function@2 value 5", "function@6 mark 5 to mark by register"}},
+`}, []string{"function@2 value 5 to mark", "function@6 mark 5 to mark by register"}}, // 06 revision: the decorator's own name is a value the mark gets
 		{"value in a statement", map[string]string{"app.py": `def show(req):
     pass
 HANDLERS = [show]

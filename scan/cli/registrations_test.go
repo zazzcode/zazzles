@@ -543,6 +543,109 @@ export class RoleGuard { canActivate() { return true; } }
 			"src/Controller/OrdersController.php:8 class@src/Guard/AuthGuard.php:4 - own line [/orders/one /orders/two]",
 		}},
 	})
+	// Marks (06 revision V3): a mark gives a row of the marked definition only through an
+	// object of the project (events, bus); a mark of a package gives none; a project
+	// decorator's own name or call, and a project class named as an attribute, is a value
+	// that the mark gets, tied by the mark on the handler.
+	checkRegistrationCases(t, map[string]registrationCase{
+		"marks python": {"py", map[string]string{
+			"app.py": `import os
+from hooks import Pipeline, shared
+from auth import any_owner, limit, Checks
+
+bus = Pipeline()
+
+
+@any_owner
+def view(req):
+    os.system(req.args["v"])
+
+
+@limit(5)
+def view2(req):
+    os.system(req.args["w"])
+
+
+@shared()
+@bus.before
+def hook(req):
+    return req
+
+
+@Checks.strict
+def view3(req):
+    os.system(req.args["z"])
+
+
+bus.route("/v", view)
+bus.route("/w", view2)
+bus.route("/z", view3)
+`,
+			"auth.py": `def any_owner(f):
+    return f
+
+
+def limit(n):
+    return lambda f: f
+
+
+class Checks:
+    @staticmethod
+    def strict(f):
+        return f
+`,
+		}, []string{
+			"app.py:13 function@auth.py:5 result - own line [/w]",
+			"app.py:19 function@app.py:20 bus same object [/v /w /z]", // through the object bus only
+			"app.py:24 method@auth.py:11 - own line [/z]",
+			"app.py:8 function@auth.py:1 - own line [/v]",
+		}},
+		"marks javascript": {"js", map[string]string{
+			"orders.controller.ts": `import { Controller, Get } from '@nestjs/common';
+import { Shared } from 'quillkit';
+import { Public, Roles, events } from './deco';
+
+@Controller('orders')
+export class OrdersController {
+  @Get('one')
+  @Public()
+  one() { return 1; }
+
+  @Get('two')
+  @Roles('admin')
+  two() { return 2; }
+}
+
+@Shared()
+export class Svc {
+  @Shared()
+  run() { return 1; }
+}
+
+export class Hooks {
+  @events.on('x')
+  handle() { return 1; }
+}
+`,
+			"deco.ts": `import { makeEvents } from 'quillkit';
+export const Public = () => (t: any, k: any, d: any) => d;
+export function Roles(...r: string[]) { return (t: any, k: any, d: any) => d; }
+export const events = makeEvents();
+`,
+		}, []string{
+			"orders.controller.ts:12 function@deco.ts:3 result - own line [/orders/two]",
+			"orders.controller.ts:23 method@orders.controller.ts:24 events none []",
+			"orders.controller.ts:8 function@deco.ts:2 result - own line [/orders/one]",
+		}},
+		"marks php": {"php", map[string]string{
+			"composer.json":                       `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"src/Controller/OrdersController.php": "<?php\nnamespace App\\Controller;\n\nuse App\\Attr\\Guarded;\nuse Symfony\\Component\\Routing\\Attribute\\Route;\n\nclass OrdersController\n{\n    #[Route('/orders/one')]\n    #[Guarded]\n    public function one() { return 1; }\n}\n",
+			"src/Attr/Guarded.php":                "<?php\nnamespace App\\Attr;\n\n#[\\Attribute]\nclass Guarded {}\n",
+			"src/Entity/Item.php":                 "<?php\nnamespace App\\Entity;\n\nuse Quill\\Mapping as QM;\n\n#[QM\\Entity]\nclass Item\n{\n    #[QM\\Hook]\n    public function touch() { return 1; }\n}\n",
+		}, []string{
+			"src/Controller/OrdersController.php:10 class@src/Attr/Guarded.php:4 - own line [/orders/one]",
+		}},
+	})
 }
 
 // copyApplication reads the files of a test application, to be changed in a copy.

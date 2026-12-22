@@ -146,7 +146,7 @@ class Jobs {
   @guard
   run(req) {}
 }
-`, []string{"function@1 value 3", "method@4 mark 3 to mark by guard"}},
+`, []string{"function@1 value 3 to mark", "method@4 mark 3 to mark by guard"}}, // 06 revision: the decorator's own name is a value the mark gets
 		{"value in a statement", "app.js", `function show(req) {}
 const handlers = [show];
 function pick() { return show; }

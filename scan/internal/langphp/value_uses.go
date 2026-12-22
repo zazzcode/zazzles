@@ -256,6 +256,14 @@ func (s *phpSet) noteAttributes(m *phpModule, targets []phpDefinition, list *sit
 			s.addUse(m, parse.ValueUse{Definition: parse.Span(t.module.file, t.node), DefinitionKind: phpValueKind(t.node), Site: parse.SiteMark,
 				HandedTo: parse.HandedMark, Line: parse.Span(m.file, a), Receiver: receiver, ReceiverAt: at}, a)
 		}
+		if at != nil {
+			// The attribute's own name, a class of the project: a value that the mark gets,
+			// with no object. An attribute reads no member of an object, so it never hands
+			// the definition to one (parse.ValueUse.MarkObject stays false).
+			name := a.NamedChild(0)
+			s.addUse(m, parse.ValueUse{Definition: *at, DefinitionKind: parse.ValueClass, Site: parse.SiteValue, HandedTo: parse.HandedMark, Line: parse.Span(m.file, a),
+				Value: parse.Span(m.file, name)}, a)
+		}
 	})
 }
 

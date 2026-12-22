@@ -177,6 +177,14 @@ type ValueUse struct {
 	// project: a name of a package, such as the decorator in @guarded(AdminGuard). Such a
 	// receiver is no object of the project.
 	ReceiverPackage bool
+	// MarkObject says that a mark (SiteMark) reads a member of its leftmost name, and that
+	// the name is bound to an object of the project, not to a definition: bus in
+	// @bus.before, pipe in @pipe.on_fail(404). Only such a mark hands the definition to an
+	// object. A mark that is a name or a call of one (@any_owner, @Shared()), and a member
+	// of a package, a module or a class (@auth.require), is the decorator itself: its own
+	// name, when it names a definition of the project, is a value that the mark gets (06,
+	// the owner's revision of 2026-12-21).
+	MarkObject bool
 }
 
 // What a value on a call is, when it names no definition of the project (CallValue).

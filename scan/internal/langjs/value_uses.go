@@ -249,12 +249,18 @@ func (x *rootSearch) noteValue(at originRef) {
 	switch {
 	case called != nil && called.Parent() != nil && called.Parent().Kind() == "decorator":
 		line = called.Parent() // @register('x')
+		if !x.markObject(m, line) {
+			handed = parse.HandedMark // the decorator's own name: a value that the mark gets
+		}
 	case called != nil:
 		if line, holder, handed = jsValuePlace(m, called); !parse.Handed(handed) {
 			return // a call of it, also when only a part of its result is handed
 		}
 	case p.Kind() == "decorator":
 		line = p // @guard
+		if !x.markObject(m, line) {
+			handed = parse.HandedMark
+		}
 	default:
 		if arg := argumentOf(e); arg != nil && arg.Parent() != nil && x.set.languageCallback(m, arg.Parent().Parent(), arg) {
 			return
@@ -390,7 +396,30 @@ func (x *rootSearch) addMark(m *sourceModule, target, d *sitter.Node) {
 	if d.NamedChildCount() > 0 {
 		u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, d.NamedChild(0))
 	}
+	u.MarkObject = x.markObject(m, d)
 	x.addUse(m, u, d)
+}
+
+// markObject reports a decorator that reads a member of its leftmost name, a name bound
+// to an object of the project that names no definition of the project: bus in
+// @bus.before (parse.ValueUse.MarkObject).
+func (x *rootSearch) markObject(m *sourceModule, d *sitter.Node) bool {
+	if d == nil || d.NamedChildCount() == 0 {
+		return false
+	}
+	n := unwrapTS(d.NamedChild(0))
+	if n != nil && n.Kind() == "call_expression" {
+		n = unwrapTS(calleeOf(n))
+	}
+	if n == nil || n.Kind() != "member_expression" {
+		return false
+	}
+	id := jsLeftmostName(n)
+	if id == nil || x.binding(m, id) == nil {
+		return false
+	}
+	targets, _ := x.valueTargets(m, id)
+	return len(targets) == 0
 }
 
 // noteInline notes a function written in place. It is none where it is the value of a

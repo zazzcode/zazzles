@@ -162,6 +162,9 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 		if !selected(u, &out) {
 			continue
 		}
+		if u.Site == SiteMark && !u.MarkObject {
+			continue // a mark of a package or a decorator of the project: its values give the rows
+		}
 		if copies.of(u) || dropped(u, entries, classes) {
 			continue
 		}

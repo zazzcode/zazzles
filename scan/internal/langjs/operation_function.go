@@ -73,8 +73,10 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 // jsReturnGrammar is the grammar table of parse.Returned for JavaScript and
 // TypeScript: the operand of a return statement or the body of an arrow
 // function, read through parentheses, type wrappers, either branch of a
-// conditional and either operand of &&, || and ??, whose value is one of
-// their operands.
+// conditional, the last operand of the comma operator, either operand of ||
+// and ??, whose value is one of their operands, and the right operand of &&.
+// The left operand of && is no place: a function is truthy, so the value of
+// f && x is x.
 var jsReturnGrammar = &parse.ReturnGrammar{
 	Return: "return_statement",
 	Body:   map[string]bool{"arrow_function": true},
@@ -85,10 +87,11 @@ var jsReturnGrammar = &parse.ReturnGrammar{
 		"non_null_expression":      parse.AnyOperand,
 		"type_assertion":           parse.AnyOperand,
 		"ternary_expression":       {{Field: "consequence"}, {Field: "alternative"}},
+		"sequence_expression":      {{Last: true}},
 	},
 	Operators: map[string]map[string][]parse.Operand{
 		"binary_expression": {
-			"&&": {{Field: "left"}, {Field: "right"}},
+			"&&": {{Field: "right"}},
 			"||": {{Field: "left"}, {Field: "right"}},
 			"??": {{Field: "left"}, {Field: "right"}},
 		},

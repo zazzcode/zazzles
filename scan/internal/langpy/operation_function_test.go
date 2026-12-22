@@ -79,12 +79,14 @@ func TestOperationFunctionPython(t *testing.T) {
 
 // TestReturnedFunctionReference names a lambda that its factory returns
 // (contract 06, 06.R): the operand of a return statement or the body of a
-// lambda, through parentheses, a branch of a conditional expression and an
-// operand of and and or, the operators whose value is one of their operands.
+// lambda, through parentheses, a branch of a conditional expression, the
+// value of an assignment expression (:=), an operand of or and the right
+// operand of and, the places where the value can be the lambda.
 // It gets its own bytes and the label "function returned by" its nearest
 // labelled factory, never the factory's bytes. A returned inner def keeps its
 // own name. A returned lambda inside another one takes the nearest. An
-// argument, a tuple, module code and a factory without a label give none.
+// argument, a tuple, module code, the left operand of and, a factory without
+// a label and a syntax error in the factory or in the lambda give none.
 func TestReturnedFunctionReference(t *testing.T) {
 	parser, err := parse.OpenParser(python.Language())
 	if err != nil {
@@ -102,6 +104,8 @@ func TestReturnedFunctionReference(t *testing.T) {
 		{"other branch of a conditional", "def make(c):\n    return None if c else lambda: sink()\n", "function returned by make", "lambda: sink()"},
 		{"or operand", "def make(h):\n    return h or (lambda: sink())\n", "function returned by make", "lambda: sink()"},
 		{"and operand", "def make(c):\n    return c and (lambda: sink())\n", "function returned by make", "lambda: sink()"},
+		{"left operand of and", "def make(x):\n    return (lambda: sink()) and x\n", "", ""},
+		{"assignment expression", "def make():\n    return (f := lambda: sink())\n", "function returned by make", "lambda: sink()"},
 		{"nested returns take the nearest", "def make():\n    return lambda: lambda e: sink()\n", "function returned by make", "lambda e: sink()"},
 		{"returned by a nested def", "def make():\n    def inner():\n        return lambda: sink()\n    return inner\n", "function returned by inner", "lambda: sink()"},
 		{"returned inner def keeps its name", "def make():\n    def inner():\n        sink()\n    return inner\n", "inner", "def inner():\n        sink()"},
@@ -113,6 +117,9 @@ func TestReturnedFunctionReference(t *testing.T) {
 		{"tuple", "def make():\n    return (lambda: sink()), 1\n", "", ""},
 		{"argument of a returned call", "def make():\n    return wrap(lambda: sink())\n", "", ""},
 		{"returned by an argument", "f(lambda: lambda: sink())\n", "", ""},
+		{"returned by a callback", "def make(items):\n    return map(lambda i: lambda: sink(), items)\n", "", ""},
+		{"factory with a syntax error", "def make():\n    x = = 1\n    return lambda: sink()\n", "", ""},
+		{"syntax error in the returned lambda", "def make():\n    return lambda: [sink(), = 1]\n", "", ""},
 		{"module code", "sink()\n", "", ""},
 	}
 	for _, c := range cases {

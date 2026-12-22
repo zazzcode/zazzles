@@ -72,18 +72,22 @@ func pyLambdaLabel(n *sitter.Node, src []byte) string {
 // pyReturnGrammar is the grammar table of parse.Returned for Python: the
 // operand of a return statement or the body of a lambda, read through
 // parentheses, either branch of a conditional expression (a if c else b: its
-// first and last operand; the condition stands between them) and either
-// operand of and and or, whose value is one of their operands.
+// first and last operand; the condition stands between them), the value of
+// an assignment expression (name := value), either operand of or, whose
+// value is one of its operands, and the right operand of and. The left
+// operand of and is no place: a function is truthy, so the value of f and x
+// is x.
 var pyReturnGrammar = &parse.ReturnGrammar{
 	Return: "return_statement",
 	Body:   map[string]bool{"lambda": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression": parse.AnyOperand,
 		"conditional_expression":   {{First: true}, {Last: true}},
+		"named_expression":         {{Field: "value"}},
 	},
 	Operators: map[string]map[string][]parse.Operand{
 		"boolean_operator": {
-			"and": {{Field: "left"}, {Field: "right"}},
+			"and": {{Field: "right"}},
 			"or":  {{Field: "left"}, {Field: "right"}},
 		},
 	},

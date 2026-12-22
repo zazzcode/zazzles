@@ -123,12 +123,13 @@ func TestOperationFunctionJS(t *testing.T) {
 // TestReturnedFunctionReference names a callable without a name of its own
 // that its factory returns (contract 06, 06.R): the operand of a return
 // statement or the body of an arrow function, through parentheses, type
-// wrappers, a branch of a conditional and an operand of &&, || and ??, the
-// operators whose value is one of their operands. It gets
-// its own bytes and the label "function returned by" its nearest labelled
+// wrappers, a branch of a conditional, the last operand of the comma
+// operator, an operand of || and ?? and the right operand of &&, the places
+// where the value can be the function. It gets its own bytes and the label "function returned by" its nearest labelled
 // factory, never the factory's bytes. A returned callable inside another one
-// takes the nearest. An argument, an IIFE, top-level code and a factory
-// without a label give none.
+// takes the nearest. An argument, an IIFE, top-level code, the left operand
+// of &&, a factory without a label and a syntax error in the factory or in
+// the returned function give none.
 func TestReturnedFunctionReference(t *testing.T) {
 	parsers, err := newParsers()
 	if err != nil {
@@ -162,6 +163,10 @@ func TestReturnedFunctionReference(t *testing.T) {
 		{"argument of a returned call", "a.js", "function make() { return wrap((req) => { sink(); }); }", "", ""},
 		{"condition of a conditional", "a.js", "function make() { return (() => { sink(); }) ? a : b; }", "", ""},
 		{"and operand", "a.js", "function make(c) { return c && (() => { sink(); }); }", "function returned by make", "() => { sink(); }"},
+		{"left operand of and", "a.js", "function make(x) { return (() => { sink(); }) && x; }", "", ""},
+		{"comma operator, last operand", "a.js", "function make() { return (0, (req) => { sink(); }); }", "function returned by make", "(req) => { sink(); }"},
+		{"comma operator, last operand before a comment", "a.js", "function make() { return (0, (req) => { sink(); } /* last */); }", "function returned by make", "(req) => { sink(); }"},
+		{"comma operator, earlier operand", "a.js", "function make() { return ((req) => { sink(); }), 0; }", "", ""},
 		{"comparison operand", "a.js", "function make() { return (() => { sink(); }) === f; }", "", ""},
 		{"returned IIFE", "a.js", "function make() { return (() => { sink(); })(); }", "", ""},
 		{"returned by an IIFE", "a.js", "const h = (function () { return (req) => { sink(); }; })();", "", ""},
@@ -169,6 +174,7 @@ func TestReturnedFunctionReference(t *testing.T) {
 		{"returned by an argument", "a.js", "app.use(() => (req, res) => { sink(); });", "", ""},
 		{"top level", "a.js", "sink();", "", ""},
 		{"factory with a syntax error", "a.js", "function make() { let = ; return () => { sink(); }; }", "", ""},
+		{"syntax error in the returned function", "a.js", "function make() { return () => { let = ; sink(); }; }", "", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

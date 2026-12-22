@@ -246,8 +246,12 @@ func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, 
 // named after the nearest labelled factory and keeps its own range. Any
 // other factory, a factory with a syntax error, no factory, a label that
 // cannot be saved and the step bound give "". steps goes on counting the
-// nodes visited. Rule: contract 06, section 4, "a function returned without a
-// name".
+// nodes visited. The own-code test and the list of decorators are defence:
+// the nearest callable around a return statement or an expression body
+// always holds it in its body, so the test cannot fail today; it is kept so
+// that a later grammar entry cannot credit a callable for code in its name
+// or decorators. Rule: contract 06, section 4, "a function returned without
+// a name".
 func returnedLabel(fn *sitter.Node, label CallableLabel, decorator Decorator, steps int) (string, int) {
 	inner := fn
 	var decorators []*sitter.Node

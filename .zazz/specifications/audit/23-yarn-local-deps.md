@@ -315,3 +315,16 @@ state the new behavior; the run log records the evidence.
 13. Fixtures match Yarn's output: `uid ""` on the v1 `link:` entry and `::hash=…&locator=` on the
     Berry `file:` tarball.
 14. The rules page names every D-3 refusal, the control character and `.` included.
+
+### Amendment (2026-12-21): a followed local package is no project of its own
+
+Found by the Yarn sample capture (#407): a Yarn 1 root's `file:./tools/<dir>` development
+dependency was followed by the lockfile (D-3, D-6) but discovery also listed `tools/<dir>` as an
+npm project with no lockfile, so the run was incomplete and the SBOM gained an unavailable input.
+Discovery now treats a local package whose dependencies the owner's lockfile records as part of
+the owner's project, as it treats a workspace member: a followed Yarn `file:` or `portal:` entry
+(Berry by its joined path; Yarn 1 under each root, member or local package whose `package.json`
+declares the entry's exact descriptor) and a directory an npm v2 or v3 lockfile links to and
+records. A `link:` package, a directory the lockfile does not record and one that keeps its own
+lockfile stay projects of their own. No saved field changes (`TestDetectLocalPackages` in
+`audit/internal/run`; `docs/audit/reference/rules/discovery.md`).

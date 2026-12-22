@@ -154,6 +154,8 @@ func IsProjectRoot(dir string) bool {
 func collect(root string, dirs map[string]*directory, order []string, result *Discovery) {
 	projectList := collectPython(root, dirs, order, result)
 	owners := make(map[string]int)
+	// locals holds the local packages an owner's lockfile installs: part of that owner's project.
+	locals := make(map[string]bool)
 	var candidates []string
 	for _, rel := range order {
 		if dirs[rel].files["package.json"] != nil {
@@ -166,7 +168,7 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 		if hasNode {
 			if owner, member := owners[rel]; member {
 				memberLockfile(result, &projectList[owner], rel, d)
-			} else {
+			} else if !locals[rel] {
 				members, err := workspaceMembers(root, d, candidates, node.Ecosystem)
 				if err != nil {
 					members = []string{"."}
@@ -190,6 +192,13 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 					}
 				}
 				node.Workspaces = members
+				// A local package that keeps a lockfile of its own stays its own project.
+				for _, local := range localPackages(root, d, node, members, dirs) {
+					full := path.Join(rel, local)
+					if _, member := owners[full]; !member && dirs[full] != nil && len(dirs[full].nodeLocks()) == 0 {
+						locals[full] = true
+					}
+				}
 				projectList = append(projectList, node)
 			}
 		}

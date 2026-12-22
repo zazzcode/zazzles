@@ -244,7 +244,8 @@ directory and fetches, clones or builds no git or URL source.
   `shared@link:shared`; a path that leaves the project after the join is not followed. Yarn 1
   does not record the declarer, so the path is as written and may not contain `..`; a bare
   `./` range counts as `file:`. A local package is not public, gets no candidate and is not in
-  the SBOM, as a workspace member is not.
+  the SBOM, as a workspace member is not. Discovery does not list its directory as a
+  [project of its own](discovery.md#projects-and-workspaces) unless it keeps its own lockfile.
 - **`link:` packages** are followed with no dependencies, because Yarn installs none for them,
   and have no version.
 - **Git and URL packages** are listed in the SBOM by name and version with their origin and, for

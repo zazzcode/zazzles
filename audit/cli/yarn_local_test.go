@@ -188,3 +188,74 @@ func TestYarnSourcesNoNetwork(t *testing.T) {
 		}
 	}
 }
+
+// #436 (Audit 23 D-3): in a Yarn 1 workspace whose members both declare file:../shared, a run
+// reads the shared package and its own file:../util as part of the root's project, keeps the path
+// that leaves the project a gap, scopes what they bring in through both members, and replays byte
+// for byte with the target removed.
+func TestYarnV1ParentPathRun(t *testing.T) {
+	parallel(t)
+	target := yarnTarget(t, "v1-parent-path")
+	yarnScanner(t, vulnerableRows(t, fixture(t, filepath.Join("yarn", "v1-parent-path"), "all.json"), "zz-reg-shared", "zz-reg-util"), 1, "")
+	root := t.TempDir()
+	out, replay := filepath.Join(root, "out"), filepath.Join(root, "replay")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--remediation-facts", "--offline", "--no-cache")
+	f := findings(t, out)
+	if len(f.Projects) != 1 {
+		t.Fatalf("projects %+v", f.Projects)
+	}
+	p := yarnProject(t, f)
+	want := map[string][]string{
+		"zz-reg-shared": {"packages/a:zz-shared>zz-reg-shared", "packages/b:zz-shared>zz-reg-shared"},
+		"zz-reg-util":   {"packages/a:zz-shared>zz-util>zz-reg-util", "packages/b:zz-shared>zz-util>zz-reg-util"},
+	}
+	if p.Dir != "." || p.Status != "audited" || len(p.Libraries) != len(want) {
+		t.Fatalf("project %+v", p)
+	}
+	for _, l := range p.Libraries {
+		var got []string
+		for _, path := range l.Paths {
+			got = append(got, path.Workspace+":"+strings.Join(path.Chain, ">"))
+		}
+		if l.Scope != "prod" || !slices.Equal(got, want[l.Name]) {
+			t.Errorf("%s: %s %q, want prod %q", l.Name, l.Scope, got, want[l.Name])
+		}
+	}
+	unread := "1 locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory"
+	if limits := projectLimits(f, p); !slices.Contains(limits, unread) {
+		t.Errorf("limits %q", limits)
+	}
+	var c copyCompanion
+	if err := json.Unmarshal(get(t, filepath.Join(out, companionName)), &c); err != nil {
+		t.Fatal(err)
+	}
+	a := c.Projects[0]
+	if a.Status != "partial" || !slices.Equal(a.Reasons, []string{"unsupported_resolution"}) {
+		t.Fatalf("assessment %s %q", a.Status, a.Reasons)
+	}
+	for _, location := range []string{"zz-reg-shared@1.0.0", "zz-reg-util@1.0.0"} {
+		i := slices.IndexFunc(a.Copies, func(c facts.Copy) bool { return c.Location == location })
+		var members []string
+		if i >= 0 {
+			for _, m := range a.Copies[i].Members {
+				members = append(members, m.Dir+":"+m.Scope)
+			}
+		}
+		if i < 0 || a.Copies[i].Status != "affected" || !slices.Equal(members, []string{"packages/a:prod", "packages/b:dev"}) {
+			t.Errorf("%s: copy %+v", location, a.Copies)
+		}
+	}
+	if err := os.RemoveAll(target); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, 0, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	for _, file := range []string{"findings.json", "report.html", "summary.md", "sbom.cdx.json", companionName, "raw/run.json"} {
+		before, after := get(t, filepath.Join(out, file)), get(t, filepath.Join(replay, file))
+		if file == "raw/run.json" {
+			before, after = withoutRunRecord(t, before), withoutRunRecord(t, after)
+		}
+		if !bytes.Equal(withoutReplayMarker(before), withoutReplayMarker(after)) {
+			t.Errorf("replay changed %s", file)
+		}
+	}
+}

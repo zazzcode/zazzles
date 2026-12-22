@@ -1,10 +1,5 @@
 package digest
 
-import (
-	"maps"
-	"slices"
-)
-
 // placedMove is a location an earlier row moves, the row's position and the target.
 type placedMove struct {
 	position int
@@ -12,9 +7,8 @@ type placedMove struct {
 }
 
 // assignCommands decides each package and set row's commands once every row's position is
-// known. An override member writes one version-scoped key per installed version when that
-// template is confirmed; otherwise a flat key only when it is safe. A member command that
-// would change a copy an earlier row moves to another version is withheld.
+// known. An override member writes a flat key, and only when it is safe (overrideMember). A
+// member command that would change a copy an earlier row moves to another version is withheld.
 func (b *projectBuilder) assignCommands() {
 	cc := b.commandContext()
 	moved := b.placedMoves()
@@ -112,47 +106,27 @@ func (b *projectBuilder) installed(name string) map[string]string {
 	return out
 }
 
+// overrideMember is one override member's commands: a flat key, which forces every installed copy
+// of the name, so it is written only when every copy is a member copy with one target and no other
+// row moves the name. There is no version-scoped key: npm, pnpm and Yarn match one against the
+// range a dependent asks for, not the installed version, so it can move copies the record does
+// not cover.
 func (b *projectBuilder) overrideMember(cc commandContext, m *row, position int, moved map[string][]placedMove) ([]string, string) {
 	if !cc.implemented() {
 		return nil, commandNotImpl
 	}
-	targets := map[string]string{}
-	for _, mv := range m.moves {
-		if to, seen := targets[mv.from]; seen && to != mv.to {
-			return nil, commandUnverified
-		}
-		targets[mv.from] = mv.to
-	}
-	installed := b.installed(m.name)
-	conflicts := func(version, to string) bool {
-		for location, at := range installed {
-			if version != "" && at != version {
-				continue
-			}
-			for _, p := range moved[location] {
-				if p.position < position && p.to != to {
-					return true
-				}
-			}
-		}
-		return false
-	}
-	// Yarn matches a resolutions key against the declared range, not the installed version, so
-	// it has no version-scoped key.
-	if cc.tool != "yarn" && cc.confirmations.allows(cc.tool, cc.version, TemplateOverrideScoped) {
-		var keys []OverrideMove
-		for _, from := range slices.SortedFunc(maps.Keys(targets), b.compare) {
-			if conflicts(from, targets[from]) {
-				b.withheld++
-				return nil, commandConflict
-			}
-			keys = append(keys, OverrideMove{Name: m.name, From: from, To: targets[from]})
-		}
-		return cc.scopedOverrideCommands(keys)
-	}
 	to := uniformTarget(m)
 	if to == "" || !cc.confirmations.allows(cc.tool, cc.version, TemplateOverride) {
 		return nil, commandUnverified
+	}
+	installed := b.installed(m.name)
+	for location := range installed {
+		for _, p := range moved[location] {
+			if p.position < position && p.to != to {
+				b.withheld++
+				return nil, commandConflict
+			}
+		}
 	}
 	for location := range installed {
 		if _, member := m.moves[location]; !member {
@@ -168,10 +142,6 @@ func (b *projectBuilder) overrideMember(cc commandContext, m *row, position int,
 		if r.own != nil && r.subject.name == m.name {
 			return nil, commandUnverified
 		}
-	}
-	if conflicts("", to) {
-		b.withheld++
-		return nil, commandConflict
 	}
 	return cc.overrideCommands([][2]string{{m.name, to}})
 }

@@ -21,11 +21,6 @@ const (
 	TemplateInstall  Template = "install"
 	TemplateRefresh  Template = "refresh"
 	TemplateOverride Template = "override"
-	// TemplateOverrideScoped writes one override key per name and installed version,
-	// `overrides[<name>@<from>]=<to>`. npm and pnpm match the key against the range a dependent
-	// asks for, so it also forces a copy at another version whose dependent's range admits
-	// <from>; it is confirmed nowhere (the table below).
-	TemplateOverrideScoped Template = "override-scoped"
 )
 
 // Confirmations records, per tool and template, the tool major versions the hand-run
@@ -44,12 +39,12 @@ type Confirmations map[string]map[Template][]int
 //     dropped the declaration from the manifest and its copy from the lockfile and left the
 //     other dependencies locked, with no request beyond the local stub. pnpm's workspace forms
 //     were run on 2026-12-22 (below).
-//   - npm 12, rerun on 2026-12-22 (npm 12.2.0, node 24.21.0): the version-scoped override key
-//     `npm pkg set 'overrides[<name>@<from>]=<to>'` also moved a copy at another version whose
+//   - npm 12, rerun on 2026-12-22 (npm 12.2.0, node 24.21.0): a version-scoped override key,
+//     `npm pkg set 'overrides[<name>@<from>]=<to>'`, also moved a copy at another version whose
 //     dependent asks for a range that admits <from> (a ^1.0.0 dependent installed at 1.0.1, for
 //     the key <name>@1.0.0): npm matches the key against the range a dependent asks for, not the
-//     installed version. It passed on 2026-12-08 only because the other copy was pinned exactly.
-//     It is no longer confirmed; an npm member gets the flat key under its guards.
+//     installed version. So there is no template for such a key; an override member gets the flat
+//     key under its guards. The check keeps the case as evidence.
 //
 // The pnpm row follows the runs of 2026-12-22 with pnpm 11.25.0 and pnpm 12.23.0 (node 24.21.0),
 // each on a single project and on a workspace whose pnpm-workspace.yaml has comments and an
@@ -69,8 +64,8 @@ type Confirmations map[string]map[Template][]int
 //     lock; the tree passes the configuration gate and discovery finds the same project.
 //     `pnpm pkg set` of pnpm.overrides fails there, and pnpm 11 reads no pnpm.overrides from
 //     package.json.
-//   - override-scoped failed on both majors, as on npm: the `<name>@<from>` key also moved the
-//     copy at another version whose dependent's range admits <from>.
+//   - a `<name>@<from>` key also moved the copy at another version whose dependent's range
+//     admits <from>, on both majors, as on npm.
 //
 // The yarn row is keyed on the Yarn line, not the tool version, and follows the recorded runs of
 // real Yarn 1.22.22 and Yarn 4.19.0 (audit/testdata/yarn-commands/confirmations.json, written by
@@ -302,42 +297,6 @@ func (cc commandContext) overrideCommands(members [][2]string) ([]string, string
 			continue
 		}
 		out = append(out, cc.tool+" pkg set '"+key+"["+m[0]+"]="+m[1]+"'")
-	}
-	if len(out) == 0 {
-		return nil, commandUnverified
-	}
-	return append(out, finish), ""
-}
-
-// OverrideMove is one override of a set member: the package, the installed version it
-// replaces and the forced target.
-type OverrideMove struct{ Name, From, To string }
-
-// scopedOverrideCommands are the version-scoped override template: one pkg set per (name,
-// installed version) with the exact version in the key, then one lockfile-only install.
-func (cc commandContext) scopedOverrideCommands(moves []OverrideMove) ([]string, string) {
-	if !cc.implemented() {
-		return nil, commandNotImpl
-	}
-	if !cc.confirmations.allows(cc.tool, cc.version, TemplateOverrideScoped) {
-		return nil, commandUnverified
-	}
-	if cc.tool == "pnpm" {
-		keys := map[string]string{}
-		for _, m := range moves {
-			if validName(m.Name) && validVersion(m.From) && validVersion(m.To) {
-				keys[m.Name+"@"+m.From] = m.To
-			}
-		}
-		return cc.pnpmOverride(keys)
-	}
-	key, finish := "overrides", "npm install --package-lock-only"
-	var out []string
-	for _, m := range moves {
-		if !validName(m.Name) || !validVersion(m.From) || !validVersion(m.To) {
-			continue
-		}
-		out = append(out, cc.tool+" pkg set '"+key+"["+m.Name+"@"+m.From+"]="+m.To+"'")
 	}
 	if len(out) == 0 {
 		return nil, commandUnverified

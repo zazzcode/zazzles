@@ -44,11 +44,6 @@ func TestPnpmCommands(t *testing.T) {
 		if got, reason := cc.overrideCommands([][2]string{{"zz-a.js", "1.0.1"}, {"@zz-scope/c", "2.0.0"}, {"bad name!", "1.0.0"}}); !slices.Equal(got, pnpmSet(`{"@zz-scope/c":"2.0.0","zz-a.js":"1.0.1"}`)) {
 			t.Errorf("%s override %v %q", version, got, reason)
 		}
-		// The version-scoped key reaches every dependent whose range admits the version, so it
-		// is not confirmed for pnpm.
-		if got, reason := cc.scopedOverrideCommands([]OverrideMove{{Name: "zz-a", From: "1.0.0", To: "2.0.0"}}); got != nil || reason != commandUnverified {
-			t.Errorf("%s scoped override %v %q", version, got, reason)
-		}
 	}
 	for _, version := range []string{"10.20.0", "13.0.0", ""} {
 		cc := pnpmContext(version, false, none)
@@ -77,40 +72,27 @@ func TestPnpmCommands(t *testing.T) {
 		}
 	}
 
-	scoped := Confirmations{"pnpm": {TemplateOverrideScoped: {11}}}
 	for _, tc := range []struct {
 		name     string
 		existing map[string]string
 		moves    [][2]string
-		scoped   []OverrideMove
 		want     []string
 	}{
 		{"existing overrides are kept, keys and values", map[string]string{"zz-old": "1.2.3", "zz-p>zz-q": ">=2.0.0 <3", "@zz-scope/d@1.0.0": "1.0.4"},
-			[][2]string{{"zz-a", "1.0.1"}}, nil, pnpmSet(`{"@zz-scope/d@1.0.0":"1.0.4","zz-a":"1.0.1","zz-old":"1.2.3","zz-p>zz-q":">=2.0.0 <3"}`)},
-		{"the same key with the same value", map[string]string{"zz-a": "1.0.1"}, [][2]string{{"zz-a", "1.0.1"}}, nil, pnpmSet(`{"zz-a":"1.0.1"}`)},
-		{"the same key with another value", map[string]string{"zz-a": "1.0.0"}, [][2]string{{"zz-a", "1.0.1"}}, nil, nil},
-		{"a version-scoped key for the name", map[string]string{"zz-a@1.0.0": "1.0.1"}, [][2]string{{"zz-a", "2.0.0"}}, nil, nil},
-		{"a parent>name key for the name", map[string]string{"zz-p>zz-a": "1.0.1"}, [][2]string{{"zz-a", "2.0.0"}}, nil, nil},
-		{"a scoped name keeps its own key", map[string]string{"@zz-scope/a": "1.0.0"}, [][2]string{{"zz-a", "2.0.0"}}, nil, pnpmSet(`{"@zz-scope/a":"1.0.0","zz-a":"2.0.0"}`)},
-		{"a link value", map[string]string{"zz-o": "link:../zz-o"}, [][2]string{{"zz-a", "1.0.1"}}, nil, nil},
-		{"an alias value", map[string]string{"zz-o": "npm:zz-p@1.0.0"}, [][2]string{{"zz-a", "1.0.1"}}, nil, nil},
-		{"a removal value", map[string]string{"zz-o": "-"}, [][2]string{{"zz-a", "1.0.1"}}, nil, nil},
-		{"a value that is not a scalar", map[string]string{"zz-o": ""}, [][2]string{{"zz-a", "1.0.1"}}, nil, nil},
-		{"the lock's overrides not known", nil, [][2]string{{"zz-a", "1.0.1"}}, nil, nil},
-		{"the version-scoped form where confirmed", map[string]string{"zz-o": "1.0.0"}, nil,
-			[]OverrideMove{{Name: "zz-a", From: "1.0.0", To: "2.0.0"}, {Name: "zz-a", From: "1.1.0", To: "2.0.0"}}, pnpmSet(`{"zz-a@1.0.0":"2.0.0","zz-a@1.1.0":"2.0.0","zz-o":"1.0.0"}`)},
-		{"a version-scoped existing key for another version", map[string]string{"zz-a@0.9.0": "0.9.5"}, nil,
-			[]OverrideMove{{Name: "zz-a", From: "1.0.0", To: "2.0.0"}}, nil},
+			[][2]string{{"zz-a", "1.0.1"}}, pnpmSet(`{"@zz-scope/d@1.0.0":"1.0.4","zz-a":"1.0.1","zz-old":"1.2.3","zz-p>zz-q":">=2.0.0 <3"}`)},
+		{"the same key with the same value", map[string]string{"zz-a": "1.0.1"}, [][2]string{{"zz-a", "1.0.1"}}, pnpmSet(`{"zz-a":"1.0.1"}`)},
+		{"the same key with another value", map[string]string{"zz-a": "1.0.0"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"a version-scoped key for the name", map[string]string{"zz-a@1.0.0": "1.0.1"}, [][2]string{{"zz-a", "2.0.0"}}, nil},
+		{"a parent>name key for the name", map[string]string{"zz-p>zz-a": "1.0.1"}, [][2]string{{"zz-a", "2.0.0"}}, nil},
+		{"a scoped name keeps its own key", map[string]string{"@zz-scope/a": "1.0.0"}, [][2]string{{"zz-a", "2.0.0"}}, pnpmSet(`{"@zz-scope/a":"1.0.0","zz-a":"2.0.0"}`)},
+		{"a link value", map[string]string{"zz-o": "link:../zz-o"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"an alias value", map[string]string{"zz-o": "npm:zz-p@1.0.0"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"a removal value", map[string]string{"zz-o": "-"}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"a value that is not a scalar", map[string]string{"zz-o": ""}, [][2]string{{"zz-a", "1.0.1"}}, nil},
+		{"the lock's overrides not known", nil, [][2]string{{"zz-a", "1.0.1"}}, nil},
 	} {
 		cc := pnpmContext("11.25.0", false, tc.existing)
-		var got []string
-		var reason string
-		if tc.scoped != nil {
-			cc.confirmations = scoped
-			got, reason = cc.scopedOverrideCommands(tc.scoped)
-		} else {
-			got, reason = cc.overrideCommands(tc.moves)
-		}
+		got, reason := cc.overrideCommands(tc.moves)
 		if !slices.Equal(got, tc.want) || (tc.want == nil) != (reason == commandUnverified) {
 			t.Errorf("override, %s: %v %q, want %v", tc.name, got, reason, tc.want)
 		}

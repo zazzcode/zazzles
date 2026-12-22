@@ -143,10 +143,9 @@ func TestYarnCommandReasons(t *testing.T) {
 	remove := func(cc commandContext, s *subject) func() ([]string, string) {
 		return func() ([]string, string) { return cc.removeCommand(s, ".") }
 	}
-	overrideSet := func(table *Confirmations, line int) func() ([]string, string) {
+	overrideSet := func(line int) func() ([]string, string) {
 		return func() ([]string, string) {
 			f := overrideYarnFixture(t)
-			f.confirm = table
 			set := byID(built(t, yarnBuilderInput(f, true, line)).Records)["set:.:override"]
 			return set.Action.Commands, set.Action.CommandReason
 		}
@@ -163,7 +162,6 @@ func TestYarnCommandReasons(t *testing.T) {
 		return b.commandContext().installCommand(&plain, "1.2.0", ".")
 	}
 	failedInstall := Confirmations{"yarn": {TemplateRemove: {1, 4}}}
-	scoped := Confirmations{"yarn": {TemplateOverride: {1, 4}, TemplateOverrideScoped: {1, 4}}}
 	yarn1, yarn4 := yarnContext(1, false), yarnContext(4, false)
 	for _, tc := range []struct {
 		name   string
@@ -193,10 +191,9 @@ func TestYarnCommandReasons(t *testing.T) {
 		{"Yarn 4 override of a group with a declared package", func() ([]string, string) {
 			return yarnContext(4, false, "zz-b").overrideCommands([][2]string{{"zz-b", "1.0.1"}})
 		}, []string{"npm pkg set 'resolutions[zz-b]=1.0.1'", "yarn install --mode=update-lockfile --no-immutable"}, ""},
-		{"Yarn 1 override member, flat key", overrideSet(nil, 1), []string{"npm pkg set 'resolutions[zz-c]=1.0.4'", "yarn install --ignore-scripts"}, ""},
-		{"Yarn 4 override member, flat key", overrideSet(nil, 4), []string{"npm pkg set 'resolutions[zz-c]=1.0.4'", "yarn install --mode=update-lockfile --no-immutable"}, ""},
-		{"never the version-scoped key", overrideSet(&scoped, 4), []string{"npm pkg set 'resolutions[zz-c]=1.0.4'", "yarn install --mode=update-lockfile --no-immutable"}, ""},
-		{"Yarn 3 override member", overrideSet(nil, 3), nil, commandUnverified},
+		{"Yarn 1 override member, flat key", overrideSet(1), []string{"npm pkg set 'resolutions[zz-c]=1.0.4'", "yarn install --ignore-scripts"}, ""},
+		{"Yarn 4 override member, flat key", overrideSet(4), []string{"npm pkg set 'resolutions[zz-c]=1.0.4'", "yarn install --mode=update-lockfile --no-immutable"}, ""},
+		{"Yarn 3 override member", overrideSet(3), nil, commandUnverified},
 		// AC9: members, flags and quoting.
 		{"Yarn 1 member", install(yarn1, with(func(s *subject) { s.manifest = "packages/web/package.json" })), []string{"yarn --cwd packages/web add --ignore-scripts 'zz-a@^1.2.0'"}, ""},
 		{"Yarn 4 member remove", remove(yarn4, with(func(s *subject) { s.manifest = "packages/web/package.json" })), []string{"yarn --cwd packages/web remove --mode=update-lockfile 'zz-a'"}, ""},

@@ -194,14 +194,15 @@ Audit prints commands only for templates confirmed by a manual integration check
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)
 before writing one yourself. `action.edits`, shown as "Also edit" in `digest.md`, lists the
-other declarations the same action changes; edit each of them too.
+other declarations the same action changes; edit each of them too. A set that says "Partial"
+after its commands names the packages they leave out: handle those by their reason as well.
 
 | Reason | What to do |
 |---|---|
 | `command_conflicts_earlier_row` | [Review the earlier action](../reference/rules/planning.md#override-commands). Resolve the conflicting targets before applying either change. |
 | `opaque_declaration` | Inspect the original dependency declaration to understand what it resolves to. |
 | `no_command_for_class` | Review the action class to determine whether a package-manager command applies. |
-| `template_not_implemented` or `template_unverified` | Consult the documentation for your package manager and version before choosing a command. |
+| `template_not_implemented` or `template_unverified` | Consult the documentation for your package manager and version before choosing a command. For an override, read [why a flat or version-scoped key can move other copies](../reference/rules/planning.md#override-commands) first. |
 
 [Route preference](../reference/rules/planning.md#route-preference-for-a-left-copy) · [Action classes](../reference/rules/planning.md#action-classes) ·
 [Record fields](../reference/records.md#digest-and-dependency-records)

@@ -293,7 +293,9 @@ to `warn_files_per_pr` is re-planned (halt condition 9).
 - **Yarn 2, Yarn 3 and Yarn 5 or later.** Their projects get `template_unverified` and stay held.
   A later run of the harness with another Yarn major adds it.
 - **A version-scoped `resolutions` key.** Yarn matches a key against the declared range, not the
-  installed version, so npm's `overrides[<name>@<from>]` has no Yarn equivalent (D-7).
+  installed version, so npm's `overrides[<name>@<from>]` has no Yarn equivalent (D-7). Amended
+  2026-12-22: npm matches its key the same way, and that template is removed for npm too
+  ([13/03](13-agent-ready-output/03-per-dependency-digest.md#command-templates)).
 - **Plug'n'Play and zero-install files in a plan** (`.pnp.cjs`, `.pnp.loader.mjs`, `.yarn/cache/`,
   `.yarn/install-state.gz`, `.yarn/unplugged/`) and `.yarnrc.yml` or `.yarnrc` changes (D-12).
 - **Republishing the `capital` sample** and the sentence in `docs/audit/README.md` that its Yarn

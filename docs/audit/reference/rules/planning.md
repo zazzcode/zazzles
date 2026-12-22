@@ -265,15 +265,25 @@ reached from, and when none is it is left with `own_action_removed`.
 ## Override commands
 
 An override member writes a flat key, `<name>` to its target, only when every installed copy of
-the name is a member copy with one target and no other row moves the name; otherwise it has no
-command (`template_unverified`). A command that would change a copy an earlier row moves to
-another version is withheld (`command_conflicts_earlier_row`) and counted in the run
-conditions.
+the name is a member copy with one target and no other row moves the name. A command that would
+change a copy an earlier row moves to another version is withheld
+(`command_conflicts_earlier_row`) and counted in the run conditions; otherwise a member that
+fails these guards has no command (`template_unverified`).
+
+A set's `Clears` counts all its members, also those without a command. When its commands leave
+members out, `digest.md` and the HTML report say so after the commands and name each of those
+packages with its reason. The row is done only when they are handled too.
 
 **Why no version-scoped key.** A key `<name>@<from>` looks as if it forced only the copies
 installed at `<from>`, but npm and pnpm match it against the range each dependent asks for. In
 a recorded run with npm 12 and pnpm 11 and 12, the key `<name>@1.0.0` also moved a copy
 installed at 1.0.1 whose dependent asks for `^1.0.0`. Audit writes no such key.
+
+**Writing one by hand.** For a member without a command because another copy of the name is
+installed, a flat key moves every copy and a `<name>@<from>` key can move copies you did not
+mean. With npm, nest the override under the package that brings the copy in, for example
+`"overrides": {"<dependent>": {"<name>": "<target>"}}`, and check in a preview which copies the
+lockfile moves.
 
 ## pnpm commands
 

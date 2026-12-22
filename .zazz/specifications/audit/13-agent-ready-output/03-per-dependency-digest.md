@@ -425,25 +425,31 @@ Every copy stays counted. A record that still does not fit writes neither file a
 limit `digest_record_over_cap`, which, like `digest_unbalanced`, is dropped when a bundle is
 read (AC29).
 
-Amended 2026-12-22: `override-scoped` is confirmed for no tool. npm matches a
+Amended 2026-12-22: the version-scoped template `override-scoped` is removed. npm matches a
 `<name>@<from>` key against the range a dependent asks for, so it also moves a copy at another
 version whose dependent's range admits `<from>`; the npm 12 confirmation of 2026-12-08 is
-withdrawn, and an override member gets the flat key under its guards
+withdrawn, and an override member gets the flat key under its guards. The rule below is the
+current one; it used to write one `<name>@<from>` key per installed version with npm 12
 ([override commands](../../../../docs/audit/reference/rules/planning.md#override-commands);
 the run is in section 13).
 
 **Targets per location and override commands.** A package record keeps each location's target:
 `package.to` when every moved location has the same target, otherwise `package.moves` (`from`,
 `to`, `locations`; cap 20, `moves_more`) and no `to` or `action.target`. Set sections of
-`digest.md` print one line per distinct target. An override member writes one key per installed
-version, `overrides[<name>@<from>]=<to>` (template `override-scoped`, confirmed for npm 12), so
-a command changes only the copies its record covers. Without that template a flat
-`overrides[<name>]=<to>` is written only when every installed copy of the name is a member copy
-with one target and no other row moves the name; otherwise the member has
-`command_reason: template_unverified`. A member command that would still change an installed
-copy that an earlier row moves to a different version is withheld with
-`command_reason: command_conflicts_earlier_row`, and the run conditions count withheld
-commands.
+`digest.md` print one line per distinct target. An override member writes a flat
+`overrides[<name>]=<to>`, which forces every installed copy of the name, so a command changes
+only copies its record covers. It is written only when the member has one target, every
+installed copy of the name is a member copy and no other row moves the name. A member whose key
+would change an installed copy that an earlier row moves to a different version is withheld with
+`command_reason: command_conflicts_earlier_row`, checked first, and the run conditions count
+withheld commands; any other failed guard gives `command_reason: template_unverified`.
+
+**A set whose commands leave members out.** A set row counts every member's copies in `clears`,
+also those of a member without a command. When the set has commands and at least one member has
+none, its `Commands and notes` entry and its step in `report.html` say after the commands:
+`Partial: these commands do not clear the whole row. No command for <n> of its <m> packages:
+<names> (<command_reason>); ….` Every such member is named, grouped by reason, never "and n
+more".
 
 **Target facts.** `target.runtime`, `target.deprecated`, `target.published` and unmet peers come
 from the release evidence of the recommendation (`release_evidence[]`, `unmet_peers`) or, for a
@@ -612,7 +618,7 @@ declining a refactor leaves anything critical or high. `reason` is a code, never
 
 ### Command templates
 
-Amended 2026-12-22: `override-scoped` is confirmed for no tool (see the amendment under
+Amended 2026-12-22: the template `override-scoped` is removed (see the amendment under
 targets per location and override commands above).
 
 [Audit 25](../25-pnpm-commands.md) amends the pnpm rows (2026-12-22): pnpm refresh and
@@ -720,7 +726,7 @@ change does not touch it.
 | AC3 | A left copy with a `refresh` step and `resolves_status: clears` joins the refresh set and its rows are `basis: step`; with `affected` or `unknown` it stays left. | `TestDigestPromotesVerifiedRefreshSteps` (table) |
 | AC4 | A step at or below a selected target, a step for a removed copy and a step with a stale `current` are dropped and counted; a higher step for a dependency with an own action leaves its copy with `higher_step_available` and adds a `full-coverage` alternative. The guard visits `plan.remaining[]` in file order: two entries whose steps name one package at different targets, given in both file orders, keep the step of whichever comes first and the result follows that order. On Audit 11's fixture, once 11 has merged, nothing is dropped. | `TestDigestContradictionGuard` (table) |
 | AC5 | Class choice follows the eight-rule ladder; one case per rule, plus an opaque root, a dependency declared in two sections, and a dependency with a clearing bump and a no-route group (class `bump`, residual route `replace`, note `partial_replace`). Rule 2 is reached by each companion form: a `none-available` recommendation whose trials are all `none-available` or ineligible, and a dependency whose solely controlled left copies all carry a `replace` step for its own package; a recommendation of status `unknown` gives `none` with its hold reason in `leaves.by_reason`. | `TestDigestActionClassLadder` (table) |
-| AC6 | Route choice for a left copy follows the preference order, including "override never into a vendored copy" and "parent step naming a non-declared parent is not chosen"; a `parent-upgrade` plan action on a non-declared package becomes a parent-set member and its covered copies are cleared there, and one whose dependents' ranges exclude the target becomes an override-set member with `basis: step`, the set row listing the commands of the members that have one; a transitive copy that shares a declared name is not treated as the declaration (root-edge test); each `residual[].route` and `group.route` has `class`, `package`, `target` and `change` and prints as `<class> <package>`; reason codes follow the reason-code rule (a `replace` step reason `runtime_unbound:ext-xml` gives `runtime_unbound`, an `admits_` reason gives `admits_lower_release`, entries beyond eight are summed as `other`) and match `^[a-z0-9_]+$`. | `TestDigestRoutePreference` (table) |
+| AC6 | Route choice for a left copy follows the preference order, including "override never into a vendored copy" and "parent step naming a non-declared parent is not chosen"; a `parent-upgrade` plan action on a non-declared package becomes a parent-set member and its covered copies are cleared there, and one whose dependents' ranges exclude the target becomes an override-set member with `basis: step`, the set row listing the commands of the members that have one and naming every other member with its reason (`TestSetNamesMembersWithoutCommand`); a transitive copy that shares a declared name is not treated as the declaration (root-edge test); each `residual[].route` and `group.route` has `class`, `package`, `target` and `change` and prints as `<class> <package>`; reason codes follow the reason-code rule (a `replace` step reason `runtime_unbound:ext-xml` gives `runtime_unbound`, an `admits_` reason gives `admits_lower_release`, entries beyond eight are summed as `other`) and match `^[a-z0-9_]+$`. | `TestDigestRoutePreference` (table) |
 | AC7 | `digest.md` matches the golden for each fixture: section order, the header line naming the order used and the order line stating that `Leaves` is what stays open after every row, column names including `Affected C/H/M/L/U`, the verdict table's `Unknown` column and its `unknown` scope row only when non-zero, code spans around every name, version, range, path and command, no `&#` sequence, final newline. | `TestDigestMarkdownGolden` |
 | AC8 | A package whose metadata holds Markdown, a backtick, a newline or an instruction-like sentence in `repository` or its name cannot break out of a code span or appear as prose; a non-`https` or oversized repository value is not written. | `TestDigestUntrustedMetadata` (table) |
 | AC9 | Every line of `dependencies.jsonl` validates against `zazzles.audit.dependency/v1`, is at most 4,096 bytes, and can be decoded alone; record types match the schema; each kind carries exactly the common fields of the kind table (a `package` record has no `order` or `leaves`, a `residual-group` no `action` or `basis`) and a package names its set in `package.set_id`; records follow the file order; `notes`, `alternatives[].status`, `action.command_reason` and `runtime.current_status` outside their closed lists fail validation. Overflow fixture: usage on six surfaces, three alternatives on a row, a vendored group of 60 packages and a set of 120 members; every list is cut at its cap with its sibling count and every record stays within 4,096 bytes. | `TestDependencyRecordsValidate`, `TestRecordTypesMatchSchema`, `TestDependencyRecordCaps` |
@@ -1030,5 +1036,8 @@ integration results.
   installs one copy of a package pinned exactly at 1.0.0 and another at 1.0.1 under a dependent
   that asks for `^1.0.0`; `npm pkg set 'overrides[<name>@1.0.0]=2.0.0'` moved both copies to
   2.0.0 (npm 12.2.0, node 24.21.0, local registry stub). The 2026-12-08 run passed only because
-  its other copy was pinned exactly. The template's npm row is removed from `confirmed`; an npm
-  override member falls back to the flat key under its guards.
+  its other copy was pinned exactly. The template and its code are removed; the check keeps the
+  case as logged evidence, and `TestNoVersionScopedOverrideTemplate` keeps such a template out of
+  the table. An override member gets the flat key under its guards, the conflict with an earlier
+  row checked first. Members without a command are now common (any name with a second installed
+  copy), so a set's entry names them with their reasons.

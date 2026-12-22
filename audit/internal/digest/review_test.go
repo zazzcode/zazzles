@@ -55,19 +55,68 @@ func overrideFixture(t *testing.T, stray bool, table Confirmations) Result {
 	return built(t, f.input())
 }
 
-// R1b: an override command touches only the copies the record covers.
-func TestOverrideCommandsScoped(t *testing.T) {
-	p := byID(overrideFixture(t, false, allConfirmed).Records)["pkg:.:override:zz-x"]
-	want := []string{"npm pkg set 'overrides[zz-x@1.0.0]=2.0.1'", "npm pkg set 'overrides[zz-x@1.1.0]=2.0.1'", "npm install --package-lock-only"}
-	if !slices.Equal(p.Action.Commands, want) {
-		t.Fatalf("scoped commands %v", p.Action.Commands)
-	}
-	flatOnly := Confirmations{"npm": {TemplateOverride: {12}}}
-	if p := byID(overrideFixture(t, false, flatOnly).Records)["pkg:.:override:zz-x"]; !slices.Equal(p.Action.Commands, []string{"npm pkg set 'overrides[zz-x]=2.0.1'", "npm install --package-lock-only"}) {
+// R1b: an override command touches only the copies the record covers: the flat key is written
+// when every installed copy is a member copy, and withheld when another one is installed.
+func TestOverrideCommandsFlatKey(t *testing.T) {
+	if p := byID(overrideFixture(t, false, confirmed).Records)["pkg:.:override:zz-x"]; !slices.Equal(p.Action.Commands, []string{"npm pkg set 'overrides[zz-x]=2.0.1'", "npm install --package-lock-only"}) {
 		t.Fatalf("safe flat key %v", p.Action.Commands)
 	}
-	if p := byID(overrideFixture(t, true, flatOnly).Records)["pkg:.:override:zz-x"]; len(p.Action.Commands) != 0 || p.Action.CommandReason != commandUnverified {
+	if p := byID(overrideFixture(t, true, confirmed).Records)["pkg:.:override:zz-x"]; len(p.Action.Commands) != 0 || p.Action.CommandReason != commandUnverified {
 		t.Fatalf("unsafe flat key %v %s", p.Action.Commands, p.Action.CommandReason)
+	}
+}
+
+// No tool confirms a version-scoped override key (`<name>@<from>`): npm, pnpm and Yarn match it
+// against the range a dependent asks for, so it can move a copy the record does not cover. The
+// table holds only the four templates the checks run.
+func TestNoVersionScopedOverrideTemplate(t *testing.T) {
+	known := []Template{TemplateInstall, TemplateRemove, TemplateRefresh, TemplateOverride}
+	for tool, templates := range confirmed {
+		for template := range templates {
+			if !slices.Contains(known, template) {
+				t.Errorf("%s confirms the template %q; a version-scoped override key is matched against a dependent's range, not the installed version", tool, template)
+			}
+		}
+	}
+}
+
+// A set whose commands leave members out names each of them with its reason, so the row does not
+// read as cleared by its commands.
+func TestSetNamesMembersWithoutCommand(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &confirmed
+	f.declare("zz-h", "^1.0.0", "prod", "1.0.0")
+	for _, name := range []string{"zz-ok", "zz-stray", "zz-also", "zz-moved"} {
+		location := loc("zz-h/node_modules/" + name)
+		f.affected(location, name, "1.0.0", "prod", "high", "zz-h")
+		if name != "zz-moved" {
+			f.remain(location, "range_excludes", step("override", name, location, "1.0.0", "2.0.0", "major"))
+		}
+	}
+	f.node(loc("zz-h"), loc("zz-h/node_modules/zz-k/node_modules/zz-stray"), "zz-stray", "1.5.0", "1.5.0")
+	f.node(loc("zz-h"), loc("zz-h/node_modules/zz-k/node_modules/zz-also"), "zz-also", "1.5.0", "1.5.0")
+	refreshed, forced := loc("zz-h/node_modules/zz-moved"), loc("zz-h/node_modules/zz-k/node_modules/zz-moved")
+	f.affected(forced, "zz-moved", "1.0.0", "prod", "high", "zz-h")
+	f.rec("rec-h", "zz-h", "candidate-found", refreshed)
+	f.action("child-refresh", "zz-moved", refreshed, "1.0.0", "1.1.0", "minor", "rec-h")
+	f.cover(refreshed)
+	f.remain(forced, "range_excludes", step("override", "zz-moved", forced, "1.0.0", "2.0.0", "major"))
+	res := built(t, f.input())
+	records := byID(res.Records)
+	want := "Partial: these commands do not clear the whole row. No command for 3 of its 4 packages: " +
+		"zz-moved (command_conflicts_earlier_row); zz-also, zz-stray (template_unverified)."
+	if gap := SetCommandGap(records["set:.:override"], res.Records); gap == nil || gap.String() != want {
+		t.Fatalf("gap %v, want %s", gap, want)
+	}
+	md, _ := Render(res.Header, res.Records)
+	entry := entryLine(string(md), "set:.:override")
+	line := "`npm pkg set 'overrides[zz-ok]=2.0.0'`, then `npm install --package-lock-only`. Partial: these commands do not clear the whole row. " +
+		"No command for 3 of its 4 packages: `zz-moved` (`command_conflicts_earlier_row`); `zz-also`, `zz-stray` (`template_unverified`)."
+	if !strings.Contains(entry, line) {
+		t.Fatalf("entry %s", entry)
+	}
+	if gap := SetCommandGap(records["set:.:refresh"], res.Records); gap != nil {
+		t.Fatalf("a set with every command has the gap %s", gap)
 	}
 }
 

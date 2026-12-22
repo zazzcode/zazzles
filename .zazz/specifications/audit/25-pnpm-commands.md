@@ -38,7 +38,7 @@ After it:
 - The version-scoped override key `<name>@<from>` is not confirmed for pnpm: pnpm, like npm,
   matches it against the range a dependent asks for, not the installed version, so it also moves
   a copy at another version. An override member gets the flat key under its existing guards.
-  npm's row is withdrawn on its own branch, `audit-npm-override-scoped-withdrawal`
+  The template itself is removed on its own branch, `audit-npm-override-scoped-withdrawal`
   ([PR #487](https://github.com/zazzcode/zazzles/pull/487), the
   [13/03 amendment](13-agent-ready-output/03-per-dependency-digest.md#command-templates)); this
   deliverable stacks on it.
@@ -106,10 +106,10 @@ has plus the set's keys:
 key (every installed copy of the name is a member copy with one target, no other row moves the
 name, `command_conflicts_earlier_row`) are unchanged.
 
-**R4 — No version-scoped key.** `override-scoped` is not confirmed for pnpm (R1, from the run of
-section 4). npm's confirmation of 2026-12-08 is withdrawn by
-[PR #487](https://github.com/zazzcode/zazzles/pull/487), on which this deliverable stacks: its
-other copy was pinned exactly, which hid the range match.
+**R4 — No version-scoped key.** There is no template for a `<name>@<from>` key. pnpm matches it
+against the range a dependent asks for (the run of section 4), as npm does.
+[PR #487](https://github.com/zazzcode/zazzles/pull/487), on which this deliverable stacks,
+removes the template and its code.
 
 **R5 — Single project.** A single pnpm project gets the override command too: the run of
 section 4 showed that pnpm creates `pnpm-workspace.yaml` holding only `overrides`, that the
@@ -128,7 +128,7 @@ before this deliverable.
 | AC3 | The override map keeps the lock's existing keys and values; the same key with the same value is accepted; another value, a version-scoped or `parent>name` key for the name, an unsafe existing value and unknown existing overrides give `template_unverified` | `TestPnpmCommands` |
 | AC4 | An override set gets one line of the union of its members' keys with the lock's overrides, `manifest_edit` true; a colliding set gets `template_unverified`; a cut set line prints whole, once, in `digest.md` | `TestPnpmOverrideSet` |
 | AC5 | `LockDeclarations` keeps each override's value; a value that is not a scalar is empty | `TestLockDeclarations` in `audit/internal/parse/pnpm` |
-| AC6 | The `confirmed` table and its comment match the run of section 4 for both majors, the workspace forms of install and remove included; `override-scoped` is confirmed for no tool | The check of section 4, which fails on a confirmed template that fails |
+| AC6 | The `confirmed` table and its comment match the run of section 4 for both majors, the workspace forms of install and remove included; no tool confirms a version-scoped override key | The check of section 4, which fails on a confirmed template that fails; `TestNoVersionScopedOverrideTemplate` |
 | AC7 | The pnpm 11 sample report in the gallery prints the new pnpm install commands; its refresh set has none, because the gallery renders without the saved lockfile graph (R2) | `TestAuditPlanningGallery`, regenerated |
 | AC8 | The capture saves whether `pnpm-workspace.yaml`'s overrides equal the lock's; the digest input carries the lock's overrides only when they do, so a file entry the lock lacks or records differently gives no override command | `TestPNPMOverridesHoldOnlyThePackagesTheyPin`, `TestPNPMDigestOverridesNeedTheWorkspaceFileToMatchTheLock` in `audit/cli` |
 | AC9 | The tree the override command leaves in a single project (a `pnpm-workspace.yaml` with only `overrides`) is one pnpm project to discovery and passes the configuration gate | `TestDetectPnpmOverridesOnlyWorkspaceFile` in `audit/internal/run`; the check of section 4 |
@@ -156,16 +156,17 @@ Besides the earlier cases it now checks, for pnpm:
 - install and remove in the workspace: `pnpm add -w` on the root, `pnpm add --filter
   ./<member>` and `pnpm remove --filter ./<member>` on a member, and `pnpm remove` with no
   filter on the root. Only the manifest the row names changed; a removed name left the lock.
-- override-scoped, for npm and pnpm, on a second project where a dependent asking for `^1.0.0`
-  installs 1.0.1 beside an exact 1.0.0: the copy at 1.0.1 must stay.
+- a version-scoped key `<name>@1.0.0`, for npm and pnpm, as logged evidence only, on a second
+  project where a dependent asking for `^1.0.0` installs 1.0.1 beside an exact 1.0.0: the copy
+  at 1.0.1 moves too.
 
 For every case the check compares the changed files with the files the template edits, so
 `manifest_edit` and the file named in R3 are both checked.
 
 Run on 2026-12-22 (node 24.21.0; npm 12.2.0, pnpm 11.25.0 and 12.23.0): pnpm install, remove,
 refresh and override passed on both majors, on the single project and on the workspace (root
-and member forms); override-scoped failed on npm 12 and on both pnpm majors (the copy at 1.0.1
-moved to 2.0.0); npm install, refresh, override and remove passed.
+and member forms); the version-scoped key also moved the copy at 1.0.1 to 2.0.0 on npm 12
+and on both pnpm majors; npm install, refresh, override and remove passed.
 
 ## 5. Out of scope
 

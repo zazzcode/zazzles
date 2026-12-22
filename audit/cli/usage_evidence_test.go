@@ -36,7 +36,7 @@ func usageFixture(t *testing.T, dir string) (string, Env) {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("FAKE_REPORT_DIR", reports)
+	setenv(t, "FAKE_REPORT_DIR", reports)
 	put(t, filepath.Join(target, "src", "index.js"), []byte("const direct = require('"+recommendationDirect+"');\nmodule.exports = direct;\n"))
 	return target, env
 }
@@ -96,6 +96,7 @@ func TestUsageEvidenceReplay(t *testing.T) {
 	}
 
 	t.Run("incomplete scan", func(t *testing.T) {
+		serial(t)
 		saved := usageLimits
 		usageLimits.Files = 1
 		t.Cleanup(func() { usageLimits = saved })
@@ -155,6 +156,7 @@ func TestUsageEvidenceReplay(t *testing.T) {
 }
 
 func TestUsageScanOff(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := usageFixture(t, dir)
 	out := filepath.Join(dir, "out")
@@ -188,7 +190,7 @@ func TestUsageScanOff(t *testing.T) {
 		"--npm-all", filepath.Join(reports, "all.json"), "--npm-prod", filepath.Join(reports, "prod.json"))
 	checkNotAssessed(external)
 
-	result := invoke(env, "run", "--target", target, "--out", filepath.Join(dir, "bogus"), "--usage-scan=sometimes")
+	result := invoke(ownEnv(t, env), "run", "--target", target, "--out", filepath.Join(dir, "bogus"), "--usage-scan=sometimes")
 	if result.code != exitUsage {
 		t.Fatalf("--usage-scan=sometimes exited %d", result.code)
 	}
@@ -221,6 +223,7 @@ func treeDigests(t *testing.T, root string) map[string]string {
 }
 
 func TestUsageScanReadOnly(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := usageFixture(t, dir)
 	put(t, filepath.Join(target, ".github", "workflows", "ci.yml"), []byte("steps:\n  - run: npx "+recommendationParent+"\n"))

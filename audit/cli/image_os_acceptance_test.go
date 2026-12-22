@@ -14,6 +14,7 @@ import (
 )
 
 func TestDistributionPackageFindings(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	manifest := fixtureManifest()
 	child := "sha256:" + digest(manifest)
@@ -65,6 +66,7 @@ func TestDistributionPackageFindings(t *testing.T) {
 }
 
 func TestPlatformCoverage(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	manifest := fixtureManifest()
 	child := "sha256:" + digest(manifest)
@@ -182,6 +184,7 @@ func singleImageSubject(t *testing.T, out string) model.ImageOSAssessment {
 }
 
 func TestImageFindingsReplay(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -197,7 +200,7 @@ func TestImageFindingsReplay(t *testing.T) {
 	captureCritical := filepath.Join(dir, "capture-critical")
 	args := []string{"run", "--target", target, "--no-input", "--offline"}
 	expect(t, 1, testEnv(), append(slices.Clone(args), "--out", baseline, "--fail-on", "moderate")...)
-	fresh := invoke(testEnv(), append(slices.Clone(args), "--out", capture, "--fail-on", "moderate", "--image-report", file)...)
+	fresh := invoke(ownEnv(t, testEnv()), append(slices.Clone(args), "--out", capture, "--fail-on", "moderate", "--image-report", file)...)
 	if fresh.code != 1 {
 		t.Fatalf("dependency gate changed: %+v", fresh)
 	}
@@ -238,6 +241,7 @@ func TestImageFindingsReplay(t *testing.T) {
 }
 
 func TestImageFindingsAcrossStacks(t *testing.T) {
+	parallel(t)
 	manifest := fixtureManifest()
 	child := "sha256:" + digest(manifest)
 	var baseline model.ImageOSAssessment

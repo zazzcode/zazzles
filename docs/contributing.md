@@ -124,8 +124,9 @@ A package normally runs whole. A package on the reviewed list `reviewedNarrowing
 `tools/testselect/select.go` runs only the tests that read the changed files, still under the
 race detector, when the only reason it was selected is that its tests read changed files that
 are not Go files and the list covers those files. The list holds `audit/cli` for the root
-`README.md` and `docs`: the whole package takes 3 to 4 minutes, and a README change needs one
-of its tests. The test steps run with `-timeout 20m` as a safety margin for slow runners.
+`README.md` and `docs`: the whole package takes 3 to 4 minutes on a CI runner, and a README
+change needs one of its tests. The test steps run with `-timeout 20m` as a safety margin for
+slow runners.
 
 The selector finds the reading tests by following each path written in a package's test files
 to the tests that use it, through helpers, variables and methods. That shows which tests name a

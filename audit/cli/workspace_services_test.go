@@ -37,6 +37,7 @@ func runWorkspaceServices(t *testing.T, env Env, target string, flags ...string)
 }
 
 func TestWorkspaceServicesGolden(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "pnpm")
 	target := cloneFixture(t, t.TempDir(), workspaceServices)
 	out := runWorkspaceServices(t, testEnv(), target)
@@ -70,6 +71,7 @@ func workspaceCopies(t *testing.T, out string) facts.ProjectCopies {
 }
 
 func TestMemberTable(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "pnpm")
 	out := runWorkspaceServices(t, testEnv(), cloneFixture(t, t.TempDir(), workspaceServices))
 	p := workspaceCopies(t, out)
@@ -99,6 +101,7 @@ func TestMemberTable(t *testing.T) {
 }
 
 func TestQueryMember(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "pnpm")
 	out := runWorkspaceServices(t, testEnv(), cloneFixture(t, t.TempDir(), workspaceServices))
 	env := testEnv()
@@ -141,6 +144,7 @@ func TestQueryMember(t *testing.T) {
 }
 
 func TestMemberAttributionUnavailable(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "pnpm")
 	target := cloneFixture(t, t.TempDir(), workspaceServices)
 	filename := filepath.Join(target, "pnpm-lock.yaml")
@@ -199,6 +203,7 @@ func TestLockDocuments(t *testing.T) {
 }
 
 func TestMemberTarget(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "pnpm", "npm")
 	target := cloneFixture(t, t.TempDir(), workspaceServices)
 	if err := os.Mkdir(filepath.Join(target, ".git"), 0o755); err != nil {
@@ -230,8 +235,9 @@ func TestMemberTarget(t *testing.T) {
 }
 
 func TestReleaseAgeExcludeGrammar(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	parallel(t)
+	setenv(t, "HOME", t.TempDir())
+	setenv(t, "XDG_CONFIG_HOME", t.TempDir())
 	for _, tc := range []struct{ item, want string }{
 		{"left-pad", "left-pad"}, {"@scope/*", "@scope/*"}, {"left-pad@1.3.0", "left-pad@1.3.0"},
 		{"@scope/pkg@1.0.0 || 1.0.1", "@scope/pkg@1.0.0||1.0.1"},
@@ -253,6 +259,7 @@ func TestReleaseAgeExcludeGrammar(t *testing.T) {
 }
 
 func TestMemberSelection(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "pnpm", "npm")
 	env := testEnv()
 	target := cloneFixture(t, t.TempDir(), workspaceServices)
@@ -332,6 +339,7 @@ func TestMemberSelection(t *testing.T) {
 }
 
 func TestMemberSelectionReportRetainsAliasAndMemberScope(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "pnpm")
 	target := cloneFixture(t, t.TempDir(), workspaceServices)
 	lock := filepath.Join(target, "pnpm-lock.yaml")
@@ -359,6 +367,7 @@ func TestMemberSelectionReportRetainsAliasAndMemberScope(t *testing.T) {
 }
 
 func TestLargeWorkspaceMemberRecordsRemainQueryable(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "pnpm")
 	target := cloneFixture(t, t.TempDir(), workspaceServices)
 	const memberCount = 120

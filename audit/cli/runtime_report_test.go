@@ -80,6 +80,7 @@ func reportRowFor(t *testing.T, rows []reportRuntimeRow, want model.RuntimeRow) 
 // TestReportRuntimeZeroPackages: a project on an end-of-life runtime with no package finding
 // renders its end-of-life rows with their declaration source and end date, and no package row.
 func TestReportRuntimeZeroPackages(t *testing.T) {
+	parallel(t)
 	check := func(t *testing.T, out string) {
 		t.Helper()
 		f := findings(t, out)
@@ -193,6 +194,7 @@ func summaryAttentionLines(t *testing.T, out string) []string {
 // recommendation provider, a bundle written before lifecycle capture, and a replayed assessment
 // with both times.
 func TestReportRuntimeAvailability(t *testing.T) {
+	parallel(t)
 	statements := []string{recommendationsNotRequestedText, providerFailedText, providerSkippedText, freshnessNotRequestedText, notRecordedText}
 	check := func(t *testing.T, out string, want ...string) (string, string) {
 		t.Helper()
@@ -358,6 +360,7 @@ type runtimeReportProject struct {
 // summary.md, the digest condition and audit query runtime state the same rows, statuses,
 // suggested lines and evaluation runtimes on every lifecycle fixture.
 func TestRuntimeLifecycleParity(t *testing.T) {
+	parallel(t)
 	for fixture, out := range parityFixtures(t) {
 		t.Run(fixture, func(t *testing.T) {
 			f := findings(t, out)
@@ -592,6 +595,7 @@ func checkDigestCondition(t *testing.T, out string, f model.Findings, baselines 
 // sentinel never reaches a view; 31 runtime rows show 30 and collapse the rest; the first screen
 // with its runtime block stays within its budget.
 func TestRuntimeReportDisclosureAndCaps(t *testing.T) {
+	parallel(t)
 	t.Run("hostile fixture", func(t *testing.T) {
 		_, out := lifecycleRun(t, "hostile", 3)
 		views := map[string]string{"report.html": reportDoc(t, out), "summary.md": string(get(t, filepath.Join(out, "summary.md"))),

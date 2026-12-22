@@ -18,6 +18,7 @@ import (
 )
 
 func TestCandidateReplayAndNetwork(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -76,6 +77,7 @@ func TestCandidateReplayAndNetwork(t *testing.T) {
 }
 
 func TestCandidateEnrichInputs(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -117,6 +119,7 @@ func TestDependencyReleaseOverridesIgnored(t *testing.T) {
 // A package's published advisories travel with its release evidence into the saved inputs
 // and reach the evaluator, so replay needs no network.
 func TestCandidateAdvisoriesCapturedAndReplayed(t *testing.T) {
+	parallel(t)
 	evidence := &candidateEvidence{snapshot: freshness.CandidateSnapshot{Packages: map[string]freshness.CandidatePackage{
 		"dep": {Complete: true, AdvisoriesChecked: true,
 			Advisories: []freshness.CandidateAdvisory{{ID: "GHSA-1", Affected: []model.OSVAffected{{Ecosystem: "npm", Package: "dep", Versions: []string{"1.0.0"}}}}},
@@ -163,6 +166,7 @@ func TestCandidateAdvisoriesCapturedAndReplayed(t *testing.T) {
 }
 
 func TestCandidateInputsKeepKnownEmpty(t *testing.T) {
+	parallel(t)
 	no := false
 	tarball := func(version string) string {
 		return "https://registry.npmjs.org/dep/-/dep-" + version + ".tgz"

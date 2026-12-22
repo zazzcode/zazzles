@@ -122,6 +122,7 @@ func writeJSON(t *testing.T, path string, v any) string {
 // advisory simply disappears from the feed. Subtracting counts would report two fixed copies;
 // the comparison must report zero clears and keep both copies inconclusive.
 func TestCompareFeedOmission(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	base := auditFixture(t, "npm/base", "npm")
 	drop := auditFixture(t, "npm/feed-drop", "npm")
@@ -155,6 +156,7 @@ func TestCompareFeedOmission(t *testing.T) {
 // TestCompareNestedCopyClear is the positive control on the same lineage: one nested copy is
 // fixed, its sibling stays vulnerable and an unrelated upgrade introduces a new advisory.
 func TestCompareNestedCopyClear(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	base := auditFixture(t, "npm/base", "npm")
 	fix := auditFixture(t, "npm/fix-one", "npm")
@@ -192,6 +194,7 @@ func equalOutcomes(got, want map[string][]string) bool {
 
 // TestCompareBoundReplay checks identity, binding and byte-identical replay.
 func TestCompareBoundReplay(t *testing.T) {
+	parallel(t)
 	log := fakeTools(t, "npm", "pnpm")
 	base := auditFixture(t, "npm/base", "npm")
 	again := auditFixture(t, "npm/base", "npm")
@@ -292,6 +295,7 @@ func frozenContext(t *testing.T, dir, ecosystem, name string, edit func(map[stri
 }
 
 func TestCompareFrozenSource(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
 	declare := func(name string, responses ...string) string {
@@ -359,6 +363,7 @@ func workspaceObjective(t *testing.T, beforeID, kind string, extra map[string]an
 // drops its dev link to the shared library, apps/b upgrades into a new advisory, a peer host moves
 // and the zero-hit importer apps/c changes a clean dependency.
 func TestCompareWorkspaceObjective(t *testing.T) {
+	parallel(t)
 	fakeTools(t, "npm", "pnpm")
 	before := auditFixture(t, "pnpm/workspace-oracle/before", "pnpm")
 	after := auditFixture(t, "pnpm/workspace-oracle/after", "pnpm")
@@ -475,6 +480,7 @@ func TestCompareWorkspaceObjective(t *testing.T) {
 // TestCompareComposerRecord checks a record-precision clear through the CLI: the production lock
 // upgrades past the affected range and the dev advisory stays.
 func TestCompareComposerRecord(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	before := composerBundle(t, "before", 1, 1, false)
 	after := composerBundle(t, "after", 1, 0, false)
@@ -508,6 +514,7 @@ func TestCompareComposerRecord(t *testing.T) {
 // The same Composer upgrade audited against a live feed clears only on the weaker basis, which
 // the row and a met objective both name.
 func TestCompareComposerRecordLive(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	before := composerBundle(t, "before", 1, 1, true)
 	after := composerBundle(t, "after", 1, 0, true)

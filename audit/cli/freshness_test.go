@@ -18,7 +18,8 @@ import (
 )
 
 func TestFreshnessRunReplay(t *testing.T) {
-	t.Setenv(cachedir.EnvVar, t.TempDir())
+	parallel(t)
+	setenv(t, cachedir.EnvVar, t.TempDir())
 	env := testEnv()
 	env.advisoryTransport = adviceTransport(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 404, Body: http.NoBody}, nil
@@ -106,6 +107,7 @@ func TestFreshnessRunReplay(t *testing.T) {
 // lifecycle declarations in manifest, version file, Dockerfile and workflow order, and no
 // request is sent.
 func TestMaintenanceRuntimeRowsPythonPHP(t *testing.T) {
+	parallel(t)
 	type row = model.RuntimeHealth
 	python := embeddedSnapshot().SourceURL("python")
 	php := embeddedSnapshot().SourceURL("php")

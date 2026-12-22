@@ -91,6 +91,7 @@ func journeyCommands(t *testing.T, line int, name string) []string {
 // Yarn 1 refresh has template_not_implemented); the bundle validates, and its raw replay gives the
 // same dependencies.jsonl and digest.md. A Berry lockfile below metadata 8 writes no command.
 func TestYarnDigestCommands(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct {
 		name, lock, condition string
 		line                  int

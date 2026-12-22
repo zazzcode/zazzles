@@ -41,6 +41,7 @@ func digestReleaseAge(t *testing.T, out string) string {
 // policy, the candidates' release age and the overview; a bundle captured before the policy
 // record renders "not captured".
 func TestNPMReleaseAgeRawReplay(t *testing.T) {
+	parallel(t)
 	young := fixedTime.Add(-2 * time.Hour)
 	tc := releaseAgeCase{tool: "npm", files: map[string]string{".npmrc": "min-release-age=1\n"}, args: []string{"--min-release-age=0"}}
 	target, _, _, env := releaseAgeEnv(t, tc)
@@ -140,6 +141,7 @@ func TestNPMReleaseAgeRawReplay(t *testing.T) {
 // 1.1.0; with no minimum the forecast moves to 1.2.0, so a forecast that used another minimum
 // would change the output.
 func TestReleaseAgeForecastMinimum(t *testing.T) {
+	parallel(t)
 	young := fixedTime.Add(-2 * time.Hour)
 	for _, tc := range []struct {
 		name, npmrc, resolves string

@@ -113,6 +113,7 @@ func TestQueryReadsSavedRuntimeSchedules(t *testing.T) {
 // TestQueryLegacyBundleReadsLegacySchedule: a bundle of an evaluator before saved snapshots is
 // read on the legacy snapshot, without --reevaluate.
 func TestQueryLegacyBundleReadsLegacySchedule(t *testing.T) {
+	parallel(t)
 	q, err := openQuery(filepath.Join("..", "testdata", "recommendations", "legacy10"))
 	if err != nil {
 		t.Fatal(err)
@@ -167,8 +168,9 @@ func TestReportFallbackReadsSavedRuntimeSchedules(t *testing.T) {
 // holds a runtime baseline but no snapshot is refused. A baseline that names the missing
 // snapshot is refused even when re-evaluated; one that names none is re-evaluated.
 func TestRuntimeScheduleDeletedSnapshotRejected(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	dir := t.TempDir()
 	php, _ := captureRuntimeFamilies(t, dir, fixedTime)
 	rewriteManifest(t, php, func(m map[string]any) { delete(m, "runtime_schedules") })
@@ -190,7 +192,7 @@ func TestRuntimeScheduleDeletedSnapshotRejected(t *testing.T) {
 		{unnamed, []string{"--reevaluate"}, 0},
 	} {
 		out := filepath.Join(t.TempDir(), "out")
-		got := invoke(env, append([]string{"ingest", "--raw", filepath.Join(tc.bundle, "raw"), "--out", out}, tc.args...)...)
+		got := invoke(ownEnv(t, env), append([]string{"ingest", "--raw", filepath.Join(tc.bundle, "raw"), "--out", out}, tc.args...)...)
 		if got.code != tc.code || tc.code == 3 && !strings.Contains(got.stderr, "schedule snapshot the bundle does not hold") {
 			t.Errorf("%s %v: exit %d, stderr %s", filepath.Base(tc.bundle), tc.args, got.code, got.stderr)
 		}
@@ -201,7 +203,7 @@ func TestRuntimeScheduleDeletedSnapshotRejected(t *testing.T) {
 // bytes, not to the indented object run.json holds.
 func TestRuntimeScheduleSizeIsCanonical(t *testing.T) {
 	fakeTools(t)
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	padded := func(t *testing.T, size int) *freshness.Snapshot {
 		edited := *embeddedSnapshot()
 		edited.Runtimes = slices.Clone(edited.Runtimes)
@@ -232,7 +234,7 @@ func TestRuntimeScheduleSizeIsCanonical(t *testing.T) {
 		node["interpretation"] = node["interpretation"].(string) + "x"
 		m["runtime_schedules"].(map[string]any)["snapshot"] = snapshot
 	})
-	got := invoke(replayEnv(t, fixedTime), "ingest", "--raw", filepath.Join(php, "raw"), "--out", filepath.Join(dir, "over"))
+	got := invoke(ownEnv(t, replayEnv(t, fixedTime)), "ingest", "--raw", filepath.Join(php, "raw"), "--out", filepath.Join(dir, "over"))
 	if got.code != 3 || !strings.Contains(got.stderr, "schedule_too_large") {
 		t.Fatalf("snapshot over the bound: exit %d, stderr %s", got.code, got.stderr)
 	}

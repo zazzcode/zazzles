@@ -11,6 +11,7 @@ import (
 )
 
 func TestLifecycleDiscoverySharedLocations(t *testing.T) {
+	parallel(t)
 	tests := []struct {
 		name, file, input string
 		check             func(*testing.T, model.Findings)

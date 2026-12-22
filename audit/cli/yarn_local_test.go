@@ -40,6 +40,7 @@ func vulnerableRows(t *testing.T, raw []byte, names ...string) []byte {
 // brings in affected for its member, makes the local declaration opaque, lists git and URL
 // packages in the SBOM, and replays.
 func TestYarnLocalRun(t *testing.T) {
+	parallel(t)
 	for _, tc := range []struct{ name, unread string }{{"v1-local", "2"}, {"berry-local", "4"}} {
 		t.Run(tc.name, func(t *testing.T) {
 			target := yarnTarget(t, tc.name)
@@ -104,6 +105,7 @@ func TestYarnLocalRun(t *testing.T) {
 // It is a git package, so a vulnerable GIT row OSV-Scanner reports by that commit matches it,
 // and the walk places it: production, direct, its own path.
 func TestYarnGitHubCommitRun(t *testing.T) {
+	parallel(t)
 	const commit = "0123456789abcdef0123456789abcdef01234567"
 	target := yarnTarget(t, "v1-local")
 	for file, pairs := range map[string][][2]string{
@@ -160,6 +162,7 @@ func TestYarnGitHubCommitRun(t *testing.T) {
 // or start a process, so listing a git or URL package fetches nothing; the reader and the parser
 // do not open files either.
 func TestYarnSourcesNoNetwork(t *testing.T) {
+	parallel(t)
 	cmd := exec.Command("go", "list", "-deps", "./internal/yarnlock", "./audit/internal/parse/yarn", "./audit/internal/sbom")
 	cmd.Dir = "../.."
 	data, err := cmd.CombinedOutput()

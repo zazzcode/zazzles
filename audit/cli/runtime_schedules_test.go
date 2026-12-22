@@ -20,6 +20,7 @@ import (
 // useSnapshot installs a schedule as the embedded snapshot for one test.
 func useSnapshot(t *testing.T, snapshot *freshness.Snapshot) {
 	t.Helper()
+	serial(t)
 	saved := embeddedSnapshot
 	embeddedSnapshot = func() *freshness.Snapshot { return snapshot }
 	t.Cleanup(func() { embeddedSnapshot = saved })
@@ -133,7 +134,7 @@ func TestHarnessSnapshotMatchesEmbedded(t *testing.T) {
 // then replays at T2 with a different embedded snapshot: replay reads the saved one.
 func TestRuntimeScheduleReplayIdentity(t *testing.T) {
 	fakeTools(t)
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	t1, t2 := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC), time.Date(2027, 1, 15, 12, 0, 0, 0, time.UTC)
 	real := freshness.Embedded()
 	useSnapshot(t, real)
@@ -183,7 +184,7 @@ func TestRuntimeScheduleReplayIdentity(t *testing.T) {
 	rewriteManifest(t, tampered, func(m map[string]any) {
 		m["runtime_schedules"].(map[string]any)["snapshot"].(map[string]any)["id"] = "runtime-schedules-tampered"
 	})
-	if got := invoke(replayEnv(t, t2), "ingest", "--raw", filepath.Join(tampered, "raw"), "--out", filepath.Join(dir, "tampered-out")); got.code != 3 {
+	if got := invoke(ownEnv(t, replayEnv(t, t2)), "ingest", "--raw", filepath.Join(tampered, "raw"), "--out", filepath.Join(dir, "tampered-out")); got.code != 3 {
 		t.Fatalf("tampered snapshot: exit %d, stderr %s", got.code, got.stderr)
 	}
 }
@@ -230,8 +231,9 @@ func rewriteManifest(t *testing.T, bundle string, edit func(m map[string]any)) {
 }
 
 func TestRuntimeScheduleSwappedCompanionRejected(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	dir := t.TempDir()
 	php, _ := captureRuntimeFamilies(t, dir, fixedTime)
 	replacement := get(t, "../testdata/runtime/schedules/replacement.json")
@@ -252,7 +254,7 @@ func TestRuntimeScheduleSwappedCompanionRejected(t *testing.T) {
 		m["remediation"].(map[string]any)["sha256"] = digest(edited)
 	})
 	for _, bundle := range []string{swapped, companion} {
-		got := invoke(replayEnv(t, fixedTime), "ingest", "--raw", filepath.Join(bundle, "raw"), "--out", bundle+"-out")
+		got := invoke(ownEnv(t, replayEnv(t, fixedTime)), "ingest", "--raw", filepath.Join(bundle, "raw"), "--out", bundle+"-out")
 		if got.code != 3 || !strings.Contains(got.stderr, "schedule") {
 			t.Errorf("%s: exit %d, stderr %s", filepath.Base(bundle), got.code, got.stderr)
 		}
@@ -262,12 +264,13 @@ func TestRuntimeScheduleSwappedCompanionRejected(t *testing.T) {
 // TestRuntimeScheduleLegacyBundle re-evaluates the frozen evaluator-10 bundle: it holds no
 // snapshot, so its baseline is evaluated on the legacy conversion and says so.
 func TestRuntimeScheduleLegacyBundle(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	legacy := filepath.Join(dir, "legacy10")
 	copyTree(t, "../testdata/recommendations/legacy10", legacy)
 	env := replayEnv(t, fixedTime.AddDate(1, 0, 0))
 	// Without --reevaluate the saved evaluator is refused.
-	if got := invoke(env, "ingest", "--raw", filepath.Join(legacy, "raw"), "--out", filepath.Join(dir, "plain")); got.code != 3 {
+	if got := invoke(ownEnv(t, env), "ingest", "--raw", filepath.Join(legacy, "raw"), "--out", filepath.Join(dir, "plain")); got.code != 3 {
 		t.Fatalf("evaluator-10 replay without --reevaluate: exit %d", got.code)
 	}
 	out := filepath.Join(dir, "out")
@@ -294,7 +297,7 @@ func TestRuntimeScheduleLegacyBundle(t *testing.T) {
 // rows, and run.json records lifecycle_replayed_by enrich.
 func TestEnrichRawLifecycleReplay(t *testing.T) {
 	fakeTools(t)
-	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	setenv(t, "XDG_CONFIG_DIRS", t.TempDir())
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "composer/vuln-symfony")
 	plain := filepath.Join(dir, "plain")

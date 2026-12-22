@@ -100,6 +100,7 @@ func TestAuditReportViewParity(t *testing.T) {
 	project := t.TempDir()
 	cwd := t.TempDir()
 	put(t, filepath.Join(cwd, ".zazzles/settings.yaml"), []byte("version: 1\nreports: {default_view: split}\n"))
+	serial(t)
 	t.Chdir(cwd)
 	saved := map[string]string{}
 	for _, file := range []string{"findings.json", companionName, "raw/run.json", digestName, dependenciesName, "summary.md", evidenceName} {
@@ -196,6 +197,7 @@ func TestAuditImportAndDetachedReplayViews(t *testing.T) {
 	if !strings.Contains(reportDoc(t, out), `data-default-view="cards"`) {
 		t.Fatal("external import ignored the target")
 	}
+	serial(t)
 	t.Chdir(target)
 	put(t, settings, []byte("version: 1\nreports: {default_view: invalid}\n"))
 	replay := filepath.Join(dir, "replay")

@@ -79,6 +79,7 @@ func manifestFiles(t *testing.T, out string) map[string]string {
 }
 
 func TestBundleLayoutSingleCopies(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
@@ -109,6 +110,7 @@ func TestBundleLayoutSingleCopies(t *testing.T) {
 }
 
 func TestCompactAndPrettyEncoding(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	compact, pretty := filepath.Join(dir, "compact"), filepath.Join(dir, "pretty")
@@ -152,6 +154,7 @@ func TestCompactAndPrettyEncoding(t *testing.T) {
 }
 
 func TestRawReplayNewLayout(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
@@ -188,6 +191,7 @@ func TestRawReplayNewLayout(t *testing.T) {
 }
 
 func TestCandidateInputsDeterministicGzip(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	first, second := filepath.Join(dir, "first"), filepath.Join(dir, "second")
@@ -269,6 +273,7 @@ func evaluatorBundle(t *testing.T, src, out string, version int) string {
 }
 
 func TestReevaluateOlderBundle(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	saved := evaluatorFourBundle(t, dir)
@@ -303,6 +308,7 @@ func TestReevaluateOlderBundle(t *testing.T) {
 }
 
 func TestReevaluateMissingPackageIsMetadataLimit(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	env := testEnv()
@@ -422,6 +428,7 @@ func oldLayoutBundle(t *testing.T, dir string) string {
 }
 
 func TestOldLayoutBundleStillRead(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	dir := t.TempDir()
 	env := testEnv()
@@ -532,6 +539,7 @@ func TestLargeGraphBundleBudget(t *testing.T) {
 // missing edge. Re-evaluation must prove that old count from the lock, and
 // write the current one for the next replay.
 func TestReevaluateLegacyNPMSkippedEdges(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	lockPath := filepath.Join(target, "package-lock.json")

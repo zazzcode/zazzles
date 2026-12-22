@@ -124,6 +124,7 @@ importers:
 }
 
 func TestNodeRecommendationAdapters(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	for _, mode := range []string{"npm", "npm-platform", "npm-nested-override", "pnpm", "pnpm-peer", "pnpm-override", "pnpm-plain-override"} {
 		t.Run(mode, func(t *testing.T) {
@@ -216,8 +217,9 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 }
 
 func TestRecommendationBundleReplay(t *testing.T) {
+	parallel(t)
 	// The offline refresh below reads the registry documents the first run left in the shared cache.
-	t.Setenv(cachedir.EnvVar, t.TempDir())
+	setenv(t, cachedir.EnvVar, t.TempDir())
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
@@ -387,6 +389,7 @@ func checkRecommendationTamper(t *testing.T, b bundle, env Env, raw, dir string)
 var fixtureBundlePath = filepath.Join("..", "testdata", "recommendations", "bundle")
 
 func TestRecommendationFixtureBundle(t *testing.T) {
+	parallel(t)
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
@@ -469,6 +472,7 @@ func expandTrace(t *testing.T, data []byte) map[string][]facts.CandidateEntry {
 }
 
 func TestEvaluationTraceRoundTrip(t *testing.T) {
+	parallel(t)
 	fakeTools(t)
 	for _, tool := range []string{"npm", "pnpm"} {
 		t.Run(tool, func(t *testing.T) {

@@ -373,7 +373,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 05 | `report-packet` | `stage` | 41 | 04 | Old and compact packets, impact counts, installed guidance | v2 available, registration fields null |
 | 350 plan | `report-columns-spec` | `report-packet` | 17 originally, 29 with both reporting packages | 05 | Independent review of the standard, plans and HTML mockups | Implementation contract and plans |
 | [350](350-result-columns.md#review-model) | A, A2, B, E, P1, P2, C1, C2, D1, D2 | `stage` then immediate parent | Per slice | Reviewed plan | Six outcomes, impact order and one saved protection answer | C supplies the checkpoint build |
-| 06 | `report-registrations` | `stage` after the approved predecessor | 44 | 350 and owner checkpoint approval, [328 part 2 A](../scan/328-form-route-uses.md) (PR 418) merged or 06 stacked on it, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
+| 06 | `report-registrations` | `stage` after the approved predecessor | about 87, one pull request by an `atomic` exception (owner, 2026-12-21) | 350 and owner checkpoint approval, [328 part 2 A](../scan/328-form-route-uses.md) (PR 418) merged or 06 stacked on it, the free measurement passed | Rule 4, the rescan message for another rule, blind fixtures, no framework name | Registrations saved and validated. No page change |
 | 07 | `report-middleware` | `report-registrations` | 50 | 06 | Wording of every state, homes by the rule of 05 section 0, saved cards by ties (rule 5), packet limits | Both audiences get registered functions on cards and routes, and the repair order |
 | 13 | `report-login-attempt-limit` | `stage` after 07 | 18 | 06 and 07 merged, the free count passed, the owner's request, the paid check passed (cap 40 requests) | Request parity, nothing above Poor practice, no word about a proxy | Credential routes get a Poor practice finding when no limit on attempts is seen |
 | 10a | `report-call-options` | `stage` after 07 | 34 | 07 merged, [issue 328](https://github.com/zazzcode/zazzles/issues/328), the free count passed | A new saved rule with both readers, three places, no library or option name, nothing else changes | Call rows saved and validated. No page change and no request |
@@ -389,10 +389,11 @@ The base of a step is its parent's branch while the parent is open. Each pull re
 targets that parent, is retargeted to `stage` when the parent lands, and its parity compares
 with the stacked parent. Only the owner merges. The [delivery order](#delivery-order) places the checkpoint on 350 C.
 
-06 has a planned split point. Its last phase, the facts of the existing Express and Next.js
-readers, is the green boundary. When the size warning is reached, that phase becomes its
-own pull request of about eight files. Apply the base's cap and obtain owner agreement for
-a new slice. The withdrawn adapters needed three new pinned samples and about 34 files.
+06 is one pull request (owner, 2026-12-21): about 87 counted files with 06.R, the collection of
+registrations, rule 4 and the facts of the existing readers. It is over the counted-file cap by an
+`atomic` exception that its body declares in the `pr-size` block, so that no saved field lands
+unread and the free measurement is reviewed with the code it measures. There is no split into
+06a, 06b and 06c. The withdrawn adapters needed three new pinned samples and about 34 files.
 The general plan needs neither.
 
 07 now includes the two version files, bringing its estimate to 50. Rule 5 covers the writer, both

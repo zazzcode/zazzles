@@ -45,7 +45,10 @@ the decision model the one question that syntax cannot answer.
 
 ### Review model
 
-One upper layer. Target the immediate parent while open and `stage` after it lands. It
+One upper layer. Target the immediate parent while open and `stage` after it lands. **One pull
+request** from `report-registrations` holds the whole step, 06.R included (owner, 2026-12-21): about
+87 counted files, over the counted-file cap by an `atomic` exception declared in the `pr-size` block of
+its body, approved by the owner. There is no split into 06a, 06b and 06c. It
 starts after the [checkpoint on 350 C](README.md#delivery-order) and on
 [328 part 2 A](../scan/328-form-route-uses.md#2-invariants-and-cross-branch-contract) (PR 418). The
 collector, the saved rule and both readers land together so that no saved field is unread.
@@ -310,6 +313,51 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   counts they move may differ, each listed with its reason. Statuses, request bytes and
   Finding and Use IDs stay equal. A returned callable inside another returned callable takes
   the nearest one. An argument, an IIFE and top-level code stay without a reference.
+- **Every scan collects registrations** (owner, 2026-12-21), a scan of one entry (`--entry`)
+  included. This settles, for 06, the stop rule of [328 section 5](../scan/328-form-route-uses.md#5-agent-implementation-rules)
+  on a consumer that switches the collection on for a scan of one entry. The collection reads the
+  whole application in either mode. Its cost in a scan of one entry is accepted: about 1.4 s on the
+  largest JavaScript sample, 15% to 25% more than such a scan without it, small beside its model
+  calls. The bar of 06.P holds for whole scans. A paid check of one route then shows the functions
+  registered for that route, which 07 and 13 need there.
+- **Decisions of the design re-check** (accepted by the lead, 2026-12-21). They make the rules above
+  exact. The [shared rules](README.md#rules-for-every-implementation) and the cases above stay binding.
+  - *No walk of its own.* The collector reads `parse.ValueUses` and the report's neutral rows. A fact
+    that it needs about a line is added to the collection, in the language's `value_uses.go`, by the
+    rule that exists there (328 D4). The tests of the collection run unchanged with each addition.
+  - *The object of an entry* is the receiver binding of the use at the entry's registration span
+    (`ReceiverAt`). An entry whose registration is no call on a binding of the project is on no object.
+  - *An own line* is a use whose line lies in the entry's registration span and outside its handler's
+    span. Spans come from `EntryPoint.Location`, `DispatchBindings` and `Callables`; no reader is asked.
+  - *An object imported from another file is one object.* When the receiver binding gives the export
+    and not the declaration, the binding follows the exported name to its declaration (Node, and the
+    same check in Python). Without that every mounted router is two objects.
+  - *Rows by `handed_to`.* A row comes from a use that a call or a mark gets, a use assigned to a field
+    of an object, and a mark or base on the definition. `part`, `unclear` and `text_name` give no row.
+  - *A value that names no definition* follows one rule: every direct argument of a call on an object
+    with entries that is no literal of the grammar and names no project definition is counted, as a
+    value of a package when its leftmost name is an import from outside the project, else as not
+    resolved. These rows are measured apart and become a count on the object when they are not quiet
+    enough. No list of kinds of arguments.
+  - *`conditional`* is one bit on the use, read in the walk up that exists: an ancestor between the line
+    and the next function body, or the top of the file, that the grammar calls a conditional, a loop or
+    an exception handler. A short-circuit or ternary inside the line is not a branch of the line.
+  - *"The project never calls it"* keeps the call places by name in the walk and resolves them only for
+    definitions with a candidate untied row. Unknown counts as called.
+  - *`files_unread`* comes from `FilesHidingUsesOf` (328 D9), as section 4 says.
+  - *Full name in text* is read in Python (dotted module path of the file and the name) and PHP
+    (namespaced name), looked up exactly in a table. JavaScript and TypeScript have none: not covered.
+  - *A router mounted twice or handed to unread code* is a stated limit with the words of
+    [issue 444](https://github.com/zazzcode/zazzles/issues/444) and [350 M](350-router-mount-identity.md#4-decisions).
+    06 adds no entry and no chain of mounts.
+  - *The cost bar* is the statistic of 06.P, against the parent of 06, with the collection on.
+  - *06.R*: no version change, as the rule of eligibility for rule 3 cards is unchanged. The label of a
+    returned callable is `function returned by` and the label of its nearest labelled factory; no
+    reference when none has a label or the label passes 120 characters. Returned is the value of a
+    `return` or the expression body of an arrow function or lambda, through the expressions whose value
+    can be it. A callable stored in a variable and returned by name keeps its name. A row of
+    `app.use(make())` has the returned callable as its definition, with `result_handed`, when the
+    factory returns exactly one own callable; otherwise the factory, with `result_handed`.
 - **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
   on each object the entries it removed, `entries_outside_selection`. A row that loses every
   tie stays, as untied in this selection, when it would have been saved untied. Otherwise it
@@ -609,3 +657,8 @@ collection of value uses and adds the facts it lacks there, with no walk of its 
 the base behaviour of [350 M](350-router-mount-identity.md): a router with two mounts is one entry with a gap. A router
 handed to two objects stands behind both until [issue 444](https://github.com/zazzcode/zazzles/issues/444). New limit
 `files_unread`. Acceptance rows 06.2, 06.3, 06.4, 06.8 and 06.P and the slice table say so.
+
+2026-12-21 · Owner decisions · Step 06 is one pull request from `report-registrations`, 06.R included, over the counted-file
+cap by a declared `atomic` exception; no 06a, 06b or 06c (section 0, slice table). Every scan collects registrations, a scan of
+one entry included, with its cost accepted (section 4). The decisions of the design re-check that change what a rule means are
+listed in section 4.

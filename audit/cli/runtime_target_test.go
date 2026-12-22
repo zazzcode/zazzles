@@ -344,6 +344,7 @@ func TestRuntimeTargetViewsKeepBoundEvaluation(t *testing.T) {
 // snapshot. A bundle captured on a snapshot without Node.js LTS starts, as the legacy snapshot
 // and snapshots saved before 19H are, names the fallback as its target with
 // stepped_down:lts_unrecorded and keeps it on replay after the build's snapshot gains them.
+// A bundle frozen by evaluator 11 before 19H is refused on plain replay and re-evaluated.
 func TestRuntimeTargetReplay(t *testing.T) {
 	out := nodeFixtureRun(t, "node-ordering", nil)
 	replay := filepath.Join(t.TempDir(), "replay")
@@ -390,14 +391,8 @@ func testPreviousRuntimeTargetReplay(t *testing.T) {
 				t.Fatalf("fixture changed: %+v", original)
 			}
 			queryRuntimeLines(t, saved)
-			out := filepath.Join(t.TempDir(), "replay")
 			env := replayEnv(t, lifecycleTime)
-			expect(t, 0, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--out", out)
-			for _, name := range []string{companionName, "findings.json", digestName, dependenciesName} {
-				if !bytes.Equal(get(t, filepath.Join(saved, name)), get(t, filepath.Join(out, name))) {
-					t.Errorf("plain replay changed %s", name)
-				}
-			}
+			refuseOlderEvaluator(t, env, saved)
 			migrated := filepath.Join(t.TempDir(), "reevaluated")
 			expect(t, 0, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--out", migrated, "--reevaluate")
 			if base := baselineOf(t, migrated); base.Recommended != tc.target || base.RecommendedReason != tc.reason ||
@@ -405,6 +400,16 @@ func testPreviousRuntimeTargetReplay(t *testing.T) {
 				t.Errorf("reevaluated baseline: %+v", base)
 			}
 		})
+	}
+}
+
+// refuseOlderEvaluator: a plain replay of a bundle frozen by evaluator 11, before 19H, is refused
+// and names --reevaluate.
+func refuseOlderEvaluator(t *testing.T, env Env, saved string) {
+	t.Helper()
+	got := expect(t, 3, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--out", filepath.Join(t.TempDir(), "replay"))
+	if !strings.Contains(got.stderr, "saved candidate evaluator 11 differs") || !strings.Contains(got.stderr, "--reevaluate") {
+		t.Errorf("plain replay of an evaluator-11 bundle: %s", got.stderr)
 	}
 }
 
@@ -421,13 +426,7 @@ func TestRuntimeTargetReplayWithoutDestination(t *testing.T) {
 				t.Fatalf("want a frozen baseline without a destination: %+v", before)
 			}
 			queryRuntimeLines(t, saved)
-			replay := filepath.Join(t.TempDir(), "replay")
-			expect(t, 0, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--out", replay)
-			for _, file := range []string{companionName, "findings.json", digestName, dependenciesName} {
-				if !bytes.Equal(get(t, filepath.Join(saved, file)), get(t, filepath.Join(replay, file))) {
-					t.Errorf("plain replay of the expired baseline changed %s", file)
-				}
-			}
+			refuseOlderEvaluator(t, env, saved)
 
 			current := filepath.Join(t.TempDir(), "current")
 			expect(t, 0, env, "ingest", "--raw", filepath.Join(saved, "raw"), "--reevaluate", "--out", current)
@@ -442,7 +441,7 @@ func TestRuntimeTargetReplayWithoutDestination(t *testing.T) {
 			}
 
 			tampered := filepath.Join(t.TempDir(), "tampered")
-			copyTree(t, saved, tampered)
+			copyTree(t, current, tampered)
 			file := filepath.Join(tampered, companionName)
 			editJSON(t, file, func(doc map[string]any) {
 				runtime := doc["candidates"].([]any)[0].(map[string]any)["runtime"].(map[string]any)

@@ -298,7 +298,8 @@ these hold:
 3. **It is tested from the pattern.** A fixture with invented package names reproduces the
    behavior. A sample application's package names never appear in the rule or its test.
 4. **It stays deterministic.** Any new evidence is captured with the run so raw replay gives the
-   same output. A change in output for the same evidence raises `candidate_evaluation_version`.
+   same output. When any output for the same evidence has changed since the last raise of
+   `candidate_evaluation_version`, raise it at least once before the next release.
 
 Then place it:
 

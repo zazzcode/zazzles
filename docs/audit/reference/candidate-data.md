@@ -135,6 +135,9 @@ action fields `basis`, `prerequisite` and `prerequisite_reason`, the Python curr
 the Python `projections`.
 [Schedule rules](rules/runtime.md#runtime-schedule-boundary)
 
+Evaluator version 12 adds no field. It covers the output changes made since version 11, so a
+version 11 bundle needs `ingest --raw --reevaluate`.
+
 ## Planned graph
 
 Evaluator version 5 judges next steps on the graph each recommendation's plan produces and

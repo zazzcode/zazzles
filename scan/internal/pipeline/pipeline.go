@@ -230,9 +230,11 @@ func (st stages) run(inv parse.Inventory, entry string, checks []analysis.Check,
 // registrationSwitch turns on the measurement listing of step 06 (06-middleware.md
 // section 7): with ZAZZLES_DEBUG_REGISTRATIONS=1 each language lists the registration rows
 // that its collector found, its objects and its counts on standard error, one
-// "registration {json}" line each, before the selection and the budgets of the saved
-// report. It is a debug aid for the free, held-out and later measurements: the report is
-// the same with it on or off, and no flag, manifest key or saved field names it.
+// "registration {json}" line each. The rows are listed after the language's budgets of a
+// definition and of a file, with what the existing readers passed on, and before the
+// selection and the scan's budget of untied rows. It is a debug aid for the free,
+// held-out and later measurements: the report is the same with it on or off, and no flag,
+// manifest key or saved field names it.
 const registrationSwitch = "ZAZZLES_DEBUG_REGISTRATIONS"
 
 // registrationListing is where the listing goes; registrationListed keeps the lines of the

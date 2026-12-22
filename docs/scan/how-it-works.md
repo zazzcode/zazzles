@@ -512,15 +512,20 @@ Many applications hand a function to the server once, and the server then runs i
 guard named in a mark on a controller. No route calls such a function, so a problem inside it would reach every route without any of
 them showing it. Code Scan records these hand-overs from the form of the code, with no list of frameworks.
 
-One principle decides what you see:
+What this build does:
 
-- **The scanner keeps only what the code proves.** A function named in a route's own registration, or handed to the same object that
-  the routes are registered on, is tied to those routes.
-- **The decision model settles what the code cannot prove,** such as a router mounted on another, a hook on a server, a list of
-  providers or a list in the settings. It answers at a high bar of confidence, and its answer filters out code that does not run for
-  requests.
-- **A registered function shows beside a route only when the code proves the tie or the model's answer settles it.** It never changes
-  the result of a finding by itself. A scan without a decision model shows the hand-overs that are not settled only as a count.
+- **It saves the hand-overs that the code proves, and nothing else.** A function named in a route's own registration is tied to that
+  route. A function handed to the same object that routes are registered on is tied to that object and its routes. Each row is saved
+  in `findings.json` under `shared_code.registrations` ([JSON reference](findings-schema.md#registered-functions)).
+- **It shows them nowhere yet and changes no result.** No page, text export, SARIF result or Agent packet shows a row, and no row
+  changes the status of a finding. A judged scan asks the decision model nothing about them.
+
+Planned work, not in this build:
+
+- A later step shows a registered function beside a route, only when the code proves the tie or the decision model's answer settles it.
+  A scan without a decision model will show the hand-overs that are not settled only as a count.
+- A further step asks the decision model what the code cannot prove, such as a router mounted on another, a hook on a server, a list of
+  providers or a list in the settings, at a high bar of confidence, so that its answer filters out code that does not run for requests.
 
 ## What is not found
 

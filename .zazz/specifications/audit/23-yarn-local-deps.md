@@ -338,9 +338,69 @@ claims a member or local package whose name sorts before `.`. A lockfile from a 
 before 1.0, which may record a member's path as declared, is read the same way.
 No saved field changes (`TestDetectLocalPackages`, `TestDetectRootClaimsFirst` in
 `audit/internal/run`; `docs/audit/reference/rules/discovery.md`).
-*Added 2026-12-22:* the rule lives in the shared `internal/nodelocal` package, which the
-Remediation Agent's inventory also calls, so the Agent claims the same directories and binds to
-the run's project roots (`TestInventoryLocalPackages` in `agent/internal/intake`).
+The Remediation Agent's inventory claims the same directories since the amendment below.
+
+### Amendment (2026-12-22): the Agent's inventory shares the local package rule
+
+**Bug.** The Remediation Agent's `inventory` refused a real capture that Audit had completed: the
+Yarn 1 sample `vuln-yarn-classic` declares `file:./tools/<dir>`, Audit claimed `tools/<dir>` for
+the root project (amendment above), and the Agent listed it as a project with no lockfile and
+stopped with `project "tools/<dir>" requires one supported lockfile; found []`. The two tools
+disagreed on a repository's projects, so the run could not be bound.
+
+**Shared rule and its boundary.** The rule moves from Audit's `run` and `parse/npm` packages into
+`internal/nodelocal`. `Directories(manager, lock)` lists the directories, relative to the
+lockfile's directory, of a Yarn lockfile's followed `file:` and `portal:` entries and an npm v2 or
+v3 lockfile's link targets with a package entry of their own; pnpm, another manager and an
+undecodable lockfile list none. The package also owns the npm lockfile location rules, `Inside`
+and `Installation`, which Audit's npm parser calls for its linked and copied locations, so one
+definition decides both. `nodelocal` imports only the standard library and `internal/yarnlock`,
+never either tool; Audit's `TestNoForbiddenImports` allows it. The npm reader decodes only the
+version, packages, `link` and `resolved` fields, so a v2 or v3 lockfile with a wrong-typed field
+elsewhere still lists its link targets where the npm parser refuses the file (`TestNPM`).
+
+**The Agent's claim.** `nodeProjects` in `agent/internal/intake/inventory.go` claims a listed
+directory for the owner when it is no workspace member of any project, holds committed inputs,
+and keeps no Node lockfile of its own, as Audit's `collect` does. A claimed directory is skipped;
+it adds no member and no binding input. A workspace member that is also a link target stays a
+member.
+
+**Root first.** The Agent visits `.` before the other directories, as Audit does, so the root
+claims a member or local package whose name sorts before `.` bytewise, such as `-m` or
+`(group)`. Projects are sorted by directory afterwards, so their order is unchanged.
+
+**Acceptance.** No saved field and no request byte changes.
+
+- `TestNPM` and `TestYarn` (`internal/nodelocal`): v2, v3, a link to another link, a link out of
+  the project or into `node_modules`, v1, wrong-typed fields; Berry `file:`, `portal:` and
+  `link:`, Yarn 1 and a climbing path.
+- `TestLocations` (`internal/nodelocal`): the location rules Audit's npm parser shares.
+- `TestInventoryLocalPackages` (`agent/internal/intake`): Yarn 1 at the root and in a nested
+  owner, Berry `file:` and `portal:`, npm v2 and v3 link targets and a member that is also a link
+  target are claimed; a local package with its own lockfile stays a project; Berry `link:`, pnpm
+  `file:`, an unrecorded directory, npm v1 and a local package holding only `npm-shrinkwrap.json`
+  are refused.
+- `TestInventoryRootClaimsFirst` (`agent/internal/intake`).
+- `TestLocalPackageInputs` (`agent/internal/intake`): for an npm v3 link target and a Berry
+  `portal:`, `committedInputs` pins the owner's roles only, `verifySelectors` reconciles the
+  root's local selector, and `Bind` accepts the capture.
+- `TestDetectLocalPackages` (`audit/internal/run`) gains the `npm-shrinkwrap.json` case on
+  Audit's side.
+- The real Yarn 1 capture of `vuln-yarn-classic` inventories with exit 0.
+
+**Known limits.**
+
+1. The Agent counts `npm-shrinkwrap.json` as a Node lockfile and Audit's discovery does not, so a
+   local package that holds only that file is claimed by Audit and refused by the Agent. The
+   Agent fails closed. Aligning them changes how both tools treat a shrinkwrap everywhere, which
+   needs its own decision.
+2. A claimed local package's own `package.json` is neither a pinned binding input nor
+   reconciled by `verifySelectors`; only the owner's manifests and lockfile are. Audit's capture
+   does not record it either.
+
+The Agent's guide ([how it works](../../../docs/agent/how-it-works.md#coverage-limits)) states
+both limits; the Agent intake specification
+([03](../agent/framework-rebuild/03-audit-intake.md)) points here.
 
 ### Yarn 1 path rewrite (2026-12-21)
 

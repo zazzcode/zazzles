@@ -629,6 +629,35 @@ other 9 applications stay under 1%. Scan time and peak memory are not re-measure
 Point 4 is a pass point, and a failed point stops the step: this record is reported to the owner, and the bar is not
 reworded here.
 
+**Record of point 4, bytes, after the size fix (2026-12-22).** Point 4, bytes, passes. The saved form of rule 4 became
+compact ([design 2.4](design.md#24-registered-functions)): each location is one string
+`<file>:<start line>-<end line>@<start byte>-<end byte>`, a definition in the site's file leaves out its file, a row
+saves no ID (each reader derives `reg:v1:` with the recipe of design 2.5, unchanged), rows are in source order, and the
+digest of a location's file comes from `files`, or from the new `shared_code.file_digests` for a file that `files` does
+not list (the three configuration files of vuln-symfony that hold `text` sites). The same measurement as above, with
+`file_digests` among the members, free scans of the 15 applications, `capital` excluded, at the last commit before the
+fix and with the fix. Outside these members every `findings.json` is byte for byte the same, and the members hold the
+same facts: the rows and objects of the earlier form, converted, equal the new ones in all 15. Both readers accept all
+15 reports. Scan time and peak memory are not re-measured here.
+
+| Application | Before the size fix | After the size fix | Rule | Result |
+| --- | --- | --- | --- | --- |
+| ThreatByte | 102 bytes, 0.003% | 126 bytes, 0.003% | Passes |
+| dvwa | 102 bytes, 0.000% | 126 bytes, 0.000% | Passes |
+| juice-shop | 244,356 bytes, 1.378% | 129,003 bytes, 0.728% | Passes |
+| nodejs-goof | 11,794 bytes, 0.736% | 5,807 bytes, 0.363% | Passes |
+| oss-oopssec-store | 8,760 bytes, 0.128% | 4,332 bytes, 0.063% | Passes |
+| python-insecure-app | 102 bytes, 0.081% | 126 bytes, 0.101% | Passes |
+| vuln-nextjs | 3,472 bytes, 0.169% | 1,833 bytes, 0.089% | Passes |
+| vuln-nextjs-pollution-fixtures | 102 bytes, 0.010% | 126 bytes, 0.012% | Passes |
+| vuln-symfony | 8,591 bytes, 0.212% | 4,362 bytes, 0.108% | Passes |
+| vulnerable-node | 44,558 bytes, 1.203% | 23,488 bytes, 0.634% | Passes |
+| vulnerable-python-app | 3,608 bytes, 0.566% | 2,814 bytes, 0.441% | Passes |
+| vulnerable-typescript-app | 6,895 bytes, 0.979% | 3,694 bytes, 0.525% | Passes |
+| vulnpy | 102 bytes, 0.000% | 126 bytes, 0.000% | Passes |
+| vuln-django-play-plus | 33,137 bytes, 0.309% | 15,157 bytes, 0.141% | Passes |
+| VCX-nestjs-key | 55,648 bytes, 1.672% | 25,800 bytes, 0.775% | Passes |
+
 **Write the inventory from the source first.** For each pinned application list every line
 that registers a function for several entries, by hand, before the collector runs. These
 rows are the minimum. They name sample code for the measurement only and enter no rule.
@@ -905,3 +934,8 @@ ceiling, said in a comment at each check and in design 2.4. (5) An object is sav
 saved row names it; a name that Python binds in every module (`__name__`) is no unresolved
 value, decided in `langpy` by the language. (6) Section 3 admits the files the implementation
 changed outside its table, each with why (06.G).
+
+2026-12-22 · Size fix of point 4 · The saved members of rule 4 take a compact form: locations as strings, no saved row
+ID, rows in source order and `shared_code.file_digests` for files that `files` does not list. Schema v4, both readers,
+the corpus, design 2.4 and 2.5, 07 and the public schema guide follow. Point 4, bytes, passes in all 15 applications
+(section 7).

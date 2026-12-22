@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -563,4 +564,184 @@ func TestValueUsesEntryInTestPath(t *testing.T) {
 	if got := uses.FilesHidingUsesOf("src/lib.php"); len(got) != 0 {
 		t.Errorf("files hiding uses of the application %v, want none", got)
 	}
+}
+
+// registrationFactsOf scans files with the collection switched on and asks, while the files
+// are open, whether the project calls each definition that has a use. called is keyed by
+// "<file>:<line>" of the definition.
+func registrationFactsOf(t *testing.T, files map[string]string) (parse.ValueUses, map[string]bool) {
+	t.Helper()
+	inv, err := testInventory(phpFixture(t, files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := map[string]bool{}
+	_, uses, err := runValueUses(inv, "", nil, func(_ *analysis.AnalysisReport, uses *parse.ValueUses, called func(analysis.Span) bool) {
+		for _, u := range uses.Uses {
+			asked[fmt.Sprintf("%s:%d", u.Definition.File, u.Definition.StartLine)] = called(u.Definition)
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return uses, asked
+}
+
+// renderUseFacts writes each use that step 06 marks as "<kind>@<line> <line> [cond] [package]".
+func renderUseFacts(uses parse.ValueUses) []string {
+	out := []string{}
+	for _, u := range uses.Uses {
+		s := fmt.Sprintf("%s@%d %d", u.DefinitionKind, u.Definition.StartLine, u.Line.StartLine)
+		if u.Conditional {
+			s += " cond"
+		}
+		if u.ReceiverPackage {
+			s += " package"
+		}
+		out = append(out, s)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// renderCallValues writes each value as "<kind> <line> by <receiver> [of <file>:<line>]
+// [cond]": "of" is the binding of an object handed over.
+func renderCallValues(uses parse.ValueUses) []string {
+	out := []string{}
+	for _, v := range uses.Values {
+		s := fmt.Sprintf("%s %s:%d by %s", v.Kind, v.Line.File, v.Line.StartLine, v.Receiver)
+		if v.Object != nil {
+			s += fmt.Sprintf(" of %s:%d", v.Object.File, v.Object.StartLine)
+		}
+		if v.Conditional {
+			s += " cond"
+		}
+		out = append(out, s)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// TestValueUsesForRegistrations checks each fact that step 06 adds to the collection
+// (06 section 2, step 0 of section 8): whether a line stands in a branch, a loop or an
+// exception handler; a receiver that is a name of a package; the values on calls that name
+// no definition; whether the project calls a definition; one object across files. A PHP
+// variable of another file has no binding (328 part 2 A), so the object across files is a
+// class: Hub::attach in two files is one object.
+func TestValueUsesForRegistrations(t *testing.T) {
+	t.Run("conditional", func(t *testing.T) {
+		uses, _ := registrationFactsOf(t, map[string]string{"app.php": `<?php
+class H {
+    public static function a($r) {}
+    public static function b($r) {}
+    public static function c($r) {}
+    public static function d($r) {}
+    public static function e($r) {}
+}
+$bus = new Bus();
+if (getenv('X')) { $bus->before([H::class, 'a']); }
+$bus->before([H::class, 'b']);
+foreach ([1] as $x) { $bus->before([H::class, 'c']); }
+try { run(); } catch (Exception $err) { $bus->before([H::class, 'd']); }
+$bus->before(getenv('X') ? [H::class, 'e'] : [H::class, 'b']);
+function setup($bus) {
+    if (getenv('X')) { run(); }
+    $bus->before([H::class, 'a']);
+}
+$y = getenv('X') ? $bus->before([H::class, 'c']) : null;
+`})
+		want := []string{"method@3 10 cond", "method@3 17", "method@4 11", "method@4 14", "method@5 12 cond", "method@5 19 cond", "method@6 13 cond", "method@7 14"}
+		if got := renderUseFacts(uses); !slices.Equal(got, want) {
+			t.Errorf("got  %q\nwant %q", got, want)
+		}
+	})
+	t.Run("receiver of a package", func(t *testing.T) {
+		uses, _ := registrationFactsOf(t, map[string]string{"app.php": `<?php
+namespace App;
+use Quillwire\Guarded;
+class AdminGuard {}
+class H { public static function h($r) {} }
+#[Guarded(AdminGuard::class)]
+class Reports {}
+function install($app) {
+    $app->before([H::class, 'h']);
+}
+$bus = new \Quillwire\Pipeline();
+$bus->before([H::class, 'h']);
+`})
+		want := []string{"class@4 6 package", "class@6 6 package", "method@5 12", "method@5 9"}
+		if got := renderUseFacts(uses); !slices.Equal(got, want) {
+			t.Errorf("got  %q\nwant %q", got, want)
+		}
+	})
+	t.Run("values that name no definition", func(t *testing.T) {
+		uses, _ := registrationFactsOf(t, map[string]string{"index.php": `<?php
+use Vendor\Cors;
+class H { public static function h($r) {} public static function l($r) {} }
+$bus = new Bus();
+$bus->route('/x', [H::class, 'h']);
+$bus->use(new Cors());
+$bus->use(cors_handler());
+$hooks = make_hooks();
+$bus->use($hooks);
+$bus->use(...$hooks);
+$sub = new Router();
+$sub->get('/l', [H::class, 'l']);
+$bus->mount('/o', $sub);
+$bus->run(['debug' => true], 8000);
+$bus->use([H::class, 'h']);
+$bus->use(function ($r) { return $r; });
+$bus->use($_GET['m']);
+$other = new Other();
+$other->attach($sub);
+if (getenv('X')) { $bus->use(Cors::strict()); }
+`})
+		want := []string{"object index.php:13 by $bus of index.php:11", "object index.php:19 by $other of index.php:11", "package index.php:20 by $bus cond",
+			"package index.php:6 by $bus", "package index.php:7 by $bus", "unresolved index.php:10 by $bus", "unresolved index.php:17 by $bus", "unresolved index.php:9 by $bus"}
+		if got := renderCallValues(uses); !slices.Equal(got, want) {
+			t.Errorf("got  %q\nwant %q", got, want)
+		}
+	})
+	t.Run("one object across files", func(t *testing.T) {
+		uses, _ := registrationFactsOf(t, map[string]string{
+			"a.php":   "<?php\nHub::attach([H::class, 'a']);\n",
+			"b.php":   "<?php\nHub::attach([H::class, 'b']);\n",
+			"hub.php": "<?php\nclass Hub { public static function attach($f) {} }\n",
+			"h.php":   "<?php\nclass H {\n    public static function a($r) {}\n    public static function b($r) {}\n}\n",
+		})
+		var at []analysis.Span
+		for _, u := range uses.Uses {
+			if u.ReceiverAt != nil {
+				at = append(at, *u.ReceiverAt)
+			}
+		}
+		if len(at) != 2 || at[0] != at[1] || at[0].File != "hub.php" {
+			t.Errorf("receivers %v, want one class in hub.php twice", at)
+		}
+	})
+	t.Run("called or never called", func(t *testing.T) {
+		_, called := registrationFactsOf(t, map[string]string{"app.php": `<?php
+function f() {}
+function g() {}
+class C {}
+class D {}
+class E {
+    public function m() {}
+}
+class H {
+    public function n() {}
+}
+function run($x) { $x->m(); }
+f();
+new C();
+$bus = new Bus();
+$bus->before('f', 'g', C::class, D::class, [E::class, 'm'], [H::class, 'n']);
+`})
+		want := map[string]bool{"app.php:2": true, "app.php:3": false, "app.php:4": true, "app.php:5": false, "app.php:7": true, "app.php:10": false}
+		for at, w := range want {
+			if got, ok := called[at]; !ok || got != w {
+				t.Errorf("%s called %v (asked %v), want %v", at, got, ok, w)
+			}
+		}
+	})
 }

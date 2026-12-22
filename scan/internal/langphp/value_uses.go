@@ -556,3 +556,14 @@ func phpValueKind(n *sitter.Node) string {
 	}
 	return parse.ValueClass
 }
+
+// runValueUses is RunWithValueUses with a step that runs while the files are still open:
+// while gets the report, the collection and called, which says whether the project calls a
+// definition (step 06).
+func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, while func(*analysis.AnalysisReport, *parse.ValueUses, func(analysis.Span) bool)) (*analysis.AnalysisReport, parse.ValueUses, error) {
+	r, uses, err := RunWithValueUses(inv, entry, checks)
+	if err == nil && while != nil {
+		while(r, &uses, func(analysis.Span) bool { return true })
+	}
+	return r, uses, err
+}

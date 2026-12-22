@@ -17,7 +17,10 @@ import (
 	"testing"
 )
 
-var updateRegistrationsParity = flag.Bool("update-registrations-parity", false, "rewrite the pinned Agent answers on the rule 3 captures (06.9)")
+var (
+	updateRegistrationsParity = flag.Bool("update-registrations-parity", false, "rewrite the pinned Agent answers on the rule 3 captures (06.9)")
+	dumpRegistrationsParity   = flag.String("registrations-parity-dump", "", "write each normalized answer to this folder, to compare two builds")
+)
 
 // registrationsParityFile pins, for each saved capture, the answers of the Agent's
 // queries with every digest-bound value replaced by its key: written by the build of
@@ -47,8 +50,14 @@ func TestRegistrationsOutputsUnchanged(t *testing.T) {
 		raw, report := savedScanObject(t, dir, "findings.json")
 		ask := func(name string, args []string, request map[string]any) {
 			code, stdout, stderr := runAgentRequest(t, args, request)
-			normal := parityNormalize(t, label+" "+name, raw, report, stdout)
-			got[label+" "+name] = parityPin{Exit: code, Bytes: len(normal), SHA256: sha256Hex(normal), Stderr: string(parityNormalize(t, label+" "+name, raw, report, []byte(stderr)))}
+			normal := parityNormalize(t, label+" "+name, dir, raw, report, stdout)
+			if *dumpRegistrationsParity != "" {
+				file := strings.NewReplacer("/", "_", " ", "_").Replace(label+" "+name) + ".json"
+				if err := os.WriteFile(filepath.Join(*dumpRegistrationsParity, file), normal, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got[label+" "+name] = parityPin{Exit: code, Bytes: len(normal), SHA256: sha256Hex(normal), Stderr: string(parityNormalize(t, label+" "+name, dir, raw, report, []byte(stderr)))}
 		}
 		ask("inspect", []string{"scan-inspect"}, intakeRequest(dir))
 		ask("inspect evidence", []string{"scan-inspect", "--evidence"}, intakeRequest(dir))
@@ -116,8 +125,12 @@ func TestRegistrationsOutputsUnchanged(t *testing.T) {
 // findings.json and nothing else, after checking each on its own: the SHA-256 of the
 // file, its size in bytes where the answer names it, and the work ID of each finding,
 // recomputed as "sc-" and the framed digest of "scan-work/v1", the file's digest and
-// the finding ID. Any other byte stays as it is.
-func parityNormalize(t *testing.T, name string, findings []byte, report map[string]any, answer []byte) []byte {
+// the finding ID. Beside a run manifest, which a regenerated capture rewrites with the
+// findings digest and the binary that wrote it, the manifest's SHA-256 and the scanner
+// binary it names are replaced too, each checked against the manifest. Any other byte
+// stays as it is, apart from the order of what the Agent orders by work ID
+// (parityCanonical).
+func parityNormalize(t *testing.T, name, dir string, findings []byte, report map[string]any, answer []byte) []byte {
 	t.Helper()
 	digest := fmt.Sprintf("%x", sha256.Sum256(findings))
 	out := string(answer)
@@ -134,6 +147,20 @@ func parityNormalize(t *testing.T, name string, findings []byte, report map[stri
 		t.Fatalf("%s: the work ID %s is not derived from the findings digest and a finding ID", name, stray)
 	}
 	out = strings.ReplaceAll(out, digest, "<findings sha256>")
+	if manifest, err := os.ReadFile(filepath.Join(dir, "scan-run.json")); err == nil {
+		var run struct {
+			Producer struct {
+				BinarySHA256 *string `json:"binary_sha256"`
+			} `json:"producer"`
+		}
+		if err := json.Unmarshal(manifest, &run); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		out = strings.ReplaceAll(out, `"manifest_sha256":"`+fmt.Sprintf("%x", sha256.Sum256(manifest))+`"`, `"manifest_sha256":"<manifest sha256>"`)
+		if run.Producer.BinarySHA256 != nil {
+			out = strings.ReplaceAll(out, `"scanner_sha256":"`+*run.Producer.BinarySHA256+`"`, `"scanner_sha256":"<scanner binary>"`)
+		}
+	}
 	size := strconv.Itoa(len(findings))
 	for _, key := range []string{`"bytes":`, `"findings_bytes":`, `"artifact_bytes":`} {
 		out = strings.ReplaceAll(out, key+size+",", key+"<findings bytes>,")
@@ -144,13 +171,19 @@ func parityNormalize(t *testing.T, name string, findings []byte, report map[stri
 
 // parityCanonical puts back in one order what the Agent orders by work ID: an array of
 // work IDs, and an array of objects with a work ID, are sorted by the replaced ID, which
-// names the finding. Any other order stays. An answer that is no JSON stays as it is.
+// names the finding. The tables of a packet v2 hold their rows in the order the items
+// first name them, which is the order of the work IDs, so each position that names a
+// row is replaced by the row itself and each table is sorted (parityTables). Any other
+// order stays. An answer that is no JSON stays as it is.
 func parityCanonical(answer []byte) []byte {
 	d := json.NewDecoder(bytes.NewReader(answer))
 	d.UseNumber()
 	var v any
 	if len(bytes.TrimSpace(answer)) == 0 || d.Decode(&v) != nil {
 		return answer
+	}
+	if top, ok := v.(map[string]any); ok && top["schema"] == "zazzles.agent.scan-packet/v2" {
+		parityTables(top)
 	}
 	var walk func(any)
 	walk = func(v any) {
@@ -210,3 +243,109 @@ func parityFramed(fields ...string) string {
 }
 
 var parityWorkID = regexp.MustCompile(`sc-[0-9a-f]{64}`)
+
+// parityPositions names, for each key of a packet v2 that holds a position, the table
+// whose row it names (packet_v2.go, packet_tables.go): a location, a member, a site, a
+// group or a hold trigger. Replacing a position by its row loses nothing, so a
+// difference between two answers stays a difference. The keys of parityPositionLists
+// name positions only as a list: alone, the same key is a count. The keys under
+// entries_by_source are counts too.
+var parityPositionLists = map[string]bool{"members": true, "linked": true, "peers": true, "triggers": true}
+
+var parityPositions = map[string]string{
+	"location": "locations", "at": "locations", "definition": "locations", "registration": "locations",
+	"caller_definition": "locations", "operation": "locations",
+	"members": "members", "linked": "members", "peers": "members", "representative": "members",
+	"site": "sites", "roster": "groups", "triggers": "hold_triggers",
+}
+
+// parityTables replaces each position of a packet v2 by the row it names, the rows of
+// the tables included, and sorts each table and each list of rows by their JSON.
+func parityTables(top map[string]any) {
+	tables := map[string][]any{}
+	for _, name := range parityPositions {
+		if rows, ok := top[name].([]any); ok {
+			tables[name] = slices.Clone(rows)
+		}
+	}
+	var resolve func(v any, depth int) any
+	row := func(table string, n any, depth int) (any, bool) {
+		number, ok := n.(json.Number)
+		if !ok {
+			return nil, false
+		}
+		i, err := strconv.Atoi(number.String())
+		if err != nil || i < 0 || i >= len(tables[table]) {
+			return nil, false
+		}
+		if depth > 4 {
+			return "<row>", true
+		}
+		return resolve(tables[table][i], depth+1), true
+	}
+	resolve = func(v any, depth int) any {
+		switch x := v.(type) {
+		case map[string]any:
+			out := make(map[string]any, len(x))
+			for key, item := range x {
+				if key == "entries_by_source" {
+					// Counts by source: its keys are no positions.
+					out[key] = item
+					continue
+				}
+				table, named := parityPositions[key]
+				if named {
+					if r, ok := row(table, item, depth); ok && !parityPositionLists[key] {
+						out[key] = r
+						continue
+					}
+					if list, ok := item.([]any); ok && len(list) > 0 {
+						rows := make([]any, 0, len(list))
+						for _, n := range list {
+							r, ok := row(table, n, depth)
+							if !ok {
+								break
+							}
+							rows = append(rows, r)
+						}
+						if len(rows) == len(list) {
+							parityByJSON(rows)
+							out[key] = rows
+							continue
+						}
+					}
+				}
+				out[key] = resolve(item, depth)
+			}
+			return out
+		case []any:
+			out := make([]any, len(x))
+			for i, item := range x {
+				out[i] = resolve(item, depth)
+			}
+			return out
+		}
+		return v
+	}
+	resolved := map[string]any{}
+	for key, item := range top {
+		if _, table := tables[key]; table {
+			rows := resolve(item, 0).([]any)
+			parityByJSON(rows)
+			resolved[key] = rows
+			continue
+		}
+		resolved[key] = resolve(item, 0)
+	}
+	for key, item := range resolved {
+		top[key] = item
+	}
+}
+
+func parityByJSON(rows []any) {
+	slices.SortStableFunc(rows, func(a, b any) int {
+		ja, _ := json.Marshal(a)
+		jb, _ := json.Marshal(b)
+		return bytes.Compare(ja, jb)
+	})
+}

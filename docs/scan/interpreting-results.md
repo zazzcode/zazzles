@@ -266,6 +266,10 @@ inputs, the steps between them, the guards and the gaps before you change anythi
   `storage_origin_unresolved`. Its `stored_origin` lists every write that the scanner found for the
   same storage key, whether the read query is fixed (`static_read`), and whether all writers are in
   the scanned source (`closed_store`: `closed`, `open` or `unknown`).
+- A function that gets the request value and that the scanner did not read is named as a limit
+  (`input_helper_unresolved`). The record is judged with that limit: it can be a Confirmed
+  vulnerability or in Review, and is never Protected. Look at the named function first, because a
+  check inside it is not known to the scanner.
 - Checking a value against a business rule and protecting the operation are separate questions. SQL
   binding, type checks, number conversion and escaping have different effects. A missing check in the
   report does not prove that every path lacks one.

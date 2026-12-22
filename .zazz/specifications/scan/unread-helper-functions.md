@@ -48,6 +48,16 @@ Templates (step 2), stored values (step 3), `php_value_unresolved` and `query_st
 6. **What the answer does.** It is read only when the family policy gave Confirmed with `destination_control` = `path_only`.
    `sender_chooses_start` keeps Confirmed. `start_fixed`, `cannot_tell` and no answer give Review. Nothing becomes Protected or Not applicable.
 
+### What a reader of Java or Go has to record
+
+1. The gap `input_helper_unresolved` in `Completeness.Blockers`, with `At` on the whole call, for each call that gets the request value and that
+   the reader could not follow.
+2. The source of each helper that it did follow, as `helper_definition` evidence in the context.
+3. The origin of each input value (`http.url_path`, `http.query` and the others). An origin that it does not know is `unknown`, which asks the redirect question.
+4. Optional: a definition pattern in `snapshot.resolve` (`judge/followup.go`), so that the source of a helper that was not followed is sent too.
+
+The same list is a comment in `judge/unread_helper.go`, where the next person who adds a language works.
+
 ## 2. Acceptance
 
 | # | Proof |

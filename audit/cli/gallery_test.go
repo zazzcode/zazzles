@@ -220,6 +220,9 @@ func TestYarnSampleCatalogs(t *testing.T) {
 					continue
 				}
 				matched[lib] = true
+				if fix := project.Libraries[lib].Fix; fix.Available != (want.FixedIn != "") || fix.Target != want.FixedIn {
+					t.Errorf("%s: %s@%s fix available %t target %q, catalog fixed_in %q", want.Case, want.Name, want.Version, fix.Available, fix.Target, want.FixedIn)
+				}
 				var ids []string
 				for _, a := range project.Libraries[lib].Advisories {
 					ids = append(ids, a.IDs...)

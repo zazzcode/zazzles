@@ -72,7 +72,8 @@ standards:
         - changing project report layouts, navigation, styling, print or offline behavior
     purpose: >-
       Shared visual and interaction rules for HTML reports, including accessible outcome labels,
-      direct evidence links, responsive detail views and the distinction between Scan and Audit counts.
+      amber flags and notes, direct evidence links, responsive detail views and the distinction
+      between Scan and Audit counts.
 
   - file: general-detection.md
     applies_to:

@@ -1,0 +1,117 @@
+{
+  "results": [
+    {
+      "source": {
+        "path": "yarn.lock",
+        "type": "lockfile"
+      },
+      "packages": [
+        {
+          "package": {
+            "name": "https://git.example.test/owner/zz-git",
+            "version": "1.0.0",
+            "ecosystem": "GIT",
+            "purl": "pkg:git/zz-git@1.0.0",
+            "commit": "0123456789abcdef0123456789abcdef01234567"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-dev-dir",
+            "version": "0.1.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-dev-dir@0.1.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-dev-only",
+            "version": "2.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-dev-only@2.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-file-dir",
+            "version": "1.2.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-file-dir@1.2.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-file-tar",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-file-tar@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-git-dep",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-git-dep@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-leaf",
+            "version": "1.0.3",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-leaf@1.0.3"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-left",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-left@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-link",
+            "version": "0.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-link@0.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-mid",
+            "version": "1.1.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-mid@1.1.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-outside",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-outside@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-tar-dep",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-tar-dep@1.0.0"
+          }
+        },
+        {
+          "package": {
+            "name": "zz-url",
+            "version": "1.0.0",
+            "ecosystem": "npm",
+            "purl": "pkg:npm/zz-url@1.0.0"
+          }
+        }
+      ]
+    }
+  ]
+}

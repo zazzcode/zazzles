@@ -186,7 +186,7 @@ lock consistency and the evidence Audit does not observe. It is the content of
 read. `--section` prints one section, `--project` keeps one project. The lock consistency of a
 Yarn project checks each locked edge against the range in `yarn.lock`, counts a package named in
 the root `resolutions` as an override, and counts the edges Audit cannot resolve by reason, such as
-`unsupported_resolution` for a git, file, link or portal entry. If the sections that cannot be trimmed exceed the 2 MiB cap,
+`unsupported_resolution` for a git or URL package or an entry Audit does not read. If the sections that cannot be trimmed exceed the 2 MiB cap,
 the command exits 3 with `evidence_limit` and writes nothing to stdout.
 
 `--link <dir>` adds what a separately audited member's run folder says about each excluded member

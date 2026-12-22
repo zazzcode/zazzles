@@ -287,12 +287,12 @@ func TestProductionReportCannotIntroduceAssociationOutsideAllScope(t *testing.T)
 	}
 	projects := map[string]Project{projectID: project}
 	var missing Result
-	missing.addScope(revision, "production", projects, saved)
+	missing.addScope(revision, "production", projects, saved, nil)
 	if len(missing.Coverage) != 1 || missing.Coverage[0].Qualified || !strings.Contains(strings.Join(missing.Reasons, " "), key) {
 		t.Fatalf("production-only key was discarded: %+v", missing)
 	}
 	good := Result{Associations: []Association{{Key: key}}}
-	good.addScope(revision, "production", projects, saved)
+	good.addScope(revision, "production", projects, saved, nil)
 	if len(good.Coverage) != 1 || !good.Coverage[0].Qualified {
 		t.Fatalf("production subset was held: %+v", good)
 	}

@@ -332,9 +332,17 @@ func TestValidatePlan(t *testing.T) {
 		{"npm lockfile", "package-lock.json", ""},
 		{"pnpm lockfile", "pnpm-lock.yaml", ""},
 		{"nested npm lockfile", "deps/package-lock.json", ""},
-		{"yarn lockfile", "yarn.lock", "source changes require design"},
-		{"nested yarn lockfile", "web/yarn.lock", "source changes require design"},
+		{"yarn lockfile", "yarn.lock", ""},
+		{"nested yarn lockfile", "web/yarn.lock", ""},
 		{"source", "api.js", "source changes require design"},
+		// Yarn's settings are registry and release-age policy, and Plug'n'Play files and the
+		// .yarn folder are generated code and package archives (Audit 22 D-12).
+		{"yarn berry settings", ".yarnrc.yml", "source changes require design"},
+		{"yarn 1 settings", ".yarnrc", "source changes require design"},
+		{"plug'n'play loader", ".pnp.cjs", "source changes require design"},
+		{"plug'n'play esm loader", ".pnp.loader.mjs", "source changes require design"},
+		{"yarn cache archive", ".yarn/cache/zz-child-npm-1.0.1-0.zip", "source changes require design"},
+		{"yarn install state", ".yarn/install-state.gz", "source changes require design"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			g := baseline()

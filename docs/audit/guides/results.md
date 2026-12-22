@@ -14,6 +14,10 @@ has package versions from pinned requirements, but no count of separate installa
 declares `python:3.9.10-slim`. The recommendations assume Python `3.15.x`. Confirm which
 version actually runs before testing a change.
 
+**Note** says how Audit read a project. It is not a gap and changes no count. For example,
+Capital's Yarn frontend says that Audit, not the lockfile, separated its production and
+development packages. See [Yarn scope](../reference/rules/ecosystems.md#yarn-scope).
+
 **Some upgrade options could not be verified** means the search was incomplete for part
 of the project. Open **Needs a decision** and read the individual cards. **Needs investigation**
 means more evidence is needed to choose a fix. A recorded dependency conflict calls for a

@@ -26,8 +26,9 @@ stand behind middleware, because the entry sets of 08 list routes and other reco
 The collector keeps, beside the rows it saves, the **candidates for the judge**: every selected line that hands a
 function of the project over, outside the entries' own code, that is tied by its object only or untied, before the
 positive sign. Each candidate carries the **entry sets** the model may choose from, and a function entry that a line
-or a mark hands over is a member of those sets like a route. A line in test support is no candidate. Each language
-reader gives one more fact, the **importers of a file**, from its own module resolution.
+or a mark hands over is a member of those sets like a route. A line inside a file of tests is no candidate. Each
+language reader gives one more fact, the **importers of a file**, from its own module resolution; it rides on the
+candidate as a fact for the model and drops nothing.
 
 The candidates live in memory only, on the report, for the judged phase that the rewritten 08 builds. The positive
 sign still decides what a scan saves, so every output is byte for byte the same. The measurement listing shows the
@@ -50,9 +51,19 @@ and [testing evidence](../../standards/testing.md).
 - **No saved byte changes.** `findings.json`, SARIF, HTML, text, both packets, request bytes and IDs are the same with
   and without this step, on every input. The positive sign of 06 still decides the rows a scan saves, judged or not,
   until 08 is rewritten.
-- **One owner of candidate meaning.** `parse.CollectRegistrations` decides what a candidate is, in the same loop that
-  decides the saved rows. No reader and no later phase adds or drops a candidate by its own rule, apart from the
-  selection of entries (`SelectEntries`) and the location rule of saved rows.
+- **One owner of candidate meaning.** "The candidates" are one list: `analysis.RegisteredFunctions.Candidates` on the
+  report, the only list that the judged phase reads. Every rule that leaves a line out is one of these, and no reader
+  and no later phase adds or drops a candidate by a rule of its own:
+  - `parse.CollectRegistrations`, in the same loop that decides the saved rows: an own line, a row tied only to
+    browser entries, an untied row that fails "the project never calls it", the span rule or the browser unit, a
+    base, a type thunk and a line inside a file of tests. What it keeps is `parse.Registrations.CollectedCandidates`,
+    which is not yet the candidates.
+  - `parse.SavedRegistrations` (`savedCandidates`), because the readers place after the collection: a line that an
+    existing reader placed, and a line that fails the location rule of saved rows.
+  - The selection of entries (`SelectEntries`) narrows the entries and sets of a candidate and drops no candidate.
+- **Go drops nothing on importers** (owner, 2026-12-22). Which files import a candidate's file is a fact on the
+  candidate. Every row that a scan saves tied by its object only, or untied, and that no reader placed, has a
+  candidate, outside the files of tests (06c.8).
 - **No framework, queue or library name** enters the collector, the candidate file or the importer facts
   (`TestRegistrationCollectorNamesNothing`).
 - **No new input.** The importer facts read only modules that the scan has already loaded.
@@ -65,16 +76,16 @@ and [testing evidence](../../standards/testing.md).
 
 | Change | Files | Purpose |
 | --- | --- | --- |
-| N | `S/parse/registration_candidates.go` | The candidate, its function entries, its sets and the rule of test support |
+| N | `S/parse/registration_candidates.go` | The candidate, its function entries, its sets and the importer fact |
 | M | `S/parse/registrations.go` | The collector keeps the candidates before the positive sign; `Importers` fact; `withBases` names the bases it reads; `withFilesUnread` serves rows and candidates; the saved candidates and the listing line |
-| M | `S/parse/value_uses.go` | `TestFile`: the reader's own decision that a file is a test |
-| N | `S/analysis/registration_candidates.go` | The in-memory candidate on the report, its order and its selection |
+| M | `S/parse/value_uses.go` | `TestFile`: the reader's own decision that a file is a test; `unreadFiles`: a file of the application was left unread |
+| N | `S/analysis/registration_candidates.go` | The in-memory candidate on the report with its importer fact, its order and its selection |
 | M | `S/analysis/registrations.go` | `RegisteredFunctions.Candidates`, joined by `AddRegistered`, sorted by `Canonical`, narrowed by the selection |
 | M | `S/langjs/configuration.go` | `moduleSpecifiers` is a function of its own; with `dynamic` it also reads an `import()` of one literal. The configuration walk is unchanged |
 | M | `S/langjs/registrations.go`, `S/langjs/value_uses.go` | The importers of a file, from loaded modules |
 | M | `S/langpy/registrations.go` | The importers of a file, from the import tables |
 | M | `S/langphp/registrations.go` | The importers of a file, from `use` clauses and namespaces |
-| N | `scan/cli/registrations_candidates_test.go`, `S/parse/registration_candidates_test.go`, `S/analysis/registration_candidates_test.go` | Rows 06c.1 to 06c.7 |
+| N | `scan/cli/registrations_candidates_test.go`, `S/parse/registration_candidates_test.go`, `S/analysis/registration_candidates_test.go` | Rows 06c.1 to 06c.8 |
 | M | `scan/cli/registrations_test.go` | The names test reads the new collector file |
 | N/M | This file, [06](06-middleware.md), `README.md` of this bundle, `../spec-index.md` | The contract, the amendment of 06, the delivery rows |
 
@@ -89,7 +100,7 @@ changes: nothing that a reader of the results can see changes.
   that passes "the project never calls it", the span rule and the browser unit, all before the positive sign. Out, as
   in 06: own lines (proven, never asked), rows tied only to browser entries, a base named in a class header and a
   function written in a mark (a type thunk). Out, new: a line that an existing reader placed (it knows the order), and
-  a line in test support. One candidate for each line and definition; the judged phase asks once for each definition
+  a line inside a file of tests. One candidate for each line and definition; the judged phase asks once for each definition
   (`CandidateFunctions`).
 - **Function entries as set members** (design 2.3 and 2.5). A function entry whose function a line or a mark hands
   over (`handedAt`) is a member of the entry sets like a route. A function entry with no such line (a script helper
@@ -100,24 +111,35 @@ changes: nothing that a reader of the results can see changes.
   candidate's folder names, in source order; (3) `folder`, the candidate's folder and each folder above it up to the
   scan root `.`. A browser entry is in no set. *Why one kind each:* a reach names one group, and 08's groups have one
   kind; a mixed set would let one answer place a hook on routes and resolvers that different code serves.
-- **Test support.** A line in a file that the language reader calls a test, or in a file that has importers and only
-  files of tests import, is no candidate. A file that holds a line registering an entry of its own, or handing a
-  function entry over, is deployed code whatever imports it. *Why:* an importer that the reader does not read (a start
-  by a path, a name in text) must not turn the application's own file into test support; juice-shop starts its
-  server file by `import()` and one test imports it. The rule is direct: no closure over importers of importers.
-- **The importers of a file** are each reader's module resolution, no new rule: JavaScript `moduleSpecifiers` and
-  `moduleCandidates` over loaded modules, plus `import()` of one literal; Python the import table (`importModule`,
-  each package of a dotted import, each module named by `from X import Y`); PHP a `use` clause resolved by the class
-  index, and every file of the same namespace (an over-approximation that keeps candidates). A PHP include by path
-  and a fully qualified name in code are not read. A file with no known importer is never test support by importers.
+- **Test support is the file of tests only** (owner, 2026-12-22). A line inside a file that the language reader
+  takes as a file of tests is no candidate: the file itself says so. Such a line can be a saved row (the file is read
+  when it holds an entry), and 06c.8 leaves it out by name.
+- **The importers are a fact, not a rule** (owner, 2026-12-22). Each candidate carries `Importers`: the files that the
+  reader saw importing the file of its line, those of them that are files of tests, and whether the reader left a
+  file of the language unread, whose imports it therefore did not see. "Every importer that the reader saw is a file
+  of tests" is true of what the reader saw and proves nothing more, so Go drops no candidate on it; the judged phase
+  gives the fact to the model. *Why:* the first build dropped a line in a file that only tests import. That holds only
+  when the reader sees every importer, and it does not: an import inside a function, a module loaded by its name in
+  text, a settings module, a class named in full, an include by path, an importing file with a syntax error, a start
+  script of a manifest. Each of these turned an application file into test support as soon as one test imported it,
+  and on the four measured applications the rule removed five lines, all of a launcher, and no test support. A list of
+  the ways a file is loaded never ends (the owner's warning sign), so there is no list: one fact, and the model
+  decides. The guard for "deployed" files existed only to protect the dropped rule and is gone with it.
+- **The importers of a file** are each reader's module resolution, no new rule and no further form: JavaScript
+  `moduleSpecifiers` and `moduleCandidates` over loaded modules, plus `import()` of one literal; Python the import
+  table (`importModule`, each package of a dotted import, each module named by `from X import Y`); PHP a `use` clause
+  resolved by the class index, and every file of the same namespace. What a reader does not read (the forms above)
+  is missing from the fact, which is why the fact is no proof. One owner for each language reader
+  (`RegistrationFacts.Importers`).
 - **Location rule.** A candidate passes the rule of a saved row: a digest for its line, its definition and its object
   binding, a safe input path for a folder set. One that fails is dropped from memory, as a row would be.
 - **Selection.** `SelectEntries` keeps every candidate and narrows its entries and sets to the selected entries; a set
   left empty or equal to one before it goes.
 - **The listing.** `ZAZZLES_DEBUG_REGISTRATIONS=1` adds one `registration {json}` line for each candidate, with the
   labels of the entries on its object. The report stays byte-equal with the listing on and off.
-- **Not chosen.** A saved candidate field (the answers are what 08 saves). A transitive test-support closure. Workspace
-  package names in the module resolution (changes offline output; section 10).
+- **Not chosen.** A saved candidate field (the answers are what 08 saves). A rule in Go that drops a line by its
+  importers, direct or transitive, and more import forms to make such a rule safe. Workspace package names in the
+  module resolution (changes offline output; section 10).
 
 ## 5. Agent implementation rules
 
@@ -130,13 +152,14 @@ table.
 
 | ID | Observable result | Verifier |
 | --- | --- | --- |
-| 06c.1 | **One object.** A hook, two routes, a start callback and a fallback on one object, in each language: the hook, the callback and the fallback are candidates, tied by their object, with the object's set; the routes' own lines and handlers are none. An own line and a line a reader placed are none; a base and a type thunk are none and stay counted. | `TestRegistrationCandidates/one_object,_*`, `TestRegistrationCandidatesLeaveOut` |
+| 06c.1 | **One object.** A hook, two routes, a start callback and a fallback on one object, in each language: the hook, the callback and the fallback are candidates, tied by their object, with the object's set; the routes' own lines and handlers are none. An own line and a line a reader placed are none; a base and a type thunk are none and stay counted. | `TestRegistrationCandidates/one_object,_*`, `TestRegistrationCandidatesLeaveOut`, `TestRegistrationCandidatesBlindFixtures`, `TestRegistrationCandidatesBrowser` |
 | 06c.2 | **Settings list.** Names in a list of settings (Python and PHP full names in text, a JavaScript option list given to a package call) are candidates with the folder sets. | `TestRegistrationCandidates/settings_list,_*` |
 | 06c.3 | **Class mark, no object.** A check in an option list of a class mark is a candidate (06 only counted it); the marked methods that hold a dangerous call are members of its folder sets as function entries. Fails with the positive sign before the candidate. | `TestRegistrationCandidates/class_mark,_*` |
 | 06c.4 | **Two servers.** An interceptor in the list a server is made with is a candidate on that server's name; its folder set holds only the first server's service methods, and the root set both servers'. | `TestRegistrationCandidates/interceptors,_*` |
-| 06c.5 | **Test support.** A line in a file that only a test imports is no candidate; the same line in a file the application imports is one, in each language. A file loaded by `import()`, or one that registers routes, stays application code. | `TestRegistrationCandidatesTestSupport`, `TestRegistrationCandidatesDeployedFile`, `TestSupportFiles` |
+| 06c.5 | **Files of tests and importers.** A line inside a file of tests is no candidate. A line in a file that only a test imports is a candidate like the same line in a file the application imports, in each language; its importer fact names the importers the reader saw and those that are tests, and says when a file was left unread. A file whose application importer the reader does not see stays a candidate. | `TestRegistrationCandidatesImporters`, `TestRegistrationCandidatesUnseenImporter`, `TestRegistrationCandidatesFileOfTests`, `TestRegistrationFileImporters` |
 | 06c.6 | **No saved byte.** A counted line stays a count and no row is added; the full suite and its pins pass unchanged; free scans give byte-equal `findings.json` and SARIF against the parent, and the 15-application parity of the lead passes. | `TestRegistrationCandidatesChangeNoRow`, `go test ./...`, parity record in the pull request |
 | 06c.7 | **Selection and order.** The languages' candidates join in source order, a selection narrows their entries and sets, and the functions asked are counted once for each definition. | `TestRegistrationCandidatesSelection` |
+| 06c.8 | **Saved rows are covered.** Every row that a scan saves tied by its object only, or untied, and that no reader placed, has a candidate, outside the files of tests: on the three blind fixtures, the two reader fixtures and every fixture of 06c.1 to 06c.5. A candidate that fails the location rule, or that a reader placed, is left out. | `TestRegistrationCandidatesCoverSavedRows`, the same check in `TestRegistrationCandidates`, `TestRegistrationCandidatesImporters` and `TestRegistrationCandidatesUnseenImporter`; `TestRegistrationSavedCandidatesLocationRule` |
 | 06c.N | No framework, queue or library name in the collector, the candidate file or the readers' registration files. | `TestRegistrationCollectorNamesNothing` |
 | 06c.P | The bar of 06.P against the parent: the median of five paired whole scans, at most 10% more time and 200 MB more peak memory on the largest sample of each language. | Cost table in the pull request |
 | 06c.G | No lower-contract drift or outside paths. Required tests, formatting, build, vet and lint pass. | [Series commands](README.md#implementation-gates) |
@@ -144,7 +167,8 @@ table.
 ## 7. Test strategy
 
 **Fixtures are synthetic**, with the invented interfaces `quill` and `wire`, three languages. No sample name enters a
-fixture. Focused run: `go test ./scan/cli -run 'Registration' -count=1` and
+fixture. One fixture needs an entry inside a file of tests, which only a route reader records; it uses the interface
+of `TestRegistrationLimits`. Focused run: `go test ./scan/cli -run 'Registration' -count=1` and
 `go test ./scan/internal/parse ./scan/internal/analysis -count=1`. The free scans read the listing for the candidate
 counts of the four applications of the design (section 13 of this file records them) and compare the saved files with
 the parent's.
@@ -154,7 +178,8 @@ the parent's.
 1. Write `TestRegistrationCandidates`: it fails with no candidate on the report.
 2. Keep the candidates in the collector, before the positive sign; the sets; the selection: green. Show 06c.3 and
    06c.4 red with the positive sign put before the candidate.
-3. The importers and the rule of test support with `TestRegistrationCandidatesTestSupport`: red without the rule.
+3. The importers and the importer fact with `TestRegistrationCandidatesImporters`; the line inside a file of tests
+   with `TestRegistrationCandidatesFileOfTests`: red without the rule.
 4. Free scans, counts and costs. Then this contract, the amendment of 06 and the gates.
 
 ## 9. Definition of done
@@ -165,9 +190,11 @@ the parent's.
 
 ## 10. Open questions
 
-None for this step. Two known limits for the next ones: the JavaScript module resolution does not resolve a workspace
-package by its name, so a testing library of a workspace that only tests use stays a candidate (NestJS development
-application: `libs/testing`, a few lines); and the PHP importers do not read includes by path.
+None for this step. Known limits of the importer fact, none of which loses a candidate: the readers do not see every
+importer (section 4), so the fact can say "only tests" of a file that the application loads; the JavaScript module
+resolution does not resolve a workspace package by its name; the PHP importers do not read includes by path or names
+written in full. How the judged phase words the fact for the model, and whether it orders or budgets by it, is the
+rewritten 08's.
 
 ## 11. Run log protocol
 

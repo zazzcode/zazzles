@@ -47,9 +47,10 @@ itself, and an offline scan shows unsettled registrations only as counts.
 
 It does **not** decide whether the function runs, when it runs or what it checks. A
 registration is no finding and gives no status. Nothing is shown on a page yet.
-[07](07-middleware-report.md) shows the facts. [08](08-registration-question.md) asks
-the decision model the two closed questions that syntax cannot answer: the role of a candidate
-function, then its placement (owner, 2026-12-22; the candidates are [06c](06c-judge-candidates.md)).
+[07](07-middleware-report.md) shows the facts. [08](08-registration-question.md), after its
+rewrite in a later pull request, will ask the decision model the two closed questions that syntax
+cannot answer: the role of a candidate function, then its placement (owner, 2026-12-22; the
+candidates are [06c](06c-judge-candidates.md)). Until then 08 asks its one question about saved rows.
 
 ### Review model
 
@@ -323,9 +324,9 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     row, tied or untied, like one at top level. The free measurement reports rows at top
     level and rows inside bodies apart.
   - **When a review finds yet another form** of an entry's own code being saved as a row,
-    the answer is one of the two closed questions of [08](08-registration-question.md) (the
-    role of the function, then its placement; owner, 2026-12-22), not a new case or a new
-    exclusion here.
+    the answer is one of the two closed questions that the rewritten
+    [08](08-registration-question.md) will ask in a later pull request (the role of the
+    function, then its placement; owner, 2026-12-22), not a new case or a new exclusion here.
 
   Two edge cases, both in 06.2:
   - One handler in two registrations, `bus.route("/a", pay)` and `bus.route("/b", pay)`: no

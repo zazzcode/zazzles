@@ -223,7 +223,12 @@ declarations of a location, for example two workspace members that pin the same 
 one row: the declaration its recommendation names, else the first by manifest path, carries one
 command per edited declaration, its own first, and has no command when any of them has none, so
 its `clears` never counts a declaration its commands leave. A step counts a listed declaration
-only when its range excludes the target. A package keeps each location's own target;
+of its location only when its range excludes the target; another action or step at the same
+target adds its declarations, a higher one replaces them. A grandparent step that also edits
+the parent's own declaration, so that it admits the parent release the grandparent installs,
+has no command (`template_not_implemented`), because installing the grandparent does not change
+that declaration. `action.edits` lists the other declarations the action edits, and
+`digest.md` says "Also edit" for them when the row has no command. A package keeps each location's own target;
 a record lists `moves` when they differ. When the plan or an earlier chosen route already
 moves a step's package at that location to the same or a higher target, the copy joins that
 move, whatever the file order. A step is dropped when its copy is already covered or when its
@@ -339,9 +344,12 @@ copy affected, own copy clear; a move of the dependency's own copy to a release 
 range admits needs no manifest edit and is a refresh, not a `bump`), then `override` or
 `refresh-in-range` when a set clears its
 copies, else `none`. `clears.via` names the set, or for a `none` row the one other row that
-clears every cleared copy it reaches (another declaration of the same location, or a parent
-row whose copy it reaches through a workspace link); `digest.md` shows `in #n` and "Its copies
-are cleared by row n". Rows sort by class, then the copies each row clears alone, worst band,
+clears every cleared copy it reaches once the rows are ordered (another declaration of the same
+location, a parent row whose child it shares, or the joint member last in canonical order). A
+row whose action edits the `none` row's declaration is named only when its commands edit it, or
+when it has no command and lists the declaration in `action.edits`. `digest.md` shows `in #n`
+and "Its copies are cleared by row n", or "Its copies not left open are cleared by row n" when
+the row also leaves copies. Rows sort by class, then the copies each row clears alone, worst band,
 production first, name and ID. With an unbound runtime, a target whose runtime requirement
 every line of the runtime schedule released at the assessment time satisfies needs no runtime
 move. A Python line counts only when the requirement admits all its releases.

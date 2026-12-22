@@ -50,7 +50,7 @@ Action records can also include `other_members` when a workspace selection appli
 | `project` | `dir`, `ecosystem`, `tool`, `manifest` |
 | `affected` | `copies`, `by_band`, `prod`, `dev`, `unknown`, `shared` |
 | `advisories` | `ids`, `more`, `kev`, `epss_max` |
-| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `recommendation` |
+| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `edits`, `recommendation` |
 | `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |

@@ -596,6 +596,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	case a != nil:
 		parts = append(parts, "No command ("+span(a.CommandReason)+").")
 	}
+	if a != nil && len(whole) == 0 && len(a.Edits) > 0 {
+		parts = append(parts, "Also edit "+strings.Join(spans(a.Edits), ", ")+".")
+	}
 	if r.Kind == KindSet && r.Set != nil && len(whole) == 0 {
 		var names []string
 		for _, id := range r.Set.Members {
@@ -618,7 +621,12 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	parts = append(parts, usageText(r)...)
 	if r.Clears != nil && r.Clears.Copies == 0 && r.Clears.Via != "" {
 		if n, ok := orderOf[r.Clears.Via]; ok {
-			parts = append(parts, fmt.Sprintf("Its copies are cleared by row %d (%s).", n, span(r.Clears.Via)))
+			// A row that also leaves copies says which of its copies the named row clears.
+			copies := "Its copies"
+			if r.Leaves != nil && r.Leaves.Copies > 0 {
+				copies = "Its copies not left open"
+			}
+			parts = append(parts, fmt.Sprintf("%s are cleared by row %d (%s).", copies, n, span(r.Clears.Via)))
 		}
 	}
 	if r.Kind == KindRuntime && r.Runtime != nil {

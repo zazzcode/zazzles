@@ -192,6 +192,7 @@ func (b *projectBuilder) fallbackAction(r *row) *Action {
 		cc := b.commandContext()
 		action.Target, action.Change, action.ManifestEdit = f.own.target, f.own.change, true
 		action.Commands, action.CommandReason = b.installCommands(cc, s, f.own)
+		action.Edits = f.own.allEdits()
 		if len(f.own.recommendations) > 0 {
 			action.Recommendation = f.own.recommendations[0]
 		}

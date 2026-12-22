@@ -193,7 +193,8 @@ Audit prints commands only for templates confirmed by a manual integration check
 
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)
-before writing one yourself.
+before writing one yourself. `action.edits`, shown as "Also edit" in `digest.md`, lists the
+other declarations the same action changes; edit each of them too.
 
 | Reason | What to do |
 |---|---|

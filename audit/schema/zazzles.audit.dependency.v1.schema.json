@@ -378,6 +378,13 @@
             "type": "string"
           }
         },
+        "edits": {
+          "description": "IDs of the other declarations the action also edits: those of the same installed copy, whose commands follow the row's own, and those of another copy that must admit what the action installs, which no command of the row changes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "recommendation": {
           "description": "ID of the recommendation in remediation.json the action came from.",
           "type": "string"

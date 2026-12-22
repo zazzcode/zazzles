@@ -1,7 +1,7 @@
 package codescan
 
-// This file reads the function around an operation: the named function,
-// method or bound callable whose syntax holds the sink of a use. It is not
+// This file reads the function around an operation: the function,
+// method or other callable whose own code holds the sink of a use. It is not
 // about function entries (savedFunction), which describe an entry. No rule
 // ties the two.
 
@@ -16,8 +16,9 @@ import (
 )
 
 // savedEnclosingFunction is one row of the report's functions table: the
-// smallest named callable whose syntax holds the operation of the uses that
-// name it by function_id.
+// smallest callable whose own code holds the operation of the uses that
+// name it by function_id. One without a name has a label of its place; the
+// name is display text and the ID is the identity.
 type savedEnclosingFunction struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`

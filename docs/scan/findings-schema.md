@@ -220,7 +220,7 @@ two operations and point to one place in the code without reading the source.
 | --- | --- |
 | `uses[].function_id` | The `id` of a row of `functions`. Absent in the cases listed below. Never empty or null. |
 | `functions[].id` | `fn:v1:` and the SHA-256 of the ID input below, in lowercase hexadecimal. An edit anywhere in the file gives a new ID. |
-| `functions[].name` | The name as the source writes it, on one line of at most 120 characters: a declared name, `Class.method` (PHP `Class::method`, without the namespace), a function's own name, or the name it is assigned to, such as `handler`, `exports.index`, `this.load`, `$this->cb` or `self::$cb`. An unnamed default export is `default`. The name is a label, not an identity: two methods `execute` of one file are two rows. |
+| `functions[].name` | The name as the source writes it, on one line of at most 120 characters: a declared name, `Class.method` (PHP `Class::method`, without the namespace), a function's own name, or the name it is assigned to, such as `handler`, `exports.index`, `this.load`, `$this->cb` or `self::$cb`. An unnamed default export is `default`. A function without a name is `function returned by` its factory, or `function (no name) (file:line)`, as described below. The name is a label, not an identity: two methods `execute` of one file are two rows, and so are two functions without a name on one line. |
 | `functions[].span`, `sha256` | The whole function with its signature, and the digest of its file. It is the code around the operation, which can differ from the route handler; `callables[]` records the handler. |
 
 The function is the smallest one whose own code holds the operation: the operation lies in its
@@ -234,10 +234,10 @@ A function assigned by a plain assignment or declaration (`=`, not `+=` or `||=`
 left side when that side consists only of names: identifiers, property or member names, `this`,
 `self` or `$this`, and the operators between them, such as `.`, `->` and `::`. The name joins them
 as written, without spaces, line breaks or comments, so `$this` on one line and `->cb` on the next is
-`$this->cb`. A computed part, an index, a call or a string on the left side gives none. The key of
+`$this->cb`. A computed part, an index, a call or a string on the left side gives no name. The key of
 an object-literal property, a method or a class field is read by the same rule:
 `{ ping: (req, res) => ... }` is `ping`, and a string, number or computed key, such as
-`{ 'run-cmd': function () {} }`, gives none. A function with a name of its own, such as `function namedHandler() {}`, has that name
+`{ 'run-cmd': function () {} }`, gives no name. A function with a name of its own, such as `function namedHandler() {}`, has that name
 wherever it is written.
 
 A function without a name of its own that another function returns is named after that function, its
@@ -250,21 +250,25 @@ operator, the value of Python's `:=`, and the result of an arm of PHP's `match`.
 `and` does not count: a function is truthy, so the value is the right side. Its range is its own, so its
 work is never the factory's. A returned function inside another returned one counts as the nearest, named
 after the nearest function with a name around it. A returned inner function with a name of its own keeps
-that name. A closure that a PHP file itself returns (`<?php return function ($app) { ... };`) has no
-function with a name around it, so neither it nor a closure it returns gets a name.
+that name.
+
+Any other function without a name is a function of its own too, with its own range, and is labelled by its
+file and first line, as [its entry](#a-function-that-the-project-does-not-call) is:
+`function (no name) (server.js:12)`. A function written in the arguments of a call is this case, such as
+`app.use((req, res, next) => { ... })`, a route handler or `items.forEach(...)`, and so are a function called where
+it is written, one under a string or computed key, a PHP property hook (`get`, `set`), a function
+returned by one without a name, and a closure that a PHP file itself returns
+(`<?php return function ($app) { ... };`). When the label would pass 120 characters or one line, it is
+`function (no name)`, and `span` has the place. The scanner never looks further out, because the outer
+function does not run that code itself.
 
 A use has no `function_id` in exactly these cases:
 
 - the operation is outside any function's own code: file-level or module code, a class body, and
   the decorators and attributes of the definitions there;
-- the smallest function around it has no name. A callable without a name written in a call's
-  arguments, such as a route handler or `items.forEach(...)`, is this case, and so is a PHP property
-  hook (`get`, `set`), and a returned one whose factory has no name and is not returned itself, such
-  as a callback or a function called where it is written. The scanner does not look further out,
-  because the outer function does not run that code itself;
-- that function, or for a returned one the function that returns it, contains a syntax error
+- the smallest function around it contains a syntax error
   anywhere inside it. An unknown function is better than a wrong range;
-- its name cannot be saved: more than 120 characters, or more than one line;
+- that function has a name that cannot be saved: more than 120 characters, or more than one line;
 - the operation has no byte range, or its file was not parsed by the scan's adapters, or its digest
   is not that of the parsed file;
 - the climb from the operation passes 4,096 syntax nodes without reaching a function.
@@ -287,7 +291,7 @@ A function entry (see
 different record; nothing ties the two.
 
 The `functions` table is absent in a report from a build before it; a new report always has it,
-empty when no operation lies in a named function. Rows are sorted by ID, and each is named by at
+empty when no operation lies in a function. Rows are sorted by ID, and each is named by at
 least one use. A run of selected entries keeps only the rows that its uses name. Neither field is
 sent to the decision model, and neither changes an ID, status, assessment or request. Both readers
 check that a row carries the digest of its file in `files` where the file is listed, that each

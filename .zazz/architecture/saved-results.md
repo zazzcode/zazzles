@@ -296,23 +296,26 @@ Members are in [settings](../../docs/scan/findings-schema.md#settings).
 
 ## Function around an operation
 
-A use carries `function_id`, a row of the report's `functions` table: the smallest named function, method or bound callable
+A use carries `function_id`, a row of the report's `functions` table: the smallest function, method or other callable
 around its operation. `analysis/functions.go` holds the row type `EnclosingFunction`, its ID, the merge of tables
 (`MergeFunctions`, called by `parse.Assemble`), `selectFunctions` for a selection and `ValidateFunctions`. It is not the function
 entry of `function_entries.go`; no rule ties the two.
 
 - `parse.AttachFunctions` asks each parsed tree once per operation: from the smallest node around it, climb to the first callable.
-  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). A callable
-  without a name ends the climb with none, and so does code outside any callable. The one exception is a callable that the
+  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). Code outside any
+  callable gives none. A callable
+  without a name ends the climb and has a row with its own range, labelled by its file and line as its function entry is
+  (`analysis.UnnamedFunctionLabel`), so that two operations of one inline middleware stand on one card. One that the
   adapter reads as returned by the callable around it (`parse.Callable.Returned`, set by the one walk `parse.Returned` from the
-  adapter's grammar table, `parse.ReturnGrammar`): the climb goes on to that
+  adapter's grammar table, `parse.ReturnGrammar`) is named after its factory: the climb goes on to that
   factory only for a label, `function returned by` the nearest labelled factory (`analysis.ReturnedFunctionLabel`), and the row
   keeps the returned callable's own range. There is no list of library methods or of call forms: a callable without a name of
-  its own in a call's arguments has none, whatever the call is; a function expression with its own name keeps it there.
+  its own in a call's arguments never counts as the function around the call, whatever the call is; a function expression with its own name keeps it there.
+  A registered definition without a name keeps `name` null in its registration (`parse.DefinitionLabel`).
 - A callable bound by a plain assignment or declaration is named by one rule, `parse.NameTarget`: the left side's leaves, comments
   aside, must all be name tokens of the grammar, and the label joins them without white space. Each adapter gives only its
   token kinds (`jsNameToken`, `pyNameToken`, `phpNameToken`), not a list of target forms. The key of an object-literal
-  property, a method or a class field is read by the same rule, so a string, number or computed key gives none.
+  property, a method or a class field is read by the same rule, so a string, number or computed key gives no name.
 - A callable holds an operation only as its own code: the operation is the callable, or lies in its body, or in its parameters
   and not in a decorator attached to one of them (`parse.EnclosingCallable`). The adapter gives each callable's parameters and
   body (`parse.Callable`) and which node kind is a decorator or attribute; the climb goes on past a callable whose name,

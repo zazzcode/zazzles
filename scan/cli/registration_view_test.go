@@ -203,6 +203,7 @@ func viewCases(t *testing.T) []viewCase {
 		{Name: "a row that answers unmatched requests settles nothing", Capture: "py", Edits: []registrationEdit{
 			set(model("answers_unmatched_requests", "these_entries", nil), "registrations", row(py, "check_token"), "placement")}},
 		{Name: "registered functions with a helper, a method and a returned function", Capture: "functions"},
+		{Name: "registered functions without a name", Capture: "inline"},
 		{Name: "each runs and reach that settles nothing", Capture: "js", Edits: []registrationEdit{
 			set(model("called_inside_handlers", "these_entries", nil), "registrations", 4, "placement"),
 			set(model("not_for_requests", "these_entries", nil), "registrations", 5, "placement"),

@@ -75,6 +75,7 @@ func TestScanIndexMatchesPage(t *testing.T) {
 		{"settings to repair", "setting-scope/capture-php-repair.json", "setting-scope/page-pin-php-repair.json"},
 		{"data exposure", "data-exposure/judged/findings.json", "data-exposure/judged/page-pin.json"},
 		{"one card per function", "registrations/capture/functions/findings.json", "registrations/capture/functions/page-pin.json"},
+		{"one card per function without a name", "registrations/capture/inline/findings.json", "registrations/capture/inline/page-pin.json"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			findings, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(tc.findings)))

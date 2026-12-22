@@ -2731,6 +2731,230 @@
    }
   },
   {
+   "name": "registered functions without a name",
+   "capture": "inline",
+   "definitions": [
+    {
+     "row": {
+      "id": "fn:v1:8b4fddf05394daa9f3951a25748ece7cb32a14d493461c5cea222ba2ebeddfab",
+      "name": null,
+      "path": "api/app.py",
+      "start_line": 12,
+      "end_line": 15,
+      "registration_ids": [
+       "reg:v1:4707eac9327b73e54c3ac6a56e9991a0eb4fec780fe33ca20afe61e2106f632a"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": [
+      "candidate:v1:36a15fdec111d56bc6fb225051e0f84d08c04da3be1451eda9813bd6d58b7d1e",
+      "candidate:v1:fe1957d2f2b9822ef29f341616dfcd98b7cdc03a1f41fd1a7ad1e0ee45c56848"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:b9292d63588e47d228b0ec952af9df9393ef1832a2722fd4303300129f3fd135",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 5,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:5dff6f282a94ff410491030d4ac0f1ff4f38af163506f6c335969629e9f4140d"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 2,
+      "count_source": "ties",
+      "placements": [
+       {
+        "registration_id": "reg:v1:5dff6f282a94ff410491030d4ac0f1ff4f38af163506f6c335969629e9f4140d",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:da6677976f5357f42d48f9656447a1c75dc9673c32369f0274f58780eb508a1e",
+      "candidate:v1:dafb49773b53f5e43292267742ebba3bd26a5492b798d112c0db642da7b749c7"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:699119e185427cf61c8bb5194a4dc2740f54be97b5e1ecadf61c01ca0b086f4f",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 12,
+      "end_line": 12,
+      "registration_ids": [
+       "reg:v1:950f1d873e6e454a813985030725e05705d6729fd8f7f519494773d960cd11b5"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 2,
+      "count_source": "ties",
+      "placements": [
+       {
+        "registration_id": "reg:v1:950f1d873e6e454a813985030725e05705d6729fd8f7f519494773d960cd11b5",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:31752d060eed8ef3ef60fe4335ad7aed32c933738effe1f908a2e66abf4afc5a"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:a53c35f90dfe92e576827f7a130bbd9f516000540d55d3512fcbc2712347f08d",
+      "name": null,
+      "path": "node/server.js",
+      "start_line": 12,
+      "end_line": 12,
+      "registration_ids": [
+       "reg:v1:91d590b6edbe41ab7249d1ba2525235379c5d7d20659439d6dffe98d0a2eee14"
+      ],
+      "entries_own_lines": 2,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 2,
+      "count_source": "ties",
+      "placements": [
+       {
+        "registration_id": "reg:v1:91d590b6edbe41ab7249d1ba2525235379c5d7d20659439d6dffe98d0a2eee14",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 1
+      },
+      "kinds": {
+       "http": 2
+      }
+     },
+     "records": [
+      "candidate:v1:e0c9f6f1d0ecd2e524c7cc0c194770617871e6ce2bde01ed928a9ae5153c5ebc"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+      "name": null,
+      "path": "site/index.php",
+      "start_line": 6,
+      "end_line": 10,
+      "registration_ids": [
+       "reg:v1:aa1d6f3dcefbda5d009ae38a6f846f4fb41315f1501a20e25fd2e14ac5184de9"
+      ],
+      "entries_own_lines": 0,
+      "entries_on_object": 2,
+      "entries_handed_on": 0,
+      "entries_total": null,
+      "count_source": null,
+      "placements": [],
+      "limits": [],
+      "outcomes": {
+       "review": 4
+      },
+      "kinds": null
+     },
+     "records": [
+      "candidate:v1:4ace0eb7663709bbe5c20583e58a29e49b5f57c5b961647cc005f9587e439fac",
+      "candidate:v1:7a351110adaa7a4ea32113d06ef97fbd5a2c0e8df977a83f8695cd49d488329d",
+      "candidate:v1:a0e6a9e62925ac679ad9edb79bc601283e9ddb600f77753ec0cde4a4d66493fc",
+      "candidate:v1:a82c76fdb2c7ad37b9b2ebcd8b9d032df109dfb1dffe5bbe544bdaebed1694be"
+     ]
+    },
+    {
+     "row": {
+      "id": "fn:v1:b9fdbc5baf29035ab9457395a782ec7d9e658beba46fbfee712f01b544b7ca88",
+      "name": null,
+      "path": "web/server.ts",
+      "start_line": 6,
+      "end_line": 11,
+      "registration_ids": [
+       "reg:v1:a7f3ec431ed46b5ed18a519fcb376a6fca4a8d8f1367bb659acd6b51d14b4985"
+      ],
+      "entries_own_lines": 1,
+      "entries_on_object": 0,
+      "entries_handed_on": 0,
+      "entries_total": 1,
+      "count_source": "ties",
+      "placements": [
+       {
+        "registration_id": "reg:v1:a7f3ec431ed46b5ed18a519fcb376a6fca4a8d8f1367bb659acd6b51d14b4985",
+        "source": "reader",
+        "runs": "before_the_handler",
+        "reach": "these_entries",
+        "group": null
+       }
+      ],
+      "limits": [],
+      "outcomes": {
+       "review": 2
+      },
+      "kinds": {
+       "http": 1
+      }
+     },
+     "records": [
+      "candidate:v1:1865cfec29aba066701ba8d798aa964fa4d03a8c1f8a5ed990c97516a8225ef9",
+      "candidate:v1:971c275220f3d91b2ad0e4abe0a4a3e396075f3f67b98b94ccbef8c9b72e387b"
+     ]
+    }
+   ],
+   "registered_in": {
+    "candidate:v1:1865cfec29aba066701ba8d798aa964fa4d03a8c1f8a5ed990c97516a8225ef9": "fn:v1:b9fdbc5baf29035ab9457395a782ec7d9e658beba46fbfee712f01b544b7ca88",
+    "candidate:v1:31752d060eed8ef3ef60fe4335ad7aed32c933738effe1f908a2e66abf4afc5a": "fn:v1:699119e185427cf61c8bb5194a4dc2740f54be97b5e1ecadf61c01ca0b086f4f",
+    "candidate:v1:36a15fdec111d56bc6fb225051e0f84d08c04da3be1451eda9813bd6d58b7d1e": "fn:v1:8b4fddf05394daa9f3951a25748ece7cb32a14d493461c5cea222ba2ebeddfab",
+    "candidate:v1:4ace0eb7663709bbe5c20583e58a29e49b5f57c5b961647cc005f9587e439fac": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+    "candidate:v1:7a351110adaa7a4ea32113d06ef97fbd5a2c0e8df977a83f8695cd49d488329d": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+    "candidate:v1:971c275220f3d91b2ad0e4abe0a4a3e396075f3f67b98b94ccbef8c9b72e387b": "fn:v1:b9fdbc5baf29035ab9457395a782ec7d9e658beba46fbfee712f01b544b7ca88",
+    "candidate:v1:a0e6a9e62925ac679ad9edb79bc601283e9ddb600f77753ec0cde4a4d66493fc": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+    "candidate:v1:a82c76fdb2c7ad37b9b2ebcd8b9d032df109dfb1dffe5bbe544bdaebed1694be": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+    "candidate:v1:da6677976f5357f42d48f9656447a1c75dc9673c32369f0274f58780eb508a1e": "fn:v1:b9292d63588e47d228b0ec952af9df9393ef1832a2722fd4303300129f3fd135",
+    "candidate:v1:dafb49773b53f5e43292267742ebba3bd26a5492b798d112c0db642da7b749c7": "fn:v1:b9292d63588e47d228b0ec952af9df9393ef1832a2722fd4303300129f3fd135",
+    "candidate:v1:e0c9f6f1d0ecd2e524c7cc0c194770617871e6ce2bde01ed928a9ae5153c5ebc": "fn:v1:a53c35f90dfe92e576827f7a130bbd9f516000540d55d3512fcbc2712347f08d",
+    "candidate:v1:fe1957d2f2b9822ef29f341616dfcd98b7cdc03a1f41fd1a7ad1e0ee45c56848": "fn:v1:8b4fddf05394daa9f3951a25748ece7cb32a14d493461c5cea222ba2ebeddfab"
+   }
+  },
+  {
    "name": "each runs and reach that settles nothing",
    "capture": "js",
    "edits": [

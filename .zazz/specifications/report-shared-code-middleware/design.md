@@ -204,10 +204,10 @@ Save definitions once in optional `functions`. A use can reference one with `fun
 }
 ```
 
-Use the smallest named definition enclosing the entire sink in the same file and revision. For a method, qualify with its proven declaring owner where available. A uniquely bound local
+Use the smallest definition enclosing the entire sink in the same file and revision. For a method, qualify with its proven declaring owner where available. A uniquely bound local
 arrow, lambda or closure can take its declaration's name. A bare anonymous callback is no reason to move a handler's work to the wrapper that receives it. Stop at
-an unnamed callable boundary, always. A rule that continued past it for callbacks that run at once would need a list of library methods, and that list grows with every review ([02](02-functions.md#4-decisions)). No unique holder, top-level code or unavailable syntax means no reference. A present
-table with no reference means “Function unknown or outside a named function”. An absent table means “Function not recorded”.
+an unnamed callable boundary, always: that callable is a definition of its own, labelled by its file and line as its entry is, `function (no name) (server.js:12)`. A rule that continued past it for callbacks that run at once would need a list of library methods, and that list grows with every review ([02](02-functions.md#4-decisions)). No unique holder, top-level code or unavailable syntax means no reference. A present
+table with no reference means “Function unknown or outside a function”. An absent table means “Function not recorded”.
 
 The language adapters already own syntax and bindings. Capture spans while those trees are alive, using a lexical stack or a single ordered walk over sink positions
 per module. Carry the result through final use assembly without feeding ID, context or request builders. Intern only referenced definitions after selection. Reject

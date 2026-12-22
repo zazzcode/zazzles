@@ -11,3 +11,11 @@ a registered function with two problems and a helper that only it calls, a regis
 the function that a registered factory returns, a helper whose two problems two routes reach
 one each, and a helper that one route reaches. It is scanned into
 `../capture/functions/findings.json`, which `TestRule5FunctionCards` reads.
+
+`inline/` is the same for functions without a name, written in the call that registers them
+([contract 02](../../../../../.zazz/specifications/report-shared-code-middleware/02-functions.md#4-decisions)):
+one with two problems in JavaScript, TypeScript, Python and PHP, the Python one inside a named
+function that has none of its problems, and two functions on one line in JavaScript. The
+JavaScript and TypeScript ones end some requests early, since the Express reader places only a
+middleware that can. It is scanned into `../capture/inline/findings.json`, which
+`TestRule5InlineFunctionCards` reads.

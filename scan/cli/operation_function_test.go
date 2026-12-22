@@ -225,7 +225,7 @@ func TestOperationFunctionParity(t *testing.T) {
 
 // functionAuditPair is one expected pair of entry and operation of the caller
 // audit, written from the fixture's source. Function is the label of the
-// named function around the operation and Lines its first and last line, or
+// function around the operation and Lines its first and last line, or
 // both are empty and None says why there is none.
 type functionAuditPair struct {
 	Entry     string `json:"entry"`
@@ -438,8 +438,8 @@ func TestOperationFunctionJourney(t *testing.T) {
 				}
 			}
 		}
-		if n := len(saved.Functions); n != 3 {
-			t.Fatalf("rows %d, want relay, sendDigest and the function returned by guard", n)
+		if n := len(saved.Functions); n != 8 {
+			t.Fatalf("rows %d, want relay, sendDigest, the function returned by guard, four route handlers and a callback", n)
 		}
 		// The judged records keep the reference of their use.
 		judged := 0
@@ -479,13 +479,14 @@ func TestOperationFunctionJourney(t *testing.T) {
 	})
 	t.Run("a narrowed scan keeps the rows its uses name", func(t *testing.T) {
 		_, rows := functionRows(t, scanFunctionFixture(t, "ts", "--route", "/alerts"))
-		if _, ok := rows["relay @ lib/relay.ts"]; !ok || len(rows) != 1 {
-			t.Fatalf("route rows %v, want relay only", rows)
+		_, relay := rows["relay @ lib/relay.ts"]
+		if _, handler := rows["function (no name) (server.ts:8) @ server.ts"]; !relay || !handler || len(rows) != 2 {
+			t.Fatalf("route rows %v, want relay and the handler of the route", rows)
 		}
 		saved, rows := functionRows(t, scanFunctionFixture(t, "py", "--entry-kind", "function"))
 		store, ok := rows["Vault.store @ tools.py"]
-		if !ok || len(rows) != 1 {
-			t.Fatalf("function-kind rows %v, want Vault.store only", rows)
+		if _, lambda := rows["function (no name) (app.py:41) @ app.py"]; !ok || !lambda || len(rows) != 2 {
+			t.Fatalf("function-kind rows %v, want Vault.store and the lambda", rows)
 		}
 		// The entry is the function itself: its use names the row of the
 		// method that the entry's location opens.

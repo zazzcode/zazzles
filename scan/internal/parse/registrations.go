@@ -1310,7 +1310,7 @@ func DefinitionLabel(src FunctionSource, text []byte, at analysis.Span) *string 
 	if src.Label != nil {
 		if _, callable := src.Label(n); callable {
 			fn, label, ok, _ := EnclosingCallable(src.Root, uint(at.StartByte), uint(at.EndByte), src.Label, src.Decorator)
-			if ok && fn.StartByte() == n.StartByte() && fn.EndByte() == n.EndByte() {
+			if ok && label != "" && fn.StartByte() == n.StartByte() && fn.EndByte() == n.EndByte() {
 				return &label
 			}
 			return nil

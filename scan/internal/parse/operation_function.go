@@ -208,10 +208,13 @@ func NameTarget(left *sitter.Node, src []byte, name func(kind, prev string) bool
 // name, its decorators or attributes, or a computed key is not, so the climb
 // goes on past that callable to the one around the definition. A callable
 // without a name that is returned (Callable.Returned) is found with its own
-// range and the label of a returned function (returnedLabel). ok is false
-// when the callable found has no label, a label that cannot be saved or a
-// syntax error: the search never returns a callable further up, because the
-// work of an unnamed callable is not its wrapper's. It is false too for code
+// range and the label of a returned function (returnedLabel). Any other
+// callable without a name, and a returned one that no function can name, is
+// found with its own range and the name "", and the caller says how it is
+// labelled. The search never returns a callable further up, because the
+// work of an unnamed callable is not its wrapper's. ok is false
+// when the callable found has a name that cannot be saved or a
+// syntax error, for code
 // outside any callable and past the step bound. steps counts the nodes
 // visited.
 func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, decorator Decorator) (fn *sitter.Node, name string, ok bool, steps int) {
@@ -230,7 +233,7 @@ func EnclosingCallable(root *sitter.Node, start, end uint, label CallableLabel, 
 		if name == "" && c.Returned {
 			name, steps = returnedLabel(n, label, decorator, steps)
 		}
-		if name == "" || !analysis.ValidFunctionLabel(name) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
+		if name != "" && !analysis.ValidFunctionLabel(name) || n.HasError() || n.StartByte() > start || end > n.EndByte() {
 			return nil, "", false, steps
 		}
 		return n, name, true, steps
@@ -323,8 +326,10 @@ type FunctionCounts struct {
 }
 
 // AttachFunctions gives each use of out.Uses[from:] that names no function
-// yet the named callable around its operation, and adds that callable's row
-// to out.Functions, which it always leaves non-nil. source returns the
+// yet the callable around its operation, and adds that callable's row
+// to out.Functions, which it always leaves non-nil. A callable without a name
+// has the label of its file and line (analysis.UnnamedFunctionLabel). source
+// returns the
 // adapter's parsed file, or false for a file the adapter did not parse. A use
 // gets no reference when its operation has no byte range, lies in another
 // file or revision than the parsed one, or EnclosingCallable finds none. The
@@ -367,6 +372,9 @@ func AttachFunctions(out *analysis.AnalysisReport, from int, source func(file st
 					id = analysis.FunctionID(s.File, f.SHA256, at.StartByte, at.EndByte)
 					if !added[id] {
 						added[id] = true
+						if name == "" {
+							name = analysis.UnnamedFunctionLabel(at)
+						}
 						rows = append(rows, analysis.EnclosingFunction{ID: id, Name: name, Span: at, SHA256: f.SHA256})
 					}
 				}

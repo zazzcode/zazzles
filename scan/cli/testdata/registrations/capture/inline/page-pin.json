@@ -1,0 +1,143 @@
+{
+  "schema": "zazzles.test.page-pin/v1",
+  "findings_sha256": "3128a3552968eec4892e0ecd585a64892b6bbf9070188169fd186bac288c924c",
+  "settings": [],
+  "cards": [
+    {
+      "id": "card:v1:3ad60c0a8d2d1c2f8bdc6c5f1163165a3d106abefba5d6c92ca47c8e34754719",
+      "row": 1,
+      "rank": 1,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "933ae58d76e438916a15caca3e3170a91e7c449229cdb287909a8559fd4422fc",
+        "f44281153dedb756d3c3a2427f232326128109b7df214447dfe68efcb875f50e"
+      ]
+    },
+    {
+      "id": "card:v1:8cfaa9a4fbad008aaa1ca934d25e9f20d95868a8d122818147f16a908e729948",
+      "row": 2,
+      "rank": 2,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "da23bda2cb3b631fe3f93398cf7f24e1f5632a2125c9e3da1627b095ddb325d9",
+        "ee19db8f75c267699800f22a5e58dedfcb7fdd1ba21af080e84930cc172d2812"
+      ]
+    },
+    {
+      "id": "card:v1:c86cb339fb87c2b7bea5a4dc0daa8beea16fa7d4eb48a701ec51b7653ec1c97d",
+      "row": 3,
+      "rank": 3,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "d9b6c14891ffbeda3ccdefb99c56add494584ccdd0333db41f9aab47029f7943"
+      ]
+    },
+    {
+      "id": "card:v1:eedc5aa55de8bdd2ec01d52ea61b6c775d8842b2538e7204bf4da6633083f7d6",
+      "row": 4,
+      "rank": 4,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "738462d20d0862ad0008fc62e3e219da08d2c6fc148ea32c3aeeca7e0e9adc58",
+        "e4fe3e2c3f21ce793928fba56721e8ed830a6e8bfc94969c33d196ce83ddf995"
+      ]
+    },
+    {
+      "id": "card:v1:f0f5ca5923e31e9f954edfeceb04da31f29a956ee99d3d8553172ed83c0ad9eb",
+      "row": 5,
+      "rank": 5,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 1,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 1,
+      "entries_active": 1,
+      "problems": [
+        "d1fc98f8c7c367696ec7a03c2e6a7da2dc4062a904afde06f0d1302de483cba2"
+      ]
+    },
+    {
+      "id": "card:v1:f80ea42d5dc6b88339e7bd45f3f686d763c6a066deba7790f5824fe087cdcf08",
+      "row": 6,
+      "rank": 6,
+      "worst": "review",
+      "impact_entries": null,
+      "vulnerable": 0,
+      "exposed": 0,
+      "poor_practice": 0,
+      "review": 2,
+      "protected": 0,
+      "not_applicable": 0,
+      "entries_total": 2,
+      "entries_active": 2,
+      "kinds": {
+        "function": 1,
+        "http": 1
+      },
+      "problems": [
+        "1ed24bb852d3d521071dba171b849b949faca3779a71d603fa7e8beec82075de",
+        "1f3dc23cb2f88483775c76ee2dfb10e1ce517614ad6f053d526f8d349195e8bb"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "entry:v1:02d1f11aec35cdc376f19780eb6bb50bb74bd8432115a98c21cacd5e43593a6c",
+      "rank": 7,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:d3ed0faa4f74f1272fe81fe34e3b3635bb3ec7f83b4d74c4219706e67fd9c2e1",
+      "rank": 8,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:d42eded4f793eaa96b8e5d86d2b2d1711bfc60c29219371846dbfc807d1bf4cf",
+      "rank": 9,
+      "worst": "review",
+      "impact_entries": null
+    }
+  ]
+}

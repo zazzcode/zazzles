@@ -11,7 +11,8 @@ import (
 
 // TestOperationFunctionPython names the callable around the first sink() of
 // each source by Python's syntax: the label and the exact bytes of the
-// callable, or no function.
+// callable, or no function. A lambda without a name has its bytes and no
+// label; the walk never goes on to the function around it.
 func TestOperationFunctionPython(t *testing.T) {
 	parser, err := parse.OpenParser(python.Language())
 	if err != nil {
@@ -43,15 +44,16 @@ func TestOperationFunctionPython(t *testing.T) {
 		{"attribute target on two lines", "obj \\\n    .cb = lambda: sink()\n", "obj.cb", "lambda: sink()"},
 		{"annotated attribute target", "self.a.b: T = lambda: sink()\n", "self.a.b", "lambda: sink()"},
 		{"attribute target in a class body", "class C:\n    obj.cb = lambda: sink()\n", "obj.cb", "lambda: sink()"},
-		{"parenthesized target", "(obj.cb) = lambda: sink()\n", "", ""},
-		{"lambda argument", "f(lambda: sink())\n", "", ""},
-		{"lambda keyword argument", "f(key=lambda: sink())\n", "", ""},
-		{"lambda in a named function's call", "def notify(items):\n    list(map(lambda i: sink(), items))\n", "", ""},
-		{"lambda in a tuple", "t = (lambda: sink(), 1)\n", "", ""},
-		{"walrus", "(g := lambda: sink())\n", "", ""},
-		{"subscript target", "obj[k] = lambda: sink()\n", "", ""},
-		{"lambda default of a lambda", "f = lambda x=lambda: sink(): x\n", "", ""},
+		{"parenthesized target", "(obj.cb) = lambda: sink()\n", "", "lambda: sink()"},
+		{"lambda argument", "f(lambda: sink())\n", "", "lambda: sink()"},
+		{"lambda keyword argument", "f(key=lambda: sink())\n", "", "lambda: sink()"},
+		{"lambda in a named function's call", "def notify(items):\n    list(map(lambda i: sink(), items))\n", "", "lambda i: sink()"},
+		{"lambda in a tuple", "t = (lambda: sink(), 1)\n", "", "lambda: sink()"},
+		{"walrus", "(g := lambda: sink())\n", "", "lambda: sink()"},
+		{"subscript target", "obj[k] = lambda: sink()\n", "", "lambda: sink()"},
+		{"lambda default of a lambda", "f = lambda x=lambda: sink(): x\n", "", "lambda: sink()"},
 		{"returned lambda", "def make():\n    return lambda: sink()\n", "function returned by make", "lambda: sink()"},
+		{"syntax error in a lambda", "def ok(app):\n    app.use(lambda: [sink(), = 1])\n", "", ""},
 		{"module code", "sink()\n", "", ""},
 		{"class body", "class C:\n    x = sink()\n", "", ""},
 		{"decorator argument", "@deco(sink())\ndef f():\n    pass\n", "", ""},
@@ -85,8 +87,9 @@ func TestOperationFunctionPython(t *testing.T) {
 // It gets its own bytes and the label "function returned by" its nearest
 // labelled factory, never the factory's bytes. A returned inner def keeps its
 // own name. A returned lambda inside another one takes the nearest. An
-// argument, a tuple, module code, the left operand of and, a factory without
-// a label and a syntax error in the factory or in the lambda give none.
+// argument, a tuple, the left operand of and, a factory without
+// a label and one with a syntax error give no label and the lambda's own bytes.
+// Module code and a syntax error in the lambda give no function.
 func TestReturnedFunctionReference(t *testing.T) {
 	parser, err := parse.OpenParser(python.Language())
 	if err != nil {
@@ -104,21 +107,21 @@ func TestReturnedFunctionReference(t *testing.T) {
 		{"other branch of a conditional", "def make(c):\n    return None if c else lambda: sink()\n", "function returned by make", "lambda: sink()"},
 		{"or operand", "def make(h):\n    return h or (lambda: sink())\n", "function returned by make", "lambda: sink()"},
 		{"and operand", "def make(c):\n    return c and (lambda: sink())\n", "function returned by make", "lambda: sink()"},
-		{"left operand of and", "def make(x):\n    return (lambda: sink()) and x\n", "", ""},
+		{"left operand of and", "def make(x):\n    return (lambda: sink()) and x\n", "", "lambda: sink()"},
 		{"assignment expression", "def make():\n    return (f := lambda: sink())\n", "function returned by make", "lambda: sink()"},
 		{"nested returns take the nearest", "def make():\n    return lambda: lambda e: sink()\n", "function returned by make", "lambda e: sink()"},
 		{"returned by a nested def", "def make():\n    def inner():\n        return lambda: sink()\n    return inner\n", "function returned by inner", "lambda: sink()"},
 		{"returned inner def keeps its name", "def make():\n    def inner():\n        sink()\n    return inner\n", "inner", "def inner():\n        sink()"},
 		{"operation in the factory itself", "def make():\n    sink()\n    return lambda: None\n", "make", "def make():\n    sink()\n    return lambda: None"},
 		{"factory label of 99 characters", "def " + strings.Repeat("a", 99) + "():\n    return lambda: sink()\n", "function returned by " + strings.Repeat("a", 99), "lambda: sink()"},
-		{"factory label of 100 characters", "def " + strings.Repeat("a", 100) + "():\n    return lambda: sink()\n", "", ""},
-		{"condition of a conditional", "def make(h):\n    return h if (lambda: sink()) else None\n", "", ""},
-		{"comparison operand", "def make(h):\n    return (lambda: sink()) == h\n", "", ""},
-		{"tuple", "def make():\n    return (lambda: sink()), 1\n", "", ""},
-		{"argument of a returned call", "def make():\n    return wrap(lambda: sink())\n", "", ""},
-		{"returned by an argument", "f(lambda: lambda: sink())\n", "", ""},
-		{"returned by a callback", "def make(items):\n    return map(lambda i: lambda: sink(), items)\n", "", ""},
-		{"factory with a syntax error", "def make():\n    x = = 1\n    return lambda: sink()\n", "", ""},
+		{"factory label of 100 characters", "def " + strings.Repeat("a", 100) + "():\n    return lambda: sink()\n", "", "lambda: sink()"},
+		{"condition of a conditional", "def make(h):\n    return h if (lambda: sink()) else None\n", "", "lambda: sink()"},
+		{"comparison operand", "def make(h):\n    return (lambda: sink()) == h\n", "", "lambda: sink()"},
+		{"tuple", "def make():\n    return (lambda: sink()), 1\n", "", "lambda: sink()"},
+		{"argument of a returned call", "def make():\n    return wrap(lambda: sink())\n", "", "lambda: sink()"},
+		{"returned by an argument", "f(lambda: lambda: sink())\n", "", "lambda: sink()"},
+		{"returned by a callback", "def make(items):\n    return map(lambda i: lambda: sink(), items)\n", "", "lambda: sink()"},
+		{"factory with a syntax error", "def make():\n    x = = 1\n    return lambda: sink()\n", "", "lambda: sink()"},
 		{"syntax error in the returned lambda", "def make():\n    return lambda: [sink(), = 1]\n", "", ""},
 		{"module code", "sink()\n", "", ""},
 	}

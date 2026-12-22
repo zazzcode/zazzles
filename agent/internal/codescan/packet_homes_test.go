@@ -118,6 +118,7 @@ func TestPacketHomesMatchPage(t *testing.T) {
 		{"settings to repair", filepath.Join(settingCaptureRoot, repairCapture), filepath.Join(settingCaptureRoot, "page-pin-php-repair.json")},
 		{"data exposure", filepath.Join(exposureCaptureRoot, "findings.json"), filepath.Join(exposureCaptureRoot, "page-pin.json")},
 		{"one card per function", filepath.Join(registrationCaptureRoot, "capture", "functions", "findings.json"), filepath.Join(registrationCaptureRoot, "capture", "functions", "page-pin.json")},
+		{"one card per function without a name", filepath.Join(registrationCaptureRoot, "capture", "inline", "findings.json"), filepath.Join(registrationCaptureRoot, "capture", "inline", "page-pin.json")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, prose := loadTestCapture(t, readTestFile(t, tc.findings))

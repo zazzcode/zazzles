@@ -14,8 +14,9 @@ would have to reopen the source to recognize that lines 18 and 40 belong togethe
 
 ### What changes
 
-A saved use can point at the smallest named callable containing its whole operation.
-Two operations inside a bound arrow can now refer to one `send` definition. Readers without
+A saved use can point at the smallest callable containing its whole operation.
+Two operations inside a bound arrow can now refer to one `send` definition, and two inside a
+function written in a call to one definition labelled by its file and line. Readers without
 the source can locate it. The function is distinct from the entry handler and from any helper
 that merely passed a value along.
 
@@ -86,9 +87,9 @@ one line of why. M means modify and N means new.
   (`function each() {…}`, wherever it stands), or the right side of a plain assignment or
   declaration whose left side is made of name tokens only, with no index and no computed part, such as `exports.index = function …`, `this.x = () => …`,
   `$this->cb = function …` or `obj.cb = lambda …`. The label is the name, or the target's name tokens joined as
-  written, without whitespace or comments; a label that cannot be saved gives no reference. The same rule names a
+  written, without whitespace or comments; a declared name that cannot be saved gives no reference. The same rule names a
   key: an object property, method or class field is named by its key when the key is a name
-  token; a string, number or computed key gives none. An operation belongs to a callable only
+  token; a string, number or computed key gives no name. An operation belongs to a callable only
   when it lies in the callable's parameters or body; decorators and attributes attached to it,
   its name and a computed key are outside. A PHP property hook is a callable without a name. The identity stays the range of the expression, so a label never groups two
   definitions. An unnamed `export default` callable gets the label `default`, the name the
@@ -99,12 +100,24 @@ one line of why. M means modify and N means new.
 - Use the function node span, including its signature. For a bound expression take the name
   from the enclosing binding and the span from the expression. Ignore call-site aliases and
   computed properties. Stop at an unbound anonymous callable. Do not attribute its work to
-  a named wrapper outside it. **A callable without a name returned by another function gets a
+  a named wrapper outside it.
+- **A callable without a name gets a reference of its own** (2026-12-22, built with
+  [07](07-middleware-report.md)): its own span, and the label that the entry of a function without
+  a name has, `function (no name) (server.js:12)`, by the one rule of both (`functionAt`). Two
+  operations in `app.use((req, res, next) => { … })`, the most common form of middleware, then
+  name one definition. This holds for every callable whose own syntax gives no name: an argument,
+  an IIFE, an array element, a string, number or computed key, a bound target that is no saveable
+  name and a PHP property hook. A place that cannot be saved in 120 characters leaves
+  `function (no name)`; the row's span has the place. The label is display text: two such
+  functions on one line are two rows with one label, as the span is the identity. A syntax error
+  inside the callable gives none, as for any callable.
+- **A callable without a name returned by another function gets a
   reference of its own** (owner, 2026-12-21, built by [06](06-middleware.md#4-decisions)): its
   own span, labelled `function returned by` and the label of its nearest labelled factory. It
   never gets the factory's reference, which would attribute its work to a wrapper. A returned
-  callable inside another returned one takes the nearest. A factory without a label, an
-  argument, an IIFE and top-level code give none. Until 06 a returned callable got no
+  callable inside another returned one takes the nearest. Under a factory without a label, or one
+  with a syntax error, it has the label of its file and line, as an argument and an IIFE have.
+  Top-level code gives none. Until 06 a returned callable got no
   reference, and the caller audit counted the uses that end at a returned function, at an
   argument and at another unnamed place, for the owner at the checkpoint after 05.
 - **One rule for every use, settings included.** No branch on the kind of use. Step 03
@@ -113,11 +126,10 @@ one line of why. M means modify and N means new.
   a matching original digest and exact remapping. Otherwise leave the use without a reference.
   Unknown is preferable to a misleading declaration. Inconsistent saved facts fail validation.
 - **A callback without a name stops the search, always.** Example · inside `notify()` the line
-  `items.forEach(i => fetch(i.url))` gets no function. It is tempting to add "but `forEach`,
+  `items.forEach(i => fetch(i.url))` names the callback, never `notify`. It is tempting to add "but `forEach`,
   `map` and `then` run their callback at once". That is a list of library methods, and it grows
-  with every review. Do not start it. Count in the caller audit how many uses end at such a
-  callback, for each application, and report the number. A large number is a design question
-  for the owner.
+  with every review. Do not start it. Until 2026-12-22 such a use named no function, and the
+  caller audit counted how many uses ended at such a callback, for each application.
 - **Two different things are called function.** `entries[].function` exists since the function
   entries and describes **an entry**: a function that the project never calls. `functions[]`
   describes **the function around a line**. For a use of a function entry they are often the
@@ -149,8 +161,8 @@ change log before a material change. A cost signal alone calls for investigation
 
 | ID | Observable result | Verifier |
 | --- | --- | --- |
-| 02.1 | JS and TS declarations, typed bound arrows, methods, nested and anonymous callbacks select exactly the intended name and bytes, or no name. | `TestOperationFunctionJS` |
-| 02.2 | Python functions, qualified methods, assigned and unbound lambdas, PHP functions, methods, arrows and closures follow the same rule. Top-level operations have no reference. | `TestOperationFunctionPython` and `TestOperationFunctionPHP` |
+| 02.1 | JS and TS declarations, typed bound arrows, methods, nested and anonymous callbacks select exactly the intended name and bytes, or, without a name, their own bytes. | `TestOperationFunctionJS` |
+| 02.2 | Python functions, qualified methods, assigned and unbound lambdas, PHP functions, methods, arrows and closures follow the same rule. Top-level operations have no reference, and neither has one in a callable with a syntax error. | `TestOperationFunctionPython` and `TestOperationFunctionPHP` |
 | 02.3 | Two lines share one definition. Same names in different files or distinct declarations remain distinct. Mixed-language assembly, single-language and filtered paths leave no orphan references. | `TestOperationFunctionJourney` |
 | 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, unused rows, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. The Agent's comparison of the new bytes against a copy stripped of the new fields leaves out `work_id` and the digest pins, because work IDs contain the findings digest. | `TestFunctionReaders` and `TestScanFunctionCapture` |
 | 02.5 | Repeated input is deterministic. Editing above the declaration changes its snapshot ID. Existing records and exact request bodies match the same-source parent. | `TestOperationFunctionParity` |
@@ -300,3 +312,11 @@ with a stripped copy. Section 8 takes the look-up by byte offsets.
 
 2026-12-21 · Owner direction, built by [06](06-middleware.md#4-decisions) (06.R) · A callable without a name that a function
 returns gets a reference of its own, labelled `function returned by` its nearest labelled factory. The caller audit names it.
+
+2026-12-22 · Built with [07](07-middleware-report.md) (07.15), so that "one card per function" holds for the most common
+form of middleware, a function written in the call · Section 0: a use can name a callable without a name. Section 4: such a callable has a
+row with its own span and the line label of a function entry, because its operations were
+otherwise one card each; the search still stops at it, because its work is not the wrapper's; a returned one whose factory
+gives no label has the line label too, because it is as nameless as an argument. Section 6: 02.1 and 02.2 follow. The files
+that change are in [section 3 of 07](07-middleware-report.md#3-scope). Finding IDs, problem keys, statuses and request
+bodies are byte equal. The notes above keep the words of their date.

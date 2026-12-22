@@ -15,6 +15,7 @@ import (
 
 	"github.com/zazzcode/zazzles/internal/reportversion"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
 )
 
 var updateRegistrationsCapture = flag.Bool("update-registrations-capture", false, "rewrite the rule 4 captures of testdata/registrations/capture and the corpus of their changes")
@@ -32,6 +33,9 @@ var registrationCaptures = []struct{ root, language, file string }{
 	// One card per function (07.15): a registered function with two problems, a helper that it
 	// calls, a method, a returned function, and a helper whose two lines two routes reach.
 	{"readers", "functions", "testdata/registrations/capture/functions/findings.json"},
+	// The same for functions written in the call, which have no name, in JavaScript,
+	// TypeScript, Python and PHP.
+	{"readers", "inline", "testdata/registrations/capture/inline/findings.json"},
 }
 
 // scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with
@@ -331,7 +335,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	}
 	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. ids are the registration IDs that a reader derives for the rows of each capture, in row order. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
 	c.IDs = map[string][]string{}
-	for _, capture := range []string{"js", "py", "php", "express", "next", "functions"} {
+	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline"} {
 		saved, err := analysis.ReadSaved(registrationCaptureBytes(t, capture))
 		if err != nil {
 			t.Fatal(err)
@@ -681,6 +685,7 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		py5("rule 5: a row called inside the handlers settles nothing", []registrationEdit{set(model("called_inside_handlers", "these_entries", nil), "registrations", row("audit_request"), "placement")}),
 		py5("rule 5: a row that answers unmatched requests settles nothing", []registrationEdit{set(model("answers_unmatched_requests", "these_entries", nil), "registrations", row("audit_request"), "placement")}),
 		{Name: "rule 5: one card per function", Capture: "functions"},
+		{Name: "rule 5: one card per function written in the call", Capture: "inline"},
 	}
 	invalid = []registrationMutation{
 		py5("rule 5: a settled operation without its place and card", []registrationEdit{audit}),
@@ -701,7 +706,7 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		reader["source"] = "reader"
 		invalid = append(invalid, py5("rule 5: a placement "+runs+" from a reader", []registrationEdit{set(reader, "registrations", row("audit_request"), "placement")}))
 	}
-	return valid, append(invalid, functionCardCases(t, set)...)
+	return valid, slices.Concat(invalid, functionCardCases(t, set), inlineCardCases(t, set))
 }
 
 // functionCards gives the capture of one card per function and the index of the card of each
@@ -806,6 +811,126 @@ func TestRule5FunctionCards(t *testing.T) {
 		if key := analysis.ProblemKey(p.File, p.StartByte, p.EndByte, p.Type, u.EntryID); p.Key != key || len(p.Callers) != 1 {
 			t.Errorf("%s:%d: key %s, want the key at its entry %s", p.File, p.StartLine, p.Key, key)
 		}
+	}
+}
+
+// inlineCard is the card of a function written in the call, or its operations when no card
+// holds them: the function by its label, the lines of the operations on the card and the
+// entries behind it by source.
+type inlineCard struct {
+	function string
+	lines    []int
+	sources  map[string]int
+}
+
+// inlineCards gives the capture of functions written in the call and its cards in the order
+// of their functions in the source.
+func inlineCards(t *testing.T) (*analysis.AnalysisReport, []inlineCard) {
+	t.Helper()
+	r, err := analysis.ReadSaved(registrationCaptureBytes(t, "inline"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, places := map[string]analysis.EnclosingFunction{}, map[string]analysis.SharedPlace{}
+	for _, f := range r.Functions {
+		rows[f.ID] = f
+	}
+	for _, p := range r.SharedCode.Places {
+		places[p.ID] = p
+	}
+	saved := slices.Clone(r.SharedCode.Cards)
+	slices.SortFunc(saved, func(a, b analysis.SharedCard) int {
+		return compareRegistrationSpans(rows[a.FunctionID].Span, rows[b.FunctionID].Span)
+	})
+	var out []inlineCard
+	for _, c := range saved {
+		card := inlineCard{function: rows[c.FunctionID].Name, sources: c.EntriesBySource}
+		for _, id := range c.PlaceIDs {
+			card.lines = append(card.lines, places[id].Location.StartLine)
+		}
+		slices.Sort(card.lines)
+		out = append(out, card)
+	}
+	return r, out
+}
+
+// inlineCardCases are the forged cards of a function without a name (07.15) that both
+// readers refuse.
+func inlineCardCases(t *testing.T, set func(any, ...any) registrationEdit) []registrationMutation {
+	t.Helper()
+	r, _ := inlineCards(t)
+	saved := r.SharedCode.Cards
+	n := slices.IndexFunc(saved, func(c analysis.SharedCard) bool { return len(c.PlaceIDs) == 2 && c.EntriesBySource["ties"] == 2 })
+	if n < 0 {
+		t.Fatal("no card with two operations of one function without a name")
+	}
+	card := saved[n]
+	lines := slices.Delete(slices.Clone(saved), n, n+1)
+	for _, id := range card.PlaceIDs {
+		lines = append(lines, analysis.SharedCard{ID: analysis.CardID("", id), PlaceIDs: []string{id}, CountSources: card.CountSources, EntriesBySource: card.EntriesBySource})
+	}
+	slices.SortFunc(lines, func(a, b analysis.SharedCard) int { return strings.Compare(a.ID, b.ID) })
+	return []registrationMutation{
+		{Name: "rule 5: one card for each line of a function without a name", Capture: "inline", Edits: []registrationEdit{set(lines, "cards")}},
+		{Name: "rule 5: a line of a function without a name left off its card", Capture: "inline", Edits: []registrationEdit{set(card.PlaceIDs[:1], "cards", n, "place_ids")}},
+	}
+}
+
+// TestRule5InlineFunctionCards is 07.15 for functions without a name, written in the call that
+// registers them (contract 02 section 4): in JavaScript, TypeScript, Python and PHP the two
+// operations of one such function stand on its one card, two functions on one line have a
+// card each under one label, and the named function around one of them has no row. The label
+// is that of the function's own entry, and each problem of one entry keeps its key.
+func TestRule5InlineFunctionCards(t *testing.T) {
+	r, got := inlineCards(t)
+	want := []inlineCard{
+		{"function (no name) (api/app.py:12)", []int{13, 14}, map[string]int{"roster": 1, "ties": 1}},
+		{"function (no name) (node/server.js:5)", []int{6, 7}, map[string]int{"roster": 1, "ties": 2}},
+		{"function (no name) (node/server.js:12)", []int{12}, map[string]int{"roster": 1, "ties": 2}},
+		{"function (no name) (node/server.js:12)", []int{12}, map[string]int{"roster": 1, "ties": 2}},
+		{"function (no name) (site/index.php:6)", []int{7, 8}, map[string]int{"roster": 2}},
+		{"function (no name) (web/server.ts:6)", []int{7, 8}, map[string]int{"roster": 1, "ties": 1}},
+	}
+	if !slices.EqualFunc(got, want, func(a, b inlineCard) bool {
+		return a.function == b.function && slices.Equal(a.lines, b.lines) && maps.Equal(a.sources, b.sources)
+	}) {
+		t.Fatalf("cards %v, want %v", got, want)
+	}
+	entries := map[string]analysis.EntryPoint{}
+	for _, e := range r.Entries {
+		entries[e.ID] = e
+	}
+	rows := map[string]analysis.EnclosingFunction{}
+	for _, f := range r.Functions {
+		rows[f.ID] = f
+		if !analysis.UnnamedFunction(f.Name) {
+			t.Errorf("row %s: the operations are inside functions without a name", f.Name)
+		}
+	}
+	for _, u := range r.Uses {
+		if e := entries[u.EntryID]; e.Kind == analysis.FunctionEntryKind && rows[u.FunctionID].Name != e.Name {
+			t.Errorf("%s:%d: function %q, its entry is %q", u.Sink.Span.File, u.Sink.Span.StartLine, rows[u.FunctionID].Name, e.Name)
+		}
+	}
+	h, err := analysis.BuildHomes(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range h.Problems {
+		if len(p.Callers) == 1 && p.Key != analysis.ProblemKey(p.File, p.StartByte, p.EndByte, p.Type, p.Callers[0].EntryID) {
+			t.Errorf("%s:%d: key %s is not the key at its entry", p.File, p.StartLine, p.Key)
+		}
+	}
+	// The page and the text print the label as the entry does, without the parentheses of a call.
+	var page, text bytes.Buffer
+	if err := reportpkg.HTML(&page, r); err != nil {
+		t.Fatal(err)
+	}
+	reportpkg.Text(&text, r)
+	if !strings.Contains(page.String(), `<span class="source">Function</span><span class="signature">function (no name) (node/server.js:5)<`) ||
+		!strings.Contains(text.String(), `place Function "function (no name) (node/server.js:5)" card=`) ||
+		strings.Contains(page.String()+text.String(), ":5)()") {
+		t.Error("the page or the text does not print the label of a function without a name")
 	}
 }
 

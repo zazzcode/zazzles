@@ -3394,6 +3394,10 @@
   {
    "name": "rule 5: one card per function",
    "capture": "functions"
+  },
+  {
+   "name": "rule 5: one card per function written in the call",
+   "capture": "inline"
   }
  ],
  "invalid": [
@@ -10177,6 +10181,141 @@
      }
     }
    ]
+  },
+  {
+   "name": "rule 5: one card for each line of a function without a name",
+   "capture": "inline",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:2f7e7dcffa8ee7d360d382f8c0e6802aff4c4ab16e989eb6cc391dff18509194",
+       "place_ids": [
+        "place:v1:1d3deff9e2f35782cb72ef221b1f5499de8bc73b649e307e9da83e01fee34aeb"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:343f321e4c8c9227013fa301260e9ab7f1f02c54cef0b2be358b9ba49e540f73",
+       "place_ids": [
+        "place:v1:992c38a8a4332f9aed0b44137aab4f0a63f9b7952f892ff57990c2216b3cab08"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:3ad60c0a8d2d1c2f8bdc6c5f1163165a3d106abefba5d6c92ca47c8e34754719",
+       "function_id": "fn:v1:8b4fddf05394daa9f3951a25748ece7cb32a14d493461c5cea222ba2ebeddfab",
+       "place_ids": [
+        "place:v1:8fd83031bdde2bcab775d2d54389763b0b4b88c12494f61eae17816e699afe5c",
+        "place:v1:f2937733fa40303f0c8d364aaaf1e29a6861392aa69fcaf7649e671802a40e21"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 1
+       }
+      },
+      {
+       "id": "card:v1:c86cb339fb87c2b7bea5a4dc0daa8beea16fa7d4eb48a701ec51b7653ec1c97d",
+       "function_id": "fn:v1:699119e185427cf61c8bb5194a4dc2740f54be97b5e1ecadf61c01ca0b086f4f",
+       "place_ids": [
+        "place:v1:65eb55d97c3d6c5132f4fb929b1dfa6150f18389d907ec8de632ae18035aa314"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:eedc5aa55de8bdd2ec01d52ea61b6c775d8842b2538e7204bf4da6633083f7d6",
+       "function_id": "fn:v1:b9fdbc5baf29035ab9457395a782ec7d9e658beba46fbfee712f01b544b7ca88",
+       "place_ids": [
+        "place:v1:14a311c9a37f8222aad37d42d3e06614cf2a151012b31b42e59b757acb003f27",
+        "place:v1:7eaee2e10c1636d7c2cfb8c725160563a30abb3808b5b6357710bba1fbb09825"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 1
+       }
+      },
+      {
+       "id": "card:v1:f0f5ca5923e31e9f954edfeceb04da31f29a956ee99d3d8553172ed83c0ad9eb",
+       "function_id": "fn:v1:a53c35f90dfe92e576827f7a130bbd9f516000540d55d3512fcbc2712347f08d",
+       "place_ids": [
+        "place:v1:674716beaf32c378922fd566c2294e7b503aed11702eb9afdbbef5db029257a6"
+       ],
+       "count_sources": [
+        "roster",
+        "ties"
+       ],
+       "entries_by_source": {
+        "roster": 1,
+        "ties": 2
+       }
+      },
+      {
+       "id": "card:v1:f80ea42d5dc6b88339e7bd45f3f686d763c6a066deba7790f5824fe087cdcf08",
+       "function_id": "fn:v1:fa36821bdfb127ab65c505b7cf2702f890a159876a9273b3f2407f2fe82b257c",
+       "place_ids": [
+        "place:v1:1a20d933d2b1e6b926fa3ef63396a255d640728c71fefb8400cd1608907761c0",
+        "place:v1:786d274b2f88f90dea5095465177fefb229b2a04a4fd62d816d092f80e6790bf"
+       ],
+       "count_sources": [
+        "roster"
+       ],
+       "entries_by_source": {
+        "roster": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a line of a function without a name left off its card",
+   "capture": "inline",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards",
+      1,
+      "place_ids"
+     ],
+     "value": [
+      "place:v1:1d3deff9e2f35782cb72ef221b1f5499de8bc73b649e307e9da83e01fee34aeb"
+     ]
+    }
+   ]
   }
  ],
  "ids": {
@@ -10194,6 +10333,14 @@
    "reg:v1:d0c5126f28f70afff236379aecaf99e1f2aee99e473e7d2f8355cf5fac41c848",
    "reg:v1:c123235e812ed89baad780714a65d0f8112d51999461658acac8f3dcd8d2f93e",
    "reg:v1:c96903e06f89c1e5d52f22c1dd483c32b2ae4085bbb8b6b240e86dac6837cf56"
+  ],
+  "inline": [
+   "reg:v1:4707eac9327b73e54c3ac6a56e9991a0eb4fec780fe33ca20afe61e2106f632a",
+   "reg:v1:5dff6f282a94ff410491030d4ac0f1ff4f38af163506f6c335969629e9f4140d",
+   "reg:v1:950f1d873e6e454a813985030725e05705d6729fd8f7f519494773d960cd11b5",
+   "reg:v1:91d590b6edbe41ab7249d1ba2525235379c5d7d20659439d6dffe98d0a2eee14",
+   "reg:v1:aa1d6f3dcefbda5d009ae38a6f846f4fb41315f1501a20e25fd2e14ac5184de9",
+   "reg:v1:a7f3ec431ed46b5ed18a519fcb376a6fca4a8d8f1367bb659acd6b51d14b4985"
   ],
   "js": [
    "reg:v1:9e524c64e12f9e42b3bb4daeb7c565ebf102d68e9c55e2258d7891daad078d33",

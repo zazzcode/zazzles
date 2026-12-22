@@ -335,7 +335,20 @@
       }
     }
   ],
-  "functions": [],
+  "functions": [
+    {
+      "id": "fn:v1:d569f8b81c2dfa3f6fb6ece6408d646eb90712d9d446ccb855872e43ddb7a246",
+      "name": "function (no name) (server.js:4)",
+      "span": {
+        "file": "server.js",
+        "start_line": 4,
+        "end_line": 4,
+        "start_byte": 76,
+        "end_byte": 154
+      },
+      "sha256": "631e9c686cde7000f979431709181919afc02b788ce95b9ca7bf957ed210a1ff"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:8aac2d339b597ed72f9f3662edee42439746dbad240634d60aac725c8ea096ac",
@@ -513,6 +526,7 @@
       "id": "candidate:v1:a95fe3aead3a6642f4aca235dec3494c0e33bdbf6a12965380df8f2132d48c4b",
       "entry_id": "entry:v1:be71939e9a38026adfe3e56c1119a3abae0959fa35ea7b1204a12f387cb1007c",
       "invocation_context_id": "invocation:v1:8aac2d339b597ed72f9f3662edee42439746dbad240634d60aac725c8ea096ac",
+      "function_id": "fn:v1:d569f8b81c2dfa3f6fb6ece6408d646eb90712d9d446ccb855872e43ddb7a246",
       "kind": "log_sink_candidate",
       "sink": {
         "kind": "log_sink_candidate",
@@ -771,6 +785,7 @@
       "id": "candidate:v1:f07a9d945d0bf074be1bbc6f237d7cab5178a8c0e66fd1135cfd2dd9afa29115",
       "entry_id": "entry:v1:be71939e9a38026adfe3e56c1119a3abae0959fa35ea7b1204a12f387cb1007c",
       "invocation_context_id": "invocation:v1:8aac2d339b597ed72f9f3662edee42439746dbad240634d60aac725c8ea096ac",
+      "function_id": "fn:v1:d569f8b81c2dfa3f6fb6ece6408d646eb90712d9d446ccb855872e43ddb7a246",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",

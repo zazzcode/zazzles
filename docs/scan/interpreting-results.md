@@ -505,7 +505,8 @@ JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
 
 The "Shared code and middleware" part comes after the settings. Each row is one place that two or
 more entries reach: a function, or one code line when the report records no function around it
-([where each problem is shown](#where-each-problem-is-shown)). The rows start in
+([where each problem is shown](#where-each-problem-is-shown)). A function without a name, such as the one in
+`app.use((req, res, next) => { ... })`, is shown by its file and line, `function (no name) (server.js:12)`. The rows start in
 [repair order](#the-order-of-repair). Select a result column to sort by that column alone, and **Report order**
 beside the sort line to get the repair order back.
 

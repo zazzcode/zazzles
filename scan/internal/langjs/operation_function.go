@@ -7,7 +7,7 @@ import (
 )
 
 // attachFunctions gives the uses of out.Uses[from:] whose operation lies in a
-// module of this set the named callable around it.
+// module of this set the callable around it.
 func (s *moduleSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
 	_, err := parse.AttachFunctions(out, from, func(file string) (parse.FunctionSource, bool) {
 		m := s.modules[file]

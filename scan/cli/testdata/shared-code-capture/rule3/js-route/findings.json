@@ -2084,31 +2084,7 @@
     "cards": [],
     "included_pages": [],
     "registrations": [],
-    "objects": [
-      {
-        "id": "obj:v1:c0cf042e6a0b730d69352dd97d0d5751bcc44c5d46c59df9baffc9105e8d8373",
-        "label": "app",
-        "sha256": "a7df860e0d9ecbb43cf3ed7e1b73ad9307b5e1cb8d69cb7694ae47688c142ea5",
-        "span": {
-          "file": "server.js",
-          "start_line": 3,
-          "end_line": 3,
-          "start_byte": 100,
-          "end_byte": 115
-        },
-        "entry_ids": [
-          "entry:v1:ce4b6077322df931e68c9ea80c46adcc81c7a0c50482a04c11ec94117d1caba0"
-        ],
-        "entries_left_out": 0,
-        "entries_outside_selection": 2,
-        "handed_to": [],
-        "package_values": {
-          "total": 0,
-          "lines": []
-        },
-        "unresolved_values": 0
-      }
-    ],
+    "objects": [],
     "untied_left_out": 0,
     "untied_without_object": 0
   },

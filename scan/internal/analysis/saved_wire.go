@@ -276,7 +276,7 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 		// Present for every entry, and null for every role but a value step.
 		return false
 	}
-	if ty == reflect.TypeFor[Registration]() && (key == "definition" || key == "object_id" || key == "placement") ||
+	if ty == reflect.TypeFor[Registration]() && (key == "object_id" || key == "placement") ||
 		ty == reflect.TypeFor[RegisteredDefinition]() && key == "name" || ty == reflect.TypeFor[RegistrationObject]() && key == "label" ||
 		ty == reflect.TypeFor[RegistrationPlacement]() && (key == "group" || key == "order") ||
 		ty == reflect.TypeFor[PlacementGroup]() && (key == "object_id" || key == "path") {

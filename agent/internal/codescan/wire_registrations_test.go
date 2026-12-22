@@ -120,9 +120,10 @@ func TestRegistrationScanBudget(t *testing.T) {
 			for i := range n {
 				file, sha := fmt.Sprintf("budget/%d.ts", i/64), strings.Repeat("ab", 32)
 				at := span{File: file, StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + 1}
-				rows = append(rows, map[string]any{"id": savedRegistrationID("value", at, sha, nil),
-					"site": map[string]any{"kind": "value", "sha256": sha, "span": at}, "definition": nil, "object_id": nil,
-					"entry_ids": []any{}, "placement": nil, "limits": []any{"definition_unresolved"}, "lines_left_out": 0})
+				rows = append(rows, map[string]any{"id": savedRegistrationID("value", at, sha, &at),
+					"site":       map[string]any{"kind": "value", "sha256": sha, "span": at},
+					"definition": map[string]any{"name": nil, "result_handed": false, "sha256": sha, "span": at}, "object_id": nil,
+					"entry_ids": []any{}, "placement": nil, "limits": []any{}, "lines_left_out": 0})
 			}
 			sortRowsByID(rows)
 			s["registrations"], s["objects"] = rows, []any{}

@@ -92,7 +92,7 @@ type savedSourceLine struct {
 
 // registrationNullable are the members of rule 4 that are present and may be null.
 var registrationNullable = map[reflect.Type][]string{
-	reflect.TypeFor[savedRegistration]():   {"definition", "object_id", "placement"},
+	reflect.TypeFor[savedRegistration]():   {"object_id", "placement"},
 	reflect.TypeFor[savedRegisteredDef]():  {"name"},
 	reflect.TypeFor[savedObject]():         {"label"},
 	reflect.TypeFor[savedPlacement]():      {"group", "order"},
@@ -203,9 +203,6 @@ func validateRegistrations(r report, i reportIndex) error {
 			}
 		}
 		objects[o.ID] = o
-		if len(o.EntryIDs) > 0 || o.EntriesOutsideSelection > 0 || o.EntriesLeftOut > 0 || p.Total > 0 || o.UnresolvedValues > 0 {
-			used[o.ID] = true
-		}
 	}
 	for n := range s.Objects {
 		o := &s.Objects[n]
@@ -225,7 +222,6 @@ func validateRegistrations(r report, i reportIndex) error {
 					return errors.New("invalid_schema: handed_to lines must be unique and sorted")
 				}
 			}
-			used[h.ObjectID], used[o.ID] = true, true
 		}
 	}
 	perDefinition, perFile, untied := map[span]int{}, map[string]int{}, 0
@@ -250,6 +246,15 @@ func validateRegistrations(r report, i reportIndex) error {
 		if g.ObjectID != nil {
 			used[*g.ObjectID] = true
 		}
+		if p := g.Placement; p != nil && p.Group != nil && p.Group.ObjectID != nil {
+			used[*p.Group.ObjectID] = true
+		}
+		// A ceiling, not the writer's count (06, lead decision 4): this counts a row as
+		// untied only with no entry of its own and no object with entries. The writer also
+		// saves untied the row of a function entry whose object holds only function entries;
+		// telling that row apart needs the definitions of the entries, which this check does
+		// not read. So this count is never above the writer's, a saved report always keeps
+		// these budgets, and the check refuses only a report past them.
 		if len(g.EntryIDs) == 0 && (g.ObjectID == nil || len(objects[*g.ObjectID].EntryIDs) == 0) {
 			perFile[g.Site.Span.File]++
 			untied++
@@ -260,7 +265,7 @@ func validateRegistrations(r report, i reportIndex) error {
 	}
 	for _, o := range s.Objects {
 		if !used[o.ID] {
-			return errors.New("invalid_schema: an object without entries, values or rows")
+			return errors.New("invalid_schema: an object that no registration names")
 		}
 	}
 	return nil
@@ -277,18 +282,15 @@ func validateRegistrationRow(g *savedRegistration, line func(span, string) bool,
 		return errors.New("invalid_schema: a registration needs a limits array")
 	}
 	for k, l := range g.Limits {
-		if !oneOf(l, "conditional", "definition_unresolved", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved") {
+		if !oneOf(l, "conditional", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved") {
 			return errors.New("invalid_schema: unknown registration limit")
 		}
 		if k > 0 && g.Limits[k-1] >= l {
 			return errors.New("invalid_schema: registration limits must be unique and sorted")
 		}
 	}
-	if d := g.Definition; d != nil && (d.Name != nil && !settingLabel(*d.Name) || !line(d.Span, d.SHA256)) {
-		return errors.New("invalid_schema: a definition needs a valid name, span and digest")
-	}
-	if (g.Definition == nil) != slices.Contains(g.Limits, "definition_unresolved") {
-		return errors.New("invalid_schema: a definition is null exactly with the limit definition_unresolved")
+	if d := g.Definition; d == nil || d.Name != nil && !settingLabel(*d.Name) || !line(d.Span, d.SHA256) {
+		return errors.New("invalid_schema: a registration needs a definition with a valid name, span and digest")
 	}
 	if g.LinesLeftOut < 0 || (g.LinesLeftOut > 0) != slices.Contains(g.Limits, "lines_left_out") {
 		return errors.New("invalid_schema: lines_left_out counts exactly with its limit")

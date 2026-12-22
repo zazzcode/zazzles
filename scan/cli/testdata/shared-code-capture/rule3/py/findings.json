@@ -6063,33 +6063,7 @@
     ],
     "included_pages": [],
     "registrations": [],
-    "objects": [
-      {
-        "id": "obj:v1:dc0392b6e0403990c56a210d4d017da6e1f2c6622781bf15f29adf2d161e61e1",
-        "label": "app",
-        "sha256": "6f3192583fd3ae25e7460f29d09b46ace0d6da1bb1dce099186169bfbbcbe8ae",
-        "span": {
-          "file": "app.py",
-          "start_line": 5,
-          "end_line": 5,
-          "start_byte": 78,
-          "end_byte": 99
-        },
-        "entry_ids": [
-          "entry:v1:5d579659cfe6e0fc79de30aaeefee0e69154d4a01110fff7e5e9b6a373f56bd7",
-          "entry:v1:6a15cea74635d9f9463b0e7de0bb3fcff88efad73e66243b4c3ec5f97efa5473",
-          "entry:v1:dcb2c8177f6062ce80be2538d1a9983a32f611ec9c695dc96cfccb60bc25746e"
-        ],
-        "entries_left_out": 0,
-        "entries_outside_selection": 0,
-        "handed_to": [],
-        "package_values": {
-          "total": 0,
-          "lines": []
-        },
-        "unresolved_values": 1
-      }
-    ],
+    "objects": [],
     "untied_left_out": 0,
     "untied_without_object": 0
   },

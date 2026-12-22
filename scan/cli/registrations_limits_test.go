@@ -130,9 +130,9 @@ def a():
 // TestRegistrationLimits is 06.4 for the closed list of limits: each limit that 06 sets is
 // produced by one fixture, a row whose entry lies in a file of tests beside an unread test
 // carries files_unread and a row of the application does not, and a value that names no
-// definition is a count on its object. 06 sets neither definition_unresolved (such a
-// value is the count unresolved_values) nor entries_left_out (no budget of entries for a
-// row); both stay in the closed list that the readers accept (TestSharedCodeRegistrations).
+// definition is a count on its object, never a row. 06 does not set entries_left_out (no
+// budget of entries for a row); it stays in the closed list that the readers accept
+// (TestSharedCodeRegistrations).
 func TestRegistrationLimits(t *testing.T) {
 	var again strings.Builder
 	for range 66 {
@@ -214,7 +214,7 @@ this.app.post('/b', audit, (req, res) => { exec(req.query.c); res.send('b'); });
 	}
 	for _, s := range []*analysis.SharedCodeReport{py, js} {
 		for _, row := range s.Registrations {
-			if slices.Contains(row.Limits, analysis.RegistrationLimitDefinitionUnresolved) || slices.Contains(row.Limits, analysis.RegistrationLimitEntriesLeftOut) {
+			if row.Definition == nil || slices.Contains(row.Limits, analysis.RegistrationLimitEntriesLeftOut) {
 				t.Errorf("%s:%d: %v, a limit that 06 never sets", row.Site.Span.File, row.Site.Span.StartLine, row.Limits)
 			}
 		}
@@ -223,17 +223,20 @@ this.app.post('/b', audit, (req, res) => { exec(req.query.c); res.send('b'); });
 
 // TestRegistrationObjectNotHandedToItself: a call on an object that passes the object
 // itself, app.add_middleware(Trace, original_app=app) with Trace of a package, hands it to
-// no other object, so the
-// object has no handed_to row that names itself; a router handed to the application has one.
+// no other object, so the object has no handed_to row that names itself; a router handed
+// to the application has one.
 func TestRegistrationObjectNotHandedToItself(t *testing.T) {
 	r, _ := registrationsOf(t, "py", map[string]string{
 		"app.py": `import os
 from fastapi import FastAPI, APIRouter, Request
 from tracing.middleware import Trace
+from auth import check
 
 app = FastAPI()
 orders = APIRouter()
 app.add_middleware(Trace, original_app=app)
+app.use(check)
+orders.use(check)
 
 
 @app.get("/health")
@@ -250,6 +253,7 @@ def list_orders(request: Request):
 
 app.include_router(orders)
 `,
+		"auth.py": "def check(request):\n    return True\n",
 	})
 	s := analysis.SharedCode(r)
 	handed := 0
@@ -261,7 +265,55 @@ app.include_router(orders)
 			handed++
 		}
 	}
-	if handed != 1 {
-		t.Errorf("%d handed_to rows, want the one of orders to app", handed)
+	if len(s.Objects) != 2 || handed != 1 {
+		t.Errorf("%d objects, %d handed_to rows, want app and orders, and the one of orders to app", len(s.Objects), handed)
+	}
+}
+
+// TestRegistrationObjectsOnlyWithRows (06, lead decision 5): an object is saved only when a
+// saved row names it. An application with routes and no registered function gives no
+// object, and a line that hands an object to it is no handed_to row.
+func TestRegistrationObjectsOnlyWithRows(t *testing.T) {
+	r, _ := registrationsOf(t, "py", map[string]string{
+		"app.py": `import os
+from flask import Flask, Blueprint, request
+from auth import check
+
+app = Flask(__name__)
+admin = Flask("admin")
+pages = Blueprint("pages", __name__)
+app.before_request(check)
+
+
+@app.get("/a")
+def a():
+    os.system(request.args["c"])
+    return "a"
+
+
+@admin.get("/b")
+def b():
+    os.system(request.args["c"])
+    return "b"
+
+
+@pages.get("/p")
+def p():
+    os.system(request.args["c"])
+    return "p"
+
+
+admin.register_blueprint(pages)
+`,
+		"auth.py": "def check():\n    return True\n",
+	})
+	s := analysis.SharedCode(r)
+	if len(s.Objects) != 1 || s.Objects[0].Label == nil || *s.Objects[0].Label != "app" || len(s.Objects[0].HandedTo) != 0 {
+		t.Fatalf("objects %+v, want app alone", s.Objects)
+	}
+	for _, g := range s.Registrations {
+		if g.ObjectID != nil && *g.ObjectID != s.Objects[0].ID {
+			t.Errorf("row %s names an object that is not saved", g.ID)
+		}
 	}
 }

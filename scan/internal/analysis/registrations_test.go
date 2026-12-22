@@ -42,11 +42,11 @@ func registeredSample() *RegisteredFunctions {
 	object.SetFunctionEntries([]string{"f3"})
 	row := func(line int, entries []string, onObject, untied, function bool) Registration {
 		g := Registration{Site: RegistrationSite{Kind: RegistrationSiteValue, SHA256: sha, Span: at(line)}, EntryIDs: entries,
-			Limits: []string{RegistrationLimitDefinitionUnresolved}}
+			Definition: &RegisteredDefinition{SHA256: sha, Span: at(100 + line)}, Limits: []string{}}
 		if onObject {
 			g.ObjectID = &object.ID
 		}
-		g.ID = RegistrationID(g.Site.Kind, g.Site.Span, sha, nil)
+		g.ID = RegistrationID(g.Site.Kind, g.Site.Span, sha, &g.Definition.Span)
 		g.SetUntied(untied, function)
 		return g
 	}
@@ -106,6 +106,14 @@ func TestSelectRegistered(t *testing.T) {
 	if len(g.Registrations) != 2 || g.rowAt(4) == nil || g.rowAt(5) == nil || g.Objects[0].EntriesOutsideSelection != 3 {
 		t.Errorf("rows %d, outside %d", len(g.Registrations), g.Objects[0].EntriesOutsideSelection)
 	}
+
+	// An object that no row names after the selection is not saved (06, lead decision 5).
+	g = registeredSample()
+	g.Registrations = slices.DeleteFunc(g.Registrations, func(r Registration) bool { return r.Site.Span.StartLine == 4 })
+	g.selectRegistered(map[string]bool{})
+	if len(g.Registrations) != 1 || g.rowAt(5) == nil || len(g.Objects) != 0 {
+		t.Errorf("rows %d, objects %d: want the untied row without an object only", len(g.Registrations), len(g.Objects))
+	}
 }
 
 // TestSelectRegisteredBudget: rows that become untied by a selection count in the budget
@@ -116,7 +124,7 @@ func TestSelectRegisteredBudget(t *testing.T) {
 	for i := range 70 {
 		r := base
 		r.Site.Span.StartByte, r.Site.Span.EndByte = 1000+i, 1001+i
-		r.ID = RegistrationID(r.Site.Kind, r.Site.Span, r.Site.SHA256, nil)
+		r.ID = RegistrationID(r.Site.Kind, r.Site.Span, r.Site.SHA256, &r.Definition.Span)
 		r.SetUntied(true, false)
 		g.Registrations = append(g.Registrations, r)
 	}
@@ -145,7 +153,7 @@ func TestRegisteredCanonical(t *testing.T) {
 	if len(g.Registrations) != 4 || len(g.Objects) != 1 || g.UntiedLeftOut != 2 || g.UntiedWithoutObject != 3 {
 		t.Fatalf("%d rows, %d objects, counts %d %d", len(g.Registrations), len(g.Objects), g.UntiedLeftOut, g.UntiedWithoutObject)
 	}
-	if !slices.Equal(g.Registrations[0].Limits, []string{RegistrationLimitConditional, RegistrationLimitDefinitionUnresolved}) {
+	if !slices.Equal(g.Registrations[0].Limits, []string{RegistrationLimitConditional}) {
 		t.Errorf("limits %v", g.Registrations[0].Limits)
 	}
 	if !slices.IsSortedFunc(g.Registrations, func(x, y Registration) int { return strings.Compare(x.ID, y.ID) }) {
@@ -160,8 +168,8 @@ func TestRegistrationScanBudget(t *testing.T) {
 		for i := range n {
 			at := Span{File: fmt.Sprintf("budget/%d.ts", i/64), StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + 1}
 			sha := strings.Repeat("ef", 32)
-			g.Registrations = append(g.Registrations, Registration{ID: RegistrationID("value", at, sha, nil), Site: RegistrationSite{Kind: "value", SHA256: sha, Span: at},
-				EntryIDs: []string{}, Limits: []string{RegistrationLimitDefinitionUnresolved}})
+			g.Registrations = append(g.Registrations, Registration{ID: RegistrationID("value", at, sha, &at), Site: RegistrationSite{Kind: "value", SHA256: sha, Span: at},
+				Definition: &RegisteredDefinition{SHA256: sha, Span: at}, EntryIDs: []string{}, Limits: []string{}})
 		}
 		g.Canonical()
 		rows, objects, left, without := registeredReport(g)

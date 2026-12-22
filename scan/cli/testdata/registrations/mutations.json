@@ -368,323 +368,6 @@
    ]
   },
   {
-   "name": "row whose definition is unresolved",
-   "capture": "js",
-   "edits": [
-    {
-     "op": "set",
-     "path": [
-      "registrations"
-     ],
-     "value": [
-      {
-       "id": "reg:v1:29ab5a53c49faaa2cb45ae229afbee853ebcf790194dad072598b43ad6e6931a",
-       "site": {
-        "kind": "inline",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 19,
-         "end_line": 23,
-         "start_byte": 559,
-         "end_byte": 716
-        }
-       },
-       "definition": {
-        "name": null,
-        "result_handed": false,
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 19,
-         "end_line": 23,
-         "start_byte": 578,
-         "end_byte": 715
-        }
-       },
-       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:3835a760dad10943b57e19878b674cc0aca61938d5c1f5f0abe36ca453a12bb7",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 17,
-         "end_line": 17,
-         "start_byte": 484,
-         "end_byte": 518
-        }
-       },
-       "definition": {
-        "name": "checkQuota",
-        "result_handed": false,
-        "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893",
-        "span": {
-         "file": "auth.ts",
-         "start_line": 8,
-         "end_line": 11,
-         "start_byte": 196,
-         "end_byte": 317
-        }
-       },
-       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:3bba19c205a513e4b61f5dd2a5e04cb7bede687bd7ad1584aec2e10559264d0b",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 16,
-         "end_line": 16,
-         "start_byte": 450,
-         "end_byte": 482
-        }
-       },
-       "definition": {
-        "name": "listOrders",
-        "result_handed": false,
-        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
-        "span": {
-         "file": "handlers.ts",
-         "start_line": 5,
-         "end_line": 7,
-         "start_byte": 124,
-         "end_byte": 239
-        }
-       },
-       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:46124d5e914bcd2cca5fac47e18212b86784d80aac416caae227dc00701fa19b",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 13,
-         "end_line": 13,
-         "start_byte": 402,
-         "end_byte": 423
-        }
-       },
-       "definition": {
-        "name": "warmCache",
-        "result_handed": false,
-        "sha256": "4614603e62ae8110782effb660025b9fc14e7e53613a342b37bed3f3f134740c",
-        "span": {
-         "file": "ops.ts",
-         "start_line": 3,
-         "end_line": 5,
-         "start_byte": 50,
-         "end_byte": 103
-        }
-       },
-       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:48cb713b413d40bec9ffece52eb001ad9873f07cf061f2f31406b2e6cba92105",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 11,
-         "end_line": 11,
-         "start_byte": 345,
-         "end_byte": 367
-        }
-       },
-       "definition": {
-        "name": "checkToken",
-        "result_handed": false,
-        "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893",
-        "span": {
-         "file": "auth.ts",
-         "start_line": 3,
-         "end_line": 6,
-         "start_byte": 50,
-         "end_byte": 187
-        }
-       },
-       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:87402051a013bbc27de50a77d7d3f515e48c4aa7990d8449b1075af73ede618c",
-       "site": {
-        "kind": "value",
-        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
-        "span": {
-         "file": "handlers.ts",
-         "start_line": 13,
-         "end_line": 13,
-         "start_byte": 355,
-         "end_byte": 375
-        }
-       },
-       "definition": {
-        "name": "AdminGuard",
-        "result_handed": false,
-        "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893",
-        "span": {
-         "file": "auth.ts",
-         "start_line": 26,
-         "end_line": 30,
-         "start_byte": 581,
-         "end_byte": 675
-        }
-       },
-       "object_id": null,
-       "entry_ids": [
-        "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11"
-       ],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:96645709b196c785e60bf0d722637df24c852fe7b366606d3b366cc1685e7a28",
-       "site": {
-        "kind": "value",
-        "sha256": "6146d6e397d26f759aa2c34436304651b570b624f3e65e2d2ea76d86f3ec15dc",
-        "span": {
-         "file": "wiring.ts",
-         "start_line": 4,
-         "end_line": 4,
-         "start_byte": 75,
-         "end_byte": 96
-        }
-       },
-       "definition": {
-        "name": "rateLimit",
-        "result_handed": false,
-        "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893",
-        "span": {
-         "file": "auth.ts",
-         "start_line": 17,
-         "end_line": 20,
-         "start_byte": 412,
-         "end_byte": 512
-        }
-       },
-       "object_id": "obj:v1:c98e1266f62858701a8a7a2da4194726849ed97f6031f353c57c43ccbb864eb8",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:afd8e9eae28750148ae58ac698d3add478e2e04b2c1a61ab9277ec2bbec11345",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 520,
-         "end_byte": 557
-        }
-       },
-       "definition": null,
-       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:c12a32826bb51495e42f863ec59dc823b5b911a0cb71c376c904ce89e3857ecd",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 14,
-         "end_line": 14,
-         "start_byte": 425,
-         "end_byte": 447
-        }
-       },
-       "definition": {
-        "name": "notifyOps",
-        "result_handed": false,
-        "sha256": "4614603e62ae8110782effb660025b9fc14e7e53613a342b37bed3f3f134740c",
-        "span": {
-         "file": "ops.ts",
-         "start_line": 7,
-         "end_line": 9,
-         "start_byte": 112,
-         "end_byte": 186
-        }
-       },
-       "object_id": "obj:v1:8bc8a2b61f082fc7bef8111ef8ac37285dd0974dcdc1c16fbf6f9462346b8d8b",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:e5d8b50bcd9e1dbd213019153efcf0b2ddde15848384c1458b0a1aea50d3a02a",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 17,
-         "end_line": 17,
-         "start_byte": 484,
-         "end_byte": 518
-        }
-       },
-       "definition": {
-        "name": "pay",
-        "result_handed": false,
-        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
-        "span": {
-         "file": "handlers.ts",
-         "start_line": 9,
-         "end_line": 11,
-         "start_byte": 248,
-         "end_byte": 353
-        }
-       },
-       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [],
-       "lines_left_out": 0
-      }
-     ]
-    }
-   ]
-  },
-  {
    "name": "every limit, lines left out counted",
    "capture": "js",
    "edits": [
@@ -695,6 +378,43 @@
      ],
      "value": [
       {
+       "id": "reg:v1:1291faa065b1a5355cd3c22d5fcd559e0137cd9353732de81f8c974428620db7",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 520,
+         "end_byte": 557
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 383,
+         "end_byte": 507
+        }
+       },
+       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
+       "entry_ids": [],
+       "placement": null,
+       "limits": [
+        "conditional",
+        "entries_left_out",
+        "files_unread",
+        "lines_left_out",
+        "object_unresolved"
+       ],
+       "lines_left_out": 3
+      },
+      {
        "id": "reg:v1:29ab5a53c49faaa2cb45ae229afbee853ebcf790194dad072598b43ad6e6931a",
        "site": {
         "kind": "inline",
@@ -912,33 +632,6 @@
        "placement": null,
        "limits": [],
        "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:afd8e9eae28750148ae58ac698d3add478e2e04b2c1a61ab9277ec2bbec11345",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 520,
-         "end_byte": 557
-        }
-       },
-       "definition": null,
-       "object_id": "obj:v1:6a68828dd693ab12a9dfbd0d2d6075869debf4d22ebe303b6dbb2284b0ef68ad",
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "conditional",
-        "definition_unresolved",
-        "entries_left_out",
-        "files_unread",
-        "lines_left_out",
-        "object_unresolved"
-       ],
-       "lines_left_out": 3
       },
       {
        "id": "reg:v1:c12a32826bb51495e42f863ec59dc823b5b911a0cb71c376c904ce89e3857ecd",
@@ -1255,7 +948,7 @@
      ],
      "value": [
       {
-       "id": "reg:v1:05f24840d4eac5799da20b888064fce7f6fe9958ea3b04194a160d0aea165655",
+       "id": "reg:v1:02ae12d353c171f0f6f19dda16ce438ffa61c73155ed8398a4e6e1fdbb57d372",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1263,21 +956,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 48,
-         "end_byte": 49
+         "start_byte": 23,
+         "end_byte": 24
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 23,
+         "end_byte": 24
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:086a0fa0651345cee8a334ce35ac13f181d9456328c9b30889ba52e4a32516c6",
+       "id": "reg:v1:05deac7b169ebf6c8225b57488fa6f4a11c4ee6777e2db59f2d2a0b4f56292cc",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1285,21 +987,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 11,
-         "end_byte": 12
+         "start_byte": 43,
+         "end_byte": 44
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 43,
+         "end_byte": 44
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:0cb109e9aa32c49a487060b8ea07caddac51c7e7bb548ad0cc01c3f90b3baa66",
+       "id": "reg:v1:083f4d8e8f55ade50208bc4ae5f78e954598e778c4ce8c0dc37f0e280db1636d",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1307,21 +1018,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 37,
-         "end_byte": 38
+         "start_byte": 62,
+         "end_byte": 63
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 62,
+         "end_byte": 63
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:0d5339dbab87e050a8d7a2cea40f6b03459cfc512079c7b6597c86cfd79714c6",
+       "id": "reg:v1:0963c3cf3235b130031ef36c40226567d2b49218c5dd78025337def19ef3ed50",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1329,21 +1049,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 20,
-         "end_byte": 21
+         "start_byte": 25,
+         "end_byte": 26
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 25,
+         "end_byte": 26
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:0e9b98cdedc0ba93c16dff25b1cb2d85d371e380673e94a3832fdf01e3a15726",
+       "id": "reg:v1:0aed9c9f615565f3b43d0fc5286ad888bec979d7998b2e8cde39d6139eb316fd",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1351,21 +1080,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 39,
-         "end_byte": 40
+         "start_byte": 7,
+         "end_byte": 8
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 7,
+         "end_byte": 8
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:0f884691c6637d8e2e218c04957166b9033a5c079947aa6084d2061cfc4700c6",
+       "id": "reg:v1:0fbb8fe1c46773e918685c6a37c9e391f658464b5a837d3375677ff327299906",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1373,17 +1111,88 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 40,
-         "end_byte": 41
+         "start_byte": 18,
+         "end_byte": 19
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 18,
+         "end_byte": 19
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:103135856cc2e0c996bdd9f7621e83e0da8a4b7ddeee7e724ea67997b43a3d4f",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 15,
+         "end_byte": 16
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 15,
+         "end_byte": 16
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:11282c64c31f81a3fdf918dfeb4ed76c2f7f569e750e3e460eafb43be1bcefa6",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 13,
+         "end_byte": 14
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 13,
+         "end_byte": 14
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -1418,7 +1227,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:1363b4885d0a408171cd93dde24ec1c597774a79435e64ffd1ee5d856c4c6b4f",
+       "id": "reg:v1:1879d746fd7e9521551fad0db38045772800d13e47705971131b9a86d6d61436",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1426,21 +1235,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 6,
-         "end_byte": 7
+         "start_byte": 21,
+         "end_byte": 22
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 21,
+         "end_byte": 22
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:142204aab2775aeb8cd1ca7af2f5d9bc66c6d628b101a58e2db747537c57046b",
+       "id": "reg:v1:1e14de0211940092e8e92e83ded2f7de76987bc294f00371b3fe51e9dd31fba9",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1448,21 +1266,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 3,
-         "end_byte": 4
+         "start_byte": 51,
+         "end_byte": 52
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 51,
+         "end_byte": 52
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:1aa0c6f6e999c5d9b1990657ba213ce762c93d2690e9076fa8ae36a5611fc144",
+       "id": "reg:v1:246b54a4c704f9c4799036b50a35eaee41bdadc19035ec70f608e049c6c563b4",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1470,21 +1297,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 2,
-         "end_byte": 3
+         "start_byte": 58,
+         "end_byte": 59
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 58,
+         "end_byte": 59
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:270aafc0834571dc92033174f9016145fcf62eca340606a3ed58aebca2e6ff6d",
+       "id": "reg:v1:27d504aaa207b7ef280887ff3f58a7bcbfa458a2edc3943005129a4f234c21aa",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1492,39 +1328,26 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 34,
-         "end_byte": 35
+         "start_byte": 28,
+         "end_byte": 29
         }
        },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:27fcaa0cdd7dd2f348c3113e77830577d4315d082e89a80045fb06b578829a20",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
         "span": {
-         "file": "server.ts",
-         "start_line": 18,
+         "file": "handlers.ts",
+         "start_line": 14,
          "end_line": 18,
-         "start_byte": 18,
-         "end_byte": 19
+         "start_byte": 28,
+         "end_byte": 29
         }
        },
-       "definition": null,
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -1559,7 +1382,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:2a6255200fa8018c1a97289e5ebe8652a1bf1aafb64058f06b85abb1656460bb",
+       "id": "reg:v1:29aee5f92b241df7cb4ac58f6d76e6dc94786d7dfdcbfa3b318e46ea015137ab",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1567,21 +1390,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 7,
-         "end_byte": 8
+         "start_byte": 44,
+         "end_byte": 45
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 44,
+         "end_byte": 45
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:2d8470c1220d2c8814d079055379f9641658cff62955922eaf07725567609028",
+       "id": "reg:v1:31f03e9b3c84a5e985c0ebe297c0dd11d5297e09278c8750396deb1b74b43860",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1589,17 +1421,57 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 59,
-         "end_byte": 60
+         "start_byte": 2,
+         "end_byte": 3
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 2,
+         "end_byte": 3
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:327b9e54ea306d55a92cc704e8bdbf16a996e687c699bf48c43f2df6c449e9bb",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 10,
+         "end_byte": 11
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 10,
+         "end_byte": 11
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -1665,7 +1537,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:3c591fa6e248a04f3b8793b69976c76ea01c057d044d59afb06350fca04b0318",
+       "id": "reg:v1:3e8700cd0ac0b5e77551ab8378fefdffdb546fe0cdc7ffc62a56cf6a8979bbc2",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1673,21 +1545,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 5,
-         "end_byte": 6
+         "start_byte": 17,
+         "end_byte": 18
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 17,
+         "end_byte": 18
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:3fb927dea2f6e39beb3ea66569bd50c9cdec86cf66f100c7e997ea2b0c94a67d",
+       "id": "reg:v1:3f179f53df9d54730c7f2c308626a0866d07d0bb117ea5b9feaf6f05451f3669",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1695,21 +1576,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 51,
-         "end_byte": 52
+         "start_byte": 29,
+         "end_byte": 30
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 29,
+         "end_byte": 30
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:41579392be45e2753f84f719b63ea88ddf283e09b92bf24f2cfac8acf6026c9f",
+       "id": "reg:v1:3fb569e1e777bc20503cce8c562362c8538e33e53c3661304a06cfda7f870363",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1717,21 +1607,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 46,
-         "end_byte": 47
+         "start_byte": 14,
+         "end_byte": 15
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 14,
+         "end_byte": 15
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:43705d7a61de59346796e6cd274119820e3935c5ef165f2182e2c38d946406bb",
+       "id": "reg:v1:43c54296f47ecf85cf72ab4c48e242418a5ae736399309a02654d5ceff49fe34",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1739,17 +1638,26 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 22,
-         "end_byte": 23
+         "start_byte": 48,
+         "end_byte": 49
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 48,
+         "end_byte": 49
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -1784,7 +1692,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:4867f45c3f47d2c3a3d5db6edb025006ad2d0d0628b3ab5690ee6fada4c6eff4",
+       "id": "reg:v1:46172a658951a81456093a162abc3cfdbdbe3422fa8ea8a72776bd4ba64878e2",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1792,17 +1700,88 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 38,
-         "end_byte": 39
+         "start_byte": 22,
+         "end_byte": 23
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 22,
+         "end_byte": 23
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:479eb2b40a6cd7f83503fa617c79ce38ee017b7261df123a0c75e75a7c9b8adf",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 45,
+         "end_byte": 46
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 45,
+         "end_byte": 46
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:487e33c79d31e8470e5a737de200e57594fd40daab49d41824efdb70e3a649c0",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 55,
+         "end_byte": 56
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 55,
+         "end_byte": 56
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -1837,7 +1816,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:500521d8d4333ee29a41ce0a2b56895a8dcf0016a0194bf8c6a457600005993f",
+       "id": "reg:v1:4c4e007d1b45a03ec71b984f7fc239a7da13c52ef77bedc56f8bc3f007887554",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1845,21 +1824,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 63,
-         "end_byte": 64
+         "start_byte": 11,
+         "end_byte": 12
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 11,
+         "end_byte": 12
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:5208b8d6524c1653a447dc04fcef4e4f9aceff44afdab0143c59c619e2083b49",
+       "id": "reg:v1:4d1a64f39d9476461f39e86744ed27e2fae5a5642b37b99f8f352a9f616ec1a5",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -1867,241 +1855,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 31,
-         "end_byte": 32
+         "start_byte": 46,
+         "end_byte": 47
         }
        },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:585f27d6b54cbf1e7c3b2e6b60d88ee163575c1fbab6ebf053ec93319d4dfefc",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
         "span": {
-         "file": "server.ts",
-         "start_line": 18,
+         "file": "handlers.ts",
+         "start_line": 14,
          "end_line": 18,
-         "start_byte": 9,
-         "end_byte": 10
+         "start_byte": 46,
+         "end_byte": 47
         }
        },
-       "definition": null,
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:5c1c8a35327681695b98af7614fcaa410ee95f6f880fcd615ac7309090cabf74",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 45,
-         "end_byte": 46
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:5e3c0953905e13a9914a0916cf3da2a0d5b075164a8a9d40a00119661ebd1ac2",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 27,
-         "end_byte": 28
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6368c0f261383badb6a6f47df1b6951f47938666d87d6b2db331f30d53895ce2",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 19,
-         "end_byte": 20
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:67f30cb3c96d0c4e0e622ae691979cdef9dfbef72c476ed61b73f016b0bd4d61",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 30,
-         "end_byte": 31
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6a050709849960363446eebcd01566cd40a71cdc0ca12a625df9d90c9b5b7fcf",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 33,
-         "end_byte": 34
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6d4beeb1e1373b5591217e948742bfaf9c5e08f54ad600f52ee6525034fe5ae0",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 14,
-         "end_byte": 15
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6f92068d497557bc9fad9c585e1f44aecdebb5a47f2fecbcf7e846252649de77",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 61,
-         "end_byte": 62
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6fa9eced60036e22e4ee6058d92ddbb0a3514c07a79c8842cdfba96f0aaab10e",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 55,
-         "end_byte": 56
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:784e7c3e3185389710f24e2cc6b803eb04563bd204bf16564fc60624eb5d7885",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 24,
-         "end_byte": 25
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:7c0b36b840bd8c85980f5b30319272818d2e5173619fdba251d2467cea20a205",
+       "id": "reg:v1:4f114913e32726ac00675aea8f73382da5d8749008c3cc77eb1b7177ace808aa",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2113,17 +1890,26 @@
          "end_byte": 42
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 41,
+         "end_byte": 42
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:7cb518a8af25e289f88cf3f779e3df1a95e74272ba86429d07a27d8b754559ef",
+       "id": "reg:v1:50194bedbf87cde96d56dc0a72aa950427efcae7a11830e380bf1491216cb77a",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2131,21 +1917,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 15,
-         "end_byte": 16
+         "start_byte": 38,
+         "end_byte": 39
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 38,
+         "end_byte": 39
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:7e6c4bae5d4d098f9559d8f4011cf5645247df60ed0266741e678f311fbe5f1c",
+       "id": "reg:v1:563c3522e2ce363fddad6d6daea0723e1395854ea21a6971ffca21c660330697",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2153,21 +1948,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 58,
-         "end_byte": 59
+         "start_byte": 49,
+         "end_byte": 50
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 49,
+         "end_byte": 50
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:86f6b864392fb8f638b12c12f2b1c2a9061a8d467f2046cf422ccc4fa05ff880",
+       "id": "reg:v1:565578b55106276b1a6460050a0ff6600f2d4c3f02d82b667f86ced7f204893f",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2175,17 +1979,212 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 21,
-         "end_byte": 22
+         "start_byte": 34,
+         "end_byte": 35
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 34,
+         "end_byte": 35
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:592f9295c12d11e9b362b18e10bea616d9b9f21c8338e5f859d7c0abe488d8b8",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 0,
+         "end_byte": 1
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 0,
+         "end_byte": 1
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:67b537e7bf879f85010e4caa41ee8fc6f4610869fa0acd7bc7f95ff96de8f327",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 56,
+         "end_byte": 57
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 56,
+         "end_byte": 57
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:78c12390bd01cbcf4f5d52e7c16a42197bbd254fcf6710a29d315a2bdbf7ad80",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 60,
+         "end_byte": 61
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 60,
+         "end_byte": 61
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:7c60cdc959fd095acdcee0f65d5a3ab1b9acb725464eaba3f75e6f67b713445b",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 8,
+         "end_byte": 9
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 8,
+         "end_byte": 9
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:7c78fd12bd67ed07017e83c9746a4673362bee26495609bbeff097662464de18",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 40,
+         "end_byte": 41
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 40,
+         "end_byte": 41
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:7c876e31585552ef26a68468e640b9251249349d7e79316da71013a0a3a5c1ef",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 37,
+         "end_byte": 38
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 37,
+         "end_byte": 38
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -2222,7 +2221,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:8824596816dd05c9e3b4a46c0dbfbb170d125e1e52b77a4a4a88b0f68ba75388",
+       "id": "reg:v1:87e6e685b32b474812ba72fc1ef895e810ac5ac0a29b3deb069216d1f3181528",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2230,21 +2229,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 49,
-         "end_byte": 50
+         "start_byte": 24,
+         "end_byte": 25
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 24,
+         "end_byte": 25
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:89ee7f0b504d6e494bb49a390fddb4b87417833be8a845262ab3b7f286d16b26",
+       "id": "reg:v1:8c6a38fc69acb46a8a6764baa76abbcbef65e51df8df990a7cb5bef6c5a4c53c",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2252,21 +2260,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 4,
-         "end_byte": 5
+         "start_byte": 5,
+         "end_byte": 6
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 5,
+         "end_byte": 6
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:8c7ed7ca8aff7a719e7c8c86d4cd9423f527e52f938a2a6c8de2504c14096ee5",
+       "id": "reg:v1:8ea70b38c016d1efb8afca37a698b4bc205025ffb4345ecb12d63f4f4ef9ac16",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2274,21 +2291,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 12,
-         "end_byte": 13
+         "start_byte": 47,
+         "end_byte": 48
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 47,
+         "end_byte": 48
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:921a764e25416fdeb78c77b00afdcbc3ac35a848364d7279b827be01ac7a13ba",
+       "id": "reg:v1:8eb427652bd8f7fa588cfda39f1e7c781e54e3a834c1c7387f5f737e5f2f3310",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2296,17 +2322,26 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 54,
-         "end_byte": 55
+         "start_byte": 53,
+         "end_byte": 54
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 53,
+         "end_byte": 54
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -2341,7 +2376,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:9a2be0292ea9231287fc9a0c579f1284c38270818f402e62a0511a6e094791cf",
+       "id": "reg:v1:993d852e2478cfa589489be6b788e357d616ae724a07568122f7a6c4cd0e25a5",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2349,21 +2384,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 62,
-         "end_byte": 63
+         "start_byte": 33,
+         "end_byte": 34
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 33,
+         "end_byte": 34
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:9d018f2e71ad12c5d86113df54a4b75b1097b1fe183afa08ee0d92f2e4beba24",
+       "id": "reg:v1:a0a85b89061acba320f9462cddaeabb84459d911e12209b3b1305917873dc724",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2371,87 +2415,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 28,
-         "end_byte": 29
+         "start_byte": 12,
+         "end_byte": 13
         }
        },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:9ed308beef9193492238e601aa5e0eb699fc148de0f0fb355c2340a10c02ce74",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
         "span": {
-         "file": "server.ts",
-         "start_line": 18,
+         "file": "handlers.ts",
+         "start_line": 14,
          "end_line": 18,
-         "start_byte": 26,
-         "end_byte": 27
+         "start_byte": 12,
+         "end_byte": 13
         }
        },
-       "definition": null,
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:a0ace347a0dd926c76899b03db8f9ead12a2a1e6f05905c252cd3656aba355f3",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 47,
-         "end_byte": 48
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:a1ffdcc5cd9b22885909643cfc2298b27bcdae22fbb962259b80ee9d5fb7aa47",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 8,
-         "end_byte": 9
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:a8f6e34662cdb21fe4079022e454ffe846a4ff83ebb4b02a1955889e40058952",
+       "id": "reg:v1:a38d59590682a865d1962732baf450450bae48f5e4d5ad18cc49f2649fb76d17",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2463,17 +2450,26 @@
          "end_byte": 58
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 57,
+         "end_byte": 58
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:aa8233a2aef4f34b49a104db89415349e7413a7ef5f224a66ef1045ac4d40011",
+       "id": "reg:v1:a755494aec96946fce31f42371c4361ae97b2e817a3412d281c0c07c557929b5",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2481,21 +2477,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 44,
-         "end_byte": 45
+         "start_byte": 30,
+         "end_byte": 31
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 30,
+         "end_byte": 31
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:aab34490fa9ffc7180a303f2b61b261add9e38e0414f3dfa9fc6f6a790eaa378",
+       "id": "reg:v1:a8330533293f4f47b5b9cbef63b4c986b1322f9a626ce91efc2e3c92b4aff2ef",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2503,21 +2508,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 32,
-         "end_byte": 33
+         "start_byte": 59,
+         "end_byte": 60
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 59,
+         "end_byte": 60
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:b2a2c82701fb7d40062ad42d5c92860f5451241f2abbc0e67cfd839840feceb2",
+       "id": "reg:v1:a888fc950235d67e4fd43ec0a1f0752edb8621df8876c19e3e7a305ea72bdd1d",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2525,21 +2539,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 29,
-         "end_byte": 30
+         "start_byte": 36,
+         "end_byte": 37
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 36,
+         "end_byte": 37
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:bea1571961ea5a04483a1a99c14878cddd4ffa099dacabe65c8ebf5d06aaf13e",
+       "id": "reg:v1:a9147d7a12e5bf8557634182b076dc1a3b8583c40b980deb1bc3dc6f1cddf789",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2547,21 +2570,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 35,
-         "end_byte": 36
+         "start_byte": 19,
+         "end_byte": 20
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 19,
+         "end_byte": 20
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c069ba2f9d59f97b056f4949bd84dce72ab08cf616fcb4fe2bde4fe785b26d98",
+       "id": "reg:v1:ae4fd975a79accd1ee7dc1f08d37520311b83a4e6715f9a8b33163bc5a7c09a0",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2569,21 +2601,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 56,
-         "end_byte": 57
+         "start_byte": 6,
+         "end_byte": 7
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 6,
+         "end_byte": 7
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c116c7e14aef468afb403e44f1384d9cd59816e487e37a5996eee24283b834cc",
+       "id": "reg:v1:b60d5d807eef0a11fb588ef1d190b66b201892397271cbb0b127ea07d4b52f7c",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2591,17 +2632,119 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 52,
-         "end_byte": 53
+         "start_byte": 4,
+         "end_byte": 5
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 4,
+         "end_byte": 5
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:ba2b1cd1556f9139522926ca88fd69446ab983a2b46e4d30ca9479a2cc21dc3a",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 54,
+         "end_byte": 55
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 54,
+         "end_byte": 55
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:bc71667d0c8ceb8754489951d13f29619959df16f0a8ed8f24bdcd946229c958",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 3,
+         "end_byte": 4
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 3,
+         "end_byte": 4
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:bf498c874936d0584b48a523318453936966c1c32b43ccc6232983ccba2f7ba8",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 63,
+         "end_byte": 64
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 63,
+         "end_byte": 64
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -2636,7 +2779,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c2fa74868270cf4cbed8f1f9aa447a9a0266c68134f75c3c469679c4ae5f0077",
+       "id": "reg:v1:d1e06a79976d004089bb8475ae79475e6d3b3a82053ce1dbbe2547bd523e7601",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2644,21 +2787,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 10,
-         "end_byte": 11
+         "start_byte": 35,
+         "end_byte": 36
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 35,
+         "end_byte": 36
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c89cc9f0b338f7dbd6b059128edb4137c50bb9642f48e43f2ab22deb0d4d58b5",
+       "id": "reg:v1:d8c669165c55119f45a113c25dc947ffef7e036e842e7d035edddf61d3989ad3",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2666,21 +2818,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 36,
-         "end_byte": 37
+         "start_byte": 50,
+         "end_byte": 51
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 50,
+         "end_byte": 51
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c8a72a4044cd244a14f77d877e38739f839f226b419a540baad9251cbd1840a4",
+       "id": "reg:v1:d96e82fa3298b2b3e515faab8ad1087eb7ac06ad4d61002a0150b907c259bf69",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2688,21 +2849,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 16,
-         "end_byte": 17
+         "start_byte": 9,
+         "end_byte": 10
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 9,
+         "end_byte": 10
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:d15d4eba86c00bfca0e8f19ce16da2fb77ec2610733f3399390ff6d098368daf",
+       "id": "reg:v1:df41296742813badb8504d66633846e7500aa9356ceb32f30847beda28ebe603",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2710,21 +2880,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 60,
-         "end_byte": 61
+         "start_byte": 20,
+         "end_byte": 21
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 20,
+         "end_byte": 21
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:d47cc4d2bc3d403b419d622cc008d625a4c7744523de1b1fbb936ec59339b19b",
+       "id": "reg:v1:df44fe7960d75be5d06370b9cfd23ce6ba9cc17c57e4489846cf1893c1f3b8ec",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2732,21 +2911,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 17,
-         "end_byte": 18
+         "start_byte": 26,
+         "end_byte": 27
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 26,
+         "end_byte": 27
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:e5804c9677e17616c95f25fbf27cc533c8e233d6f3effecd2048400ce7f348ca",
+       "id": "reg:v1:e1dd593fa25c359d00a79c38d4908899e18556b09cf2159919e57137003c6718",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2754,17 +2942,57 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 43,
-         "end_byte": 44
+         "start_byte": 1,
+         "end_byte": 2
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 1,
+         "end_byte": 2
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:e233c7113d443744a92e3a39167a9d2c9e9f3e4560213e6529c87e7330d5f7a2",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 27,
+         "end_byte": 28
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 27,
+         "end_byte": 28
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -2799,7 +3027,38 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:e87fc136d5039319df5872952dbfa467921b8de269e38b216ddbcb94175e1d1b",
+       "id": "reg:v1:f2a6975a3b755928d31c74aab0a2c10372fcf33a8b4e9148337df59f4be044a2",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 39,
+         "end_byte": 40
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 39,
+         "end_byte": 40
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:f33e8d6cd28df8501f74ee0ebf5e158190fca45eeb065ed75e911de3ce4acdd2",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2811,17 +3070,26 @@
          "end_byte": 43
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 42,
+         "end_byte": 43
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f08223830bfcea2729007073f1bf936324c300d010be8ece7c3ed6dff73088d7",
+       "id": "reg:v1:f4a8879f879ec1d385c01a8515c3643c78f4425ad3df2d8ba4ff1bee0ded81a4",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2829,21 +3097,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 53,
-         "end_byte": 54
+         "start_byte": 52,
+         "end_byte": 53
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 52,
+         "end_byte": 53
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f315680c481b95409494fe654e4ca167c329e2b30015a9f257525c4581572e9c",
+       "id": "reg:v1:f9cab68c97b842d7d72935c6cac2c84892cd1e0562cef99cb535f004c25a2897",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2851,21 +3128,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 13,
-         "end_byte": 14
+         "start_byte": 61,
+         "end_byte": 62
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 61,
+         "end_byte": 62
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f46bf997a60d7d2fbe9c8386393ceb169c49c9881fc81626b9dee7f0fed14e33",
+       "id": "reg:v1:fa65dbf0b06dd9084bd92911b9ad1c3fe3351a0a5164e7fce6b0ee625ab0d434",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2873,21 +3159,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 50,
-         "end_byte": 51
+         "start_byte": 31,
+         "end_byte": 32
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 31,
+         "end_byte": 32
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f63ac588b9decca9b175a7ea843fe8851544cc3b0bbaedb1d2cbb145b0d280d4",
+       "id": "reg:v1:fef6ab4ba967aa1eb82a28e618831d68485833092efac1f2172e2e5088984876",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2895,21 +3190,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 25,
-         "end_byte": 26
+         "start_byte": 16,
+         "end_byte": 17
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 16,
+         "end_byte": 17
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f7556ff47ee7ff6b868db9a45e45d78be080013dcdbfab26bf778a0553fa5caa",
+       "id": "reg:v1:ffa428f7d69b83470263776caf4f271fe7ab06b8f6de49eba3b5a9391bf790a5",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -2917,61 +3221,26 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 23,
-         "end_byte": 24
+         "start_byte": 32,
+         "end_byte": 33
         }
        },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:fe43c0458d0789daebe215d66d45489e1936bc32ae6acf0ec9b6095a3db61082",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
         "span": {
-         "file": "server.ts",
-         "start_line": 18,
+         "file": "handlers.ts",
+         "start_line": 14,
          "end_line": 18,
-         "start_byte": 0,
-         "end_byte": 1
+         "start_byte": 32,
+         "end_byte": 33
         }
        },
-       "definition": null,
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:ffd94f14e53dbe16b394351f2289aa2ae734b5acf6fa743c2cd21f413833e061",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 1,
-         "end_byte": 2
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       }
      ]
@@ -5690,7 +5959,7 @@
    ]
   },
   {
-   "name": "definition null without its limit",
+   "name": "null definition",
    "capture": "js",
    "edits": [
     {
@@ -5705,7 +5974,7 @@
    ]
   },
   {
-   "name": "limit definition_unresolved beside a definition",
+   "name": "limit definition_unresolved, which is not in the list",
    "capture": "js",
    "edits": [
     {
@@ -6175,6 +6444,45 @@
    ]
   },
   {
+   "name": "object with entries that no row names",
+   "capture": "js",
+   "edits": [
+    {
+     "op": "append",
+     "path": [
+      "objects"
+     ],
+     "value": {
+      "entries_left_out": 0,
+      "entries_outside_selection": 0,
+      "entry_ids": [
+       "entry:v1:55094b27e2428cf1cbdf4d0d1138ea7195c486967f0ae1d78a30179f5add6b25",
+       "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11",
+       "entry:v1:75a22ce3277e19588cbf600ae4354e492eb494b3755688201756514ff4a4feaa",
+       "entry:v1:9d5c9f85331e8bf88a49818cce3c383ebfdbde5d2f9a03b04869cb46d69d4b8c",
+       "entry:v1:ee7973fc81898f82b0a00ba2cba2bb4cae201db816ee2148c5910f1d8b6044ca"
+      ],
+      "handed_to": [],
+      "id": "obj:v1:ed5587b9d931f1a13a1383511d95d98694c764b86f16f5efd68e9840c878b8b4",
+      "label": "spare",
+      "package_values": {
+       "lines": [],
+       "total": 0
+      },
+      "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+      "span": {
+       "file": "server.ts",
+       "start_line": 18,
+       "end_line": 18,
+       "start_byte": 520,
+       "end_byte": 557
+      },
+      "unresolved_values": 0
+     }
+    }
+   ]
+  },
+  {
    "name": "object without a use",
    "capture": "js",
    "edits": [
@@ -6594,7 +6902,7 @@
      ],
      "value": [
       {
-       "id": "reg:v1:05f24840d4eac5799da20b888064fce7f6fe9958ea3b04194a160d0aea165655",
+       "id": "reg:v1:02ae12d353c171f0f6f19dda16ce438ffa61c73155ed8398a4e6e1fdbb57d372",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6602,21 +6910,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 48,
-         "end_byte": 49
+         "start_byte": 23,
+         "end_byte": 24
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 23,
+         "end_byte": 24
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:086a0fa0651345cee8a334ce35ac13f181d9456328c9b30889ba52e4a32516c6",
+       "id": "reg:v1:05deac7b169ebf6c8225b57488fa6f4a11c4ee6777e2db59f2d2a0b4f56292cc",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6624,21 +6941,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 11,
-         "end_byte": 12
+         "start_byte": 43,
+         "end_byte": 44
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 43,
+         "end_byte": 44
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:0cb109e9aa32c49a487060b8ea07caddac51c7e7bb548ad0cc01c3f90b3baa66",
+       "id": "reg:v1:083f4d8e8f55ade50208bc4ae5f78e954598e778c4ce8c0dc37f0e280db1636d",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6646,21 +6972,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 37,
-         "end_byte": 38
+         "start_byte": 62,
+         "end_byte": 63
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 62,
+         "end_byte": 63
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:0d5339dbab87e050a8d7a2cea40f6b03459cfc512079c7b6597c86cfd79714c6",
+       "id": "reg:v1:0963c3cf3235b130031ef36c40226567d2b49218c5dd78025337def19ef3ed50",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6668,21 +7003,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 20,
-         "end_byte": 21
+         "start_byte": 25,
+         "end_byte": 26
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 25,
+         "end_byte": 26
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:0e9b98cdedc0ba93c16dff25b1cb2d85d371e380673e94a3832fdf01e3a15726",
+       "id": "reg:v1:0aed9c9f615565f3b43d0fc5286ad888bec979d7998b2e8cde39d6139eb316fd",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6690,21 +7034,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 39,
-         "end_byte": 40
+         "start_byte": 7,
+         "end_byte": 8
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 7,
+         "end_byte": 8
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:0f884691c6637d8e2e218c04957166b9033a5c079947aa6084d2061cfc4700c6",
+       "id": "reg:v1:0fbb8fe1c46773e918685c6a37c9e391f658464b5a837d3375677ff327299906",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6712,17 +7065,88 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 40,
-         "end_byte": 41
+         "start_byte": 18,
+         "end_byte": 19
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 18,
+         "end_byte": 19
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:103135856cc2e0c996bdd9f7621e83e0da8a4b7ddeee7e724ea67997b43a3d4f",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 15,
+         "end_byte": 16
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 15,
+         "end_byte": 16
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:11282c64c31f81a3fdf918dfeb4ed76c2f7f569e750e3e460eafb43be1bcefa6",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 13,
+         "end_byte": 14
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 13,
+         "end_byte": 14
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -6757,7 +7181,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:1363b4885d0a408171cd93dde24ec1c597774a79435e64ffd1ee5d856c4c6b4f",
+       "id": "reg:v1:1879d746fd7e9521551fad0db38045772800d13e47705971131b9a86d6d61436",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6765,21 +7189,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 6,
-         "end_byte": 7
+         "start_byte": 21,
+         "end_byte": 22
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 21,
+         "end_byte": 22
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:142204aab2775aeb8cd1ca7af2f5d9bc66c6d628b101a58e2db747537c57046b",
+       "id": "reg:v1:1e14de0211940092e8e92e83ded2f7de76987bc294f00371b3fe51e9dd31fba9",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6787,21 +7220,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 3,
-         "end_byte": 4
+         "start_byte": 51,
+         "end_byte": 52
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 51,
+         "end_byte": 52
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:1a5415ea78d571bc8e3e0afa2669e2572d4d5710da6987d5e8b49b7ef4e2c968",
+       "id": "reg:v1:246b54a4c704f9c4799036b50a35eaee41bdadc19035ec70f608e049c6c563b4",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6809,21 +7251,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 64,
-         "end_byte": 65
+         "start_byte": 58,
+         "end_byte": 59
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 58,
+         "end_byte": 59
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:1aa0c6f6e999c5d9b1990657ba213ce762c93d2690e9076fa8ae36a5611fc144",
+       "id": "reg:v1:27d504aaa207b7ef280887ff3f58a7bcbfa458a2edc3943005129a4f234c21aa",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6831,61 +7282,26 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 2,
-         "end_byte": 3
+         "start_byte": 28,
+         "end_byte": 29
         }
        },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:270aafc0834571dc92033174f9016145fcf62eca340606a3ed58aebca2e6ff6d",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
         "span": {
-         "file": "server.ts",
-         "start_line": 18,
+         "file": "handlers.ts",
+         "start_line": 14,
          "end_line": 18,
-         "start_byte": 34,
-         "end_byte": 35
+         "start_byte": 28,
+         "end_byte": 29
         }
        },
-       "definition": null,
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:27fcaa0cdd7dd2f348c3113e77830577d4315d082e89a80045fb06b578829a20",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 18,
-         "end_byte": 19
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -6920,7 +7336,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:2a6255200fa8018c1a97289e5ebe8652a1bf1aafb64058f06b85abb1656460bb",
+       "id": "reg:v1:29aee5f92b241df7cb4ac58f6d76e6dc94786d7dfdcbfa3b318e46ea015137ab",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6928,21 +7344,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 7,
-         "end_byte": 8
+         "start_byte": 44,
+         "end_byte": 45
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 44,
+         "end_byte": 45
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:2d8470c1220d2c8814d079055379f9641658cff62955922eaf07725567609028",
+       "id": "reg:v1:31f03e9b3c84a5e985c0ebe297c0dd11d5297e09278c8750396deb1b74b43860",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -6950,17 +7375,57 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 59,
-         "end_byte": 60
+         "start_byte": 2,
+         "end_byte": 3
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 2,
+         "end_byte": 3
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:327b9e54ea306d55a92cc704e8bdbf16a996e687c699bf48c43f2df6c449e9bb",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 10,
+         "end_byte": 11
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 10,
+         "end_byte": 11
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -7026,7 +7491,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:3c591fa6e248a04f3b8793b69976c76ea01c057d044d59afb06350fca04b0318",
+       "id": "reg:v1:3e8700cd0ac0b5e77551ab8378fefdffdb546fe0cdc7ffc62a56cf6a8979bbc2",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7034,21 +7499,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 5,
-         "end_byte": 6
+         "start_byte": 17,
+         "end_byte": 18
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 17,
+         "end_byte": 18
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:3fb927dea2f6e39beb3ea66569bd50c9cdec86cf66f100c7e997ea2b0c94a67d",
+       "id": "reg:v1:3f179f53df9d54730c7f2c308626a0866d07d0bb117ea5b9feaf6f05451f3669",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7056,21 +7530,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 51,
-         "end_byte": 52
+         "start_byte": 29,
+         "end_byte": 30
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 29,
+         "end_byte": 30
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:41579392be45e2753f84f719b63ea88ddf283e09b92bf24f2cfac8acf6026c9f",
+       "id": "reg:v1:3fb569e1e777bc20503cce8c562362c8538e33e53c3661304a06cfda7f870363",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7078,21 +7561,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 46,
-         "end_byte": 47
+         "start_byte": 14,
+         "end_byte": 15
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 14,
+         "end_byte": 15
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:43705d7a61de59346796e6cd274119820e3935c5ef165f2182e2c38d946406bb",
+       "id": "reg:v1:43c54296f47ecf85cf72ab4c48e242418a5ae736399309a02654d5ceff49fe34",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7100,17 +7592,26 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 22,
-         "end_byte": 23
+         "start_byte": 48,
+         "end_byte": 49
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 48,
+         "end_byte": 49
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -7145,7 +7646,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:4867f45c3f47d2c3a3d5db6edb025006ad2d0d0628b3ab5690ee6fada4c6eff4",
+       "id": "reg:v1:46172a658951a81456093a162abc3cfdbdbe3422fa8ea8a72776bd4ba64878e2",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7153,17 +7654,88 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 38,
-         "end_byte": 39
+         "start_byte": 22,
+         "end_byte": 23
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 22,
+         "end_byte": 23
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:479eb2b40a6cd7f83503fa617c79ce38ee017b7261df123a0c75e75a7c9b8adf",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 45,
+         "end_byte": 46
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 45,
+         "end_byte": 46
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:487e33c79d31e8470e5a737de200e57594fd40daab49d41824efdb70e3a649c0",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 55,
+         "end_byte": 56
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 55,
+         "end_byte": 56
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -7198,7 +7770,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:500521d8d4333ee29a41ce0a2b56895a8dcf0016a0194bf8c6a457600005993f",
+       "id": "reg:v1:4c4e007d1b45a03ec71b984f7fc239a7da13c52ef77bedc56f8bc3f007887554",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7206,21 +7778,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 63,
-         "end_byte": 64
+         "start_byte": 11,
+         "end_byte": 12
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 11,
+         "end_byte": 12
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:5208b8d6524c1653a447dc04fcef4e4f9aceff44afdab0143c59c619e2083b49",
+       "id": "reg:v1:4d1a64f39d9476461f39e86744ed27e2fae5a5642b37b99f8f352a9f616ec1a5",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7228,241 +7809,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 31,
-         "end_byte": 32
+         "start_byte": 46,
+         "end_byte": 47
         }
        },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:585f27d6b54cbf1e7c3b2e6b60d88ee163575c1fbab6ebf053ec93319d4dfefc",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
         "span": {
-         "file": "server.ts",
-         "start_line": 18,
+         "file": "handlers.ts",
+         "start_line": 14,
          "end_line": 18,
-         "start_byte": 9,
-         "end_byte": 10
+         "start_byte": 46,
+         "end_byte": 47
         }
        },
-       "definition": null,
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:5c1c8a35327681695b98af7614fcaa410ee95f6f880fcd615ac7309090cabf74",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 45,
-         "end_byte": 46
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:5e3c0953905e13a9914a0916cf3da2a0d5b075164a8a9d40a00119661ebd1ac2",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 27,
-         "end_byte": 28
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6368c0f261383badb6a6f47df1b6951f47938666d87d6b2db331f30d53895ce2",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 19,
-         "end_byte": 20
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:67f30cb3c96d0c4e0e622ae691979cdef9dfbef72c476ed61b73f016b0bd4d61",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 30,
-         "end_byte": 31
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6a050709849960363446eebcd01566cd40a71cdc0ca12a625df9d90c9b5b7fcf",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 33,
-         "end_byte": 34
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6d4beeb1e1373b5591217e948742bfaf9c5e08f54ad600f52ee6525034fe5ae0",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 14,
-         "end_byte": 15
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6f92068d497557bc9fad9c585e1f44aecdebb5a47f2fecbcf7e846252649de77",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 61,
-         "end_byte": 62
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:6fa9eced60036e22e4ee6058d92ddbb0a3514c07a79c8842cdfba96f0aaab10e",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 55,
-         "end_byte": 56
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:784e7c3e3185389710f24e2cc6b803eb04563bd204bf16564fc60624eb5d7885",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 24,
-         "end_byte": 25
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:7c0b36b840bd8c85980f5b30319272818d2e5173619fdba251d2467cea20a205",
+       "id": "reg:v1:4f114913e32726ac00675aea8f73382da5d8749008c3cc77eb1b7177ace808aa",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7474,17 +7844,26 @@
          "end_byte": 42
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 41,
+         "end_byte": 42
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:7cb518a8af25e289f88cf3f779e3df1a95e74272ba86429d07a27d8b754559ef",
+       "id": "reg:v1:50194bedbf87cde96d56dc0a72aa950427efcae7a11830e380bf1491216cb77a",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7492,21 +7871,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 15,
-         "end_byte": 16
+         "start_byte": 38,
+         "end_byte": 39
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 38,
+         "end_byte": 39
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:7e6c4bae5d4d098f9559d8f4011cf5645247df60ed0266741e678f311fbe5f1c",
+       "id": "reg:v1:563c3522e2ce363fddad6d6daea0723e1395854ea21a6971ffca21c660330697",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7514,21 +7902,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 58,
-         "end_byte": 59
+         "start_byte": 49,
+         "end_byte": 50
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 49,
+         "end_byte": 50
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:86f6b864392fb8f638b12c12f2b1c2a9061a8d467f2046cf422ccc4fa05ff880",
+       "id": "reg:v1:565578b55106276b1a6460050a0ff6600f2d4c3f02d82b667f86ced7f204893f",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7536,17 +7933,212 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 21,
-         "end_byte": 22
+         "start_byte": 34,
+         "end_byte": 35
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 34,
+         "end_byte": 35
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:592f9295c12d11e9b362b18e10bea616d9b9f21c8338e5f859d7c0abe488d8b8",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 0,
+         "end_byte": 1
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 0,
+         "end_byte": 1
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:67b537e7bf879f85010e4caa41ee8fc6f4610869fa0acd7bc7f95ff96de8f327",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 56,
+         "end_byte": 57
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 56,
+         "end_byte": 57
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:78c12390bd01cbcf4f5d52e7c16a42197bbd254fcf6710a29d315a2bdbf7ad80",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 60,
+         "end_byte": 61
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 60,
+         "end_byte": 61
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:7c60cdc959fd095acdcee0f65d5a3ab1b9acb725464eaba3f75e6f67b713445b",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 8,
+         "end_byte": 9
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 8,
+         "end_byte": 9
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:7c78fd12bd67ed07017e83c9746a4673362bee26495609bbeff097662464de18",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 40,
+         "end_byte": 41
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 40,
+         "end_byte": 41
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:7c876e31585552ef26a68468e640b9251249349d7e79316da71013a0a3a5c1ef",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 37,
+         "end_byte": 38
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 37,
+         "end_byte": 38
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -7583,7 +8175,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:8824596816dd05c9e3b4a46c0dbfbb170d125e1e52b77a4a4a88b0f68ba75388",
+       "id": "reg:v1:87e6e685b32b474812ba72fc1ef895e810ac5ac0a29b3deb069216d1f3181528",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7591,21 +8183,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 49,
-         "end_byte": 50
+         "start_byte": 24,
+         "end_byte": 25
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 24,
+         "end_byte": 25
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:89ee7f0b504d6e494bb49a390fddb4b87417833be8a845262ab3b7f286d16b26",
+       "id": "reg:v1:8c6a38fc69acb46a8a6764baa76abbcbef65e51df8df990a7cb5bef6c5a4c53c",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7613,21 +8214,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 4,
-         "end_byte": 5
+         "start_byte": 5,
+         "end_byte": 6
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 5,
+         "end_byte": 6
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:8c7ed7ca8aff7a719e7c8c86d4cd9423f527e52f938a2a6c8de2504c14096ee5",
+       "id": "reg:v1:8ea70b38c016d1efb8afca37a698b4bc205025ffb4345ecb12d63f4f4ef9ac16",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7635,21 +8245,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 12,
-         "end_byte": 13
+         "start_byte": 47,
+         "end_byte": 48
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 47,
+         "end_byte": 48
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:921a764e25416fdeb78c77b00afdcbc3ac35a848364d7279b827be01ac7a13ba",
+       "id": "reg:v1:8eb427652bd8f7fa588cfda39f1e7c781e54e3a834c1c7387f5f737e5f2f3310",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7657,17 +8276,26 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 54,
-         "end_byte": 55
+         "start_byte": 53,
+         "end_byte": 54
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 53,
+         "end_byte": 54
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -7702,7 +8330,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:9a2be0292ea9231287fc9a0c579f1284c38270818f402e62a0511a6e094791cf",
+       "id": "reg:v1:993d852e2478cfa589489be6b788e357d616ae724a07568122f7a6c4cd0e25a5",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7710,21 +8338,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 62,
-         "end_byte": 63
+         "start_byte": 33,
+         "end_byte": 34
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 33,
+         "end_byte": 34
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:9d018f2e71ad12c5d86113df54a4b75b1097b1fe183afa08ee0d92f2e4beba24",
+       "id": "reg:v1:a0a85b89061acba320f9462cddaeabb84459d911e12209b3b1305917873dc724",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7732,87 +8369,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 28,
-         "end_byte": 29
+         "start_byte": 12,
+         "end_byte": 13
         }
        },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:9ed308beef9193492238e601aa5e0eb699fc148de0f0fb355c2340a10c02ce74",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
         "span": {
-         "file": "server.ts",
-         "start_line": 18,
+         "file": "handlers.ts",
+         "start_line": 14,
          "end_line": 18,
-         "start_byte": 26,
-         "end_byte": 27
+         "start_byte": 12,
+         "end_byte": 13
         }
        },
-       "definition": null,
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:a0ace347a0dd926c76899b03db8f9ead12a2a1e6f05905c252cd3656aba355f3",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 47,
-         "end_byte": 48
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:a1ffdcc5cd9b22885909643cfc2298b27bcdae22fbb962259b80ee9d5fb7aa47",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 8,
-         "end_byte": 9
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:a8f6e34662cdb21fe4079022e454ffe846a4ff83ebb4b02a1955889e40058952",
+       "id": "reg:v1:a38d59590682a865d1962732baf450450bae48f5e4d5ad18cc49f2649fb76d17",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7824,17 +8404,26 @@
          "end_byte": 58
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 57,
+         "end_byte": 58
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:aa8233a2aef4f34b49a104db89415349e7413a7ef5f224a66ef1045ac4d40011",
+       "id": "reg:v1:a755494aec96946fce31f42371c4361ae97b2e817a3412d281c0c07c557929b5",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7842,21 +8431,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 44,
-         "end_byte": 45
+         "start_byte": 30,
+         "end_byte": 31
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 30,
+         "end_byte": 31
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:aab34490fa9ffc7180a303f2b61b261add9e38e0414f3dfa9fc6f6a790eaa378",
+       "id": "reg:v1:a8330533293f4f47b5b9cbef63b4c986b1322f9a626ce91efc2e3c92b4aff2ef",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7864,21 +8462,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 32,
-         "end_byte": 33
+         "start_byte": 59,
+         "end_byte": 60
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 59,
+         "end_byte": 60
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:b2a2c82701fb7d40062ad42d5c92860f5451241f2abbc0e67cfd839840feceb2",
+       "id": "reg:v1:a888fc950235d67e4fd43ec0a1f0752edb8621df8876c19e3e7a305ea72bdd1d",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7886,21 +8493,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 29,
-         "end_byte": 30
+         "start_byte": 36,
+         "end_byte": 37
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 36,
+         "end_byte": 37
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:bea1571961ea5a04483a1a99c14878cddd4ffa099dacabe65c8ebf5d06aaf13e",
+       "id": "reg:v1:a9147d7a12e5bf8557634182b076dc1a3b8583c40b980deb1bc3dc6f1cddf789",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7908,21 +8524,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 35,
-         "end_byte": 36
+         "start_byte": 19,
+         "end_byte": 20
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 19,
+         "end_byte": 20
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c069ba2f9d59f97b056f4949bd84dce72ab08cf616fcb4fe2bde4fe785b26d98",
+       "id": "reg:v1:ae4fd975a79accd1ee7dc1f08d37520311b83a4e6715f9a8b33163bc5a7c09a0",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7930,21 +8555,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 56,
-         "end_byte": 57
+         "start_byte": 6,
+         "end_byte": 7
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 6,
+         "end_byte": 7
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c116c7e14aef468afb403e44f1384d9cd59816e487e37a5996eee24283b834cc",
+       "id": "reg:v1:b60d5d807eef0a11fb588ef1d190b66b201892397271cbb0b127ea07d4b52f7c",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -7952,17 +8586,119 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 52,
-         "end_byte": 53
+         "start_byte": 4,
+         "end_byte": 5
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 4,
+         "end_byte": 5
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:ba2b1cd1556f9139522926ca88fd69446ab983a2b46e4d30ca9479a2cc21dc3a",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 54,
+         "end_byte": 55
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 54,
+         "end_byte": 55
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:bc71667d0c8ceb8754489951d13f29619959df16f0a8ed8f24bdcd946229c958",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 3,
+         "end_byte": 4
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 3,
+         "end_byte": 4
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:bf498c874936d0584b48a523318453936966c1c32b43ccc6232983ccba2f7ba8",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 63,
+         "end_byte": 64
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 63,
+         "end_byte": 64
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -7997,7 +8733,7 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c2fa74868270cf4cbed8f1f9aa447a9a0266c68134f75c3c469679c4ae5f0077",
+       "id": "reg:v1:d1e06a79976d004089bb8475ae79475e6d3b3a82053ce1dbbe2547bd523e7601",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8005,21 +8741,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 10,
-         "end_byte": 11
+         "start_byte": 35,
+         "end_byte": 36
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 35,
+         "end_byte": 36
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c89cc9f0b338f7dbd6b059128edb4137c50bb9642f48e43f2ab22deb0d4d58b5",
+       "id": "reg:v1:d8c669165c55119f45a113c25dc947ffef7e036e842e7d035edddf61d3989ad3",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8027,21 +8772,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 36,
-         "end_byte": 37
+         "start_byte": 50,
+         "end_byte": 51
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 50,
+         "end_byte": 51
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:c8a72a4044cd244a14f77d877e38739f839f226b419a540baad9251cbd1840a4",
+       "id": "reg:v1:d96e82fa3298b2b3e515faab8ad1087eb7ac06ad4d61002a0150b907c259bf69",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8049,21 +8803,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 16,
-         "end_byte": 17
+         "start_byte": 9,
+         "end_byte": 10
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 9,
+         "end_byte": 10
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:d15d4eba86c00bfca0e8f19ce16da2fb77ec2610733f3399390ff6d098368daf",
+       "id": "reg:v1:df41296742813badb8504d66633846e7500aa9356ceb32f30847beda28ebe603",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8071,21 +8834,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 60,
-         "end_byte": 61
+         "start_byte": 20,
+         "end_byte": 21
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 20,
+         "end_byte": 21
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:d47cc4d2bc3d403b419d622cc008d625a4c7744523de1b1fbb936ec59339b19b",
+       "id": "reg:v1:df44fe7960d75be5d06370b9cfd23ce6ba9cc17c57e4489846cf1893c1f3b8ec",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8093,21 +8865,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 17,
-         "end_byte": 18
+         "start_byte": 26,
+         "end_byte": 27
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 26,
+         "end_byte": 27
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:e5804c9677e17616c95f25fbf27cc533c8e233d6f3effecd2048400ce7f348ca",
+       "id": "reg:v1:e1dd593fa25c359d00a79c38d4908899e18556b09cf2159919e57137003c6718",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8115,17 +8896,57 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 43,
-         "end_byte": 44
+         "start_byte": 1,
+         "end_byte": 2
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 1,
+         "end_byte": 2
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:e233c7113d443744a92e3a39167a9d2c9e9f3e4560213e6529c87e7330d5f7a2",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 27,
+         "end_byte": 28
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 27,
+         "end_byte": 28
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
        "lines_left_out": 0
       },
       {
@@ -8160,7 +8981,69 @@
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:e87fc136d5039319df5872952dbfa467921b8de269e38b216ddbcb94175e1d1b",
+       "id": "reg:v1:e838412ff199b27600ebc77e812a9f872f19acaf289c5c646126dfd09a07c524",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 64,
+         "end_byte": 65
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 64,
+         "end_byte": 65
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:f2a6975a3b755928d31c74aab0a2c10372fcf33a8b4e9148337df59f4be044a2",
+       "site": {
+        "kind": "value",
+        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+        "span": {
+         "file": "server.ts",
+         "start_line": 18,
+         "end_line": 18,
+         "start_byte": 39,
+         "end_byte": 40
+        }
+       },
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 39,
+         "end_byte": 40
+        }
+       },
+       "object_id": null,
+       "entry_ids": [],
+       "placement": null,
+       "limits": [],
+       "lines_left_out": 0
+      },
+      {
+       "id": "reg:v1:f33e8d6cd28df8501f74ee0ebf5e158190fca45eeb065ed75e911de3ce4acdd2",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8172,17 +9055,26 @@
          "end_byte": 43
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 42,
+         "end_byte": 43
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f08223830bfcea2729007073f1bf936324c300d010be8ece7c3ed6dff73088d7",
+       "id": "reg:v1:f4a8879f879ec1d385c01a8515c3643c78f4425ad3df2d8ba4ff1bee0ded81a4",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8190,21 +9082,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 53,
-         "end_byte": 54
+         "start_byte": 52,
+         "end_byte": 53
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 52,
+         "end_byte": 53
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f315680c481b95409494fe654e4ca167c329e2b30015a9f257525c4581572e9c",
+       "id": "reg:v1:f9cab68c97b842d7d72935c6cac2c84892cd1e0562cef99cb535f004c25a2897",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8212,21 +9113,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 13,
-         "end_byte": 14
+         "start_byte": 61,
+         "end_byte": 62
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 61,
+         "end_byte": 62
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f46bf997a60d7d2fbe9c8386393ceb169c49c9881fc81626b9dee7f0fed14e33",
+       "id": "reg:v1:fa65dbf0b06dd9084bd92911b9ad1c3fe3351a0a5164e7fce6b0ee625ab0d434",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8234,21 +9144,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 50,
-         "end_byte": 51
+         "start_byte": 31,
+         "end_byte": 32
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 31,
+         "end_byte": 32
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f63ac588b9decca9b175a7ea843fe8851544cc3b0bbaedb1d2cbb145b0d280d4",
+       "id": "reg:v1:fef6ab4ba967aa1eb82a28e618831d68485833092efac1f2172e2e5088984876",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8256,21 +9175,30 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 25,
-         "end_byte": 26
+         "start_byte": 16,
+         "end_byte": 17
         }
        },
-       "definition": null,
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
+        "span": {
+         "file": "handlers.ts",
+         "start_line": 14,
+         "end_line": 18,
+         "start_byte": 16,
+         "end_byte": 17
+        }
+       },
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       },
       {
-       "id": "reg:v1:f7556ff47ee7ff6b868db9a45e45d78be080013dcdbfab26bf778a0553fa5caa",
+       "id": "reg:v1:ffa428f7d69b83470263776caf4f271fe7ab06b8f6de49eba3b5a9391bf790a5",
        "site": {
         "kind": "value",
         "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
@@ -8278,61 +9206,26 @@
          "file": "server.ts",
          "start_line": 18,
          "end_line": 18,
-         "start_byte": 23,
-         "end_byte": 24
+         "start_byte": 32,
+         "end_byte": 33
         }
        },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:fe43c0458d0789daebe215d66d45489e1936bc32ae6acf0ec9b6095a3db61082",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
+       "definition": {
+        "name": "ReportsHandler",
+        "result_handed": false,
+        "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd",
         "span": {
-         "file": "server.ts",
-         "start_line": 18,
+         "file": "handlers.ts",
+         "start_line": 14,
          "end_line": 18,
-         "start_byte": 0,
-         "end_byte": 1
+         "start_byte": 32,
+         "end_byte": 33
         }
        },
-       "definition": null,
        "object_id": null,
        "entry_ids": [],
        "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
-       "lines_left_out": 0
-      },
-      {
-       "id": "reg:v1:ffd94f14e53dbe16b394351f2289aa2ae734b5acf6fa743c2cd21f413833e061",
-       "site": {
-        "kind": "value",
-        "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1",
-        "span": {
-         "file": "server.ts",
-         "start_line": 18,
-         "end_line": 18,
-         "start_byte": 1,
-         "end_byte": 2
-        }
-       },
-       "definition": null,
-       "object_id": null,
-       "entry_ids": [],
-       "placement": null,
-       "limits": [
-        "definition_unresolved"
-       ],
+       "limits": [],
        "lines_left_out": 0
       }
      ]

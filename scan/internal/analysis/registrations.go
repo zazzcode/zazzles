@@ -35,12 +35,11 @@ const (
 
 // The closed list of the limits of a row (06 section 4, "Say what was not read").
 const (
-	RegistrationLimitConditional          = "conditional"
-	RegistrationLimitObjectUnresolved     = "object_unresolved"
-	RegistrationLimitDefinitionUnresolved = "definition_unresolved"
-	RegistrationLimitLinesLeftOut         = "lines_left_out"
-	RegistrationLimitEntriesLeftOut       = "entries_left_out"
-	RegistrationLimitFilesUnread          = "files_unread"
+	RegistrationLimitConditional      = "conditional"
+	RegistrationLimitObjectUnresolved = "object_unresolved"
+	RegistrationLimitLinesLeftOut     = "lines_left_out"
+	RegistrationLimitEntriesLeftOut   = "entries_left_out"
+	RegistrationLimitFilesUnread      = "files_unread"
 )
 
 // The values of a placement (design 2.4).
@@ -282,6 +281,26 @@ func (g *RegisteredFunctions) Canonical() {
 		}
 	}
 	g.Objects = objects
+	g.objectsOfRows()
+}
+
+// objectsOfRows keeps only the objects that a row names, by its object_id or the object of
+// its placement's group, and only the handed_to lines to an object kept (06, lead decision
+// 5): an object without a row tells a reader nothing about registered functions.
+func (g *RegisteredFunctions) objectsOfRows() {
+	named := map[string]bool{}
+	for _, row := range g.Registrations {
+		if row.ObjectID != nil {
+			named[*row.ObjectID] = true
+		}
+		if p := row.Placement; p != nil && p.Group != nil && p.Group.ObjectID != nil {
+			named[*p.Group.ObjectID] = true
+		}
+	}
+	g.Objects = slices.DeleteFunc(g.Objects, func(o RegistrationObject) bool { return !named[o.ID] })
+	for i := range g.Objects {
+		g.Objects[i].HandedTo = slices.DeleteFunc(g.Objects[i].HandedTo, func(h ObjectHandedTo) bool { return !named[h.ObjectID] })
+	}
 }
 
 func sortedSet(values []string) []string {
@@ -376,6 +395,7 @@ func (g *RegisteredFunctions) selectRegistered(keep map[string]bool) {
 		}
 	}
 	g.Registrations = kept
+	g.objectsOfRows()
 }
 
 // savedUntied says that a reader counts a saved row as untied: no entries of its own
@@ -473,9 +493,6 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 			}
 		}
 		objects[o.ID] = o
-		if len(o.EntryIDs) > 0 || o.EntriesOutsideSelection > 0 || o.EntriesLeftOut > 0 || p.Total > 0 || o.UnresolvedValues > 0 {
-			used[o.ID] = true
-		}
 	}
 	for i := range s.Objects {
 		o := &s.Objects[i]
@@ -487,7 +504,6 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 			if objects[h.ObjectID] == nil || h.ObjectID == o.ID || !line(h.Span, h.SHA256) || j > 0 && compareHandedTo(o.HandedTo[j-1], h) >= 0 {
 				return fmt.Errorf("%s[%d]: unknown object, invalid line, or not sorted and unique", at, j)
 			}
-			used[h.ObjectID], used[o.ID] = true, true
 		}
 	}
 	perDefinition, perFile, untied := map[Span]int{}, map[string]int{}, 0
@@ -514,6 +530,15 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 		if g.ObjectID != nil {
 			used[*g.ObjectID] = true
 		}
+		if p := g.Placement; p != nil && p.Group != nil && p.Group.ObjectID != nil {
+			used[*p.Group.ObjectID] = true
+		}
+		// A ceiling, not the writer's count (06, lead decision 4): this counts a row as
+		// untied only with no entry of its own and no object with entries. The collector
+		// also saves untied the row of a function entry whose object holds only function
+		// entries (SetUntied); telling that row apart needs the definitions of the entries,
+		// which this check does not read. So this count is never above the writer's, a saved
+		// report always keeps these budgets, and the check refuses only a report past them.
 		if savedUntied(*g, objects) {
 			perFile[g.Site.Span.File]++
 			untied++
@@ -524,7 +549,7 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 	}
 	for _, o := range s.Objects {
 		if !used[o.ID] {
-			return fmt.Errorf("shared_code.objects: %s has no entry, no value and no row", o.ID)
+			return fmt.Errorf("shared_code.objects: no row names %s", o.ID)
 		}
 	}
 	return nil
@@ -553,8 +578,8 @@ func validateRegistration(g *Registration, line func(Span, string) bool, knownEn
 			return errors.New("definition: invalid name, span or digest")
 		}
 	}
-	if (g.Definition == nil) != slices.Contains(g.Limits, RegistrationLimitDefinitionUnresolved) {
-		return errors.New("definition: null exactly with the limit definition_unresolved")
+	if g.Definition == nil {
+		return errors.New("definition: required")
 	}
 	if g.LinesLeftOut < 0 || (g.LinesLeftOut > 0) != slices.Contains(g.Limits, RegistrationLimitLinesLeftOut) {
 		return errors.New("lines_left_out: a count above zero exactly with the limit lines_left_out")
@@ -607,8 +632,7 @@ func validatePlacement(p *RegistrationPlacement, objects map[string]*Registratio
 // RegistrationLimitKnown reports a limit of the closed list.
 func RegistrationLimitKnown(limit string) bool {
 	switch limit {
-	case RegistrationLimitConditional, RegistrationLimitObjectUnresolved, RegistrationLimitDefinitionUnresolved,
-		RegistrationLimitLinesLeftOut, RegistrationLimitEntriesLeftOut, RegistrationLimitFilesUnread:
+	case RegistrationLimitConditional, RegistrationLimitObjectUnresolved, RegistrationLimitLinesLeftOut, RegistrationLimitEntriesLeftOut, RegistrationLimitFilesUnread:
 		return true
 	}
 	return false

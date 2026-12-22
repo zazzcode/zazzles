@@ -37,11 +37,8 @@ const (
 const (
 	LimitConditional      = "conditional"
 	LimitObjectUnresolved = "object_unresolved"
-	// LimitDefinitionUnresolved stays in the closed list; 06 no longer sets it, as a value
-	// that names no definition is a count on its object (RegistrationObject.UnresolvedValues).
-	LimitDefinitionUnresolved = "definition_unresolved"
-	LimitLinesLeftOut         = "lines_left_out"
-	LimitFilesUnread          = "files_unread"
+	LimitLinesLeftOut     = "lines_left_out"
+	LimitFilesUnread      = "files_unread"
 )
 
 // The budgets of section 4 ("Keep budgets and show every cut"); the free measurement sets them.
@@ -55,8 +52,8 @@ const (
 // RegistrationRow is one line that hands a function of the project to other code.
 type RegistrationRow struct {
 	// Definition is the function, method, class or inline function handed over, and
-	// DefinitionKind says which. Both are empty for a value that names no definition
-	// (LimitDefinitionUnresolved).
+	// DefinitionKind says which. A row always has one: a value that names no definition is
+	// a count on its object (RegistrationObject.UnresolvedValues), not a row.
 	Definition     *analysis.Span
 	DefinitionKind string
 	// Site is the site of the use (SiteValue, SiteMark, SiteBase, SiteInline, SiteText), or
@@ -1012,17 +1009,15 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		}
 		out := analysis.Registration{Site: analysis.RegistrationSite{Kind: kind, SHA256: sha, Span: row.Line}, EntryIDs: []string{},
 			Limits: slices.Clone(row.Limits), LinesLeftOut: row.LinesLeftOut}
-		var definition *analysis.Span
-		if row.Definition != nil {
-			sha, ok := digest(row.Definition.File)
-			if !ok {
-				continue
-			}
-			definition = row.Definition
-			out.Definition = &analysis.RegisteredDefinition{Name: name(*row.Definition), ResultHanded: row.ResultHanded, SHA256: sha, Span: *row.Definition}
-		} else if !slices.Contains(out.Limits, LimitDefinitionUnresolved) {
-			out.Limits = append(out.Limits, LimitDefinitionUnresolved)
+		if row.Definition == nil {
+			continue // no rule gives such a row (a value that names no definition is a count)
 		}
+		definitionSHA, ok := digest(row.Definition.File)
+		if !ok {
+			continue
+		}
+		definition := row.Definition
+		out.Definition = &analysis.RegisteredDefinition{Name: name(*row.Definition), ResultHanded: row.ResultHanded, SHA256: definitionSHA, Span: *row.Definition}
 		if row.ObjectAt != nil {
 			id, known := objectIDs[*row.ObjectAt]
 			if !known {

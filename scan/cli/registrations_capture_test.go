@@ -262,13 +262,14 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	line := map[string]any{"span": row.Site.Span, "sha256": row.Site.SHA256}
 	hex := strings.Repeat("ab", 32)
 	// untied adds n untied rows in the file of the row tied by its object, each at its own
-	// byte, with no definition.
+	// byte, with a definition of its own.
 	untied := func(n int) registrationEdit {
 		return rows(func(out []analysis.Registration) []analysis.Registration {
 			for i := range n {
 				g := out[byObject]
-				g.ObjectID, g.EntryIDs, g.Limits, g.Definition = nil, []string{}, []string{analysis.RegistrationLimitDefinitionUnresolved}, nil
+				g.ObjectID, g.EntryIDs, g.Limits, g.Definition = nil, []string{}, []string{}, cloneDefinition(g.Definition)
 				g.Site.Span.StartByte, g.Site.Span.EndByte = i, i+1
+				g.Definition.Span.StartByte, g.Definition.Span.EndByte = i, i+1
 				out = append(out, g)
 			}
 			return out
@@ -298,15 +299,10 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 			out[byObject].ObjectID = nil
 			return out
 		})}},
-		{Name: "row whose definition is unresolved", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
-			g := &out[byObject]
-			g.Definition, g.Limits = nil, []string{analysis.RegistrationLimitDefinitionUnresolved}
-			return out
-		})}},
 		{Name: "every limit, lines left out counted", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
 			g := &out[byObject]
-			g.Definition, g.LinesLeftOut = nil, 3
-			g.Limits = []string{"conditional", "definition_unresolved", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"}
+			g.LinesLeftOut = 3
+			g.Limits = []string{"conditional", "entries_left_out", "files_unread", "lines_left_out", "object_unresolved"}
 			return out
 		})}},
 		{Name: "placement from a reader", Capture: "js", Edits: []registrationEdit{placement(reader)}},
@@ -349,8 +345,8 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("limits out of order", set([]string{"object_unresolved", "conditional"}, "registrations", byObject, "limits")),
 		invalid("repeated limit", set([]string{"conditional", "conditional"}, "registrations", byObject, "limits")),
 		invalid("null limits", set(nil, "registrations", byObject, "limits")),
-		invalid("definition null without its limit", set(nil, "registrations", byObject, "definition")),
-		invalid("limit definition_unresolved beside a definition", set([]string{"definition_unresolved"}, "registrations", byObject, "limits")),
+		invalid("null definition", set(nil, "registrations", byObject, "definition")),
+		invalid("limit definition_unresolved, which is not in the list", set([]string{"definition_unresolved"}, "registrations", byObject, "limits")),
 		invalid("lines left out without their limit", set(2, "registrations", byObject, "lines_left_out")),
 		invalid("limit lines_left_out without a count", set([]string{"lines_left_out"}, "registrations", byObject, "limits")),
 		invalid("definition name of two lines", set("check\nToken", "registrations", byObject, "definition", "name")),
@@ -376,6 +372,10 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("package value lines above their total", set(map[string]any{"total": 0, "lines": []any{line}}, "objects", withEntries, "package_values")),
 		invalid("package values without a line", set(map[string]any{"total": 2, "lines": []any{}}, "objects", withEntries, "package_values")),
 		invalid("negative unresolved values", set(-1, "objects", withEntries, "unresolved_values")),
+		invalid("object with entries that no row names", registrationEdit{Op: "append", Path: []any{"objects"}, Value: raw(map[string]any{
+			"id": analysis.ObjectID(row.Site.Span, row.Site.SHA256), "label": "spare", "sha256": row.Site.SHA256, "span": row.Site.Span, "entry_ids": object.EntryIDs,
+			"entries_left_out": 0, "entries_outside_selection": 0, "handed_to": []any{}, "package_values": map[string]any{"total": 0, "lines": []any{}}, "unresolved_values": 0,
+		})}),
 		invalid("object without a use", registrationEdit{Op: "append", Path: []any{"objects"}, Value: raw(map[string]any{
 			"id": analysis.ObjectID(row.Site.Span, row.Site.SHA256), "label": "spare", "sha256": row.Site.SHA256, "span": row.Site.Span, "entry_ids": []any{},
 			"entries_left_out": 0, "entries_outside_selection": 0, "handed_to": []any{}, "package_values": map[string]any{"total": 0, "lines": []any{}}, "unresolved_values": 0,

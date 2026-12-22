@@ -205,6 +205,17 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   is bound to: `server = make_server(interceptors=[audit])` gives `server`. Two names are the
   same object only when the language reader already resolves them to one binding. Otherwise
   they stay two objects and the row carries the limit `object_unresolved`.
+
+  A line that is an entry's registration ties by its own line only: it is not also tied by the
+  same object to the other entries on that object. `router.get("/orders", requireLogin, list)`
+  ties `requireLogin` to `GET /orders` and to no other route of `router`.
+
+  `object_unresolved` is for a line whose object is a name of the project that could stand for
+  more than one binding, such as a parameter. A line whose receiver is a name of a package (the
+  leftmost name of the call or mark is an import from outside the project) has no object and no
+  limit. So a definition of the project named inside a decorator or attribute on a handler's
+  class, as in `@guarded(AdminGuard)` on a controller class, ties by its own line, with the object
+  null and no limit.
 - **One exclusion by span, and how deep the collector reads.** The collector reads
   top-level statements, the bodies of functions that are not handlers of an entry with a
   registration of its own, the body of a function entry, and the marks on handlers and on
@@ -662,3 +673,8 @@ handed to two objects stands behind both until [issue 444](https://github.com/za
 cap by a declared `atomic` exception; no 06a, 06b or 06c (section 0, slice table). Every scan collects registrations, a scan of
 one entry included, with its cost accepted (section 4). The decisions of the design re-check that change what a rule means are
 listed in section 4.
+
+2026-12-21 · Lead reading, before the collector · Section 4: a line that is an entry's registration ties by its own line only,
+not also by the same object. A receiver that is a name of a package gives no object and no limit, so a definition named in a
+mark on a handler's class ties by its own line with the object null; `object_unresolved` is for a name of the project that
+could stand for more than one binding.

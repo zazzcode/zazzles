@@ -1,0 +1,118 @@
+{
+  "schema": "zazzles.sample.expected-findings/v1",
+  "sample": "vuln-yarn-classic",
+  "revision": "836763f10e5c439b58eab911d80846ee3b47655d",
+  "yarn": "1.22.22",
+  "project": {
+    "dir": ".",
+    "workspaces": [
+      ".",
+      "packages/api",
+      "packages/shared",
+      "packages/web"
+    ],
+    "release_age_declared": {
+      "state": "none"
+    },
+    "registry_public": true,
+    "limits": []
+  },
+  "findings": [
+    {
+      "case": "direct-prod",
+      "name": "ws",
+      "version": "8.17.0",
+      "scope": "prod",
+      "direct": true,
+      "members": [
+        "packages/api"
+      ],
+      "advisories": [
+        "GHSA-37g9-w4hg-h9qr",
+        "GHSA-3h5v-q93c-6h6q",
+        "GHSA-58qx-3vcg-4xpx",
+        "GHSA-96hv-2xvq-fx4p"
+      ],
+      "fixed_in": "8.23.0",
+      "action": "bump"
+    },
+    {
+      "case": "direct-dev",
+      "name": "minimist",
+      "version": "1.2.5",
+      "scope": "dev",
+      "direct": true,
+      "members": [
+        "packages/web"
+      ],
+      "advisories": [
+        "GHSA-xvch-5gv4-984h"
+      ],
+      "fixed_in": "1.2.6",
+      "action": "bump"
+    },
+    {
+      "case": "parent-upgrade",
+      "name": "cookie",
+      "version": "0.4.1",
+      "scope": "prod",
+      "direct": false,
+      "members": [
+        "packages/api",
+        "packages/shared",
+        "packages/web"
+      ],
+      "advisories": [
+        "GHSA-pxg6-pf52-xh8x"
+      ],
+      "fixed_in": "0.7.0",
+      "action": "parent-led"
+    },
+    {
+      "case": "override",
+      "name": "path-to-regexp",
+      "version": "1.2.1",
+      "scope": "prod",
+      "direct": false,
+      "members": [
+        "packages/api"
+      ],
+      "advisories": [
+        "GHSA-9wv6-86v2-598j"
+      ],
+      "fixed_in": "1.9.0",
+      "action": "override"
+    },
+    {
+      "case": "no-fix",
+      "name": "node-serialize",
+      "version": "0.0.4",
+      "scope": "prod",
+      "direct": true,
+      "members": [
+        "packages/web"
+      ],
+      "advisories": [
+        "GHSA-q4v7-4rhw-9hqm"
+      ],
+      "fixed_in": "",
+      "action": "remove-unused"
+    },
+    {
+      "case": "shared",
+      "name": "json5",
+      "version": "2.2.1",
+      "scope": "prod",
+      "direct": true,
+      "members": [
+        "packages/api",
+        "packages/web"
+      ],
+      "advisories": [
+        "GHSA-9c47-m6qq-7p4h"
+      ],
+      "fixed_in": "2.2.2",
+      "action": "bump"
+    }
+  ]
+}

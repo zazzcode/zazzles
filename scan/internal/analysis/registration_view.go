@@ -95,6 +95,9 @@ type RegisteredDefinition struct {
 	// not hold, HandedOn those of the objects handed to its objects that neither holds: facts,
 	// counts on the objects. Each is sorted.
 	OwnLines, Model, Behind, OnObject, HandedOn []string
+	// value are the entries behind the definition by the rows that hand it over itself, result
+	// those by the rows that hand over the result of a call of it (result_handed).
+	value, result handedEntries
 	// Placements are the placements of its rows, by registration ID.
 	Placements []DefinitionPlacement
 	// Limits are the limits of its rows, and untied_left_out when the scan cut untied rows.
@@ -107,6 +110,9 @@ type RegisteredDefinition struct {
 	// kind of its entries.
 	Kinds map[string]int
 }
+
+// handedEntries are entries behind a definition by source, each sorted.
+type handedEntries struct{ ties, model []string }
 
 // DefinitionPlacement is the placement of one row of a definition.
 type DefinitionPlacement struct {
@@ -147,29 +153,32 @@ func (v *RegistrationView) Holding(file, sha string, start, end int) int {
 
 // BehindOperation gives the entries that stand behind an operation by a registration, by
 // source, each sorted. function is the innermost recorded function that holds the operation, or
-// "", and entries are the entries that reach it. A registration counts for the definition's own
-// code only (07 section 2): for the function that the definition is, for the callbacks of its
-// block and for a function that it returns. It counts for no other function inside the
-// definition's range: which method of a registered class runs is not proven by the code. The
-// entries behind a registered function stand behind a helper that it calls too, when a function
-// entry that reaches the helper is that function by the same rule.
+// "", and entries are the entries that reach it. A registration counts for the function that its
+// line hands over, for the callbacks of that function's block and for a function that it returns
+// (07 section 4, "Who gets the entries of a registration"). The line hands over the definition
+// itself, or with result_handed what a call of it returns: the definition's own code then ran
+// once, with the registration, and no entry stands behind it. No other function inside the
+// definition's range gets the entries: which method of a registered class runs is not proven by
+// the code. They stand behind a helper too, when a function entry that reaches it has them by the
+// same rule.
 func (v *RegistrationView) BehindOperation(function string, entries []string) (ties, model []string) {
-	seen := map[int]bool{}
-	add := func(n int) {
-		if !seen[n] {
-			seen[n] = true
-			ties = append(ties, v.Definitions[n].OwnLines...)
-			model = append(model, v.Definitions[n].Model...)
-		}
+	add := func(h handedEntries) {
+		ties = append(ties, h.ties...)
+		model = append(model, h.model...)
 	}
-	// of adds the definitions behind the block that holds the function id.
+	// of adds the entries behind the block that holds the function id, and behind the ones that
+	// return it.
 	of := func(id string) {
+		returned := false
 		for id = v.blocks.root(id); id != ""; {
 			if n, ok := v.byID[id]; ok {
-				add(n)
+				add(v.Definitions[n].value)
+				if returned {
+					add(v.Definitions[n].result)
+				}
 			}
 			f := v.blocks.rows[id]
-			if !f.Returned {
+			if returned = f.Returned; !returned {
 				return
 			}
 			id = f.ParentID
@@ -182,7 +191,7 @@ func (v *RegistrationView) BehindOperation(function string, entries []string) (t
 	for _, id := range entries {
 		of(v.blocks.entries[id])
 		if n, ok := v.started[id]; ok {
-			add(n)
+			add(v.Definitions[n].value)
 		}
 	}
 	return sortedSet(ties), sortedSet(model)
@@ -311,7 +320,11 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	}
 	defs := map[key]*RegisteredDefinition{}
 	var order []key
-	type sets struct{ own, model, object, handed map[string]bool }
+	// own and model hold the entries of the rows without and with result_handed apart.
+	type sets struct {
+		own, model     [2]map[string]bool
+		object, handed map[string]bool
+	}
 	collected := map[key]*sets{}
 	for n, row := range rows {
 		k := key{row.Definition.File, digest(row.Definition), row.Definition.StartByte, row.Definition.EndByte}
@@ -320,7 +333,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			d = &RegisteredDefinition{Span: row.Definition.Span, SHA256: k.sha, Name: row.Name,
 				ID: FunctionID(k.file, k.sha, k.start, k.end)}
 			defs[k] = d
-			collected[k] = &sets{map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}}
+			collected[k] = &sets{[2]map[string]bool{{}, {}}, [2]map[string]bool{{}, {}}, map[string]bool{}, map[string]bool{}}
 			order = append(order, k)
 		}
 		if d.Name == nil {
@@ -340,7 +353,11 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 				set[id] = true
 			}
 		}
-		add(c.own, row.EntryIDs)
+		by := 0
+		if row.ResultHanded {
+			by = 1
+		}
+		add(c.own[by], row.EntryIDs)
 		tied := ObjectTieEntries(row.ObjectTie, roster(row.ObjectID), function)
 		add(c.object, tied)
 		if row.ObjectID != nil {
@@ -352,9 +369,9 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			d.Tied = true
 			switch p.Reach {
 			case PlacementReachTheseEntries:
-				add(c.model, tied)
+				add(c.model[by], tied)
 			case PlacementReachGroup:
-				add(c.model, groupMembers(p.Group, row.ObjectID, r.Entries, entries, byObject, handedInto, handedOver))
+				add(c.model[by], groupMembers(p.Group, row.ObjectID, r.Entries, entries, byObject, handedInto, handedOver))
 			}
 		}
 	}
@@ -375,10 +392,12 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			slices.Sort(out)
 			return out
 		}
-		d.OwnLines, d.Model = keep(c.own), keep(c.model)
+		d.value, d.result = handedEntries{keep(c.own[0]), keep(c.model[0])}, handedEntries{keep(c.own[1]), keep(c.model[1])}
+		d.OwnLines, d.Model = sortedSet(slices.Concat(d.value.ties, d.result.ties)), sortedSet(slices.Concat(d.value.model, d.result.model))
+		own := func(id string) bool { return c.own[0][id] || c.own[1][id] }
 		d.Behind = sortedSet(slices.Concat(d.OwnLines, d.Model))
-		d.OnObject = slices.DeleteFunc(keep(c.object), func(id string) bool { return c.own[id] })
-		d.HandedOn = slices.DeleteFunc(keep(c.handed), func(id string) bool { return c.own[id] || slices.Contains(d.OnObject, id) })
+		d.OnObject = slices.DeleteFunc(keep(c.object), own)
+		d.HandedOn = slices.DeleteFunc(keep(c.handed), func(id string) bool { return own(id) || slices.Contains(d.OnObject, id) })
 		if untiedLeftOut > 0 {
 			d.Limits = append(d.Limits, LimitUntiedLeftOut)
 		}

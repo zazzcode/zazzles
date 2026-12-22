@@ -44,7 +44,11 @@ func phpCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 		c.Method = true
 		c.Label = phpMethodLabel(n, src)
 	case "anonymous_function", "arrow_function":
-		c.Label = phpClosureLabel(n, src)
+		var left *sitter.Node
+		c.Label, left = phpClosureLabel(n, src)
+		if left != nil && left.Kind() == "variable_name" {
+			c.Bound = left
+		}
 		c.Returned = c.Label == "" && parse.Returned(n, phpReturnGrammar)
 	case "property_hook":
 		c.Method = true
@@ -55,21 +59,21 @@ func phpCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 }
 
 // phpClosureLabel is the label of a closure or arrow function by the left
-// side of the plain assignment whose value it is, or "".
-func phpClosureLabel(n *sitter.Node, src []byte) string {
+// side of the plain assignment whose value it is, with that side, or "".
+func phpClosureLabel(n *sitter.Node, src []byte) (string, *sitter.Node) {
 	value, p := n, n.Parent()
 	for p != nil && p.Kind() == "parenthesized_expression" {
 		value, p = p, p.Parent()
 	}
 	if p == nil || p.Kind() != "assignment_expression" {
-		return ""
+		return "", nil
 	}
 	right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
 	if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
-		return ""
+		return "", nil
 	}
 	label, _ := parse.NameTarget(left, src, phpNameToken)
-	return label
+	return label, left
 }
 
 // phpReturnGrammar is the grammar table of parse.Returned for PHP: the

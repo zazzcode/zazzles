@@ -211,3 +211,26 @@ func TestCardUnitPage(t *testing.T) {
 		}
 	}
 }
+
+// TestBlockHandler is rule (a) of the block (07 section 4) on the Agent: a callable of a route
+// that starts inside the callback and ends with it is the callback or its body. One that only
+// ends at the same byte is another function, and the callback stays part of the one around it.
+func TestBlockHandler(t *testing.T) {
+	t.Parallel()
+	sha, outer := strings.Repeat("ab", 32), "fn-outer"
+	at := func(start, end int) span {
+		return span{File: "a.js", StartLine: 1, EndLine: 9, StartByte: start, EndByte: end}
+	}
+	for start, want := range map[int]string{300: "fn-callback", 320: "fn-callback", 200: outer} {
+		r := report{
+			Functions: []savedEnclosingFunction{{ID: outer, Name: "audit", Span: at(0, 900), SHA256: sha},
+				{ID: "fn-callback", Name: "function (no name) (a.js:3)", Span: at(300, 500), SHA256: sha, ParentID: &outer}},
+			Entries:   []entry{{ID: "route", Kind: "http"}},
+			Callables: []callable{{ID: "handler", Definition: evidence{Span: at(start, 500), SHA256: sha}}},
+			Dispatch:  []dispatch{{EntryID: "route", CallableID: "handler"}},
+		}
+		if got := newSavedBlocks(r, nil).block("fn-callback"); got != want {
+			t.Errorf("a handler from byte %d: the callback is in the block of %s, want %s", start, got, want)
+		}
+	}
+}

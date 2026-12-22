@@ -270,7 +270,9 @@ A row says which function is around it, so that a reader can put a callback on t
   callback names `audit`.
 - `returned` is `true` when the function of `parent_id` returns this one. A function with a name has a
   `parent_id` only then: in `def limiter(name):` with `def hit(req): ...` and `return hit`, the row of
-  `hit` names `limiter`.
+  `hit` names `limiter`. For a function returned by its name, `returned` is absent as soon as the name
+  is written once more in the outer function, as in `hit.marked = True` before `return hit`, or when the
+  definition or the `return` is not a statement of the outer function's body itself.
 - Neither is present for any other function with a name, a method, a property hook, a function at file
   level, one in a decorator or a computed key, or one inside a function with a syntax error.
 
@@ -369,9 +371,12 @@ The function entries of the block, such as one for the function and one for a ca
 counted toward the two, but `count_sources` and `entries_by_source` name every entry. One operation that two or
 more entries reach has a card in any case, whichever entries they are.
 
-The registered definitions behind a function are the one that it is and the one that returns it,
-and the same for the function of each function entry that reaches it, so the entries behind a
-registered caller also stand behind the helper that it calls. The entries of a registered class
+A registration counts for the function that its line hands over. With `result_handed` `false` that is the
+definition; with `true` it is the function that the definition returns, and the entries of the row do not
+stand behind the definition's own code, which ran once at the registration. They stand behind a function
+that the one handed over returns too, step by step, and behind an operation that a function entry reaches
+whose function has them, so the entries behind a registered caller also stand behind the helper that
+it calls. The entries of a registered class
 stand behind none of its methods, and those of a registered function behind no other function with a
 name inside it that it does not return: the code does not say which of them runs. An operation counts when it has records and its file was read in one version; one
 without a recorded function counts for itself. Each set leaves out the function entries whose

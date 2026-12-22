@@ -178,6 +178,12 @@ func TestOperationFunctionParents(t *testing.T) {
 		{"returned with a closure inside", "<?php function limiter($n) { return function ($r) { on(function () { sink(); }); }; }", "function (no name) (a.php:1) in function returned by limiter returned by limiter"},
 		{"returned by its name", "<?php function limiter($n) { $hit = function ($r) { sink(); }; return $hit; }", "$hit returned by limiter"},
 		{"bound twice", "<?php function limiter($n) { $hit = function ($r) { sink(); }; $hit = $n; return $hit; }", "$hit"},
+		{"a parameter with its name", "<?php function limiter($hit) { $hit = function ($r) { sink(); }; return $hit; }", "$hit"},
+		{"a member, its name returned", "<?php function limiter($o) { $o->hit = function ($r) { sink(); }; return $hit; }", "$o->hit"},
+		{"a constant with its name returned", "<?php function limiter($o) { $hit = function ($r) { sink(); }; return hit; }", "$hit"},
+		{"a member with its name returned", "<?php function limiter($o) { $hit = function ($r) { sink(); }; return $o->hit; }", "$hit"},
+		{"taken by reference", "<?php function limiter($n) { $hit = function ($r) { sink(); }; on(function () use (&$hit) {}); return $hit; }", "$hit"},
+		{"bound on a branch", "<?php function limiter($n) { if ($n) $hit = function ($r) { sink(); }; return $hit; }", "$hit"},
 		{"method of a class without a name", "<?php function a() { return new class { function b() { sink(); } }; }", "b"},
 		{"function inside a function", "<?php function a() { function b() { sink(); } }", "b"},
 	} {

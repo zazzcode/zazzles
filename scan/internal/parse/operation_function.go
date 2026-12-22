@@ -25,11 +25,19 @@ import (
 // ReturnGrammar; the walk has that one owner.
 //
 // Method says that the callable is a member by its own syntax, such as a method
+// Bound is the plain name that the callable's own syntax binds in the function
+// around it: the name of its declaration, or the variable that is the whole left
+// side of the assignment or declaration whose value it is. It is nil for a key of
+// an object, a member, and the own name of a function expression, which only the
+// expression itself sees.
+//
+// Method says that the callable is a member by its own syntax, such as a method
 // or a property hook. It runs when the member is used, so it is part of no
 // function around it, also under a string or computed key, which names none.
 type Callable struct {
 	Label            string
 	Parameters, Body *sitter.Node
+	Bound            *sitter.Node
 	Returned         bool
 	Method           bool
 }
@@ -59,7 +67,7 @@ type Callable struct {
 //
 // Name is the kind of a node that is a plain name of the language (an
 // identifier, a PHP variable), by which a function can return a function that
-// it has bound before (returnsName).
+// it has bound before (returnsBound).
 type ReturnGrammar struct {
 	Return    string
 	Name      string
@@ -285,41 +293,94 @@ func (f *FunctionSource) functionAround(n *sitter.Node, steps int) (fn *sitter.N
 	return nil, "", false, steps
 }
 
-// returnsName reports whether the callable fn returns the callable that it
-// binds to the plain name name inside it, as def limiter(): def check(): …;
-// return check does. fn names it once where it binds it and otherwise only
-// returns it from its own code, so that no other line can have bound the name
-// again. Any other mention, and a function past the step bound, proves
-// nothing. steps goes on counting the nodes visited.
-func (f *FunctionSource) returnsName(fn *sitter.Node, name string, steps int) (bool, int) {
-	bound := steps + enclosingStepLimit
-	mentions, returns := 0, 0
+// returnsBound reports whether the callable fn returns the callable n that it
+// binds to a plain name, as def limiter(): def check(): …; return check does. It
+// is one strict rule and no list of the forms that can bind a name again:
+//
+//   - n's own syntax binds the name (Callable.Bound);
+//   - the binding and a return of the name are both statements of fn's body
+//     itself, the binding first, so that neither stands in a block, on a branch
+//     or in another scope;
+//   - the text of the name stands on exactly two tokens of fn, of whatever kind:
+//     the bound one and the returned one.
+//
+// Anything else, and a function past the step bound, proves nothing: a missing
+// route is no failure, a wrong one is. steps goes on counting the nodes visited.
+func (f *FunctionSource) returnsBound(fn, n *sitter.Node, steps int) (bool, int) {
+	c, _ := f.Label(n)
+	factory, _ := f.Label(fn)
+	if c.Bound == nil || factory.Body == nil {
+		return false, steps
+	}
+	// The binding is the definition, or the smallest node that holds it and the
+	// name. Its statement is that node or the one directly around it (inStatement).
+	bound := n
+	for bound != nil && (c.Bound.StartByte() < bound.StartByte() || bound.EndByte() < c.Bound.EndByte()) {
+		bound = bound.Parent()
+	}
+	if bound == nil || !SameNode(bound.Parent(), factory.Body) && !inStatement(bound, factory.Body, SameNode(bound, n)) {
+		return false, steps
+	}
+	// The name's own token: PHP writes a variable as $ and a name.
+	token := c.Bound
+	for token.ChildCount() > 0 {
+		token = token.Child(token.ChildCount() - 1)
+	}
+	name := string(f.Source[token.StartByte():token.EndByte()])
+	limit, tokens := steps+enclosingStepLimit, 0
+	// The last token must be the returned one, so the binding is the first.
+	var last *sitter.Node
 	var walk func(n *sitter.Node) bool
 	walk = func(n *sitter.Node) bool {
-		if steps++; steps >= bound {
+		if steps++; steps >= limit {
 			return false
 		}
-		if n.Kind() == f.Returns.Name {
-			if string(f.Source[n.StartByte():n.EndByte()]) == name {
-				mentions++
-				if Returned(n, f.Returns) {
-					outer, _, ok, total := f.functionAround(n, steps)
-					steps = total
-					if ok && SameNode(outer, fn) {
-						returns++
-					}
-				}
-			}
-			return true
+		if n.ChildCount() == 0 && string(f.Source[n.StartByte():n.EndByte()]) == name {
+			tokens++
+			last = n
 		}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if !walk(n.NamedChild(i)) {
+		for i := uint(0); i < n.ChildCount() && tokens <= 2; i++ {
+			if !walk(n.Child(i)) {
 				return false
 			}
 		}
 		return true
 	}
-	return walk(fn) && returns > 0 && mentions == returns+1, steps
+	if !walk(fn) || tokens != 2 {
+		return false, steps
+	}
+	if last.Kind() != f.Returns.Name {
+		last = last.Parent()
+	}
+	if last.Kind() != f.Returns.Name || !Returned(last, f.Returns) {
+		return false, steps
+	}
+	for last.Kind() != f.Returns.Return {
+		if last = last.Parent(); last == nil {
+			return false, steps
+		}
+	}
+	return SameNode(last.Parent(), factory.Body), steps
+}
+
+// inStatement reports whether the node around bound is a statement of body that
+// is nothing but this binding: it begins or ends with it, as an expression
+// statement or a decorated definition does, or is a declaration, whose parts are
+// all of one kind. A block with a function in it and the head of a loop are not.
+func inStatement(bound, body *sitter.Node, definition bool) bool {
+	p := bound.Parent()
+	if p == nil || !SameNode(p.Parent(), body) {
+		return false
+	}
+	if p.StartByte() == bound.StartByte() || p.EndByte() == bound.EndByte() {
+		return true
+	}
+	for i := uint(0); i < p.NamedChildCount(); i++ {
+		if definition || p.NamedChild(i).Kind() != bound.Kind() {
+			return false
+		}
+	}
+	return true
 }
 
 // outer is what the row of the callable n says of the function around it: a
@@ -338,7 +399,7 @@ func (f *FunctionSource) outer(n *sitter.Node, steps int) (fn *sitter.Node, name
 	returned = c.Returned
 	if c.Label != "" {
 		if returned = Returned(n, f.Returns); !returned {
-			returned, steps = f.returnsName(fn, c.Label, steps)
+			returned, steps = f.returnsBound(fn, n, steps)
 		}
 		if !returned {
 			return nil, "", false, steps

@@ -131,8 +131,12 @@ one line of why. M means modify and N means new.
   one's own code: not in a decorator, its name or a computed key, and not when the one around it has a
   syntax error or a name that cannot be saved. When that one returns it, the row has `returned` too. A
   callable with a name has both only when the function around it returns it, directly (`return function
-  hit() {…}`) or by its plain name (`def hit(): …` and `return hit`), where that name is written nowhere
-  else in the function, so that no other line can have bound it again. A method and a property hook have
+  hit() {…}`) or by its plain name (`def hit(): …` and `return hit`). By its name it counts under one strict
+  rule: the callable's own syntax binds the plain name, by its declaration or as the value of a variable, and
+  not as an object key, a member or the own name of a function expression; the binding and the return are both
+  statements of the function's body itself, the binding first; and the text of the name stands on exactly
+  two tokens of the function, of whatever kind, these two. Anything else gives neither member: a missing route
+  is no failure, a wrong one is. No list of the forms that bind a name again is kept. A method and a property hook have
   neither: they run when the member is used. The rows that a row names are in the table too, step by step
   outward, also without a use of their own, and so is the row of a callback that is itself a function
   entry with a use. `function_id` stays the innermost callable. What a card makes of it is
@@ -177,7 +181,7 @@ change log before a material change. A cost signal alone calls for investigation
 | 02.2 | Python functions, qualified methods, assigned and unbound lambdas, PHP functions, methods, arrows and closures follow the same rule. Top-level operations have no reference, and neither has one in a callable with a syntax error. | `TestOperationFunctionPython` and `TestOperationFunctionPHP` |
 | 02.3 | Two lines share one definition. Same names in different files or distinct declarations remain distinct. Mixed-language assembly, single-language and filtered paths leave no orphan references. | `TestOperationFunctionJourney` |
 | 02.4 | Both readers accept absence or an empty table and valid references. They reject unknown IDs, rows that no use and no row names, a wrong function around a row, conflicting holders, bad labels, wrong digest and a sink crossing the boundary. v1 packet caller stays the dispatched callable. The Agent's comparison of the new bytes against a copy stripped of the new fields leaves out `work_id` and the digest pins, because work IDs contain the findings digest. | `TestFunctionReaders` and `TestScanFunctionCapture` |
-| 02.7 | A callback names the function directly around it, a returned function the one that returns it, and every other row names none, in each language. | `TestOperationFunctionParents` in `langjs`, `langpy` and `langphp`, `TestAttachFunctions` |
+| 02.7 | A callback names the function directly around it, a returned function the one that returns it, and every other row names none, in each language. A function with a name that an object key, a member, a parameter, a pattern, a nested function, an inner block or a branch could stand for is not returned. | `TestOperationFunctionParents` in `langjs`, `langpy` and `langphp`, `TestAttachFunctions` |
 | 02.5 | Repeated input is deterministic. Editing above the declaration changes its snapshot ID. Existing records and exact request bodies match the same-source parent. | `TestOperationFunctionParity` |
 | 02.6 | A source inventory, the original scan and the candidate account for each expected, extra, missing and unresolved caller separately by language. No new or lost caller pair. Each supported named operation has the correct enclosing definition. | Caller coverage audit and `TestOperationFunctionJourney` |
 | 02.D | A reader can locate the definition behind two operations and explain a missing function reference. | [User guide walkthrough](README.md#user-guide-walkthrough) 02 |
@@ -336,3 +340,6 @@ bodies are byte equal. The notes above keep the words of their date.
 
 2026-12-22 · Built with [07](07-middleware-report.md) (07.16) · Sections 4 and 6 (02.4, 02.7): `parent_id` and `returned`, because a card holds a
 function with its callbacks and both readers must cut the same blocks from the saved report. No range or label changes.
+
+2026-12-22 · Review pass 2 of [07](07-middleware-report.md) · Section 4 and 02.7: a function with a name is returned by one strict rule. The rule
+before it compared labels and counted one kind of node, and gave a function the routes of a factory that returned another value of that name.

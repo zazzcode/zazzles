@@ -40,6 +40,9 @@ var registrationCaptures = []struct{ root, language, file string }{
 	// JavaScript, TypeScript, Python and PHP, and a class that is handed over gives its
 	// routes to no method (07.15).
 	{"readers", "blocks", "testdata/registrations/capture/blocks/findings.json"},
+	// Who gets the entries of a registration (07.15): one function for each row of the table
+	// in contract 07 section 4.
+	{"readers", "handed", "testdata/registrations/capture/handed/findings.json"},
 }
 
 // scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with
@@ -339,7 +342,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	}
 	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. ids are the registration IDs that a reader derives for the rows of each capture, in row order. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
 	c.IDs = map[string][]string{}
-	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline", "blocks"} {
+	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline", "blocks", "handed"} {
 		saved, err := analysis.ReadSaved(registrationCaptureBytes(t, capture))
 		if err != nil {
 			t.Fatal(err)
@@ -691,6 +694,7 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		{Name: "rule 5: one card per function", Capture: "functions"},
 		{Name: "rule 5: one card per function written in the call", Capture: "inline"},
 		{Name: "rule 5: a callback on the card of the function around it", Capture: "blocks"},
+		{Name: "rule 5: who gets the entries of a registration", Capture: "handed"},
 	}
 	invalid = []registrationMutation{
 		py5("rule 5: a settled operation without its place and card", []registrationEdit{audit}),
@@ -712,7 +716,7 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		reader["source"] = "reader"
 		invalid = append(invalid, py5("rule 5: a placement "+runs+" from a reader", []registrationEdit{set(reader, "registrations", row("audit_request"), "placement")}))
 	}
-	return valid, slices.Concat(invalid, functionCardCases(t, set), inlineCardCases(t, set), blockCardCases(t, set))
+	return valid, slices.Concat(invalid, functionCardCases(t, set), inlineCardCases(t, set), blockCardCases(t, set), handedCardCases(t, set))
 }
 
 // functionCards gives the capture of one card per function and the index of the card of each
@@ -991,6 +995,91 @@ func blockCardCases(t *testing.T, set func(any, ...any) registrationEdit) []regi
 		one("a method with the routes of the class that is handed over", sorted(append(slices.Clone(saved), exported)...)),
 		one("a method counted with the routes of its class", set(map[string]int{"roster": 1, "ties": 2}, "cards", card(method.ID), "entries_by_source")),
 		one("a method counted with its own routes and those of its class", set(map[string]int{"roster": 1, "ties": 5}, "cards", card(method.ID), "entries_by_source")),
+	}
+}
+
+// handedCardCases are the reports that a reader without the rule of result_handed would write:
+// the places and cards of the fixture as if each line handed over the function itself, which
+// gives the routes to the code of the factory and to the helper that only this code calls.
+func handedCardCases(t *testing.T, set func(any, ...any) registrationEdit) []registrationMutation {
+	t.Helper()
+	var out []registrationMutation
+	for _, name := range []string{"quota", "limited", "limiter"} {
+		r, _ := captureCards(t, "handed")
+		for i := range r.SharedCode.Registrations {
+			if g := &r.SharedCode.Registrations[i]; g.Name != nil && *g.Name == name {
+				g.ResultHanded = false
+			}
+		}
+		s := analysis.SharedCode(r)
+		if len(s.Cards) <= len(r.SharedCode.Cards) {
+			t.Fatalf("%s: %d cards, want more than the capture's %d", name, len(s.Cards), len(r.SharedCode.Cards))
+		}
+		out = append(out, registrationMutation{Name: "rule 5: the code of " + name + " with the routes that get its result", Capture: "handed",
+			Edits: []registrationEdit{set(s.Places, "places"), set(s.Cards, "cards")}})
+	}
+	return out
+}
+
+// TestRule5HandedOver is the table of contract 07 section 4, "Who gets the entries of a
+// registration", end to end: the scan of the fixture readers/handed has one place for each
+// row. ties counts the routes of the registration that stand behind the function, 0 when it
+// has no card. TestSharedCodeRegistrations of the Agent accepts the same cards and no other.
+func TestRule5HandedOver(t *testing.T) {
+	r, cards := captureCards(t, "handed")
+	recorded := map[string]bool{}
+	for _, u := range r.Uses {
+		recorded[fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartLine)] = true
+	}
+	places := map[string]string{}
+	for _, p := range r.SharedCode.Places {
+		places[p.ID] = fmt.Sprintf("%s:%d", p.Location.File, p.Location.StartLine)
+	}
+	ties := map[string]int{}
+	for _, c := range r.SharedCode.Cards {
+		for _, id := range c.PlaceIDs {
+			ties[places[id]] = c.EntriesBySource["ties"]
+		}
+	}
+	for _, tc := range []struct {
+		row, at string
+		ties    int
+	}{
+		{"a function that is handed over", "app.py:16", 2},
+		{"a helper that it calls", "rules.py:10", 2},
+		{"the function that a called one returns, by its helper", "rules.py:31", 2},
+		{"the function that a called one returns", "node/server.js:9", 2},
+		{"the function that a called one returns", "site/index.php:10", 2},
+		{"the code of the called one", "rules.py:17", 0},
+		{"the code of the called one", "node/server.js:8", 0},
+		{"the code of the called one", "site/index.php:9", 0},
+		{"a helper that only this code calls", "rules.py:27", 0},
+		{"a function inside it that it does not return", "node/server.js:17", 0},
+		{"a method of a base class", "rules.py:68", 0},
+		{"the function that a mark returns", "rules.py:39", 2},
+		{"LIMIT: the code of a mark", "rules.py:36", 2},
+		{"the function of a mark that is called", "rules.py:51", 2},
+		{"the code of a mark that is called", "rules.py:47", 0},
+		{"LIMIT: one of two that a called one returns", "rules.py:61", 2},
+		{"LIMIT: one of two that a called one returns", "rules.py:62", 2},
+	} {
+		if !recorded[tc.at] {
+			t.Errorf("%s: no operation at %s", tc.row, tc.at)
+		}
+		if ties[tc.at] != tc.ties {
+			t.Errorf("%s: %d routes behind %s, want %d", tc.row, ties[tc.at], tc.at, tc.ties)
+		}
+	}
+	// NO, LIMIT (07 section 4): a callback handed to an object with routes has a card of its
+	// own beside the middleware around it, by rule (b) of the block.
+	apart := map[string][]int{}
+	for _, c := range cards {
+		if c.function == "note" || c.function == "function (no name) (app.py:17)" {
+			apart[c.function] = c.lines
+		}
+	}
+	if !maps.EqualFunc(apart, map[string][]int{"note": {16}, "function (no name) (app.py:17)": {17}}, slices.Equal) {
+		t.Errorf("NO, LIMIT: a callback handed to an object with routes: cards %v", apart)
 	}
 }
 

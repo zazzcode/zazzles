@@ -19,3 +19,9 @@ function that has none of its problems, and two functions on one line in JavaScr
 JavaScript and TypeScript ones end some requests early, since the Express reader places only a
 middleware that can. It is scanned into `../capture/inline/findings.json`, which
 `TestRule5InlineFunctionCards` reads.
+
+`handed/` has one place for each row of the table "Who gets the entries of a registration" in
+[contract 07](../../../../../.zazz/specifications/report-shared-code-middleware/07-middleware-report.md#who-gets-the-entries-of-a-registration):
+functions handed over, the results of calls, marks, a base class and their helpers, in Python,
+JavaScript and PHP. It is scanned into `../capture/handed/findings.json`, which
+`TestRule5HandedOver` reads.

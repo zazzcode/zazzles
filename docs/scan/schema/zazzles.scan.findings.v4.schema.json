@@ -689,7 +689,7 @@
         "span": {"$ref": "#/$defs/span"},
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "parent_id": {"description": "The row of the smallest callable around this one, for a callable without a name in that one's own code, as a callback; and for a callable that the one around it returns. A callable without a name is part of that function's block, step by step outward, unless it is returned, is the callable of an entry that is not of the kind function, or is the definition of a registration that ties it to entries. A callable with a name is never part of another one.", "type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
-        "returned": {"description": "The callable of parent_id returns this one. Absent when it does not.", "type": "boolean"}
+        "returned": {"description": "The callable of parent_id returns this one. Absent when it does not, or when the source does not prove it: a callable returned by its name needs the name on two places only, its own definition and the return.", "type": "boolean"}
       }
     },
     "sharedCode": {

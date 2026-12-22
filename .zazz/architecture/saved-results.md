@@ -323,7 +323,8 @@ entry of `function_entries.go`; no rule ties the two.
 - Each adapter attaches functions last, while its trees are open. The inline scripts of templates attach their own after the
   browser adapter, from the first use it added.
 - A row names the function around it (`FunctionSource.outer`): a callable without a name the one directly around it
-  (`parent_id`), a returned one, also with a name, the one that returns it (`returned`). `functionBlocks`
+  (`parent_id`), a returned one, also with a name, the one that returns it (`returned`). A function with a name is returned
+  by one strict rule (`FunctionSource.returnsBound`), which keeps no list of the forms that bind a name again. `functionBlocks`
   (`analysis/functions.go`) and `savedBlocks` (`wire_functions.go`) each read the block of a function from these rows, the
   entries, the dispatch bindings and the ties of the registrations: a callback belongs to the function around it, unless
   it is handed to the server or returned. The card, its counts and the packet's `card_id` of a callback follow the block.

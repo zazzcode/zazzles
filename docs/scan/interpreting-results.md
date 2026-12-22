@@ -452,7 +452,9 @@ The report has one row for it. In a test scan it reads:
 It works the same for a shared helper that several routes call, and in JavaScript, TypeScript, Python and
 PHP. Some functions inside another one still have their own row or stay at their entry: a function with a
 name, a method, the handler of a route, a function that is registered itself, and a function that the outer
-one returns, such as the middleware that `limiter("search")` gives.
+one returns, such as the middleware that `limiter("search")` gives. A callback that the middleware hands to
+the application object itself, as in `bus.after_response(lambda res: ...)`, has its own row too, so one
+middleware can then stand in two rows.
 
 **Example: `notify()` in juice-shop.** The function in `lib/webhook.ts` sends a request at line 18
 and writes a log line at line 40. A free scan finds 43 routes and one function entry that reach it,

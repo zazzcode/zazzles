@@ -2,6 +2,7 @@ package codescan
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 
@@ -33,15 +34,21 @@ type registeredDefinition struct {
 	rowIDs []string
 	// own (ties), model, behind (own and model), onObject and handedOn are sorted.
 	own, model, behind, onObject, handedOn []string
-	placements                             []contextPlacement
-	limits                                 []string
-	records                                []string // use IDs whose sink lies inside
-	outcomes                               map[string]int
-	kinds                                  map[string]int
+	// value are the entries behind it by the rows that hand the definition over, and called
+	// those by the rows with result_handed, which hand over what a call of it returns.
+	value, called entriesBehind
+	placements    []contextPlacement
+	limits        []string
+	records       []string // use IDs whose sink lies inside
+	outcomes      map[string]int
+	kinds         map[string]int
 	// tied: a row ties the definition to entries, by its lines, its object or a settling
 	// placement.
 	tied bool
 }
+
+// entriesBehind are the entries behind a definition by source.
+type entriesBehind struct{ ties, model map[string]bool }
 
 // contextPlacement is the placement of one row in a registration_context row.
 type contextPlacement struct {
@@ -84,17 +91,29 @@ type registrationContext struct {
 }
 
 // behindOperation gives the entries that stand behind an operation by a registration, each
-// list sorted. A registration counts for the code of the function that it names, not for each
+// list sorted. A registration counts for the function that its line hands over, not for each
 // function written inside its range: for an operation in the block of that function or of one
 // that it returns, whose innermost row is function, and for an operation that such a function
-// reaches as one of entries, the function entries among them. A registered class gives its
-// entries to no method, since no saved row says which one runs.
+// reaches as one of entries, the function entries among them. A row with result_handed hands
+// over what a call of its definition returns, so the definition's own code gets none of its
+// entries. A registered class gives its entries to no method, since no saved row says which one
+// runs.
 func (c *registrationContext) behindOperation(function string, entries []string) (ties, model []string) {
-	at := map[int]bool{}
+	own, settled := map[string]bool{}, map[string]bool{}
+	join := func(e entriesBehind) {
+		maps.Copy(own, e.ties)
+		maps.Copy(settled, e.model)
+	}
 	count := func(id string) {
-		for _, f := range c.blocks.registered(id) {
-			if n, ok := c.byID[f]; ok {
-				at[n] = true
+		// The function of the block comes first, then each one that returns the one before.
+		for step, f := range c.blocks.registered(id) {
+			n, ok := c.byID[f]
+			if !ok {
+				continue
+			}
+			join(c.definitions[n].value)
+			if step > 0 {
+				join(c.definitions[n].called)
 			}
 		}
 	}
@@ -102,16 +121,7 @@ func (c *registrationContext) behindOperation(function string, entries []string)
 	for _, id := range entries {
 		count(c.blocks.ofEntry[id])
 		if n, ok := c.byEntry[id]; ok {
-			at[n] = true
-		}
-	}
-	own, settled := map[string]bool{}, map[string]bool{}
-	for n := range at {
-		for _, id := range c.definitions[n].own {
-			own[id] = true
-		}
-		for _, id := range c.definitions[n].model {
-			settled[id] = true
+			join(c.definitions[n].value)
 		}
 	}
 	return sortedTrue(own), sortedTrue(settled)
@@ -264,7 +274,10 @@ func buildRegistrationContext(r report) *registrationContext {
 		file, sha  string
 		start, end int
 	}
-	type sets struct{ own, model, object, handed map[string]bool }
+	type sets struct {
+		own, model, object, handed map[string]bool
+		value, called              entriesBehind
+	}
 	defs := map[key]*registeredDefinition{}
 	collected := map[key]*sets{}
 	var order []key
@@ -293,7 +306,8 @@ func buildRegistrationContext(r report) *registrationContext {
 		if d == nil {
 			d = &registeredDefinition{id: enclosingFunctionID(k.file, k.sha, k.start, k.end), name: g.Name, at: at, sha: k.sha}
 			defs[k] = d
-			collected[k] = &sets{map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}}
+			collected[k] = &sets{own: map[string]bool{}, model: map[string]bool{}, object: map[string]bool{}, handed: map[string]bool{},
+				value: entriesBehind{map[string]bool{}, map[string]bool{}}, called: entriesBehind{map[string]bool{}, map[string]bool{}}}
 			order = append(order, k)
 		}
 		if d.name == nil {
@@ -307,7 +321,12 @@ func buildRegistrationContext(r report) *registrationContext {
 		}
 		sets := collected[k]
 		d.tied = d.tied || len(g.EntryIDs) > 0 || g.ObjectTie != "none"
+		over := sets.value
+		if g.ResultHanded {
+			over = sets.called
+		}
 		add(sets.own, g.EntryIDs)
+		add(over.ties, g.EntryIDs)
 		var object *savedObject
 		if g.ObjectID != nil {
 			object = objects[*g.ObjectID]
@@ -324,8 +343,11 @@ func buildRegistrationContext(r report) *registrationContext {
 			switch p.Reach {
 			case "these_entries":
 				add(sets.model, tied)
+				add(over.model, tied)
 			case "group":
-				add(sets.model, savedGroupMembers(p.Group, object, r.Entries, entries, objects, handedInto, collectHandedOver))
+				members := savedGroupMembers(p.Group, object, r.Entries, entries, objects, handedInto, collectHandedOver)
+				add(sets.model, members)
+				add(over.model, members)
 			}
 		}
 	}
@@ -348,6 +370,10 @@ func buildRegistrationContext(r report) *registrationContext {
 			return out
 		}
 		d.own, d.model = keep(sets.own), keep(sets.model)
+		d.value, d.called = sets.value, sets.called
+		for _, set := range []map[string]bool{d.value.ties, d.value.model, d.called.ties, d.called.model} {
+			maps.DeleteFunc(set, func(id string, _ bool) bool { return holdsFunctionOf(d.at, d.sha, entries[id]) })
+		}
 		behind := map[string]bool{}
 		for _, id := range slices.Concat(d.own, d.model) {
 			behind[id] = true

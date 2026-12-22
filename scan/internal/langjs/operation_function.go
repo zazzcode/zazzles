@@ -50,7 +50,7 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	switch n.Kind() {
 	case "function_declaration", "generator_function_declaration":
 		if id := n.ChildByFieldName("name"); id != nil {
-			c.Label = jsText(id, src)
+			c.Label, c.Bound = jsText(id, src), id
 		} else {
 			c.Label = jsDefaultExport(n)
 		}
@@ -61,6 +61,7 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 		}
 	case "function_expression", "function", "generator_function", "arrow_function":
 		c.Label = jsBinding(n, src)
+		c.Bound = jsBound(n)
 		if id := n.ChildByFieldName("name"); c.Label == "" && id != nil && n.Kind() != "arrow_function" {
 			c.Label = jsText(id, src)
 		}
@@ -106,17 +107,42 @@ func jsDecorator(n *sitter.Node) bool { return n.Kind() == "decorator" }
 
 func jsText(n *sitter.Node, src []byte) string { return string(src[n.StartByte():n.EndByte()]) }
 
-// jsBinding returns the name that a function expression is bound to, or "".
-func jsBinding(n *sitter.Node, src []byte) string {
-	value, p := n, n.Parent()
-	for p != nil {
+// jsHolder looks through the parentheses and type wrappers around an expression
+// and returns the outermost of them and the node that holds it.
+func jsHolder(n *sitter.Node) (value, p *sitter.Node) {
+	for value, p = n, n.Parent(); p != nil; value, p = p, p.Parent() {
 		switch p.Kind() {
 		case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "type_assertion":
-			value, p = p, p.Parent()
 			continue
 		}
 		break
 	}
+	return value, p
+}
+
+// jsBound returns the variable that a function expression is the value of, when
+// it is the whole left side of the declarator or the plain assignment.
+func jsBound(n *sitter.Node) *sitter.Node {
+	value, p := jsHolder(n)
+	if p == nil {
+		return nil
+	}
+	var left *sitter.Node
+	switch {
+	case p.Kind() == "variable_declarator" && parse.SameNode(p.ChildByFieldName("value"), value):
+		left = p.ChildByFieldName("name")
+	case p.Kind() == "assignment_expression" && parse.SameNode(p.ChildByFieldName("right"), value):
+		left = p.ChildByFieldName("left")
+	}
+	if left == nil || left.Kind() != "identifier" {
+		return nil
+	}
+	return left
+}
+
+// jsBinding returns the name that a function expression is bound to, or "".
+func jsBinding(n *sitter.Node, src []byte) string {
+	value, p := jsHolder(n)
 	if p == nil {
 		return ""
 	}

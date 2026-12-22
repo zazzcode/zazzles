@@ -37,10 +37,14 @@ func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	switch n.Kind() {
 	case "function_definition":
 		if name := n.ChildByFieldName("name"); name != nil {
-			c.Label = pyOwner(n, src) + pyNodeText(name, src)
+			c.Label, c.Bound = pyOwner(n, src)+pyNodeText(name, src), name
 		}
 	case "lambda":
-		c.Label = pyLambdaLabel(n, src)
+		var left *sitter.Node
+		c.Label, left = pyLambdaLabel(n, src)
+		if left != nil && left.Kind() == "identifier" {
+			c.Bound = left
+		}
 		c.Returned = c.Label == "" && parse.Returned(n, pyReturnGrammar)
 	default:
 		return parse.Callable{}, false
@@ -49,24 +53,24 @@ func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 }
 
 // pyLambdaLabel is the label of a lambda by the left side of the plain
-// assignment whose value it is, or "".
-func pyLambdaLabel(n *sitter.Node, src []byte) string {
+// assignment whose value it is, with that side, or "".
+func pyLambdaLabel(n *sitter.Node, src []byte) (string, *sitter.Node) {
 	value, p := n, n.Parent()
 	for p != nil && p.Kind() == "parenthesized_expression" {
 		value, p = p, p.Parent()
 	}
 	if p == nil || p.Kind() != "assignment" {
-		return ""
+		return "", nil
 	}
 	right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
 	if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
-		return ""
+		return "", nil
 	}
 	label, ok := parse.NameTarget(left, src, pyNameToken)
 	if ok && left.Kind() == "identifier" {
 		label = pyOwner(n, src) + label
 	}
-	return label
+	return label, left
 }
 
 // pyReturnGrammar is the grammar table of parse.Returned for Python: the

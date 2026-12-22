@@ -353,7 +353,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	// The candidates read the objects before the saved rows add theirs, so that a
 	// candidate changes no object.
 	if len(pending) > 0 {
-		cf := newCandidateFacts(r, entries, objects, supportFiles{test: uses.TestFile, importers: facts.Importers})
+		cf := newCandidateFacts(r, entries, objects, supportFiles{test: uses.TestFile, importers: facts.Importers}.withEntries(entries))
 		for _, p := range pending {
 			if cf.support.of(p.row.Line.File) {
 				continue // test support: a test harness is not the deployed application

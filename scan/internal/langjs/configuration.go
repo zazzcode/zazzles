@@ -560,7 +560,7 @@ func (s *moduleSet) reachableModules(root *sourceModule) []*sourceModule {
 			continue
 		}
 		order = append(order, m)
-		for _, spec := range moduleSpecifiers(m) {
+		for _, spec := range moduleSpecifiers(m, false) {
 			if t := s.importModule(m, spec); t != nil && !seen[t.file] {
 				seen[t.file] = true
 				queue = append(queue, t)
@@ -571,8 +571,9 @@ func (s *moduleSet) reachableModules(root *sourceModule) []*sourceModule {
 }
 
 // moduleSpecifiers are the literal specifiers of a module's static imports, export-from
-// statements and require calls, in source order (D-4).
-func moduleSpecifiers(m *sourceModule) []string {
+// statements and require calls, in source order (D-4); with dynamic, also of its import()
+// calls with one literal (the importers of 06c).
+func moduleSpecifiers(m *sourceModule, dynamic bool) []string {
 	var specs []string
 	var walk func(n *sitter.Node)
 	walk = func(n *sitter.Node) {
@@ -582,7 +583,7 @@ func moduleSpecifiers(m *sourceModule) []string {
 				specs = append(specs, spec)
 			}
 		case "call_expression":
-			if fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments"); fn != nil && args != nil && args.NamedChildCount() == 1 && fn.Kind() == "identifier" && fn.Utf8Text(m.src) == "require" {
+			if fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments"); fn != nil && args != nil && args.NamedChildCount() == 1 && (fn.Kind() == "identifier" && fn.Utf8Text(m.src) == "require" || dynamic && fn.Kind() == "import") {
 				if spec, ok := stringLiteral(args.NamedChild(0), m.src); ok {
 					specs = append(specs, spec)
 				}

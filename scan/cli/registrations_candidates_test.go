@@ -420,3 +420,32 @@ export class Desk extends Base {
 		}
 	})
 }
+
+// TestRegistrationCandidatesDeployedFile is 06c.5, the edges of the rule: a file that the
+// application loads by import() is imported by the application; a file that registers the
+// routes is deployed code, even when the application starts it by its path (no importer)
+// and a test imports it. Their lines stay candidates.
+func TestRegistrationCandidatesDeployedFile(t *testing.T) {
+	t.Run("dynamic import", func(t *testing.T) {
+		r, _ := registrationsOf(t, "js", map[string]string{
+			"main.js":           "const quill = require('quill');\nconst { exec } = require('child_process');\nconst app = quill();\napp.get('/a', (req, res) => { exec(req.query.a); });\nimport('./warm').then((w) => w.warm(app));\n",
+			"warm.js":           "const quill = require('quill');\nconst { note } = require('./notes');\nconst bus = quill();\nbus.before(note);\nfunction warm(a) { return a; }\nmodule.exports = { warm };\n",
+			"notes.js":          "function note(e) { return e; }\nmodule.exports = { note };\n",
+			"tests/app.test.js": "const { warm } = require('../warm');\ntest('x', () => warm);\n",
+		})
+		if got := renderCandidates(r); len(got) != 1 || !strings.HasPrefix(got[0], "warm.js:4 ") {
+			t.Errorf("candidates %q, want the line of warm.js", got)
+		}
+	})
+	t.Run("registers routes", func(t *testing.T) {
+		r, _ := registrationsOf(t, "js", map[string]string{
+			"package.json":      `{"name": "app", "main": "server.js"}`,
+			"server.js":         "const quill = require('quill');\nconst { exec } = require('child_process');\nconst { note } = require('./notes');\nconst app = quill();\napp.before(note);\napp.get('/a', (req, res) => { exec(req.query.a); });\nmodule.exports = { app };\n",
+			"notes.js":          "function note(e) { return e; }\nmodule.exports = { note };\n",
+			"tests/app.test.js": "const { app } = require('../server');\ntest('x', () => app);\n",
+		})
+		if got := renderCandidates(r); len(got) != 1 || !strings.HasPrefix(got[0], "server.js:5 ") {
+			t.Errorf("candidates %q, want the line of server.js", got)
+		}
+	})
+}

@@ -184,11 +184,33 @@ func inFolder(file, dir string) bool {
 // supportFiles is the rule of test support (06c section 4): a file of tests, as the
 // language reader decides it (ValueUses.TestFile), or a file that only files of tests
 // import (RegistrationFacts.Importers). A candidate whose line stands in such a file is
-// no candidate for the judge: a test harness is not the deployed application.
+// no candidate for the judge: a test harness is not the deployed application. A file that
+// holds a line that registers an entry (its own registration) or hands a function entry
+// over is deployed code whatever imports it: an importer that the reader does not read (a
+// start by a dynamic path, a name in text) must not turn the application's own file into
+// test support. A file that a server opens by its path is no such line: its origin is
+// the file itself.
 type supportFiles struct {
 	test      func(file string) bool
 	importers func(file string) []string
+	deployed  map[string]bool
 	memo      map[string]bool
+}
+
+// withEntries marks the files that hold the registration origins of an entry with a
+// registration of its own, or the lines that hand a function entry over.
+func (s supportFiles) withEntries(entries []registrationEntry) supportFiles {
+	s.deployed = map[string]bool{}
+	for _, e := range entries {
+		lines := e.handedAt
+		if e.own {
+			lines = append(slices.Clone(e.origins), lines...)
+		}
+		for _, at := range lines {
+			s.deployed[at.File] = true
+		}
+	}
+	return s
 }
 
 func (s *supportFiles) of(file string) bool {
@@ -199,7 +221,7 @@ func (s *supportFiles) of(file string) bool {
 		return v
 	}
 	v := s.test(file)
-	if !v && s.importers != nil {
+	if !v && s.importers != nil && !s.deployed[file] {
 		importers := s.importers(file)
 		v = len(importers) > 0 && !slices.ContainsFunc(importers, func(i string) bool { return !s.test(i) })
 	}

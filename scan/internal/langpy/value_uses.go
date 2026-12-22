@@ -134,8 +134,8 @@ type pythonValues struct {
 	resolved map[uintptr]bool
 	// local holds the one assignment of a name in a function, read once (localAssignment).
 	local map[localKey]*sitter.Node
-	// binds counts, by function and name, what binds the name in the function (localBindings).
-	binds map[localKey]int
+	// binds keeps, by function and name, what localBindings found.
+	binds map[localKey]pyLocalBindings
 	// family and names are the methods by name and the index of names of every file that
 	// the collection reads (indexValueNames).
 	family map[string][]*pythonOwner
@@ -428,7 +428,10 @@ func (s *pythonSet) localAssignment(m *pythonModule, fn *sitter.Node, name strin
 func (s *pythonSet) localBindings(m *pythonModule, fn *sitter.Node, name string) (int, *sitter.Node) {
 	key := localKey{fn.Id(), name}
 	if s.values.binds == nil {
-		s.values.binds = map[localKey]int{}
+		s.values.binds = map[localKey]pyLocalBindings{}
+	}
+	if b, ok := s.values.binds[key]; ok {
+		return b.count, b.plain
 	}
 	binds, plain := 0, (*sitter.Node)(nil)
 	count := func(target *sitter.Node) { binds += namesIn(m, target, name) }
@@ -463,8 +466,15 @@ func (s *pythonSet) localBindings(m *pythonModule, fn *sitter.Node, name string)
 		}
 	}
 	look(pyBody(fn))
-	s.values.binds[key] = binds
+	s.values.binds[key] = pyLocalBindings{binds, plain}
 	return binds, plain
+}
+
+// pyLocalBindings is what binds a name in a function: how many bindings, and the plain
+// assignment among them.
+type pyLocalBindings struct {
+	count int
+	plain *sitter.Node
 }
 
 // namesIn counts the plain names equal to name in a target, also inside a tuple or a list.
@@ -981,8 +991,12 @@ func (s *pythonSet) noteCallValues() {
 // of the collection, by position, to a parameter: the object is handed over to the
 // parameter's binding (parameterBinding), one step (06, the owner's revision of 2026-12-21).
 func (s *pythonSet) noteObjectsToParameters(m *pythonModule, call *sitter.Node, objects map[analysis.Span]bool) {
-	d, ok := s.definition(m, call.ChildByFieldName("function"))
-	if !ok || d.node.Kind() != "function_definition" || call.ChildByFieldName("function").Kind() != "identifier" {
+	callee := call.ChildByFieldName("function")
+	if callee == nil || callee.Kind() != "identifier" {
+		return
+	}
+	d, ok := s.definition(m, callee)
+	if !ok || d.node.Kind() != "function_definition" {
 		return
 	}
 	list, params := call.ChildByFieldName("arguments"), d.node.ChildByFieldName("parameters")

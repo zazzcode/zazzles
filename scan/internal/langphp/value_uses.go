@@ -98,6 +98,8 @@ type phpValues struct {
 	calledBy map[string][]int
 	// texts are the quoted texts that can spell the full name of a class (noteText).
 	texts []phpQuoted
+	// written keeps, by function, the variables that it writes (variablesWritten).
+	written map[phpNodeKey]map[string]bool
 }
 
 // phpCall is one call, or one new, that the walk met, in its module.
@@ -524,7 +526,7 @@ func (s *phpSet) variableBinding(m *phpModule, v *sitter.Node) *analysis.Span {
 func (s *phpSet) parameterBinding(m *phpModule, v *sitter.Node) *analysis.Span {
 	fn := phpVariableScope(v)
 	param := phpParameterNamed(m, fn, phpText(m, v))
-	if param == nil || phpWritesVariable(m, fn, phpText(m, v)) {
+	if param == nil || s.variablesWritten(m, fn)[phpText(m, v)] {
 		return nil
 	}
 	at := parse.Span(m.file, param)
@@ -549,23 +551,23 @@ func phpParameterNamed(m *phpModule, fn *sitter.Node, name string) *sitter.Node 
 	return nil
 }
 
-// phpWritesVariable reports a write of a variable in a function, outside the functions inside it.
-func phpWritesVariable(m *phpModule, fn *sitter.Node, name string) bool {
-	found := false
+// variablesWritten returns the variables that a function writes, outside the functions inside it.
+func (s *phpSet) variablesWritten(m *phpModule, fn *sitter.Node) map[string]bool {
+	key := phpNodeKey{m, fn.Id()}
+	if w, ok := s.values.written[key]; ok {
+		return w
+	}
+	w := map[string]bool{}
 	var walk func(n *sitter.Node)
 	walk = func(n *sitter.Node) {
-		if found {
-			return
-		}
 		switch n.Kind() {
 		case "function_definition", "method_declaration", "anonymous_function", "anonymous_function_creation_expression", "arrow_function":
 			if n.Id() != fn.Id() {
 				return
 			}
 		case "assignment_expression", "augmented_assignment_expression", "reference_assignment_expression":
-			if l := phpField(n, "left"); l != nil && l.Kind() == "variable_name" && phpText(m, l) == name {
-				found = true
-				return
+			if l := phpField(n, "left"); l != nil && l.Kind() == "variable_name" {
+				w[phpText(m, l)] = true
 			}
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
@@ -575,7 +577,11 @@ func phpWritesVariable(m *phpModule, fn *sitter.Node, name string) bool {
 	if body := phpField(fn, "body"); body != nil {
 		walk(body)
 	}
-	return found
+	if s.values.written == nil {
+		s.values.written = map[phpNodeKey]map[string]bool{}
+	}
+	s.values.written[key] = w
+	return w
 }
 
 // phpValuePlace returns the line of a value and what gets it, by one rule: the nearest
@@ -873,7 +879,7 @@ func (s *phpSet) noteValuesOf(m *phpModule, call *sitter.Node, objects map[analy
 // of the collection, by position, to a parameter: the object is handed over to the
 // parameter's binding (parameterBinding), one step (06, the owner's revision of 2026-12-21).
 func (s *phpSet) noteObjectsToParameters(m *phpModule, call *sitter.Node, args []*sitter.Node, objects map[analysis.Span]bool) {
-	if call.Kind() == "object_creation_expression" {
+	if call.Kind() == "object_creation_expression" || !slices.ContainsFunc(args, func(a *sitter.Node) bool { return a.Kind() == "variable_name" }) {
 		return
 	}
 	h := s.calledFunction(m, call)
@@ -894,7 +900,7 @@ func (s *phpSet) noteObjectsToParameters(m *phpModule, call *sitter.Node, args [
 			continue
 		}
 		param := phpParameterNamed(h.module, h.fn, phpText(h.module, name))
-		if param == nil || phpWritesVariable(h.module, h.fn, phpText(h.module, name)) {
+		if param == nil || s.variablesWritten(h.module, h.fn)[phpText(h.module, name)] {
 			continue
 		}
 		at := parse.Span(h.module.file, param)

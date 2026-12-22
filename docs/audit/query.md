@@ -12,9 +12,10 @@ bundles without writing to them, contacting the network or reading the target.
 ```
 
 To inspect one record, replace the example ID with an `id` returned by `deps`.
+Keep the single quotes: an ID can hold a member directory with shell characters.
 
 ```bash
-./bin/audit query dep dep:package.json:mongodb --bundle ./audit-results --format table
+./bin/audit query dep 'dep:package.json:mongodb' --bundle ./audit-results --format table
 ```
 
 ### Reading machine output

@@ -335,7 +335,7 @@ func TestReportRendersOnce(t *testing.T) {
 	if copyItem.MatchString(doc) {
 		t.Fatal("per-copy lines rendered although the placement disagrees with the stored records")
 	}
-	if !strings.Contains(doc[s.actions:s.leftEnd], "<code>audit query dep "+changed+"</code>") {
+	if !strings.Contains(doc[s.actions:s.leftEnd], "<code>audit query dep &#39;"+changed+"&#39;</code>") {
 		t.Fatalf("the first screen does not name audit query dep %s", changed)
 	}
 	advisories := doc[strings.Index(doc, `data-section="advisories"`):]

@@ -133,7 +133,8 @@ Keep the full folder for replay. Start with the file that answers your question.
 
 The report and summary use the same decision records as the digest. When rebuilt
 copy placement disagrees with the records, use the records’ own lists and
-`audit query dep <id> --bundle <dir>`. The report and summary also show run evidence.
+`audit query dep '<id>' --bundle <dir>`. Quote the ID, because it can hold a
+member directory with shell characters. The report and summary also show run evidence.
 
 Audit keeps reusable advisory and registry responses in a shared cache
 outside it, so audits in fresh output directories reuse each other's responses within each

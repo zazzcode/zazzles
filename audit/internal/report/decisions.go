@@ -397,8 +397,8 @@ func rowDetail(row *tableRow, r digest.Record, cleared []digest.CopyState, misma
 	if mismatch {
 		var m markup
 		refList(&m, "Clears", r.Clears)
-		m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + digest.CodeText(r.ID))
-		replayHint(&m)
+		m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ")
+		queryDep(&m, r.ID)
 		row.Fallback = m.html()
 		return
 	}
@@ -415,8 +415,7 @@ func rowDetail(row *tableRow, r digest.Record, cleared []digest.CopyState, misma
 	row.Cleared = capList(lines)
 }
 
-// replayHint follows the query in a fallback line: audit query refuses a bundle whose records
-// disagree with the placement until it is replayed.
+// writeSelectionLabel names a copy's disposition and the other selected members that reach it.
 func writeSelectionLabel(m *markup, selection *digest.SelectedCopy) {
 	if selection == nil {
 		return
@@ -433,8 +432,18 @@ func writeSelectionLabel(m *markup, selection *digest.SelectedCopy) {
 	}
 }
 
-func replayHint(m *markup) {
-	m.text(" after the bundle is replayed with ").code("audit ingest --raw").text(".")
+// queryDep prints the query that lists a record's copies whole. A record ID holds a member
+// directory from the repository, so the command quotes it, and an ID with a single quote or a
+// character CodeText changes gets no command: the text would not be the ID, or would leave the
+// quotes. audit query refuses a bundle whose records disagree with the placement until it is
+// replayed; the replayed report prints the per-copy lines itself.
+func queryDep(m *markup, id string) {
+	if strings.Contains(id, "'") || digest.CodeText(id) != id {
+		m.text("no query command, because the record ID holds a quote, a backtick or an unprintable character. Replay the bundle with ").
+			code("audit ingest --raw").text(" to list the copies here.")
+		return
+	}
+	m.code("audit query dep '" + id + "'").text(" after the bundle is replayed with ").code("audit ingest --raw").text(".")
 }
 
 // lineKind names a Left open line's kind from its record.
@@ -471,8 +480,8 @@ func lineFallback(records []digest.Record, dir, id string) template.HTML {
 	if more > 0 {
 		m.text(" and " + strconv.Itoa(more) + " more")
 	}
-	m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + digest.CodeText(query))
-	replayHint(&m)
+	m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ")
+	queryDep(&m, query)
 	return m.html()
 }
 

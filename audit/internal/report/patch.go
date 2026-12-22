@@ -408,8 +408,8 @@ func recordFallback(records []digest.Record, id string) []template.HTML {
 				m.text(" and " + strconv.Itoa(r.Leaves.More) + " more")
 			}
 		}
-		m.text("; ").code("audit query dep " + digest.CodeText(r.ID))
-		replayHint(&m)
+		m.text("; ")
+		queryDep(&m, r.ID)
 		out = append(out, m.html())
 	}
 	return out

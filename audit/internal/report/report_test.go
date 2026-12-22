@@ -862,7 +862,7 @@ func TestReportAdvisoryContent(t *testing.T) {
 		d.Records[0].Leaves.Refs = []string{"c-0000000001"}
 		block := advisoryDoc(t, f, d, "GHSA-xvch-5gv4-984h")
 		if strings.Contains(block, "plan installs") || !strings.Contains(block, "<code>dep:package.json:mkdirp</code>: clears none; leaves <code>c-0000000001</code>") ||
-			!strings.Contains(block, "<code>audit query dep dep:package.json:mkdirp</code>") {
+			!strings.Contains(block, "<code>audit query dep &#39;dep:package.json:mkdirp&#39;</code>") {
 			t.Fatalf("confirmation lines were not replaced by the record's list:\n%s", block)
 		}
 	})

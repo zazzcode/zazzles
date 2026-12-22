@@ -53,7 +53,9 @@ list and exceeds the 65,536-character limit of a pull-request comment.
   listed inside a `Left open` line's collapsed detail) come from the in-memory placement build
   without trials, as [05](05-audit-query.md) computes copy dispositions. When that build's
   `clears` differ from the stored records, the per-copy lines are replaced by the record's capped
-  list and the text `audit query dep <id>`.
+  list and the text `audit query dep '<id>'`. The ID holds a member directory from the repository,
+  so it is always in single quotes. An ID with a single quote, a backtick or an unprintable
+  character gets no command; the line says so and names the replay that restores the per-copy lines.
 - Every fact visible today remains reachable in the report, below the first screen, except
   advisory detail, which is reduced as "Report: advisory content" sets out and stays complete in
   `findings.json`.

@@ -198,13 +198,17 @@ func TestYarnCrossCheck(t *testing.T) {
 	}
 }
 
+// A vulnerable row of a git, URL or followed local package takes the scope, directness and paths
+// the walk gives its node (Audit 23 review r1); one no declared root reaches stays production
+// with unknown paths and the limit.
 func TestYarnOtherVulnerable(t *testing.T) {
 	lock, decl, raw := load(t, "v1-sources", "yarn.lock"), declarations(t, "v1-sources", true), load(t, "v1-sources", "all.json")
-	libraries, limits, err := Libraries(output(t, raw, nil, []string{"https://example.com/owner/gitdep@1.0.0", "tarball-dep@1.0.0"}), lock, decl, "all")
+	vulnerable := output(t, raw, nil, []string{"https://example.com/owner/gitdep@1.0.0", "tarball-dep@1.0.0"})
+	libraries, limits, err := Libraries(vulnerable, lock, decl, "all")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(limits, "2 vulnerable packages are not registry copies; their scope and paths are not known") {
+	if slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "vulnerable packages are not registry copies") }) {
 		t.Fatalf("limits %q", limits)
 	}
 	found := 0
@@ -213,12 +217,36 @@ func TestYarnOtherVulnerable(t *testing.T) {
 			continue
 		}
 		found++
-		if l.Version != "1.0.0" || l.Scope != "prod" || len(l.Paths) != 0 || l.Paths == nil || l.Direct || !l.DirectnessUnknown {
+		if l.Version != "1.0.0" || l.Scope != "prod" || !l.Direct || l.DirectnessUnknown || !slices.Equal(paths(l), []string{".>" + l.Name}) {
 			t.Fatalf("other record %+v", l)
 		}
 	}
 	if found != 2 {
 		t.Fatalf("records %+v", libraries)
+	}
+	// Undeclared, the git package is reached by no root: production, paths unknown.
+	m, err := yarnlock.ReadMember(".", load(t, "v1-sources", "package.json"), plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(m.Dependencies, "gitdep")
+	undeclared, err := yarnlock.Declarations{Members: []yarnlock.Member{m}, RegistryPublic: true}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	libraries, limits, err = Libraries(vulnerable, lock, undeclared, "all")
+	if err != nil || !slices.Contains(limits, "1 vulnerable packages are not registry copies; their scope and paths are not known") {
+		t.Fatalf("limits %v %q", err, limits)
+	}
+	if i := slices.IndexFunc(libraries, func(l model.Library) bool { return l.Name == "gitdep" }); i < 0 || libraries[i].Scope != "prod" ||
+		len(libraries[i].Paths) != 0 || libraries[i].Paths == nil || libraries[i].Direct || !libraries[i].DirectnessUnknown {
+		t.Fatalf("unreached git record %+v", libraries)
+	}
+	// A followed local package's row is placed by the walk too.
+	local, _, err := Libraries(output(t, load(t, "v1-local", "all.json"), nil, []string{"zz-file-dir@1.2.0"}),
+		load(t, "v1-local", "yarn.lock"), declarations(t, "v1-local", true), "all")
+	if err != nil || len(local) != 1 || local[0].Scope != "prod" || !local[0].Direct || !slices.Equal(paths(local[0]), []string{".>zz-file-dir"}) {
+		t.Fatalf("local record %v %+v", err, local)
 	}
 	// A vulnerable row that the lockfile does not lock at all is an error, not a record.
 	stray := output(t, raw, nil, []string{"stray@1.0.0"}, map[string]any{"name": "stray", "version": "1.0.0", "ecosystem": "npm"})
@@ -248,12 +276,13 @@ func TestYarnUnlisted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "2 locked packages are not registry copies (git, file, link, a patch without its base or an unrecognized URL); they are not in the inventory"
-	if !slices.Contains(limits, want) {
+	// The git and the URL entry are listed, not unread (Audit 23 D-7, D-8).
+	want := "2 locked packages come from git or a URL; their own dependencies are not followed"
+	if !slices.Contains(limits, want) || slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "are not read") }) {
 		t.Fatalf("limits %q, want %q", limits, want)
 	}
 	_, limits, err = Libraries(load(t, "v1-basic", "all.json"), load(t, "v1-basic", "yarn.lock"), declarations(t, "v1-basic", true), "all")
-	if err != nil || slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "not registry copies (git") }) {
+	if err != nil || slices.ContainsFunc(limits, func(l string) bool { return strings.Contains(l, "are not read") || strings.Contains(l, "git or a URL") }) {
 		t.Fatalf("v1-basic: %v %q", err, limits)
 	}
 }

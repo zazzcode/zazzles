@@ -265,7 +265,8 @@ such additions bring to `warn_files_per_pr` is re-planned (halt condition 6).
 - **Generating a missing `yarn.lock`.** The D-11 prompt of 01 is not offered; the hint is printed.
 - **Simulating `node_modules` placement** for v1 or for Berry's `node-modules` linker.
 - **Reading inside `link:`, `portal:`, `file:`, `exec:`, git and URL dependencies.** They are named
-  as gaps (D-5).
+  as gaps (D-5). [Audit 23](23-yarn-local-deps.md) later followed `file:`, `portal:` and `link:`
+  packages and listed git and URL ones (#400).
 - **Peer resolution.** Which copy satisfies a peer is not in either lockfile (D-5).
 - **`npmPreapprovedPackages`**, Yarn's own default release age, and Yarn constraints, plugins and
   `packageExtensions` (D-9). Yarn's default was added later by #402 (2026-12-21, D-9).

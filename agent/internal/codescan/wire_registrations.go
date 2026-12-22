@@ -27,6 +27,7 @@ type savedRegistration struct {
 	Site         savedRegistrationSite `json:"site"`
 	Definition   *savedRegisteredDef   `json:"definition"`
 	ObjectID     *string               `json:"object_id"`
+	ObjectTie    string                `json:"object_tie"`
 	EntryIDs     []string              `json:"entry_ids"`
 	Placement    *savedPlacement       `json:"placement"`
 	Limits       []string              `json:"limits"`
@@ -142,8 +143,9 @@ func compareSavedSpan(a, b span) int {
 // validateRegistrations checks the rows and objects of rule 4: well formed, unique and
 // sorted IDs derived from their coordinates; line spans of safe paths with the digest of
 // the file where files lists it; every object and entry reference resolved; no object
-// that no row names; closed site kinds, limits and placements; the budgets kept, a row with
-// entries of its own lines or an object with entries not being counted as untied.
+// that no row names; closed site kinds, limits, object ties and placements; an object tie
+// that reaches an entry of the row's object; the budgets kept, a row being untied when it
+// states no entry.
 func validateRegistrations(r report, i reportIndex) error {
 	s := r.SharedCode
 	if s == nil {
@@ -230,7 +232,8 @@ func validateRegistrations(r report, i reportIndex) error {
 		if !savedRegistrationIDPattern.MatchString(g.ID) || n > 0 && s.Registrations[n-1].ID >= g.ID {
 			return errors.New("invalid_schema: registrations need unique, sorted reg:v1 IDs")
 		}
-		if err := validateRegistrationRow(g, line, entries, objects); err != nil {
+		function := func(id string) bool { return i.entries[id].Kind == "function" }
+		if err := validateRegistrationRow(g, line, entries, objects, function); err != nil {
 			return err
 		}
 		var definition *span
@@ -249,13 +252,9 @@ func validateRegistrations(r report, i reportIndex) error {
 		if p := g.Placement; p != nil && p.Group != nil && p.Group.ObjectID != nil {
 			used[*p.Group.ObjectID] = true
 		}
-		// A ceiling, not the writer's count (06, lead decision 4): this counts a row as
-		// untied only with no entry of its own and no object with entries. The writer also
-		// saves untied the row of a function entry whose object holds only function entries;
-		// telling that row apart needs the definitions of the entries, which this check does
-		// not read. So this count is never above the writer's, a saved report always keeps
-		// these budgets, and the check refuses only a report past them.
-		if len(g.EntryIDs) == 0 && (g.ObjectID == nil || len(objects[*g.ObjectID].EntryIDs) == 0) {
+		// A row is untied when it states no entry, in entry_ids or through its object: the
+		// rows that the writer's last budget counts.
+		if len(g.EntryIDs) == 0 && g.ObjectTie == "none" {
 			perFile[g.Site.Span.File]++
 			untied++
 			if perFile[g.Site.Span.File] > savedUntiedPerFile || untied > savedUntiedPerScan {
@@ -271,7 +270,7 @@ func validateRegistrations(r report, i reportIndex) error {
 	return nil
 }
 
-func validateRegistrationRow(g *savedRegistration, line func(span, string) bool, entries func([]string) bool, objects map[string]*savedObject) error {
+func validateRegistrationRow(g *savedRegistration, line func(span, string) bool, entries func([]string) bool, objects map[string]*savedObject, function func(string) bool) error {
 	if !oneOf(g.Site.Kind, "value", "inline", "text", "reader") {
 		return errors.New("invalid_schema: unknown registration site kind")
 	}
@@ -298,6 +297,12 @@ func validateRegistrationRow(g *savedRegistration, line func(span, string) bool,
 	if g.ObjectID != nil && objects[*g.ObjectID] == nil {
 		return referenceError("a registration names an unknown object")
 	}
+	if !oneOf(g.ObjectTie, "none", "all_entries", "not_function_entries") {
+		return errors.New("invalid_schema: unknown registration object_tie")
+	}
+	if g.ObjectTie != "none" && (g.ObjectID == nil || len(objectTieEntries(g.ObjectTie, objects[*g.ObjectID], function)) == 0) {
+		return referenceError("a registration's object_tie reaches no entry of its object")
+	}
 	if !entries(g.EntryIDs) {
 		return referenceError("a registration names an unknown entry, or entries out of order")
 	}
@@ -305,6 +310,22 @@ func validateRegistrationRow(g *savedRegistration, line func(span, string) bool,
 		return validateSavedPlacement(p, objects)
 	}
 	return nil
+}
+
+// objectTieEntries gives the entries of the roster o that a row's object tie reaches
+// (design 2.4): every one for all_entries, those that are not function entries for
+// not_function_entries. A reader reads a row's ties from this and its entry_ids only.
+func objectTieEntries(tie string, o *savedObject, function func(string) bool) []string {
+	if o == nil {
+		return nil
+	}
+	var out []string
+	for _, id := range o.EntryIDs {
+		if tie == "all_entries" || tie == "not_function_entries" && !function(id) {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func validateSavedPlacement(p *savedPlacement, objects map[string]*savedObject) error {

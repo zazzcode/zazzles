@@ -30,8 +30,9 @@ func TestRegistrationIDs(t *testing.T) {
 }
 
 // registeredSample is a scan with one object of three entries, one of them a function
-// entry: a row tied by its own line to two entries, a row tied by the object, the row of
-// the function entry, and an untied row.
+// entry (f3): a row tied by its own line to two entries, a row tied by the object, the row
+// of the function entry, tied by the object to the entries that are no function entry,
+// and an untied row.
 func registeredSample() *RegisteredFunctions {
 	sha := strings.Repeat("cd", 32)
 	at := func(line int) Span {
@@ -39,26 +40,28 @@ func registeredSample() *RegisteredFunctions {
 	}
 	object := RegistrationObject{ID: ObjectID(at(1), sha), SHA256: sha, Span: at(1), EntryIDs: []string{"e1", "e2", "f3"},
 		HandedTo: []ObjectHandedTo{}, PackageValues: PackageValues{Lines: []SourceLine{}}}
-	object.SetFunctionEntries([]string{"f3"})
-	row := func(line int, entries []string, onObject, untied, function bool) Registration {
+	row := func(line int, entries []string, onObject bool, tie string, untied bool) Registration {
 		g := Registration{Site: RegistrationSite{Kind: RegistrationSiteValue, SHA256: sha, Span: at(line)}, EntryIDs: entries,
-			Definition: &RegisteredDefinition{SHA256: sha, Span: at(100 + line)}, Limits: []string{}}
+			Definition: &RegisteredDefinition{SHA256: sha, Span: at(100 + line)}, ObjectTie: tie, Limits: []string{}}
 		if onObject {
 			g.ObjectID = &object.ID
 		}
 		g.ID = RegistrationID(g.Site.Kind, g.Site.Span, sha, &g.Definition.Span)
-		g.SetUntied(untied, function)
+		g.SetUntied(untied)
 		return g
 	}
 	out := &RegisteredFunctions{Objects: []RegistrationObject{object}, Registrations: []Registration{
-		row(2, []string{"e1", "e2"}, true, false, false),
-		row(3, []string{}, true, false, false),
-		row(4, []string{}, true, true, true),
-		row(5, []string{}, false, true, false),
+		row(2, []string{"e1", "e2"}, true, ObjectTieNone, false),
+		row(3, []string{}, true, ObjectTieAll, false),
+		row(4, []string{}, true, ObjectTieNotFunctions, true),
+		row(5, []string{}, false, ObjectTieNone, true),
 	}}
 	out.Canonical()
 	return out
 }
+
+// sampleFunction says which entries of registeredSample are function entries.
+func sampleFunction(id string) bool { return id == "f3" }
 
 func (g *RegisteredFunctions) rowAt(line int) *Registration {
 	for i := range g.Registrations {
@@ -74,7 +77,7 @@ func (g *RegisteredFunctions) rowAt(line int) *Registration {
 // have been saved untied, and no row moves to another entry.
 func TestSelectRegistered(t *testing.T) {
 	g := registeredSample()
-	g.selectRegistered(map[string]bool{"e1": true})
+	g.selectRegistered(map[string]bool{"e1": true}, sampleFunction)
 	if o := g.Objects[0]; !slices.Equal(o.EntryIDs, []string{"e1"}) || o.EntriesOutsideSelection != 2 {
 		t.Errorf("object: %v, %d outside", o.EntryIDs, o.EntriesOutsideSelection)
 	}
@@ -85,24 +88,25 @@ func TestSelectRegistered(t *testing.T) {
 		t.Errorf("%d rows, want 4", len(g.Registrations))
 	}
 
-	// The function entry alone: the row of its own lines and the row tied by the object
-	// lose every tie. The first was not saved untied and goes; the row of the function
-	// entry was, and stays.
+	// The function entry alone: the row of its own lines loses every tie, was not saved
+	// untied and goes; it does not move to the object. The row tied by the object stays
+	// tied to the function entry. The row of the function entry loses its tie by the object,
+	// which reaches no function entry; it was saved untied and stays, untied.
 	g = registeredSample()
-	g.selectRegistered(map[string]bool{"f3": true})
+	g.selectRegistered(map[string]bool{"f3": true}, sampleFunction)
 	if g.rowAt(2) != nil {
 		t.Error("the row of the lost own line stayed")
 	}
-	if r := g.rowAt(3); r == nil || len(r.EntryIDs) != 0 {
+	if r := g.rowAt(3); r == nil || len(r.EntryIDs) != 0 || r.ObjectTie != ObjectTieAll {
 		t.Errorf("the row tied by the object is tied to the function entry: %+v", r)
 	}
-	if g.rowAt(4) == nil || g.rowAt(5) == nil {
-		t.Error("a row saved untied went")
+	if r := g.rowAt(4); r == nil || r.ObjectTie != ObjectTieNone || g.rowAt(5) == nil {
+		t.Errorf("a row saved untied went, or the row of the function entry is still tied: %+v", r)
 	}
 
 	// No entry of the object: only the untied rows stay.
 	g = registeredSample()
-	g.selectRegistered(map[string]bool{})
+	g.selectRegistered(map[string]bool{}, sampleFunction)
 	if len(g.Registrations) != 2 || g.rowAt(4) == nil || g.rowAt(5) == nil || g.Objects[0].EntriesOutsideSelection != 3 {
 		t.Errorf("rows %d, outside %d", len(g.Registrations), g.Objects[0].EntriesOutsideSelection)
 	}
@@ -110,7 +114,7 @@ func TestSelectRegistered(t *testing.T) {
 	// An object that no row names after the selection is not saved (06, lead decision 5).
 	g = registeredSample()
 	g.Registrations = slices.DeleteFunc(g.Registrations, func(r Registration) bool { return r.Site.Span.StartLine == 4 })
-	g.selectRegistered(map[string]bool{})
+	g.selectRegistered(map[string]bool{}, sampleFunction)
 	if len(g.Registrations) != 1 || g.rowAt(5) == nil || len(g.Objects) != 0 {
 		t.Errorf("rows %d, objects %d: want the untied row without an object only", len(g.Registrations), len(g.Objects))
 	}
@@ -125,15 +129,14 @@ func TestSelectRegisteredBudget(t *testing.T) {
 		r := base
 		r.Site.Span.StartByte, r.Site.Span.EndByte = 1000+i, 1001+i
 		r.ID = RegistrationID(r.Site.Kind, r.Site.Span, r.Site.SHA256, &r.Definition.Span)
-		r.SetUntied(true, false)
+		r.SetUntied(true)
 		g.Registrations = append(g.Registrations, r)
 	}
 	g.Canonical()
-	g.selectRegistered(map[string]bool{})
-	objects := map[string]*RegistrationObject{g.Objects[0].ID: &g.Objects[0]}
+	g.selectRegistered(map[string]bool{}, sampleFunction)
 	untied := 0
 	for _, r := range g.Registrations {
-		if savedUntied(r, objects) {
+		if savedUntied(r) {
 			untied++
 		}
 	}
@@ -169,7 +172,7 @@ func TestRegistrationScanBudget(t *testing.T) {
 			at := Span{File: fmt.Sprintf("budget/%d.ts", i/64), StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + 1}
 			sha := strings.Repeat("ef", 32)
 			g.Registrations = append(g.Registrations, Registration{ID: RegistrationID("value", at, sha, &at), Site: RegistrationSite{Kind: "value", SHA256: sha, Span: at},
-				Definition: &RegisteredDefinition{SHA256: sha, Span: at}, EntryIDs: []string{}, Limits: []string{}})
+				Definition: &RegisteredDefinition{SHA256: sha, Span: at}, ObjectTie: ObjectTieNone, EntryIDs: []string{}, Limits: []string{}})
 		}
 		g.Canonical()
 		rows, objects, left, without := registeredReport(g)
@@ -196,7 +199,7 @@ func TestRegistrationScanBudgetMerged(t *testing.T) {
 		for i := range 400 {
 			at := Span{File: fmt.Sprintf("%s/%d", dir, i/50), StartLine: 1, EndLine: 1, StartByte: i, EndByte: i + 1}
 			row := Registration{Site: RegistrationSite{Kind: RegistrationSiteValue, SHA256: sha, Span: at},
-				Definition: &RegisteredDefinition{SHA256: sha, Span: at}, EntryIDs: []string{}, Limits: []string{}}
+				Definition: &RegisteredDefinition{SHA256: sha, Span: at}, ObjectTie: ObjectTieNone, EntryIDs: []string{}, Limits: []string{}}
 			if i < 400-text {
 				row.ObjectID = &object.ID
 			} else {

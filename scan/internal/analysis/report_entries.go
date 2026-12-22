@@ -129,7 +129,11 @@ func (r *AnalysisReport) SelectEntries(keep map[string]bool) {
 	r.Uses = uses
 	r.selectApplications(keep)
 	r.selectFunctions()
-	r.Registered.selectRegistered(keep)
+	function := map[string]bool{}
+	for _, e := range r.Entries {
+		function[e.ID] = e.Kind == FunctionEntryKind
+	}
+	r.Registered.selectRegistered(keep, func(id string) bool { return function[id] })
 }
 
 func (r *AnalysisReport) validateReferences() error {

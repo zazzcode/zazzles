@@ -372,7 +372,8 @@ or SARIF result shows the rows yet.
 | `registrations[].site` | The line that hands the function over: `kind`, `span` and the file's `sha256`. `kind` is `value` (the name stands as a value, or as a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (an existing reader supplies the row, and no line hands the function over). |
 | `registrations[].definition` | The function: `name` (its display name, or null for an inline function), `span`, the file's `sha256`, and `result_handed`, true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). Then the definition is the function that the factory returns, when it returns exactly one function of its own; else the factory. Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
 | `registrations[].object_id` | The [object](#registered-functions) that the call is made on, or null: a receiver that is a package, or no receiver. |
-| `registrations[].entry_ids` | The entries that have this line as their own: their registration, or a mark on their handler. When an existing reader adds entries, the row lists every entry it is tied to, those of its object included. Empty when the row is tied through its object only: then its entries are those of `objects[].entry_ids`. Sorted. |
+| `registrations[].object_tie` | Which entries of its object the row is tied to: `none`; `all_entries`, every entry of `objects[].entry_ids`; or `not_function_entries`, those of them that are not of the kind `function`. The row of a `function` entry has `not_function_entries`, because two `function` entries are never tied to each other. Any value but `none` needs an `object_id` and reaches at least one entry. |
+| `registrations[].entry_ids` | The entries that have this line as their own: their registration, or a mark on their handler. When an existing reader adds entries, the row lists every entry it is tied to, those of its object included. Empty when the row is tied through its object only. Sorted. |
 | `registrations[].placement` | Null, or what is known about when the function runs: `source` (`reader` from the Express or Next.js reader, `model` from a later step), `runs` (`before_the_handler`, `after_the_handler`, `is_the_handler`, `not_for_requests` or `cannot_tell`), `reach` (`these_entries`: the row's entries; `group`; `cannot_tell`), `group` (null unless `reach` is `group`, which only the source `model` writes) and `order` (its place in the chain that the reader records, from 0, or null). |
 | `registrations[].limits` | What was not read, sorted, from a closed list: `conditional` (the line stands in a branch or a loop), `object_unresolved` (the object has no binding that the scan resolves), `lines_left_out` (see the next member), `entries_left_out` and `files_unread` (a file of tests that was not read may hide a part of the row, because the definition or a tied entry lies in a file of tests). This build does not set `entries_left_out`. |
 | `registrations[].lines_left_out` | The further lines of the same definition after its first 64; more than 0 exactly with the limit `lines_left_out`. |
@@ -391,8 +392,11 @@ or SARIF result shows the rows yet.
 line as its own: `app.get('/orders', rateLimit, listOrders)` ties `rateLimit` to `GET /orders`
 only, listed in `entry_ids`. Or the row hands the function to the object that the entry is
 registered on: `app.use(check)` ties `check` to every entry on `app`, listed once in
-`objects[].entry_ids`. Two `function` entries handed to one object are not tied to each other.
-A row with no entry, *untied*, is saved only when the function is never called by the project
+`objects[].entry_ids`, and the row says so with the `object_tie` `all_entries`. Two `function`
+entries handed to one object are not tied to each other: the row of a `function` entry has
+`not_function_entries`. A row states its ties: read them from `entry_ids` and `object_tie` only,
+and never from the object's `entry_ids` for a row whose `object_tie` is `none`. A row with no
+entry, *untied*, is saved only when the function is never called by the project
 and the line names an object of the project or a full name in text. A filtered scan keeps only
 the entries it selects; a row that loses every entry stays only when it would have been saved
 untied, and is never moved to another entry.
@@ -417,6 +421,7 @@ names its source.
       "site": {"kind": "value", "span": {"file": "server.js", "start_line": 8, "end_line": 8, "start_byte": 280, "end_byte": 294}, "sha256": "b8beeec2…"},
       "definition": {"name": "audit", "result_handed": false, "span": {"file": "auth.js", "start_line": 4, "end_line": 4, "start_byte": 308, "end_byte": 373}, "sha256": "91446859…"},
       "object_id": "obj:v1:3243122b…",
+      "object_tie": "all_entries",
       "entry_ids": [],
       "placement": null,
       "limits": [],
@@ -441,8 +446,9 @@ names its source.
    `registrations` whose `definition.span` is that range, with the same `sha256`, are its
    registrations. Its name is shown, but the range decides.
 2. Each row's `site` is the line that hands the function over: `server.js` line 8.
-3. Its `entry_ids` is empty, so the entries come from its object: `object_id` leads to the
-   object `app`, whose `entry_ids` are `GET /orders` and `GET /early` in `entries`.
+3. Its `entry_ids` is empty and its `object_tie` is `all_entries`, so its entries are all those
+   of its object: `object_id` leads to the object `app`, whose `entry_ids` are `GET /orders` and
+   `GET /early` in `entries`.
 4. `placement` is null: nothing says whether `audit` runs for these routes. Here it does not
    run for `GET /early`, which is registered before it. The row of `requireLogin` on line 9 has
    the placement `{"source": "reader", "runs": "before_the_handler", "reach": "cannot_tell",
@@ -453,8 +459,9 @@ names its source.
 
 Both readers check every row and object: well-formed IDs derived as above, the digests of the
 read files, known entries and objects, sorted lists without duplicates, the closed lists of
-kinds, limits and placement values, a `group` only with the reach `group` and never from the
-source `reader`, the budgets, and that every object is used. A report of another rule asks for
+kinds, limits, object ties and placement values, an `object_tie` that reaches an entry of the
+row's object, a `group` only with the reach `group` and never from the source `reader`, the
+budgets, and that every object is used. A report of another rule asks for
 a rescan, as above.
 
 ### List of sensitive field names

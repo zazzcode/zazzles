@@ -6937,6 +6937,7 @@
           }
         },
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
+        "object_tie": "all_entries",
         "entry_ids": [],
         "placement": null,
         "limits": [],
@@ -6968,6 +6969,7 @@
           }
         },
         "object_id": null,
+        "object_tie": "none",
         "entry_ids": [
           "entry:v1:64dbb90658241fd9aeb00b687ef73c3120ccd98c444cfd94d2b15a27bcb0382f"
         ],
@@ -7001,6 +7003,7 @@
           }
         },
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
+        "object_tie": "none",
         "entry_ids": [
           "entry:v1:e8294e005ca1a4de177da91ad6f14173a46234a223f62feebcc55c67b075681a"
         ],
@@ -7034,6 +7037,7 @@
           }
         },
         "object_id": "obj:v1:22ec4e92716e0aad4f900d52281d1ebd5a59f5af4dadd20716b7083722dc1221",
+        "object_tie": "none",
         "entry_ids": [],
         "placement": null,
         "limits": [],
@@ -7065,6 +7069,7 @@
           }
         },
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
+        "object_tie": "not_function_entries",
         "entry_ids": [],
         "placement": null,
         "limits": [],
@@ -7096,6 +7101,7 @@
           }
         },
         "object_id": "obj:v1:153677e617c58feef48dcf5cdb8ede69a592c457704ff95f4bfa9db9557349ba",
+        "object_tie": "none",
         "entry_ids": [],
         "placement": null,
         "limits": [],
@@ -7127,6 +7133,7 @@
           }
         },
         "object_id": "obj:v1:690dbc3d3608aa73b7eebea987cf2dc451fe145b6d7c94008791ae149b057248",
+        "object_tie": "all_entries",
         "entry_ids": [],
         "placement": null,
         "limits": [],

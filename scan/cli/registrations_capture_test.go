@@ -245,12 +245,27 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		return set(out, "registrations")
 	}
 	// The rows used by the cases: one tied by the same object, one by its own lines.
-	byObject := slices.IndexFunc(s.Registrations, func(g analysis.Registration) bool { return g.ObjectID != nil && len(g.EntryIDs) == 0 })
+	byObject := slices.IndexFunc(s.Registrations, func(g analysis.Registration) bool {
+		return g.ObjectTie == analysis.ObjectTieAll && len(g.EntryIDs) == 0
+	})
 	own := slices.IndexFunc(s.Registrations, func(g analysis.Registration) bool { return len(g.EntryIDs) > 0 })
 	withEntries := slices.IndexFunc(s.Objects, func(o analysis.RegistrationObject) bool { return len(o.EntryIDs) > 1 })
 	if byObject < 0 || own < 0 || withEntries < 0 || len(s.Objects) < 2 {
 		t.Fatal("the JavaScript capture lacks a row of each tie")
 	}
+	// The PHP capture has the row of a function entry tied by its object to the entries
+	// that are no function entry: on the object with routes and function entries.
+	php, err := analysis.ReadSaved(registrationCaptureBytes(t, "php"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ofFunction := slices.IndexFunc(php.SharedCode.Registrations, func(g analysis.Registration) bool { return g.ObjectTie == analysis.ObjectTieNotFunctions })
+	if ofFunction < 0 {
+		t.Fatal("the PHP capture lacks the row of a function entry tied by its object")
+	}
+	ofFunctionObject := slices.IndexFunc(php.SharedCode.Objects, func(o analysis.RegistrationObject) bool {
+		return o.ID == *php.SharedCode.Registrations[ofFunction].ObjectID
+	})
 	row := s.Registrations[byObject]
 	object := s.Objects[withEntries]
 	other := s.Objects[(withEntries+1)%len(s.Objects)]
@@ -262,12 +277,18 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	line := map[string]any{"span": row.Site.Span, "sha256": row.Site.SHA256}
 	hex := strings.Repeat("ab", 32)
 	// untied adds n untied rows in the file of the row tied by its object, each at its own
-	// byte, with a definition of its own.
+	// byte, with a definition of its own; inFile are the untied rows already there.
+	inFile := 0
+	for _, g := range s.Registrations {
+		if g.Site.Span.File == row.Site.Span.File && len(g.EntryIDs) == 0 && g.ObjectTie == analysis.ObjectTieNone {
+			inFile++
+		}
+	}
 	untied := func(n int) registrationEdit {
 		return rows(func(out []analysis.Registration) []analysis.Registration {
 			for i := range n {
 				g := out[byObject]
-				g.ObjectID, g.EntryIDs, g.Limits, g.Definition = nil, []string{}, []string{}, cloneDefinition(g.Definition)
+				g.ObjectID, g.ObjectTie, g.EntryIDs, g.Limits, g.Definition = nil, analysis.ObjectTieNone, []string{}, []string{}, cloneDefinition(g.Definition)
 				g.Site.Span.StartByte, g.Site.Span.EndByte = i, i+1
 				g.Definition.Span.StartByte, g.Definition.Span.EndByte = i, i+1
 				out = append(out, g)
@@ -296,9 +317,10 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		{Name: "Next.js capture, a row of the site kind reader", Capture: "next"},
 		{Name: "empty rule 4", Capture: "js", Edits: []registrationEdit{set([]any{}, "registrations"), set([]any{}, "objects")}},
 		{Name: "untied row without an object", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
-			out[byObject].ObjectID = nil
+			out[byObject].ObjectID, out[byObject].ObjectTie = nil, analysis.ObjectTieNone
 			return out
 		})}},
+		{Name: "row on an object with entries, tied to none of them", Capture: "js", Edits: []registrationEdit{set("none", "registrations", byObject, "object_tie")}},
 		{Name: "every limit, lines left out counted", Capture: "js", Edits: []registrationEdit{rows(func(out []analysis.Registration) []analysis.Registration {
 			g := &out[byObject]
 			g.LinesLeftOut = 3
@@ -317,7 +339,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 			set(1, "objects", withEntries, "entries_left_out"), set(2, "objects", withEntries, "unresolved_values"),
 		}},
 		{Name: "object without a label", Capture: "js", Edits: []registrationEdit{set(nil, "objects", withEntries, "label")}},
-		{Name: "64 untied rows in one file", Capture: "js", Edits: []registrationEdit{untied(64)}},
+		{Name: "64 untied rows in one file", Capture: "js", Edits: []registrationEdit{untied(64 - inFile)}},
 		{Name: "64 lines of one definition", Capture: "js", Edits: []registrationEdit{lines(63)}},
 	}
 	invalid := func(name string, edits ...registrationEdit) registrationMutation {
@@ -358,6 +380,16 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("stray member of a definition", set("x", "registrations", byObject, "definition", "kind")),
 		invalid("row without its placement member", del("registrations", byObject, "placement")),
 		invalid("row without its object member", del("registrations", byObject, "object_id")),
+		invalid("row without its object tie", del("registrations", byObject, "object_tie")),
+		invalid("unknown object tie", set("some_entries", "registrations", byObject, "object_tie")),
+		invalid("null object tie", set(nil, "registrations", byObject, "object_tie")),
+		invalid("object tie without an object", rows(func(out []analysis.Registration) []analysis.Registration {
+			out[byObject].ObjectID = nil
+			return out
+		})),
+		{Name: "row of a function entry tied by an object whose roster keeps function entries only", Capture: "php", Edits: []registrationEdit{
+			set(functionEntriesOf(php, php.SharedCode.Objects[ofFunctionObject]), "objects", ofFunctionObject, "entry_ids"),
+		}},
 		invalid("malformed object ID", set("obj:v1:xyz", "objects", withEntries, "id")),
 		invalid("object ID not derived from its place", set(hex, "objects", withEntries, "sha256")),
 		invalid("duplicate object", set(object, "objects", (withEntries+1)%len(s.Objects))),
@@ -396,10 +428,22 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("negative order", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "these_entries", "group": nil, "order": -1})),
 		invalid("stray member of a placement", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "these_entries", "group": nil, "order": nil, "why": "x"})),
 		invalid("placement without its order member", placement(map[string]any{"source": "reader", "runs": "before_the_handler", "reach": "these_entries", "group": nil})),
-		invalid("65 untied rows in one file", untied(65)),
+		invalid("65 untied rows in one file", untied(65-inFile)),
 		invalid("65 lines of one definition", lines(64)),
 	}
 	return c
+}
+
+// functionEntriesOf gives the entries of the object o that are of the kind function.
+func functionEntriesOf(r *analysis.AnalysisReport, o analysis.RegistrationObject) []string {
+	out := []string{}
+	for _, e := range r.Entries {
+		if e.Kind == analysis.FunctionEntryKind && slices.Contains(o.EntryIDs, e.ID) {
+			out = append(out, e.ID)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 func cloneDefinition(d *analysis.RegisteredDefinition) *analysis.RegisteredDefinition {
@@ -411,41 +455,25 @@ func cloneDefinition(d *analysis.RegisteredDefinition) *analysis.RegisteredDefin
 }
 
 // savedTies reads the entries of a saved row as a reader of the report does (design 2.4):
-// the row's entry_ids when it has them (its own lines, and the entries an existing reader
-// adds); else the entries of its object, less the function entries when the row's
-// definition holds the function of a function entry on an object (two function entries
-// are never tied to each other, nor one to itself).
+// the entries the row states, its entry_ids and the entries of its object that its
+// object_tie reaches: all of them, or those that are not of the kind function. A reader
+// infers no tie from the roster for a row whose object_tie is none.
 func savedTies(r *analysis.AnalysisReport, s *analysis.SharedCodeReport, g analysis.Registration) []string {
-	if len(g.EntryIDs) > 0 || g.ObjectID == nil {
-		return g.EntryIDs
+	out := slices.Clone(g.EntryIDs)
+	if g.ObjectID == nil {
+		return out
 	}
-	objects := map[string]analysis.RegistrationObject{}
-	listed := map[string]bool{}
-	for _, o := range s.Objects {
-		objects[o.ID] = o
-		for _, id := range o.EntryIDs {
-			listed[id] = true
-		}
-	}
-	functions := map[string]bool{}
-	own := false
+	function := map[string]bool{}
 	for _, e := range r.Entries {
-		if e.Kind != analysis.FunctionEntryKind || !listed[e.ID] {
-			continue
-		}
-		functions[e.ID] = true
-		at := e.Location.Span
-		if d := g.Definition; d != nil && d.Span.File == at.File && d.Span.StartByte <= at.StartByte && at.EndByte <= d.Span.EndByte {
-			own = true
+		function[e.ID] = e.Kind == analysis.FunctionEntryKind
+	}
+	for i := range s.Objects {
+		if s.Objects[i].ID == *g.ObjectID {
+			out = append(out, analysis.ObjectTieEntries(g.ObjectTie, &s.Objects[i], func(id string) bool { return function[id] })...)
 		}
 	}
-	var out []string
-	for _, id := range objects[*g.ObjectID].EntryIDs {
-		if !own || !functions[id] {
-			out = append(out, id)
-		}
-	}
-	return out
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // TestRegistrationSavedTies: on each blind fixture, the entries that a reader reads from a

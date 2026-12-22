@@ -282,7 +282,7 @@ bus.route("/pay", pay)              # line 4, entry e2
          "span":{"file":"app.py","start_line":2,"end_line":2,"start_byte":18,"end_byte":41}},
        "definition":{"name":"check_token","result_handed":false,"sha256":"ef01…",
          "span":{"file":"auth.py","start_line":4,"end_line":9,"start_byte":80,"end_byte":225}},
-       "object_id":"obj:v1:9a…","entry_ids":[],"placement":null,"limits":[],"lines_left_out":0}
+       "object_id":"obj:v1:9a…","object_tie":"all_entries","entry_ids":[],"placement":null,"limits":[],"lines_left_out":0}
     ],
     "untied_left_out":0,"untied_without_object":0}
 }
@@ -293,7 +293,8 @@ bus.route("/pay", pay)              # line 4, entry e2
 | `site.kind` | `value` (the name stands as a value, or a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
 | `definition` | The function, method, class or inline function of the project: display name or null, span and file digest. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Never null: a value that names no definition is the count `unresolved_values` of its object, not a row. |
 | `object_id` | The object the call is made on, or null. An object row is saved once, only when a saved row names it (by `object_id` or a placement group), and holds the entries whose own lines name it; `handed_to` lists only saved objects. |
-| `entry_ids` | The entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are read from the object row. When an existing reader adds entries (`placement` with the source `reader`), the row lists every entry it is tied to, those of its object included, so that `entry_ids` alone says what it reaches. A reader reads `entry_ids` when it is not empty, else the object row. |
+| `object_tie` | Which entries of the object row the row is tied to: `none`, `all_entries`, or `not_function_entries` (those not of the kind `function`: the row of a function entry, as two function entries are never tied to each other). Any value but `none` needs an object and reaches at least one of its entries. A row states its ties: a reader reads them from `entry_ids` and `object_tie`, never from the object row for a row whose `object_tie` is `none`. |
+| `entry_ids` | The entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are those of the object row that `object_tie` names. When an existing reader adds entries (`placement` with the source `reader`), the row lists every entry it is tied to, those of its object included, so that `entry_ids` alone says what it reaches. |
 | `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","group":null,"order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `group` or `cannot_tell`. `group` is null unless `reach` is `group`, which only the source `model` writes: then `{"by","object_id","path","kind"}` names one group of entries of one kind that [step 08](08-registration-question.md#4-decisions) listed, with `by` `object` (the row's object and objects handed to it), `named_object` (another object, by `object_id`) or `folder` (by `path`). Both readers count its members again from the saved rows. `order` is a number only from a reader that knows a whole chain. |
 | `limits` | A sorted subset of `conditional`, `object_unresolved`, `lines_left_out`, `entries_left_out` and `files_unread`. 06 does not set `entries_left_out`. |
 | `lines_left_out` | On a row: the further lines of the same definition after the budget of 64, more than 0 exactly with the limit `lines_left_out`. |
@@ -316,9 +317,8 @@ to it when the sink lies inside the definition's span in the same file and diges
 the place: it is listed with the card's callers, marked by its source, has no result of its own, and [section 3](#3-assigning-homes-and-counting-problems) counts it.
 
 Budgets are 64 saved lines for one definition, 64 untied rows for one file and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`.
-Both readers check the untied budgets as a ceiling: they count a row as untied when it has no entry of its own and no object with entries. The writer also saves
-untied the row of a function entry whose object holds only function entries; telling that row apart needs the definitions of the entries, which the check does
-not read. The readers' count is therefore never above the writer's, so a saved report always passes, and the check refuses only a report past the budgets. Count the two arrays and
+A language applies the budgets of a definition and a file; the scan applies the budgets of a file and of the scan once, after the languages merge. A row is untied
+when it states no entry: an empty `entry_ids` and the `object_tie` `none`. The scan's last budget and both readers count the same rows. Count the two arrays and
 every reference against the existing reader budgets. `SelectEntries` keeps only present entry IDs on objects and rows.
 
 For presentation, compare only inside one object: the entries on an object that do not have a function in their own lines. Show ten with an exact remainder and a

@@ -36,16 +36,13 @@ func registeredWith(t *testing.T, inv parse.Inventory, readers bool) (*analysis.
 	return r, analysis.SharedCode(r)
 }
 
-// savedTies are the entries a saved row is tied to: its entry_ids when it has them, else
-// the entries of its object (design 2.4; no function entry in these fixtures).
+// savedTies are the entries a saved row is tied to (design 2.4): its entry_ids and the
+// entries of its object that its object_tie reaches (no function entry in these fixtures).
 func savedTies(s *analysis.SharedCodeReport, g analysis.Registration) []string {
 	out := slices.Clone(g.EntryIDs)
-	if len(out) > 0 {
-		return out
-	}
-	for _, o := range s.Objects {
-		if g.ObjectID != nil && o.ID == *g.ObjectID {
-			out = append(out, o.EntryIDs...)
+	for i := range s.Objects {
+		if g.ObjectID != nil && s.Objects[i].ID == *g.ObjectID {
+			out = append(out, analysis.ObjectTieEntries(g.ObjectTie, &s.Objects[i], func(string) bool { return false })...)
 		}
 	}
 	slices.Sort(out)

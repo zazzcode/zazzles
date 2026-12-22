@@ -4163,6 +4163,7 @@
           }
         },
         "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
+        "object_tie": "none",
         "entry_ids": [
           "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8"
         ],
@@ -4202,6 +4203,7 @@
           }
         },
         "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
+        "object_tie": "all_entries",
         "entry_ids": [
           "entry:v1:14e98058de59f1356cdb3cde528eef8e9fcd1150639a6f9f8049150bb566c9e8",
           "entry:v1:77276a9be23a81f606ed46a39ffd6f5ff64be9bf00cc4255b39159edd3cceda9",
@@ -4243,6 +4245,7 @@
           }
         },
         "object_id": "obj:v1:af1999ba9b3e9690aebcf1f082a302b8f9101e2c6abcbbd863a130e375620a38",
+        "object_tie": "all_entries",
         "entry_ids": [],
         "placement": {
           "source": "reader",
@@ -4280,6 +4283,7 @@
           }
         },
         "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
+        "object_tie": "all_entries",
         "entry_ids": [],
         "placement": null,
         "limits": [],

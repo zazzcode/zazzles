@@ -80,7 +80,7 @@ type RegistrationRow struct {
 	// Untied says that the row would be saved untied, by the rules of an untied row: a
 	// selection that removes its last tied entry keeps it, untied, only then. OwnFunction
 	// says that its definition holds the function of a function entry, which ties it to no
-	// function entry.
+	// function entry: its saved object tie is then not_function_entries.
 	Untied, OwnFunction bool
 	// ReaderEntries and Placement are what an existing reader passes on, last
 	// (registrations_readers.go of a language): the entries that it records the line for,
@@ -618,8 +618,8 @@ func ties(at place, object *analysis.Span, fn *registrationEntry, entries []regi
 	}
 	switch {
 	case len(own) > 0:
-		// An own line ties by its own lines only: the saved row names them, and a reader
-		// reads the object's roster only for a row without them (design 2.4).
+		// An own line ties by its own lines only: the saved row names them, and its object
+		// tie is none (design 2.4).
 		return TieOwnLine, own
 	case len(same) > 0:
 		return TieSameObject, same
@@ -952,8 +952,8 @@ func EntryLabel(e analysis.EntryPoint) string {
 // them (design 2.4), with their IDs (design 2.5), and sets them on the report. A row
 // names its object by ID and, when it ties by its own lines, those entries; a row tied by
 // the same object names no entry, as the object's roster holds them, function entries
-// included. A line in a file without a digest gives no row: the readers could not check
-// it.
+// included, and states by its object tie which of them it is tied to. A line in a file
+// without a digest gives no row: the readers could not check it.
 func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts RegistrationFacts) {
 	if r == nil {
 		return
@@ -982,6 +982,7 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 	}
 	saved := &analysis.RegisteredFunctions{UntiedLeftOut: g.UntiedLeftOut, UntiedWithoutObject: g.UntiedWithoutObject}
 	objectIDs := map[analysis.Span]string{}
+	rosters := map[analysis.Span][]int{}
 	for _, o := range g.Objects {
 		sha, ok := digest(o.At.File)
 		if !ok {
@@ -995,7 +996,7 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		}
 		row := analysis.RegistrationObject{ID: id, Label: label, SHA256: sha, Span: o.At, EntryIDs: ids(slices.Concat(o.Entries, o.FunctionEntries)),
 			PackageValues: analysis.PackageValues{Total: o.PackageValues, Lines: []analysis.SourceLine{}}, UnresolvedValues: o.UnresolvedValues}
-		row.SetFunctionEntries(ids(o.FunctionEntries))
+		rosters[o.At] = slices.Concat(o.Entries, o.FunctionEntries)
 		for _, l := range o.PackageLines {
 			if sha, ok := digest(l.File); ok {
 				row.PackageValues.Lines = append(row.PackageValues.Lines, analysis.SourceLine{Span: l, SHA256: sha})
@@ -1029,7 +1030,7 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		if !ok {
 			continue
 		}
-		out := analysis.Registration{Site: analysis.RegistrationSite{Kind: kind, SHA256: sha, Span: row.Line}, EntryIDs: []string{},
+		out := analysis.Registration{Site: analysis.RegistrationSite{Kind: kind, SHA256: sha, Span: row.Line}, ObjectTie: analysis.ObjectTieNone, EntryIDs: []string{},
 			Limits: slices.Clone(row.Limits), LinesLeftOut: row.LinesLeftOut}
 		if row.Definition == nil {
 			continue // no rule gives such a row (a value that names no definition is a count)
@@ -1046,6 +1047,9 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 				continue
 			}
 			out.ObjectID = &id
+			if row.Tie == TieSameObject {
+				out.ObjectTie = objectTie(r, row.Tied, rosters[*row.ObjectAt])
+			}
 		}
 		switch {
 		case len(row.ReaderEntries) > 0:
@@ -1057,11 +1061,33 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		}
 		out.Placement = row.Placement
 		out.ID = analysis.RegistrationID(kind, row.Line, sha, definition)
-		out.SetUntied(row.Untied, row.OwnFunction)
+		out.SetUntied(row.Untied)
 		saved.Registrations = append(saved.Registrations, out)
 	}
 	saved.Canonical()
 	r.Registered = saved
+}
+
+// objectTie is the object tie of a row tied by the same object (design 2.4): the value
+// whose rule, read on the object's roster, gives exactly the entries that the collector
+// tied. A row of a function entry is tied to the roster less its function entries (two
+// function entries are never tied to each other). A tie that neither rule gives exactly is
+// not saved: a reader would read entries that the collector did not tie.
+func objectTie(r *analysis.AnalysisReport, tied, roster []int) string {
+	set := func(indexes []int) []int {
+		out := slices.Clone(indexes)
+		slices.Sort(out)
+		return slices.Compact(out)
+	}
+	want := set(tied)
+	if slices.Equal(set(roster), want) {
+		return analysis.ObjectTieAll
+	}
+	others := slices.DeleteFunc(slices.Clone(roster), func(i int) bool { return r.Entries[i].Kind == analysis.FunctionEntryKind })
+	if slices.Equal(set(others), want) {
+		return analysis.ObjectTieNotFunctions
+	}
+	return analysis.ObjectTieNone
 }
 
 // DefinitionLabel is the display label of the definition that spans exactly at, in the

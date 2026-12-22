@@ -42,6 +42,19 @@ const (
 	RegistrationLimitFilesUnread      = "files_unread"
 )
 
+// The ties of a row through its object (design 2.4, object_tie). A row states them: no
+// reader infers a tie from the object's roster.
+const (
+	// ObjectTieNone: the row is tied to no entry through its object.
+	ObjectTieNone = "none"
+	// ObjectTieAll: the row is tied to every entry of its object's roster.
+	ObjectTieAll = "all_entries"
+	// ObjectTieNotFunctions: the row is tied to the entries of its object's roster that are
+	// not of the kind function. It is the row of a function entry: two function entries
+	// are never tied to each other, nor one to itself.
+	ObjectTieNotFunctions = "not_function_entries"
+)
+
 // The values of a placement (design 2.4).
 const (
 	PlacementSourceReader = "reader"
@@ -63,6 +76,7 @@ type Registration struct {
 	Site       RegistrationSite       `json:"site"`
 	Definition *RegisteredDefinition  `json:"definition"`
 	ObjectID   *string                `json:"object_id"`
+	ObjectTie  string                 `json:"object_tie"`
 	EntryIDs   []string               `json:"entry_ids"`
 	Placement  *RegistrationPlacement `json:"placement"`
 	Limits     []string               `json:"limits"`
@@ -70,10 +84,8 @@ type Registration struct {
 	// 64 lines left out; the limit lines_left_out says the same.
 	LinesLeftOut int `json:"lines_left_out"`
 	// untied says that the row would be saved untied: when a selection removes its last
-	// tied entry it stays as an untied row, else it goes (SelectEntries). ownFunction says
-	// that the definition holds the function of a function entry on an object: such a row
-	// is not tied to the function entries of its object. Neither is saved.
-	untied, ownFunction bool
+	// tied entry it stays as an untied row, else it goes (SelectEntries). Not saved.
+	untied bool
 }
 
 // RegistrationSite is the line that hands the definition over.
@@ -111,7 +123,8 @@ type PlacementGroup struct {
 
 // RegistrationObject is one saved row of shared_code.objects: an object on which lines
 // hand functions over, with the entries whose own lines name it, a function entry by the
-// lines that hand its function over.
+// lines that hand its function over. A row says, by its object_tie, which of them it is
+// tied to.
 type RegistrationObject struct {
 	ID                      string           `json:"id"`
 	Label                   *string          `json:"label"`
@@ -123,9 +136,6 @@ type RegistrationObject struct {
 	HandedTo                []ObjectHandedTo `json:"handed_to"`
 	PackageValues           PackageValues    `json:"package_values"`
 	UnresolvedValues        int              `json:"unresolved_values"`
-	// functions are the function entries of EntryIDs. Not saved: a reader tells them by
-	// their kind.
-	functions []string
 }
 
 // ObjectHandedTo is one line that hands the object, with its entries, to another object.
@@ -177,32 +187,29 @@ func ObjectID(at Span, sha string) string {
 	return "obj:v1:" + hex.EncodeToString(sum[:])
 }
 
-// SetUntied marks a row that would be saved untied (SelectEntries keeps it, untied, when
-// it loses its last tied entry), and a row whose definition holds the function of a
-// function entry.
-func (g *Registration) SetUntied(untied, ownFunction bool) {
-	g.untied, g.ownFunction = untied, ownFunction
-}
+// SetUntied marks a row that would be saved untied: SelectEntries keeps it, untied, when
+// it loses its last tied entry.
+func (g *Registration) SetUntied(untied bool) { g.untied = untied }
 
-// SetFunctionEntries names the function entries among the entries of an object.
-func (o *RegistrationObject) SetFunctionEntries(ids []string) { o.functions = slices.Clone(ids) }
-
-// tiedBy gives the entries that a row is tied to by its object: the object's entries,
-// less its function entries for a row of a function entry.
-func (g *Registration) tiedBy(o *RegistrationObject) []string {
+// ObjectTieEntries gives the entries of the roster o that the object tie tie reaches:
+// every one, or those that function says are not function entries, or none (design 2.4).
+func ObjectTieEntries(tie string, o *RegistrationObject, function func(id string) bool) []string {
 	if o == nil {
 		return nil
 	}
-	if !g.ownFunction {
+	switch tie {
+	case ObjectTieAll:
 		return o.EntryIDs
-	}
-	var out []string
-	for _, id := range o.EntryIDs {
-		if !slices.Contains(o.functions, id) {
-			out = append(out, id)
+	case ObjectTieNotFunctions:
+		var out []string
+		for _, id := range o.EntryIDs {
+			if !function(id) {
+				out = append(out, id)
+			}
 		}
+		return out
 	}
-	return out
+	return nil
 }
 
 // AddRegistered joins the rows of another language report. Rows and objects of one ID
@@ -233,7 +240,9 @@ func (g *RegisteredFunctions) Canonical() {
 			last.Limits = append(last.Limits, row.Limits...)
 			last.LinesLeftOut += row.LinesLeftOut
 			last.untied = last.untied && row.untied
-			last.ownFunction = last.ownFunction || row.ownFunction
+			if last.ObjectTie == ObjectTieNone {
+				last.ObjectTie = row.ObjectTie
+			}
 			if last.Placement == nil {
 				last.Placement = row.Placement
 			}
@@ -252,7 +261,6 @@ func (g *RegisteredFunctions) Canonical() {
 		if n := len(objects); n > 0 && objects[n-1].ID == o.ID {
 			last := &objects[n-1]
 			last.EntryIDs = append(last.EntryIDs, o.EntryIDs...)
-			last.functions = append(last.functions, o.functions...)
 			last.HandedTo = append(last.HandedTo, o.HandedTo...)
 			last.PackageValues.Total += o.PackageValues.Total
 			last.PackageValues.Lines = append(last.PackageValues.Lines, o.PackageValues.Lines...)
@@ -265,7 +273,7 @@ func (g *RegisteredFunctions) Canonical() {
 	}
 	for i := range objects {
 		o := &objects[i]
-		o.EntryIDs, o.functions = sortedSet(o.EntryIDs), sortedSet(o.functions)
+		o.EntryIDs = sortedSet(o.EntryIDs)
 		slices.SortFunc(o.HandedTo, compareHandedTo)
 		o.HandedTo = slices.CompactFunc(o.HandedTo, func(a, b ObjectHandedTo) bool { return compareHandedTo(a, b) == 0 })
 		slices.SortFunc(o.PackageValues.Lines, func(a, b SourceLine) int { return compareSpans(a.Span, b.Span) })
@@ -324,46 +332,35 @@ func compareSpans(a, b Span) int {
 
 // selectRegistered keeps the entries of the selection on the rows and objects (06 section
 // 4, "Selection"): an object counts the entries it lost in entries_outside_selection; a
+// row whose object keeps no entry that its object tie reaches is no longer tied by it; a
 // row that loses every tied entry stays as untied when it would have been saved untied,
-// else it goes. A row never moves to another entry. The rows that become untied count in
-// the budgets of untied rows (budgetUntied); a row past them goes and is counted in
-// untied_left_out.
-func (g *RegisteredFunctions) selectRegistered(keep map[string]bool) {
+// else it goes. A row never moves to another entry: it keeps only ties that it states.
+// function says which kept entries are function entries. The rows that become untied
+// count in the budgets of untied rows (budgetUntied); a row past them goes and is counted
+// in untied_left_out.
+func (g *RegisteredFunctions) selectRegistered(keep map[string]bool, function func(id string) bool) {
 	if g == nil {
 		return
 	}
 	objects := map[string]*RegistrationObject{}
-	before := map[string]RegistrationObject{}
 	for i := range g.Objects {
 		o := &g.Objects[i]
-		before[o.ID] = RegistrationObject{EntryIDs: slices.Clone(o.EntryIDs), functions: slices.Clone(o.functions)}
 		o.EntryIDs = slices.DeleteFunc(o.EntryIDs, func(id string) bool {
 			if !keep[id] {
 				o.EntriesOutsideSelection++
 			}
 			return !keep[id]
 		})
-		o.functions = slices.DeleteFunc(o.functions, func(id string) bool { return !keep[id] })
 		objects[o.ID] = o
 	}
 	rows := g.Registrations[:0]
 	for _, row := range g.Registrations {
-		tied := len(row.EntryIDs) > 0
-		if !tied && row.ObjectID != nil {
-			if was, ok := before[*row.ObjectID]; ok {
-				tied = len(row.tiedBy(&was)) > 0
-			}
-		}
-		ownLines := len(row.EntryIDs) > 0
+		tied := len(row.EntryIDs) > 0 || row.ObjectTie != ObjectTieNone
 		row.EntryIDs = slices.DeleteFunc(row.EntryIDs, func(id string) bool { return !keep[id] })
-		still := len(row.EntryIDs) > 0
-		byObject := !still && row.ObjectID != nil && len(row.tiedBy(objects[*row.ObjectID])) > 0
-		switch {
-		case ownLines && !still && byObject:
-			// Read without its own entries, the row would stand for the entries of its
-			// object: it would move to other entries.
-			continue
-		case tied && !still && !byObject && !row.untied:
+		if row.ObjectTie != ObjectTieNone && (row.ObjectID == nil || len(ObjectTieEntries(row.ObjectTie, objects[*row.ObjectID], function)) == 0) {
+			row.ObjectTie = ObjectTieNone
+		}
+		if tied && len(row.EntryIDs) == 0 && row.ObjectTie == ObjectTieNone && !row.untied {
 			continue
 		}
 		rows = append(rows, row)
@@ -391,10 +388,6 @@ func (g *RegisteredFunctions) budgetUntied() {
 	if g == nil {
 		return
 	}
-	objects := map[string]*RegistrationObject{}
-	for i := range g.Objects {
-		objects[g.Objects[i].ID] = &g.Objects[i]
-	}
 	rows := g.Registrations
 	order := make([]int, len(rows))
 	for i := range order {
@@ -412,7 +405,7 @@ func (g *RegisteredFunctions) budgetUntied() {
 	drop := map[int]bool{}
 	perFile, untied := map[string]int{}, 0
 	for _, i := range order {
-		if !savedUntied(rows[i], objects) {
+		if !savedUntied(rows[i]) {
 			continue
 		}
 		if perFile[rows[i].Site.Span.File] >= registrationUntiedPerFile || untied >= registrationUntiedPerScan {
@@ -433,10 +426,10 @@ func (g *RegisteredFunctions) budgetUntied() {
 	g.objectsOfRows()
 }
 
-// savedUntied says that a reader counts a saved row as untied: no entries of its own
-// lines, and no object with entries.
-func savedUntied(g Registration, objects map[string]*RegistrationObject) bool {
-	return len(g.EntryIDs) == 0 && (g.ObjectID == nil || objects[*g.ObjectID] == nil || len(objects[*g.ObjectID].EntryIDs) == 0)
+// savedUntied says that a reader counts a saved row as untied: it states no entry, in
+// entry_ids or through its object.
+func savedUntied(g Registration) bool {
+	return len(g.EntryIDs) == 0 && g.ObjectTie == ObjectTieNone
 }
 
 // registeredReport is the saved form of the rows, for SharedCode: empty arrays when the
@@ -466,8 +459,9 @@ const (
 // are well formed, unique, sorted and derived from their sites, definitions and places;
 // spans and digests that the readers accept, the digest equal to the file's where files
 // lists it; every object and entry reference resolved; no object that no row names; sorted
-// lists; known site kinds, limits and placements; and the budgets kept, a row with
-// entries of its own lines or an object with entries not being counted as untied.
+// lists; known site kinds, limits, object ties and placements; an object tie that reaches
+// an entry of the row's object; and the budgets kept, a row being untied when it states no
+// entry.
 func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 	if s.Registrations == nil || s.Objects == nil {
 		return errors.New("shared_code.registrations: non-null registrations and objects arrays are required under rule 4")
@@ -486,9 +480,10 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 		return sharedSpanValid(at) && sharedPathSafe(at.File) && at.StartLine > 0 && at.EndLine >= at.StartLine &&
 			validSavedDigest(sha) && (!listed || digest == sha)
 	}
-	entries := map[string]bool{}
+	entries, functions := map[string]bool{}, map[string]bool{}
 	for _, e := range r.Entries {
 		entries[e.ID] = true
+		functions[e.ID] = e.Kind == FunctionEntryKind
 	}
 	knownEntries := func(ids []string) bool {
 		for i, id := range ids {
@@ -548,7 +543,7 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 		if !registrationIDPattern.MatchString(g.ID) || i > 0 && s.Registrations[i-1].ID >= g.ID {
 			return fmt.Errorf("%s.id: malformed, duplicate or unsorted registration ID", at)
 		}
-		if err := validateRegistration(g, line, knownEntries, objects); err != nil {
+		if err := validateRegistration(g, line, knownEntries, objects, func(id string) bool { return functions[id] }); err != nil {
 			return fmt.Errorf("%s.%w", at, err)
 		}
 		var definition *Span
@@ -568,13 +563,9 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 		if p := g.Placement; p != nil && p.Group != nil && p.Group.ObjectID != nil {
 			used[*p.Group.ObjectID] = true
 		}
-		// A ceiling, not the writer's count (06, lead decision 4): this counts a row as
-		// untied only with no entry of its own and no object with entries. The collector
-		// also saves untied the row of a function entry whose object holds only function
-		// entries (SetUntied); telling that row apart needs the definitions of the entries,
-		// which this check does not read. So this count is never above the writer's, a saved
-		// report always keeps these budgets, and the check refuses only a report past them.
-		if savedUntied(*g, objects) {
+		// The rows that the scan's last budget counts (budgetUntied): a row that states no
+		// entry, in entry_ids or through its object.
+		if savedUntied(*g) {
 			perFile[g.Site.Span.File]++
 			untied++
 			if perFile[g.Site.Span.File] > registrationUntiedPerFile || untied > registrationUntiedPerScan {
@@ -591,7 +582,7 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 }
 
 // validateRegistration checks one row against the closed lists of design 2.4.
-func validateRegistration(g *Registration, line func(Span, string) bool, knownEntries func([]string) bool, objects map[string]*RegistrationObject) error {
+func validateRegistration(g *Registration, line func(Span, string) bool, knownEntries func([]string) bool, objects map[string]*RegistrationObject, function func(string) bool) error {
 	switch g.Site.Kind {
 	case RegistrationSiteValue, RegistrationSiteInline, RegistrationSiteText, RegistrationSiteReader:
 	default:
@@ -621,6 +612,15 @@ func validateRegistration(g *Registration, line func(Span, string) bool, knownEn
 	}
 	if g.ObjectID != nil && objects[*g.ObjectID] == nil {
 		return errors.New("object_id: names no object")
+	}
+	switch g.ObjectTie {
+	case ObjectTieNone:
+	case ObjectTieAll, ObjectTieNotFunctions:
+		if g.ObjectID == nil || len(ObjectTieEntries(g.ObjectTie, objects[*g.ObjectID], function)) == 0 {
+			return errors.New("object_tie: reaches no entry of the row's object")
+		}
+	default:
+		return errors.New("object_tie: unknown value")
 	}
 	if !knownEntries(g.EntryIDs) {
 		return errors.New("entry_ids: unknown, duplicate or unsorted entry")

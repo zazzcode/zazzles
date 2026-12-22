@@ -116,7 +116,7 @@ func TestMaintenanceRuntimeRowsPythonPHP(t *testing.T) {
 		if m == nil {
 			t.Fatal("no maintenance object")
 		}
-		if m.AsOf != "2026-12-12" || m.Packages == nil || len(m.Packages) != 0 || m.Notice != "Package freshness covers npm and pnpm." {
+		if m.AsOf != "2026-12-12" || m.Packages == nil || len(m.Packages) != 0 || m.Notice != "Package freshness covers npm, pnpm and Yarn." {
 			t.Errorf("maintenance header: %+v", m)
 		}
 		if !reflect.DeepEqual(m.Runtime, want) {

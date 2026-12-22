@@ -248,7 +248,9 @@ are two real ways to one route. No refresh of published samples.
   which has a copy for each mount with a text prefix today, gets one more entry with the known
   path and the gap for the mounts that are not read; such a mount was skipped with nothing that
   said so. A dictionary splat (`**options`) at a mount or where the router is made can hold the
-  prefix, so the mount is not read.
+  prefix, so the mount is not read, unless the call names the prefix itself: Python refuses a
+  keyword that is given twice (review pass 6). `None` where the router is made is no prefix;
+  at a mount or as the path of a namespace it counts as not literal (pinned, a follow-up).
 - **Only an object that holds routes below an application can have a Python prefix that is not
   read:** a Blueprint, a router, a namespace. An application has none, so its options
   (`FastAPI(**settings)`) and an argument that is not text give no gap, and its routes are as
@@ -278,7 +280,7 @@ per mount chain (444).
 | A generated Python route on a mounted Blueprint loses every gap of its registration (`copy.gaps = nil`) | Pinned in `TestRouteIdentity` (`langpy`): mounted, the entry has no `python_decorator_unresolved` | It adds a gap to requests of such routes: needs its own row and a Python comparison |
 | A Node route written on the parameter of a function of the same file does not get the prefix of the router that the call passes; a router that such a function mounts on its parameter with a read call keeps its own path and says the sentence at that call (review pass 3) | `TestRouteIdentityParameterInItsOwnFile` (`langjs`) holds the wanted path and is skipped; `a read mount of the parameter of a function of the same file` holds the sentence. The edges of the mount without a path (review pass 5) are pinned in `TestRouteIdentityPrefixUnread`: `NO, LIMIT: a read mount of the parameter without a path on a router with a prefix` and the two `LIMIT` cases after it | Entry names and IDs of such routes change: needs the 15-app comparison |
 | Packet v1 `same_operation` keeps the first 64 peers by work ID, which depends on the digest of the findings file | Not changed | Changes the v1 order once |
-| The other silent prefixes: a Python router mounted once on a router, or once on an application that another one mounts (review pass 3); generated Python routes of a Blueprint that is mounted on routers, on a parameter or on a mounted application (a copy for each mount on a name of the file, no gap, while a decorated route of the same Blueprint keeps the gap; review passes 2 and 3); the Python reader without a framework; a PHP group whose prefix is not text | Pinned in `TestRouteIdentity` (`langpy`, `langphp`); the generated routes as `PIN: a generated route of a Blueprint mounted on two routers` and `PIN: a generated route of a Blueprint mounted twice on an application that another one mounts`; the single include as `PIN: a router included once on an application that another one mounts` | [Excluded](#3-scope), same saved fact |
+| The other silent prefixes: a Python router mounted once on a router, or once on an application that another one mounts (review pass 3); generated Python routes of a Blueprint that is mounted on routers, on a parameter or on a mounted application (a copy for each mount on a name of the file, no gap, while a decorated route of the same Blueprint keeps the gap; review passes 2 and 3); the Python reader without a framework; a PHP group whose prefix is not text; `None` as the prefix of a Python mount or as the path of a namespace, which has the gap but not the right path (review pass 6) | Pinned in `TestRouteIdentity` (`langpy`, `langphp`); the generated routes as `PIN: a generated route of a Blueprint mounted on two routers` and `PIN: a generated route of a Blueprint mounted twice on an application that another one mounts`; the single include as `PIN: a router included once on an application that another one mounts` | [Excluded](#3-scope), same saved fact |
 | **Python: one entry per mount chain** (M.8, taken out of this step by the owner, 2026-12-21; [issue 444](https://github.com/zazzcode/zazzles/issues/444)) | A Python router with two or more mounts keeps one entry with the last prefix and the gap; `TestPythonRouterTwoMounts` (`langpy`) holds it | A spec of its own, opened by the lead: entries come from chains of read mounts; the path is the joined literal prefixes; the top of a chain gets the fact that the path can lack a prefix only when the project puts it together with another object that holds routes somewhere that is not read as a mount. It changes entries and IDs: needs its own rows and a Python comparison |
 | A package that owns the application and mounts a handed router itself | Documented limit, [issue 424](https://github.com/zazzcode/zazzles/issues/424) | Owner decision |
 
@@ -500,3 +502,14 @@ Node rule for a read mount of a parameter without a path decides by the form of 
 three edges are pinned as limits and get no third condition, the guide says when `/list` is the
 whole path. Sand: What may change names two Python forms that the one collector reads
 differently; rule M.1 is worded per language; the follow-up of M.8 links issue 444.
+
+2026-12-21 · Review pass 6 · Section 4. Pebble 1: the Node search for calls that are not read
+asked for the ways of routers before the routes did, so with routers mounted in a circle or
+deeper than 32 levels the entries, the uses and the mount of `router_mount_limit` differed from
+the parent's. What the search kept and counted is put back after it; `TestRouteIdentityMountLimitsAsBefore`
+holds the parent's entries, uses and limits. Pebble 2: Python options beside a prefix that the
+call names open nothing. `None` where a router is made is no prefix, as on the parent; `None`
+at a mount (the Blueprint keeps its own prefix) and as the path of a namespace (the path of its
+name) keep the parent's path with the gap and are pinned, since the right path moves the ID.
+Sand: the guide's sentence on the Blueprint's own prefix, and a pin of the literal prefix among
+the options of an application.

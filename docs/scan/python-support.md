@@ -70,11 +70,16 @@ Django `include` adds the prefix of the including file.
 
 The prefix must be a literal text. A prefix that is not literal, at the mount or where the Blueprint or router is
 made, such as `url_prefix=os.environ.get('API_PREFIX')`, is left out of the path, and the route has the gap
-`route_mount_unresolved`: a part of the prefix is not read and the path is shown without it. Options passed as
-`**options`, at the mount or where the Blueprint or router is made, can hold a prefix and count the same. Options of the
-application itself, `app = FastAPI(**settings)`, hold no prefix of its routes and give no gap. On a Blueprint mount it
-also takes away the Blueprint's own prefix, so `/own/list` is shown as `/list`. On `include_router` the router's own
-prefix stays. Compare the paths of such routes with your application.
+`route_mount_unresolved`: a part of the prefix is not read and the path is shown without it. On a Blueprint mount a
+prefix that is not literal also takes away the Blueprint's own prefix, so `/own/list` is shown as `/list`. On
+`include_router` the router's own prefix stays. Compare the paths of such routes with your application.
+
+Options passed as `**options`, at the mount or where the Blueprint or router is made, can hold a prefix and give the
+same gap, unless the call names the prefix itself: `app.include_router(router, prefix='/v1', **options)` is read as
+`/v1` with no gap. With `**options` alone on a Blueprint mount the Blueprint's own prefix stays: `/own/list` with the
+gap. Options of the application itself, `app = FastAPI(**settings)`, hold no prefix of its routes and give no gap.
+`url_prefix=None` where a Blueprint is made is no prefix. `None` at a mount or as the `path` of a Flask-RESTX
+namespace counts as not literal.
 
 A Blueprint or router must be mounted exactly once. When it is mounted twice or more, or no mount is found, each of
 its routes is listed once and has the gap `route_mount_unresolved`. A Blueprint mounted at `/v1` and at `/v2` gives

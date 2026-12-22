@@ -743,6 +743,11 @@ In `TestRegistrationCollectorNamesNothing` scan the new source files for the nam
 frameworks, queues and libraries that the repository's existing readers and test fixtures
 mention. The list lives in the test alone.
 
+**Run manifest inputs.** The parity of 06.3 and 06.9 covers `findings.json` and the outputs. With the collection on,
+the inputs of `scan-run.json` may gain observations: the lookup of a file's manifest unit records `auxiliary_text` reads
+of `package.json` files that are missing (vuln-django-play-plus gains 7, found by review pass 2). `target.inputs_sha256`
+is unchanged; the record is true and changes no output.
+
 **Use and cost** · The JavaScript reader resolves the uses of one function on demand. This
 step asks for many functions. Measure the scan time on the application with the most entries
 and on a synthetic file with 2,000 registrations on one object. Count lines visited, rows,
@@ -939,3 +944,10 @@ changed outside its table, each with why (06.G).
 ID, rows in source order and `shared_code.file_digests` for files that `files` does not list. Schema v4, both readers,
 the corpus, design 2.4 and 2.5, 07 and the public schema guide follow. Point 4, bytes, passes in all 15 applications
 (section 7).
+
+2026-12-22 · Review pass 2 · A location of rule 4 is saved only in a file whose path passes the readers' path rule:
+the full-name search reads only safely named configuration and deploy files, and the writer checks the rule for every
+location; a line it cuts is counted nowhere, as no count of this contract is for a line the readers could not check. The
+Agent's registration ID recipe is pinned to the scanner's vector, and the corpus lists the IDs the scanner's reader
+derives for each capture, which the Agent derives again. Row 9 of the supported scenarios states the Python decorator
+order; section 7 notes the run manifest's added input observations.

@@ -11,7 +11,11 @@ Index strategies by observed trigger. The Lead chooses between eligible routes. 
 Expose a read-only dependency relationship report before trials. Bind it to the exact
 objective, baseline side and saved run. Index affected copies by project and ID. Preserve
 every observed manifest and declaring package, including shared children. Intersect
-direct upgrade recommendations with path-backed copy references. Report reachable and
+direct upgrade recommendations with path-backed copy references. A recommendation
+whose manifest edits move the controller's package to the controller's location in
+several declaring manifests, its own among them, projects for each declaring parent,
+which lists the other manifests. An edit of another package or location drops the
+projection. Report reachable and
 projected copies separately. A verified candidate may report which groups were tested
 together. Membership gives no clearance, causal attribution or execution authority.
 Reject mismatched requested evidence. Missing hints leave ordinary verification available.
@@ -43,3 +47,9 @@ failure alongside a different successful trial. Require verified external
 prerequisites at proposal. Reopening a prerequisite invalidates pending
 dependent reviews and approvals transitively, including shared groups.
 Reconcile active dependent claims and verified groups first.
+
+## Change log
+
+- 2026-12-22: `relations` keeps the recommendation of a declaration shared by several
+  workspace members (Audit #461 lists every declaring manifest in `manifest_edits`) and
+  adds the additive `shared_manifests` field to each such parent.

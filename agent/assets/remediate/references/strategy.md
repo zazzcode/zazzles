@@ -18,7 +18,9 @@ with the supporting resolver, lockfile and audit evidence.
 minor and major versions that need no caller edits. Consider a
 lock refresh within declared ranges. Use `relations` to identify the controlling
 manifest, parent, shared children and full recommended action set. Prefer a parent
-that clears several children when the paths and trial support it. Reachable copies
+that clears several children when the paths and trial support it. A parent's
+`shared_manifests` names the other members that declare the same package; edit
+them together in one unit. Reachable copies
 may exceed the recommendation's projected coverage. Never add parent totals or
 infer clearance from projection. Let `compare` partition and reconcile.
 

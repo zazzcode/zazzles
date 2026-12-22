@@ -141,7 +141,7 @@ version 11 bundle needs `ingest --raw --reevaluate`.
 Evaluator version 13 adds the optional `action.edits` of a
 [dependency record](records.md#digest-and-dependency-records), the other declarations one
 action edits. It covers the output changes made since version 12: a linked workspace member's
-repeat of its own declaration is judged as its manifest edit, not as a pin that blocks the
+repeat of its own declaration is judged as its manifest edit (`member_manifest_edit`), not as a pin that blocks the
 parent's release, and a shared declaration's bump has one command for each manifest it edits.
 A version 12 bundle needs `ingest --raw --reevaluate`.
 

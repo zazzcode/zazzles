@@ -139,8 +139,8 @@ build at
 changed only in its remediation digest. Each run keeps its original `generated_at`. capital's
 fresh run used evaluator version 12. On December 22, 2026, all nine samples were re-evaluated
 the same way from their saved runs by evaluator version 13, with the same result: only
-`candidate_evaluation_version` and the remediation digest changed. The raw run folder, trials and dependency
-stream are not published. For actual remediation, run Audit on the application.
+`candidate_evaluation_version` and the remediation digest changed. The raw run folder, trials
+and dependency stream are not published. For actual remediation, run Audit on the application.
 
 **Findings** and **Recommendations** open indented, searchable JSON views. Use their
 download links for the exact original bytes and matching digests. Rebuild the views with

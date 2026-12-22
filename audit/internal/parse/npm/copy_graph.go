@@ -109,6 +109,32 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 	return graph, nil
 }
 
+// LocalDirectories lists the directories, relative to the lockfile's directory, that a v2 or v3
+// lockfile links to and records as packages of their own, workspace members included: npm
+// installs their dependencies from this lockfile, npm audit reads them from it, and CopyGraph
+// walks their dependencies (a member's development dependencies too, another directory's not).
+// An unreadable or v1 lockfile lists none.
+func LocalDirectories(data []byte) []string {
+	lock, err := readLockfile(data)
+	if err != nil {
+		return nil
+	}
+	var dirs []string
+	for _, entry := range lock.Packages {
+		if entry == nil || !entry.Link || !safeCopyLocation(entry.Resolved) {
+			continue
+		}
+		if _, _, installed := installation(entry.Resolved); installed {
+			continue
+		}
+		if target := lock.Packages[entry.Resolved]; target != nil && !target.Link {
+			dirs = append(dirs, entry.Resolved)
+		}
+	}
+	slices.Sort(dirs)
+	return slices.Compact(dirs)
+}
+
 func safeCopyLocation(location string) bool {
 	return location != "" && location != "." && location != ".." && !path.IsAbs(location) &&
 		path.Clean(location) == location && !strings.HasPrefix(location, "../") &&

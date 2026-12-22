@@ -188,17 +188,15 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 			inside = append(inside, e.handlers...)
 		}
 	}
-	// objectsHandedIn are the parameter bindings that a call of the project hands an object
-	// of the project to (V6): such a parameter is a positive sign of an untied row.
-	objectsHandedIn := map[analysis.Span]bool{}
-	for _, v := range uses.Values {
-		if v.Kind == CallValueObject && v.ReceiverAt != nil && !insideAny(v.Line, inside) {
-			objectsHandedIn[*v.ReceiverAt] = true
-		}
-	}
+	// parameters says, for each parameter binding (V6), whether a call of the project hands
+	// it an object of the project: only then is it a positive sign of an untied row.
+	parameters := map[analysis.Span]bool{}
 	for at := range uses.Parameters {
-		if !objectsHandedIn[at] {
-			objectsHandedIn[at] = false
+		parameters[at] = false
+	}
+	for _, v := range uses.Values {
+		if v.Kind == CallValueObject && v.ReceiverAt != nil && uses.Parameters[*v.ReceiverAt] && !insideAny(v.Line, inside) {
+			parameters[*v.ReceiverAt] = true
 		}
 	}
 	units := unitsOf(r, facts.Unit)
@@ -228,7 +226,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		if !keepUntied(row, fn, facts.Called) || units.browserOnly(row.Line.File) {
 			continue
 		}
-		if !positive(row, objectsHandedIn) {
+		if !positive(row, parameters) {
 			out.UntiedWithoutObject++
 			continue
 		}
@@ -643,17 +641,17 @@ func (u manifestUnits) browserOnly(file string) bool {
 }
 
 // positive applies the positive sign of an untied row: its object is an object of the
-// project (a parameter only when a call of the project hands it one, handed), or its
+// project (a parameter only when a call of the project hands it one: parameters), or its
 // value is a full name in text.
-func positive(row RegistrationRow, handed map[analysis.Span]bool) bool {
+func positive(row RegistrationRow, parameters map[analysis.Span]bool) bool {
 	if row.Site == SiteText {
 		return true
 	}
 	if row.ObjectAt == nil {
 		return false
 	}
-	if bound, parameter := handed[*row.ObjectAt]; parameter {
-		return bound
+	if handed, parameter := parameters[*row.ObjectAt]; parameter {
+		return handed
 	}
 	return true
 }

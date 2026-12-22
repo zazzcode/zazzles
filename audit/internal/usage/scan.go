@@ -21,10 +21,13 @@ var lockfileNames = []string{"package-lock.json", "npm-shrinkwrap.json", "pnpm-l
 // any level: a nested Yarn project writes its own.
 var pnpFileNames = []string{".pnp.cjs", ".pnp.js", ".pnp.loader.mjs", ".pnp.data.json"}
 
-// installLogNames are the logs a failed install leaves in the project directory: Yarn 1's
-// yarn-error.log copies the whole package.json and yarn.lock, and the npm 3 and older and
-// pnpm debug logs name the package and its node_modules paths. They are never scanned.
-var installLogNames = []string{"yarn-error.log", "yarn-debug.log", "npm-debug.log", ".pnpm-debug.log"}
+// installLogNames are the logs a failed install or command leaves in the project directory.
+// Yarn 1's yarn-error.log copies the whole package.json and yarn.lock. npm before 4.2 wrote
+// npm-debug.log there; pnpm 4 and earlier wrote pnpm-debug.log, and later pnpm writes
+// .pnpm-debug.log there when node_modules is missing; Lerna writes lerna-debug.log in the
+// directory it ran in. These debug logs name packages and their node_modules paths. They
+// are never scanned.
+var installLogNames = []string{"yarn-error.log", "yarn-debug.log", "npm-debug.log", "pnpm-debug.log", ".pnpm-debug.log", "lerna-debug.log"}
 
 // generatedInstallFile reports a lockfile, Plug'n'Play file or install log name.
 func generatedInstallFile(name string) bool {

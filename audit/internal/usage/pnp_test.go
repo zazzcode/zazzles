@@ -53,8 +53,9 @@ func TestUsageSkipsYarnPnPFiles(t *testing.T) {
 }
 
 // Leftover package-manager logs in the project directory, as each tool writes them. Yarn 1's
-// yarn-error.log copies the whole package.json and yarn.lock; npm 3 and older, and pnpm when
-// node_modules is missing, write their debug logs beside package.json too.
+// yarn-error.log copies the whole package.json and yarn.lock; npm before 4.2, pnpm 4 and
+// earlier (pnpm-debug.log), later pnpm when node_modules is missing (.pnpm-debug.log) and
+// Lerna write their debug logs beside package.json too.
 const (
 	yarnErrorLog = `Arguments: 
   /usr/local/bin/node /usr/local/bin/yarn install
@@ -101,6 +102,14 @@ verbose 1.2 Copying "/Users/me/Library/Caches/Yarn/v6/npm-zz-dep-1.0.0/node_modu
 16 verbose pkgid zz-dep@1.0.0
 17 error zz-dep@1.0.0 postinstall: ` + "`node install.js`" + `
 `
+	lernaDebugLog = `0 silly argv { _: [ 'run' ], script: 'build' }
+1 info cli using local version of lerna
+2 verbose rootPath /app
+3 error Error: Cannot find module 'zz-dep'
+3 error Require stack:
+3 error - /app/node_modules/zz-dep/index.js
+3 error - /app/packages/a/build.js
+`
 	pnpmDebugLog = `{
   "0 debug pnpm:scope": {"selected": 1},
   "1 error pnpm": {
@@ -119,19 +128,34 @@ verbose 1.2 Copying "/Users/me/Library/Caches/Yarn/v6/npm-zz-dep-1.0.0/node_modu
 )
 
 // TestUsageSkipsPackageManagerLogs: a leftover install log is generated, not hand-written; it
-// names the declared dependency the way a lockfile does, so it must not count as a reference.
+// names the declared dependency the way a lockfile does, so it is never read, at any directory
+// level, and one over the per-file limit does not make the scan incomplete.
 func TestUsageSkipsPackageManagerLogs(t *testing.T) {
 	logs := map[string]string{"yarn-error.log": yarnErrorLog, "yarn-debug.log": yarnDebugLog,
-		"npm-debug.log": npmDebugLog, ".pnpm-debug.log": pnpmDebugLog}
+		"npm-debug.log": npmDebugLog, "pnpm-debug.log": pnpmDebugLog, ".pnpm-debug.log": pnpmDebugLog,
+		"lerna-debug.log": lernaDebugLog}
 	for name, content := range logs {
 		t.Run(name, func(t *testing.T) {
 			files := map[string]string{"src/index.js": "module.exports = 1;\n", name: content, "packages/a/" + name: content}
-			res := scanTree(files, named("zz-dep")...)
+			c := counting(tree(files))
+			res := Scan(c, Request{Root: ".", Dependencies: named("zz-dep")})
 			if r := res.Dependencies["zz-dep"]; !res.Complete || r.Status != StatusNotFound || len(r.Mentions) != 0 {
 				t.Fatalf("complete %v limit %q: %+v", res.Complete, res.Limit, r)
 			}
+			for opened := range c.opens {
+				if opened != "src/index.js" {
+					t.Errorf("read %s", opened)
+				}
+			}
 		})
 	}
+	t.Run("a log over the size limit does not make the scan incomplete", func(t *testing.T) {
+		files := map[string]string{"src/index.js": "module.exports = 1;\n", "yarn-error.log": yarnErrorLog + strings.Repeat("padding\n", 64)}
+		res := Scan(tree(files), Request{Root: ".", Dependencies: named("zz-dep"), Limits: Limits{FileBytes: 256}})
+		if r := res.Dependencies["zz-dep"]; !res.Complete || res.Limit != "" || r.Status != StatusNotFound {
+			t.Fatalf("complete %v limit %q: %+v", res.Complete, res.Limit, r)
+		}
+	})
 }
 
 // TestUsageReadsFilesNearGeneratedNames: only the generated names themselves are skipped. A

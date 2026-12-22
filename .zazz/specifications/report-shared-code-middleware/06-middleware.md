@@ -209,6 +209,10 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
   A line that is an entry's registration ties by its own line only: it is not also tied by the
   same object to the other entries on that object. `router.get("/orders", requireLogin, list)`
   ties `requireLogin` to `GET /orders` and to no other route of `router`.
+  A mark is an own line of an entry only when the mark's target holds the entry's handler (a
+  mark on the handler or on its class), or when the mark itself holds the registration. A
+  reader that records a whole class as the registration of each of its routes does not make a
+  mark on one method an own line of another method's route.
 
   `object_unresolved` is for a line whose object is a name of the project that could stand for
   more than one binding, such as a parameter. A line whose receiver is a name of a package (the
@@ -692,3 +696,8 @@ C2 and C3 are reader limits (a JavaScript route by a call not named after an HTT
 `mount(path, Class::class)`): 06.1 and section 7 now allow differences that come from entries
 today's readers do not record, each listed with its clause. 06 never sets `entries_left_out`.
 06.U names the two reader limits.
+
+2026-12-21 · Implementation, lead-accepted forks · Section 4: a mark ties by its own line
+only through a target that holds the handler, or when it holds the registration itself
+(`TestRegistrationTiesWholeClassOrigin`). Function entries are known by their kind; a file
+that a server opens by its path has no registration of its own.

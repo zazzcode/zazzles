@@ -128,7 +128,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 	entries := registrationEntries(r)
 	classes := classSpans(uses)
 	for i := range entries {
-		readEntry(&entries[i], uses, classes)
+		readEntry(&entries[i], uses)
 	}
 	functions := functionSpans(uses)
 
@@ -168,7 +168,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 			TopLevel: !insideAny(u.Line, functions)}
 		row.Object, row.ObjectAt, row.Limits = objectOf(u.Receiver, u.ReceiverAt, u.ReceiverPackage, u.Conditional)
 		fn := functionEntryOf(u.Definition, entries)
-		row.Tie, row.Tied = ties(u.Line, row.ObjectAt, fn, entries)
+		row.Tie, row.Tied = ties(u.Line, isMark(u), row.ObjectAt, fn, entries)
 		if row.Tie == TieNone && !keepUntied(row, fn, called) {
 			continue
 		}
@@ -201,7 +201,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, called fu
 			row := RegistrationRow{Site: SiteValue, Line: v.Line, TopLevel: !insideAny(v.Line, functions)}
 			row.Object, row.ObjectAt, row.Limits = objectOf(v.Receiver, v.ReceiverAt, false, v.Conditional)
 			row.Limits = append(row.Limits, LimitDefinitionUnresolved)
-			row.Tie, row.Tied = ties(v.Line, row.ObjectAt, nil, entries)
+			row.Tie, row.Tied = ties(v.Line, false, row.ObjectAt, nil, entries)
 			if row.Tie != TieNone {
 				rows = append(rows, row)
 			}
@@ -281,13 +281,13 @@ func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
 // object of an entry with a registration of its own is the receiver of the uses on its
 // registration; the object of a function entry is the receiver of the lines that hand its
 // function over.
-func readEntry(e *registrationEntry, uses *ValueUses, classes []analysis.Span) {
+func readEntry(e *registrationEntry, uses *ValueUses) {
 	for _, u := range uses.Uses {
 		if e.own {
-			if u.Site == SiteMark && marksHandler(u.Definition, e.handlers, classes) {
+			if u.Site == SiteMark && marksHandler(u.Definition, e.handlers) {
 				e.marks = append(e.marks, u.Line)
 			}
-			if u.ReceiverAt != nil && onAny(u.Line, e.origins) {
+			if u.ReceiverAt != nil && onAny(u.Line, e.origins, isMark(u)) {
 				e.objects[*u.ReceiverAt] = true
 			}
 			continue
@@ -301,17 +301,10 @@ func readEntry(e *registrationEntry, uses *ValueUses, classes []analysis.Span) {
 	}
 }
 
-// marksHandler reports a mark on a handler, or on the class that holds a handler.
-func marksHandler(definition analysis.Span, handlers, classes []analysis.Span) bool {
-	for _, h := range handlers {
-		if definition == h {
-			return true
-		}
-		if slices.Contains(classes, definition) && within(h, definition) {
-			return true
-		}
-	}
-	return false
+// marksHandler reports a mark whose target holds a handler: a mark on the handler, or on
+// the class that holds it.
+func marksHandler(definition analysis.Span, handlers []analysis.Span) bool {
+	return holdsAny(definition, handlers)
 }
 
 // selected reports a use that the collector reads (section 4): a use that a call or a mark
@@ -342,7 +335,7 @@ func handsOver(u ValueUse) bool {
 // registration of its own, except the marks on its handler and on its class, and no row
 // for the entry itself.
 func dropped(u ValueUse, entries []registrationEntry, classes []analysis.Span) bool {
-	mark := u.Site == SiteMark || u.HandedTo == HandedMark
+	mark := isMark(u)
 	for _, e := range entries {
 		if !e.own {
 			continue
@@ -392,12 +385,12 @@ func objectOf(receiver string, at *analysis.Span, pkg, conditional bool) (string
 
 // ties ties a line to entries. fn is the function entry that the row hands over, if any:
 // it is tied only to entries with a registration of their own. A line that is an entry's
-// registration ties by its own line only.
-func ties(line analysis.Span, object *analysis.Span, fn *registrationEntry, entries []registrationEntry) (string, []int) {
+// registration ties by its own line only. mark says that the line is a mark.
+func ties(line analysis.Span, mark bool, object *analysis.Span, fn *registrationEntry, entries []registrationEntry) (string, []int) {
 	var own, same []int
 	registration := false
 	for _, e := range entries {
-		if e.own && onAny(line, e.origins) {
+		if e.own && onAny(line, e.origins, mark) {
 			registration = true
 		}
 	}
@@ -406,7 +399,7 @@ func ties(line analysis.Span, object *analysis.Span, fn *registrationEntry, entr
 			continue // two function entries are never tied to each other, nor one to itself
 		}
 		switch {
-		case e.own && (onAny(line, e.origins) || slices.Contains(e.marks, line)):
+		case e.own && (onAny(line, e.origins, mark) || slices.Contains(e.marks, line)):
 			own = append(own, e.index)
 		case !e.own && slices.Contains(e.handedAt, line):
 			own = append(own, e.index)
@@ -522,8 +515,18 @@ func holdsAny(definition analysis.Span, spans []analysis.Span) bool {
 
 // onAny reports that a line holds a registration, or lies in one: the line of a use is the
 // call or mark that gets it, and a reader records the call, or a part of it, as the origin.
-func onAny(line analysis.Span, origins []analysis.Span) bool {
-	return slices.ContainsFunc(origins, func(o analysis.Span) bool { return within(o, line) || within(line, o) })
+// A mark ties by a registration only when it holds the origin (a mark that registers): a
+// reader can record a whole class as the origin of each of its routes, and a mark on one
+// method is no own line of the route of another; such a mark ties through the marks whose
+// target holds the handler (registrationEntry.marks).
+func onAny(line analysis.Span, origins []analysis.Span, mark bool) bool {
+	return slices.ContainsFunc(origins, func(o analysis.Span) bool { return within(o, line) || !mark && within(line, o) })
+}
+
+// isMark reports a use whose line is a mark: a mark on the definition, or a value that a
+// mark holds.
+func isMark(u ValueUse) bool {
+	return u.Site == SiteMark || u.HandedTo == HandedMark
 }
 
 // FullName is a definition of the project that a full name in text names: the dotted

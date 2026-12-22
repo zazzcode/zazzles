@@ -162,6 +162,8 @@ These refine the surfaces, categories and guards above; where they differ, these
   `coverage`, `.nyc_output`, `.pnpm-store` or `.yarn`, and walks every other directory,
   `build`, `out`, `dist`, `vendor`, `bin`, `target` and `tmp` included. The file and byte
   limits make a large bundle incomplete, not wrong. The discovery skip list is unchanged.
+  The files it never reads at any level (lockfiles, Yarn's generated install files, install
+  logs) are listed in [the maintenance rules](../../../../docs/audit/reference/rules/maintenance.md).
 - **Symlinks.** A symlink whose target lies inside the scan root and outside an always-skipped
   directory is skipped, because its target is walked on its own path. Any other symlink makes
   the scan `complete: false` with limit `symlink`. No link is followed.

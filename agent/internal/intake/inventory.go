@@ -350,6 +350,14 @@ func projectMembers(dir, manager string, workspace json.RawMessage, lock, worksp
 		return []string{"."}, nil
 	}
 	patterns, err := pnpmWorkspacePatterns(workspaceConfig)
+	if errors.Is(err, errNoPnpmWorkspacePackages) {
+		// A pnpm-workspace.yaml may hold only settings, such as the overrides pnpm 11 reads
+		// there, in a project that has no workspace members.
+		if len(importers) > 1 {
+			return nil, fmt.Errorf("pnpm lock contains workspace importers but pnpm-workspace.yaml lists no packages")
+		}
+		return []string{"."}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -441,6 +449,9 @@ func npmWorkspacePatterns(raw json.RawMessage) ([]workspacePattern, error) {
 	return workspacePatterns(rawPatterns, "npm")
 }
 
+// errNoPnpmWorkspacePackages reports a pnpm-workspace.yaml with no packages key.
+var errNoPnpmWorkspacePackages = errors.New("pnpm-workspace.yaml has no packages key")
+
 func pnpmWorkspacePatterns(raw []byte) ([]workspacePattern, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(raw))
 	var doc yaml.Node
@@ -464,7 +475,10 @@ func pnpmWorkspacePatterns(raw []byte) ([]workspacePattern, error) {
 			list = fields[i+1]
 		}
 	}
-	if list == nil || list.Kind != yaml.SequenceNode {
+	if list == nil {
+		return nil, errNoPnpmWorkspacePackages
+	}
+	if list.Kind != yaml.SequenceNode {
 		return nil, fmt.Errorf("pnpm-workspace.yaml requires an explicit packages list")
 	}
 	rawPatterns := make([]string, 0, len(list.Content))

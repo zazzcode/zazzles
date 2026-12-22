@@ -52,6 +52,7 @@ func (py *pythonSet) withValueUses(entry string, checks []analysis.Check) (*anal
 		py.functionUses() // the scan had no dangerous call, so the walk did not run
 	}
 	py.values.entriesAfterWalk(r)
+	py.noteTexts()
 	py.noteCallValues()
 	py.values.uses.Sort()
 	return r, py.values.uses, nil
@@ -141,6 +142,8 @@ type pythonValues struct {
 	// they call (calledBy), and all of them for the values on calls (noteCallValues).
 	calls    []pyCall
 	calledBy map[string][]int
+	// texts are the quoted texts that can spell a full name (noteText).
+	texts []pyQuoted
 }
 
 // pyCall is one call that the walk met, in its module.
@@ -162,6 +165,8 @@ func (s *pythonSet) noteValue(m *pythonModule, n *sitter.Node) {
 	switch n.Kind() {
 	case "call":
 		s.values.keepCall(m, n)
+	case "string":
+		s.values.noteText(m, n)
 	case "function_definition", "class_definition":
 		s.noteMarksOf(m, n)
 	case "identifier", "attribute":

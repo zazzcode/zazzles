@@ -59,6 +59,7 @@ func (ph *phpSet) withValueUses(entry string, checks []analysis.Check) (*analysi
 	for _, file := range ph.values.skipped {
 		ph.valuesOfSkipped(file, ph.modules[file])
 	}
+	ph.noteTexts()
 	ph.noteCallValues()
 	ph.values.uses.Sort()
 	return r, ph.values.uses, nil
@@ -95,6 +96,8 @@ type phpValues struct {
 	// (noteCallValues).
 	calls    []phpCall
 	calledBy map[string][]int
+	// texts are the quoted texts that can spell the full name of a class (noteText).
+	texts []phpQuoted
 }
 
 // phpCall is one call, or one new, that the walk met, in its module.
@@ -122,6 +125,8 @@ func (s *phpSet) noteValue(m *phpModule, n *sitter.Node, kind string) {
 		}
 		if h, bare := s.textFunction(m, n); h != nil {
 			s.addFunctionValue(m, h, n, false, bare)
+		} else if text, ok := s.textOf(m, n, 0); ok {
+			s.values.noteText(m, n, text) // the namespaced name of a class, for step 06
 		}
 	case "class_constant_access_expression":
 		if phpText(m, n.NamedChild(1)) == "class" && !s.inCallableArray(m, n) && !phpCallbackOf(m, n) {

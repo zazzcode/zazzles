@@ -94,6 +94,9 @@ Save this declaration as `context.json` before [capturing the baseline](#capture
 The example describes one npm project at the target root.
 Set the lineage, immutable baseline revision, roots, resolver, runtime, platform and origin
 to match your project. Keep the original baseline revision in the second declaration.
+Use the baseline's full commit ID as `baseline_revision`, not a tag or a short ID: the
+Remediation Agent rejects any other value, and it requires `project_roots` to equal the
+project directories of its inventory.
 See the [context schema](../schema/zazzles.audit.comparison-context.v1.schema.json).
 
 ```json
@@ -101,7 +104,7 @@ See the [context schema](../schema/zazzles.audit.comparison-context.v1.schema.js
   "schema": "zazzles.audit.comparison-context/v1",
   "kind": "declaration",
   "lineage": "accounts-service",
-  "baseline_revision": "v1.2.0",
+  "baseline_revision": "3f9a1c0e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
   "project_roots": ["."],
   "resolver": {"executable": "npm", "version": "12.2.0"},
   "runtime": [{"runtime": "node 24", "platform": "linux/amd64"}],

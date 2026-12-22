@@ -114,6 +114,9 @@ index lists it; its route serves tools that read only the index:
 ```
 
 An upgrade never replaces a standard that already exists, edited or not. No package is selected or installed by these templates.
+Audit's override rows and the removal of an unreferenced dependency apply without an owner
+decision unless these files or other project instructions say otherwise; see
+[choose and review a candidate](how-it-works.md#choose-and-review-a-candidate).
 
 The installer seeds missing project settings, field names and standards.
 Existing regular files survive updates, rollback and removal.

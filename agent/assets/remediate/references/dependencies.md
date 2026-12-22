@@ -20,8 +20,9 @@
    Then select and resolve the dependent package changes on the new runtime; independent
    actions proceed on the base. Use the [strategy](strategy.md) and
    [branch management](stack.md) guides for subsequent package choices and dependent layers.
-   For a change of library or outright removal, use the
-   [replacement strategy](substitution.md).
+   Apply Audit's plan rows as [Apply a plan row](#apply-a-plan-row) says, including
+   `remove-unused` rows. For a change of library, or a removal that needs code
+   changes, use the [replacement strategy](substitution.md).
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
    for independent workers. Preserve original advisory IDs and track runtime evidence
@@ -65,6 +66,68 @@ A Composer lock needs platform, plugin and advisory matcher proof. A Python envi
 needs exact resolved groups and immutable origins. Keep these projects held for
 separate [ecosystem qualification](ecosystems.md). A lockfile result alone cannot certify an image or runtime.
 
+## Signed steps and a real capture
+
+The signed steps (`init`, `act` and `check`, so `verify` and `finish`) cannot
+bind a real capture today. They need a frozen advisory feed and detector
+receipts, which Audit does not produce for a live capture. On a real
+application, use the unsigned path: `inventory`, `inspect`, trial commits,
+recapture of each trial, `outcome`, `trials`, `stack`, `relations` and
+`audit compare`. Report the result as unsigned and name the open signed steps.
+
+## Apply a plan row
+
+Audit's plan for an npm, pnpm or Yarn project is one row per declared direct
+dependency, plus a runtime row and the refresh, parent and override sets. Read
+the rows in `digest.md` (`Actions in order`, `Commands and notes` and
+`Left open`), their records in `dependencies.jsonl`, or with
+`audit query deps --decision`, `audit query dep ID`, `audit query copy ID` and
+`audit query residual` on the bundle. `inspect` and `coverage` show only the
+candidate plan's actions; override, `replace` and usage-based rows exist only
+in these rows. Composer and Python projects have no rows; their plan is in
+`remediation.json` ([recommendation evidence](recommendations.md)).
+
+Apply rows in their order. Apply the runtime row (class `runtime-prerequisite`,
+the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
+says, and the rows in a row's `action.requires` before it. Apply the members of
+a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
+order from its `cwd`, relative to the repository root. When
+`action.commands_more` is above zero, take the full command from `digest.md`.
+Use each class this way:
+
+- **`none` with `in #n`** (`clears.via`): no action. Row n clears its copies.
+  A `none` row without it leaves its copies open; read its `## Left open` line.
+- **Owner rows** (`bump`, `major`, `parent-led`): run every command. With no
+  command and an `Also edit` list (`action.edits`), move the row's own
+  declaration to the target, edit each listed declaration so it admits what the
+  row installs, then update the lock with the project's manager. The changed
+  paths and the review unit include every declaring manifest the row edits.
+- **Sets**: rows of class `override` or `refresh-in-range` name their set in
+  `clears.via`. Apply the set row once and leave those rows' declarations
+  unchanged. The override set writes the manager's override field (`overrides`
+  or `resolutions`) in the root manifest, then refreshes the lock. The refresh
+  set is project-wide and runs from the project root. Member `package` records
+  repeat the set's commands per package; do not run them again.
+- **`remove-unused`**: the usage scan found no reference, which is a hint.
+  Confirm that no code, script, configuration or CI file references the package,
+  then run the remove command. If you find a reference, or the removal breaks the
+  install or tests, apply the record's `fallback` action instead (`digest.md`:
+  "If a reference is found").
+- **`replace`**: no release clears the copies. Use the
+  [replacement strategy](substitution.md).
+- **No command** (`command_reason`): `no_command_for_class` belongs to `none`
+  rows. For `template_not_implemented`, `template_unverified`,
+  `opaque_declaration` or `command_conflicts_earlier_row`, read the reason and
+  either apply the row's class and target by a targeted trial or hold the row.
+  Never borrow another row's command, or a command for another manager or line.
+
+Unless stricter project instructions apply, override rows and the removal of a
+dependency that nothing in code, scripts, configuration or CI references apply
+without an owner decision. A trial and review still check each. Escalate only
+the size of a refactor (`major` rows and `code_change.hint: likely` follow
+[migration](migration.md)). Ecosystem specifics stay in the ecosystem notes,
+such as the Yarn steps below.
+
 ## Apply and verify Yarn work
 
 Do this only for a Yarn project that inspect admitted (see
@@ -72,8 +135,9 @@ Do this only for a Yarn project that inspect admitted (see
 
 1. In the trial checkout, run `yarn --version` in the project directory. Its
    major must equal the line in the project's `Commands: Yarn <n>` sentence of
-   `digest.md`. If it does not, run nothing: record the mismatch and hold the
-   row.
+   `digest.md`. Enable Corepack first so the `packageManager` pin selects that
+   line; without it every Yarn row is held. If the major still differs, run
+   nothing: record the mismatch and hold the row.
 2. Run the row's commands exactly as printed, from the row's `cwd`, with
    `YARN_ENABLE_SCRIPTS=0` and `YARN_ENABLE_IMMUTABLE_INSTALLS=false` in the
    environment and stdin closed. Add `--non-interactive` to any Yarn 1 command
@@ -91,10 +155,12 @@ Do this only for a Yarn project that inspect admitted (see
 5. Verify as for npm: capture Audit on the trial commit, run `outcome` on both
    inventory requests, reconcile with `audit compare` and check that only the
    row's package moved. Check the landed version against the row's target and
-   the project's release-age policy, as for an npm refresh row. Then `verify`
-   and, when every association is cleared, `finish`. Audit saves one detector
-   pass for a Yarn project, with scope `all`; intake and the comparison accept
-   it for both scopes.
+   the project's release-age policy, as for an npm refresh row. Audit saves one
+   detector pass for a Yarn project, with scope `all`; intake and the comparison
+   accept it for both scopes.
+6. With a frozen feed, `verify` and, when every association is cleared,
+   `finish`. A real capture has no frozen feed: stop at the
+   [unsigned path](#signed-steps-and-a-real-capture).
 
 ## Investigate a pnpm inventory hold
 

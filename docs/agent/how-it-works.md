@@ -181,6 +181,14 @@ single-controller recommendation and its action list. Shared children can
 appear under several parents. Count the association keys once and verify every
 child in the actual trial.
 
+Audit's digest rows are the plan: the agent applies each row's commands, or
+holds a row with no command, as the
+[plan row card](../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
+says. By default it applies override rows, and removes a dependency that
+nothing in code, scripts, configuration or CI references, without an owner
+decision; trials and review still check both. Only the size of a refactor
+waits for the owner. Stricter project instructions take precedence.
+
 If upgrading requires caller or runtime changes, open design work with a caller
 and API inventory. Record coverage gaps and add tests before proposing the
 migration. If no maintained clearing release works, compare removal, maintained

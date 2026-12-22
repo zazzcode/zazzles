@@ -200,7 +200,7 @@ Each case uses a distinct real package. The expected class is the digest's actio
 | `override` | transitive under a member; no release of its parent admits a fixed child | prod | yes | yes | `override` |
 | `refresh` | transitive, fixed release inside its parent's range, locked older | prod | yes | no | `refresh-in-range` |
 | `no-fix` | declared by `web` only, referenced by no file (D-2); no fixed release | prod | yes | yes | `remove-unused` |
-| `shared` | the same package and range declared by `api` and `web`: one copy in two manifests gives two rows; the catalog records the class of each declaring row, and the Agent's plan applies both rows in one group | prod | yes | yes | `bump` |
+| `shared` | the same package and range declared by `api` and `web`: one copy in two manifests gives two rows; the owning row has the class and a command for each manifest, the other declaring row is `none` and cleared by it (#461), and the Agent's plan applies both edits in one group | prod | yes | yes | `bump` |
 
 **Selection rules** (the exact pins are chosen in slice 1 and recorded in the catalog):
 
@@ -453,3 +453,61 @@ evidence.
 | S7 settings above the clone | D-6: no settings file above the clone; home files recorded |
 | S8 slice 2 waits for a merge | Slice 2 stacks on slice 1 until it merges |
 | Nits | `npmScopes` key without `@`; §3 wording; no `yarnPath` in AC2; AC7 remove and `yarn up -R` commands; Dependabot alerts may stay on; §12: the lead creates repositories |
+
+### 2026-12-22 — slice 1 capture and publish ([opus] implementer)
+
+**Before this capture.** The first capture (catalogs 1fc0ad4f, red tests ee2538f8) halted on
+condition 2: `cookie-parser` classed `override`, not `parent-led`, because a linked member's
+repeat of its own declaration was judged as another edge (product, fixed in #459); the `api`
+`json5` row had no class while the `web` row claimed both members (product, #461); the
+`no-fix` package classed `replace` because both samples called `loadConfig(<non-literal>)`,
+which the usage scan reads as a dynamic load (sample code); Yarn 1's `file:` package was
+discovered as its own lockless npm project, exit 3 (product, #463). The sample repositories
+renamed the reader `readConfig` and were re-pinned (2d0dde53, a pin change under D-4 before
+the next capture); the catalogs' cases, classes and members did not change.
+
+**Capture.** Audit build `dbbf68e` (this branch, with #459, #461 and #463; evaluator 12),
+OSV-Scanner 2.7.1, Node.js 24.21.0, Go 1.27.3. Sources fresh clones at the pins, installed
+from scratch with scripts off: `vuln-yarn-berry` `f2d6f1cc` by Corepack Yarn 4.19.0
+(`YARN_ENABLE_SCRIPTS=0 yarn install --immutable`, exit 0), `vuln-yarn-classic` `8430e794` by
+Corepack Yarn 1.22.22 (`yarn install --frozen-lockfile --ignore-scripts`, exit 0); both trees
+clean apart from ignored `node_modules` and Berry's `install-state.gz`; `yarn test` passes on
+both. No `.npmrc`, `.yarnrc` or `.yarnrc.yml` in the home directory or any ancestor of the
+clones, and no `YARN_`, `NPM_` or `npm_config_` variable. Runs one at a time under
+`nice -n 15`: Berry exit 0, "7 affected copies (6 prod): 7 planned in 7 rows, 0 left";
+Yarn 1 exit 0, "6 affected copies (5 prod): 6 planned in 6 rows, 0 left".
+
+| Fact | `vuln-yarn-berry` | `vuln-yarn-classic` |
+| --- | --- | --- |
+| Project (AC5) | one Yarn project `.`, `audited`, `osv-scanner 2.7.1`, pin `yarn@4.19.0`; workspaces as the catalog | the same, pin `yarn@1.22.22`; the `file:` package is part of it (no second project) |
+| `remediation.json` (AC5) | project `computed`, `complete` true; every candidate entry `computed` | the same |
+| `yarn-declarations.json` (AC5) | `registry_public` true; `resolutions` `undici-types` | `registry_public` true; `resolutions` `kleur`; no `unsupported_resolution` anywhere in the run |
+| Release age (AC5) | declared and effective 4,320 minutes from `.yarnrc.yml` | declared `none` |
+| Limits (AC5, AC6) | the planted patched-copies limit; extra: discovery skipped 2 directories (`.git`, `node_modules`) | extra: discovery skipped 4 directories (`.git`, three `node_modules`) |
+| Replay (AC5) | `ingest --raw`: findings equal apart from `generated_at`; `remediation.json` byte-identical | the same |
+| `digest.md` (AC7) | `Commands: Yarn 4` | `Commands: Yarn 1` |
+| `direct-prod` `ws` 8.17.0 | `bump` 8.23.4 (≥ 8.23.0), `yarn --cwd packages/api add --mode=update-lockfile -E` | `bump` 8.23.4, `yarn --cwd packages/api add --ignore-scripts --exact` |
+| `direct-dev` `minimist` 1.2.5 | `bump` 1.2.8 (≥ 1.2.6), `add … -D -E` in `packages/web` | `bump` 1.2.8, `add --ignore-scripts --dev --exact` |
+| `parent-upgrade` `cookie` 0.4.1 | `parent-led` `cookie-parser` 1.4.7 in `packages/shared` (its `cookie` is 0.7.2 ≥ 0.7.0), clears api, shared, web; both `workspace:*` rows `none`, cleared by it | the same, Yarn 1 command |
+| `override` `path-to-regexp` 1.2.1 | `override` 1.9.0: `npm pkg set 'resolutions[path-to-regexp]=1.9.0'`, then `yarn install --mode=update-lockfile --no-immutable`; the `page` row is cleared by the set | the same, then `yarn install --ignore-scripts` |
+| `refresh` `ansi-regex` 3.0.0 | `refresh-in-range` 3.0.1: `yarn up -R --mode=update-lockfile 'ansi-regex'`; the `strip-ansi` row is cleared by the set | not planted |
+| `no-fix` `node-serialize` 0.0.4 | `remove-unused`: `yarn --cwd packages/web remove --mode=update-lockfile 'node-serialize'` | `remove-unused`, `remove --ignore-scripts` |
+| `shared` `json5` 2.2.1 | `bump` 2.2.3 (≥ 2.2.2) on the `web` row with a command for `web` and for `api`; the `api` row `none`, cleared by it | the same, Yarn 1 commands |
+
+No D-7 reason left a planted row without a command. Every affected copy is planned; the
+`none` rows are declaration rows whose copies another row clears, so no association stays
+open. D-5's rule passes on the raw runs and on the published files
+(`TestYarnSampleCatalogs`); neither run has a finding the catalog does not name. Published
+counts: Berry 7 records, 10 advisories, 10 occurrences, SBOM 15 components; Yarn 1 6, 9, 9
+and 14. `TestSBOMGallery` with `ZAZZLES_SAMPLE_SOURCES` rebuilds both SBOMs byte-equal to the
+runs' own.
+
+**Published report differs from the run.** Besides #448 (no Yarn commands), the gallery's
+report has no usage scan, which is not published, so `node-serialize` shows as a decision
+(`replace`) instead of `remove-unused`: 6 of 7 (Berry) and 5 of 6 (Yarn 1) installations
+covered. The sample sections state both.
+
+**D-4 `shared` row (implementer, following #461).** The text said the catalog records the class
+of each declaring row. Since #461 one row owns the action with a command per manifest and the
+other declaring row is `none`, cleared by it; the catalog's `action` is the owning row's class.
+The row now says so. No catalog changed.

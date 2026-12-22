@@ -148,6 +148,7 @@ Specifications live in [`scan/`](scan/).
 | 81.14 | [Cross-site change](report-shared-code-middleware/12-cross-site-change.md) | One closed question for each state-changing route that reads a cookie | 2026-12-21 | Proposed. After 10a. Paid check on the owner's word |
 | 81.15 | [Route checks](report-shared-code-middleware/11-route-checks.md) | A comparison of routes by path, and one closed question whether what runs before a route is enough for what it does | 2026-12-21 | Proposed. One owner fork open. Paid check on the owner's word |
 | 81.16 | [Hold triggers once](report-shared-code-middleware/363-hold-triggers-once.md) | A packet v2 response stores each distinct hold trigger once; a hold names its triggers by position | 2026-12-21 | In work |
+| 81.20 | [What a middleware function does](report-shared-code-middleware/14-middleware-behavior.md) | Two closed questions for each placed middleware function: what the code does, then whether that is weak; Review at most | 2026-12-22 | Planned. After step 08 |
 
 ## 2. Dependency Audit (`audit/`)
 

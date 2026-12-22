@@ -244,6 +244,7 @@ and caller membership.
 | [12 · Cross-site change](12-cross-site-change.md) | A route that changes state and trusts a cookie can be driven from another site. | One closed question for each state-changing route that reads a cookie, with the rows of 06 and 10a. | A cross-site request forgery finding, Confirmed or Review. |
 | [11 · Route checks](11-route-checks.md) | A route can lack the check its path neighbours have, or have a check too weak for what it does. | A comparison by path on the rows of 06, and one closed question for each selected route. The bound of 07 stays. | Missing authorization, Confirmed on whole text, otherwise Review, “found by comparison”. |
 | [08 · Question](08-registration-question.md) | Syntax cannot say whether a registered function runs. | One closed question to the decision model for each row tied only by its object and each untied row, within a budget, floor 0.6, measured first. No status from an answer. | “Runs before the handler (model answer)” and the entries it holds for. |
+| [14 · What a middleware function does](14-middleware-behavior.md) | A weakness in middleware often holds no dangerous call, so nobody is asked about it. | Two closed questions for each function that 08 places: what the code does, then whether that is weak. Built right after 08. | A Review item on the function's card, with the behavior and the line. Review at most. |
 | [09 · Headers and deployment](09-security-headers.md) | A proxy can set a header that the application never mentions. | Outline for a separate decision, after 01. Settings of a library that no reader knows moved to 10. | One qualified settings result where warranted, with unknown deployment behavior visible. |
 
 Read 01 and 02 as independent inputs. Settings are useful immediately. Definition identity solves
@@ -264,6 +265,9 @@ them. 10b, 11, 12 and 13 are exceptions to [rule 1](#rules-for-every-implementat
 350 O. Each is built only on the owner's word and merged only when its paid check passes. Their
 paid checks run after 07 and can share one judged scan of each application, each with its own pass
 rule and its own count of requests. They follow the [rules for steps 10 to 13](#rules-for-steps-10-to-13).
+
+**[14](14-middleware-behavior.md) is built right after 08, before the detection steps above** (owner, 2026-12-22). It asks what a
+placed middleware function does and whether that is weak. Its findings are Review only.
 
 **Two proposals from the checkpoint** (2026-12-21, not yet approved for building).
 [350 M · One entry for each way to a route](350-router-mount-identity.md) pins how a mounted route is
@@ -386,6 +390,7 @@ The rows after the two document rows describe future implementation only. Perfor
 | 12 | `report-cross-site-change` | `stage` after 10a | 16 | 07 and 10a merged, the free count passed, the owner's request, the paid check passed (cap 60 requests) | Request parity, an unread registration gives Review | State-changing routes that read a cookie are judged |
 | 11 | `report-route-checks` | `stage` after 07 | 30 | 07 merged, the owner's answer to the fork on set F, the free count passed, the owner's request, the paid check passed (cap 180 requests) | Request parity, the bound of 07 and all access facts unchanged, Go never decides a check is enough | Routes selected by path neighbours, account data or fixed content are judged |
 | 08 | `report-registration-question` | `report-middleware` | about 27 | Built together with 06 and 07 (owner, 2026-12-21), 07 below it, the free count passed, the owner's word, the paid check passed (cap 200 requests) | Request parity, no status from an answer, no saved field and no reading code changed, one accounting phase | Rows tied only by their object and untied rows carry a model answer in judged scans |
+| 14 | `report-middleware-behavior` | `stage` after 08 | to be estimated | 08 merged, two behaviors reworded, the paid check on new rows passed | Review at most, silence never called protection, request parity, no framework name | Middleware weaknesses without a dangerous call get a Review item |
 
 The rows 13 to 11 stand in build order. Together they are about 122 counted files and a paid cap of
 530 requests. A cap is a proposal: no paid request is authorized by this plan. Free counts cost nothing.

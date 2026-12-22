@@ -1,6 +1,7 @@
 package report
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -221,6 +222,53 @@ func TestRuntimeImageObserved(t *testing.T) {
 	for _, b := range badges {
 		if strings.Contains(strings.ToLower(b.Scope), "deployed version") {
 			t.Fatal("a runtime image left the deployment unobserved")
+		}
+	}
+}
+
+// TestPlanSetCommandNotes: a set in the plan names the packages its commands leave out, and says
+// when its commands were cut from the record, so neither reads as the whole set.
+func TestPlanSetCommandNotes(t *testing.T) {
+	render := func(commands []string, more int, member *digest.Action) string {
+		order := 1
+		project := digest.ProjectRef{Dir: ".", Ecosystem: "npm"}
+		d := &Digest{Records: []digest.Record{
+			{Kind: digest.KindSet, ID: "set:.:override", Project: project, Order: &order, Clears: &digest.Cleared{Copies: 1}, Leaves: &digest.Left{},
+				Action: &digest.Action{Class: digest.ClassOverride, Commands: commands, CommandsMore: more}},
+			{Kind: digest.KindPackage, ID: "pkg:.:override:zz-x", Project: project, Action: member,
+				Package: &digest.PackageMove{SetID: "set:.:override", Name: "zz-x"}},
+		}}
+		p := newResults(model.Findings{Projects: []model.Project{{Dir: ".", Ecosystem: "npm"}}, CandidateReport: &model.CandidateOverview{}}, d, nil)
+		if len(p.Changes) != 1 {
+			t.Fatalf("changes %+v", p.Changes)
+		}
+		var b strings.Builder
+		if err := htmlReport.ExecuteTemplate(&b, "change", p.Changes[0]); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	const partial, cut, none = "No command for 1 of its 1 packages: zz-x (template_unverified).", "Commands cut to fit the record: 3.", "No command recorded"
+	without := &digest.Action{CommandReason: "template_unverified"}
+	with := &digest.Action{Commands: []string{"zz-command"}}
+	for _, tc := range []struct {
+		name     string
+		commands []string
+		more     int
+		member   *digest.Action
+		want     []string
+	}{
+		{"whole", []string{"zz-command"}, 0, with, nil},
+		{"a member without a command", []string{"zz-command"}, 0, without, []string{partial}},
+		{"cut", []string{"zz-command"}, 3, with, []string{cut}},
+		{"cut to nothing", nil, 3, without, []string{partial, cut}},
+		{"no command", nil, 0, without, []string{none}},
+	} {
+		html := render(tc.commands, tc.more, tc.member)
+		for _, text := range []string{partial, cut, none} {
+			if got, want := strings.Contains(html, text), slices.Contains(tc.want, text); got != want {
+				t.Errorf("%s: %q shown %v, want %v", tc.name, text, got, want)
+			}
 		}
 	}
 }

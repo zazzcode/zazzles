@@ -449,7 +449,8 @@ also those of a member without a command. When the set has commands and at least
 none, its `Commands and notes` entry and its step in `report.html` say after the commands:
 `Partial: these commands do not clear the whole row. No command for <n> of its <m> packages:
 <names> (<command_reason>); ….` Every such member is named, grouped by reason, never "and n
-more".
+more". A command list cut to fit its record keeps this note, and `report.html` says that the list
+is cut and that `digest.md` has the whole sequence.
 
 **Target facts.** `target.runtime`, `target.deprecated`, `target.published` and unmet peers come
 from the release evidence of the recommendation (`release_evidence[]`, `unmet_peers`) or, for a

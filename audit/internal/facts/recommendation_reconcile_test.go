@@ -319,8 +319,7 @@ func TestConsolidatedResidualPreservesCoverage(t *testing.T) {
 		routes map[string]string // the release the consolidated graph routes each location through
 	}{
 		{name: "covered stays", f: below, want: []want{{location: "dent", covered: true, target: "1.1.0"}}},
-		// alpha excludes echo 1.0.0 too: a range that admits it would keep it (selected_again).
-		{name: "covered retargeted", f: residualFixture{alpha: map[string]string{"chip": ">=1.1.0", "echo": "^1.1.0"}, kilo: true, echo: "1.0.0", beta: echoBeta(">=1.2.0")},
+		{name: "covered retargeted", f: residualFixture{alpha: echoAlpha, kilo: true, echo: "1.0.0", beta: echoBeta(">=1.2.0")},
 			want:   []want{{location: "echo", covered: true, change: "retargeted", reason: "requires_child_resolution", target: "1.3.0"}},
 			routes: map[string]string{"echo": "1.3.0"}},
 		{name: "covered by removal beside a resolved pick", f: residualFixture{alpha: chipFix, pin: true, beta: map[string]map[string]string{

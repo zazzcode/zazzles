@@ -91,7 +91,8 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 		// version is what comes back, 1.0.0 when empty.
 		version string
 		stop    string // the package the check stops at, "" for none
-		// yarnKeeps marks a copy that does not come back with Yarn, which installs no missing peer
+		doubt   string // the copy that can stay at its old version, "" for none
+		// yarnKeeps marks a copy that Yarn clears without doubt, which installs no missing peer
 		// and reuses a locked copy only for a range the lockfile has.
 		yarnKeeps bool
 	}{
@@ -108,13 +109,13 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 			locked: map[string]string{"alpha": "1.0.0"}, edges: []string{">alpha 1.0.0"}, affected: []string{"alpha <=1.9.9"},
 			releases: map[string]Release{"alpha@1.0.0": deps(), "alpha@2.0.0": deps("compat", "^1.0.0")}}},
 		"another upgrade takes the dropped package that holds it": {back: "child", shape: dropAndTake(deps("mid", "^1.0.0"), nil)},
-		"another upgrade takes it in one order of the changes only": {back: "child", yarnKeeps: true,
+		"another upgrade takes it in one order of the changes only": {doubt: "child", yarnKeeps: true,
 			shape: dropAndTake(deps("mid", "^1.0.0"), map[string]Release{"mid@1.1.0": deps()})},
 		"another upgrade takes a later release without it": {
 			shape: dropAndTake(deps("mid", "^2.0.0"), map[string]Release{"mid@2.0.0": deps()})},
 		"another upgrade needs a new package that needs it": {back: "child",
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": deps("child", "1.0.0")})},
-		"another upgrade needs a new package that reuses it from the lock": {back: "child", yarnKeeps: true,
+		"another upgrade needs a new package that reuses it from the lock": {doubt: "child", yarnKeeps: true,
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": deps("child", "^1.0.0")})},
 		"another upgrade needs a new package with the peer that is the old version": {back: "child", yarnKeeps: true,
 			shape: dropAndTake(deps("fresh", "^1.0.0"), map[string]Release{"fresh@1.0.0": peers("child", "1.0.0")})},
@@ -127,7 +128,7 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 		for _, ecosystem := range []string{"npm", "pnpm", "yarn"} {
 			t.Run(name+"/"+ecosystem, func(t *testing.T) {
 				if c.yarnKeeps && ecosystem == "yarn" {
-					c.back = ""
+					c.back, c.doubt = "", ""
 				}
 				plan := c.shape.plan(t, ecosystem)
 				for _, line := range c.shape.affected {
@@ -145,15 +146,22 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 						t.Errorf("remaining %+v, reconciled %+v", plan.Remaining, plan.Reconciled)
 					}
 				}
-				stop := ""
+				stop, doubt := "", ""
 				for _, u := range plan.Unconfirmed {
-					stop += u.Package
-					if u.Reason != projectionIncomplete || len(u.Recommendations) == 0 {
+					switch {
+					case u.Reason == ReasonOldVersionMayStay && u.Copy == c.shape.at(ecosystem, u.Package):
+						doubt += u.Package
+					case u.Reason == projectionIncomplete && u.Copy == "":
+						stop += u.Package
+					default:
 						t.Errorf("unconfirmed %+v", u)
 					}
+					if len(u.Recommendations) == 0 {
+						t.Errorf("unconfirmed without a recommendation: %+v", u)
+					}
 				}
-				if stop != c.stop {
-					t.Errorf("unconfirmed %+v, want a stop at %q", plan.Unconfirmed, c.stop)
+				if stop != c.stop || doubt != c.doubt {
+					t.Errorf("unconfirmed %+v, want a stop at %q and a doubt about %q", plan.Unconfirmed, c.stop, c.doubt)
 				}
 			})
 		}
@@ -161,7 +169,9 @@ func TestPlanSelectsAffectedVersionAgain(t *testing.T) {
 }
 
 // Which locked copy a new package reuses depends on where the copies are: npm takes the nearest
-// one above the dependent, pnpm any. Only the copy that returns loses its clear.
+// one above the dependent, pnpm any. Only a copy that returns whatever the order of the upgrades
+// loses its clear; one that can stay by the order keeps it, with a doubt. The results are those of
+// real installs from a local registry.
 func TestPlanSelectsAgainByPlacement(t *testing.T) {
 	const n = "node_modules/"
 	cases := map[string]struct {
@@ -170,12 +180,13 @@ func TestPlanSelectsAgainByPlacement(t *testing.T) {
 		releases                 map[string]Release
 		override                 bool // a root override child: ^1.0.0
 		covered                  []string
+		doubt                    []string // copies that can stay at the old version
 	}{
 		"npm does not reach a copy nested elsewhere that stays": {ecosystem: "npm", childAffected: "<=1.0.0",
 			nodes:    []string{n + "child=child@1.0.0", n + "keep=keep@1.0.0", n + "keep/node_modules/child=child@1.2.0"},
 			edges:    []string{n + "parent>" + n + "child 1.0.0", ">" + n + "keep 1.0.0", n + "keep>" + n + "keep/node_modules/child 1.2.0"},
 			releases: map[string]Release{"host@1.0.1": deps("fresh", "^1.0.0"), "fresh@1.0.0": deps("child", "^1.0.0"), "keep@1.0.0": deps("child", "1.2.0")},
-			covered:  []string{n + "host"}},
+			covered:  []string{n + "child", n + "host"}, doubt: []string{n + "child"}},
 		"npm does not reuse a dropped copy nested elsewhere": {ecosystem: "npm", childAffected: "<=1.0.0",
 			nodes:    []string{n + "parent/node_modules/child=child@1.0.0", n + "child=child@2.0.0"},
 			edges:    []string{n + "parent>" + n + "parent/node_modules/child 1.0.0", ">" + n + "child 2.0.0"},
@@ -186,36 +197,36 @@ func TestPlanSelectsAgainByPlacement(t *testing.T) {
 			edges:    []string{"parent>child@1.0.0 1.0.0", ">child@2.0.0 ^2.0.0"},
 			releases: map[string]Release{"host@1.0.1": deps("fresh", "1.0.0"), "fresh@1.0.0": deps("child", "1.0.0"), "child@2.0.0": deps(), "child@2.0.1": deps()},
 			covered:  []string{"child@2.0.0", "host"}},
-		"npm keeps the old version for a range that excludes the new one": {ecosystem: "npm", childAffected: "<=1.0.0",
+		"npm can keep the old version for a range that excludes the new one": {ecosystem: "npm", childAffected: "<=1.0.0",
 			nodes:    []string{n + "child=child@1.0.0"},
 			edges:    []string{n + "parent>" + n + "child 1.0.0"},
 			releases: map[string]Release{"parent@1.0.1": deps("child", "^2.0.0"), "host@1.0.1": deps("child", "^1.0.0"), "child@2.0.0": deps()},
-			covered:  []string{n + "host"}},
+			covered:  []string{n + "child", n + "host"}, doubt: []string{n + "child"}},
 		"npm moves the old version for a range that admits the new one": {ecosystem: "npm", childAffected: "<=1.0.0",
 			nodes:    []string{n + "child=child@1.0.0"},
 			edges:    []string{n + "parent>" + n + "child 1.0.0"},
 			releases: map[string]Release{"parent@1.0.1": deps("child", "^1.2.0"), "host@1.0.1": deps("child", "^1.0.0")},
 			covered:  []string{n + "child", n + "host"}},
-		"pnpm keeps the old version for a range that admits it": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+		"pnpm can keep the old version for a range that admits it": {ecosystem: "pnpm", childAffected: "<=1.0.0",
 			nodes:    []string{"child=child@1.0.0"},
 			edges:    []string{"parent>child 1.0.0"},
 			releases: map[string]Release{"parent@1.0.1": deps("child", "^1.2.0"), "host@1.0.1": deps("child", "^1.0.0")},
-			covered:  []string{"host"}},
-		"pnpm keeps a replaced package that holds the old version": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			covered:  []string{"child", "host"}, doubt: []string{"child"}},
+		"pnpm can keep a replaced package that holds the old version": {ecosystem: "pnpm", childAffected: "<=1.0.0",
 			nodes:    []string{"mid=mid@1.0.0", "child=child@1.0.0"},
 			edges:    []string{"parent>mid 1.0.0", "mid>child 1.0.0"},
 			releases: map[string]Release{"parent@1.0.0": deps("mid", "1.0.0"), "parent@1.0.1": deps("mid", "^1.1.0"), "mid@1.0.0": deps("child", "1.0.0"), "mid@1.1.0": deps(), "host@1.0.1": deps("mid", "^1.0.0")},
-			covered:  []string{"host"}},
-		"npm keeps a replaced package for a range that excludes the new one": {ecosystem: "npm", childAffected: "<=1.0.0",
+			covered:  []string{"child", "host"}, doubt: []string{"child"}},
+		"npm can keep a replaced package for a range that excludes the new one": {ecosystem: "npm", childAffected: "<=1.0.0",
 			nodes:    []string{n + "mid=mid@1.0.0", n + "child=child@1.0.0"},
 			edges:    []string{n + "parent>" + n + "mid 1.0.0", n + "mid>" + n + "child 1.0.0"},
 			releases: map[string]Release{"parent@1.0.0": deps("mid", "1.0.0"), "parent@1.0.1": deps("mid", "^1.1.0"), "mid@1.0.0": deps("child", "1.0.0"), "mid@1.0.1": deps(), "mid@1.1.0": deps(), "host@1.0.1": deps("mid", "~1.0.0")},
-			covered:  []string{n + "host"}},
-		"pnpm keeps the old version of a declared package for a range that excludes the new one": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			covered:  []string{n + "child", n + "host"}, doubt: []string{n + "child"}},
+		"pnpm can keep the old version of a declared package for a range that excludes the new one": {ecosystem: "pnpm", childAffected: "<=1.0.0",
 			nodes:    []string{"child=child@1.0.0"},
 			edges:    []string{">child 1.0.0"},
 			releases: map[string]Release{"host@1.0.1": deps("child", "~1.0.0"), "child@1.0.5": deps(), "child@1.5.0": deps()},
-			covered:  []string{"host"}},
+			covered:  []string{"child", "host"}, doubt: []string{"child"}},
 		"npm moves a declared package for every dependent": {ecosystem: "npm", childAffected: "<=1.0.0",
 			nodes:    []string{n + "child=child@1.0.0"},
 			edges:    []string{">" + n + "child 1.0.0"},
@@ -225,7 +236,37 @@ func TestPlanSelectsAgainByPlacement(t *testing.T) {
 			nodes:    []string{n + "child=child@1.0.0", n + "host/node_modules/child=child@1.2.0"},
 			edges:    []string{n + "parent>" + n + "child 1.0.0", n + "host>" + n + "host/node_modules/child 1.2.0"},
 			releases: map[string]Release{"host@1.0.0": deps("child", "1.2.0"), "host@1.0.1": deps("child", "1.2.0", "fresh", "^1.0.0"), "fresh@1.0.0": deps("child", "^1.0.0")},
-			covered:  []string{n + "host"}},
+			covered:  []string{n + "child", n + "host"}, doubt: []string{n + "child"}},
+		"pnpm gives a new package the copy its own upgrade installs": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			nodes:    []string{"child=child@1.0.0"},
+			edges:    []string{"host>child 1.0.0"},
+			releases: map[string]Release{"host@1.0.0": deps("child", "1.0.0"), "host@1.0.1": deps("child", "^2.0.0", "wide", "^1.0.0"), "wide@1.0.0": deps("child", "^1.0.0 || ^2.0.0"), "child@2.0.0": deps()},
+			covered:  []string{"child", "host"}, doubt: []string{"child"}},
+		"npm gives a new peer the copy its own upgrade installs": {ecosystem: "npm", childAffected: "<=1.0.0",
+			nodes:    []string{n + "child=child@1.0.0"},
+			edges:    []string{n + "host>" + n + "child ^1.0.0"},
+			releases: map[string]Release{"host@1.0.0": deps("child", "^1.0.0"), "host@1.0.1": deps("child", "^2.0.0", "plugin", "^1.0.0"), "plugin@1.0.0": peers("child", "^1.0.0 || ^2.0.0"), "child@2.0.0": deps()},
+			covered:  []string{n + "child", n + "host"}, doubt: []string{n + "child"}},
+		"npm installs a newer version for a peer that excludes the old one": {ecosystem: "npm", childAffected: "<=1.0.0",
+			nodes:    []string{n + "child=child@1.0.0"},
+			edges:    []string{n + "parent>" + n + "child 1.0.0"},
+			releases: map[string]Release{"host@1.0.1": deps("fresh", "^1.0.0"), "fresh@1.0.0": peers("child", "^2.0.0"), "child@2.0.0": deps()},
+			covered:  []string{n + "child", n + "host"}},
+		"pnpm refreshes a declared package in every order": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			nodes:    []string{"child=child@1.0.0"},
+			edges:    []string{">child ^1.0.0"},
+			releases: map[string]Release{"host@1.0.1": deps("child", "~1.0.0"), "child@1.0.5": deps(), "child@1.5.0": deps()},
+			covered:  []string{"child", "host"}},
+		"pnpm refreshes only after the upgrade that opens the range": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			nodes:    []string{"child=child@1.0.0"},
+			edges:    []string{"host>child 1.0.0"},
+			releases: map[string]Release{"host@1.0.0": deps("child", "1.0.0"), "host@1.0.1": deps("bchild", "^1.0.0"), "bchild@1.0.0": deps("child", "^1.0.0"), "child@1.0.5": deps()},
+			covered:  []string{"child", "host"}, doubt: []string{"child"}},
+		"npm refreshes only after the upgrade that opens the range": {ecosystem: "npm", childAffected: "<=1.0.0",
+			nodes:    []string{n + "child=child@1.0.0"},
+			edges:    []string{n + "parent>" + n + "child 1.0.0"},
+			releases: map[string]Release{"parent@1.0.1": deps("child", "^1.0.0"), "host@1.0.1": deps(), "child@1.0.5": deps()},
+			covered:  []string{n + "child", n + "host"}, doubt: []string{n + "child"}},
 		"an override replaces the range of a new package": {ecosystem: "npm", childAffected: "<=1.0.0", override: true,
 			nodes:    []string{n + "child=child@1.0.0"},
 			edges:    []string{n + "parent>" + n + "child 1.0.0"},
@@ -273,11 +314,21 @@ func TestPlanSelectsAgainByPlacement(t *testing.T) {
 				if selector == "~1.0.0" {
 					return strings.HasPrefix(version, "1.0."), true
 				}
+				if selector == "^1.0.0 || ^2.0.0" {
+					return !strings.HasPrefix(version, "0."), true
+				}
 				return caretMatch(version, selector)
 			}
 			plan := evaluateProjection(graph, project, evidence, policy).Plan
-			if !slices.Equal(plan.Covered, c.covered) || len(plan.Unconfirmed) != 0 {
-				t.Errorf("covered %q, want %q; remaining %+v, unconfirmed %+v", plan.Covered, c.covered, plan.Remaining, plan.Unconfirmed)
+			var doubt []string
+			for _, u := range plan.Unconfirmed {
+				if u.Reason != ReasonOldVersionMayStay {
+					t.Errorf("unconfirmed %+v", u)
+				}
+				doubt = append(doubt, u.Copy)
+			}
+			if !slices.Equal(plan.Covered, c.covered) || !slices.Equal(doubt, c.doubt) {
+				t.Errorf("covered %q, want %q; doubt %q, want %q; remaining %+v, unconfirmed %+v", plan.Covered, c.covered, doubt, c.doubt, plan.Remaining, plan.Unconfirmed)
 			}
 		})
 	}

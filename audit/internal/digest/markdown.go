@@ -569,7 +569,11 @@ func clearsCell(r Record, orderOf map[string]int) string {
 			return "in #" + strconv.Itoa(n)
 		}
 	}
-	return strconv.Itoa(r.Clears.Copies)
+	count := strconv.Itoa(r.Clears.Copies)
+	if len(r.Clears.Unconfirmed) > 0 {
+		count += "?"
+	}
+	return count
 }
 
 func leavesCount(r Record) int {
@@ -642,6 +646,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			line += fmt.Sprintf(" and %d more in the record", r.Set.MembersMore)
 		}
 		parts = append(parts, line+".")
+	}
+	if r.Clears != nil && len(r.Clears.Unconfirmed) > 0 {
+		parts = append(parts, doubtText(r.Clears))
 	}
 	if commandOnly {
 		return strings.Join(parts, " ")

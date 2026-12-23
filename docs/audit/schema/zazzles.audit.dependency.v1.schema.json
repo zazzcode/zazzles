@@ -619,6 +619,19 @@
           "type": "integer",
           "minimum": 0
         },
+        "unconfirmed": {
+          "description": "What to check before the count is trusted, at most 3. With it the record has the note clears_unconfirmed.",
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Doubt"
+          }
+        },
+        "unconfirmed_more": {
+          "description": "Entries beyond unconfirmed.",
+          "type": "integer",
+          "minimum": 0
+        },
         "members": {
           "description": "Workspace directories that reach the copies counted here.",
           "type": "array",
@@ -630,6 +643,30 @@
       "required": [
         "copies",
         "by_band"
+      ],
+      "additionalProperties": false
+    },
+    "Doubt": {
+      "description": "A package that can still be installed at an affected version after the plan.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package to check, or the one Audit could not follow.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Reason code of the plan's unconfirmed entry.",
+          "type": "string"
+        },
+        "check": {
+          "description": "What to check, in words.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "reason",
+        "check"
       ],
       "additionalProperties": false
     },

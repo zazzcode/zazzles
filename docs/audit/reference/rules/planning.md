@@ -210,18 +210,25 @@ metadata, and keeps at most 256 MiB of candidate evidence for replay.
 
 ## Copies that come back
 
-A change that drops or moves an affected copy clears it only when nothing the plan installs
-selects the affected version, or another affected version of the package, again. After the plan is chosen, Audit follows what every planned
-release of an npm, pnpm or Yarn project installs: a new package, or a locked package that another
-change drops, can need the old version. npm takes the nearest copy above a package, pnpm
-any locked copy, and Yarn a locked copy only for a range the lockfile already has; npm and pnpm also install a missing peer that is not optional; a verified root
-override replaces the range. Audit settles each dependency twice, against
-the lockfile of today and against the planned state, because either upgrade can come first. An old
-version can stay with pnpm when a planned release that admits it is installed before the change that
-replaces it, and with npm only when that range also excludes the new version. Such a copy moves from `covered` to `remaining` with
-`selected_again` and the version in `target`, also when it comes back for only one order of the changes. The chosen releases do
-not change. The check makes no request. Where the release metadata the run read ends, or after
-20,000 dependencies, `plan.unconfirmed` names the planned release and where the check stopped.
+A change that drops or moves an affected copy clears it only when nothing the plan installs selects the
+affected version, or another affected version of the package, again. After the plan is chosen, Audit
+follows what every planned release of an npm, pnpm or Yarn project installs: a new package, or a
+locked package that another change drops, can need the old version. The check makes no request and does
+not change the chosen releases. It has three results.
+
+| Result | When | Where it stands |
+|---|---|---|
+| Comes back | The state after every planned change holds the affected version | The copy moves from `covered` to `remaining` with `selected_again` and the version in `target` |
+| Can stay | Only the lockfile of today, or the order of the upgrades, suggests that the locked version stays | The copy stays counted. `plan.unconfirmed` names it with `old_version_may_stay` |
+| Not known | The release metadata the run read ends, an override is not verified, or 20,000 dependencies were followed | The copies stay counted. `plan.unconfirmed` names the planned release and where the check stopped |
+
+A locked copy can stay when a planned release admits it and is installed before the change that moves
+or drops the copy. A refresh is such a change: before the upgrade that opens the range, it does nothing.
+So check a copy that can stay in the lockfile after the step and after the last step.
+
+What a package gets depends on the package manager. npm takes the nearest copy above it, pnpm any locked
+copy, and Yarn a locked copy only for a range the lockfile already has. npm and pnpm also install a
+missing peer that is not optional. A verified root override replaces the range.
 
 Not checked: Python and PHP projects, which hold one version of each package; copies bundled in
 another package's archive; and a copy that only the removal of an unused dependency clears.
@@ -283,8 +290,10 @@ reached from, and when none is it is left with `own_action_removed`.
 
 A copy with `selected_again` is in no row's `clears`; it stays open. That also holds when the
 row that would clear it removes an unused dependency, unless every upgrade that selects the copy
-again is removed too. A row with the note `clears_unconfirmed` installs packages Audit could not
-follow to the end, so check its `clears` in a preview.
+again is removed too. A count that is not confirmed has a `?` in the `Clears` column of `digest.md`,
+such as `2?`, and the row's entry says which package to check and why. In the record it is
+`clears.unconfirmed` with the note `clears_unconfirmed`. A copy that can stay is named on the row that
+clears it, and a release Audit could not follow on the row that installs it.
 
 ## Override commands
 

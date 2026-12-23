@@ -54,8 +54,8 @@ type row struct {
 	// ladder rule 1.
 	removed  bool
 	fallback *fallbackRow
-	// unconfirmed marks a row whose upgrade could bring a cleared copy back unseen.
-	unconfirmed bool
+	// doubts say why the row's cleared count is not confirmed.
+	doubts []Doubt
 	// joint is the shown joint recommendation a dependency row is a member of.
 	joint *jointGroup
 }
@@ -242,9 +242,7 @@ func (b *projectBuilder) placePlan() string {
 		if r == nil && len(u.Recommendations) > 0 {
 			r = b.recommendationRow(u.Recommendations[0], u.Location, plan, actionRow)
 		}
-		if r != nil {
-			r.unconfirmed = true
-		}
+		b.upgradeRows = append(b.upgradeRows, r)
 	}
 	covered := map[string]bool{}
 	locations, back := slices.Clone(plan.Covered), b.comesBack()

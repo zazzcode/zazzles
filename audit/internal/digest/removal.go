@@ -120,17 +120,22 @@ func (b *projectBuilder) comesBack() map[string]bool {
 	}
 	for _, entry := range b.cand.Plan.Reconciled {
 		if entry.Reason == facts.ReasonSelectedAgain {
-			back[entry.Location] = slices.ContainsFunc(entry.Recommendations, func(id string) bool {
-				r := b.recs[id]
-				if r == nil {
-					return true
-				}
-				s := b.subjectAt(r.Controller.To, []string{id})
-				return s == nil || !b.notFound(s)
-			})
+			back[entry.Location] = b.applied(entry.Recommendations)
 		}
 	}
 	return back
+}
+
+// applied reports whether one of the recommendations belongs to a dependency that is not removed.
+func (b *projectBuilder) applied(recommendations []string) bool {
+	return slices.ContainsFunc(recommendations, func(id string) bool {
+		r := b.recs[id]
+		if r == nil {
+			return true
+		}
+		s := b.subjectAt(r.Controller.To, []string{id})
+		return s == nil || !b.notFound(s)
+	})
 }
 
 // usageRecord is a dependency record's usage: the status with confidence hint, and the

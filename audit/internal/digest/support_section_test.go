@@ -29,7 +29,7 @@ func TestSupportCollapsed(t *testing.T) {
 	md, over = Render(h, nil)
 	if over || !strings.Contains(string(md), "- 480 packages with an end within twelve months or in the past.") ||
 		!strings.Contains(string(md), "- 600 packages with an unknown end of the installed, a proposed or the newest version. That does not mean supported.\n"+
-			"- 2 projects with a missing or not fully readable lockfile or input, so package dates are missing there.\n- Status.\n") ||
+			"- 2 projects with a missing or not fully readable lockfile or input, so package dates can be missing there.\n- Status.\n") ||
 		!strings.Contains(string(md), "- Support dates by package collapsed: `projects[].support` in `findings.json`.") || strings.Contains(string(md), "`p1`") {
 		t.Errorf("40 projects, over the limit %v:\n%.3000s", over, md)
 	}

@@ -31,6 +31,8 @@ type CandidateSnapshot struct {
 	// projection allowance was spent ("projection_lookups") or its wall time had passed
 	// ("projection_time"), keyed by npm package name or registry key, so replay stops there too.
 	ProjectionStops map[string]string `json:"projection_stops,omitempty"`
+	// PublisherStatus holds what Packagist said about each locked public Composer package.
+	PublisherStatus map[string]PublisherStatus `json:"publisher_status,omitempty"`
 }
 
 // Projection stop reasons saved in CandidateSnapshot.ProjectionStops.
@@ -342,6 +344,13 @@ func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error
 	for key, reason := range snapshot.ProjectionStops {
 		ecosystem, _ := splitRegistryKey(key)
 		if !model.IsNPMPackageName(key) && ecosystem == "" || reason != ProjectionLookupsStop && reason != ProjectionTimeStop {
+			return CandidateSnapshot{}, invalid
+		}
+	}
+	for name, status := range snapshot.PublisherStatus {
+		if !model.IsComposerPackage(name) || status.Reason != "" && (status.Abandoned || status.Replacement != "") ||
+			!status.Abandoned && status.Replacement != "" || status.Replacement != model.CleanText(status.Replacement) ||
+			!slices.Contains(publisherStatusReasons, status.Reason) {
 			return CandidateSnapshot{}, invalid
 		}
 	}

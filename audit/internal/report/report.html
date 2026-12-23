@@ -76,7 +76,7 @@
 {{with abandoned $p.Libraries}}
 <section class="dependency-group" aria-labelledby="abandoned-{{$i}}"><h4 class="dependency-heading" id="abandoned-{{$i}}" data-category="abandoned-package">Abandoned packages</h4>
 <div class="table-wrap"><table><thead><tr><th>Package</th><th>Version</th><th>Scope</th><th>Publisher status</th><th>Replacement</th></tr></thead>
-<tbody>{{range $k, $l := .}}{{if eq $k listCap}}</tbody></table></div><details><summary>{{quantity (sub (len (abandoned $p.Libraries)) listCap) "more abandoned package"}}</summary><div class="table-wrap"><table><tbody>{{end}}<tr><td><code>{{clean $l.Name}}</code></td><td>{{$l.Version}}</td><td>{{$l.Scope}}</td><td>Abandoned</td><td>{{with $l.Abandoned.Replacement}}{{.}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div>{{if gt (len .) listCap}}</details>{{end}}</section>
+<tbody>{{range $k, $l := .}}{{if eq $k listCap}}</tbody></table></div><details><summary>{{quantity (sub (len (abandoned $p.Libraries)) listCap) "more abandoned package"}}</summary><div class="table-wrap"><table><tbody>{{end}}<tr><td><code>{{clean $l.Name}}</code></td><td>{{$l.Version}}</td><td>{{$l.Scope}}</td><td>{{$l.Abandoned.Status}}</td><td>{{with $l.Abandoned.Replacement}}{{.}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div>{{if gt (len .) listCap}}</details>{{end}}</section>
 {{end}}{{end}}</section>{{end}}
 <h3>No fix available</h3>
 {{range .UnfixedGroups}}

@@ -291,8 +291,8 @@ func TestLifecycleScopesAndCounts(t *testing.T) {
 			"golden/monorepo.findings.json":             "e33d9a9604c2fcd48498b3caadb470448313092fd12b64de1606992ee6766813",
 			"golden/threatbyte.findings.json":           "5e48cb5876b822fd52b35f8ac482e47151b491f10722fcdd4f0013beee2a0177",
 			"golden/vuln-nextjs.findings.json":          "918fe81d2d9a6ab775d6a03a86785b306a44fbfcdacf11b829853e86ed74b0ac",
-			"golden/vuln-symfony.findings.json":         "358fdc94c34b168108144d8476373e5a0d15792e8a53a01c6312b1612ecde701",
-			"enrich/vuln-nextjs.enriched.findings.json": "794b094063d586621cb9161ec03d81dfd3c9273d4e4db7c0fb50047b1055a12a",
+			"golden/vuln-symfony.findings.json":         "88d503fdb2d2eff6ae269e47db710cae19c4d7c59149cd61aacd9ce5d19348fe",
+			"enrich/vuln-nextjs.enriched.findings.json": "ad0893ab57d6be2e5a9ee65d487c982b9cdc932a57a966b49b50d0d63bc5db25",
 		}
 		goldens, err := filepath.Glob("../testdata/golden/*.findings.json")
 		if err != nil {
@@ -322,7 +322,7 @@ func TestLifecycleScopesAndCounts(t *testing.T) {
 				t.Fatal(err)
 			}
 			if digest(encoded) != before[key] {
-				t.Errorf("%s: findings without runtimes differ from the bytes before lifecycle capture", key)
+				t.Errorf("%s: findings without runtimes differ from the bytes before lifecycle capture: %s", key, digest(encoded))
 			}
 			if golden.Totals != nil && !reflect.DeepEqual(*golden.Totals, model.ComputeTotals(without)) {
 				t.Errorf("%s: totals depend on runtimes", key)

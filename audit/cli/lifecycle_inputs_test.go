@@ -209,6 +209,21 @@ func TestRuntimeEvidenceRecords(t *testing.T) {
 			!reflect.DeepEqual(platform.PHPRuntimes, []model.PHPRuntimeEvidence{{Project: ".", Environment: "production", PHP: "8.3.14", SHA256: digest(get(t, alias))}}) {
 			t.Errorf("raw/platform.json php_runtimes %+v: %v", platform.PHPRuntimes, err)
 		}
+		// The record that --runtime-evidence documents gives the same release through either flag.
+		documented := observationRecord(t, dir, "documented.json", ".", "php", "8.3.14")
+		for _, flag := range []string{"--php-runtime-evidence", "--runtime-evidence"} {
+			out := filepath.Join(dir, "documented"+flag)
+			expect(t, 0, lifecycleEnv(), "run", "--target", target, "--out", out, "--no-input", flag, documented)
+			row := runtimeRow(t, findings(t, out), ".", "observed:production", "")
+			if !slices.Equal(rowLines(row), []string{"8.3"}) {
+				t.Errorf("%s: %+v", flag, row)
+			}
+		}
+		node := observationRecord(t, dir, "node.json", ".", "node", "22.11.0")
+		if got := invoke(ownEnv(t, lifecycleEnv()), "run", "--target", target, "--out", filepath.Join(dir, "node"), "--no-input",
+			"--php-runtime-evidence", node); got.code != 2 {
+			t.Errorf("a Node record as PHP evidence: exit %d", got.code)
+		}
 		duplicate := observationRecord(t, dir, "dup.json", ".", "php", "8.3.15")
 		if got := invoke(ownEnv(t, lifecycleEnv()), "run", "--target", target, "--out", filepath.Join(dir, "dup"), "--no-input",
 			"--php-runtime-evidence", alias, "--runtime-evidence", duplicate); got.code != 2 || !strings.Contains(got.stderr, "duplicate runtime evidence") {

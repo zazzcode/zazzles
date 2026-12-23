@@ -30,6 +30,31 @@
         "$ref": "#/$defs/CandidatePackage"
       }
     },
+    "publisher_status": {
+      "description": "What Packagist said about each locked public Composer package, by package name.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "abandoned": {
+            "description": "Whether Packagist marks the package as abandoned. False with a reason means unknown.",
+            "type": "boolean"
+          },
+          "replacement": {
+            "description": "The package the publisher names instead.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the status is unknown.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "abandoned"
+        ],
+        "additionalProperties": false
+      }
+    },
     "projection_stops": {
       "description": "Each package a projection could not look up because the run-wide projection allowance was spent (projection_lookups) or its wall time had passed (projection_time), by npm package name or ecosystem/registry/name key; replay stops at the same package.",
       "type": "object",

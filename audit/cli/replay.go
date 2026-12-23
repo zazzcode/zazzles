@@ -60,6 +60,7 @@ func (b *bundle) replay() (model.Findings, error) {
 	base.Platform = nil
 	base.Runtimes = nil
 	stripCopyCounts(&base)
+	stripPublisherStatus(f, &base)
 	enrich.Clear(&base)
 	for i := range base.Projects {
 		base.Projects[i].Maintenance = nil

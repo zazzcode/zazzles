@@ -266,8 +266,8 @@ Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
 "project": "services/api", "environment": "production", "runtime": "python", "version":
 "3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row.
-A `--php-runtime-evidence` record's `php` version yields the same row; the flag is an alias that
-also accepts the `ext_mongodb` fields above. A measured-release record is bound to the run by
+`--php-runtime-evidence` accepts the same record for `"runtime": "php"`. It also accepts its own
+form with `php` and `ext_mongodb`, described above. Both give the same row. A measured-release record is bound to the run by
 its `record_sha256`. The flag accepts release lines with up to four digits per component.
 [Runtime lifecycle rules](reference/rules/lifecycle.md#runtime-lifecycle) and
 [fields](findings-schema.md#runtime-lifecycle)

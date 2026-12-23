@@ -41,9 +41,11 @@ func TestReadBerry(t *testing.T) {
 					Kind: Registry, Source: Unknown, Platforms: []string{"linux"}, Architectures: []string{"x64"}},
 				{Descriptors: []string{"wrappy@npm:1", "wrappy@npm:^1.0.2"}, Name: "wrappy", Version: "1.0.2", Kind: Registry, Source: Unknown},
 				// A built-in patch is the same copy as its base.
-				{Descriptors: []string{test.patch}, Name: "resolve", Version: "1.22.14", Kind: Patch, Base: "resolve@npm:1.22.14", BuiltinPatch: true,
+				{Descriptors: []string{test.patch}, Name: "resolve", Version: "1.22.14", Kind: Patch, Base: "resolve@npm:1.22.14", BuiltinPatch: true, Bins: []string{"resolve"},
 					Dependencies: map[string]string{"es-errors": p + "^1.3.0", "is-core-module": p + "^2.18.0", "path-parse": p + "^1.0.7", "supports-preserve-symlinks-flag": p + "^1.0.0"}},
 			} {
+				// The lockfile states commands since Yarn 4, whose first metadata version is 8.
+				want.BinsKnown = test.version >= 8
 				got := entry(t, lock, want.Descriptors[0])
 				// The resolution is kept as written: it is the locator a bound key names.
 				if !strings.HasPrefix(got.Resolution, got.Name+"@") {

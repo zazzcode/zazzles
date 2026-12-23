@@ -861,7 +861,7 @@ small,.status{font-size:13px;color:var(--muted);font-weight:450}
 <h4>GHSA-ggv3-7p47-pfv8</h4>
 <p class="sub">Aliases: npm-advisory:1114897, CVE-2026-29057</p>
 <p><strong class="advisory-severity">moderate</strong> · Next.js: HTTP request smuggling in rewrites · CVSS 6.5 (nvd cvss 3.1) · EPSS 0.61%</p>
-<p class="advisory-description">When Next.js rewrites proxy traffic to an external backend, a crafted DELETE[local path] request using Transfer-Encoding: chunked could trigger request boundary disagreement between the proxy and backend. This could allow request smuggling through rewritten routes.</p>
+<p class="advisory-description">When Next.js rewrites proxy traffic to an external backend, a crafted DELETE/OPTIONS request using Transfer-Encoding: chunked could trigger request boundary disagreement between the proxy and backend. This could allow request smuggling through rewritten routes.</p>
 <p class="advisory-weakness">Weakness: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
 <div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Advisory database: affected <code>&gt;=16.0.0-beta.0 &lt;16.1.7</code>, <code>&gt;=9.5.0 &lt;15.5.13</code>; first fixed <code>16.1.7</code>, <code>15.5.13</code></p>
 <ul><li><code>next 15.0.4</code> at <code>next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)</code>: left open (<code>not_evaluated</code>)</li><li><code>next 13.4.19</code> at <code>next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)</code>: left open (<code>not_evaluated</code>)</li></ul>

@@ -40,7 +40,7 @@ These standards govern work on Zazzles itself. A target application meets two ot
 
 - **Project standards.** The installer puts separate, editable starters into each target application under
   `.zazzles/standards/`, with their own index. That application's team owns them, and an upgrade never replaces one
-  that exists ([installing](../../docs/agent/installing.md#customize-remediation-policy)).
+  that the team edited ([installing](../../docs/agent/installing.md#customize-remediation-policy)).
 - **Strategy cards.** One card per repair pattern says how a weakness is repaired in any project. Zazzles manages the
   cards and the installer delivers them, as [specification 02](../specifications/scan/remediation-strategies/02-strategy-cards.md)
   specifies. Where a card and a project standard differ, the agent follows the standard

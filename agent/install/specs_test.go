@@ -76,7 +76,7 @@ func TestInstallSeedsOnlyMissingTargetSpecFiles(t *testing.T) {
 			writeFixture(t, target, existing, "Target-authored contents\n", 0o640)
 
 			preview := invoke(t, source, target, "install", "--detected", "--dry-run")
-			if !strings.Contains(preview, "would add "+missing) || strings.Contains(preview, existing) {
+			if !strings.Contains(preview, "would add "+missing) || !strings.Contains(preview, "\nkeep "+existing+": ") || strings.Count(preview, existing) != 1 {
 				t.Fatalf("preview should only add the missing file: %q", preview)
 			}
 			assertAbsent(t, target, missing)
@@ -118,6 +118,11 @@ func TestInstallerPreservesUserSpecsAcrossLifecycle(t *testing.T) {
 			writeFixture(t, source, "agent/assets/remediate/references/recovery.md", "# Updated recovery\n", 0o644)
 		}
 		report := invoke(t, source, target, args...)
+		for line := range strings.Lines(report) {
+			if strings.HasPrefix(line, "keep ") {
+				report = strings.Replace(report, line, "", 1)
+			}
+		}
 		if strings.Contains(report, targetSpecPath) {
 			t.Fatalf("%v claimed existing target specs: %q", args, report)
 		}

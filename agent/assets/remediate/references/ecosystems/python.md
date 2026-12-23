@@ -47,17 +47,17 @@ Do this when Audit says that only listed packages were audited. The packages tha
 bring in are then unchecked. Audit says this for every requirements file, also for a
 complete one.
 
-1. Install the project's list in a clean, throwaway container on the target Python
-   version. It holds no passwords or keys. Save the result of `pip freeze`. If the
-   project's list already names every package in it, each with an exact version, the
-   list is complete: stop here.
-   This file is for production alone. If the project also has a list for development,
-   make a second file with `dev` in its name, such as `requirements-dev.lock.txt`: Audit reads
-   the scope from the name.
-2. Audit this full list before and after the upgrades. Audit reads exact versions from a
+1. Take each list on its own: production, and development if the project has a list for
+   it. Install the list in a clean, throwaway container on the target Python version. It
+   holds no passwords or keys. Save the result of `pip freeze`.
+   - If the project's list already names every package in the result, each with an exact
+     version, that list is complete and needs no new file. Go on with the next list.
+   - Otherwise the result is the full list. Put `dev` in the name of the file for
+     development, such as `requirements-dev.lock.txt`: Audit reads the scope from the name.
+2. Audit each full list before and after the upgrades. Audit reads exact versions from a
    file such as `requirements.txt` or `requirements.lock.txt`. It does not check a file
    that is only named with `-c`.
-3. Commit the full list, with exact versions, as a separate generated file. The team's
+3. Commit each full list, with exact versions, as a separate generated file. The team's
    own list stays as it is and stays readable. Follow the project's own lockfile tool if
    it has one.
 4. Say at the top of the generated file and in the PR how it is made and used. Let the

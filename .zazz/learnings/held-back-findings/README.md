@@ -9,6 +9,55 @@ The rules that came out of it are in the contracts of the steps:
 applications were built to be vulnerable or were written for the test. The numbers show which design was better, not the accuracy
 on other code. Each page says what was closed when it was measured.
 
+## The problem
+
+Code Scan works in two parts. Our Go code reads the application and records each place where outside input reaches a dangerous
+operation. Then the decision model gets the code of that place, answers closed questions, and a policy turns the answers into a status.
+
+Between the two stands a gate. When the scanner cannot follow something on the way, it adds a *blocker* to the record. A blocker for
+which no question exists fixes the status as Review, and **the model is never asked**. The gate is careful on purpose: without the missing code, an answer
+could be a guess. But the missing piece was often harmless, or stood in another file of the same project.
+
+**What the user sees.** The finding is in the report, as Review. Nothing says that no one looked at the code. A weakness that anybody
+can see in two lines stands beside safe code with the same status, and a person has to sort them. In a scan of the Django sample on
+2026-12-22, 55 of 127 findings outside input validation were never sent. Issue 291 counted 116 such records in 14 sample applications.
+
+The three forms that the steps of the issue cover, in shortened code:
+
+**1. A helper that was not followed** (`input_helper_unresolved`). `mkdir` gets the folder, the scanner does not read what `mkdir` does, and that alone
+stopped the finding. The call has nothing to do with the file name from the request:
+
+```python
+folder.mkdir(parents=True)              # not followed: blocker
+open(folder / request.GET["name"])      # a real path weakness, in Review, never asked
+```
+
+The same blocker also stands before safe code, so sending everything is not the answer. Here a check raises for a bad value:
+
+```python
+ipaddress.IPv4Address(host)             # not followed: the same blocker
+subprocess.run("ping " + host, shell=True)
+```
+
+**2. A page that was not read** (`render_protection_unresolved`). The call says nothing about escaping. The page does, and it is a file of the project:
+
+```js
+res.render("products", { q: req.query.q })   // in Review, never asked
+```
+
+```html
+<p>Results for <%- q %></p>
+```
+
+`<%-` writes the value raw, so this is a weakness. With `<%=` the same page would be safe.
+
+**3. A stored value** (`storage_origin_unresolved`, not started). The value comes from a session or a database, and the code that wrote it is elsewhere. In
+DVWA the user name of the session goes into SQL text. That is safe, because the login stores it only after an exact match. Without the login
+code in the request the model guessed, for the same value: vulnerable nine times, protected seven times.
+
+**Why it is hard.** The gate hides real weaknesses, and it also stops guesses. Opening it for all records confirmed too much safe code. So each
+form needs the missing code in the request, the right code, and a question about exactly that code.
+
 ## Verdicts
 
 | Design | Accept | Why |

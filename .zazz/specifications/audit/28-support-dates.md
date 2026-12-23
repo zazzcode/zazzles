@@ -89,7 +89,9 @@ the lines whose `composer.json` declares it: `symfony/amazon-mailer` gets 4.4 an
 stay unknown, also when the name is close (`react-dom`). An npm alias is looked up by the real package
 name. A git, URL or path dependency is not a registry release and is `unknown`, also when the lockfile
 gives it a name and a version. The same holds for a copy whose public registry source is not proven,
-because a private package can have the same name.
+because a private package can have the same name. The proof is the one that the candidates use. A
+requirements file or `poetry.lock` often names no index. There the pip settings are the proof, which are
+saved today only with `--remediation-facts`, so the run saves the answer with the snapshot (section 6).
 
 **Which line.** A line matches when its numbers are the first numbers of the version. The longest match
 wins, so `3.2.1` belongs to `3.2` and not to `3`, and `2.10` never matches `2.1`. A prerelease is
@@ -138,16 +140,16 @@ neighbouring line.
 
 | File | Change |
 |---|---|
-| `raw/run.json` | Optional `support_dates`: `assessed_at`, `sha256` and the whole snapshot inline, as `runtime_schedules` does |
-| `findings.json` | Optional `projects[].support`: `as_of`, `snapshot` (its ID), `retrieved`, `stale` and `packages[]` |
+| `raw/run.json` | Optional `support_dates`: `assessed_at`, `sha256`, the whole snapshot inline, as `runtime_schedules` does, and `public_defaults`: the directories of the Python projects whose settings lead only to the public index |
+| `findings.json` | Optional `projects[].support`: `as_of`, `snapshot` (its ID), `retrieved`, `stale` and `packages[]`, or `reason` (`no_lockfile`) without rows |
 | `dependencies.jsonl` | A `dependency` record gets `support` with `installed` and `target`; each alternative gets its own `support` |
 
 - **`packages[]`** has one row for each direct dependency and installed version: `name`, `version`,
-  `scope`, `support`, `proposed[]` and `newest`. Unknown rows are listed too, also for a declared
+  `scope`, `support`, `proposed[]`, and `newest` or `newest_reason`. Unknown rows are listed too, also for a declared
   dependency without a readable release (`not_a_release`, `not_pinned`), which the existing inventories
   leave out. Where the saved files do not say which packages are direct, as in a plain requirements file
   or `Pipfile.lock`, every installed package is listed and marked `directness_unknown`. A project
-  without a readable lockfile has the reason instead of rows.
+  without a readable lockfile or requirements file has the `reason` instead of rows.
 - **`proposed[]`** lists the versions Audit proposes for that package, each with its `support` and a
   `role`: `fix` (the record's own fix), `recommended` or `alternative` (from `remediation.json`). A
   `fix` is listed under the package that it names, which for npm can be the direct parent of the
@@ -163,7 +165,9 @@ neighbouring line.
     lookup would change what the candidates are judged on. So it needs `--remediation-facts`, and most
     direct dependencies without a finding have none.
   - `newest_reason` says why there is no answer: `not_captured`, `list_incomplete` or
-    `no_eligible_release`. When the target is on the newest line, both fields are absent.
+    `no_eligible_release`. `list_incomplete` also counts when a higher stable release cannot be judged,
+    because its publish time (Node projects with a release age) or its yanked status is unknown. The next
+    lower release is then not called the newest. When the target is on the newest line, both fields are absent.
   - Audit has no release age for Python and PHP and does not save publish times for them. There
     `published` is absent, and the reports say that the age was not checked.
   - `affected` says whether a known advisory covers it, and is absent when that was not checked.
@@ -174,7 +178,8 @@ neighbouring line.
   never those of the binary or the clock. The digest is checked. The release age of `newest` uses
   `candidate_assessed_at`, as the candidates do. The support fields are derived again at publishing, so
   the comparison of a replay with its evidence leaves them out, as it does for `release_age_policy`. A
-  bundle without a snapshot gets no support fields and reads as "not recorded".
+  bundle without a snapshot gets no support fields and reads as "not recorded". `audit enrich` without
+  `raw/` changes fixes and drops the remediation, but has no snapshot, so it removes the support fields.
 - **Schemas** stay at their versions with optional fields.
 - **Limits.** Support objects do not count toward the 4 KB of a record, as workspace member lists do not.
   Otherwise they would push out references, or stop the whole digest when a record no longer fits. Their
@@ -186,8 +191,9 @@ Written in the last slice, on top of the texts of #525. A row in `digest.md` sta
 installed version, the target and the alternatives, the newest release, and "unknown" where nothing is
 known. New flags `support-ended` and `support-ending` mark a row whose target is affected. `summary.md`
 and `report.html` list the direct dependencies on an ended or ending line apart from the findings, also in
-a project without findings, and count the unknown ones. They name the snapshot's date and say when it is
-stale. Next to the newest release they say when its line ends before the target's line, when a known
+a project without findings, and count the unknown ones. They name the snapshot's date, say when it is
+stale, and name the day for which the status was computed, because `audit enrich` can propose a version
+months later. A row with `directness_unknown` is not called a direct dependency. Next to the newest release they say when its line ends before the target's line, when a known
 advisory covers it, and when its age or advisories were not checked.
 
 ## 8. Slices
@@ -221,14 +227,17 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
   (`TestSupportChangesNoTarget`).
 - [ ] A6: A replay after an end day has passed, and with another snapshot in the binary, gives the same
   support objects, though `generated_at` is new. A changed saved snapshot is refused. An older bundle
-  gets no support fields (`TestSupportReplay`).
+  gets no support fields, and `audit enrich` without `raw/` removes them. Without `--remediation-facts`,
+  `Django==5.2` in a requirements file has its date in the run and in the replay, and is
+  `source_not_public` when the pip settings name another index (`TestSupportReplay`).
 - [ ] A7: The package makes no request and has no import that could (`TestNoNetwork`).
 - [ ] A8: `newest` skips a release that is too new, deprecated, yanked or a prerelease, and names 16.x
   beside a 15.x target. At 2026-12-23T12:00Z it names 8.0.0, published on 2026-12-21, beside `mongodb` 2.2
   with the default release age of one day, and a 7.x with one of seven days. It names a release whose line is not listed yet, is absent when the target is on the newest line,
-  and gives each `newest_reason`. For Python and PHP it has no `published` (`TestSupportNewest`).
-- [ ] A9: The digest and both reports show the dates, the warning, "unknown", a stale snapshot and a
-  newest release that ends before the target; an older bundle says "not recorded" (`TestSupportReport`).
+  and gives each `newest_reason`. An npm release without a publish time gives `list_incomplete`. For Python and PHP it has no `published` (`TestSupportNewest`).
+- [ ] A9: The digest and both reports show the dates, the warning, "unknown", a stale snapshot, the
+  day of the status, a row with unknown directness, a newest release that ends before the target and one
+  whose age or advisories were not checked; an older bundle says "not recorded" (`TestSupportReport`).
 
 **Out of scope:** changing a recommendation because of a date, transitive dependencies, a request for
 current dates during a run, paid support, runtimes (they have their own schedules), and the remediation

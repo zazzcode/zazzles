@@ -83,7 +83,7 @@ decided that a correct report needs no warning there).
 | ID | Check | Test |
 |---|---|---|
 | AC1 | Every case without counted copies has its text in the verdict and in `Left open`, and no zero | `TestOutcomesWithoutCopies` |
-| AC6 | A clean text names a coverage limit, counts further ones, and is unchanged without one | `TestOutcomesWithoutCopies`, `TestReportsSayWhatWasFound`, `TestCleanNamesLimits` |
+| AC6 | A clean text names a coverage limit, counts further ones, and is unchanged without one | `TestOutcomesWithoutCopies`, `TestReportsSayWhatWasFound`, `TestCleanNamesLimits`, `TestNotChecked` |
 | AC2 | A covered plan, an incomplete count, a mixed repository and a plan that leaves copies | `TestOutcomesWithCopies` |
 | AC3 | Many projects and long reasons stay short | `TestOutcomesNameFewProjects` |
 | AC4 | `report.html` and `summary.md` say the same, and the page has no zero for an unaudited project | `TestReportsSayWhatWasFound`, `TestPageNamesProjectsWithAssessments`, `TestPlanFiguresLeaveOutUncountedProjects`, `TestPageShowsRequestedScopes`, `TestThresholdCountsWhatWasCounted` |

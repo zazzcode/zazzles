@@ -37,7 +37,9 @@ func NotChecked(limit, scope string) (rank int, text string, ok bool) {
 		}
 		return digits + " " + many, true
 	}
-	if scope == "dev" && (limit == LimitNoScopeSplit || strings.HasSuffix(limit, LimitUnreached) || strings.HasSuffix(limit, LimitNotRegistry)) {
+	_, unreached := counted(LimitUnreached, "", "")
+	_, notRegistry := counted(LimitNotRegistry, "", "")
+	if scope == "dev" && (limit == LimitNoScopeSplit || unreached || notRegistry) {
 		return 0, "packages that Audit cannot tell apart from production packages", true
 	}
 	if limit == LimitUnlisted {

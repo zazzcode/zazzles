@@ -168,8 +168,11 @@ AI model (owner, 2026-12-16). No rule below names one of them.
 
    A scan without a model gives Review. A Not Applicable one has the title "Not reachable from outside" and the reason, so that a wrong answer can be seen.
    In JavaScript and TypeScript the row "Confirmed" needs the evidence that the family asks for at a route: the control flow, taken from the body of the function, and the calls that
-   get the value. A call whose code is not known is asked about ([unread helper functions](unread-helper-functions.md)). When a statement of the body is not
-   followed, the record keeps its missing control flow and stays in Review. This holds for command, path, SSRF, code, deserialization and redirect; see the known limits.
+   get the value. A call whose code is not known is asked about ([unread helper functions](unread-helper-functions.md)). The function itself must hold
+   the operation, or the call of the helper on the way to it, and get the value. When it does not (a callback, a function inside another one, a field that the
+   constructor sets), when a statement of the body is not followed, when a member of the value is written under a condition, or when a method of the value gets a
+   callback (`m.list.forEach(...)`), the record keeps its missing control flow and stays in Review. An unread call counts when it gets the value, a part of it, what
+   holds it or a plain copy of it. This holds for command, path, SSRF, code, deserialization and redirect; see the known limits.
 8. **The model follows where the scanner cannot.** A dangerous call that no entry reaches and whose value is not fixed in the code becomes a record too, under the function
    that holds it or under the file. It gets the family's question and the same second question, put to the value: "Who can set the value that this call receives?", with the same four answers and the status table of rule 7.
    Go sends the call, its function and the definitions that they use. This settles `this.ctx.query.d` of a base class from a package, a store for the request, and a value that is kept and used later,
@@ -242,6 +245,9 @@ language link here and keep only their own limits.
   `automaticQueries` names the input by the third part of `req.query.x`, which `m.x` of a parameter `m` does not have, so the record has no `input_source`.
   A prototype write has its control flow, but the gap `key_control_unknown` (`langjs/pollution.go`) stays, which the same code in a route does not have.
 
+- **An unread call in a helper on the way is not asked about,** and neither is one in a default parameter that gives the value itself (`(m, a = clean(m.a))`). A guard
+  two helpers before the operation, or before a helper in another file, is shown but not recorded as a guard. All of this is the same in a route.
+
 ## Out of scope
 
 - Checks without a dangerous call: login, authorization, field validation, HTML answers of an unknown framework ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
@@ -261,7 +267,8 @@ language link here and keep only their own limits.
 4. The 13 saved applications and the 396 review samples: no record is lost or changed. New records are listed, each read by the lead.
 5. Requests of records that are not below a function entry and not of a route known only by its form are byte equal to the parent.
 6. Table test of rule 7 for each family. No cell gives Protected. For JavaScript, `TestJSFunctionEntryTakesTheUnsafeAnswer` scans a function, a method, an inline function,
-   a helper on the way and a route for five families with an unsafe, a safe and an uncertain answer; code that was not read keeps Review (`TestJSFunctionEntryWithUnreadCode`).
+   a helper on the way and a route for five families with an unsafe, a safe and an uncertain answer; code that was not read keeps Review (`TestJSFunctionEntryWithUnreadCode`,
+   `TestJSFunctionEntryWithCodeInAnotherFunction`).
 7. The breaking forms of the analysis with a dangerous call give a record by rule 8; without a model they carry its gap. The number at the top is right. The pull request lists how many requests rule 8
    adds for each saved application; when it is more than a fifth for one of them, the owner is asked before it is merged.
 8. `docs/scan/how-it-works.md` has the sections above for what is built, and a test scans each of its examples and compares route, record and gap.

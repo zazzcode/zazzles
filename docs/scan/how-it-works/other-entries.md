@@ -167,7 +167,11 @@ What a model sends to a tool can come from a web page or a document that the mod
 
 - a raw query of Sequelize, a query of Mongoose, a template built from a value and a write that can change a prototype;
 - a dangerous call in a function with a statement whose order the scanner does not follow, such as `switch` and most loops, or whose whole
-  body is an expression other than a call: `async (job) => await exec(job.cmd)`.
+  body is an expression other than a call: `async (job) => await exec(job.cmd)`;
+- a dangerous call in a callback or in a function inside another one: `hosts.forEach((host) => exec('ping ' + host))`. What the code around it
+  checks was not read;
+- a value that the constructor of a class sets, that is changed under a condition (`if (!ok(job.cmd)) job.cmd = 'ls'`), or whose method gets a
+  callback (`job.list.forEach(check)`).
 
 **Not found:**
 

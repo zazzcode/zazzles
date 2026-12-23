@@ -1,0 +1,15 @@
+{
+  "id": "support-dates-2026-12-23",
+  "files": [
+    {"name": "endoflife.json", "sha256": "e87c9d2ab90e2d415b7b3ec56d969ed76bb8c23e69938def658c81e1449403d8", "bytes": 49807},
+    {"name": "publishers.json", "sha256": "bffc5184eace8bb72b8f30092d8df6d5c3b0922fce8b0eb68e1ca07ed10a779c", "bytes": 63269}
+  ],
+  "endoflife": {
+    "url": "https://endoflife.date/api/v1/products/full",
+    "generated": "2026-12-23T07:52:42+00:00",
+    "sha256": "392da38b64b118c5bb36ff8c81c57c292790ebd5144a0fe7ead503cd25c79e5b",
+    "bytes": 3129355,
+    "license": "MIT, notice in LICENSE-endoflife.date",
+    "retrieved": "2026-12-23"
+  }
+}

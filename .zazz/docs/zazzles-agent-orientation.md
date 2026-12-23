@@ -131,7 +131,7 @@ For general startup, worktree, spec, and PR tasks, see the
 | Analyzers: which exist, when and how to change or add one | [Analyzer table](../architecture/analysis-packs.md#current-implementation-status), [analyzer standard](../standards/analyzers.md) |
 | Product analysis rules | [Analysis rules index](../../docs/scan/analysis/README.md) |
 | Symfony analysis | [User guide](../../docs/scan/symfony-support.md), [implementation contract](../specifications/scan/php-symfony-support.md), [application-security lane](../specifications/scan/symfony-more-analyzers.md), [configuration design](../architecture/configuration-analysis.md), [evaluation results](../evaluation/symfony-results.md) |
-| User workflow and module guides | [User docs index](../../docs/README.md) · [Dependency Audit](../../docs/audit/README.md) · [Remediation Framework](../../docs/agent/README.md) · [Code Scan](../../docs/scan/README.md) · [Recurring maintenance](../../docs/README.md#recurring-security-maintenance) |
+| User workflow and module guides | [User docs index](../../docs/README.md) · [Dependency Audit](../../docs/audit/README.md) · [Remediation Framework](../../docs/agent/README.md) · [Remediation rules](../../docs/remediation/README.md) · [Code Scan](../../docs/scan/README.md) · [Recurring maintenance](../../docs/README.md#recurring-security-maintenance) |
 | Contracts, standards, and process | [Spec index](../specifications/README.md#specification-index), [standards index](../standards/index.yaml), [execution discipline](agent-execution-discipline.md) |
 | Learnings from research and experiments | [Learnings index](../learnings/README.md), by topic; start with a topic's `README.md` |
 | Go language-server tooling for agents | [gopls setup](gopls-setup.md) |

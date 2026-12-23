@@ -48,6 +48,8 @@ You build, have the change reviewed, and fix it. The lead checks the result. The
   only yours, and resolve a conflict by keeping both. Write a test that fails without the change. For skill text, test
   that the installed copy has the rule, and name in the contract the case that shows in the next run whether agents follow
   it.
+- A change of behavior also updates its rule for users, in `docs/audit/` for Audit or in `docs/remediation/` for the
+  remediation agent, in the same pull request.
 - For Code Scan, read the scan rows of the task table in `AGENTS.md` first. Test the general code shape with invented
   code, a safe case that must stay quiet, and a case that stays unresolved. Name no sample application in the product.
 - Public text has no local paths, secrets, private evidence, names of private notes or recommendation numbers. Describe

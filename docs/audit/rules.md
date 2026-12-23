@@ -1,6 +1,9 @@
 # Audit rules
 
-[Dependency Audit](README.md) · [Data formats](findings-schema.md)
+[Dependency Audit](README.md) · [Data formats](findings-schema.md) · [Remediation rules](../remediation/audit/README.md)
+
+These rules say how Audit finds and reports weak packages and suggests upgrades. What the remediation agent
+does with the suggestions is in [Fix packages and runtimes](../remediation/audit/README.md).
 
 ## Rules at a glance
 

@@ -41,11 +41,16 @@ A route is also found by the form of the code, whatever the framework is called:
 A call can hold more than one function. The handler is the one whose argument name or array key is `handler`, else the first without a name, else the
 only one under other names: `show` in `$app->get('/files', guard: 'audit', handler: 'show')`. When the handler is not read, such as a method of a
 package or an unknown variable, a function under another name does not get the route. The rule is the one of
-[Python](python-support.md#which-function-is-the-handler). Limits:
+[Python](python-support.md#which-function-is-the-handler).
 
-- An array of options with two different functions names no handler, such as `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`
-  or `['uses' => 'Files@show', 'before' => 'check']`. The dangerous calls of `show` are then found under the function.
-- An unread value in an array of options is an option, unless its key is `handler`: in `['callback' => $unknown, 'before' => 'check']` the scan takes `check`.
+Functions stand at different depths when an array holds options of options. The nearest count first: `show` in
+`['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`. A function that stands deeper counts only when no function and no
+unread value stands nearer. Limits:
+
+- Two different functions at one depth name no handler: `['uses' => 'Files@show', 'before' => 'check']`. The dangerous calls of `show` are then
+  found under the function.
+- An unread value under another name than `handler` is an option: in `['callback' => $unknown, 'before' => 'check']` the scan takes `check`.
+- In `$app->get('/files', options: ['uses' => 'show'], guard: 'check')` the scan takes `check`, the nearer one.
 
 A closure that only registers routes is the body of a group, not the handler of a route. The exact rule and its limits:
 [a closure that only registers routes](how-it-works/entries.md#php-route-groups).

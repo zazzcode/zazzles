@@ -59,6 +59,8 @@ An argument without a keyword that can be the handler and is not read ends the s
 under `handler`. Everything can be one but a written value: a text, a number, a list, a dictionary, or a name of the module for one of them.
 `app.get('/files', package.show, guard=audit)` gives what it gives without `guard=audit`, so `audit` does not get the route.
 
+The scan does not look for functions in a list or a dictionary beside the path, `options={'check': audit}`.
+
 A function that is not the handler, such as `audit`, keeps its dangerous calls under an
 [entry of its own](#functions-without-a-route). Limits:
 

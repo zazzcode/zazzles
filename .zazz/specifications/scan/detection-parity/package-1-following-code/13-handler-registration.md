@@ -75,6 +75,8 @@ of today.
   `view` and `endpoint` mean a template or the name of a route as often. One function under two names is one, and a Python class that answers no
   request does not count beside a function that does. A part under `handler`, or by position without a function by position, that can be the
   handler and is not read ends the search, so a guard under a name does not take its route. An unread value under any other name is an option.
+  In PHP the functions under other names count by their depth in the arrays of options: the nearest first, and a deeper one only when neither a
+  function nor an unread value stands nearer. Python does not look for functions in a dictionary or a list beside the path.
 - A wrapper or decorator from the project is followed. A wrapper or decorator from a package that receives the handler as its only
   function argument gives an entry with the handler's body and the gap `handler_wrapper_unknown`. Its records are never Protected
   because of the wrapper.

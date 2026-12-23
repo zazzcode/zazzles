@@ -642,8 +642,8 @@ func TestScanConsoleSharedCode(t *testing.T) {
 	// The two operations are two cards with a Review problem each; the two
 	// findings are the entries' own, reached through the listed function.
 	const want = "scan: shared code and middleware: 2 places on 2 cards, each card reached by 2+ entries, hold 2 problems to check (vulnerable=0 exposed=0 poor-practice=0 review=2); " +
-		"problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; " +
-		"analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code and middleware in findings.html\n"
+		"problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; other functions or classes recorded as facts: 0; " +
+		"analyzer families selected, unjudged records counted with their unjudged status; see Shared code and middleware in findings.html\n"
 	judgment := strings.Index(stderr, "scan: judgment ")
 	line := strings.Index(stderr, want)
 	if judgment < 0 || line < judgment {
@@ -662,8 +662,8 @@ app.get('/ok',(req,res)=>{res.end('ok')});`}, "sql", "--run-manifest")
 		t.Fatalf("zero-place fixture: %v", err)
 	}
 	if !regexp.MustCompile(`scan: shared code and middleware: 0 problems to check \(vulnerable=0 exposed=0 poor-practice=0 review=0\); ` +
-		`problems to check in all \d+ \(settings 0, single entries \d+\); 0 functions the input passes through and 0 wrappers listed as facts; ` +
-		`analyzer families selected, unjudged records counted with their unjudged status; middleware not listed; see Shared code and middleware in findings.html\n`).MatchString(stderr) {
+		`problems to check in all \d+ \(settings 0, single entries \d+\); 0 functions the input passes through and 0 wrappers listed as facts; other functions or classes recorded as facts: 0; ` +
+		`analyzer families selected, unjudged records counted with their unjudged status; see Shared code and middleware in findings.html\n`).MatchString(stderr) {
 		t.Fatalf("stderr without places:\n%s", stderr)
 	}
 }

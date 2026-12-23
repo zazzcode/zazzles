@@ -42,7 +42,7 @@ func TextPrepared(w io.Writer, p *Prepared) {
 	if it := h.First(); it != nil {
 		fmt.Fprintf(w, "start here: %s\n", words.startWords(it))
 	}
-	tw := &textWriter{w: w, r: r, h: h, words: words}
+	tw := &textWriter{w: w, r: r, h: h, words: words, reg: newRegistered(words)}
 	tw.settings()
 	tw.shared()
 	entries := append([]analysis.EntryPoint(nil), r.Entries...)
@@ -114,6 +114,7 @@ type textWriter struct {
 	r     *analysis.AnalysisReport
 	h     *analysis.Homes
 	words *homeWords
+	reg   *registered
 }
 
 func (t *textWriter) printf(format string, args ...any) { fmt.Fprintf(t.w, format, args...) }
@@ -185,10 +186,16 @@ func (t *textWriter) record(i int, saved bool) {
 }
 
 // note writes the line of a record that the home index keeps at its entry
-// for a reason.
+// for a reason, and what is known of the registered function that holds its
+// operation.
 func (t *textWriter) note(i int) {
 	if words := homeNoteWords(t.h.NoteOf(i)); words != "" {
 		t.printf("note: %s\n", words)
+	}
+	if home := t.h.Of[i].Kind; home == analysis.HomeEntry || home == analysis.HomePage {
+		if words := t.reg.atEntry(i); words != nil {
+			t.printf("registered: %s\n", words)
+		}
 	}
 }
 
@@ -276,13 +283,17 @@ func (t *textWriter) shared() {
 	}
 	for ci := range h.Cards {
 		c := &h.Cards[ci]
+		defs := t.reg.ofCard(c)
 		file, lines := cardLines(c)
 		open := ""
 		if o := cardOpen(c); o != "" {
 			open = fmt.Sprintf(" open=%q", o)
 		}
-		t.printf("place %s %q card=%s %s:%s %s review=%d protected=%d behind=%q%s%s\n", cardKind(c), w.cardPlace(c), c.ID, file, lines,
+		t.printf("place %s %q card=%s %s:%s %s review=%d protected=%d behind=%q%s%s\n", cardKind(c, slices.ContainsFunc(defs, t.reg.registers)), w.cardPlace(c), c.ID, file, lines,
 			repairCounts(c.Counts), c.Counts.Review, c.Counts.Protected, w.entriesWords(c.Entries), open, rankWords(h.RankOf(scanmeaning.HomeCard, c.ID)))
+		for _, d := range defs {
+			t.printf("registered: %s\n", t.reg.facts(d, false))
+		}
 		for _, p := range c.Problems {
 			pr := &h.Problems[p]
 			var ids []string
@@ -308,6 +319,50 @@ func (t *textWriter) shared() {
 			t.printf("caller %s %q %s\n", id, w.label(id), strings.Join(results, "; "))
 		}
 	}
+	t.registered()
+}
+
+// labels names entries on one line: ten, and how many more there are.
+func (t *textWriter) labels(ids []string) string {
+	names := make([]string, len(ids))
+	for i, id := range ids {
+		names[i] = t.words.label(id)
+	}
+	return listWords(names, registeredEntryLimit)
+}
+
+// registered writes the registered functions: each object with what its lines hand to it,
+// those without a recorded route that have a problem inside, and the sentences about the whole scan.
+func (t *textWriter) registered() {
+	rosters, rest := t.reg.rosters()
+	if len(t.reg.v.Definitions) > 0 {
+		t.printf("registered functions: %s\n", registeredIntro)
+	}
+	for _, r := range rosters {
+		name := noObjectHead
+		if r.Object.Text != "" {
+			name = "object " + factLine{r.Object}.String()
+		}
+		t.printf("%s · %s\n", name, r.Head)
+		for _, n := range r.Notes {
+			t.printf("  %s\n", n)
+		}
+		if len(r.Entries) > 0 {
+			t.printf("  entries: %s\n", t.labels(r.Entries))
+		}
+		for _, l := range r.Functions {
+			t.printf("  - %s\n", l.Line)
+		}
+	}
+	if len(rest) > 0 {
+		t.printf("%s\n", noRouteHead(rest))
+	}
+	for _, l := range rest {
+		t.printf("  - %s\n", l.Line)
+	}
+	for _, l := range t.reg.scanWords() {
+		t.printf("%s\n", l)
+	}
 }
 
 // entryHomes writes an entry's own counts and its links to problems shown
@@ -319,6 +374,10 @@ func (t *textWriter) entryHomes(id string) {
 	}
 	t.printf("  own: %s review=%d protected=%d not-applicable=%d%s\n", repairCounts(e.Counts), e.Counts.Review, e.Counts.Protected, e.Counts.NotApplicable,
 		rankWords(t.h.RankOf(scanmeaning.HomeRoute, id)))
+	named, counts := t.reg.routeFacts(id)
+	for _, l := range append(named, counts...) {
+		t.printf("  %s\n", l)
+	}
 	t.printf("  elsewhere: %d\n", e.ElsewhereCount)
 	for _, l := range e.Elsewhere {
 		var items []string

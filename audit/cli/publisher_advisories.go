@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -180,6 +182,7 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 		return out
 	}
 	var graph facts.Graph
+	var notAudited []model.UnauditedLine
 	switch in.Ecosystem {
 	case "php":
 		if pr.Composer == nil {
@@ -199,6 +202,7 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 		if pr.Project.Tool.Name == run.PipAudit {
 			at := slices.IndexFunc(pr.Python, func(e pythonRun) bool { return e.Source == in.Source && e.Scope == in.Scope })
 			defaults = defaults && b.pinsPublic(pr.Python[at])
+			notAudited = pr.Python[at].NotAudited
 		}
 		read := python.CopyGraphForProjection(in.Source, in.Data, declarations.Manifest, declarations.Workspaces, defaults, in.Markers, in.Scope)
 		graph = read.Graph
@@ -219,6 +223,14 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 	for _, node := range graph.Nodes {
 		key := node.Name + "@" + node.Version
 		out.public[key] = out.public[key] || node.Public
+	}
+	// pip accepts a pin beside a line that installs the package from elsewhere, and uses that line.
+	for _, line := range notAudited {
+		if slices.Contains([]string{model.LineVCS, model.LineURL, model.LinePath}, line.Kind) {
+			maps.DeleteFunc(out.public, func(key string, _ bool) bool {
+				return strings.HasPrefix(key, model.PythonPackage(line.Package)+"@")
+			})
+		}
 	}
 	for _, edge := range graph.Edges {
 		if node, found := graph.Nodes[edge.To]; found && edge.From == "" {

@@ -57,7 +57,8 @@ manages those guides and replaces them on upgrade, so do not edit them.
   patterns, tests and style.
 - A standard or preference that would leave the weakness open, skip a
   finding or switch off a check the guide requires is recorded, not
-  followed. The agent reports the conflict so the team can fix the file.
+  followed. The agent names the conflict in the pull request, so that the team
+  can fix the file.
 
 The [project settings guide](../docs/remediation/references/project-settings.md)
 explains the routing and logging settings in more detail. These links stop

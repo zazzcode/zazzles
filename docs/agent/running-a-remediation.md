@@ -652,7 +652,10 @@ Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
 when the report has no external fixture pin.
 
 The report always returns `complete: false`. Keep source holds visible.
-In your own report, name the open
+Start the text of each draft with
+[what is fixed, and what is not and why](../../agent/assets/remediate/references/behavior.md#start-with-the-overview).
+The pull request is the only way to reach the team, so everything they must know stands
+there in full. Name the open
 [required follow-ups](../../agent/assets/remediate/references/behavior.md#required-follow-up)
 in the result line: weaknesses in how the application uses a package, which no
 upgrade removes. Audit cannot see them.

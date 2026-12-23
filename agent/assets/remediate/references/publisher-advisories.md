@@ -61,6 +61,8 @@ that you do not change:
 
 ## Report
 
+Write this in the PR's [overview](behavior.md#start-with-the-overview).
+
 List each match with its advisory, package and version, and whether it is fixed or
 open. If neither Audit nor a publisher has an open one, write what was checked, and
 when. Name the tool that Audit used: "No known advisories in npm audit (Audit) and in

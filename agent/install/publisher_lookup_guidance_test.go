@@ -20,8 +20,12 @@ func TestInstallPublisherLookup(t *testing.T) {
 			assertPhrases(t, "publisher-advisories.md", card,
 				"**every** installed package, direct and transitive, also those that you do not change",
 				"at the baseline, after its audit capture", "before you choose a version", "on the final head",
-				"at most eight requests at a time", "never send the name of a private package to a public service",
+				"make at most eight requests at a time, here and in step 3", "if you cannot tell, treat the package as private", "never send the name of a private package to a public service",
 				"security-advisories?state=published&per_page=100", "match the advisory's package name and ecosystem",
+				"where `owner/name` alone means github", "only if both parts consist of letters, digits, `.`, `_` and `-`",
+				"an empty list is a zero only if the project publishes its advisories there", "such as `symfony/*` and `illuminate/*`: ask the main repository", "such as django, or one outside github: read that list",
+				"if the name is missing, holds several names or is not a real package", "leave out a match that audit already lists for that version under the same ghsa or cve number",
+				"whether it is fixed or open. if neither audit nor a publisher has an open one, write",
 				"look for the fixed version of the installed line", "name the publisher as the source in the pr",
 				"apart from audit's counts and from the signed records", `never write only "all advisories cleared"`,
 				"list each package that you could not check, with the reason", "a failed request is not a zero")

@@ -16,9 +16,12 @@ it and one paragraph in the user guide.
 
 - Every installed package is checked, not only affected or changed ones: at the baseline, for each target with the
   versions it brings, and on the final head.
-- At most eight requests at a time. Names of private packages never go to a public service.
-- A match is planned like a finding from Audit, names the publisher as its source and stays apart from Audit's counts and
-  the signed records.
+- At most eight requests at a time. Names of private packages never go to a public service. A package whose origin is
+  unclear counts as private.
+- An empty answer is a zero only if the project publishes its advisories in that repository. Symfony and Laravel publish them
+  in their main repository, not in those of their packages. Django has its own list.
+- A match is planned like a finding from Audit, names the publisher as its source, leaves out what Audit already lists and stays
+  apart from Audit's counts and the signed records.
 - The report names the sources that show zero and the date, and lists what could not be checked. It never says only "all
   advisories cleared".
 
@@ -34,8 +37,9 @@ name the steps or the source instead.
 
 ## 5. Acceptance criteria
 
-1. Both installed copies hold the card with the three moments, the five steps in order, the request limit, the rule for
-   private packages and the report text. `TestInstallPublisherLookup`.
+1. Both installed copies hold the card with the three moments, the five steps in order, the request limit, the rules for
+   private packages, empty answers, unclear package names and matches that Audit already lists, and
+   the report text. `TestInstallPublisherLookup`.
 2. The loop, the strategy, the review checklist and the skill's table lead to the card. `TestInstallPublisherLookup`.
 3. The user guide names the lookup, and no installed text says "by hand". `TestInstallPublisherLookup`,
    `TestGuideNamesPublisherLookup`.

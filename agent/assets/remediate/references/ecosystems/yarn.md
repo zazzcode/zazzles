@@ -77,7 +77,8 @@ Do this only for a Yarn project that inspect admitted (see
    the text before its last `@`, equals it. Never delete a block with any
    alias descriptor. Then run `yarn install --ignore-scripts --non-interactive`.
    This is the procedure Audit's harness confirmed (`refresh-entry-delete`).
-4. Commit only `package.json` and `yarn.lock` files. Leave any other changed
+4. From the Yarn commands, commit only `package.json` and `yarn.lock` files. Tests,
+   changed callers and corrected documents go into commits of their own. Leave any other changed
    file, such as `.yarn/install-state.gz`, out of the trial commit. A plan that
    changes `.yarnrc.yml`, `.yarnrc`, `.pnp.cjs`, `.pnp.loader.mjs` or anything
    under `.yarn/`, or the `yarn.lock` of a held project, needs a reviewed

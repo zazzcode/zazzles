@@ -32,6 +32,9 @@ depend on it. Other package upgrades do not wait for this. The agent uses the ve
 suggests. It runs Audit on the new runtime before it changes a package that depends on it, so the effect of
 the runtime and the effect of the packages stay apart.
 
+If your project cannot use that version, the agent takes the next lower one that still gets security fixes and
+says why.
+
 In a Python project, it first installs your old packages on the new Python version. It moves only the packages
 that fail there.
 

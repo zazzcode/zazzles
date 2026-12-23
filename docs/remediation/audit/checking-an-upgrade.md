@@ -61,6 +61,9 @@ For a package upgrade, the agent then shows four things:
 - No other copy with the weakness is installed.
 - Normal use of the feature still works.
 
+For a removed or replaced package, it shows that no copy with the weakness is left and that the feature still
+works. For a new runtime, it shows that the application really runs on it.
+
 **Why.** The publisher fixed the code of the package. If the fixed version really runs, that is good
 evidence, but it is not a test of the attack.
 

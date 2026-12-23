@@ -53,6 +53,11 @@ plan, raw inputs, original logs and run records private.
      it. Show also that there is no other copy in an affected version and that
      normal use of the feature still works. Write "Cleared by version. Attack
      test: not done" with the reason. Never write that the attack is blocked.
+   - **A removed or replaced package:** show that no copy in an affected version is left
+     and that the feature still works. Own code that replaces a package needs its own
+     tests with hostile input.
+   - **A runtime upgrade:** show that the application really runs on the new version, by
+     its own output, not only by the image tag.
    - **A repair of the application's own code, or an unsafe setting:** this is not
      enough. It stays open. The
      [structural proof](sources.md#prove-the-result) stays valid for the Code
@@ -154,7 +159,10 @@ Put this near the top, after one or two sentences on what the draft does:
   a question for the owner, or already safe, with the proof.
 - A draft that is not meant to fix a finding, such as the prepared text or the tests,
   says so in one sentence instead of the tables.
-- Below the tables, each in full and only if there is one:
+- **Forced versions** come directly below the tables, only if there are any. For each
+  one: the package and the forced version, the parent that needs it, why upgrading or
+  removing the parent did not work, how you tested it, and what lets it go away.
+- Below that, each in full and only if there is one:
   [required follow-ups](#required-follow-up); questions for the owner, each with the
   possible answers and what you did meanwhile; packages that could not be checked;
   other things that the team must know.

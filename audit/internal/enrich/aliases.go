@@ -29,18 +29,59 @@ func lookupOSV(ctx context.Context, cache *Cache, ids []string, found map[string
 	}
 }
 
-// AliasIDs lists the IDs, other than the record's own, that name an OSV record. OSV publishes no
-// Packagist (PKSA) records.
-func AliasIDs(record string, ids []string) []string {
-	return slices.DeleteFunc(distinct(slices.Clone(ids)), func(id string) bool {
+// AliasIDs lists the IDs, other than the record's own, that name an OSV record. It returns false
+// when the record has an alias that Audit cannot look up. OSV publishes no Packagist (PKSA)
+// records, and a Bitnami (BIT) record names only Bitnami packages.
+func AliasIDs(record string, toolIDs, aliases []string) ([]string, bool) {
+	if slices.ContainsFunc(aliases, func(id string) bool { return !osvID(id) && !strings.HasPrefix(id, "BIT-") }) {
+		return nil, false
+	}
+	return slices.DeleteFunc(distinct(slices.Concat(toolIDs, aliases)), func(id string) bool {
 		return id == record || !osvID(id) || strings.HasPrefix(id, "PKSA-")
-	})
+	}), true
+}
+
+// namesFixedRelease reports whether a range that holds the installed version ends in a fixed
+// release, under the version rules of the ecosystem.
+func namesFixedRelease(ecosystem, version string, entries []model.OSVAffected) bool {
+	below := func(a, b string) bool {
+		switch ecosystem {
+		case "PyPI":
+			order, known := model.ComparePythonVersions(a, b)
+			return known && order < 0
+		case "Packagist":
+			return model.IsComposerStable(a) && model.IsComposerStable(b) && model.CompareComposerVersions(a, b) < 0
+		}
+		// npm records also write a bound such as "13.0".
+		if strings.Trim(b, "0123456789.") == "" {
+			b += strings.Repeat(".0", max(0, 2-strings.Count(b, ".")))
+		}
+		return model.IsVersion(a) && model.IsVersion(b) && model.CompareVersions(a, b) < 0
+	}
+	for _, entry := range entries {
+		for _, scope := range entry.Ranges {
+			if scope.Type != "SEMVER" && scope.Type != "ECOSYSTEM" {
+				continue
+			}
+			open := false
+			for _, event := range scope.Events {
+				if event.Introduced != "" {
+					open = event.Introduced == "0" || !below(version, event.Introduced)
+				} else if open && event.Fixed != "" && below(version, event.Fixed) {
+					return true
+				} else {
+					open = false
+				}
+			}
+		}
+	}
+	return false
 }
 
 // readAliases reads the OSV record of every alias of an advisory whose own record names no
 // fixed release. The record of a CVE often names no package, while an alias gives the range and
-// its last affected version. An advisory takes the entries only when every alias was answered,
-// because a missing one could affect more releases.
+// its last affected version. An advisory takes the entries only when every alias was answered
+// and none is withdrawn, because a missing one could affect more releases.
 func readAliases(ctx context.Context, f *model.Findings, rows []*advisoryTarget, cache *Cache, found map[string]result[*osvRecord]) {
 	var missing []string
 	for _, row := range rows {
@@ -61,6 +102,7 @@ func readAliases(ctx context.Context, f *model.Findings, rows []*advisoryTarget,
 			if r.value == nil {
 				continue
 			}
+			answered = answered && r.value.Withdrawn == ""
 			detail, _ := r.value.detail(row.ecosystem, row.library.Name, row.library.Version)
 			entries = append(entries, detail.Affected...)
 			for i := len(entries) - len(detail.Affected); i < len(entries); i++ {

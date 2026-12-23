@@ -131,8 +131,8 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 			e.OSV, row.fix = r.value.detail(row.ecosystem, row.library.Name, row.library.Version)
 			if row.fix != "" {
 				row.fixSource = "osv"
-			} else {
-				row.aliases = AliasIDs(r.value.ID, ids)
+			} else if r.value.Withdrawn == "" && !namesFixedRelease(row.ecosystem, row.library.Version, e.OSV.Affected) {
+				row.aliases, _ = AliasIDs(r.value.ID, row.advisory.IDs, e.Aliases)
 			}
 		}
 		for _, id := range distinct(ids) {

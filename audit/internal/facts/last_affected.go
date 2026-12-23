@@ -36,6 +36,13 @@ func AboveLastAffected(policy VersionPolicy, entries []model.OSVAffected, versio
 	return last
 }
 
+// OSVAffects reports whether OSV entries name a version as affected.
+func OSVAffects(policy VersionPolicy, entries []model.OSVAffected, version string) bool {
+	s := &candidateSearch{policy: &policy}
+	affected, _ := s.classifyEntries(entries, version)
+	return affected && policy.Valid(version)
+}
+
 // PythonAdvisoryRange writes an advisory's OSV entries as a version specifier. It returns "" when
 // an entry is missing or undecided, or when no range has an end.
 func PythonAdvisoryRange(policy VersionPolicy, entries []model.OSVAffected) string {

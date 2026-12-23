@@ -165,7 +165,7 @@ only the baseline.
 | `+common_predicate` | Both runs provide the affected range, for example because a second unit still reports the advisory after the change. |
 | `+before_predicate` | The baseline provides the range. A live feed may stop reporting an advisory once the last affected version is upgraded. |
 
-pip-audit reports no range for an advisory without a fixed release. Audit then takes the
+The Python audit tools report no range for an advisory without a fixed release. Audit then takes the
 range from the OSV records of the advisory and all its aliases, such as `<=2.10.1`, when it
 has an end.
 

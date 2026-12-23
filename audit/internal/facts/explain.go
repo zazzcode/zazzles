@@ -52,7 +52,7 @@ func explainSearch(graph Graph, project model.Project, copies ProjectCopies, sco
 	}
 	s.osv = candidateOSV(project)
 	s.exactFixes = candidateExactFixes(project)
-	s.advisoryOSV = candidateAdvisoryOSV(project)
+	s.advisoryOSV = candidateAdvisoryOSV(project, s.policy)
 	s.keepTagRanges = project.Ecosystem == "python"
 	gaps := s.edgeGaps(project)
 	locked := slices.Clone(copies.Copies)

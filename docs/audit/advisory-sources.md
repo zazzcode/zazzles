@@ -23,7 +23,7 @@ that can connect a GitHub advisory to one or more CVEs. Each source keeps its ow
 
 | Source | Lookup | Report evidence |
 | --- | --- | --- |
-| [OSV ↗](https://osv.dev/) | One public advisory ID, preferring GHSA for npm and pnpm | Aliases, source description, affected package ranges and named functions, CVSS vectors, CWE IDs, and typed references |
+| [OSV ↗](https://osv.dev/) | One public advisory ID, preferring GHSA for npm and pnpm. When that record names no fixed release for the installed version, also the ID of each alias | Aliases, source description, affected package ranges and named functions, CVSS vectors, CWE IDs, and typed references |
 | [NIST NVD ↗](https://nvd.nist.gov/) | One CVE in the CVE API 2.0 query | CVSS versions, scores and vectors with scoring provenance, analysis status, dates, CWE IDs, English description, affected routines, and tagged references |
 | [CISA KEV ↗](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | One catalog download matched locally | Known exploitation, date added, remediation due date, ransomware use, and required action |
 | [FIRST EPSS ↗](https://www.first.org/epss/) | Up to 100 CVEs per request | Estimated probability of exploitation in the next 30 days, percentile, and score date |

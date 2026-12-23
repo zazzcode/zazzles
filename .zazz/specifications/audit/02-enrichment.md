@@ -924,15 +924,19 @@ package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affecte
 **Summary.**
 
 - When the OSV record of an advisory names no fixed release for the installed version, Audit reads the record of
-  every alias and adds its entries for the package. Each added entry names its record. If one lookup fails, none is
-  added and the advisory stays undecided. Other advisories cost no further request.
+  every alias and adds its entries for the package. Each added entry names its record. If one lookup fails, or an
+  alias is withdrawn or has an ID that Audit cannot look up, none is added and the advisory stays undecided. Bitnami
+  (`BIT-`) records name only Bitnami packages and are not read. Other advisories cost no further request.
 - An advisory without a fixed release leaves `fix.unresolved` when the target is outside every range of every
   record and above a `last_affected`. `fix.above_last_affected` holds the ID and that version, and the report
   says "above the last affected version 2.10.1". The version rules are those of the ecosystem.
-- `audit compare` uses the same entries when pip-audit gives neither a range nor a fixed release. The other tools
-  already report a range with its end.
+- The advisory stays undecided when the entries leave out the installed version that the audit tool reports, or when
+  the tool's own range holds the target.
+- `audit compare` uses the same entries when the audit tool of a Python project gives neither a range nor a fixed
+  release. The tools of the other ecosystems already report a range with its end.
 - A missing or undecided range, a range without an end, commits alone and a bare list of versions settle nothing.
 - The recommendation evaluator does not change; it already read `last_affected` and now gets the entries.
 
-**Verification Impact.** `TestAboveLastAffected` (all ecosystems, prereleases, several ranges and records) and
-`TestLastAffectedEndsRange` (recorded OSV answers; target, group, report, comparison, and a failed lookup).
+**Verification Impact.** `TestAboveLastAffected` (all ecosystems, prereleases, several ranges and records),
+`TestLastAffectedEndsRange` (recorded OSV answers; target, group, report, comparison, and a failed lookup),
+`TestReadAliases` (which records are read) and `TestSettleLastAffectedEvidence` (evidence that contradicts the tool).

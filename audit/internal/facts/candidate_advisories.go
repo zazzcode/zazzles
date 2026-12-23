@@ -402,8 +402,9 @@ func candidateExactFixes(project model.Project) map[string]map[string][]string {
 // candidateAdvisoryOSV keeps each Python advisory's own OSV entries for its package, with
 // commit ranges dropped as for published advisories. A pip-audit record lists fixed versions
 // without an interval, so a later release clears it only through the same advisory's captured
-// interval; an advisory without one stays undecided.
-func candidateAdvisoryOSV(project model.Project) map[string]map[string][]model.OSVAffected {
+// interval; an advisory without one stays undecided. Entries from the records of aliases count
+// only when they hold the installed version, as the audit tool reports.
+func candidateAdvisoryOSV(project model.Project, policy *VersionPolicy) map[string]map[string][]model.OSVAffected {
 	if project.Ecosystem != "python" {
 		return nil
 	}
@@ -411,7 +412,8 @@ func candidateAdvisoryOSV(project model.Project) map[string]map[string][]model.O
 	for _, library := range project.Libraries {
 		for _, advisory := range library.Advisories {
 			entries := OSVAffectedFor(project.Ecosystem, library.Name, advisory)
-			if len(entries) == 0 {
+			if len(entries) == 0 || policy != nil && !OSVAffects(*policy, entries, library.Version) &&
+				slices.ContainsFunc(entries, func(entry model.OSVAffected) bool { return entry.Record != "" }) {
 				continue
 			}
 			for i := range entries {

@@ -302,7 +302,10 @@ func safeLibrary(l model.Library) bool {
 		return false
 	}
 	if slices.ContainsFunc([]string{l.Name, l.Version, l.Fix.Package, l.Fix.Target, l.Fix.Change, l.Fix.Source}, model.HasFilePath) ||
-		slices.ContainsFunc(l.Fix.Unresolved, model.HasFilePath) {
+		slices.ContainsFunc(l.Fix.Unresolved, model.HasFilePath) ||
+		slices.ContainsFunc(l.Fix.AboveLastAffected, func(a model.LastAffected) bool {
+			return model.HasFilePath(a.ID) || model.HasFilePath(a.Version)
+		}) {
 		return false
 	}
 	for _, p := range l.Paths {

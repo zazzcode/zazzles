@@ -9,17 +9,33 @@ import (
 )
 
 // everyAliasRead returns the advisory's OSV entries for the package when the record of every
-// alias was looked up, and nil otherwise.
-func everyAliasRead(ecosystem, name string, a model.Advisory) []model.OSVAffected {
+// alias was looked up and the entries hold the installed version, and nil otherwise.
+func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model.OSVAffected {
 	if a.Enrichment == nil || a.Enrichment.OSV == nil {
 		return nil
 	}
-	for _, id := range enrich.AliasIDs(a.Enrichment.OSV.ID, append(slices.Clone(a.IDs), a.Enrichment.Aliases...)) {
-		if !slices.Contains(a.Enrichment.OSV.AliasRecords, id) {
-			return nil
-		}
+	aliases, readable := enrich.AliasIDs(a.Enrichment.OSV.ID, a.IDs, a.Enrichment.Aliases)
+	if !readable || slices.ContainsFunc(aliases, func(id string) bool { return !slices.Contains(a.Enrichment.OSV.AliasRecords, id) }) {
+		return nil
 	}
-	return facts.OSVAffectedFor(ecosystem, name, a)
+	entries := facts.OSVAffectedFor(ecosystem, l.Name, a)
+	if !facts.OSVAffects(versionPolicy(ecosystem), entries, l.Version) {
+		return nil // The ranges do not describe what the audit tool reports.
+	}
+	return entries
+}
+
+// toolRangeAdmits reports whether the audit tool's own range, when it gave one, leaves version out.
+func toolRangeAdmits(policy facts.VersionPolicy, a model.Advisory, version string) bool {
+	affected := a.Affected
+	if affected == "" {
+		affected = model.PythonAdvisorySpecifier(a)
+	}
+	if affected == "" {
+		return true
+	}
+	hit, known := policy.Match(version, affected)
+	return known && !hit
 }
 
 // settleLastAffected removes an advisory without a fixed release from a fix's unresolved list
@@ -38,8 +54,9 @@ func settleLastAffected(f *model.Findings) {
 			var above []model.LastAffected
 			for _, id := range l.Fix.Unresolved {
 				last := ""
-				if k := slices.IndexFunc(l.Advisories, func(a model.Advisory) bool { return slices.Contains(a.IDs, id) }); k >= 0 {
-					last = facts.AboveLastAffected(policy, everyAliasRead(p.Ecosystem, l.Name, l.Advisories[k]), l.Fix.Target)
+				if k := slices.IndexFunc(l.Advisories, func(a model.Advisory) bool { return a.IDs[0] == id }); k >= 0 &&
+					toolRangeAdmits(policy, l.Advisories[k], l.Fix.Target) {
+					last = facts.AboveLastAffected(policy, everyAliasRead(p.Ecosystem, *l, l.Advisories[k]), l.Fix.Target)
 				}
 				if last == "" {
 					open = append(open, id)

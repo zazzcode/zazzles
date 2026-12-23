@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -89,7 +90,17 @@ func TestLastAffectedEndsRange(t *testing.T) {
 	if page := reportDoc(t, before); !strings.Contains(page, "above the last affected version 2.10.1") {
 		t.Fatal("the report does not give the reason")
 	}
+	saved := []string{"findings.json", companionName, "report.html"}
+	var written []string
+	for _, name := range saved {
+		written = append(written, string(get(t, filepath.Join(before, name))))
+	}
 	expect(t, 0, testEnv(), "report", "--out", before)
+	for i, name := range saved {
+		if string(get(t, filepath.Join(before, name))) != written[i] {
+			t.Fatalf("the replay changes %s", name)
+		}
+	}
 
 	compared := expect(t, 0, testEnv(), compareArgs(before, after, "--format", "jsonl")...).stdout
 	if strings.Contains(compared, "predicate_unsupported") || !strings.Contains(compared, "\\u003c=2.10.1") && !strings.Contains(compared, "<=2.10.1") {
@@ -104,5 +115,43 @@ func TestLastAffectedEndsRange(t *testing.T) {
 	}
 	if compared := expect(t, 0, testEnv(), compareArgs(undecided, after, "--format", "jsonl")...).stdout; !strings.Contains(compared, "predicate_unsupported") {
 		t.Fatalf("comparison without the alias record: %s", compared)
+	}
+}
+
+// Only complete evidence that agrees with the audit tool settles an advisory.
+func TestSettleLastAffectedEvidence(t *testing.T) {
+	for _, tc := range []struct {
+		name, installed, tool string
+		aliases, read         []string
+		settled               bool
+	}{
+		{"complete", "2.1.0", "<=2.10.1", []string{"BIT-example-2025-1", "CVE-2025-0001"}, []string{"CVE-2025-0001"}, true},
+		{"no tool range", "2.1.0", "", nil, nil, true},
+		{"tool range holds the target", "2.1.0", "<=3.0.0", nil, nil, false},
+		{"tool range unreadable", "2.1.0", "unknown", nil, nil, false},
+		{"OSV leaves the installed version out", "2.11.0", "", nil, nil, false},
+		{"alias not read", "2.1.0", "<=2.10.1", []string{"CVE-2025-0001"}, nil, false},
+		{"alias Audit cannot look up", "2.1.0", "<=2.10.1", []string{"MAL-2025-1"}, nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const id = "GHSA-2222-3333-4444"
+			advisory := model.Advisory{IDs: []string{id}, Affected: tc.tool, Enrichment: &model.Enrichment{Aliases: tc.aliases,
+				OSV: &model.OSVDetail{ID: id, AliasRecords: tc.read, Affected: []model.OSVAffected{{Ecosystem: "npm", Package: "example",
+					Ranges: []model.OSVRange{{Type: "SEMVER", Events: []model.OSVRangeEvent{{Introduced: "0"}, {LastAffected: "2.10.1"}}}}}}}}}
+			f := model.Findings{Projects: []model.Project{{Ecosystem: "npm", Libraries: []model.Library{{Name: "example", Version: tc.installed,
+				Advisories: []model.Advisory{advisory}, Fix: model.Fix{Package: "example", Target: "2.15.0", Unresolved: []string{id}}}}}}}
+			settleLastAffected(&f)
+			if fix := f.Projects[0].Libraries[0].Fix; (len(fix.Unresolved) == 0) != tc.settled || (len(fix.AboveLastAffected) == 1) != tc.settled {
+				t.Fatalf("fix %+v", fix)
+			}
+		})
+	}
+	// The tool's captured Python intervals count like a written range.
+	advisory := model.Advisory{PythonFix: &model.PythonFixEvidence{Intervals: []model.PythonInterval{{Introduced: "0"}}}}
+	if toolRangeAdmits(versionPolicy("python"), advisory, "2.15.0") {
+		t.Fatal("an open interval of the tool admits the target")
+	}
+	if !facts.OSVAffects(versionPolicy("python"), []model.OSVAffected{{Versions: []string{"2.1.0"}}}, "2.1") {
+		t.Fatal("a listed version is not affected")
 	}
 }

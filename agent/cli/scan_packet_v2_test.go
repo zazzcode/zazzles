@@ -31,10 +31,14 @@ func TestPacketV2Expand(t *testing.T) {
 			}
 		}
 		for _, key := range []string{"answer_meanings", "binding", "entries_without_items", "holds", "judgment_ledger", "kind", "path_base", "pins",
-			"shared_code_notes", "shared_code_recorded", "unassessed"} {
+			"shared_code_recorded", "unassessed"} {
 			if !reflect.DeepEqual(v1[key], v2[key]) {
 				t.Errorf("%s differs from packet v1", key)
 			}
+		}
+		// Packet v2 adds what is known of registered functions (checkRegistrations).
+		if notes := notesOf(v1); !slices.Equal(notes, notesOf(v2)[:len(notes)]) || v2["registrations"] == nil && len(notes) != len(notesOf(v2)) {
+			t.Errorf("the notes %q do not begin with those of packet v1 %q", notesOf(v2), notes)
 		}
 	}
 	for name, dir := range noLossCaptures(t) {
@@ -410,13 +414,16 @@ func TestPacketVersions(t *testing.T) {
 			t.Errorf("the schema takes a stray key at %v", path)
 		}
 	}
-	for _, key := range []string{"registrations", "objects", "registration_context"} {
+	for _, key := range []string{"registrations", "registrations_omitted", "objects", "registration_context"} {
 		odd := maps.Clone(v2)
 		if v, ok := odd[key]; !ok || v != nil {
 			t.Errorf("%s is %v, not null", key, v)
 		}
-		if odd[key] = []any{}; schemas.valid(two, schemas.file(two), odd) {
-			t.Errorf("the schema takes a value for %s", key)
+		if odd[key] = []any{}; key == "registrations_omitted" {
+			odd[key] = 0
+		}
+		if schemas.valid(two, schemas.file(two), decodeSaved(t, scanJSON(t, odd))) {
+			t.Errorf("the schema takes a value for %s alone", key)
 		}
 	}
 	odd := decodeSaved(t, scanJSON(t, v2))
@@ -553,7 +560,7 @@ func TestPacketV2SelectPages(t *testing.T) {
 		{"cursor of another report", withField(packetV2Request(intakeRequest(dir), "card_ids", notify.cardID()), "cursor", foreign), "invalid_schema: cursor belongs to another report or selection"},
 		{"no cursor of ours", withField(packetV2Request(intakeRequest(big), "card_ids", notify.cardID()), "cursor", "e30"), "invalid_schema: cursor belongs to another report or selection"},
 		{"entry of 257 items", packetV2Request(intakeRequest(widePair), "entry_ids", builtEntryID(0)), "size_limit: entry_ids: the selection holds 257 items; at most 256 can be selected"},
-		{"cursor with work IDs", withField(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "cursor", foreign), "invalid_schema: cursor: only card_ids, registration_ids, protection_ids and gap_ids are paged"},
+		{"cursor with work IDs", withField(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "cursor", foreign), "invalid_schema: cursor: only card_ids is paged"},
 	})
 }
 

@@ -51,6 +51,8 @@ type cardIndex struct {
 	single map[string]bool
 	// blocks gives the function whose block, and card, holds a callback.
 	blocks savedBlocks
+	// registered are the registered functions of the report by definition.
+	registered *registrationContext
 }
 
 // sharedPlaceID is the scanner's place ID: "place:v1:" and the SHA-256 of
@@ -241,7 +243,8 @@ func validateCardIndex(r report, i reportIndex) (cardIndex, error) {
 
 	ops, order := sharedOperations(r, i)
 	pages := newPageEvidence(r)
-	index.blocks = buildRegistrationContext(r).blocks
+	index.registered = buildRegistrationContext(r)
+	index.blocks = index.registered.blocks
 	seen := map[string]bool{}
 	units := map[string]*cardUnit{}
 	for _, u := range cardUnits(ops, order, functions, index.blocks) {

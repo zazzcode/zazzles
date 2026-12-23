@@ -38,9 +38,6 @@ func (r packetRequestV2) selector() (string, []string) {
 	return "card_ids", r.CardIDs
 }
 
-// reserved is a key whose shape is not fixed yet: it is always null.
-type reserved = *struct{}
-
 type packetResponseV2 struct {
 	packetResponse
 	contextTables
@@ -63,6 +60,7 @@ type packetItemV2 struct {
 	Finding         packetFinding       `json:"finding"`
 	EntryID         string              `json:"entry_id"`
 	FunctionID      *string             `json:"function_id"`
+	RegisteredIn    registeredIn        `json:"registered_in,omitempty"`
 	Home            recordHome          `json:"home"`
 	ProblemKey      *string             `json:"problem_key"`
 	SettingScope    *packetSettingScope `json:"setting_scope"`
@@ -193,6 +191,7 @@ func packetV2Result(req packetRequestV2, request Request, c capture, prose map[s
 	}
 	result.AnswerMeanings = responseAnswerMeanings(result.Packets)
 	err = newPacketContext(x, homes, access, selected, empty).fill(&result, b)
+	result.SharedCodeNotes = append(result.SharedCodeNotes, registrationNotes(result.Registrations)...)
 	return result, err
 }
 
@@ -281,7 +280,7 @@ func selectPacketRecords(c capture, h *homeIndex, req packetRequestV2) ([]int, [
 		return nil, nil, nil, fmt.Errorf("size_limit: %s: the selection holds %d items; at most %d can be selected", key, len(selected), maxPacketItems)
 	}
 	if req.Cursor != nil {
-		return nil, nil, nil, errors.New("invalid_schema: cursor: only card_ids, registration_ids, protection_ids and gap_ids are paged")
+		return nil, nil, nil, errors.New("invalid_schema: cursor: only card_ids is paged")
 	}
 	return selected, empty, nil, nil
 }
@@ -311,14 +310,15 @@ func encodePacketV2(result packetResponseV2, limit int) ([]byte, error) {
 	responseTable(b, "locations", result.Locations)
 	responseTable(b, "members", result.Members)
 	field("next_cursor", result.NextCursor)
-	field("objects", reserved(nil))
+	responseTable(b, "objects", result.Objects)
 	responseTable(b, "packets", result.Items)
 	field("path_base", result.PathBase)
 	field("pins", result.Pins)
 	responseTable(b, "places", result.Places)
 	responseTable(b, "protections", result.Protections)
-	field("registration_context", reserved(nil))
-	field("registrations", reserved(nil))
+	responseTable(b, "registration_context", result.RegistrationContext)
+	responseTable(b, "registrations", result.Registrations)
+	field("registrations_omitted", result.RegistrationsOmitted)
 	responseTable(b, "repair_order", result.RepairOrder)
 	field("schema", packetSchemaV2)
 	responseTable(b, "setting_groups", result.SettingGroups)

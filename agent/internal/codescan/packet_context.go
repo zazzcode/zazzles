@@ -196,6 +196,10 @@ func (p *packetContext) fill(result *packetResponseV2, b *budget) error {
 	p.fillRepairOrder()
 	p.fillCardProblems()
 	p.fillEntries()
+	p.fillRegistrations(items)
+	if t.Locations == nil { // an entry without items can name no location
+		t.Locations = []location{}
+	}
 	t.ContextComplete = p.complete
 	result.Items, result.contextTables = items, *t
 	return b.add(len(t.Members) + p.relations + p.named + len(t.Entries) + len(t.Locations) + len(t.Protections))

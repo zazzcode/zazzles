@@ -139,6 +139,9 @@ func (p *packetContext) fillRepairOrder() {
 		switch it.kind {
 		case repairCard:
 			row.PlaceKind = nonempty("shared_function")
+			if d := p.registeredCard(it.id); d >= 0 && p.c.index.cards.registered.definitions[d].registers {
+				row.PlaceKind = nonempty("registered")
+			}
 		case repairRoute:
 			row.EntryID = &it.id
 		}

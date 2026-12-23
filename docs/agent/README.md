@@ -11,6 +11,10 @@ Browse the [nine sample applications and their project repositories](../samples/
 to distinguish a proposed upgrade from a decision that needs investigation. Use a
 complete baseline for remediation. Public samples and SBOMs omit required run evidence.
 
+**Looking for the rules?** This folder says how to install and run the framework, and holds its schemas.
+[How the remediation agent works](../remediation/README.md) explains what the agent does and why, what
+you see in a pull request and what you can change.
+
 ## How the skill is organized
 
 The installed skill starts at `SKILL.md`, which routes an agent to one card per task.

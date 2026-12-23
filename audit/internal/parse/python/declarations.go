@@ -54,6 +54,13 @@ func (m declarations) publicDefaults() bool {
 		(m.Tool.Poetry == nil || len(m.Tool.Poetry.Source) == 0)
 }
 
+// PublicIndexOnly reports whether a pyproject.toml names no package index or source of its own.
+// A file that cannot be read is no proof.
+func PublicIndexOnly(data []byte) bool {
+	var result declarations
+	return toml.Unmarshal(data, &result) == nil && result.publicDefaults()
+}
+
 func (g *graphReader) addRoots(m declarations, file, workspace string) {
 	primary := "default"
 	if g.input == "poetry.lock" {

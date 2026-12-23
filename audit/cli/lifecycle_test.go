@@ -312,6 +312,10 @@ func TestLifecycleScopesAndCounts(t *testing.T) {
 			}
 			without := golden
 			without.Runtimes = nil
+			// The support dates came later and change nothing else.
+			for i := range without.Projects {
+				without.Projects[i].Support = nil
+			}
 			encoded, err := report.EncodeFindings(without)
 			if err != nil {
 				t.Fatal(err)

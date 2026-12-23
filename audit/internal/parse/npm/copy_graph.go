@@ -76,6 +76,9 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 		case entry.Dev:
 			node.Scope = "dev"
 		}
+		if !installed || sourceDependency(entry.Resolved) {
+			node.Origin = facts.OriginSource
+		}
 		if model.IsVersion(entry.Version) {
 			node.Version = entry.Version
 			node.Public = installed && registryCopy(name, entry.Version, entry.Resolved, entry.InBundle)
@@ -107,6 +110,13 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 		graph.Edges = appendCopyEdges(graph.Edges, graph.Nodes, lock, location, "", entry)
 	}
 	return graph, nil
+}
+
+// sourceDependency reports whether npm resolved a package from git, a file or a plain URL. A
+// registry's tarball address has "/-/" in it, or "/download/" on GitHub Packages.
+func sourceDependency(resolved string) bool {
+	return resolved != "" && (!strings.HasPrefix(resolved, "https://") && !strings.HasPrefix(resolved, "http://") ||
+		!strings.Contains(resolved, "/-/") && !strings.Contains(resolved, "/download/"))
 }
 
 func bundleOwner(nodes map[string]facts.Node, location string) string {

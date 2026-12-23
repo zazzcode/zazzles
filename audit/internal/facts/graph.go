@@ -14,6 +14,12 @@ type Graph struct {
 	MemberReason     string
 }
 
+// Origins of a node that is no registry release.
+const (
+	OriginSource  = "source"
+	OriginProject = "project"
+)
+
 // Node is one locked installation or a local workspace link target.
 type Node struct {
 	Location                 string
@@ -27,9 +33,12 @@ type Node struct {
 	Version                  string
 	Scope                    string
 	Public                   bool
-	Bundled                  *bool
-	BundleOwner              string
-	Override                 *Override
+	// Origin is OriginSource for a copy that is no registry release (git, URL, path or workspace)
+	// and OriginProject for the audited project itself; empty for a registry release.
+	Origin      string
+	Bundled     *bool
+	BundleOwner string
+	Override    *Override
 	// OverridesByEdgeName is set when the project's overrides bind the name a dependency is
 	// declared under, not the package a copy is (a Yarn resolution): an override reaches the
 	// copy only through the edges of its selector's name, and none reaches an alias.

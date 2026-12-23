@@ -61,8 +61,16 @@ func applyXSSPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	ans, facts := a.Answers, use.XSS
 	switch ans["xss_exposure"] {
 	case "vulnerable":
-		if ans["xss_all_paths_protected"] != "no" || (ans["encoding_adequacy"] != "inadequate" && ans["encoding_adequacy"] != "not_present") ||
-			(ans["sanitizer_effectiveness"] != "ineffective" && ans["sanitizer_effectiveness"] != "absent") ||
+		// Where the output question was asked, its unsafe answer says what the encoding is. An
+		// "unknown" beside it leaves open what was already answered; an opposite answer still
+		// contradicts it, and the answer about the paths has to name an unprotected one.
+		open := func(answer string) bool {
+			return answer == "unknown" && analysispacks.UnsafeOutput(a.Resolutions) != ""
+		}
+		encoding, sanitizer := ans["encoding_adequacy"], ans["sanitizer_effectiveness"]
+		if ans["xss_all_paths_protected"] != "no" || (encoding != "inadequate" && encoding != "not_present" && !open(encoding)) ||
+			(sanitizer != "ineffective" && sanitizer != "absent" && !open(sanitizer)) ||
+			facts.OutputContext == "unknown" ||
 			(facts.Protection != "raw" && facts.Protection != "ineffective") {
 			a.Reason = "XSS exposure, encoding, sanitization and per-path answers contradict each other or the source facts."
 			return

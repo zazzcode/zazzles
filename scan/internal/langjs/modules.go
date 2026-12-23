@@ -99,6 +99,11 @@ type sourceModule struct {
 }
 
 type moduleSet struct {
+	// pages, pageSetup and pageOwner find the pages of render calls (page_templates.go).
+	pages         *parse.PageTemplates
+	pageSetup     map[string][]analysis.Evidence
+	pageOwner     map[string]*sourceModule
+	renderWrapped map[string]bool
 	// plainParameters says of a parameter that a router passed for it is mounted
 	// nowhere; see plainParameter.
 	plainParameters         map[string]bool

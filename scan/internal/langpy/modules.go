@@ -85,6 +85,9 @@ type pythonSet struct {
 	private *privateText
 	// forms holds what the forms of constant_tables.go and templates.go read once.
 	forms pyFormFacts
+	// pages and pageSetup find the pages of render calls (page_templates.go).
+	pages     *parse.PageTemplates
+	pageSetup []analysis.Evidence
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }

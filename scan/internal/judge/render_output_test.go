@@ -1,0 +1,199 @@
+package judge
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+// unreadPage is a record as the reader of any language makes it for a call that names a page.
+func unreadPage(code, page string) analysis.CandidateUse {
+	u := analysis.CandidateUse{Kind: "xss_candidate", Sink: analysis.Evidence{Kind: analysis.TemplateRender, Text: "render(page)", Span: analysis.Span{File: code, StartLine: 9, EndLine: 9}},
+		XSS:          &analysis.XSSFacts{Type: "reflected", OriginResolved: true, OutputContext: "unknown", Protection: "unknown", ProtectionReason: "The page was not read."},
+		Dependencies: []analysis.Dependency{{Source: analysis.Evidence{Kind: "input_source", Text: "q", Span: analysis.Span{File: code, StartLine: 8, EndLine: 8}}}},
+		APIModel:     analysispacks.XSSContract("html-output-v1", "any"),
+		Context: []analysis.Evidence{{Kind: "render_binding", Text: "render(page)", Span: analysis.Span{File: code, StartLine: 9, EndLine: 9}},
+			{Kind: analysis.TemplateSetting, Text: "engine(escape off)", Span: analysis.Span{File: code, StartLine: 2, EndLine: 2}}}}
+	if page != "" {
+		u.Context = append(u.Context, analysis.Evidence{Kind: analysis.TemplateSource, Text: "<p>${q}</p>", Span: analysis.Span{File: page, StartLine: 1, EndLine: 1}})
+	}
+	r := analysis.AnalysisReport{Uses: []analysis.CandidateUse{u}}
+	parse.AssembleXSSClaims(&r)
+	analysispacks.Attach(&r.Uses[0])
+	return r.Uses[0]
+}
+
+var unsafePage = map[string]string{"output_context": "html_text", "encoding_adequacy": "not_present", "sanitizer_effectiveness": "absent", "xss_all_paths_protected": "no", "xss_exposure": "vulnerable"}
+
+func judgePage(u analysis.CandidateUse, output string, change map[string]string) analysis.Assessment {
+	a := analysis.Assessment{Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage)}
+	maps.Copy(a.Answers, change)
+	if output != "" {
+		a.Resolutions = []analysis.Resolution{{Question: renderQuestion, Answer: output}}
+	}
+	applyPolicy(u, &a)
+	return a
+}
+
+// TestUnreadPageInEveryLanguage: a record is sent when the request shows the page, for the
+// languages of today and for the planned ones, which need no change here.
+func TestUnreadPageInEveryLanguage(t *testing.T) {
+	c, err := New("gemini", "", "key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for code, page := range map[string]string{"a.js": "v/p.ejs", "a.ts": "v/p.hbs", "a.py": "v/p.html", "a.php": "v/p.twig", "A.java": "v/p.jsp", "a.go": "v/p.tmpl"} {
+		u := unreadPage(code, page)
+		if _, held := resolutionGate(u); held {
+			t.Errorf("%s: held back although the page is shown", code)
+		}
+		if a := judgePage(u, analysispacks.OutputWrittenRaw, nil); a.FindingStatus != "confirmed_vulnerability" {
+			t.Errorf("%s: %s (%s)", code, a.FindingStatus, a.Reason)
+		}
+		if _, held := resolutionGate(unreadPage(code, "")); !held {
+			t.Errorf("%s: sent without the page", code)
+		}
+		payload, err := c.payload(u)
+		if code == "A.java" || code == "a.go" {
+			// The list of supported languages is one place of its own (analysispacks/select.go).
+			if err == nil || !strings.Contains(err.Error(), "source language") {
+				t.Errorf("%s: %v", code, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{renderQuestion, `"render_output"`, page + ":1-1", code + ":2-2", code + ":9-9"} {
+			if !strings.Contains(strings.ReplaceAll(string(payload), `\"`, `"`), want) {
+				t.Errorf("%s: the request does not have %s", code, want)
+			}
+		}
+	}
+}
+
+// TestUnreadPageAnswers has one case for each condition of a Confirmed finding.
+func TestUnreadPageAnswers(t *testing.T) {
+	const confirmed, review = "confirmed_vulnerability", "needs_evidence"
+	raw, weak := analysispacks.OutputWrittenRaw, analysispacks.OutputNotEnough
+	for _, tt := range []struct {
+		name, output string
+		change       map[string]string
+		want         string
+	}{
+		{"raw", raw, nil, confirmed},
+		{"not enough", weak, map[string]string{"output_context": "url", "encoding_adequacy": "inadequate"}, confirmed},
+		{"open details", raw, map[string]string{"encoding_adequacy": "unknown", "sanitizer_effectiveness": "unknown"}, confirmed},
+		{"cleaned before", analysispacks.OutputCleaned, nil, review},
+		{"made safe", analysispacks.OutputMadeSafe, nil, review},
+		{"not written", analysispacks.OutputNotWritten, nil, review},
+		{"cannot tell", analysispacks.OutputUnknown, nil, review},
+		{"no answer", "", nil, review},
+		{"family says protected", raw, map[string]string{"xss_exposure": "protected"}, review},
+		{"family says unknown", raw, map[string]string{"xss_exposure": "unknown"}, review},
+		{"encoding contradicts", raw, map[string]string{"encoding_adequacy": "adequate"}, review},
+		{"sanitizer contradicts", raw, map[string]string{"sanitizer_effectiveness": "effective"}, review},
+		{"no unprotected path", raw, map[string]string{"xss_all_paths_protected": "unknown"}, review},
+		{"unknown place", raw, map[string]string{"output_context": "unknown"}, review},
+		{"all safe", analysispacks.OutputMadeSafe, map[string]string{"xss_exposure": "protected", "xss_all_paths_protected": "yes", "encoding_adequacy": "adequate", "sanitizer_effectiveness": "effective"}, review},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			a := judgePage(unreadPage("a.go", "p.tmpl"), tt.output, tt.change)
+			if a.FindingStatus != tt.want {
+				t.Fatalf("%s (%s)", a.FindingStatus, a.Reason)
+			}
+			unsafe := tt.output == raw || tt.output == weak
+			if named := hasGapKind(a.BlockingGaps, renderUnresolved); named == unsafe {
+				t.Errorf("the gap of the output with the answer %q: %+v", tt.output, a.BlockingGaps)
+			}
+		})
+	}
+}
+
+// TestOpenDetailsNeedTheOutputAnswer: "unknown" beside a raw output that the scanner read
+// itself still leaves the record in Review.
+func TestOpenDetailsNeedTheOutputAnswer(t *testing.T) {
+	a := judgePage(xssClaim("raw"), "", map[string]string{"encoding_adequacy": "unknown"})
+	if a.FindingStatus != "needs_evidence" {
+		t.Fatalf("%s", a.FindingStatus)
+	}
+}
+
+// TestUnreadPageLimits: an omitted part of the page, and every other blocker, keep Review.
+func TestUnreadPageLimits(t *testing.T) {
+	u := unreadPage("a.go", "p.tmpl")
+	page := u.Context[slices.IndexFunc(u.Context, isTemplateSource)]
+	for _, lossless := range []bool{false, true} {
+		a := analysis.Assessment{Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage),
+			Resolutions:       []analysis.Resolution{{Question: renderQuestion, Answer: analysispacks.OutputWrittenRaw}},
+			EvidenceOmissions: []analysis.EvidenceOmission{{Kind: page.Kind, Span: page.Span, Lossless: lossless}}}
+		applyPolicy(u, &a)
+		if (a.FindingStatus == "confirmed_vulnerability") != lossless {
+			t.Errorf("lossless %v: %s", lossless, a.FindingStatus)
+		}
+	}
+	for kind, sent := range map[string]bool{"template_parse_unresolved": true, "work_limit": false, "storage_origin_unresolved": false} {
+		u := unreadPage("a.go", "p.tmpl")
+		u.Completeness.Blockers = append(u.Completeness.Blockers, analysis.Gap{Kind: kind})
+		a := judgePage(u, analysispacks.OutputWrittenRaw, nil)
+		if (a.FindingStatus == "confirmed_vulnerability") != sent {
+			t.Errorf("%s: %s", kind, a.FindingStatus)
+		}
+	}
+}
+
+// TestUnreadPageRequestAndRecord: the request states the unknown output as a limit, the
+// record keeps its blocker, and a record without it has the request of before.
+func TestUnreadPageRequestAndRecord(t *testing.T) {
+	c, _ := New("gemini", "", "key")
+	u := unreadPage("a.go", "p.tmpl")
+	if left := renderJudgedApart(u).Completeness; len(left.Blockers) != 0 || !hasGapKind(left.Coverage, renderOutputGap) {
+		t.Errorf("the request states %+v", left)
+	}
+	if !hasGapKind(u.Completeness.Blockers, renderOutputGap) {
+		t.Error("the record lost its blocker")
+	}
+	payload, err := c.payload(xssClaim("raw"))
+	if err != nil || strings.Contains(string(payload), "render_output") {
+		t.Errorf("a record with a read output is asked: %v", err)
+	}
+}
+
+func TestUnreadPageReplay(t *testing.T) {
+	answers := maps.Clone(unsafePage)
+	answers[renderQuestion], answers[neededQuestion] = analysispacks.OutputWrittenRaw, citeNone
+	stub := fixedAnswerStub(t, answers)
+	defer stub.Close()
+	c, _ := New("openai", "fixture-model", "key")
+	c.UseEndpoint(stub.URL, stub.Client())
+	use, _ := familyFixtureUse(t, map[string]string{
+		"app.js":          "const express=require('express');const app=express();app.engine('tpl',load());app.set('view engine','tpl');\napp.get('/s',(req,res)=>{ res.render('found',{q:req.query.q}); });",
+		"views/found.tpl": "<p>[[raw q]]</p>"}, "xss_candidate")
+	a, trace := c.AssessTrace(context.Background(), use)
+	if a.FindingStatus != "confirmed_vulnerability" || len(a.Resolutions) != 1 || a.Resolutions[0].Question != renderQuestion || a.Resolutions[0].Rejection != "" {
+		t.Fatalf("%s (%s), resolutions %+v", a.FindingStatus, a.Reason, a.Resolutions)
+	}
+	if !strings.Contains(string(trace.Request), "[[raw q]]") {
+		t.Error("the request does not show the page")
+	}
+	data, err := json.Marshal(use)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved analysis.CandidateUse
+	if err := json.Unmarshal(data, &saved); err != nil {
+		t.Fatal(err)
+	}
+	again := use
+	again.Context, again.Completeness, again.Gaps = saved.Context, saved.Completeness, saved.Gaps
+	if replay := c.Replay(again, trace); replay.RequestDigest != a.RequestDigest || replay.FindingStatus != a.FindingStatus || !sameJSON(replay.Resolutions, a.Resolutions) {
+		t.Errorf("replay %s (%s)", replay.FindingStatus, replay.Reason)
+	}
+}

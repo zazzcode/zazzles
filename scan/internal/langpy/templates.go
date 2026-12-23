@@ -3,6 +3,7 @@ package langpy
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -92,6 +93,16 @@ func (f *pythonFlow) recordXSS(sink analysis.Evidence, v pythonValue, context st
 	if sink.Kind == namedHTMLKind {
 		u.APIModel = analysispacks.XSSContract(analysispacks.NamedHTMLContract, generalFramework)
 	}
+	if p == "unknown" {
+		u.Context = append(u.Context, f.set.pageSettings()...)
+		shown := append(slices.Clone(extra), sink)
+		for i := range shown {
+			if shown[i].Kind != analysis.TemplateSource {
+				shown[i].Kind, shown[i].ModelText = analysis.TemplateSource, shown[i].Text
+			}
+		}
+		u.Context = append(append(u.Context, f.set.pageHelpers(shown)...), f.passedImports(u.Dependencies)...)
+	}
 	u.Context = append(u.Context, f.route.registeredIn().evidence("render_binding", f.route.decorator))
 	f.report.Uses = append(f.report.Uses, u)
 }
@@ -112,14 +123,14 @@ func (f *pythonFlow) renderTemplate(n *sitter.Node) {
 	if !ok || folder == "" {
 		v := f.evalChildren(n.ChildByFieldName("arguments"))
 		v.gaps = append(v.gaps, f.gap("template_parse_unresolved", "template path/configuration is not statically resolved", n))
-		f.recordXSS(f.module.evidence("template_render", n), pyProtect(v, "unknown"), "unknown", nil)
+		f.recordXSS(f.module.evidence("template_render", n), pyProtect(v, "unknown"), "unknown", f.pageSource(n, name))
 		return
 	}
 	file, found := f.set.text.Read(filepath.ToSlash(filepath.Join(folder, name)))
 	if !found {
 		v := f.evalChildren(n.ChildByFieldName("arguments"))
 		v.gaps = append(v.gaps, f.gap("template_parse_unresolved", "template could not be read inside target", n))
-		f.recordXSS(f.module.evidence("template_render", n), pyProtect(v, "unknown"), "unknown", nil)
+		f.recordXSS(f.module.evidence("template_render", n), pyProtect(v, "unknown"), "unknown", f.pageSource(n, name))
 		return
 	}
 	locals := f.templateLocals(n)

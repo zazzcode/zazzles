@@ -204,12 +204,12 @@ func (l Line) Affected() string {
 		if p.state != Affected {
 			continue
 		}
-		if p.from.version != "" && p.from.version == p.to.version {
-			out = append(out, equal+p.from.version)
-			continue
-		}
 		if from := l.shown(p.from.version); from != "" && from == l.shown(p.to.version) {
-			continue // only pre-releases of one version, which the text cannot say
+			// Without the release itself only its pre-releases are left, which the text cannot say.
+			if p.to.after {
+				out = append(out, equal+p.to.version)
+			}
+			continue
 		}
 		var bounds []string
 		if p.from.version != "" {

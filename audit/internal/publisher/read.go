@@ -19,6 +19,14 @@ type alternative struct {
 // after its line as at, and the start of the line as from.
 type fix struct{ at, from string }
 
+// line returns a version of the release line the fix belongs to.
+func (f fix) line() string {
+	if f.from != "" {
+		return f.from
+	}
+	return f.at
+}
+
 type token struct {
 	operator, version string
 	start, end        string // set for a version with a wildcard or placeholder: its line

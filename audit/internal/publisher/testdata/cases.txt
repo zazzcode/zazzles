@@ -586,3 +586,44 @@ entry npm | pkg | >=1.0.0 | >1.2.3
 case made-up-58 python pkg
 entry pip | pkg | <99999999999999999999 | 
   1.0 undecided -
+
+# A placeholder clears no more than a fix of its own line would.
+case made-up-59 npm pkg
+entry npm | pkg | <17.0.0 | 16.3.?, 17.0.0
+  16.2.0 affected 17.0.0
+  16.3.1 undecided 17.0.0
+  16.4.1 undecided 17.0.0
+  17.0.0 clear -
+case made-up-60 npm pkg
+entry npm | pkg | <20.0.0 | 16.?
+  16.5.0 undecided -
+  17.0.5 affected -
+
+# Another entry's fix does not settle a range that nobody can read.
+case made-up-61 npm pkg
+entry npm | pkg | ^3.0.0 | 
+entry npm | pkg | <2.0.0 | 2.0.0
+  1.0.0 affected -
+  2.1.0 undecided -
+  3.1.0 undecided -
+
+# Nor does a fix settle it in a later major version.
+case made-up-62 npm pkg
+entry npm | pkg | ^1.0.0 || ^3.0.0 | 1.2.0
+  1.1.0 undecided 1.2.0
+  1.3.0 clear -
+  3.1.0 undecided -
+
+# The range ends with the first release of a major version, and an older line has its own fix.
+case made-up-63 npm pkg
+entry npm | pkg | <=2.0.0 | 1.5.3, 2.0.1
+  1.5.2 affected 1.5.3
+  1.6.0 undecided 2.0.1
+  2.0.0 affected 2.0.1
+  2.0.1 clear -
+
+# Only a pre-release is listed.
+case made-up-64 python pkg
+entry pip | pkg | 2.8.0.dev0 | 2.8.0
+  2.8.0.dev0 affected 2.8.0
+  2.8.0 clear -

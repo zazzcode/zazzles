@@ -54,7 +54,8 @@ func (o order) decide(read []readEntry) []part {
 			named = append(named, alt.low, alt.high, alt.doubtful.version, alt.doubtEnd)
 		}
 		for _, f := range e.fixes {
-			named = append(named, f.at, f.from, o.minorEnd(f.at), o.majorStart(f.at), o.majorEnd(f.at))
+			line := f.line()
+			named = append(named, f.at, f.from, o.minorEnd(line), o.majorStart(line), o.majorEnd(line))
 		}
 	}
 	named = slices.DeleteFunc(named, func(v string) bool { return v == "" })
@@ -72,13 +73,9 @@ func (o order) decide(read []readEntry) []part {
 			ranked.ranges = append(ranked.ranges, rankRange(alt, rank))
 		}
 		for _, f := range e.fixes {
-			r := rankedFix{at: rank(f.at), entry: i, minorEnd: rank(o.minorEnd(f.at)),
-				majorStart: rank(o.majorStart(f.at)), majorEnd: rank(o.majorEnd(f.at))}
-			r.from = r.at
-			if f.from != "" {
-				r.from = rank(f.from)
-			}
-			ranked.fixes = append(ranked.fixes, r)
+			line := f.line()
+			ranked.fixes = append(ranked.fixes, rankedFix{at: rank(f.at), from: rank(line), entry: i,
+				minorEnd: rank(o.minorEnd(line)), majorStart: rank(o.majorStart(line)), majorEnd: rank(o.majorEnd(line))})
 		}
 		a.known = a.known && e.fixesKnown
 		a.entries = append(a.entries, ranked)
@@ -157,7 +154,7 @@ func (a advisory) state(at int) State {
 	for i, e := range a.entries {
 		state := Clear
 		if !e.readable {
-			state = a.unreadable(at)
+			state = a.unreadable(at, e)
 		}
 		for _, r := range e.ranges {
 			state = max(state, a.inRange(at, r, i))
@@ -170,13 +167,14 @@ func (a advisory) state(at int) State {
 	return result
 }
 
-// unreadable gives the state when a range cannot be read: only the advisory's highest fix settles
-// what follows it.
-func (a advisory) unreadable(at int) State {
-	if !a.known || len(a.fixes) == 0 || slices.ContainsFunc(a.fixes, func(f rankedFix) bool { return at < f.at }) {
-		return Undecided
+// unreadable gives the state when an entry's range cannot be read: only from the advisory's highest
+// fix on, and only in a major version that the entry itself names a fix for, is it settled.
+func (a advisory) unreadable(at int, e rankedEntry) State {
+	if a.known && !slices.ContainsFunc(a.fixes, func(f rankedFix) bool { return at < f.at }) &&
+		slices.ContainsFunc(e.fixes, func(f rankedFix) bool { return at < f.majorEnd }) {
+		return Clear
 	}
-	return Clear
+	return Undecided
 }
 
 func (a advisory) inRange(at int, r rankedRange, entry int) State {

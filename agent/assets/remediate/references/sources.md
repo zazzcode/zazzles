@@ -25,7 +25,9 @@ In combined work, also take the Audit report and the dependency report. For each
 [required follow-up](behavior.md#required-follow-up), and with permission for
 source edits, make the dev team's part, the change in the code. Give it a draft
 of its own with a test that fails before. The dev team reviews it. The owner's
-part stays open. A follow-up is no Scan item: keep it out of the Scan work list
+part stays open. Do not start a
+[replacement that was left out](substitution.md#choose-the-replacement): it stays open for
+the dev team. A follow-up is no Scan item: keep it out of the Scan work list
 and its counts, and report it on its own. Use the two reports only for the
 follow-ups. They decide nothing about a Scan item.
 

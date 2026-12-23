@@ -105,8 +105,8 @@ work, the draft PR is the owner review gate. A preserved template does
 not create a new approval requirement. Respect explicit target rules.
 Commit these files with the target repository. Keep run artifacts private.
 
-The installer preserves existing regular files, including customized guides
-and indexes. It rejects symbolic links and incompatible file types at the
+The installer preserves every file that you changed, including guides and
+indexes. It rejects symbolic links and incompatible file types at the
 starter paths. An update restores missing starter documents. It replaces a
 document only when it still has an earlier starter text word for word, and
 prints `update`. A document that you changed is never overwritten: the installer

@@ -25,6 +25,8 @@ type UnpairedCopies struct {
 	// Some can rest on AffectedRange alone, which the advisory may have corrected since.
 	LockedAffected string `json:"locked_copies_affected"`
 	Reason         string `json:"reason"`
+	// InstalledReason says why a list of installed packages did not settle the row.
+	InstalledReason string `json:"installed_reason,omitempty"`
 }
 
 // UnpairedCopies lists the explained rows. after holds the versions of the changed lockfiles. It

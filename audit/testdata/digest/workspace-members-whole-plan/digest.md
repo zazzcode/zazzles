@@ -34,6 +34,10 @@ Decision set: rows 2, 3, 4. Open their records; every other row is complete here
 | `apps/a` | 1/0/1/0/0 | 0/0/0/1/0 | 2 |
 | `apps/b` | 1/1/0/0/0 | 0/0/0/0/0 | 1 |
 
+## Support ends within twelve months or is unknown
+
+- Support dates were not recorded in this bundle. That does not mean that the versions are supported.
+
 ## Actions in order: `.` (npm, `package.json`)
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |

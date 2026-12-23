@@ -22,7 +22,10 @@ type Side struct {
 	AdvisoryDetails     string
 	MinReleaseAge       string
 	DiscoveryIncomplete bool
-	Capture             *Capture
+	// DiscoveryUnlocated is set when the search for projects missed a part and the run does not
+	// name which one, so any project may have it. Only a clear by a runtime step reads it.
+	DiscoveryUnlocated bool
+	Capture            *Capture
 	// CaptureEvidence is the saved capture file's evidence, nil without a capture.
 	CaptureEvidence *Evidence
 	Projects        []Project
@@ -54,6 +57,9 @@ type Project struct {
 	Findings       Evidence
 	// Provided lists package names another locked package replaces or provides (Composer).
 	Provided []string
+	// BranchCommits lists the commits of the packages locked on a branch, whose version stays the
+	// same when the branch moves (Composer). Only the first step of a chain reads it.
+	BranchCommits []string
 }
 
 // Pass is one native detector pass of a project.

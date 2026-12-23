@@ -19,6 +19,13 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 - Limits: `. (python): TOML lockfiles report all packages as production; development dependencies were not told apart`; `external audit evidence provenance is supplied by the caller; target revision is checkout metadata`; `. (python): historical audit tool version is unknown`.
 - Other units: 3 affected package versions; 3 advisories; 3 advisory ID sets; 3 occurrences.
 
+## Support ends within twelve months or is unknown
+
+Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
+
+- `.` (python): Status on 2026-12-12, from dates read on or after 2026-11-29.
+  - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zz-easy`, `zz-tool`, `zz-web`.
+
 ## Left open
 
 3 advisories found in 3 package versions: 3 of unknown severity. This report has no step-by-step plan for Python. All 3 are still open. Audit's recommendations are in `remediation.json`.

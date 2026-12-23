@@ -33,7 +33,8 @@ version that the plan moves to.
 - Break the application once on purpose, in a throwaway copy. The new suite
   must fail.
 - If the new tool cannot run on the old runtime, upgrade the tool and the
-  runtime in the same draft.
+  runtime in the same draft. That draft is then the tests draft: base the
+  independent units on it too.
 
 ## Add the missing tests
 

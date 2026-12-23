@@ -20,14 +20,15 @@ func TestInstallTestsFirst(t *testing.T) {
 	}{
 		{"SKILL.md", []string{"[working tests](references/tests.md) come before it", "no package upgrade does, except the test tool's", "[working tests first](references/tests.md)"}},
 		{"references/dependencies.md", []string{"make the [tests work](tests.md) before the first upgrade", "or on the tests draft when there is one"}},
-		{"references/stack.md", []string{"put [working tests](tests.md) first", "or when sibling drafts follow", "that draft is then the base for the runtime layer"}},
+		{"references/stack.md", []string{"put [working tests](tests.md) first", "or when sibling drafts follow", "that layer is the tests draft", "that draft is then the base for the runtime layer"}},
 		{"references/runtimes.md", []string{"after the [tests work](tests.md)", "or on the tests draft when there is one"}},
+		{"references/recommendations.md", []string{"or on the draft with the [working tests](tests.md) when there is one"}},
 		{"references/strategy.md", []string{"make the [tests work](tests.md) before the first change", "or on the tests draft when there is one"}},
 		{"references/behavior.md", []string{"before dependency work, make the [tests work](tests.md)", "(starter `.zazzles/standards/writing-tests.md`)"}},
 		{"references/tests.md", []string{
 			"indexed standards for tests say (starters `.zazzles/standards/writing-tests.md`", "repair the setup without changing application code",
 			"every later draft builds on the first one", "succeeds with zero tests counts as no tests", "change no application code",
-			"the new suite must fail", "upgrade the tool and the runtime in the same draft", "on the old version, before any upgrade",
+			"the new suite must fail", "upgrade the tool and the runtime in the same draft", "base the independent units on it too", "on the old version, before any upgrade",
 			"cover only the code that uses a package that will change", "missing, empty and wrong-typed input",
 			"what the application does today", "every later draft must be able to run these tests"}},
 	} {
@@ -38,6 +39,10 @@ func TestInstallTestsFirst(t *testing.T) {
 					if !strings.Contains(body, phrase) {
 						t.Errorf("%s omits %q", tc.file, phrase)
 					}
+				}
+				// Without the tests draft, a sibling loses the new tests.
+				if m := regexp.MustCompile("independent`? actions (proceed|stay|from|on)( on)? the base\\.").FindString(body); m != "" {
+					t.Errorf("%s sends independent work past the tests draft: %q", tc.file, m)
 				}
 			})
 		}
@@ -54,7 +59,7 @@ func TestWritingTestsStandards(t *testing.T) {
 	for file, want := range map[string][]string{
 		testsStandard: {"on the old version first", "runs on both the old and the new runtime", "a request that must be refused", "one table of cases", "local stand-in",
 			"in any order", "see the test fail", "never delete, skip or loosen a test", "when no tests run"},
-		testsJavaScript: {"(writing-tests.md)", "it needs node.js 18 or later", "counts a file without any test as one passed test", "`--fail-zero --forbid-only`", "await or return every one", "can skip install scripts"},
+		testsJavaScript: {"(writing-tests.md)", "it needs node.js 18 or later", "counts a file without any test as one passed test", "mocha 9.1 or later with `--fail-zero --forbid-only`", "await or return every one", "can skip install scripts"},
 		testsPython:     {"(writing-tests.md)", "`xfail_strict = true`", "`unittest` succeeds with zero tests before python 3.12", "a mocked library call does not test"},
 		testsPHP:        {"(writing-tests.md)", "`--fail-on-empty-test-suite`", "`--fail-on-warning`", "`--fail-on-risky`", "production settings"},
 	} {

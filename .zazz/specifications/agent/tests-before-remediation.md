@@ -26,7 +26,8 @@ written, and the team can change them.
 | Add missing tests on the old version, only for code that uses a package that will change | `tests.md` |
 | Repair a suite that does not run today without changing application code | `tests.md` |
 | Before a required runtime upgrade come only working tests, with their tool, and a compatibility slice when one is needed | `SKILL.md`, `dependencies.md`, `stack.md`, `runtimes.md`, `strategy.md` |
-| Tests get a draft of their own when they are more than a few files or siblings follow; it is the base of the runtime layer and the independent units | `tests.md`, `stack.md`, `strategy.md`, `dependencies.md`, `runtimes.md` |
+| Tests get a draft of their own when they are more than a few files or siblings follow; it is the base of the runtime layer and the independent units | `tests.md`, `stack.md`, `strategy.md`, `dependencies.md`, `runtimes.md`, `recommendations.md` |
+| When tool and runtime share a draft, it is the tests draft and also carries the independent units | `tests.md`, `stack.md` |
 | Tests for any repair follow the seeded standard | `behavior.md` |
 | The public guides put the tests first too | `running-a-remediation.md`, `planning-review-units.md` |
 | General rules for writing tests name no language's tool | `writing-tests.md` |
@@ -52,6 +53,8 @@ answer. An agent proposes it in its report and never fills it in.
 | Node.js 24.21 test runner, a file without a test | exit 0, reported as one passed test |
 | Node.js 10.24, 12.22 and 14.21 | have no test runner |
 | Mocha 12.0.3, a file without a test, or `.only` beside a failing test | exit 0; exit 1 with `--fail-zero --forbid-only` |
+| Mocha 2.5.3 and 5.2.0; 8.4.0 and 9.0.3; 9.1.0 and 9.2.2 | reject `--fail-zero`; ignore it and exit 0; honor it |
+| PHPUnit 8.5.52; 9.6.39 and 10.5.67 | reject `--fail-on-empty-test-suite`; honor it |
 | Vitest 5.1.2, Jest 30.5.2, no tests | exit 1; exit 0 with `passWithNoTests` |
 | Vitest 5.1.2, promise neither awaited nor returned | passes although its check fails later |
 | Jest and Vitest, `.only` beside a failing test | exit 0 locally; Vitest fails when `CI` is set |

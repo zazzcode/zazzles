@@ -16,6 +16,7 @@ on Node.js.
   check has run.
 - **False green.** The Node.js test runner succeeds when no file matches, and
   counts a file without any test as one passed test: check the test names, not
-  only the count. Run Mocha with `--fail-zero --forbid-only`. Leave no `.only`
-  behind, and do not use `passWithNoTests` or a task runner option that continues
+  only the count. Run Mocha 9.1 or later with `--fail-zero --forbid-only`; older
+  versions reject or ignore `--fail-zero`, so check which tests ran. Leave no
+  `.only` behind, and do not use `passWithNoTests` or a task runner option that continues
   after a failure.

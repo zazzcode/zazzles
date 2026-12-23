@@ -15,4 +15,5 @@ in PHP.
 - **False green.** PHPUnit can succeed when no test ran and when a test raised a
   warning or checked nothing. Use `--fail-on-empty-test-suite`,
   `--fail-on-warning` and `--fail-on-risky`, or the same settings in
-  `phpunit.xml`.
+  `phpunit.xml`. If the installed version does not know an option, check how many
+  tests ran.

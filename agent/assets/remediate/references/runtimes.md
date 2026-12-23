@@ -123,8 +123,8 @@ making changes, including both dependency scopes and their original advisory IDs
   affected images and check the pinned production artifact when authorized.
 - Once the upgraded runtime is verified, select the dependent package changes
   and regenerate their lockfiles on the new runtime with the target's pinned
-  resolver. Independent actions stay on the base. Get fresh
-  dependency evidence for all and production scopes. Compare both scopes against
+  resolver. Independent actions stay on the base or the tests draft. Get
+  fresh dependency evidence for all and production scopes. Compare both scopes against
   the original baselines and the immediate parent for any stacked layer.
 - Recheck the runtime inventory, support evidence and changed pins on the final
   head and repeat on the exact integrated revision when available. Treat blocked

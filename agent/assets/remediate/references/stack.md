@@ -28,7 +28,9 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   recorded reason.
   Include only the dependency and caller changes required to make that
   layer testable. Stack only Audit's `dependent` actions on it and branch
-  `independent` actions from the base. If the target requires an atomic
+  `independent` actions from the base or the tests draft. If the test tool had to
+  move together with the runtime, that layer is the tests draft and carries
+  both kinds. If the target requires an atomic
   change, test the runtime transition inside that proposal. Preserve
   existing published history.
 - On a maintained runtime, start with independently passing compatible
@@ -86,7 +88,8 @@ in force and cannot qualify an unmatched remote draft.
 - Keep each manifest and its lock update together when separating them would
   leave a head that cannot install. If no intermediate revision can install
   and pass checks, use one atomic unit and record why.
-- Stack a runtime prerequisite first and put only dependent changes on it.
+- Stack a runtime prerequisite first and put only dependent changes on it,
+  unless it also carries the [working tests](tests.md).
   Land dual-runtime caller changes that stand on the original base as a
   preceding slice when that makes the runtime layer smaller.
 - Check every head with a clean install using the pinned resolver, focused

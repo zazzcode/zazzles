@@ -289,41 +289,49 @@ func TestAutomationGuideExamples(t *testing.T) {
 // pages that link it names a file that exists and, with a fragment, a heading
 // or an explicit anchor of that file.
 func TestAutomationGuideLinksResolve(t *testing.T) {
-	link := regexp.MustCompile(`\]\(([^)\s]+)(?:\s+"[^"]*")?\)`)
 	links := 0
 	for _, page := range automationPages {
-		text := withoutCode(readPage(t, page))
-		for _, m := range link.FindAllStringSubmatch(text, -1) {
-			target := m[1]
-			if strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") {
-				continue
-			}
-			links++
-			file, fragment, _ := strings.Cut(target, "#")
-			resolved := page
-			if file != "" {
-				resolved = path.Join(path.Dir(page), file)
-			}
-			info, err := os.Stat(filepath.FromSlash(resolved))
-			if err != nil {
-				t.Errorf("%s: link %s: %v", page, target, err)
-				continue
-			}
-			if fragment == "" {
-				continue
-			}
-			if info.IsDir() || !strings.HasSuffix(resolved, ".md") {
-				t.Errorf("%s: link %s has a fragment but no Markdown file", page, target)
-				continue
-			}
-			if !markdownAnchors(readPage(t, resolved))[fragment] {
-				t.Errorf("%s: link %s names no heading or anchor of %s", page, target, resolved)
-			}
-		}
+		links += checkLinks(t, page)
 	}
 	if links < 100 {
 		t.Fatalf("checked %d links; the pages lost their links", links)
 	}
+}
+
+var inlineLink = regexp.MustCompile(`\]\(([^)\s]+)(?:\s+"[^"]*")?\)`)
+
+// checkLinks reports every relative link of a page that names no file, heading or
+// anchor, and returns how many links it checked.
+func checkLinks(t *testing.T, page string) (links int) {
+	t.Helper()
+	for _, m := range inlineLink.FindAllStringSubmatch(withoutCode(readPage(t, page)), -1) {
+		target := m[1]
+		if strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") {
+			continue
+		}
+		links++
+		file, fragment, _ := strings.Cut(target, "#")
+		resolved := page
+		if file != "" {
+			resolved = path.Join(path.Dir(page), file)
+		}
+		info, err := os.Stat(filepath.FromSlash(resolved))
+		if err != nil {
+			t.Errorf("%s: link %s: %v", page, target, err)
+			continue
+		}
+		if fragment == "" {
+			continue
+		}
+		if info.IsDir() || !strings.HasSuffix(resolved, ".md") {
+			t.Errorf("%s: link %s has a fragment but no Markdown file", page, target)
+			continue
+		}
+		if !markdownAnchors(readPage(t, resolved))[fragment] {
+			t.Errorf("%s: link %s names no heading or anchor of %s", page, target, resolved)
+		}
+	}
+	return links
 }
 
 // withoutCode blanks fenced code blocks, whose text is not rendered as links.

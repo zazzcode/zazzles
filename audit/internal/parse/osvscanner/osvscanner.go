@@ -127,7 +127,11 @@ func Read(raw, lock []byte, filename string) ([]model.Library, error) {
 				if err != nil {
 					return nil, err
 				}
-				a.PythonFix = fixEvidence(v, name)
+				evidence, ranged := fixEvidence(v, name)
+				a.PythonFix = evidence
+				if ranged {
+					a.ToolRanges = []model.ToolRange{{Python: evidence}}
+				}
 				l.Advisories = append(l.Advisories, a)
 			}
 			libraries = append(libraries, l)
@@ -152,12 +156,17 @@ func severity(value string) (string, *model.CVSS) {
 	}
 }
 
-func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
+// fixEvidence reads the record's entries for the package. It also reports whether there is one,
+// each gives a version range and every version range can be read. Commits beside one do not matter.
+func fixEvidence(v vulnerability, name string) (*model.PythonFixEvidence, bool) {
 	e := &model.PythonFixEvidence{}
+	named, readable := false, true
 	for _, a := range v.Affected {
 		if !strings.EqualFold(a.Package.Ecosystem, "PyPI") || model.PythonPackage(a.Package.Name) != name {
 			continue
 		}
+		named = true
+		ranged := false
 		for _, version := range a.Versions {
 			if !model.IsPythonVersion(version) {
 				e.Incomplete = true
@@ -168,8 +177,10 @@ func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
 		for _, r := range a.Ranges {
 			if len(r.Events) == 0 || r.Type != "ECOSYSTEM" && r.Type != "SEMVER" {
 				e.Incomplete = true
+				readable = readable && r.Type == "GIT"
 				continue
 			}
+			ranged = true
 			var start string
 			for _, v := range r.Events {
 				close, end := "", ""
@@ -186,7 +197,7 @@ func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
 				}
 				order, known := model.ComparePythonVersions(start, end)
 				if !known || order > 0 && start != "0" {
-					e.Incomplete = true
+					e.Incomplete, readable = true, false
 				} else {
 					e.Intervals = append(e.Intervals, model.PythonInterval{Introduced: start, End: end, Close: close})
 				}
@@ -196,6 +207,7 @@ func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
 				e.Intervals = append(e.Intervals, model.PythonInterval{Introduced: start})
 			}
 		}
+		readable = readable && ranged
 	}
-	return e
+	return e, named && readable
 }

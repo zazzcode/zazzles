@@ -1,12 +1,13 @@
 # Choose a dependency upgrade
 
-[Check the runtime first](runtimes.md). Preserve the original baseline.
-If the runtime is end of life, use the Audit target by default and the fallback
-only for a recorded reason. Verify the selected line before comparing package
-strategies that depend on it. Trial `independent`
-actions on the original base. Capture any required compatibility changes
-with that transition and use the same new base for both trials of
-dependent strategies.
+[Check the runtime first](runtimes.md) and make the [tests work](tests.md) before
+the first change. Preserve the original baseline. If the runtime is end of life,
+use the Audit target by default and the fallback only for a recorded reason.
+Verify the selected line before comparing package strategies that depend on it.
+Trial `independent` actions on the original base, or on the last of the
+[tests and removals drafts](stack.md#choose-review-units) when there is one.
+Capture any required compatibility changes with that transition and use
+the same new base for both trials of dependent strategies.
 
 Read the [recommendation evidence](recommendations.md) for the pinned planning
 base. Compare Audit recommendations with native and targeted trials. Trace
@@ -51,6 +52,13 @@ option and explain the tradeoff. Leave both in draft through fixes and
 independent re-review. Only the owner marks a choice ready once satisfied
 and review passes. Preserve signed approval rules for the selected trial.
 
+Read what each critical or high advisory is about, and any security warning
+that the new version prints. If the weakness is in how the application uses the
+package, such as a short key or a disabled check, upgrading does not remove it.
+Check the application's own setting. If it is still unsafe, do not call the
+advisory fixed. Report it as a
+[required follow-up](behavior.md#required-follow-up).
+
 ## Choose the major version before you build the stack
 
 Do this when a row crosses a major version, or when its target's line loses
@@ -65,9 +73,11 @@ Record for each candidate:
   where it is recorded, otherwise from the publisher's policy. Write "unknown"
   if there is none.
 - **Findings:** what it clears, what it leaves, and which overrides it still needs.
+  Include its [publisher's advisories](publisher-advisories.md).
 - **Impact:** the breaking changes of every major version crossed, matched
   against the callers in this repository; runtime and peer changes; other
-  packages that must move.
+  packages that must move. Use the list from
+  [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
 
 Then try the higher version in a separate checkout: change the version,
 install, build and run the tests. Stop when it is clear that it needs more
@@ -75,13 +85,13 @@ rework, and record what you found.
 
 - **Similar rework:** take the higher version.
 - **More rework:** take the lower one, while it still gets security fixes.
-  Record its end date and the rework found as a follow-up, in the PR and first
-  in the report.
+  Record its end date and the rework found in the PR's
+  [overview](behavior.md#start-with-the-overview).
 - **More rework, and the support date is unknown:** take the lower one too.
-  Say in the PR and first in the report that its support is unknown, and record
-  the rework found as a follow-up.
-- **Support of the lower one has ended:** do not settle on it. Give the owner
-  the size of the move to the higher one.
+  Say in the overview that its support is unknown, and record the rework found
+  there.
+- **Support of the lower one has ended:** do not settle on it. List the
+  finding as not fixed, with the size of the move to the higher one.
 
 ## Check the test runner before comparing upgrades
 
@@ -102,8 +112,9 @@ an ignored file with the actual installed tool.
 - **Symfony**. Apply the [Flex and application checks](ecosystems/symfony.md)
   alongside Composer. Keep recipe and caller changes reviewable.
 
-Python and PHP trials remain supervised and held for qualification. The
-following verified inventory comparison applies to npm and pnpm.
+Python and PHP work is done as usual, but its result
+[cannot be signed](ecosystems/supervised-trials.md). The following verified
+inventory comparison applies to npm and pnpm.
 
 ## Measure a native fix first
 

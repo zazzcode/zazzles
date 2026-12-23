@@ -94,6 +94,9 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"planActionTitle":            planActionTitle,
 	"shortLocation":              shortLocation,
 	"releaseAgeLines":            releaseAgeLines,
+	"supportProjects":            supportProjects,
+	"supportIntro":               func() string { return supportIntro },
+	"supportNotRecorded":         func() string { return model.SupportNotRecorded },
 	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },
 }).Funcs(evidenceFuncs).Parse(htmlSource + resultsSource + reportview.Header))
 
@@ -317,6 +320,8 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	}
 	hash := sha256.Sum256([]byte(script))
 	s := newScreen(f, d)
+	// Rule: a zero is a count only when every requested project was audited.
+	unchecked := f.ExitCode() == 3 && model.ComputeTotals(f).Records == 0
 	f = selectedFindings(f, d)
 	details, others := dependencyDetails(s, f.CandidateReport)
 	selectedProjects := make(map[int]bool)
@@ -333,6 +338,7 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 	}
 	blocks := advisoryBlocks(f, d)
 	results := newResults(f, d, blocks)
+	s.setOutcomes(results.PackagePlan)
 	return htmlReport.Execute(w, struct {
 		overview
 		UnfixedGroups     []unfixedGroup
@@ -351,7 +357,8 @@ func WriteHTMLEvidence(w io.Writer, f model.Findings, sourceURL string, d *Diges
 		Runtime           runtimeSection
 		Results           resultsPage
 		View              projectsettings.View
+		Unchecked         bool
 	}{summarize(f), unfixedGroups(f, scope), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
 		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, blocks, selectedProjects, e, unwritten,
-		runtimeBlock(f), newRuntimeSection(f), results, view})
+		runtimeBlock(f), newRuntimeSection(f), results, view, unchecked})
 }

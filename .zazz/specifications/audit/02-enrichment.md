@@ -912,3 +912,43 @@ Verify parent upgrades with a new Audit run on the updated lockfile.
 
 **Verification Impact.** Review the Agent plan against the path schema, including capped paths
 and multiple direct parents. Implementation and fixtures belong to the Agent deliverable.
+
+### 2026-12-23 — Read `last_affected` as the end of a range
+
+**Source.** Deliverable Owner accepted the change after two remediation runs. PyJWT got no target and its
+comparison stayed undecided, although OSV ends the range of CVE-2025-45768 at 2.10.1. The CVE record names no
+package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affected` into `stage`.
+
+**Changed Sections.** OSV lookups, fixes, and the Python predicate of [Audit 15](15-bundle-comparison.md).
+
+**Summary.**
+
+- When the OSV record of an advisory names no fixed release for the installed version, Audit reads the record of
+  every alias and adds its entries for the package. Each added entry names its record. If one lookup fails, or an
+  alias is withdrawn or has an ID that Audit cannot look up (also a `MAL-` ID that only the tool names), none is
+  added and the advisory stays undecided. Bitnami (`BIT-`) records name only Bitnami packages and are not read.
+  Other advisories cost no further request.
+- An advisory without a fixed release leaves `fix.unresolved` when the target is outside every range of every
+  record and above a `last_affected`. `fix.above_last_affected` holds the ID and that version, and the report
+  says "above the last affected version 2.10.1". The version rules are those of the ecosystem.
+- The advisory stays undecided when no range of the entries holds the installed version that the audit tool reports,
+  or when a range of the tool holds the target. Prereleases are ordered within the tool's range, as npm audit does.
+  Only pip-audit gives no range; for another tool a missing or unreadable range also leaves the advisory
+  undecided. Commits or a list of versions alone are no range.
+- The tool's range is what all its records say about the advisory: also a record of an alias, of another installed
+  version of the package, one that `findings.json` leaves out or shortens, or one that a Composer project ignores.
+  `findings.json` does not hold all of this. So a later `audit enrich` reads the ranges from the raw evidence, and
+  without it settles nothing, except for pip-audit.
+- `audit compare` uses the same entries when pip-audit names no fixed release above the installed version. For
+  OSV-Scanner in a Python project the predicate stays unsupported, because `findings.json` does not hold its range.
+  The tools of the other ecosystems already report a range with its end.
+- A missing or undecided range, a range without an end, commits alone and a bare list of versions settle nothing.
+- The recommendation evaluator does not change; it already read `last_affected` and now gets the entries.
+
+**Verification Impact.** `TestAboveLastAffected` (all ecosystems, prereleases, several ranges and records),
+`TestLastAffectedEndsRange` (recorded OSV answers; target, group, report, comparison, and a failed lookup),
+`TestReadAliases` (which records are read), `TestSettleLastAffectedEvidence` (evidence that contradicts the tool),
+`TestEnrichKeepsToolRange` and `TestEnrichKeepsYarnRange` (OSV-Scanner's range, also missing or unreadable, in a run
+and a later enrich), `TestToolRangesOfEveryRecord` (all records of each tool), `TestToolRangesInAnyOrder`,
+`TestKeepToolRangesOfEveryCopy`, `TestOSVRangesHold` (lists of versions) and
+`TestComparePythonRange` (when the comparison uses the OSV range).

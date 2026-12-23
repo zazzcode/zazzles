@@ -213,7 +213,8 @@ restores it before any agent starts. A fresh clone does not have it, because `.z
   and the report says so at the top.
 
 The reason and the time are the first log line, and every report shows when and why the log began, so a wrong choice is
-seen. When a log existed and is not there, the lead stops and asks the owner, and never chooses `first_log`.
+seen. When a log existed and is not there, the lead stops the Code Scan work, asks in the pull request's
+[overview](../../agent/pull-request-overview.md) and never chooses `first_log`.
 
 ### 4.9 The log is the source of the report
 
@@ -240,8 +241,8 @@ The packets only add to the report; nothing the log knows disappears because a p
   the first-entry rule is logged and listed.
 - Log-wide answers are kept per scan (the request names its packet). `leave` covers that scan's results;
   `more_attempts` covers its own scan and later findings, never a scan the owner said to leave. A new answer for the
-  same scan replaces the old one. The report names each answer's scan. When the old log turns up, both are kept, the owner is asked, and the older
-  log continues with a note; lines are never merged.
+  same scan replaces the old one. The report names each answer's scan. When the old log turns up, both are kept, the owner is
+  asked in the pull request, and the older log continues with a note once the owner agreed; lines are never merged.
 - Bytes without a line end after the last complete line are removed and logged at once, also after a head one line
   behind: the complete line counts, and the removed bytes were never counted or reported.
 - `.env.example`, `.env.sample`, `.env.template` and source files such as `id_rsa_helper.js` may be copied: names and

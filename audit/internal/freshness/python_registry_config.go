@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
@@ -59,49 +58,6 @@ func PublicPyPIDefaults(vars sysenv.Vars, project string) bool {
 		}
 	}
 	return true
-}
-
-// PyprojectNamesNoIndex reports whether no pyproject.toml of the project and its parents names an
-// index in the settings of uv, pip-tools, PDM or Poetry. One that cannot be read may name one.
-func PyprojectNamesNoIndex(project string) bool {
-	for dir := project; ; dir = filepath.Dir(dir) {
-		name := filepath.Join(dir, "pyproject.toml")
-		if _, err := os.Lstat(name); !errors.Is(err, os.ErrNotExist) {
-			data, err := run.ReadRegular(name)
-			var file struct{ Tool map[string]any }
-			if err != nil || toml.Unmarshal(data, &file) != nil {
-				return false
-			}
-			for _, tool := range []string{"uv", "pip-tools", "pdm", "poetry"} {
-				if namesIndex(file.Tool[tool]) {
-					return false
-				}
-			}
-		}
-		if dir == filepath.Dir(dir) {
-			return true
-		}
-	}
-}
-
-// namesIndex looks in a tool's table and the tables in it, such as tool.uv.pip. pip-tools also takes
-// underscores in names, and arguments for pip, which are not read and may name an index.
-func namesIndex(settings any) bool {
-	table, _ := settings.(map[string]any)
-	for key, value := range table {
-		if text, ok := value.(string); ok && PublicPyPIIndex(text) {
-			continue
-		}
-		switch strings.ReplaceAll(key, "_", "-") {
-		case "index", "index-url", "extra-index-url", "default-index", "find-links", "source", "pip-args":
-			return true
-		case "pip", "compile", "sync":
-			if namesIndex(value) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func PublicPyPIIndex(value string) bool {

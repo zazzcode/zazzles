@@ -14,12 +14,12 @@ explains how the files in this folder work.
   Look in the project for the answer: its code, tests, configuration and
   documents. Follow what the project shows and cite where you found it.
   When the project shows nothing, record the question, take the narrowest
-  choice that keeps existing callers working, say so in your report and
-  propose an answer. For records, follow the
+  choice that keeps existing callers working, say so in the pull request
+  and propose an answer. For records, follow the
   [remediation guide](../docs/remediation/references/sources.md#check-what-a-plain-value-reaches)
   instead. An entry left `Not decided` never stops the work.
-- Agents never fill in an answer here. An agent may propose one in its
-  report for the team to accept or change.
+- Agents never fill in an answer here. An agent may propose one in the
+  pull request for the team to accept or change.
 - A preference cannot permit closing, hiding or skipping a finding. It
   cannot lower a repair rule or switch off verification. If an answer here
   would do that, record the conflict and follow the remediation guide.

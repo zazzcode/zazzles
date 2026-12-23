@@ -313,6 +313,9 @@ func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
 	if err := q.restoreSchedule(&b); err != nil {
 		return b, runtimeScheduleFailure(err)
 	}
+	if err := b.restoreSupportDates(); err != nil {
+		return b, invalidFile("raw/run.json", 0, err)
+	}
 	read := func(input *model.Input, limit int64) error {
 		if input == nil || q.raw[input.Path] != nil {
 			return nil

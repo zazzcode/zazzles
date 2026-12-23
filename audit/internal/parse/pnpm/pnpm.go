@@ -53,11 +53,13 @@ func Read(data []byte) ([]model.Library, []string, error) {
 	}
 	type key struct{ name, version string }
 	grouped := make(map[key]*model.Library)
+	records := map[string][]model.Advisory{}
 	for id, a := range src.Advisories {
 		if a == nil || a.ID <= 0 || id != strconv.Itoa(a.ID) || model.CleanText(a.Package) == "" || a.Severity == "" || a.Affected == "" || a.Title == "" || len(a.Findings) == 0 || !safeAdvisory(a) {
 			return nil, nil, errors.New("invalid pnpm advisory")
 		}
 		ad := normalize(a)
+		records[a.Package] = append(records[a.Package], ad)
 		for _, f := range a.Findings {
 			if !model.IsVersion(f.Version) || len(f.Paths) == 0 {
 				return nil, nil, errors.New("invalid pnpm finding")
@@ -92,6 +94,7 @@ func Read(data []byte) ([]model.Library, []string, error) {
 	libraries := make([]model.Library, 0, len(grouped))
 	for _, l := range grouped {
 		l.SetPaths(l.Paths)
+		model.JoinToolRanges(l.Advisories, records[l.EvidenceName])
 		libraries = append(libraries, *l)
 	}
 	model.SortLibraries(libraries)
@@ -152,7 +155,8 @@ func normalize(a *advisory) model.Advisory {
 		}
 	}
 	return model.Advisory{IDs: ids, CWE: cwe, Source: "pnpm", Title: model.CleanText(a.Title),
-		URL: model.AdvisoryURL(a.URL), Severity: a.Severity, Affected: a.Affected, Patched: a.Patched}
+		URL: model.AdvisoryURL(a.URL), Severity: a.Severity, Affected: a.Affected, Patched: a.Patched,
+		ToolRanges: []model.ToolRange{{Expression: a.Affected}}}
 }
 
 func readPath(raw string) (model.Path, error) {

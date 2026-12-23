@@ -37,7 +37,9 @@ and follow the references for your task. For complex repairs, use the
 [remediation spec builder](docs/remediation/spec-builder.md) with the
 [specification guide](specs/README.md) and [index](specs/specs-index.md).
 For project settings and standards, read the [policy guide](docs/remediation/references/project-settings.md).
-Start with the [runtime check](docs/remediation/references/runtimes.md).
+Start by [preparing the project's text](docs/remediation/references/prepare-text.md).
+Then [make the tests work](docs/remediation/references/tests.md) and do the
+[runtime check](docs/remediation/references/runtimes.md).
 Address end-of-life runtimes before selecting package upgrades.
 Plan small review units before implementing; slicing a finished branch is a
 last resort. After independent review, pin the design in this repository and

@@ -173,6 +173,7 @@ has not activated the environment. Open `audit-python/report.html` to review per
 | Tool missing on `PATH` | Check `command -v` in the shell that starts Audit, or use `conda run` for pip-audit. |
 | Tool version is `untested` | Use a tested version to reproduce audit findings. Audit requires the relevant help flags. |
 | `requirements not pinned` | Check the reported file and line. Compile a pinned input in a trusted checkout. |
+| `requirements line not audited` | Audit checked the exact pins of the file and left this line out, for example a package from a source repository, a URL or a range. Pin the package to an exact version, or read the advisories of the named project. The result stays incomplete until every line is pinned. |
 | Lockfile rejected or no packages extracted | Check the input format, lockfile version, and scanner stderr. |
 | Requirements skipped | Review lockfile coverage and confirm the lockfile represents the intended dependencies. |
 | pip-audit reports missing `filelock` | Install `filelock` in the isolated tool environment. |

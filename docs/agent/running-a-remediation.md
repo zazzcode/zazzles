@@ -698,10 +698,13 @@ scripts download. The list also does not show whether the application loads a
 copy.
 
 `outcome` does not read this list yet. When it leaves an `unpaired_copies` row
-open, look up every entry of that package in `packages`. A version that the
-changed lockfile also has was checked by Audit. Any other version, and an entry
-without one, was not: look up its advisories, or report the copy with its path
-as open.
+open, list an install of the changed commit and look up every entry of that
+package in `packages`. Audit asked about each version that the changed lockfile
+also has: its answer is in the changed capture, and can be that the version is
+affected. It did not ask about any other version, or about an entry without
+one: look up its advisories, or report the copy with its path as open. When
+`complete` is false, or `not_installed` has the package or one that bundles it,
+a copy can be missing from the list: keep the row open.
 
 ## Compare native and targeted trials
 

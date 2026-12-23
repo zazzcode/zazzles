@@ -1,0 +1,8 @@
+{"results": [
+{"rule": "js/clear-text-storage-of-sensitive-data", "severity": "7.5", "path": "app/support/ai-assistant/AIAssistantChat.tsx", "line": 44, "end_line": 44, "cwe": ["CWE-312", "CWE-315", "CWE-359"]},
+{"rule": "js/http-to-file-access", "severity": "6.3", "path": "instrumentation.node.ts", "line": 27, "end_line": 27, "cwe": ["CWE-434", "CWE-912"]},
+{"rule": "js/file-system-race", "severity": "7.7", "path": "lib/partner-keys.ts", "line": 53, "end_line": 53, "cwe": ["CWE-367"]},
+{"rule": "js/insufficient-password-hash", "severity": "8.1", "path": "lib/server-auth.ts", "line": 15, "end_line": 15, "cwe": ["CWE-916"]},
+{"rule": "js/remote-property-injection", "severity": "7.5", "path": "lib/validation/index.ts", "line": 97, "end_line": 97, "cwe": ["CWE-250", "CWE-400"]},
+{"rule": "js/http-to-file-access", "severity": "6.3", "path": "tests/api/exposed-git-repository.test.ts", "line": 39, "end_line": 39, "cwe": ["CWE-434", "CWE-912"]}
+]}

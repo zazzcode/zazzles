@@ -48,8 +48,8 @@ the evidence and what the scanner's own rules settle.
   and the limits.
 - [Protection forms](protection-forms.md) lists, for JavaScript and TypeScript only, which repairs a
   rescan records as protection, which ones the decision model judges and which ones it does not recognize.
-- [Scanner comparison](scanner-comparison.md) scores Code Scan, Semgrep CE and Bearer on four sample
-  applications, in runs of 2026-11-24 to 2026-12-03, and says what the numbers do not show. The records behind
+- [Scanner comparison](scanner-comparison.md) scores Code Scan, Semgrep CE, Bearer, OpenGrep and CodeQL on sample
+  applications, in runs of 2026-11-24 to 2026-12-22, and says what the numbers do not show. The records behind
   it are in the [evaluation folder](../../.zazz/evaluation/).
 
 ## Change it

@@ -1,0 +1,31 @@
+{
+  "tool": "Bearer CLI",
+  "version": "source build a7a87529a12af1eb2afaa7864dc043b6ab8d9c4e",
+  "rules": "Bearer/bearer-rules 82c335f781a61a6d8b052394f84fd1d93edec467 with 5 files added and 18 changed for the comparison (SHA-256 of the rules SHA256SUMS: 81eb5f73a6e73b3c6a0427f9982343eee8c479347ef106ee0f78e577b76f6f45); default rules disabled",
+  "options": "sast scanner, --skip-test=false --skip-git-ignore --ignore-git --force; excludes node_modules, vendor, .github, dist, build, var, .next, test-results, *.min.js, frontend/src/assets/private/three.js",
+  "date": "2026-12-22",
+  "target_revision": "a1978a2fed195acd093010af6395f86a281537ca",
+  "results": 163,
+  "distinct_locations": 147,
+  "results_sha256": "49fd69f445acbfa0010fdd772121ea4e7b2c13b6cc677bb04d7be748672bd272",
+  "raw_results_sha256": "9dfc01d4a5698e32450ad9d5d619c6937a566626089a24d754519bd0e5d91511",
+  "by_rule": {
+    "php_lang_raw_html_using_user_input": 73,
+    "php_lang_weak_hash_md": 20,
+    "php_lang_path_using_user_input": 12,
+    "php_lang_sql_injection": 11,
+    "php_lang_exec_using_user_input": 8,
+    "php_lang_http_url_using_user_input": 8,
+    "javascript_lang_dangerous_insert_html": 6,
+    "php_lang_cookie_missing_http_only": 6,
+    "php_lang_insecure_cookie": 6,
+    "php_lang_information_leakage": 3,
+    "php_lang_open_redirect": 3,
+    "php_lang_eval_using_user_input": 2,
+    "php_lang_permissive_allow_origin": 2,
+    "php_lang_phpinfo": 1,
+    "php_lang_raw_output_using_user_input": 1,
+    "python_lang_path_traversal": 1
+  },
+  "note": "Curated copy: rule, severity, CWE and place only, with paths relative to the sample root. Rule messages and source excerpts are left out. Raw output, with SARIF, is under <TEST_FINDINGS>/dvwa/bearer-20261222-3-extended/."
+}

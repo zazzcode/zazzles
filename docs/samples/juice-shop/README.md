@@ -7,6 +7,13 @@
 [Results](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md) ·
 [Scanner comparison](../../scan/scanner-comparison.md#owasp-juice-shop)
 
+**Other scanners, 2026-12-22:** [Semgrep CE](semgrep/20261222-wide-rules-01/results.json) ·
+[OpenGrep](opengrep/20261222-wide-rules-01/results.json) ·
+[Bearer](bearer/20261222-extended-rules-01/results.json) ·
+[CodeQL, out of the box](codeql/20261222-security-extended-01/results.json) ·
+[CodeQL, tuned](codeql/20261222-tuned-01/results.json) ·
+[what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
+
 ## Current report (2026-12-03, Google Gemini)
 
 Code Scan analyzed Juice Shop `f189f52` with scanner `8034c7c1`. The report combines

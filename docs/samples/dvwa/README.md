@@ -7,6 +7,11 @@
 [Command bypass results](../../../.zazz/evaluation/command-bypass-support-results.md) ·
 [PHP evaluation](../../../.zazz/evaluation/php-support-results.md)
 
+**Other scanners, 2026-12-22:** [Semgrep CE](semgrep/20261222-wide-rules-01/results.json) ·
+[OpenGrep](opengrep/20261222-wide-rules-01/results.json) ·
+[Bearer](bearer/20261222-extended-rules-01/results.json) ·
+[what they found](../../scan/scanner-comparison.md#runs-of-2026-12-22)
+
 ## Current report (2026-11-27, Google Gemini)
 
 A full static scan of DVWA revision `a1978a2` with scanner `81d4731` (`stage` through PR #56)

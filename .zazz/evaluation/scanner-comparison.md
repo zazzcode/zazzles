@@ -15,6 +15,10 @@ it, and a miss is shown for every scanner, Code Scan included. When a scanner re
 the key or a source review shows to be safe, that is a false positive and gets its own row in
 the second table. A result outside the key that a source review could not show to be safe is not counted.
 
+**Newer runs.** Semgrep CE, OpenGrep, Bearer and CodeQL ran on seven applications on 2026-12-22, with OopsSec, capital,
+vulnapp-python and vuln-django-play-plus among them: [results](scanner-runs-20261222.md). Those runs were tuned with more rules, so their counts differ from
+the tables below.
+
 These are development reference applications. The numbers describe these four applications and
 these scanner versions. They are not a general accuracy claim.
 

@@ -31,6 +31,25 @@ repository: a report lists known vulnerabilities that are not fixed yet, with th
 line ([where to keep them](../scan/running-scans.md#run)). These samples are the exception: they
 are scans of public applications that are vulnerable on purpose, for training.
 
+## Results of other scanners
+
+Semgrep CE, OpenGrep, Bearer and CodeQL ran on seven applications and OWASP BenchmarkPython on 2026-12-22. Each file lists the rule, severity, CWE and place of
+every result. [What they found of the known vulnerabilities](../scan/scanner-comparison.md#runs-of-2026-12-22) ·
+[How they were set up](../../.zazz/evaluation/scanner-test-configuration.md)
+
+| Application | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |
+| --- | --- | --- | --- | --- | --- |
+| juice-shop | [771](juice-shop/semgrep/20261222-wide-rules-01/results.json) | [778](juice-shop/opengrep/20261222-wide-rules-01/results.json) | [675](juice-shop/bearer/20261222-extended-rules-01/results.json) | [93](juice-shop/codeql/20261222-security-extended-01/results.json) | [297](juice-shop/codeql/20261222-tuned-01/results.json) |
+| oss-oopssec-store | [280](oss-oopssec-store/semgrep/20261222-wide-rules-01/results.json) | [284](oss-oopssec-store/opengrep/20261222-wide-rules-01/results.json) | [202](oss-oopssec-store/bearer/20261222-extended-rules-01/results.json) | [6](oss-oopssec-store/codeql/20261222-security-extended-01/results.json) | [103](oss-oopssec-store/codeql/20261222-tuned-01/results.json) |
+| DVWA | [284](dvwa/semgrep/20261222-wide-rules-01/results.json) | [287](dvwa/opengrep/20261222-wide-rules-01/results.json) | [163](dvwa/bearer/20261222-extended-rules-01/results.json) | No PHP | No PHP |
+| vuln-symfony | [78](vuln-symfony/semgrep/20261222-wide-rules-01/results.json) | [78](vuln-symfony/opengrep/20261222-wide-rules-01/results.json) | [21](vuln-symfony/bearer/20261222-extended-rules-01/results.json) | No PHP | No PHP |
+| [capital](capital/README.md) | [101](capital/semgrep/20261222-wide-rules-01/results.json) | [101](capital/opengrep/20261222-wide-rules-01/results.json) | [26](capital/bearer/20261222-extended-rules-01/results.json) | [1](capital/codeql/20261222-security-extended-01/results.json) | [100](capital/codeql/20261222-tuned-01/results.json) |
+| [vulnapp-python](vulnapp-python/README.md) | [75](vulnapp-python/semgrep/20261222-wide-rules-01/results.json) | [81](vulnapp-python/opengrep/20261222-wide-rules-01/results.json) | [29](vulnapp-python/bearer/20261222-extended-rules-01/results.json) | [29](vulnapp-python/codeql/20261222-security-extended-01/results.json) | [125](vulnapp-python/codeql/20261222-tuned-01/results.json) |
+| [vuln-django-play-plus](vuln-django-play-plus/README.md) | [300](vuln-django-play-plus/semgrep/20261222-wide-rules-01/results.json) | [329](vuln-django-play-plus/opengrep/20261222-wide-rules-01/results.json) | [111](vuln-django-play-plus/bearer/20261222-extended-rules-01/results.json) | [88](vuln-django-play-plus/codeql/20261222-security-extended-01/results.json) | [531](vuln-django-play-plus/codeql/20261222-tuned-01/results.json) |
+| [benchmark-python](benchmark-python/README.md) | [2292](benchmark-python/semgrep/20261222-wide-rules-01/results.json) | [2488](benchmark-python/opengrep/20261222-wide-rules-01/results.json) | [449](benchmark-python/bearer/20261222-extended-rules-01/results.json) | [319](benchmark-python/codeql/20261222-security-extended-01/results.json) | [2353](benchmark-python/codeql/20261222-tuned-01/results.json) |
+
+The numbers are result counts, not scores: one weakness can have several results, and a result can be wrong.
+
 ## Verify a sample finding
 
 Open the [Juice Shop report](https://zazzcode.github.io/zazzles/juice-shop/findings.html).

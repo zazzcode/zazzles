@@ -1,0 +1,33 @@
+{
+  "tool": "CodeQL",
+  "version": "2.27.7",
+  "rules": "GitHubSecurityLab/CodeQL-Community-Packs at 7e4deb801728aa1e22ff411811640e1f610d86da: configs/synthetics.yml, and the audit suite of each language (pack 0.9.2)",
+  "options": "local threat model; synthetics.yml leaves out test folders; run on GitHub in https://github.com/zazzcode/codeql-oss-oopssec-store",
+  "date": "2026-12-22",
+  "target_revision": "2d530ef3c0e668022c93fd2c03b52eef4691a6c3",
+  "results": 103,
+  "distinct_locations": 88,
+  "results_sha256": "a8a40f7ed0a6ad4cf4d0e20ade3add49f75d7c9f00c25c5769e8da1c19cddbba",
+  "raw_results_sha256": "0e0cfc8b7d7e5fadc15406b722f866f234a9d104ff686fa9104a6a265fbce5bc",
+  "by_rule": {
+    "js/untrusted-data-to-external-api-more-sources": 22,
+    "javascript/ssrf": 16,
+    "js/request-forgery": 16,
+    "js/untrusted-data-to-external-api": 11,
+    "js/log-injection-more-sources": 9,
+    "githubsecuritylab/weak-hashing": 5,
+    "js/path-injection": 5,
+    "js/remote-property-injection-more-sources": 5,
+    "js/xss-more-sources": 5,
+    "js/clear-text-storage-of-sensitive-data": 1,
+    "js/client-side-unvalidated-url-redirection": 1,
+    "js/file-system-race": 1,
+    "js/hardcoded-credentials": 1,
+    "js/http-to-file-access": 1,
+    "js/insufficient-password-hash": 1,
+    "js/remote-property-injection": 1,
+    "js/user-controlled-bypass": 1,
+    "js/xss": 1
+  },
+  "note": "Curated copy: rule, severity, CWE and place only. Raw SARIF is under <TEST_FINDINGS>/oss-oopssec-store/codeql-20261222-2-tuned/ and codeql-20261222-3-audit/."
+}

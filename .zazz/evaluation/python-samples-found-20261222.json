@@ -1,0 +1,291 @@
+{
+ "about": "Which rows of capital-key.json and vulnapp-python-key.json each scanner found in the runs of 2026-12-22. A row that is not listed under found was missed by all runs scored here.",
+ "notes": {
+  "CAP-07": "port-all-interfaces at docker-compose.yml:29 is about the exposed Redis port, not the missing password. Counted: same file, class and place.",
+  "CAP-15": "detected-jwt-token at line 265 matches a token in an image URL on the line that seeds a weak password. Counted by the rule (file, class, line); the rule did not detect the password.",
+  "VAP-11": "The secret rules report line 7. A result belongs to the nearest row, VAP-12.",
+  "VAP-13": "As VAP-11.",
+  "VAP-09": "use-distroless-base-image is about image size and tools, not the user the container runs as. Not counted.",
+  "VAP-43": "Bearer reports raw HTML with user input at this line, not template injection. Not counted for Bearer."
+ },
+ "apps": {
+  "capital": {
+   "known": 21,
+   "totals": {
+    "bearer_extended": 1,
+    "codeql": 1,
+    "codeql_tuned": 2,
+    "opengrep_wide": 4,
+    "semgrep_ce_wide": 4
+   },
+   "found": {
+    "CAP-07": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "CAP-08": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "CAP-15": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql_tuned"
+    ],
+    "CAP-21": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ]
+   },
+   "safe_controls_flagged": {
+    "known": 11,
+    "semgrep_ce_wide": [
+     "CAP-S04",
+     "CAP-S05"
+    ],
+    "opengrep_wide": [
+     "CAP-S04",
+     "CAP-S05"
+    ],
+    "codeql": [],
+    "codeql_tuned": [],
+    "bearer_extended": [
+     "CAP-S04",
+     "CAP-S05"
+    ]
+   }
+  },
+  "vulnapp-python": {
+   "known": 55,
+   "totals": {
+    "bearer_extended": 19,
+    "codeql": 21,
+    "codeql_tuned": 28,
+    "opengrep_wide": 21,
+    "semgrep_ce_wide": 21
+   },
+   "found": {
+    "VAP-01": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-02": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql_tuned"
+    ],
+    "VAP-03": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned"
+    ],
+    "VAP-05": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned"
+    ],
+    "VAP-06": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-07": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-12": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql_tuned"
+    ],
+    "VAP-14": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "VAP-16": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql_tuned"
+    ],
+    "VAP-22": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-23": [
+     "bearer_extended"
+    ],
+    "VAP-24": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-25": [
+     "codeql",
+     "codeql_tuned"
+    ],
+    "VAP-26": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "VAP-27": [
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-28": [
+     "bearer_extended"
+    ],
+    "VAP-30": [
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-31": [
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-32": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-33": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-34": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-35": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned"
+    ],
+    "VAP-36": [
+     "codeql",
+     "codeql_tuned"
+    ],
+    "VAP-37": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-40": [
+     "codeql_tuned"
+    ],
+    "VAP-42": [
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-43": [
+     "codeql",
+     "codeql_tuned"
+    ],
+    "VAP-44": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-45": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-46": [
+     "semgrep_ce_wide",
+     "opengrep_wide",
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-47": [
+     "semgrep_ce_wide",
+     "opengrep_wide"
+    ],
+    "VAP-48": [
+     "codeql",
+     "codeql_tuned",
+     "bearer_extended"
+    ],
+    "VAP-50": [
+     "codeql_tuned"
+    ]
+   },
+   "safe_twins_flagged": {
+    "known": 36,
+    "semgrep_ce_wide": [
+     "VAP-S01",
+     "VAP-S20",
+     "VAP-S29",
+     "VAP-S31"
+    ],
+    "opengrep_wide": [
+     "VAP-S01",
+     "VAP-S20",
+     "VAP-S29",
+     "VAP-S31"
+    ],
+    "codeql": [
+     "VAP-S07",
+     "VAP-S08",
+     "VAP-S14",
+     "VAP-S15",
+     "VAP-S20",
+     "VAP-S29"
+    ],
+    "codeql_tuned": [
+     "VAP-S07",
+     "VAP-S08",
+     "VAP-S14",
+     "VAP-S15",
+     "VAP-S20",
+     "VAP-S25",
+     "VAP-S29",
+     "VAP-S31",
+     "VAP-S34"
+    ],
+    "bearer_extended": [
+     "VAP-S15",
+     "VAP-S20",
+     "VAP-S23",
+     "VAP-S25",
+     "VAP-S29"
+    ]
+   }
+  }
+ }
+}

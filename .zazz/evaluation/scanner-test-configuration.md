@@ -1,0 +1,162 @@
+# Test configuration of the scanner comparison
+
+How each scanner was set up for the [runs of 2026-12-22](scanner-runs-20261222.md), so that anyone can repeat or question
+them. Guides with commands: [Semgrep CE](semgrep-ce-cheat-sheet.md), [Bearer](bearer-cheat-sheet.md),
+[OpenGrep](opengrep-cheat-sheet.md). [Answer keys](answer-keys.md)
+
+## The setups
+
+Semgrep CE, OpenGrep and Bearer were tuned with more free rules and stronger analysis, to show what each can reach without
+paying. CodeQL is shown twice: as GitHub sets it up, and tuned.
+
+One setup was used for all applications. Rules were chosen by language and purpose, never by what an answer key holds.
+**The tuned setups were made after a first run was scored.** They are not what a new user gets.
+
+| Scanner | Setup |
+|---|---|
+| Semgrep CE 1.183.0 | 1,592 community rules |
+| OpenGrep 2.2.0 | The same 1,592 rules, with cross-file analysis for all 203 taint rules |
+| Bearer, source build `a7a87529` | Official rules `82c335f` plus rules written here for Flask, FastAPI, Next.js, PHP and Symfony input |
+| CodeQL 2.27.7, out of the box | GitHub default setup, `security-extended` suite |
+| CodeQL 2.27.7, tuned | GitHub Security Lab's configuration for vulnerable sample apps, plus its audit rules |
+
+No paid edition, login or vendor cloud analysis was used, except that CodeQL ran on GitHub's free runners for public
+repositories. Semgrep Pro and Bearer Pro would probably find more.
+
+## The same for every scanner
+
+- **Applications:** seven, each at a fixed revision, unmodified and not installed or built. For vuln-django-play-plus the scanners got
+  its source export, which leaves out the key, tests and documentation. Revision and clean state were
+  checked before and after every local run.
+- **Left out:** `node_modules`, `vendor`, `.github`, `dist`, `build`, `var`, `.next`, `test-results`, `*.min.js` and one
+  copy of three.js. Test files were scanned. CodeQL used its own exclusions instead.
+- **Scoring:** the same [counting rules](comparison-results.md#counting-rules) and keys. A result counts when the file and
+  the kind of weakness match and it is at most three lines away.
+- **Kinds were matched by what a rule detects.** Five rule names were added to the [matcher](match-scanner-results.py) after
+  the tuned Semgrep and OpenGrep runs, because it did not know them: `node_ssrf`, `express_lfr`,
+  `non-literal-fs-filename`, `WarnSystemExec` and `WarnCryptoFunc`. Each only helps those two scanners.
+- **vuln-django-play-plus** is matched by CWE instead: [how](scanner-runs-20261222.md#how-vuln-django-play-plus-was-scored).
+- **OWASP BenchmarkPython** is an eighth target with the same setups and its own scoring:
+  [how](scanner-runs-20261222.md#owasp-benchmarkpython).
+
+## Semgrep CE
+
+| Item | Value |
+|---|---|
+| Version | 1.183.0 from Homebrew. 1.190.0 was current |
+| Rules | See [the wide rule set](#the-wide-rule-set) |
+
+| Option | Why |
+|---|---|
+| `--oss-only`, `--metrics=off` | Free engine only, and nothing sent to the vendor |
+| `--x-ignore-semgrepignore-files` | Test folders are skipped by default |
+| `--max-target-bytes 0` | Files over 1 MB are skipped by default |
+| `--timeout 30 --timeout-threshold 0` | By default a rule stops after 5 seconds and a file is dropped after three timeouts |
+
+## OpenGrep
+
+| Item | Value |
+|---|---|
+| Version | 2.2.0 release binary, SHA-256 `d7883ca8…f26618`, equal to GitHub's digest. The signature was not checked |
+| Rules | The wide rule set, with `taint_interfile: true` added to each of its 203 taint rules |
+
+The options are Semgrep's, plus `--taint-intrafile` (follows values between functions of a file) and `--enable-interfile`
+(follows values between files). The second works only for rules that ask for it, which is why the flag was added. Nothing
+else in a rule was changed.
+
+**OpenGrep's own rules are not in the tables.** Its repository was last changed on 2025-01-26. In a first run they
+found 12 known weaknesses in Juice Shop where a set of 28 Semgrep packs found 19, 3 in OopsSec where the packs found 2, and as many
+as the packs in DVWA and VulnerableSymfony.
+
+## The wide rule set
+
+| Source | Revision | Licence | Rules kept |
+|---|---|---|---:|
+| Semgrep's public registry, `https://semgrep.dev/c/r/all` | 2026-12-22, SHA-256 `97fd0c93…` | Set by each rule | 1,545 |
+| [elttam](https://github.com/elttam/semgrep-rules) | `24426856` | MIT | 35 |
+| [Kondukto](https://github.com/kondukto-io/semgrep-rules) | `e5d44652` | No licence file seen | 7 |
+| [Patched](https://github.com/patched-codes/semgrep-rules) | `1118d798` | MIT | 3 |
+| [GitLab](https://gitlab.com/gitlab-org/security-products/sast-rules) | `33f1b38c` | GitLab's | 2 |
+
+- **Kept:** rules for JavaScript, TypeScript, Python, PHP, HTML, Docker, YAML, JSON, Terraform, shell and plain text that are
+  marked as security or name a CWE. Exact copies were dropped.
+- **Checked and not needed:** Trail of Bits' rules (`31390b3a`) are already in the registry. Six smaller collections added
+  nothing for these languages.
+- **Built by** [build-wide-rules.py](build-wide-rules.py). SHA-256 of the result: `042404d7…` for Semgrep, `6b73e2cd…` for
+  OpenGrep. Rule text is not in this repository because of its licences.
+- **Commands:** [Semgrep CE](semgrep-ce-cheat-sheet.md#scan-an-app) and [OpenGrep](opengrep-cheat-sheet.md).
+
+## Bearer
+
+| Item | Value |
+|---|---|
+| Version | Built from source at `a7a87529`, six commits after v2.1.3 |
+| Official rules | [bearer-rules](https://github.com/Bearer/bearer-rules) at `82c335f`, the newest |
+| Added | 5 new and 18 changed rule files, written for this comparison. SHA-256 of their checksum list: `81eb5f73…` |
+
+The options, with reasons, are in the [guide](bearer-cheat-sheet.md#scan). Test files, ignored files and paths with `..` were included.
+
+**Why rules were written.** No useful third-party pack was found. The official rules know the input of Django, Express and AWS
+Lambda, but not of Flask, FastAPI or Next.js, so they had little input to follow in those applications.
+
+| Added | What |
+|---|---|
+| Flask, FastAPI, Starlette | Request attributes, route parameters and body models |
+| Next.js | Route handlers, `next/headers`, page parameters, API handlers and `getServerSideProps` |
+| PHP, Symfony | More superglobals, `php://input`, request bags, uploads, forms, and controllers that extend a class |
+| SQL calls | sqlite3, psycopg 3, asyncpg, SQLAlchemy, Prisma, better-sqlite3, PDO, mysqli and Doctrine |
+| Safe conversions | `int()`, `parseInt`, `intval` and similar end the path |
+
+- **The author worked blind.** An agent wrote the rules from framework documentation. It read no application source, scanner
+  result or answer key, and ran Bearer only on its own examples and Bearer's tests. It had seen the applications' names.
+- **Checked:** the rules find all 162 vulnerable lines of the examples and none of the 106 safe ones; the official rules find 4
+  and report 2. The examples were written with the rules, so this shows that they work, not how exact they are.
+- **Nothing official was removed.** Bearer's own test files give the same findings with and without the additions.
+- **One wide rule:** `.execute()`, `.query()` and similar calls count as SQL when the text starts like SQL and holds input, also when
+  the library is unknown.
+- **Where they are:** `<DEV_ROOT>/zazzcode/zazzles/_test-findings/bearer-rules/20261222-extended/`, with `CHANGES.md` and a full diff.
+
+## CodeQL
+
+| Item | Value |
+|---|---|
+| Where | GitHub Actions, in six public copies of the applications: [Juice Shop](https://github.com/zazzcode/codeql-juice-shop), [OopsSec](https://github.com/zazzcode/codeql-oss-oopssec-store), [capital](https://github.com/zazzcode/codeql-capital), [vulnapp-python](https://github.com/zazzcode/codeql-vulnapp-python), [vuln-django-play-plus](https://github.com/zazzcode/codeql-vuln-django-play-plus), [BenchmarkPython](https://github.com/zazzcode/codeql-benchmark-python) |
+| Version | 2.27.7 |
+| Out of the box | Code scanning default setup, `security-extended` suite, default threat model |
+| Tuned | [`configs/synthetics.yml`](https://github.com/GitHubSecurityLab/CodeQL-Community-Packs/blob/7e4deb801728aa1e22ff411811640e1f610d86da/configs/synthetics.yml) of the CodeQL Community Packs at `7e4deb80`, not modified |
+
+GitHub Security Lab wrote that configuration for the widest coverage of synthetic applications. It runs every built-in security
+query, also experimental and low-precision ones, and the community queries, and it treats local input as untrusted. It leaves
+out audit queries and test folders.
+
+- `main` of each copy is the unmodified pinned revision, with the application's own workflows turned off. The branch
+  `codeql-tuned` adds one workflow file and nothing else.
+- **The audit suites ran separately**, from the branch `codeql-audit`, because the Security Lab's `configs/audit.yml` failed: it names
+  a Rust suite that does not exist. Only the JavaScript and Python audit suites were loaded, with local input untrusted. They
+  added one known weakness, `VAP-32` in vulnapp-python. The tuned column holds the results of both runs.
+
+**CodeQL cannot analyze PHP**, so DVWA and VulnerableSymfony have no result.
+
+## Files and rules that were lost
+
+| Scanner | Lost |
+|---|---|
+| Semgrep CE | Juice Shop has 115 error records: 73 rule timeouts and 42 full or partial parse failures. OopsSec has 5, DVWA 2, capital 1 and vuln-django-play-plus 21, all parse failures. The 21 are partial, in HTML templates |
+| OpenGrep | Parse failures: 43 in Juice Shop, 21 in vuln-django-play-plus, 2 in DVWA and 1 in OopsSec. It also logs 62 warnings over five applications |
+| Bearer | `portal/deps.py` of vulnapp-python and `app/api/routes/authentication.py` of capital failed. Only the debug output says so. Bearer reads no Twig, HTML, Pug or Handlebars files |
+| CodeQL | One Python file of capital and two TypeScript files of OopsSec were not read. The tuned setup leaves out test folders |
+
+## Discarded runs
+
+- **OpenGrep, first tuned run:** the script that prepared the rules damaged them, and the scan reported rule errors on all
+  six applications. The numbers were thrown away.
+- **Bearer, first run:** it skipped paths with `..` in the name, such as Next.js `[...path]` routes. Later runs use
+  `--ignore-git`. The reported run is the third, with the added rules.
+
+## Not checked
+
+- **False positives of these runs were not reviewed**, except against the listed safe places of the three Python
+  applications.
+- **One operator.** One agent (Claude Opus 5.6) led the runs and the scoring. The Python keys were written by a separate agent
+  that was given no scanner result. While searching public write-ups it saw one scanner rule name, for `CAP-08`, after it had
+  found that row.

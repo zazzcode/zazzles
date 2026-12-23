@@ -1,0 +1,31 @@
+{
+  "tool": "Bearer CLI",
+  "version": "source build a7a87529a12af1eb2afaa7864dc043b6ab8d9c4e",
+  "rules": "Bearer/bearer-rules 82c335f781a61a6d8b052394f84fd1d93edec467 with 5 files added and 18 changed for the comparison (SHA-256 of the rules SHA256SUMS: 81eb5f73a6e73b3c6a0427f9982343eee8c479347ef106ee0f78e577b76f6f45); default rules disabled",
+  "options": "sast scanner, --skip-test=false --skip-git-ignore --ignore-git --force; excludes node_modules, vendor, .github, dist, build, var, .next, test-results, *.min.js, frontend/src/assets/private/three.js",
+  "date": "2026-12-22",
+  "target_revision": "f1291485808b66e20ddb6b01b10dc71b3df8c8ba",
+  "results": 449,
+  "distinct_locations": 444,
+  "results_sha256": "9093ac83c1429b4dc7077f86740098cd4ddf5ae675ce7b57f8c16cdf6040f690",
+  "raw_results_sha256": "e731cc1b3db0bdfc5c49d41994edd6fcc90852302e09c861751f2ac3b10a5097",
+  "by_rule": {
+    "python_lang_weak_random": 99,
+    "python_django_cookie_missing_http_only": 85,
+    "python_lang_raw_html_using_user_input": 83,
+    "python_lang_weak_hash_sha1": 37,
+    "python_lang_manual_html_sanitization": 36,
+    "python_lang_weak_hash_md5": 34,
+    "python_lang_avoid_pickle": 20,
+    "python_lang_xpath_injection": 16,
+    "python_lang_path_using_user_input": 14,
+    "python_lang_deserialization_of_user_input": 9,
+    "python_lang_code_injection": 8,
+    "python_lang_eval_using_user_input": 3,
+    "python_lang_os_command_injection": 2,
+    "javascript_lang_dangerous_insert_html": 1,
+    "javascript_lang_dynamic_regex": 1,
+    "javascript_lang_logger_leak": 1
+  },
+  "note": "Curated copy: rule, severity, CWE and place only, with paths relative to the sample root. Rule messages and source excerpts are left out. Raw output, with SARIF, is under <TEST_FINDINGS>/benchmark-python/bearer-20261222-1-extended/."
+}

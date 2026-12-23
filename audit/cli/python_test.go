@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 const pipHelp = "--requirement --no-deps --disable-pip --format --progress-spinner"
@@ -175,6 +177,53 @@ func TestRunPipAudit(t *testing.T) {
 					t.Fatalf("snapshot=%q, want %q", got, tc.requirements)
 				}
 			}
+		})
+	}
+}
+
+// A line without an exact pin leaves the other packages checked and the result incomplete.
+func TestRunPipAuditPartial(t *testing.T) {
+	parallel(t)
+	for _, tc := range []struct {
+		pin, response   string
+		exit, libraries int
+	}{
+		{"Flask==2.2.5\n", "outputs/no-fix.json", 1, 1},
+		{"flask-restx==1.3.0\n", "outputs/clean.json", 0, 0},
+	} {
+		t.Run(tc.response, func(t *testing.T) {
+			setenv(t, "PATH", t.TempDir())
+			parent := t.TempDir()
+			target, out := filepath.Join(parent, "target"), filepath.Join(parent, "out")
+			put(t, filepath.Join(target, "requirements.txt"),
+				[]byte(tc.pin+"git+https://user:s3cret@github.com/dolevf/flask-sockets@master\n"))
+			log := pythonTool(t, "pip-audit", "2.10.1", "", fixture(t, "pip-audit", tc.response), tc.exit)
+			expect(t, 3, testEnv(), "run", "--target", target, "--out", out)
+			if got := string(get(t, filepath.Join(filepath.Dir(log), "snapshot"))); got != tc.pin {
+				t.Fatalf("pip-audit read %q, want %q", got, tc.pin)
+			}
+			line := model.UnauditedLine{File: "requirements.txt", Line: 2, Kind: "vcs", Package: "flask-sockets", Host: "github.com"}
+			text := "1 requirements line not audited: requirements.txt line 2 (flask-sockets, installed from a source repository on github.com)"
+			f := findings(t, out)
+			p := f.Projects[0]
+			if p.Status != "failed" || len(p.Libraries) != tc.libraries || len(p.PythonInputs) != 1 ||
+				p.PythonInputs[0].Status != "partial" || p.PythonInputs[0].Reason != text ||
+				!slices.Equal(p.PythonInputs[0].NotAudited, []model.UnauditedLine{line}) || !strings.Contains(strings.Join(f.Limits, "\n"), text) {
+				t.Fatalf("project %+v, limits %q", p, f.Limits)
+			}
+			e := savedEvidence(t, out)
+			if rows := detectorRows(e); len(rows) == 0 || !strings.HasSuffix(rows[0], " partial python_lines_not_audited provide_input") {
+				t.Fatalf("detector rows %q", rows)
+			}
+			if row := e.Sources[0]; !slices.Equal(row.NotAudited, []model.UnauditedLine{line}) || !slices.Contains(row.Gaps, "requirement_not_auditable") {
+				t.Fatalf("source row %+v", row)
+			}
+			for _, name := range []string{"findings.json", "evidence.json", "report.html", "summary.md"} {
+				if strings.Contains(string(get(t, filepath.Join(out, name))), "s3cret") {
+					t.Errorf("%s holds the credential of the URL", name)
+				}
+			}
+			expect(t, 3, testEnv(), "report", "--out", out)
 		})
 	}
 }

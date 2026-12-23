@@ -1345,6 +1345,13 @@
         "output": {
           "description": "The output of this python input.",
           "$ref": "#/$defs/Input"
+        },
+        "not_audited": {
+          "description": "Requirement lines Audit did not check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnauditedLine"
+          }
         }
       },
       "required": [
@@ -2076,6 +2083,13 @@
         "diagnostics": {
           "description": "The diagnostics of this python run.",
           "$ref": "#/$defs/Input"
+        },
+        "not_audited": {
+          "description": "Requirement lines Audit did not check.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UnauditedLine"
+          }
         }
       },
       "required": [
@@ -2305,6 +2319,53 @@
       "required": [
         "manifest",
         "name"
+      ],
+      "additionalProperties": false
+    },
+    "UnauditedLine": {
+      "description": "UnauditedLine is one line of a requirements file that Audit did not check.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "Project-relative requirements file.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line's number in that file; its first line when it continues.",
+          "type": "integer"
+        },
+        "kind": {
+          "description": "Why the line cannot be checked.",
+          "type": "string",
+          "enum": [
+            "vcs",
+            "url",
+            "path",
+            "unpinned",
+            "constraint",
+            "include",
+            "unsupported"
+          ]
+        },
+        "package": {
+          "description": "The declared package name or, without one, the source repository's name.",
+          "type": "string"
+        },
+        "host": {
+          "description": "The public code host the package is installed from.",
+          "type": "string",
+          "enum": [
+            "bitbucket.org",
+            "codeberg.org",
+            "github.com",
+            "gitlab.com"
+          ]
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "kind"
       ],
       "additionalProperties": false
     }

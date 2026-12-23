@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 func TestPinned(t *testing.T) {
@@ -147,11 +149,15 @@ func TestPrepareRequirementsLineEnds(t *testing.T) {
 		}
 	}
 	write("Flask==2.2.5\rrequests>=1.0\r")
-	if got := PreparePython(dir, "requirements.txt"); got.Status != "unpinned" || !strings.Contains(got.Reason, "line 2") {
+	unpinnedSecond := func(got PythonInput) bool {
+		return got.Status == "" && string(got.Snapshot) == "Flask==2.2.5\n" &&
+			slices.Equal(got.NotAudited, []model.UnauditedLine{{File: "requirements.txt", Line: 2, Kind: "unpinned", Package: "requests"}})
+	}
+	if got := PreparePython(dir, "requirements.txt"); !unpinnedSecond(got) {
 		t.Fatalf("bare CR hid an unpinned requirement: %+v", got)
 	}
 	write("Flask==2.2.5\r\nrequests>=1.0\r\n")
-	if got := PreparePython(dir, "requirements.txt"); got.Status != "unpinned" || !strings.Contains(got.Reason, "line 2") {
+	if got := PreparePython(dir, "requirements.txt"); !unpinnedSecond(got) {
 		t.Fatalf("CRLF: %+v", got)
 	}
 	write("Flask==2.2.5\rrequests==2.19.1\r")

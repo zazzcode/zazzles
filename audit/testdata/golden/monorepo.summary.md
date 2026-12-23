@@ -23,7 +23,7 @@ Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; 
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
 - Usage scan: `clients/web` complete, 4 files, 7 categories; `services/api` complete, 3 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
-- Limits: `repository discovery skipped 2 build, cache, metadata or output directories`; `services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage`; `services/ml (python): directness is unknown from flattened requirements pins`.
+- Limits: `repository discovery skipped 2 build, cache, metadata or output directories`; `services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage`; `services/ml (python): directness is unknown from flattened requirements pins`; `services/ml (python): 1 requirements line not audited: requirements.txt line 1 (requests, no exact version)`.
 - Other units, not used below: 4 affected package versions; 4 advisories; 4 advisory ID sets; 5 occurrences.
 
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.

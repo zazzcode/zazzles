@@ -183,7 +183,8 @@ coverage. Confirm the tested parser's treatment of constraints, markers and hash
 during phase 1.
 
 Record the Python interpreter version and platform used for marker evaluation. A run covers the
-active marker environment. For unpinned requirements, record the input as `unpinned` and the
+active marker environment. Check every exact pin and list each other
+line as not audited (2026-12-23 entry). Without any exact pin, record the input as `unpinned` and the
 project as `failed` with reason `requirements not pinned`. Show the project-relative source
 file and line without echoing sensitive content. Suggest `pip-compile` or `uv pip compile` for
 creating pinned inputs. Report unsafe or unreadable includes as coverage failures.
@@ -414,7 +415,10 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   including extras, markers, hashes, `-r` and `-c` includes, include cycles, comments and index
   options, continued hash lines, wildcard pins, remote includes and project or symlink escapes.
   Assert constraints alone add no packages, and that a rejected input never reaches the runner.
-  An unpinned file gives the D-2 status and reason. Verified by `TestPinned`.
+  A file without any exact pin gives the D-2 status and reason. Verified by `TestPinned`.
+  A file with exact pins and other lines gives the pins alone to `pip-audit`, lists the other lines
+  and stays incomplete, also when no advisory is found. Verified by `TestPrepareRequirementsKeepsPins`,
+  `TestUnauditedLine` and `TestRunPipAuditPartial`.
 - **AC3 — Scope.** Fixture trees give: `requirements.txt` plus `requirements-dev.txt` (dev label
   applied); `requirements/base.txt`, `requirements/dev.txt` with `-r base.txt` (base packages stay
   production); a single file (all production, rule recorded). Verified by `TestPythonScope`.
@@ -764,3 +768,25 @@ and coverage in the Audit workflow guide. Link the workflow and setup from the A
 
 **Verification Impact.** Review the walkthrough, links, and commands alongside the existing
 Python documentation checks. The owner setup walkthrough remains part of AC11.
+
+### 2026-12-23 — One unreadable line does not stop the audit of a requirements file
+
+**Source.** Deliverable Owner accepted the change after a remediation run in which one Git line hid
+the advisories of every other package in the file. Branch `audit-python-uncheckable-lines` into `stage`.
+
+**Changed Sections.** D-2 and AC2.
+
+**Summary.**
+
+- Audit checks every exact pin. Each line from a source repository, a URL or a path, without an exact
+  version, with an unsupported option, or with an include that cannot be read is listed with file,
+  line and kind. `pip-audit` never receives such a line.
+- The input is `partial`, the project stays `failed` and the run exits 3, also without any advisory.
+  The lines are in `findings.json` (`python_inputs[].not_audited`), in `evidence.json` (the detector's
+  source row, gap `requirement_not_auditable`), in the limits and in the count of the SBOM gap.
+- A package name comes from the line, or from the repository name of a Git URL. Only a public code host is
+  named. No other part of a URL or path is recorded, because it can hold a credential.
+- Without any exact pin nothing is checked: status and reason stay as before, and the lines are listed.
+  An include cycle, too many inputs, and an unsafe or unreadable file named by the project still fail the input.
+
+**Verification Impact.** AC2 names the tests.

@@ -110,6 +110,16 @@ markers = "sys_platform == 'darwin'"
 	}
 }
 
+// A driver line without an exact pin stays visible next to the checked pins.
+func TestDriverInventoryKeepsSkippedRequirement(t *testing.T) {
+	dir := t.TempDir()
+	writeDriverFixture(t, dir, "requirements.txt", "flask==2.2.5\npymongo>=4.6.3\n")
+	rows, limits := Inventory(dir, []model.Project{{Dir: ".", Ecosystem: "python"}}, nil)
+	if len(rows) != 1 || rows[0].Version != "" || rows[0].Reason != "requirements_not_fully_pinned" || len(limits) != 1 {
+		t.Fatalf("skipped driver requirement: %+v, %v", rows, limits)
+	}
+}
+
 func TestDriverInventoryOmitsUnverifiedMarkerLiteral(t *testing.T) {
 	dir := t.TempDir()
 	writeDriverFixture(t, dir, "requirements.txt", "pymongo==4.6.3; sys_platform == 'private-config-value'\n")

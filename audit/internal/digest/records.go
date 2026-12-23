@@ -154,7 +154,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 	case r.own != nil:
 		action.Target, action.Change, action.ManifestEdit = r.own.target, r.own.change, true
 		action.Commands, action.CommandReason = b.installCommands(cc, s, r.own)
-		action.Edits = r.own.allEdits()
+		action.Edits, action.EditsMore = capList(r.own.allEdits(), capEdits)
 		if len(r.own.recommendations) > 0 {
 			action.Recommendation = r.own.recommendations[0]
 		}

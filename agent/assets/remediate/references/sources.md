@@ -21,6 +21,14 @@ supports a repair or makes them eligible. Preserve excluded callers and
 protected controls. A project standard guides implementation once the
 finding exists. It cannot add work to the scan.
 
+In combined work, also take the Audit report and the dependency report. For each
+[required follow-up](behavior.md#required-follow-up), and with permission for
+source edits, make the dev team's part, the change in the code. Give it a draft
+of its own with a test that fails before. The dev team reviews it. The owner's
+part stays open. A follow-up is no Scan item: keep it out of the Scan work list
+and its counts, and report it on its own. Use the two reports only for the
+follow-ups. They decide nothing about a Scan item.
+
 ### Plan and select
 
 1. List every home with `scan-index`, schema `zazzles.agent.scan-index/v1`,
@@ -276,7 +284,8 @@ one disposition and attach its proof:
   explaining why, citing the protective lines. The reach answer is no.
 - **`needs_owner`**. The answer depends on intended scope, ownership or
   business rules. The evidence and project standards do not state them.
-  Record the question. Do not guess.
+  Record the question, also in the PR's
+  [overview](behavior.md#start-with-the-overview). Do not guess.
 
 For each caller, also answer the
 [reach question](#check-what-a-plain-value-reaches) and record the answer
@@ -424,9 +433,11 @@ creates it once per application and gives every agent the same directory.
   log's `start` lines name. A changed file that no attempt names is reported.
 - Settle every possible match before `review report`.
 - At the end of every unattended run the lead writes `review report`, also
-  when nothing is waiting.
-- When a log existed and is missing, stop and ask the owner. Never start a
-  new one as `first_log` then.
+  when nothing is waiting. Its open items and questions also stand in full in the
+  [overview](behavior.md#start-with-the-overview) of the last draft.
+- When a log is damaged, or existed and is missing, stop the Code Scan work,
+  put the question in the overview and continue other work. Never start a new one as
+  `first_log` then.
 
 ## Follow a caller through an edit
 

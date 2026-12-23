@@ -195,6 +195,7 @@ func (t *tree) folder(dir string) error {
 	if err != nil && err != io.EOF {
 		return fmt.Errorf("%s: %w", clean(dir), err)
 	}
+	err = nil // ReadDir reports an empty folder as io.EOF
 	if t.visits += len(entries); t.visits > visitLimit {
 		return fmt.Errorf("the install has more than %d files", visitLimit)
 	}

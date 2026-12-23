@@ -31,8 +31,9 @@ with its other run records and outside tracked files unless the target tracks
 plans. Each draft PR body repeats its row.
 
 The agent groups work by prerequisite. Independent changes become siblings on
-the original base. Dependent changes stack on their immediate parent. A runtime
-prerequisite comes first, with only the changes that depend on it stacked on
+the original base. Dependent changes stack on their immediate parent. Missing or
+broken tests come first. When they are more than a few files, or when siblings
+follow, they get a draft of their own and the other units build on it. A runtime prerequisite comes next, with only the changes that depend on it stacked on
 top. A manifest and its lockfile stay together when separating them would leave
 a head that cannot install.
 

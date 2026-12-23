@@ -67,7 +67,7 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `internal/reportversion/` | Version marks of a saved report and the rescan messages, read by both tools |
 | `internal/scanmeaning/` | The meanings the Remediation Framework reads from Code Scan's saved values; imports neither tool |
 | `.github/workflows/` | Zazzles development CI and sample publication |
-| `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/scan/`) and curated sample reports (`docs/samples/`) |
+| `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/remediation/`, `docs/scan/`) and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
 
 Read the [technical approach](technical-approach.md) for architecture. Load the relevant
@@ -280,7 +280,8 @@ Contributor references for the operation being performed:
 
 - [Worktree setup](../.zazz/docs/worktree-setup.md) for creating, moving, removing or repairing
   worktrees, local layout, file copying and the optional Worktrunk recommendation.
-- [Worktrunk cheat sheet](../.zazz/docs/wt-cheat-sheet.md) only when using `wt` or configuring its hooks.
+- [Terminal cheat sheet](../.zazz/docs/terminal-cheat-sheet.md) to look up a command: Worktrunk and its hooks, plain
+  Git, build and test, disk space, pull requests.
 - [Agent orientation](../.zazz/docs/zazzles-agent-orientation.md) for the agent entry point and topic map.
 
 For coding agents, [AGENTS.md](../AGENTS.md#start-here) owns startup and context-loading rules,

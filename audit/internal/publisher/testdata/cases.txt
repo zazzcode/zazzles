@@ -718,6 +718,19 @@ entry composer | vendor/a, and vendor/b | <1.0.0, <2.0.0 | 1.0.0, 2.0.0
   1.5.0 undecided 2.0.0
   2.0.0 clear -
 
+# Ranges that overlap are not for the same package, also when there are fewer or more than names.
+case made-up-overlap-1 php vendor/c
+entry composer | vendor/a, vendor/b, vendor/c | <1.0.0, <2.0.0 | 1.0.0, 2.0.0
+  0.9.0 undecided 2.0.0
+  1.5.0 undecided 2.0.0
+  2.0.0 clear -
+
+case made-up-overlap-2 php vendor/b
+entry composer | vendor/a, vendor/b | <1.0.0, >=2.0.0 <2.1.0, <1.5.0, >=2.0.0 <2.6.0 | 1.0.0, 2.1.0, 1.5.0, 2.6.0
+  1.0.5 undecided 2.6.0
+  2.1.5 undecided 2.6.0
+  2.6.0 clear -
+
 # Separators without a name count as no name.
 case made-up-no-name php vendor/b
 entry composer | , ; | <2.0.0 | 2.0.0

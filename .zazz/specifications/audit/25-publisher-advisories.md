@@ -197,7 +197,8 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
 7. **Names.** The entry's name must equal the package's, normalized as Audit does, or do so after
    removing a trailing `/`, an `owner/` prefix and a `.js` suffix. A field that lists several names,
    separated by a comma, `;`, `&` or `and`, names each of them, and the entry's range is for all of
-   them. With as many ranges as names, each can be for one name, so the range counts as unreadable.
+   them. With as many ranges as names, or with ranges that overlap, a range can be for one name only,
+   so the range counts as unreadable.
    A word next to other words is a near miss. The ecosystem must be equal, `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
    becomes `undecided`, and such an entry counts only when the advisory has no exact one for the
    package. All fixes used are fixes of this package.

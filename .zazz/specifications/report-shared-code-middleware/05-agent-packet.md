@@ -68,8 +68,8 @@ case is answered by this rule, never by a new case. Today's query interface stay
 the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry
 ([navigate and query privately](../../../docs/agent/code-scan-evidence.md#navigate-and-query-privately)),
 and packets by `work_ids` or `entry_ids`. This step adds the selector `card_ids` and the
-`scan-index` command, which lists cards. [07](07-middleware-report.md#4-decisions) adds
-`registration_ids`, `protection_ids` and their index lines.
+`scan-index` command, which lists cards. [07](07-middleware-report.md#4-decisions) adds no
+selector and no index kind.
 
 **A protection is never a blanket.** It holds for some attacks and not others. Each record
 shows its own saved protection answer for its own claim, and a record has one primary type, so the
@@ -205,10 +205,9 @@ installed guides keep every sentence that the existing install tests pin.
   from the outset. A report of another version gets the one message of [design 2.5](design.md#25-identity-validation-and-compatibility). Use the same term for unrecorded facts throughout.
 - **Optional keys and values that 07 adds.** The four reserved fields stay as they are. Step
   07 also adds, in the change that first writes them, keys and values that this step does
-  not emit: a nullable `registered_in` on a selected item and a card, the `place_kind`
-  `registered` on a `card` item that has `registered_in`, and protection lines with the source
-  `registration`. `count_sources` and `entries_by_source` get no new value there. Both packet readers, the v2 schema check and `ReadSavedPacket`, validate
-  them in 07. This step's schema does not carry them and its writer never emits them. The
+  not emit: a nullable `registered_in` on a selected item and a card, and the `place_kind`
+  `registered` on a `card` item of a registered function. `count_sources` and `entries_by_source` get no new value there.
+  The v2 schema check validates them in 07. This step's schema does not carry them and its writer never emits them. The
   installed guide and the binary ship together, so a client of this step never meets them.
 - **Carry the impact** ([design](design.md#impact-what-to-repair-first)). Each `cards`,
   `applications` and `setting_groups` row has `entries_total` and an `outcomes` object with
@@ -278,13 +277,11 @@ installed guides keep every sentence that the existing install tests pin.
   5. a `cursor`, when present, from this report and this selection:
      `invalid_schema: cursor belongs to another report or selection`.
 
-  The same order and texts, with their own key, hold for the selectors of 07. For
+  For
   `work_ids` and `entry_ids` in v2, steps 1 to 4 hold with their own key, then the limit:
   `size_limit: work_ids: the selection holds N items; at most 256 can be selected` (and the
   same for `entry_ids`), today's limit and meaning. A `cursor` with them is rejected:
-  `invalid_schema: cursor: only card_ids, registration_ids, protection_ids and gap_ids are
-  paged` (the built text; no step writes `gap_ids` any more, and the slice of 07 that adds the
-  other two selectors takes it out). v1 keeps its own texts byte for byte. **A selection of more than 256
+  `invalid_schema: cursor: only card_ids is paged`. v1 keeps its own texts byte for byte. **A selection of more than 256
   items comes in pages**, as the index does: the response holds the first 256 selected items
   in work-ID order and `next_cursor`, and the next request repeats the selector with
   `cursor`. Each page is a complete response with its own context and limits. The cursor is
@@ -320,7 +317,7 @@ installed guides keep every sentence that the existing install tests pin.
   last line, or null on the last page. A cursor from another report is rejected: “cursor
   belongs to another report or selection”, with its class prefix. A `setting` line also lists the item's
   `work_ids`; there is no setting selector, and the Agent selects a setting group by those
-  work IDs. 07 adds the kinds `registration` and `protection`. The index is a query: it selects nothing and holds no work.
+  work IDs. The index is a query: it selects nothing and holds no work.
 - **Protections per claim, never a blanket.** A saved assessment holds one `protection`
   answer for its record and a reason, and names no protecting line. So the packet keeps two
   facts apart, both read from saved fields and never decided in the Agent:
@@ -396,10 +393,9 @@ installed guides keep every sentence that the existing install tests pin.
   | `source` | Saved fact | Span hashed | `runs` for an entry |
   | --- | --- | --- | --- |
   | `access` | A source of the entry's recorded access | The source's saved span and digest | `runs_here` |
-  | `registration`, from 07 | A rule 4 row tied to the entry | The row's site span and digest | By the placement table of [07](07-middleware-report.md#4-decisions) |
 
-  In this step the lines are the entry's recorded access sources only; 07 adds the source
-  `registration`. The controls recorded on an invocation (`invoked_callable`,
+  The lines are the entry's recorded access sources only; 07 adds none
+  ([why](07-middleware-report.md#4-decisions)). The controls recorded on an invocation (`invoked_callable`,
   `branch_precondition` and the like) are control-flow facts, not protections, and the
   packet does not carry them as lines: choosing some control kinds as protections would be a
   list in Go of what protects. A line keeps the saved `kind` verbatim (`access_middleware`,
@@ -759,3 +755,7 @@ sink without a byte range or a file digest has none, so it has no site and no v1
 
 2026-12-22 · Owner: “No routes until 08” · Sections 0 and 4: no registration adds an entry to an operation, a card or
 a count, so `count_sources` has no value `ties` or `model` and `entry_sources` stays `{}`. The packet does not change.
+
+2026-12-23 · [07](07-middleware-report.md#4-decisions) builds no selector by registration or protection line, no index
+kind for them and no protection line with the source `registration`. Sections 0 and 4 no longer announce them, and the
+cursor message names `card_ids` only.

@@ -779,13 +779,12 @@ requested entries with no work items. Keep the empty-selection and hold semantic
 
 Step 05 reserves four nullable fields and fixes no inner shape: `registrations`, `objects` and `registration_context` on the response and
 `registration_ids` on each entry. They are null before rule 4 and before [step 07](07-middleware-report.md#4-decisions), which defines their shape in the
-change that first writes them. Step 05 also names the optional keys and values that step 07 adds: `registered_in` on a selected item, the
-`repair_order` value `registered` for `place_kind`, and protection lines
-with the source `registration`.
+change that first writes them. Step 05 also names the optional keys and values that step 07 adds: `registered_in` on a selected item and the
+`repair_order` value `registered` for `place_kind`.
 [Step 07](07-middleware-report.md#the-packet-shape) gives every key, type and nullability, with a worked
 example. In short, `registrations` and `objects` hold the rows and objects that the requested entries and the selected items' enclosing
 definitions refer to, once each. `registration_context` has one row for each registered definition, keyed by the `fn:v1:` ID of its span, with
-the three counts of entries kept apart, its limits and its placement. The Agent computes these rows from the saved rule independently of the
+the counts of entries on its lines and on its objects kept apart; limits and placements stand on the rows. The Agent computes these rows from the saved rule independently of the
 scanner. Include selected entries plus up to 128 others for each object within the global limits, with the same counts. A fragment names a section of the matching
 HTML report when available. It never authorizes opening an external URL. Avoid recursive expansion of registrations reached only through context.
 
@@ -800,9 +799,8 @@ a card is still queried by its `work_ids` like any other record. These counts do
 **A list of what to fix, and a query interface kept and expanded** (owner, 2026-12-17).
 Today's interface stays: the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry, and packets by `work_ids` or `entry_ids`.
 Step 05 adds the selector `card_ids` and the `scan-index` command, which lists settings and cards in pages of 256 with a cursor.
-[350 P](350-repair-impact.md#discover-every-repair-from-the-package) adds route lines to discover every repair before selecting work. Step 07 adds
-`registration_ids`, `protection_ids` and index lines for registrations and protection lines. A selection of more
-than 256 items through these selectors comes in pages with the same cursor. Nothing the Agent does today is removed or narrowed
+[350 P](350-repair-impact.md#discover-every-repair-from-the-package) adds route lines to discover every repair before selecting work. A selection of more
+than 256 items through `card_ids` comes in pages with the same cursor. Step 07 adds no selector ([why](07-middleware-report.md#4-decisions)). Nothing the Agent does today is removed or narrowed
 ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
 `repair_order` is the Agent's list: the referenced items in the order of [`repair_rank` by impact](350-repair-impact.md#sequence-repairs-by-impact). Every referenced work ID is in exactly one item: the item of a record is its home of
@@ -813,7 +811,7 @@ never an item. Selectors and index lines are queries and may overlap. There are 
 | Kind | What it is | `id` |
 | --- | --- | --- |
 | `setting` | One [setting group](#25-identity-validation-and-compatibility): the records whose home it is. Use proven members for impact. A setting problem whose scope is not recorded is a group of its own, “scope not recorded” | The group's key, `setting:` |
-| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for a card with `registered_in`. Counted by its roster | The `card:v1:` ID |
+| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for the card of a registered function. Counted by its roster | The `card:v1:` ID |
 | `route` | The problems whose home is an entry of any kind, including an included file's records on its owning page and records with an unknown home | The entry ID |
 
 A route item with no record left is not written. A registration row without a flaw is a fact, not an item. The comparison of routes is [step 11](11-route-checks.md).
@@ -831,7 +829,7 @@ lists each protection line once with the coordinates its `prot:v1:` ID is hashed
 at `orders.js:12` says “runs here; this record's check answer for SQL injection: does not protect”, and the missing authorization record at the
 same place says “runs here; this record's check answer for missing authorization: protects”. Which line protects a record, per attack, is
 deferred to [issue 340](https://github.com/zazzcode/zazzles/issues/340). [Step 05](05-agent-packet.md#4-decisions) owns the shape and the
-mapping from saved facts, and [step 07](07-middleware-report.md#4-decisions) adds lines with the source `registration`. In step 05 the lines
+mapping from saved facts. The lines
 are the entry's recorded access sources only. Controls recorded on an invocation are control-flow facts, not protections, and are not carried.
 
 Selecting one member pulls in the card's other problems, their recorded callers and their statuses, without selecting them for work. Link other local problems in

@@ -43,8 +43,11 @@ An advisory that is only missing from the list proves nothing.
    with the reason `binding_not_bound`, which is usual for an unsigned capture.
    `unverified` is undecided, not fixed. Its `reasons` say what is missing:
    - `environment_unobserved`: the project does not say which PHP version it uses.
-     Capture both sides again with `--runtime-evidence FILE`, the
-     [measured release](../runtimes.md#establish-which-releases-are-in-use-or-supported).
+     A capture with `--runtime-evidence` does not change this. Find the
+     [release in use](../runtimes.md#establish-which-releases-are-in-use-or-supported)
+     at both commits. If it is the same, compare the versions as in the next point and
+     name the release in the PR. If it changed, use the two steps below. If you cannot
+     find it, the advisory stays undecided.
    - `predicate_unsupported`: Audit cannot read the range. Compare the locked version
      with the advisory's range in the baseline's `findings.json`, by the version
      rules of the package manager. Write both in the PR. If that does not settle it,
@@ -61,9 +64,10 @@ when both are true:
 - `parent_step`, from the baseline to the runtime layer, says `open`, and
   `tracking.libraries[]` shows the same package version before and after.
 - `immediate`, from the runtime layer to the trial, says `remediated`, or you settled
-  its `predicate_unsupported` as in step 3.
+  its `unverified` as in step 3.
 
-In every other case it is undecided. Report both steps in the PR.
+If `immediate` says `open`, the advisory is open. In every other case it is undecided.
+Report both steps in the PR.
 
 ## Compare the same producer
 

@@ -68,7 +68,8 @@ found, the text says "no advisory found in these sources", not "clean".
 ## Fix a package from Git to one commit
 
 **What the agent does.** When a package follows a branch or a tag of a Git repository, the agent replaces the
-branch or tag with the exact commit that your application uses now.
+branch or tag with the exact commit that your application uses now. In a PHP project it does this only for a
+branch: a version stays, because the lockfile already holds its commit.
 
 **Why.** A branch can change at any time. Then the next installation brings code that nobody tested.
 

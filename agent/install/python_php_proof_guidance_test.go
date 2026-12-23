@@ -34,10 +34,10 @@ func TestInstallPythonPHPProof(t *testing.T) {
 				"a new audit run completed every check", "it no longer lists the advisory",
 				"the new locked version is outside the affected range that the first audit run recorded",
 				"only missing from the list proves nothing", "`inventory` refuses these projects",
-				"`unverified` is undecided, not fixed", "`environment_unobserved`", "`predicate_unsupported`",
+				"`unverified` is undecided, not fixed", "`environment_unobserved`", "`--runtime-evidence` does not change this", "at both commits", "`predicate_unsupported`",
 				"did not audit stays open", "is `audited` with exit 0 or 1", "`binding_not_bound`",
 				"capture that layer before you change any package", "`environment_changed`",
-				"says `open`, and `tracking.libraries[]` shows the same package version", "in every other case it is undecided")
+				"says `open`, and `tracking.libraries[]` shows the same package version", "if `immediate` says `open`, the advisory is open", "in every other case it is undecided")
 			assertOrder(t, "Prove a fix", flat(proof), "`--scope all`", "`--scope prod`", "commit the trial",
 				"`audit compare --before base --after trial --format evidence`", "`stack repo plan`", "`--parent parent`")
 			assertPhrases(t, "dependencies.md", read("dependencies"), "[prove a fix](ecosystems/supervised-trials.md#prove-a-fix) in place of `outcome`",
@@ -60,12 +60,12 @@ func TestInstallUncheckedPackages(t *testing.T) {
 			read := func(name string) string { return readFixture(t, target, dir+"/"+name) }
 			card := read("references/dependencies.md")
 			lookup := guidanceSection(t, "dependencies.md", card, "Look up a package that Audit does not check")
-			assertOrder(t, "lookup", flat(lookup), "find its source repository and the full commit", "read which packages it needs from its own files",
+			assertOrder(t, "lookup", flat(lookup), "find its source repository and the full commit", "use its exact version in place of the commit", "read which packages it needs from its own files",
 				"do not run its code", "source repository's security advisories", "osv", "private packages",
 				`"not audited by audit"`, "the sources that you searched, the date", `"no advisory found in these sources", not "clean"`)
 			pin := guidanceSection(t, "dependencies.md", card, "Pin a package from Git to a commit")
 			assertPhrases(t, "pin", pin, "without asking", "use the commit that the application has now", "gets the checks of an upgrade",
-				"`package-lock.json`", "`pnpm-lock.yaml`", "| yarn 1 |", "| yarn 4 |", "`source.reference`", "`vcs_info.commit_id`", "`resolved_reference`",
+				"`package-lock.json`", "`pnpm-lock.yaml`", "| yarn 1 |", "| yarn 4 |", "`source.reference`", "in composer, do this only for a branch", "and to `npm ci`", "`vcs_info.commit_id`", "`resolved_reference`",
 				"if the commit cannot be found, change nothing", "do not take the newest commit in its place",
 				"also security fixes, no longer arrive by themselves", "[overview](behavior.md#start-with-the-overview)")
 			const lookupLink, pinLink = "dependencies.md#look-up-a-package-that-audit-does-not-check", "dependencies.md#pin-a-package-from-git-to-a-commit"

@@ -27,13 +27,18 @@ owner accepted the rules below on 2026-12-23. This deliverable changes the insta
 ## 4. Decisions
 
 **Decision.** `unverified` in a comparison is undecided, and the card says what resolves each of the two common reasons.
-**Why.** A trial with a small Composer project gave `unverified` for every advisory until the PHP version was known.
+**Why.** A trial with a small Composer project gave `unverified` for every advisory until the project declared its PHP
+version. Audit reads only that declaration here: a capture with `--runtime-evidence` changed nothing. So the card compares
+the release in use at both commits and then the versions.
 
 **Decision.** A pass with exit 1 is complete. **Why.** Exit 1 only says that it found advisories. A draft that fixes one
 package while another stays open would otherwise prove nothing.
 
 **Decision.** After a runtime upgrade the card reads the two steps of the chain. **Why.** The comparison of the whole stack
 says `environment_changed` for every advisory. The first step must keep advisory and package version, the second must clear it.
+
+**Decision.** In Composer the commit rule covers only branches. **Why.** A tag is a normal version there. Composer refuses
+`1.2.0#COMMIT`, and with `dev-main#COMMIT` the lockfile no longer holds the version that Audit needs.
 
 **Decision.** The commit rule stands once in `dependencies.md` for every package manager. **Why.** One place per rule; the
 language cards link to it.

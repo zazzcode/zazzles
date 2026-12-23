@@ -102,7 +102,8 @@ Audit can list a line or a package as not audited, for example one that comes fr
 Git address. Do these steps for each such package:
 
 1. Find its source repository and the full commit that the project
-   [installs](#pin-a-package-from-git-to-a-commit).
+   [installs](#pin-a-package-from-git-to-a-commit). For a package from a registry,
+   use its exact version in place of the commit.
 2. Read which packages it needs from its own files, such as `pyproject.toml`,
    `setup.py`, `package.json` or `composer.json`. Do not run its code.
 3. Look up published advisories for the package and for each package it needs that
@@ -126,14 +127,17 @@ now. Newer code is an upgrade and gets the checks of an upgrade.
 | pnpm | the package's `resolution` in `pnpm-lock.yaml` | the same |
 | Yarn 1 | `resolved` in `yarn.lock`, at the end of the address | the same |
 | Yarn 4 | `resolution` in `yarn.lock`, after `#commit=` | the same |
-| Composer | `source.reference` in `composer.lock` | `dev-BRANCH#COMMIT` |
+| Composer | `source.reference` in `composer.lock` | `dev-BRANCH#COMMIT` or `1.x-dev#COMMIT` |
 | Python lockfile | the package's `source`, `resolved_reference`, `revision` or `ref` | the manager's own setting for a revision |
 | Python requirements | `pip freeze` in the environment that the baseline installed, or `vcs_info.commit_id` in the package's `direct_url.json` | `NAME @ git+https://HOST/OWNER/NAME@COMMIT` |
 
 - Keep the address that the project uses and change only the part that names the
   branch or tag.
 - Refresh the lockfile and check that the commit in it did not change.
-- npm 12 refuses packages from Git. Add `--allow-git=root` to that one command.
+- In Composer, do this only for a branch. A version such as `^1.2` stays, also when it
+  comes from a Git tag: the lockfile holds its commit, and Audit needs the version.
+- npm 12 refuses packages from Git. Add `--allow-git=root` to the command that refreshes
+  the lockfile and to `npm ci`, not to the project's settings.
 - `composer validate --strict` then fails with a warning about the commit. That is
   expected: check that it is the only new message.
 - If the commit cannot be found, change nothing. Record that, and do not take the

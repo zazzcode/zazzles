@@ -63,7 +63,7 @@ Gather as many of these as are available:
 1. Branch or diff against the target branch
 2. Commit list or summary of changes
 3. Primary work item link or identifier, such as the specification or issue
-4. Deliverable specification path, Zazz Board record, or external specification record when the work follows the Zazz methodology
+4. Deliverable specification path or external specification record when the work follows the Zazz methodology
 5. Acceptance criteria or scenario groupings from the governing specification when available
 6. Test commands and results
 7. Manual validation steps

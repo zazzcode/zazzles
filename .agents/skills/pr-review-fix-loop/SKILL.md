@@ -23,8 +23,10 @@ in the reserved model of that table.
 
 ## Start
 
-- When GitHub confirms a draft that an agent opened, the lead starts this loop in the same session. Do not stop at the link. An agent
-  that opened a draft for a lead returns the pull request and its checkout to the lead at once.
+- When GitHub confirms a draft that an agent opened, the lead starts this loop in the same session. Do not stop at the link.
+- An agent that opened a draft for a lead returns the pull request and its checkout to the lead at once. If its brief says that
+  it leads the passes, it is the lead of this loop instead, and everything for the owner goes through the one who gave the
+  brief.
 - Confirm repository, number, draft state, head branch and base first. If it is not clear whether a draft was created, look on
   GitHub before you create another.
 - In a stack, finish the review of one pull request before the next is built on it. If several drafts exist already, go from
@@ -51,9 +53,9 @@ in the reserved model of that table.
 2. **Review.** Give the reviewer the [reviewer brief](#reviewer-brief). A missing contract, a skipped axis or missing evidence is
    settled before the pass counts as complete.
 3. **Findings on the pull request.** The reviewer posts them, or the lead posts them unchanged with the reviewer's model.
-4. **Fix.** Look at the [table](#decide-what-comes-next) first: after the last allowed pass nothing is fixed until the owner
-   has chosen. Otherwise the fixer uses `pr-feedback-resolution`: reproduce, fix with a failing test first, run the checks, push normally. It
-   checks base and head before it writes, and stops if they moved unexpectedly. Rejected findings go to the owner, and
+4. **Fix.** Look at the first two rows of the [table](#decide-what-comes-next) before any fix. If neither fits, the fixer uses
+   `pr-feedback-resolution`: reproduce, fix with a failing test first, run the checks, push normally. It checks base and head
+   before it writes, and stops if they moved unexpectedly. Rejected findings go to the owner, and
    extensions become issues, as that skill says.
 5. **Outcome on the pull request.** For every finding: fix or rejection, commit, evidence. A `[sand]` that stays gets its
    reason. End with one line for each pass so far: head commit and counts by size.
@@ -72,9 +74,11 @@ Contract: <specification or issue>. Approved changes to it: <...>. Earlier findi
   other observation that shows it, and whether you ran it. Look at negative cases. Do not relax a criterion to fit the code.
 - Tell missing evidence apart from a shown failure. Say whether the approach is right, not only the code.
 - Change nothing, approve nothing and mark nothing ready.
+- Pass an explicit model to every agent that you start, and begin its description with that model.
+- <You post the findings on the pull request | Return them, the lead posts them>. The text is public.
 
 Return: findings by size, the state of earlier findings, the table of criteria, the checks you ran, what you could not check,
-your exact model.
+your exact model and that of every agent you started.
 ```
 
 ### Comment on the pull request
@@ -98,16 +102,18 @@ Next: pass 2 checks C, then reviews the whole change.
 ## Decide what comes next
 
 The first row that fits wins. The least and the greatest number of passes, and what counts as a change, stand in the
-[PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series).
+[PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series). If "another pass" would be one more than the
+greatest number, ask the owner first. After the last allowed pass leave a `[sand]` as it is.
 
 | Situation | Next step |
 |---|---|
 | The last allowed pass, or a later one, found a `[boulder]`, `[rock]` or `[pebble]`, and the owner has not chosen yet | Fix nothing yet. Tell the owner what is open and why, and propose to split, to simplify, or to fix it and do one more pass. Wait for the answer, then follow it |
-| A finding, comment, check or owner decision is unfinished | Finish it. Do not start a pass |
-| A third pass found one more form of the same problem | Change the approach: a simpler rule, less scope or a split. Post the decision. The owner decides if the scope of the contract changes. Another pass follows |
+| A third pass found one more form of the same problem, and the approach has not changed yet | Do not fix that form. Change the approach: a simpler rule, less scope or a split. Post the decision. The owner decides if the scope of the contract changes. Another pass follows |
+| A finding is neither fixed nor rejected with evidence, or a comment, push or check is unfinished | Finish it. Do not start a pass |
 | The pass led to a change, also for a `[pebble]` or a fixed `[sand]` | Another pass |
 | Head or base changed after the pass in a way that the PR process counts as a change | Another pass, which reviews the new comparison |
 | Fewer passes than the least number | Another pass, also when nothing was found |
+| A rejected finding waits for the owner | Wait. The rejection does not hold up a pass, but the pull request is not ready |
 | None of these | Check readiness |
 
 ## Ready
@@ -125,4 +131,5 @@ The first row that fits wins. The least and the greatest number of passes, and w
 ## Only in zazzles
 
 The rules for passes, models, ready and worktrees are links to `.zazz/standards/` and `AGENTS.md` of this repository. To use
-the skill elsewhere, replace these links. The steps, the reviewer brief and the comment form are general.
+the skill elsewhere, replace these links. The repository is public, so no comment has local
+paths, secrets or private notes. The steps, the reviewer brief and the comment form are general.

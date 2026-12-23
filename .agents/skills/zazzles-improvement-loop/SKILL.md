@@ -25,7 +25,7 @@ Stop and wait at these points. Everything between them goes on without asking.
 |---|---|
 | Start | The scope below, confirmed once |
 | Each recommendation | One decision, before the next one is shown |
-| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or the fourth review pass still finds something | A decision for that item; other items go on |
+| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or the last allowed review pass still finds something | A decision for that item; other items go on |
 | A paid model call, such as a judged scan | Their word for that scope, as [AGENTS.md](../../../AGENTS.md#credentials-and-live-model-calls) says |
 | Merge | The owner merges. Agents never do |
 | Next run | Their word, after the merges |

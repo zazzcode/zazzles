@@ -133,10 +133,10 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
 9. **Clean up.** Remove any temporary worktree you created, as described in "Where to work".
    An ordinary PR has nothing to clean up.
 10. **Hand over.** Name the new head commit. Say whether another pass is due by the PR process: one is due after
-   every pass that led to a change, also when it found only `[pebble]`. After the last allowed pass or a later one that found
-   something that needs a change, nothing is fixed yet: the author's
-   lead tells the owner in a few lines what is open and why, and proposes to split the change, simplify it, or fix it and
-   do one more pass. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
+   every pass that led to a change, also when it found only `[pebble]`, and as long as there were fewer passes than the least
+   number. After the last allowed pass or a later one that found something that needs a change, nothing is fixed yet: the
+   author's lead tells the owner in a few lines what is open and why, and proposes to split the change, simplify it, or fix
+   it and do one more pass. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
    branch must now take in.
 
 ## Output

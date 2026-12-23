@@ -77,8 +77,8 @@ using general engineering judgment but notes the gap as residual risk.
 
 **Integration branch discovery** — resolve using this order:
 
-1. `AGENTS.md` declares the integration/target branch.
 1. The base of the PR. A stacked PR is reviewed against its parent branch.
+1. Without a PR, the integration/target branch that `AGENTS.md` declares.
 1. If neither answers it, use the repo's default branch and say so, or ask the user.
 
 ### 2. Identify The Review Target

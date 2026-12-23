@@ -127,6 +127,27 @@ An **affected copy** is one installed instance of a package version affected by
 one or more advisories. Copies of unknown status appear in run conditions and
 are excluded from affected-copy totals.
 
+### What was found and what is open
+
+The **Verdict** and **Left open** sections of `digest.md` and `summary.md`, and the
+**Remediation overview** of `report.html`, say in words what the audit found:
+
+| Text | What it means |
+|---|---|
+| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python and Composer project. Each advisory counts once. The text names the file that holds the recommendations. `report.html` lists them and says so. |
+| "The plan covers all 7 affected copies. Nothing has been changed yet." | Every counted copy has an action. The copies stay affected until you apply the changes and run Audit again. The text says when the count is incomplete. |
+| A table under **Left open** | The plan leaves these copies affected. |
+| "Not audited: …" or "Not fully audited: …", then "This is not a clean result." | Audit stopped before the project was complete. The text gives the recorded reason. |
+| "No known advisories found." | Every requested project was audited and none has a known advisory. The text says when one of these applies: a scope that was not requested, excluded projects, advisories in pnpm's own packages, or findings of an [image report](../image-os-evidence.md). |
+
+Counts of copies and their table appear only when Audit found affected copies, and only for the
+scope you requested. `report.html` names the projects that its counts of affected, covered and
+remaining instances do not include.
+
+"No known advisories found." covers the packages that Audit checked. Read **Limits** in the run
+conditions as well. For example, a `requirements.txt` that lists only direct packages leaves the
+packages they need unchecked.
+
 Each project has an ordered table of direct dependencies that reach affected
 copies, a `runtime-prerequisite` row when the runtime must move, and sets of
 refreshes, parent changes or overrides.

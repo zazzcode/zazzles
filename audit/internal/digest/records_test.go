@@ -442,7 +442,7 @@ func TestDigestSingleVersionEcosystems(t *testing.T) {
 					t.Errorf("%s has an action table", p.Dir)
 				}
 			}
-			if !found || !strings.Contains(string(md), "; copies not computed (unsupported: ecosystem).") || !strings.Contains(string(md), "not computed (unsupported: ecosystem).\n") {
+			if !found || !strings.Contains(string(md), "; copies not computed (unsupported: ecosystem).") {
 				t.Fatalf("digest lacks the run condition:\n%s", md)
 			}
 		})
@@ -509,8 +509,8 @@ func TestDigestWithoutCompanion(t *testing.T) {
 			}
 			md, _ := Render(res.Header, res.Records)
 			text := string(md)
-			want := "0 affected copies in computed projects (0 production, 0 development); `.` not computed (" + tc.reason + ")."
-			if !strings.Contains(text, want) || !strings.Contains(text, "copies not computed ("+tc.reason+")") || strings.Contains(text, "999") {
+			want := "This report has no step-by-step plan for npm (copies not computed: `" + tc.reason + "`)."
+			if strings.Count(text, want) != 2 || strings.Contains(text, "| Scope |") || strings.Contains(text, "0 affected copies") || !strings.Contains(text, "copies not computed ("+tc.reason+")") || strings.Contains(text, "999") {
 				t.Fatalf("digest:\n%s", text)
 			}
 			if p := res.Header.Projects[0]; p.Affected != 12 || !p.AffectedKnown {

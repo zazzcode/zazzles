@@ -136,7 +136,9 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
    its major version when it is the highest fix there and an alternative with an upper bound ends
    at it or below it in that major version; without one, that rest is `undecided`. In an
    alternative without an upper bound, the highest fix of its own entry clears everything after it.
-   A fix at or below an alternative's lower bound never clears that alternative. When the lower
+   A fix at or below an alternative's lower bound never clears that alternative. A fix does not
+   settle the rest of a minor or major version in which the alternative itself ends later: up to that
+   end it is `undecided`. When the lower
    bound lies in the fix's own major version, the range speaks for that line, and only the fixes of
    its own entry count. A version that is both the end of a range and its fix is `undecided`.
 3. **A gap** is `undecided`: the versions past an alternative's upper bound, or past an exactly

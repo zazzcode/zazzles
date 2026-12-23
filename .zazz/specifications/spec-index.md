@@ -179,7 +179,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 86 | [Skill organization and rules from the first end-to-end run](agent/skill-organization.md) | One card per package manager, a grouped skill entry, the rules accepted after that run, and two clearer card names | 2026-12-22 | In progress |
 | 97 | [`remediate outcome`: explain unpaired copies](agent/outcome-several-copies.md) | `outcome` says why associations of a package with several copies stay undecided, and how the versions in the lockfile compare with the affected range | 2026-12-23 | In progress |
 | 98 | [Zazzles improvement loop](agent/zazzles-improvement-loop.md) | A repository skill that finds gaps in zazzles on sample applications, discusses recommendations with the owner, builds them and repeats | 2026-12-23 | In review |
-| 106 | [`remediate installed`: what an install really contains](agent/installed-packages.md) | A list of the packages on disk after an install, and its use in `outcome` to settle unpaired copies and to find affected ones that the lockfile does not show | 2026-12-23 | Design |
+| 106 | [`remediate installed`: what an install really contains](agent/installed-packages.md) | A list of the packages on disk after an install, and its use in `outcome` to settle unpaired copies and to find affected ones that the lockfile does not show | 2026-12-23 | Command in review; use in `outcome` follows |
 
 <a id="5-repository-and-release"></a>
 

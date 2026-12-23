@@ -43,33 +43,46 @@ change.
 
 ### 3.1 Binding
 
-The result names the commit, the project, the lockfile's SHA-256 and the declared values. The lockfile, the root manifest and
-the members' manifests in `CHECKOUT` must equal the committed ones, or the command fails.
+The result names the commit, the project, the lockfile's SHA-256 and the declared values. The files that the Audit capture
+binds (manifests, lockfile, `.npmrc`, workspace settings and so on, absent ones included) and the tracked files of each local
+folder that is installed must equal the committed ones, or the command fails.
 
 ### 3.2 What is read
 
-1. The walk starts at `node_modules` of the project and of each workspace member, and covers everything below, nested and
-   bundled packages and pnpm's `.pnpm` directory included.
-2. A link is followed only to a directory inside the project, and each real directory is read once. A link out of the project
-   is not followed and makes the list incomplete.
-3. Every `package.json` with a name is one entry: name, version, path and position. Position `installed` is a directory
-   `node_modules/NAME` or `node_modules/@SCOPE/NAME`, or a linked directory; `inside` is any other place in a package.
-4. A manifest without a name, such as `{"type":"module"}`, is no package. A manifest that cannot be read makes the list
-   incomplete at position `installed`, and is only listed at position `inside`.
-5. Limits: 1 MiB for a manifest, 200,000 entries, 2,000,000 files and directories. Beyond a limit the list is incomplete.
+1. The walk starts at `node_modules` of the project and of each workspace member and covers everything below: nested and
+   bundled packages, and pnpm's `.pnpm`. Of a member only its manifest and its `node_modules` are read. A local folder that
+   is installed and is no member is read whole.
+2. A link is followed only inside `CHECKOUT`, and each real directory is read once. A link out of it is not followed and makes
+   the list incomplete.
+3. An entry has name, version, path and position. Position `installed` is a folder `node_modules/NAME` or
+   `node_modules/@SCOPE/NAME`, a member or an installed local folder; `inside` is any other folder with a `package.json`. The
+   name comes from the manifest, so an alias is listed under its real name.
+4. At position `installed`, a folder without a manifest or whose manifest has no name is an entry with the folder's name and no
+   version. At position `inside`, a manifest without a name, such as `{"type":"module"}`, is no package. A manifest that cannot
+   be read is an entry with the folder's name and no version. A manifest is read as npm reads it: a byte order mark is skipped,
+   keys are matched exactly and the last of two equal keys counts.
+5. All reads go through a handle on `CHECKOUT`, also when a link changes during the walk. Only regular files are opened. A name
+   or version that is not valid for npm is not copied; the entry then has the folder's name and no version. Paths are cleaned
+   of control characters.
+6. Limits: 1 MiB for a manifest, 200,000 entries, 2,000,000 files and directories. Beyond a limit, or when the result is larger
+   than `outcome` can read, the command fails.
 
 ### 3.3 Complete
 
-`complete` is true only when nothing in 3.2 made it incomplete and the install matches the lockfile:
+`complete` is true only when no link leaves `CHECKOUT` and the install matches the lockfile. Supported are npm lockfiles 2 and 3
+and pnpm lockfile 9. Others, and Yarn, are refused.
 
-- **npm:** each lockfile entry under `node_modules` is on disk at its path with its name and version.
-- **pnpm:** each lockfile package is on disk with its name and version, in the virtual store or in a hoisted layout.
-- An entry that is not on disk is listed in `not_installed`. It is allowed only when the lockfile marks it optional.
-  A missing development package, as after `--omit=dev`, makes the list incomplete.
-- An entry with another name or version on disk makes the list incomplete: the install is old, or the archive carries another
-  name. The exception is a copy inside a package that declares bundled dependencies, because npm's lockfile can be wrong
-  there. The disk counts, and the difference is listed.
-- Yarn: no list. The command refuses the project, and `outcome` leaves it undecided.
+- **npm:** each lockfile entry under `node_modules` is on disk at its path with its name and version. A link is compared with its
+  target.
+- **pnpm:** each lockfile package is on disk with its name and version in a folder of its own, `.pnpm/*/node_modules/NAME` or a
+  hoisted `node_modules/NAME`. A copy inside another package does not count, so a hoisted layout that nests a second
+  version is incomplete.
+- A field that the lockfile does not have is not compared.
+- An entry that is not on disk is listed in `not_installed`. It is allowed only when the lockfile marks it optional. A missing
+  development package, as after `--omit=dev`, makes the list incomplete.
+- An entry with another name or version on disk makes the list incomplete. The exception is npm's entries inside a package
+  that declares bundled dependencies, because the lockfile can be wrong there. The disk counts; the difference is listed in
+  `lock_differs`.
 
 `reasons` says in words what made the list incomplete.
 
@@ -82,40 +95,58 @@ Otherwise the command fails. For each project with a list:
 
 ### 4.1 Clearing an unpaired association
 
-An association that step 1 explains counts as cleared only when all of these hold:
+The npm registry returns only the ranges that match the versions it is asked about. So Audit's saved ranges say nothing about a
+version that the changed lockfile does not have. An association that step 1 explains counts as cleared only when all of
+these hold:
 
 1. The list is complete.
 2. The changed capture does not report the advisory, and Audit does not doubt its identity (`locked_copies_affected: none`).
 3. Every range that either capture saved for the advisory, under any of its linked IDs, can be read.
-4. Every entry of the package in the list, at either position, has a version outside all these ranges. A missing or
-   unreadable version, or a prerelease, leaves it undecided.
-5. No package in `not_installed` declares bundled dependencies: another platform could install a copy that nobody saw.
+4. Every entry of the package in the list, at either position, has a version that the changed lockfile also has, so that Audit
+   asked about it, and that lies outside all these ranges. A missing or unreadable version, or a prerelease, leaves the
+   association undecided.
+5. No entry in `not_installed` is this package with a version in one of these ranges or one that cannot be compared, and none
+   declares this package as bundled.
 
 `cleared_by_installed` lists each such association with the versions, ranges and platform. `cleared`, the package rows and
-`state` include them. Without a list, or when a condition fails, the result is that of step 1.
+`state` include them. An association that stays undecided although a list was given names the first condition that failed, in
+`installed_reason` of its `unpaired_copies` entry, with the path of the copy for condition 4.
 
-### 4.2 Affected copies that the lockfile does not show
+### 4.2 Copies that the lockfile does not show
 
-Each entry whose version is in a range of an advisory that either capture saved for that package is compared with the current
-associations. When none names that package, version and advisory, it is listed in `installed_affected` with its path, range and
-advisory IDs, and `state` is `findings_present`. This holds for an incomplete list too, and also when Audit paired and cleared
-every association. When the changed capture still has the advisory, its ranges count, not the older ones.
+For each package with an advisory that either capture saved, the entries whose version the changed lockfile does not have are
+compared with all saved ranges of that package. For the versions it has, Audit has already answered.
+
+- In a range: listed in `installed_affected` with its path, the range, the capture it is from and the advisory IDs. `state` is
+  `findings_present`.
+- Not in a range, or not comparable: listed in `installed_unknown` with its path, because nobody asked about that version.
+  `state` is then at best `inconclusive`.
+
+This holds for an incomplete list too, and also when Audit paired and cleared every association. `cleared` still counts what
+Audit paired. `unchanged_control` stays as it is.
+
+**Open for the owner:** whether `installed_unknown` lowers `state`. It does here, because a clean result must be true. The cost:
+a framework that ships compiled copies without a version, such as Next.js with `cookie`, does not reach `observed_zero` with a
+list when one of those packages has an advisory.
 
 ### 4.3 What does not change
 
 - `comparison` and its receipt, `audit compare`, `trials`, `compare`, `verify` and `finish`. No signed step reads a list, so
   none becomes weaker or stronger.
 - `complete` stays `false`.
-- Without a list the output is byte for byte that of step 1.
+- Without a list the output is that of step 1.
 
 ## 5. What it cannot see
 
 The guide says this, and the list carries it as `not_covered`:
 
-- other platforms and runtimes than the declared one, and optional packages that were not installed;
-- code copied into a package without its own `package.json`, or minified into another file;
+- other platforms and runtimes than the declared one, and what optional packages that were not installed contain; those that
+  declare bundled dependencies are named;
+- code copied into a package without its own `package.json`, with one that has no name, or in an archive or another file;
+- copies in the source of the application or its members;
 - files that install scripts would download, when scripts were off;
-- advisories for packages that neither capture reported: the list is checked only against advisories Audit saved;
+- advisories that Audit did not save: for packages it did not report, and for versions that the lockfile does not have;
+- an old install from an archive that changed but kept its name and version;
 - Yarn projects, Plug'n'Play included;
 - whether the declared values are true, and whether the application loads a copy.
 
@@ -125,14 +156,16 @@ The guide says this, and the list carries it as `not_covered`:
 |---|---|---|
 | 1 | The cases of section 1 are found, with npm and pnpm layouts | Test on made-up trees with the layouts of the real installs; one real run in a container, reported in the pull request |
 | 2 | Another commit, lockfile or manifest: refused | Test |
-| 3 | Link out of the project, unreadable manifest, missing development package, old install, limit: incomplete with a reason; a link cycle ends | Test |
-| 4 | Unpaired association, complete list, no copy in a range: cleared; with each condition of 4.1 taken away: undecided | End-to-end test |
-| 5 | A hidden affected copy: `installed_affected` with its path and `findings_present`, also when everything was paired | End-to-end test |
+| 3 | Link out of the checkout, missing development package, old install, a bundled copy in place of a missing package: incomplete with a reason. A link cycle ends. A member without a version and a pnpm `file:` package are complete. A changed local folder is refused | Test |
+| 4 | Unpaired association, complete list, no copy in a range: cleared, up to `observed_zero`; with each condition of 4.1 taken away: undecided with the reason. An uninstalled optional package that bundles something else does not block | Test, end to end for the main cases |
+| 5 | A hidden copy in a range: `installed_affected` with its path and `findings_present`, also when everything was paired. A hidden prerelease, other version or copy without a version: `installed_unknown` | Test, end to end for the main cases |
 | 6 | Without a list the output is that of step 1; `comparison` is the same with and without one | Test |
 | 7 | The saved captures of the real run with a real install of its last commit | Run, reported in the pull request |
 | 8 | The user guide says how to make the list, what it proves and what it cannot see | Read |
+| 9 | A named pipe called `package.json`, a name with control characters, a byte order mark, a folder without a manifest and a link out of the checkout are handled as in 3.2 | Test |
 
-One pull request on top of step 1: about 16 files, some 500 lines of code without tests.
+Two pull requests on top of step 1: the command (1 to 3, 9 and its part of 8), then its use in `outcome` (4 to 7 and the rest
+of 8).
 
 ## 7. Out of scope
 

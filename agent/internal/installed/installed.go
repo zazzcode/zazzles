@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/agent/internal/intake"
 )
@@ -141,7 +142,7 @@ func (l *List) compare(t *tree, entries []lockEntry) {
 			} else if len(e.bundles) != 0 {
 				l.NotCovered = append(l.NotCovered, "what "+locked+" carries: it declares bundled dependencies and is not installed")
 			}
-		case disk.Name != e.name || e.version != "" && disk.Version != e.version:
+		case disk.Name != e.name || !e.sameVersion(disk):
 			d := Difference{disk.Path, locked, disk.Name + "@" + disk.Version}
 			l.LockDiffers = append(l.LockDiffers, d)
 			if e.bundler == "" {
@@ -164,6 +165,14 @@ func (t *tree) packages() []Package {
 	return out
 }
 
+// sameVersion compares without build metadata: the registry drops it, so a lockfile does not have
+// it, but the manifest in the archive keeps it.
+func (e lockEntry) sameVersion(p Package) bool {
+	locked, _, _ := strings.Cut(e.version, "+")
+	disk, _, _ := strings.Cut(p.Version, "+")
+	return e.version == "" || locked == disk
+}
+
 // find returns the package on disk that a lockfile entry stands for. An npm entry has one place.
 // A pnpm entry has a folder of its own: no other entry can have it, and a copy inside another
 // package does not count.
@@ -177,7 +186,7 @@ func (t *tree) find(e lockEntry) (Package, bool) {
 		return p, ok
 	}
 	for i, p := range t.own[e.name] {
-		if e.version == "" || p.Version == e.version {
+		if e.sameVersion(p) {
 			t.own[e.name] = slices.Delete(t.own[e.name], i, i+1)
 			return p, true
 		}

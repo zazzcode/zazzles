@@ -79,7 +79,8 @@ and pnpm lockfile 9. Others, and Yarn, are refused.
 - **pnpm:** each lockfile package is on disk with its name and version in a folder of its own, `.pnpm/*/node_modules/NAME` or a
   hoisted `node_modules/NAME`. A copy inside another package does not count, so a hoisted layout that nests a second
   version is incomplete. Each lockfile package needs a folder of its own.
-- A field that the lockfile does not have is not compared.
+- A field that the lockfile does not have is not compared. Build metadata, as in `1.2.3+build.5`, is not compared either: the
+  registry drops it, but the manifest in the archive keeps it.
 - An entry that is not on disk is listed in `not_installed`. It is allowed only when the lockfile marks it optional. A missing
   development package, as after `--omit=dev`, makes the list incomplete; npm's mark `devOptional` is one of these.
 - An entry with another name or version on disk makes the list incomplete. The exception is npm's entries inside a package

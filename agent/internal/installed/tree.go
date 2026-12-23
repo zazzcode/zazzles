@@ -30,7 +30,10 @@ const (
 	linkLimit     = 255
 )
 
-var errOutside = errors.New("link leaves the checkout")
+var (
+	errOutside  = errors.New("link leaves the checkout")
+	errTooLarge = errors.New("file is too large")
+)
 
 // tree walks an installed checkout. Its paths are relative to the checkout and hold no link.
 type tree struct {
@@ -119,8 +122,11 @@ func (t *tree) read(name string, limit int64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !info.Mode().IsRegular() || info.Size() > limit {
-		return nil, errors.New("not a regular file, or too large")
+	if !info.Mode().IsRegular() {
+		return nil, errors.New("not a regular file")
+	}
+	if info.Size() > limit {
+		return nil, errTooLarge
 	}
 	f, err := t.root.OpenFile(name, os.O_RDONLY|nonblock, 0)
 	if err != nil {
@@ -131,10 +137,10 @@ func (t *tree) read(name string, limit int64) ([]byte, error) {
 		return nil, errors.New("not a regular file")
 	}
 	data, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil || int64(len(data)) > limit {
-		return nil, errors.New("unreadable or too large")
+	if int64(len(data)) > limit {
+		return nil, errTooLarge
 	}
-	return data, nil
+	return data, err
 }
 
 // walk reads node_modules of the project and its members, and everything these lead to.
@@ -225,7 +231,7 @@ func (t *tree) link(name string) error {
 		return nil
 	}
 	info, err := t.root.Lstat(target)
-	if err != nil || !info.IsDir() || t.members[target] {
+	if err != nil || !info.IsDir() {
 		return err
 	}
 	if holdsPackages(name) && !holdsPackages(target) {
@@ -233,6 +239,9 @@ func (t *tree) link(name string) error {
 	}
 	if err := t.nameless(name, target); err != nil {
 		return err
+	}
+	if t.members[target] {
+		return nil
 	}
 	if !slices.Contains(strings.Split(target, "/"), "node_modules") && t.found[target].Position != Own {
 		if target == "." || strings.HasPrefix(t.committed.Project.Dir+"/", target+"/") {
@@ -326,6 +335,8 @@ func (t *tree) add(dir, position string) error {
 	p := Package{Path: clean(dir), Position: position}
 	name, version, err := readManifest(t.read(path.Join(dir, "package.json"), manifestLimit))
 	switch {
+	case errors.Is(err, errTooLarge):
+		return fmt.Errorf("%s is larger than %d bytes", clean(path.Join(dir, "package.json")), manifestLimit)
 	case err == nil && name == "" && position == Inside:
 		return nil
 	case err != nil || !yarnlock.ValidName(name):

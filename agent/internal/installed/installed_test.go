@@ -423,6 +423,30 @@ func TestBundledByTheProjectIsCompared(t *testing.T) {
 	}
 }
 
+// The registry drops build metadata from a version, so a lockfile does not have it. The manifest
+// in the archive keeps it.
+func TestBuildMetadataIsNotCompared(t *testing.T) {
+	l := npmList(t, `"node_modules/leaf":{"version":"1.2.3"}`, nil, map[string]string{"node_modules/leaf/package.json": pkg("leaf", "1.2.3+build.5")})
+	if !l.Complete || len(l.LockDiffers) != 0 {
+		t.Errorf("npm: reasons %v, differences %+v", l.Reasons, l.LockDiffers)
+	}
+	l.has(t, "leaf", "1.2.3+build.5", "node_modules/leaf", Own)
+	c := pnpmCommit(t)
+	c.write(t, merge(pnpmInstall(), map[string]string{"node_modules/.pnpm/carrier@1.0.0/node_modules/carrier/package.json": pkg("carrier", "1.0.0+build.5")}))
+	if l := c.list(t); !l.Complete {
+		t.Errorf("pnpm: reasons %v", l.Reasons)
+	}
+}
+
+// A manifest that is too large can hold another name than its folder.
+func TestTooLargeManifest(t *testing.T) {
+	c := npmCommit(t)
+	c.write(t, map[string]string{"node_modules/uses/package.json": pkg("leaf", "1.5.0") + strings.Repeat(" ", manifestLimit)})
+	if l, err := c.read(); err == nil || !strings.Contains(err.Error(), "node_modules/uses/package.json is larger than") {
+		t.Fatalf("complete %t, error %v", l.Complete, err)
+	}
+}
+
 // npm marks a package that a development and an optional package need as devOptional.
 func TestDevOptionalIsRequired(t *testing.T) {
 	l := npmList(t, `"node_modules/opt":{"version":"1.0.0","optional":true},"node_modules/y":{"version":"1.0.0","devOptional":true}`, nil, nil)
@@ -487,6 +511,16 @@ func TestLinkedNodeModules(t *testing.T) {
 		if l.Complete || !slices.Contains(l.Reasons, name+" links to a folder that is no node_modules") {
 			t.Errorf("complete %t, reasons %v", l.Complete, l.Reasons)
 		}
+	}
+}
+
+// A link to a workspace member follows the same rules as one to any other folder.
+func TestLinkToAMember(t *testing.T) {
+	l := npmList(t, `"packages/x":{}`, map[string]string{"packages/x/package.json": `{"private":true}`, "packages/x/leaf/a.js": ""},
+		map[string]string{"node_modules/alias": "->../packages/x", "node_modules/@s": "->../packages/x"})
+	l.has(t, "alias", "", "node_modules/alias", Own)
+	if want := []string{"node_modules/@s links to a folder that is no node_modules"}; !slices.Equal(l.Reasons, want) {
+		t.Errorf("reasons %v", l.Reasons)
 	}
 }
 

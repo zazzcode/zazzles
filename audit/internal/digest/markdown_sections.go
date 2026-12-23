@@ -211,7 +211,7 @@ func notShown(views []view, c collapse) []string {
 		return n
 	}
 	if c.support {
-		out = append(out, "Support dates by package collapsed: `summary.md`.")
+		out = append(out, "Support dates by package collapsed: `projects[].support` in `findings.json`.")
 	}
 	if c.devNone {
 		n := count(func(r Record) bool { return hiddenRow(r, collapse{devNone: true}) })

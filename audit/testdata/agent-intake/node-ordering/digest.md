@@ -30,7 +30,7 @@ Decision set: rows 2. Open their records; every other row is complete here.
 
 Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
 
-- `.` (npm): Status on 2026-12-12, from dates read on or after 2026-11-29. No known end within twelve months.
+- `.` (npm): Status on 2026-12-12, from dates read on or after 2026-11-29.
   - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zz-server`.
 
 ## Actions in order: `.` (npm, `package.json`)

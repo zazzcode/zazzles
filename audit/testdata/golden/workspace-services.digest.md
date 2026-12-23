@@ -39,7 +39,7 @@ Decision set: rows 1, 2, 3, 4, 5, 6; left-open groups `res:.:shared:zz-private`,
 
 Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
 
-- `.` (pnpm): Status on 2026-11-29, from dates read on or after 2026-11-29. No known end within twelve months.
+- `.` (pnpm): Status on 2026-11-29, from dates read on or after 2026-11-29.
   - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zz-dev`, `zz-private`, `zz-shared`.
   - 1 other direct dependency: the end is unknown. That does not mean supported.
 

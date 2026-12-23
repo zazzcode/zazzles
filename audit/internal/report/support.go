@@ -20,11 +20,7 @@ func summarySupport(f model.Findings, collapsed bool) string {
 		return "## Support dates\n\n" + model.SupportNotRecorded + "\n\n"
 	}
 	if collapsed {
-		warnings := 0
-		for _, t := range texts {
-			warnings += len(t.Warnings)
-		}
-		return "Support dates, collapsed to fit 60,000 bytes: " + quantity(warnings, "package") + " with an end within twelve months or in the past; see `report.html`.\n\n"
+		return "Support dates, collapsed to fit 60,000 bytes: " + strings.Join(digest.SupportCollapsed(texts), " ") + " See `report.html`.\n\n"
 	}
 	var b strings.Builder
 	b.WriteString("## Support dates\n\n" + supportIntro + " `findings.json`.\n\n")

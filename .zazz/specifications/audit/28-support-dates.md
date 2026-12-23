@@ -203,6 +203,8 @@ proposed version, or a newer line: the end for the installed and each proposed v
 the reason. It counts the other packages, the unknown ones apart. `digest.md`, which the remediating agent reads
 first, has one short list before the action tables: the warnings, and the names of the listed packages with an unknown end. It is the
 first part to collapse when the digest is over its limit.
+Warnings come first in every list. The short form of `digest.md` and `summary.md` keeps the counts of the warnings, of the unknown
+ends and of the projects without readable inputs, and the day and age of the dates.
 
 All three name the oldest day on which a date was read, say when the snapshot is stale, and name the day for which the status was
 computed, because `audit enrich` can propose a version months later. A row with `directness_unknown` is
@@ -255,7 +257,8 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
   and gives each `newest_reason`. An npm release without a publish time gives `list_incomplete`. For Python and PHP it has no `published` (`TestSupportNewest`).
 - [ ] A9: The digest and both reports show the dates, the warning, "unknown", a stale snapshot, the
   day of the status, a project with `lockfile_not_readable`, a row with unknown directness, a newest release that ends before the target and one
-  whose age or advisories were not checked; an older bundle says "not recorded" (`TestSupportReport`, `TestSupportTexts`, `TestSupportCollapsed`).
+  whose age or advisories were not checked; an older bundle says "not recorded" (`TestSupportReport`, `TestSupportTexts`, `TestSupportCollapsed`,
+  `TestSupportNoWarning`, `TestSummarySupport`).
 - [ ] A10: A page in `docs/audit/reference/rules/`, linked from `docs/audit/rules.md`, says in plain words
   what Audit shows, where the date comes from and what an unknown date means, with a short example. It is
   in slice 5, where users first see the dates in a report.

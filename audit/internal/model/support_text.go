@@ -17,13 +17,19 @@ type SupportText struct {
 	// Basis names the day of the statuses and the age of the dates.
 	Basis string
 	// Lines has one line per package with an end within twelve months or in the past, a proposed
-	// version, or a newer line. Rest counts the other packages.
+	// version, or a newer line, the warnings first. Rest counts the other packages.
 	Lines []string
 	Rest  string
 	// Warnings are the lines with an end within twelve months or in the past. Unknown names the
 	// packages in Lines whose installed, proposed or newest version has an unknown end.
 	Warnings []string
 	Unknown  []string
+	// Dated is set when an installed or proposed version has fixes for more than twelve months.
+	Dated bool
+	// OtherUnknown counts the packages outside Lines with an unknown end. Unread is set when an
+	// input is missing or could not be read, so that its packages are not listed at all.
+	OtherUnknown int
+	Unread       bool
 }
 
 // SupportTexts writes the support dates of every audited project; code renders a name or version
@@ -34,23 +40,27 @@ func SupportTexts(projects []Project, code func(string) string) []SupportText {
 		if p.Support == nil {
 			continue
 		}
-		t := SupportText{Dir: p.Dir, Ecosystem: p.Ecosystem, Basis: supportBasis(*p.Support)}
-		dated, unknown, indirect := 0, 0, false
+		t := SupportText{Dir: p.Dir, Ecosystem: p.Ecosystem, Basis: supportBasis(*p.Support), Unread: p.Support.Reason != ""}
+		var others []string
+		dated, indirect := 0, false
 		for _, row := range p.Support.Packages {
 			warn := supportWarns(row.Support)
 			unknownEnd := row.Support.Status == SupportUnknown || row.Newest != nil && row.Newest.Support.Status == SupportUnknown
+			t.Dated = t.Dated || row.Support.Status == SupportSupported
 			for _, v := range row.Proposed {
+				t.Dated = t.Dated || v.Support.Status == SupportSupported
 				warn = warn || supportWarns(v.Support)
 				unknownEnd = unknownEnd || v.Support.Status == SupportUnknown
 			}
 			if warn || len(row.Proposed) > 0 || row.Newest != nil {
 				line := supportLine(row, code)
-				t.Lines = append(t.Lines, line)
 				if name := code(row.Name); unknownEnd && !slices.Contains(t.Unknown, name) {
 					t.Unknown = append(t.Unknown, name)
 				}
 				if warn {
 					t.Warnings = append(t.Warnings, line)
+				} else {
+					others = append(others, line)
 				}
 				continue
 			}
@@ -58,10 +68,11 @@ func SupportTexts(projects []Project, code func(string) string) []SupportText {
 			if row.Support.Status == SupportSupported {
 				dated++
 			} else {
-				unknown++
+				t.OtherUnknown++
 			}
 		}
-		t.Rest = supportRest(*p.Support, dated, unknown, len(t.Lines) > 0, indirect)
+		t.Lines = slices.Concat(t.Warnings, others)
+		t.Rest = supportRest(*p.Support, dated, t.OtherUnknown, len(t.Lines) > 0, indirect)
 		out = append(out, t)
 	}
 	return out

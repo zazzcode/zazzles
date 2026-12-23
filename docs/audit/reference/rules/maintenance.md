@@ -122,6 +122,27 @@ version can remain useful for years. Keeping the date, status and version eviden
 lets you make a maintenance decision without treating it as a CVE or changing `--fail-on`.
 See the [findings schema](../../findings-schema.md#runtime-and-package-maintenance).
 
+### Shared maintenance terminology
+
+Use the same report labels for equivalent evidence across npm, pnpm, PyPI, and Composer.
+Package dates and version comparisons use the source registry's metadata and ecosystem rules.
+
+| Report label | Meaning |
+| --- | --- |
+| **Locked version**, **Locked publish date**, **Release age** | The exact resolved version, its observed publication date, and its age at the report date. |
+| **Last published** | The most recent observed release, including prereleases. |
+| **Available update**, **Update overdue** | A newer stable release and whether it has been available long enough to exceed the update threshold. Show compatibility evidence when available. |
+| **No recent release** | No publication was observed in the stated period. This measures publication cadence. |
+| **Publisher status** | Show the source's exact status and what it applies to. Examples include an npm version marked deprecated, an archived PyPI project, and a Composer package marked abandoned. |
+| **Replacement** | A package explicitly named by the publisher as a replacement. Leave the replacement unknown when the source gives none. |
+| **Known advisories** | The advisory findings for the audited version and scope. Zero applies when vulnerability coverage completed. Incomplete coverage has its own status. |
+
+A yanked PyPI file is evidence about the affected release. The package's support status needs
+separate evidence. An old locked version can coexist with recent upstream releases.
+Package freshness currently covers npm, pnpm and Yarn. Composer package abandonment uses these labels
+today ([abandoned packages](ecosystems.md#abandoned-packages)); PyPI maintenance will use them where it has
+equivalent evidence.
+
 ## Support dates
 
 A library or framework often maintains several version lines at once, such as 15.x and 16.x. Each
@@ -131,7 +152,9 @@ line gets security fixes until some day. After that day a new vulnerability in i
 version gets security fixes. When Audit proposes a version or an alternative, it shows the same for
 that version. When the newest release is on another line than the proposed version, or than the
 installed one if nothing is proposed, Audit names it with its date. For npm packages this release
-must be old enough for your [release age](candidates.md#release-age) setting.
+must be old enough for your [release age](candidates.md#release-age) setting. Audit knows it only
+when the run used `--remediation-facts` and read the package's list of releases. Otherwise the report
+says "Newest release: not known".
 
 Audit warns when the fixes end within twelve months or have ended. An example:
 
@@ -163,24 +186,3 @@ older Audit version says that support dates were not recorded.
 **Limits.** Audit looks at direct dependencies, not at the packages they bring along. In some
 projects it cannot tell which packages are direct; it then lists all of them and says so. It does
 not know about paid support. Runtimes such as Node.js have [their own dates](lifecycle.md#runtime-lifecycle).
-
-### Shared maintenance terminology
-
-Use the same report labels for equivalent evidence across npm, pnpm, PyPI, and Composer.
-Package dates and version comparisons use the source registry's metadata and ecosystem rules.
-
-| Report label | Meaning |
-| --- | --- |
-| **Locked version**, **Locked publish date**, **Release age** | The exact resolved version, its observed publication date, and its age at the report date. |
-| **Last published** | The most recent observed release, including prereleases. |
-| **Available update**, **Update overdue** | A newer stable release and whether it has been available long enough to exceed the update threshold. Show compatibility evidence when available. |
-| **No recent release** | No publication was observed in the stated period. This measures publication cadence. |
-| **Publisher status** | Show the source's exact status and what it applies to. Examples include an npm version marked deprecated, an archived PyPI project, and a Composer package marked abandoned. |
-| **Replacement** | A package explicitly named by the publisher as a replacement. Leave the replacement unknown when the source gives none. |
-| **Known advisories** | The advisory findings for the audited version and scope. Zero applies when vulnerability coverage completed. Incomplete coverage has its own status. |
-
-A yanked PyPI file is evidence about the affected release. The package's support status needs
-separate evidence. An old locked version can coexist with recent upstream releases.
-Package freshness currently covers npm, pnpm and Yarn. Composer package abandonment uses these labels
-today ([abandoned packages](ecosystems.md#abandoned-packages)); PyPI maintenance will use them where it has
-equivalent evidence.

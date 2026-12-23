@@ -42,10 +42,12 @@ func TestSupportTexts(t *testing.T) {
 		"`e` `1`: end unknown (no source has a date for this package). Newest release, on another line: `2`: end unknown (no source has a date for this package); release age not checked; advisories not checked.",
 		"`f` `1` (perhaps not a direct dependency): warning, security fixes end on 2027-01-31, within twelve months. Newest release: none is old enough and usable.",
 	}
+	// The warnings come first, so that no cap of a report hides one behind a package without.
+	want = []string{want[0], want[3], want[1], want[2]}
 	if strings.Join(first.Lines, "\n") != strings.Join(want, "\n") {
 		t.Errorf("lines:\n%s", strings.Join(first.Lines, "\n"))
 	}
-	if len(first.Warnings) != 2 || first.Warnings[0] != want[0] || first.Warnings[1] != want[3] {
+	if len(first.Warnings) != 2 || first.Warnings[0] != want[0] || first.Warnings[1] != want[1] {
 		t.Errorf("warnings: %q", first.Warnings)
 	}
 	if strings.Join(first.Unknown, " ") != "`a` `e`" {
@@ -53,6 +55,9 @@ func TestSupportTexts(t *testing.T) {
 	}
 	if first.Rest != "1 other direct dependency: security fixes for more than twelve months. 1 other direct dependency: the end is unknown. That does not mean supported." {
 		t.Errorf("rest: %s", first.Rest)
+	}
+	if !first.Dated || first.Unread || first.OtherUnknown != 1 || texts[1].Dated || !texts[1].Unread || texts[2].Dated {
+		t.Errorf("facts: %+v", texts)
 	}
 	if texts[1].Rest != "The lockfile was not saved or cannot be read, so the dates are unknown." {
 		t.Errorf("unreadable: %s", texts[1].Rest)

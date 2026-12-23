@@ -30,7 +30,7 @@ Decision set: none.
 
 Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
 
-- `.` (npm): Status on 2026-11-29, from dates read on or after 2026-11-29. No known end within twelve months.
+- `.` (npm): Status on 2026-11-29, from dates read on or after 2026-11-29.
   - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zazzles-fixture-direct`, `zazzles-fixture-parent`.
   - 1 other direct dependency: the end is unknown. That does not mean supported.
 

@@ -715,6 +715,17 @@ func TestSupportReport(t *testing.T) {
 	if text := sections(out)["digest.md"]; !strings.Contains(text, "is unknown, which does not mean supported: `mongodb`") {
 		t.Errorf("digest.md does not name mongodb as unknown:\n%s", text)
 	}
+	clean := supportTarget(t)
+	for _, name := range []string{"all", "prod"} {
+		writeJSON(t, filepath.Join(clean, name+".json"), map[string]any{"auditReportVersion": 2, "vulnerabilities": map[string]any{},
+			"metadata": map[string]any{"vulnerabilities": map[string]int{"total": 0}}})
+		put(t, filepath.Join(clean, name+".exit"), []byte("0\n"))
+	}
+	for name, text := range sections(supportRun(t, clean, &asked)) {
+		if !strings.Contains(text, "`next` `13.4.19`: warning, security fixes ended on 2024-12-21.") || !strings.Contains(text, "7 other direct dependencies: the end is unknown.") {
+			t.Errorf("%s of a run without findings:\n%s", name, text)
+		}
+	}
 	dropSupportDates(t, out)
 	old := filepath.Join(t.TempDir(), "old")
 	expect(t, 0, supportEnv(supportTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", old)

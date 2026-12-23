@@ -98,7 +98,7 @@
 </section>{{end}}
 <section class="scope" id="support" data-section="support"><h2>Support dates</h2>
 {{with supportProjects .Projects}}<p class="sub">{{supportIntro}} <code>findings.json</code>.</p>
-{{range .}}<h3><code>{{.Dir}}</code> <small>{{.Ecosystem}}</small></h3><p class="sub">{{.Basis}}</p>{{if .Lines}}<ul>{{range $i, $line := .Lines}}{{if eq $i listCap}}</ul><details><summary>More packages</summary><ul>{{end}}<li>{{$line}}</li>{{end}}</ul>{{if gt (len .Lines) listCap}}</details>{{end}}{{end}}{{with .Rest}}<p>{{.}}</p>{{end}}
+{{range .}}<h3><code>{{.Dir}}</code> <small>{{.Ecosystem}}</small></h3><p class="sub">{{.Basis}}</p>{{if .Lines}}<ul>{{$lines := .Lines}}{{range $i, $line := .Lines}}{{if eq $i listCap}}</ul><details><summary>{{quantity (sub (len $lines) listCap) "more package"}}</summary><ul>{{end}}<li>{{$line}}</li>{{end}}</ul>{{if gt (len .Lines) listCap}}</details>{{end}}{{end}}{{with .Rest}}<p>{{.}}</p>{{end}}
 {{end}}{{else}}<p>{{supportNotRecorded}}</p>{{end}}</section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 {{range $i, $p := .Projects}}{{with $p.Maintenance}}<h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>{{template "maintenance" .}}{{end}}{{end}}

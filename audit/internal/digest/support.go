@@ -24,23 +24,18 @@ func writeSupport(b *strings.Builder, h Header, c collapse) {
 	}
 	b.WriteString("Information only: it changes no target. All dates: `projects[].support` in `findings.json`.\n\n")
 	if c.support {
-		warnings, unknown := 0, 0
-		for _, t := range h.Support {
-			warnings, unknown = warnings+len(t.Warnings), unknown+len(t.Unknown)
-		}
-		fmt.Fprintf(b, "- %s with an end within twelve months or in the past.\n- %s in the plan or with a newer line, of unknown end. That does not mean supported.\n\n",
-			quantity(warnings, "package"), quantity(unknown, "package"))
+		b.WriteString("- " + strings.Join(SupportCollapsed(h.Support), "\n- ") + "\n\n")
 		return
 	}
 	for _, t := range h.Support {
 		fmt.Fprintf(b, "- %s (%s): %s", span(t.Dir), codeText(t.Ecosystem), t.Basis)
-		if len(t.Warnings) == 0 {
-			b.WriteString(" No known end within twelve months.")
+		if len(t.Warnings) == 0 && t.Dated {
+			b.WriteString(" No warning for the installed and proposed versions with a known end.")
 		}
 		b.WriteString("\n")
 		for i, line := range t.Warnings {
 			if i == supportWarningsShown {
-				fmt.Fprintf(b, "  - %s: `summary.md`.\n", quantity(len(t.Warnings)-i, "more package"))
+				fmt.Fprintf(b, "  - %s: `findings.json`.\n", quantity(len(t.Warnings)-i, "more package"))
 				break
 			}
 			b.WriteString("  - " + line + "\n")
@@ -57,4 +52,23 @@ func writeSupport(b *strings.Builder, h Header, c collapse) {
 		}
 	}
 	b.WriteString("\n")
+}
+
+// SupportCollapsed is the short form of the support dates in digest.md and summary.md. It keeps
+// the unknown ends, the projects without readable inputs, and the age of the dates.
+func SupportCollapsed(texts []model.SupportText) []string {
+	warnings, unknown, unread := 0, 0, 0
+	for _, t := range texts {
+		warnings, unknown = warnings+len(t.Warnings), unknown+len(t.Unknown)+t.OtherUnknown
+		if t.Unread {
+			unread++
+		}
+	}
+	out := []string{quantity(warnings, "package") + " with an end within twelve months or in the past.",
+		quantity(unknown, "package") + " with an unknown end of the installed, a proposed or the newest version. That does not mean supported."}
+	if unread > 0 {
+		out = append(out, quantity(unread, "project")+" with a missing or unreadable lockfile or input, so package dates are missing there.")
+	}
+	// Every project of a bundle has the same day and the same dates.
+	return append(out, texts[0].Basis)
 }

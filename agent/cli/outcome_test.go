@@ -253,11 +253,16 @@ func TestOutcomeExplainsUnpairedCopies(t *testing.T) {
 	for _, tt := range []struct {
 		name, affected, hostB, reported string
 		state, locked, reason           string
+		advisories                      []string // in the changed capture, as "source ID range"; the same one by default
 	}{
-		{"none in the range", "<2.0.0", "2.1.0", "", "inconclusive", "none", "Several copies. None of the versions listed here is in this advisory's affected range."},
-		{"one still reported", "<2.0.0", "1.5.0", hostB, "findings_present", "some", "Several copies. At least one copy in the lock file is affected by this advisory."},
-		{"one in the range but not reported", "<2.0.0", "1.5.0", "", "inconclusive", "some", "Several copies. At least one copy in the lock file is affected by this advisory."},
-		{"unreadable range", "<2.0.0 || newest", "2.1.0", "", "inconclusive", "unknown", "Several copies. The lock file does not show whether a copy is affected by this advisory."},
+		{"none in the range", "<2.0.0", "2.1.0", "", "inconclusive", "none", "Several copies. None of the versions listed here is in the affected range listed here.", nil},
+		{"one still reported", "<2.0.0", "1.5.0", hostB, "findings_present", "some", "Several copies. At least one copy in the lock file is affected by this advisory.", nil},
+		{"one in the range but not reported", "<2.0.0", "1.5.0", "", "inconclusive", "some", "Several copies. At least one copy in the lock file is affected by this advisory.", nil},
+		{"unreadable range", "<2.0.0 || newest", "2.1.0", "", "inconclusive", "unknown", "Several copies. The lock file does not show whether a copy is affected by this advisory.", nil},
+		{"same title under another ID", "<2.0.0", "2.1.0", hostB, "findings_present", "unknown", "Several copies. The lock file does not show whether a copy is affected by this advisory.",
+			[]string{"1002 GHSA-bbbb-bbbb-bbbb >=2.1.0 <2.1.5"}},
+		{"two advisories share its IDs", "<2.0.0", "2.1.0", hostB, "findings_present", "unknown", "Several copies. The lock file does not show whether a copy is affected by this advisory.",
+			[]string{"1001 GHSA-bbbb-bbbb-bbbb >=2.1.0 <2.1.5", "1002 GHSA-aaaa-aaaa-aaaa >=2.1.0 <2.1.5"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			dir, err := filepath.EvalSymlinks(t.TempDir())
@@ -269,21 +274,31 @@ func TestOutcomeExplainsUnpairedCopies(t *testing.T) {
 				t.Fatal(err)
 			}
 			frozenFixture(t, dir, repo)
-			report := func(nodes ...string) string {
+			report := func(advisories []string, nodes ...string) string {
 				if len(nodes) == 0 {
 					return `{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}`
 				}
 				places, _ := json.Marshal(nodes)
-				return fmt.Sprintf(`{"auditReportVersion":2,"vulnerabilities":{"leaf":{"name":"leaf","severity":"high","range":%q,"isDirect":false,"effects":[],"nodes":%s,"via":[{"source":1001,"name":"leaf","dependency":"leaf","title":"Synthetic advisory","url":"https://github.com/advisories/GHSA-aaaa-aaaa-aaaa","severity":"high","range":%q}],"fixAvailable":true}},"metadata":{"vulnerabilities":{"high":1,"total":1}}}`, tt.affected, places, tt.affected)
+				var via, part []string
+				for _, advisory := range advisories {
+					part = strings.SplitN(advisory, " ", 3)
+					via = append(via, fmt.Sprintf(`{"source":%s,"name":"leaf","dependency":"leaf","title":"Synthetic advisory","url":"https://github.com/advisories/%s","severity":"high","range":%q}`, part[0], part[1], part[2]))
+				}
+				return fmt.Sprintf(`{"auditReportVersion":2,"vulnerabilities":{"leaf":{"name":"leaf","severity":"high","range":%q,"isDirect":false,"effects":[],"nodes":%s,"via":[%s],"fixAvailable":true}},"metadata":{"vulnerabilities":{"high":1,"total":1}}}`, part[2], places, strings.Join(via, ","))
+			}
+			first := []string{"1001 GHSA-aaaa-aaaa-aaaa " + tt.affected}
+			advisories := tt.advisories
+			if advisories == nil {
+				advisories = first
 			}
 			manifest, lock := leafLock(true, map[string]string{shared: version("1.0.0"), belowV: version("1.0.1")})
-			before := captureOutcomeLock(t, dir, repo, "", "before", manifest, lock, report(shared, belowV))
+			before := captureOutcomeLock(t, dir, repo, "", "before", manifest, lock, report(first, shared, belowV))
 			manifest, lock = leafLock(false, map[string]string{shared: version("2.0.0"), hostB: version(tt.hostB), "node_modules/c/node_modules/leaf": version("2.2.0")})
 			var nodes []string
 			if tt.reported != "" {
 				nodes = append(nodes, tt.reported)
 			}
-			after := captureOutcomeLock(t, dir, repo, before.Revision, "after", manifest, lock, report(nodes...))
+			after := captureOutcomeLock(t, dir, repo, before.Revision, "after", manifest, lock, report(advisories, nodes...))
 			got, err := outcome(repo, put(t, filepath.Join(dir, "before.json"), before), put(t, filepath.Join(dir, "after.json"), after))
 			if err != nil {
 				t.Fatal(err)

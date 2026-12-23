@@ -123,6 +123,7 @@ type detailRow struct {
 		SHA256 string `json:"sha256"`
 		Key    string `json:"key"`
 	} `json:"refs"`
+	unmatched bool // set by unpairedRows
 }
 
 type advisoryFacts struct {
@@ -233,11 +234,7 @@ func parseStream(data, canonical []byte, o *objective, beforeID, afterID string,
 	p.clearRows = check.clearRows
 	if o != nil {
 		p.afterTransitions = check.currentTransitions()
-		for _, row := range check.rows {
-			if row.unpairedCopies() {
-				p.unpaired = append(p.unpaired, row)
-			}
-		}
+		p.unpaired = check.unpairedRows()
 	}
 	// Each child projects different keys. Every other detail field remains comparable.
 	whole, err := canonicalJSON(struct {

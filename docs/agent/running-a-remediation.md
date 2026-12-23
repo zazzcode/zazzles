@@ -626,10 +626,11 @@ many copies stayed unpaired before and after, the versions read from the
 changed lockfile (`versions_after`), the affected range as first reported, and
 `locked_copies_affected`:
 
-- `none`: no version in `versions_after` is in this advisory's range. This is no
+- `none`: no version in `versions_after` is in the range shown. This is no
   proof of a repair. The list can miss installed copies, for example inside
-  another package, behind a linked folder or from outside a registry. Another
-  advisory can also affect a listed version. Check the installed tree.
+  another package, behind a linked folder or from outside a registry. The
+  advisory can have more ranges than the one shown, and another advisory can
+  affect a listed version. Check the installed tree.
 - `some`: a listed version is in the range, or the changed capture still reports
   this advisory for a copy of the package.
 - `unknown`: the range or a version is missing or cannot be read, a version is

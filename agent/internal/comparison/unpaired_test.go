@@ -25,9 +25,9 @@ func TestUnpairedCopies(t *testing.T) {
 		{"still reported beside an unreadable version", func(r *detailRow, _ intake.Versions) {
 			r.Advisory.After, r.After.Units[0].Version = &advisoryFacts{Affected: "<2.0.0"}, "2.0.0-rc.1"
 		}, "some"},
-		{"not matched to one advisory of the changed capture", func(r *detailRow, _ intake.Versions) { r.Advisory.Key += "#before" }, "unknown"},
+		{"not matched to one advisory of the changed capture", func(r *detailRow, _ intake.Versions) { r.unmatched = true }, "unknown"},
 		{"not matched, but in the range", func(r *detailRow, v intake.Versions) {
-			r.Advisory.Key += "#before"
+			r.unmatched = true
 			v["npm:."]["leaf"] = []string{"1.9.0"}
 		}, "some"},
 		{"in the range of the changed feed only", func(r *detailRow, _ intake.Versions) {

@@ -320,15 +320,9 @@ func (b *claimBody) helpers(s *moduleSet, u *analysis.CandidateUse) ([]analysis.
 		gaps = append(gaps, g)
 	}
 	var code []analysis.Evidence
-	// readsInput takes job.payload.name for the value only when the list has its field, name.
-	before := s.contextFields
-	for _, field := range fields {
-		if part := strings.SplitN(field, ".", 3); len(part) == 3 {
-			s.contextFields = append(slices.Clip(s.contextFields), part[2])
-		}
-	}
+	s.anyMember = true
 	s.inputHelpers(b.m, b.body, &code, map[string]bool{}, 0, names)
-	s.contextFields = before
+	s.anyMember = false
 	// The identifier of a record covers its context: code that it shows is not added again.
 	code = slices.DeleteFunc(code, func(e analysis.Evidence) bool {
 		return slices.ContainsFunc(u.Context, func(shown analysis.Evidence) bool { return within(e.Span, shown.Span) })

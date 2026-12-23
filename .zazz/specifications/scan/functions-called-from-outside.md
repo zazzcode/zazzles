@@ -265,7 +265,8 @@ language link here and keep only their own limits.
   - in a path record, a call named like a method of a response (`send`, `download`, `write`, `end`) that only gets the value: `const r = ctx.send(m.a); if (!r) return`;
   - every call after the first `.query(...)` or `insertOne(...)` of the function.
 
-  A guard two helpers before the operation, or before a helper in another file, is shown but not recorded as a guard.
+  A guard two helpers before the operation, before a helper in another file, or in a helper that has another name for the
+  message (`handle(job)` with `function handle (m) { if (!ok(m.data.name)) return; ... }`), is shown but not recorded as a guard.
 
 ## Out of scope
 

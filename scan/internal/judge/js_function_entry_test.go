@@ -382,6 +382,52 @@ func TestJSFunctionEntryFollowsAMemberOfTheMessage(t *testing.T) {
 	}
 }
 
+// The same when a helper gets the whole message and reads the member itself. job.data is the
+// control: payload, body and query show the same helpers and get the same status.
+func TestJSFunctionEntryFollowsAMemberInAHelper(t *testing.T) {
+	const checks = "function assertName (n) { if (!/^[a-z]+$/.test(n)) throw new Error('no') }\nfunction validate (n) { assertName(n) }\n"
+	const far = "function s3 (n) { %s }\nfunction s2 (n) { if (!clean(n)) return; s3(n) }\nfunction s1 (n) { s2(n) }\n"
+	for _, f := range functionEntryFamilies {
+		run, name := fmt.Sprintf(f.call, "job.data.name"), fmt.Sprintf(f.call, "name")
+		for form, source := range map[string]string{
+			"unread code further on":       fmt.Sprintf(far, fmt.Sprintf(f.call, "n")) + "function handle (job) { s1(job.data.name) }\nfunction work (job) { handle(job) }\n",
+			"a check in the helper":        checks + "function handle (job) { validate(job.data.name); " + run + " }\nfunction work (job) { handle(job) }\n",
+			"a check in another helper":    checks + "function check (job) { validate(job.data.name) }\nfunction handle (job) { " + run + " }\nfunction work (job) { check(job); handle(job) }\n",
+			"a copy of the parent":         checks + "function handle (job) { const p = job.data; validate(job.data.name); " + fmt.Sprintf(f.call, "p.name") + " }\nfunction work (job) { handle(job) }\n",
+			"a destructured member":        checks + "function handle (job) { const { name } = job.data; validate(job.data.name); " + name + " }\nfunction work (job) { handle(job) }\n",
+			"a destructured member itself": checks + "function work (job) { const { name } = job.data; validate(job.data.name); " + name + " }\n",
+			"the parent handed on":         checks + "function handle (p) { " + fmt.Sprintf(f.call, "p.name") + " }\nfunction work (job) { validate(job.data.name); handle(job.data) }\n",
+			"another name in the helper":   checks + "function handle (m) { validate(m.data.name); " + fmt.Sprintf(f.call, "m.data.name") + " }\nfunction work (job) { handle(job) }\n",
+			"two helpers on":               checks + "function last (job) { validate(job.data.name); " + run + " }\nfunction handle (job) { last(job) }\nfunction work (job) { handle(job) }\n",
+			"a deeper member":              checks + "function handle (job) { validate(job.data.user.name); " + fmt.Sprintf(f.call, "job.data.user.name") + " }\nfunction work (job) { handle(job) }\n",
+		} {
+			result := func(member string) string {
+				u := functionEntryStatus(t, strings.ReplaceAll(source, "job.data", "job."+member)+"on(work)\n", f.kind, "unsafe", "cannot_tell")
+				if form == "another name in the helper" {
+					u = functionEntryStatus(t, strings.ReplaceAll(source, "m.data", "m."+member)+"on(work)\n", f.kind, "unsafe", "cannot_tell")
+				}
+				shown := []string{u.Assessment.FindingStatus}
+				for _, e := range u.Context {
+					if e.Kind == "helper_definition" {
+						text, _, _ := strings.Cut(e.Text, "(")
+						shown = append(shown, text)
+					}
+				}
+				slices.Sort(shown)
+				return strings.Join(shown, ", ")
+			}
+			want := result("data")
+			for _, member := range []string{"payload", "body", "query"} {
+				t.Run(f.kind+"/"+form+"/"+member, func(t *testing.T) {
+					if got := result(member); got != want {
+						t.Errorf("got  %s\nwant %s, as for job.data", got, want)
+					}
+				})
+			}
+		}
+	}
+}
+
 // An operation that does not stand directly in the function, or a value that is set in another
 // function, keeps Review: what is checked on the way there is not read, as in a route.
 func TestJSFunctionEntryWithCodeInAnotherFunction(t *testing.T) {

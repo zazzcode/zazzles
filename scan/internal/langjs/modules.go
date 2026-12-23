@@ -160,6 +160,7 @@ type moduleSet struct {
 	packageFiles  map[string]*packageFile
 	contextLimits []analysis.Gap
 	contextFields []string
+	anyMember     bool // see readsInput
 	root          string
 	parsers       *parsers
 	modules       map[string]*sourceModule

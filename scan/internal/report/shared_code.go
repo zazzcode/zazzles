@@ -101,7 +101,7 @@ func sharedCodeRunProperty(s *analysis.SharedCodeReport, h *analysis.Homes) map[
 // SharedCodeConsoleLinePrepared is the one stderr line a scan prints after
 // its judgment line: the cards of the shared code part, the places on them, the
 // problems to check there and in the whole report, each counted once, and
-// the value steps, wrappers and registered functions listed as facts. A
+// the value steps and wrappers listed as facts, and the registered functions. A
 // report without a card says nothing about cards.
 func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
 	r, h := p.Report, p.Homes

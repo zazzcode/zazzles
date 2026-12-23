@@ -59,7 +59,7 @@ the request too. A scan of this build gives:
 | The command, line 5 of `audit.js` | Under `function audit (audit.js:4)`, a record of its own in Review |
 | The file path, line 6 of `audit.js` | Under the same entry, a second record in Review |
 | The line `shop.use(audit)` | In `findings.json`, and as a fact on the page ([the sentences](../interpreting-results.md#registered-functions)): tied through `shop` to `GET /shop/orders` and `GET /shop/items`, with no `placement`. `GET /health` is not tied |
-| The summary on the terminal | "1 registered function listed as facts" |
+| The summary on the terminal | "1 registered function recorded" |
 
 The lines are counted with the comment `// audit.js` as line 1. The result is the same when the framework is one that the scanner does not know
 ([side by side](static-analysis.md#the-same-shop-without-a-known-name)).

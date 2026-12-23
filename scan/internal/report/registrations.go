@@ -92,7 +92,8 @@ type registered struct {
 	// called marks the definitions that the functions table names: they are functions, and
 	// their name gets "()". A definition can be a class.
 	called map[string]bool
-	// groups are in saved order; of are those of each definition.
+	// groups are in saved order; of are those of each definition, the routed ones
+	// first: the first one has a line on the list, for the links to it.
 	groups []*handOver
 	of     map[int][]*handOver
 	// proven are the rows whose entry_ids hold each entry: the only ones that its record names.
@@ -114,6 +115,9 @@ type handOver struct {
 	rows      []int
 	own, tied []string
 }
+
+// routed reports that a row of the group or its object has a recorded route.
+func (h *handOver) routed() bool { return len(h.own)+len(h.tied) > 0 }
 
 type provenRow struct {
 	row int
@@ -167,7 +171,6 @@ func newRegistered(w *homeWords) *registered {
 			h = &handOver{def: k.def, object: x.objects[k.object], result: k.result}
 			seen[k] = h
 			x.groups = append(x.groups, h)
-			x.of[k.def] = append(x.of[k.def], h)
 		}
 		h.rows = append(h.rows, n)
 		own := x.routes(row.EntryIDs)
@@ -181,6 +184,13 @@ func newRegistered(w *homeWords) *registered {
 		h.own, h.tied = x.distinct(h.own), x.distinct(h.tied)
 		own := setOf(h.own)
 		h.tied = slices.DeleteFunc(h.tied, func(id string) bool { return own[id] })
+	}
+	for _, routed := range []bool{true, false} {
+		for _, h := range x.groups {
+			if h.routed() == routed {
+				x.of[h.def] = append(x.of[h.def], h)
+			}
+		}
 	}
 	inside := make([]map[int]bool, len(x.v.Definitions))
 	for d := range x.v.Definitions {
@@ -374,14 +384,15 @@ func beside(row *analysis.Registration) bool {
 		!slices.Contains([]string{"not_for_requests", analysis.PlacementRunsUnmatched, "is_the_handler"}, row.Placement.Runs))
 }
 
-// runs words a placement; "" for none, and for a reader's that settles nothing. Which
+// runs words a placement; "" for none, and for a reader's that does not hold for each entry
+// of its row: a line can have a handler on each side of the function. Which
 // entries the answer of a model means comes with step 08.
 func runs(row *analysis.Registration) string {
 	if row.Placement == nil {
 		return ""
 	}
 	if byReader(row) {
-		if slices.Contains(row.Limits, analysis.RegistrationLimitObjectUnresolved) {
+		if row.Placement.Reach != "these_entries" || slices.Contains(row.Limits, analysis.RegistrationLimitObjectUnresolved) {
 			return ""
 		}
 		return map[string]string{
@@ -553,12 +564,7 @@ func (x *registered) routeFacts(entry string) (named, counts []factLine) {
 	seen := map[string]bool{}
 	for _, p := range x.proven[entry] {
 		row := &x.v.Saved.Registrations[p.row]
-		// The line of a reader's row can stand above the route and not name it.
-		verb := "Named"
-		if byReader(row) {
-			verb = "Recorded"
-		}
-		line := append(fact(verb+" for this "+unit+": "), x.subject(p.h)...)
+		line := append(fact("Recorded for this "+unit+": "), x.subject(p.h)...)
 		if row.SiteKind != analysis.RegistrationSiteReader {
 			line = append(line, factPart{Text: ", at " + spanWords(row.Site.Span)})
 		}
@@ -604,9 +610,11 @@ func (x *registered) routeFacts(entry string) (named, counts []factLine) {
 const registeredIntro = "These are facts about lines. Whether a function runs for a route is not established, unless its line says so, and no line says that a function protects something. " +
 	"The scan can miss lines, functions and routes. Where no problem is named, none is recorded inside."
 
-const noObjectHead = "Named for a route, on no object"
+const noObjectHead = "Recorded for a route, on no object"
 
-func noRouteHead(lines []rosterLine) string { return "Without a recorded route · " + functions(lines) }
+func noRouteHead(lines []rosterLine) string {
+	return "Without a recorded route, with a problem inside · " + functions(lines)
+}
 
 // functions counts the functions of lines: one can stand on two objects.
 func functions(lines []rosterLine) string {
@@ -629,20 +637,25 @@ type roster struct {
 	Functions []rosterLine
 }
 
-// rosterLine is one function on the list, with the entries that its rows hold.
+// rosterLine is one function on the list, with the entries that its rows hold and their count.
 type rosterLine struct {
 	def     int
 	Anchor  string
 	Line    factLine
 	Entries []string
+	Count   string
 }
 
 // rosters gives the objects with a recorded route in saved order, then the functions that
-// stand on none, and apart from them every function without a recorded route.
+// stand on none, and apart from them the functions with a problem inside that no line ties to
+// a route. The others are a count of scanWords.
 func (x *registered) rosters() (out []roster, rest []rosterLine) {
 	on := map[*analysis.RegistrationObject][]rosterLine{}
 	for _, h := range x.groups {
-		alone := len(h.own)+len(h.tied) == 0
+		alone := !h.routed()
+		if alone && (x.of[h.def][0].routed() || len(x.problems[h.def]) == 0) {
+			continue
+		}
 		line := x.subject(h)
 		for i := range line {
 			line[i].Anchor = ""
@@ -652,7 +665,7 @@ func (x *registered) rosters() (out []roster, rest []rosterLine) {
 		}
 		words, _ := x.said(len(h.tied) == 0, h)
 		line = joinFacts(slices.Concat([]factLine{append(line, factPart{Text: "."})}, words, x.problemLinks(h.def)))
-		l := rosterLine{def: h.def, Anchor: x.anchor(h), Line: line, Entries: h.own}
+		l := rosterLine{def: h.def, Anchor: x.anchor(h), Line: line, Entries: h.own, Count: x.counted(h.own)}
 		if alone {
 			rest = append(rest, l)
 			continue
@@ -700,6 +713,15 @@ func (x *registered) scanWords() []factLine {
 	if len(rows) == 0 {
 		out = append(out, fact("Registered functions were not recorded by this scan."))
 	}
+	quiet := 0
+	for d, groups := range x.of {
+		if !groups[0].routed() && len(x.problems[d]) == 0 {
+			quiet++
+		}
+	}
+	if quiet > 0 {
+		out = append(out, fact(fmt.Sprintf("Further functions without a recorded route and without a recorded problem, only counted: %d.", quiet)))
+	}
 	if n := x.v.Saved.UntiedWithoutObject + x.v.Saved.UntiedLeftOut; n > 0 {
 		out = append(out, fact(fmt.Sprintf("Further lines that hand over a function, without a recorded route, counted and not saved: %d.", n)))
 	}
@@ -713,5 +735,5 @@ func (x *registered) scanWords() []factLine {
 
 // registeredConsoleWords count the registered functions for the terminal line of a scan.
 func registeredConsoleWords(r *analysis.AnalysisReport) string {
-	return plural(len(analysis.BuildRegistrationView(r).Definitions), "registered function") + " listed as facts"
+	return plural(len(analysis.BuildRegistrationView(r).Definitions), "registered function") + " recorded"
 }

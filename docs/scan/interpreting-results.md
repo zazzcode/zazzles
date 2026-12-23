@@ -649,7 +649,7 @@ function runs for a route or protects it, and it changes no count, result or ord
 
 | Where | What you see |
 |---|---|
-| Below the rows of shared code and middleware | The folded list **Registered functions, such as middleware**: for each object with a recorded route its entries, the functions handed to it with their lines, and links to the problems inside them. Functions without a recorded route stand behind one count |
+| Below the rows of shared code and middleware | The folded list **Registered functions, such as middleware**: for each object with a recorded route its entries, the functions handed to it with their lines, and links to the problems inside them. Of the functions without a recorded route it lists those with a problem inside and counts the rest |
 | On a row or a problem inside such a function | The kind **Registered function** on the row, and a sentence that names the lines and the object |
 | On a route or another entry with a handler | **Other functions, facts about lines**: the functions that a line names for this entry, or that the scan read as a step of it, and one count for the rest of its object. A function entry has none, because the scan knows no handler for it |
 
@@ -668,22 +668,22 @@ For the [small shop](how-it-works/introduction.md#one-example-a-small-shop), whe
 
 How to read the other sentences:
 
-- **"Named for this route: `check` (auth.js:3), at app.js:9"**: a line that belongs to the route names the
-  function. It can stand in the call of the route, or be a mark or a base class of its controller. The saved
-  row does not tell these apart: read the line.
-- **"Recorded for 3 routes"**: the saved rows of the function hold these routes. It is no count of routes that
-  reach it. That count stands under **Entries behind it** and has only entries that the scan followed into the
+- **"Recorded for this route: `check` (auth.js:3), at app.js:9"**: the scan saved this line for the route. It can
+  stand in the call of the route or above it, or be a mark or a base class of its controller. A line can also
+  remove the function from the route, such as `->withoutMiddleware(...)` in Laravel. The saved row does not
+  tell these apart: read the line.
+- **"Recorded for 3 routes"**: the same, counted at the function. It is no count of routes that reach it. That count stands under **Entries behind it** and has only entries that the scan followed into the
   function, so the two can differ.
 - **"Routes: not established"**: the problem is real work, but the scan cannot say which routes it concerns.
   Read the named line in your code to find them.
 - **"Runs before the handler (read from the registration order)"**: an existing reader, such as the one for
-  Express, read the order of this route.
+  Express, read the order for each entry of this line. A line with a handler on each side of the function has
+  no such sentence.
 - **"The result of `limiter()`"**: the line calls `limiter()` and hands over what it returns.
 - **"A line that names it is inside a branch or loop"**, **"Only selected entries were scanned"** and similar
   sentences name what the scan did not read.
 
-The text output has the same sentences, and only the count of the functions without a recorded route.
-SARIF has none of them. The JSON report has the [rows](findings-schema.md#registered-functions).
+The text output has the same sentences. SARIF has none of them. The JSON report has the [rows](findings-schema.md#registered-functions).
 
 <a id="xss-and-remediation-view"></a>
 

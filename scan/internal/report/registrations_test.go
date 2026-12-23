@@ -169,19 +169,20 @@ var wordingStates = []string{
 	"`clean` (clean.js:1), at server.js:80.",
 	"the result of `limiter` (clean.js:20), at server.js:81.",
 	"`bus` · 3 entries (2 routes, 1 GraphQL operation) · 3 functions",
-	"Named for a route, on no object · 1 function",
+	"Recorded for a route, on no object · 1 function",
 	"Values handed to it that could not be followed to a function: 3.",
 	"Values from packages handed to it: 2.",
 	"Handed to `app` at server.js:9.",
 	"Entries that were not saved: 5.",
 	"Only selected entries were scanned. Entries outside the selection: 4.",
-	"Without a recorded route · 3 functions",
+	"Without a recorded route, with a problem inside · 2 functions",
+	"Further functions without a recorded route and without a recorded problem, only counted: 1.",
 	"Further lines that hand over a function, without a recorded route, counted and not saved: 8.",
 	"A file of tests was not read: lines in it can be missing.",
 	// On a route.
 	"Handed to `app`, the object of this route: 4 functions, whether they run here is not established.",
-	"Named for this route: the result of `limiter` (clean.js:20), at server.js:81; whether it runs here is not established.",
-	"Named for this route: `Base()` (guard.js:160), at server.js:40; whether it runs here is not established. Problem inside: line 162 SQL Injection.",
+	"Recorded for this route: the result of `limiter` (clean.js:20), at server.js:81; whether it runs here is not established.",
+	"Recorded for this route: `Base()` (guard.js:160), at server.js:40; whether it runs here is not established. Problem inside: line 162 SQL Injection.",
 }
 
 // TestHTMLRegistrations is 07.2 on the page: each state of the wording table with exactly its
@@ -341,7 +342,7 @@ func TestRegistrationProblems(t *testing.T) {
 		t.Errorf("the two problems of publicScope() do not both say %q", want)
 	}
 	marked := rowOfEntry(t, page, "r05")
-	if !strings.Contains(spoken(marked), "Named for this route: `AccessGuard` (access.js:1), at server.js:40; whether it runs here is not established.") || strings.Contains(marked, `data-registered="problem"`) {
+	if !strings.Contains(spoken(marked), "Recorded for this route: `AccessGuard` (access.js:1), at server.js:40; whether it runs here is not established.") || strings.Contains(marked, `data-registered="problem"`) {
 		t.Error("the method of a marked class: its route names the mark, and its problem is no problem of a registered function")
 	}
 	// The route line leads to the problem, and the problem to the function's line.
@@ -467,6 +468,46 @@ func TestRegistrationCardUntied(t *testing.T) {
 	}
 }
 
+// TestRegistrationCounts holds what each count of the list counts: functions, not lines, and
+// a function that one line ties to a route is not among those without a route.
+func TestRegistrationCounts(t *testing.T) {
+	x := newRegisteredFixture(1)
+	x.object("app", 100, "r00")
+	x.object("jobs", 200)
+	flawed := func(name string, line int) analysis.Location {
+		fn := x.function(name, "lib.js", line)
+		x.functionEntry("f-"+name, name, "lib.js", line)
+		impactRecord(x.r, "f-"+name, "lib.js", line+2, fn, "needs_review")
+		return regAt("lib.js", line)
+	}
+	audit, lone := flawed("audit", 10), flawed("lone", 40)
+	x.row(5, "audit", audit, "jobs", analysis.ObjectTieNone)
+	x.row(10, "audit", audit, "app", analysis.ObjectTieAll)
+	x.row(11, "audit", audit, "app", analysis.ObjectTieAll).ResultHanded = true
+	x.row(20, "lone", lone, "jobs", analysis.ObjectTieNone)
+	x.row(21, "lone", lone, "jobs", analysis.ObjectTieNone).ResultHanded = true
+	x.row(30, "quiet", regAt("lib.js", 70), "jobs", analysis.ObjectTieNone)
+	x.row(31, "quiet", regAt("lib.js", 70), "jobs", analysis.ObjectTieNone).ResultHanded = true
+	r := x.save()
+	page := renderSharedHTML(t, r)
+	for medium, said := range map[string]string{"page": spoken(page), "text": renderText(r)} {
+		for _, want := range []string{"`app` · 1 route · 1 function", "with a problem inside · 1 function", "only counted: 1."} {
+			if !strings.Contains(said, want) {
+				t.Errorf("%s: no count %q", medium, want)
+			}
+		}
+	}
+	ids := map[string]bool{}
+	for _, m := range htmlIDPattern.FindAllStringSubmatch(page, -1) {
+		ids[m[1]] = true
+	}
+	for _, m := range htmlHrefPattern.FindAllStringSubmatch(page, -1) {
+		if !ids[m[1]] {
+			t.Errorf("a link leads to %s, which is no element", m[1])
+		}
+	}
+}
+
 // TestRouteLinesOfPlacements holds what a route may say of a placement: only a reader's
 // record, on an object that the scan followed, says that a function runs there; the answer of
 // a model never does, and a row that it puts beside the entries is in no count of a route.
@@ -479,6 +520,8 @@ func TestRouteLinesOfPlacements(t *testing.T) {
 	unread.Placement, unread.Limits = placed("reader", "before_the_handler", "these_entries"), []string{"object_unresolved"}
 	reader := x.row(30, "matched", regAt("lib.js", 40), "app", analysis.ObjectTieNone, "r00")
 	reader.SiteKind, reader.Placement = analysis.RegistrationSiteReader, placed("reader", "before_the_handler", "these_entries")
+	// The reader records the order, but not for each entry of the line.
+	x.row(60, "unsure", regAt("lib.js", 200), "app", analysis.ObjectTieNone, "r00").Placement = placed("reader", "before_the_handler", "cannot_tell")
 	x.row(40, "counted", regAt("lib.js", 60), "app", analysis.ObjectTieAll)
 	for n, runs := range []string{"not_for_requests", "answers_unmatched_requests", "is_the_handler"} {
 		x.row(50+n, runs, regAt("lib.js", 80+20*n), "app", analysis.ObjectTieAll).Placement = placed("model", runs, "cannot_tell")
@@ -486,8 +529,9 @@ func TestRouteLinesOfPlacements(t *testing.T) {
 	r := x.save()
 	for medium, said := range map[string]string{"page": spoken(rowOfEntry(t, renderSharedHTML(t, r), "r00")), "text": entryText(t, renderText(r), "r00")} {
 		for _, want := range []string{
-			"Named for this route: `answered` (lib.js:1), at server.js:10; " + unknown,
+			"Recorded for this route: `answered` (lib.js:1), at server.js:10; " + unknown,
 			"Recorded for this route: `unread` (lib.js:20), at server.js:20; " + unknown,
+			"Recorded for this route: `unsure` (lib.js:200), at server.js:60; " + unknown,
 			"Recorded for this route: `matched` (lib.js:40). Runs before the handler (read from the registration order).",
 			"Handed to `app`, the object of this route: 1 function, " + unknown,
 		} {

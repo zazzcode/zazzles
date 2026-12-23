@@ -332,11 +332,11 @@ func (t *textWriter) labels(ids []string) string {
 }
 
 // registered writes the registered functions: each object with what its lines hand to it,
-// a count of those without a recorded route, and the sentences about the whole scan.
+// those without a recorded route that have a problem inside, and the sentences about the whole scan.
 func (t *textWriter) registered() {
 	rosters, rest := t.reg.rosters()
-	if n := len(t.reg.v.Definitions); n > 0 {
-		t.printf("registered functions: %d. %s\n", n, registeredIntro)
+	if len(t.reg.v.Definitions) > 0 {
+		t.printf("registered functions: %s\n", registeredIntro)
 	}
 	for _, r := range rosters {
 		name := noObjectHead
@@ -355,7 +355,10 @@ func (t *textWriter) registered() {
 		}
 	}
 	if len(rest) > 0 {
-		t.printf("%s, listed in findings.html\n", noRouteHead(rest))
+		t.printf("%s\n", noRouteHead(rest))
+	}
+	for _, l := range rest {
+		t.printf("  - %s\n", l.Line)
 	}
 	for _, l := range t.reg.scanWords() {
 		t.printf("%s\n", l)

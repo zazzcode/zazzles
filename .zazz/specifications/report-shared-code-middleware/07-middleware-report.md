@@ -120,7 +120,7 @@ Routes
   publicScope() · function entry   apps/gateway/src/edge/edge.ts:62      2 problems · Review
     Registered function publicScope(), handed to `fastify` at edge.ts:109. Routes: not established.
   GET /orders
-    Named for this route: requireLogin (middleware/auth.js:6), at orders.js:12; whether it runs here is not established.
+    Recorded for this route: requireLogin (middleware/auth.js:6), at orders.js:12; whether it runs here is not established.
     Handed to `app`, the object of this route: 9 functions, whether they run here is not established   [Roster]
 ```
 
@@ -274,7 +274,7 @@ reports written by hand.
   - A flaw inside a middleware or protection, such as a check that can be bypassed, is a
     problem inside a registered function. It stands on the card of the function when two or more
     entries reach it, else at its entry: repair it once, then check each route.
-  - A function that runs for a route is a fact on the route's record: “Named for this
+  - A function that runs for a route is a fact on the route's record: “Recorded for this
     route”, “not established” or “inside a branch or loop”. It never makes a result Protected by itself.
     The model judges, for the operation, whether the code it reads covers the claim.
   - No comparison of routes stands here: which routes lack a function that others have is the
@@ -282,10 +282,9 @@ reports written by hand.
   The packet carries the same facts in `registrations` and `objects`. No new field is needed.
 - **What a route record lists** (the owner's bar, decision D-B of the 06 revision). A route
   record names a registered function only by these rows:
-  - **Its proven rows.** Each row whose `entry_ids` hold the route: “Named for this route:
+  - **Its proven rows.** Each row whose `entry_ids` hold the route: “Recorded for this route:
     `requireLogin`”, with the run state of the placement table below. The row does not tell a call
-    from a mark or a base class, so the words do not either. A reader's row says “Recorded for this
-    route”, since its line can stand above the route.
+    from a mark or a base class, so the words do not either.
   - **Its settled rows, from 08 on.** Each row whose model answer settles the route, with the words
     of the answer and “(model answer)”.
   - **One count line for each object of the route.** The rows tied to the route only by the
@@ -293,8 +292,8 @@ reports written by hand.
     object of this route: 9 functions, whether they run here is not established”, with a link
     to the object's roster, which lists each such row once.
   - **Nothing else.** A function without a recorded route is never on a route record: it stands
-    behind one folded count of the shared code part. The scan-wide counts `untied_left_out` and
-    `untied_without_object` stand once in that part, as one sum.
+    on the folded list when it has a problem inside, and in one count when it has none. The
+    scan-wide counts `untied_left_out` and `untied_without_object` stand once in that part, as one sum.
   - **Nothing on a function entry.** The scan knows no handler for it, so no function can be said to
     run before it.
 
@@ -374,9 +373,9 @@ reports written by hand.
   | Once above the list, for all of it | “These are facts about lines. Whether a function runs for a route is not established, unless its line says so, and no line says that a function protects something. The scan can miss lines, functions and routes. Where no problem is named, none is recorded inside.” |
   | Tie by own lines or by a reader's record (`entry_ids`), at the function | “Recorded for N routes; whether it runs for them is not established” |
   | Tie by the same object, no settling answer | “handed to `bus` at file:line” (below its object only “at file:line”). “N routes are recorded on `bus`; whether it runs for them is not established” |
-  | No tie | “Routes: not established” at its problem; behind the count “Without a recorded route · N functions” on the list |
-  | A route that a row's `entry_ids` hold, no reader's record | “Named for this route: `x` (file:line), at file:line; whether it runs here is not established” |
-  | The same from a reader | “Recorded for this route: `x` (file:line), at file:line. Runs before the handler (read from the registration order)”. At the function only when its object ties no other route |
+  | No tie | “Routes: not established” at its problem; on the list “Without a recorded route, with a problem inside · N functions”, or, without a problem, only in the count “Further functions without a recorded route and without a recorded problem, only counted: N” |
+  | A route that a row's `entry_ids` hold | “Recorded for this route: `x` (file:line), at file:line; whether it runs here is not established” |
+  | The same from a reader, with `reach` `these_entries` | “Recorded for this route: `x` (file:line), at file:line. Runs before the handler (read from the registration order)”. With another `reach` the line above: a line can have a handler on each side of the function. At the function only when its object ties no other route |
   | The count line of a route's object | “Handed to `app`, the object of this route: N functions, whether they run here is not established” |
   | `untied_without_object` and `untied_left_out`, one sum | “Further lines that hand over a function, without a recorded route, counted and not saved: N” |
   | Entries left out by selection | “Only selected entries were scanned. Entries outside the selection: N” |
@@ -922,3 +921,10 @@ once. (4) “holds N recorded routes”, “No recorded entry shares its line or
 established” are gone: the row does not hold them, or they say nothing. (5) No line on function entries, no limit at the
 count line of an object, file and line for objects with one name. The points (2) and (5) of the entry above no longer
 hold.
+
+2026-12-23 · Review pass 2 of the page · (1) A reader's “Runs before the handler” stands only with `reach`
+`these_entries`: on a line with two handlers it was said of both, also of the one before the check. (2) “Recorded
+for” is the one word for a row that holds an entry, on the route and at the function; “Named for” is gone. (3) Of the
+functions without a recorded route only those with a problem inside are listed. A function that one line ties to a
+route is not among them. (4) A line can also remove a function from a route, such as `withoutMiddleware`; the saved
+row does not say so. The guide names it, and telling them apart is work for the scanner.

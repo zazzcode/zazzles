@@ -257,7 +257,7 @@ listed after the rows, with the number of
 place on a card. Without a card the line begins with the problems:
 
 ```text
-scan: shared code and middleware: 2 places on 2 cards, each card reached by 2+ entries, hold 2 problems to check (vulnerable=0 exposed=0 poor-practice=0 review=2); problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; 0 registered functions listed as facts; see Shared code and middleware in findings.html
+scan: shared code and middleware: 2 places on 2 cards, each card reached by 2+ entries, hold 2 problems to check (vulnerable=0 exposed=0 poor-practice=0 review=2); problems to check in all 4 (settings 0, single entries 2); 1 function the input passes through and 0 wrappers listed as facts; 0 registered functions recorded; see Shared code and middleware in findings.html
 ```
 
 [Fields and diagnostic codes](findings-schema.md#run-manifest) ·

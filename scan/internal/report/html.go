@@ -218,7 +218,7 @@ type htmlShared struct {
 	// about the whole scan.
 	Objects    []htmlRoster
 	Registered []factLine
-	// NoRoute are the registered functions without a recorded route.
+	// NoRoute are the lines of the functions with a problem inside and without a recorded route.
 	NoRoute     []htmlRosterLine
 	NoRouteHead string
 	// RegisteredFunctions counts the registered functions of the scan.

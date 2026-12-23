@@ -78,13 +78,13 @@ The first two were changed after a look at sample applications that are also cou
 
 ## What the build and its reviews taught
 
-The prototype became `parse/page_calls.go` and one reader for each language ([contract](../../specifications/scan/page-calls.md)). Three reviews found 11 rocks. None was about the idea or the
+The prototype became `parse/page_calls.go` and one reader for each language ([contract](../../specifications/scan/page-calls.md)). Four reviews found 12 rocks. None was about the idea or the
 questions. All were about what stands around the call:
 
 - **A name says "this page", not "this is a render".** Loggers, caches, queues, routes and modules have the names of pages too. `require('./user')` even has the path of one. What helped were signs that need no list of
   packages: a key with a colon is no file, a value without a name has no place in a page, and a file without a place for a value is no answer to a name without an extension.
-- **"Set earlier on the object" mixes pages.** `end('mail', ['q' => $q])` and `assign('user', ['name' => $name])` look the same. The first fix let such a call set nothing, and lost the real page of the second. Now it
-  sets its values for other pages, and the later call wins with a value of the same name.
+- **"Set earlier on the object" mixes pages.** `end('mail', ['q' => $q])` and `assign('user', ['name' => $name])` look the same. The first fix let such a call set nothing, and lost the real page of the second. The second fix
+  let it set everything, and gave the next page the message of an error page. What helped was to ask how a page reaches the value: only as `user`, by the text of the call. Ask that first, before a rule about calls.
 - **A weak sign must not use up a limit.** A scan reads at most 2,000 functions without a route. Functions that only name a page took the places of functions with an SQL query, in all three languages. The review saw it in PHP only.
   They are read last now. A new reason to read a function needs a test at the limit.
 - **A fix can take away what the scanner knew.** One fix changed the protection of an output that was right before. Three of the fixes of the second review broke something, so the third round took code back.

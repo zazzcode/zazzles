@@ -49,15 +49,16 @@ Stored values (step 3). Finding the template folder from the names in the other 
 3. **One page or none.** Exactly one file of the application may have the name, by rule 4 of [step 2](unread-page-output.md#1-rules), with all its extensions (`songs/show` is
    `songs/show.blade.php`). The file needs markup or a template tag outside of code. When the text leaves out the
    extension, the file also needs a place that writes a value: `settings` is a key before it is the file `settings.xml`. Braces in a style sheet or a script are no such place. The calling file is never its own page. Two texts of one call that each name a page give none.
-4. **Which values count.** A value whose name no shown part of the page uses gives no record, and the request object handed over as it is, is no value. These count, under
+4. **Which values count.** A value whose name no shown part of the page uses gives no record, and the request object handed over as it is, is no value. By a name it is one, as every parameter of a function without a route:
+   nobody says there what `request=request` is, and the page has to use the name. These count, under
    the name that the page gets where that is known:
    - the arguments of the call. A value that stands there by itself, without a name, does not count, unless it is a whole part of the request, such as `req.query`: `cache.set('list', q)` hands one
      value to a key, and a page gets its values by names;
-   - what was set earlier on the same object: `view.set('q', q); view.show('list')`. A call with one text and one value only sets a value, also when the text is the name of a page.
-     So does `assign('user', ['name' => $name])`, which names a page `user.tpl` as well: the call has its own record for that page, and the value counts for the other pages of the object. What
-     was set before the variable got a new object does not count, and a value that the later call hands over itself stands for one of the same name that was set before;
+   - what was set earlier on the same object: `view.set('q', q); view.show('list')`. A call with one text and one value gives the value that name (`SetBy`), also when a page has the name:
+     a later page reaches `assign('user', ['name' => $name])` as `user`, and the names inside of it do not count then. All else that a call hands to the page that it names stays with that page:
+     the message of `show('error.tpl', ['message' => $m])` is not in the next page. What was set before the variable got a new object does not count;
    - what is handed later to the object that the naming call made: `view('list')->with('q', $q)`, `t = load('list.pt'); t.fill(q=q)`. An object that two calls can have made has no page. Where a later call shows that same page, the later call has the value. In PHP a statement that
-     hands over only fixed values, such as `$view->cacheFor(60)`, shows nothing, and the value stays where it was set;
+     hands over only fixed values, such as `$view->cacheFor(60)`, shows nothing, and the value stays where it was set. `$view->render(true)` cannot be told from it;
    - what the handler returns, when a decorator or an attribute of it has the name.
 5. **No second record.** A value that another record of the same call, or of an output of the same page, already has is left out. Two values are the same when they start at
    the same source and the same field of it: two fields of one request object are two values. When the result of the page call reaches an output that has its own record, as in
@@ -74,7 +75,8 @@ Stored values (step 3). Finding the template folder from the names in the other 
 9. **The content type of a page call is `unknown`**, because only the question establishes that the response is a page. The gate accepts `unknown` for this contract and for no other.
 10. **Status.** The rules of step 2 decide after `renders_page`. `not_this_operation` at the existing floor gives Not applicable for the record of a page call. For an output
     that a page call feeds it changes nothing: that output was asked about before, without a page. Only when the code sets no content type it is Review. Everything else is Review. Without a model the report says that the code may render the page.
-11. **Requests of other records keep their bytes.**
+11. **Requests of other records keep their bytes.** One exception is older than this rule: all records of a function without a route share one context, and each adds the conditions around it. A new record in the
+    function, of any kind, can so change the ID and the request of another one.
 12. **A function without a known route** is read when it holds a call that names a page, also one without a value, as in `$page->display('list.tpl')`. The number of functions that a scan reads is limited, so
     a function that is read only for the name of a page comes after all others. It never takes the place of one with a dangerous call. A function that stands in the handler of a known route is not: the
     route reads it too, and what a package gives such a function, as the rows of a query, is no request value.

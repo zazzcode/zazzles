@@ -311,13 +311,11 @@ func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templ
 
 // PageValue is a value on its way to a page, under the name that the page gets it, or "" when that
 // is not known. Alone says that the call gets one value by itself, neither by a name nor as a whole
-// part of the request: no page can name it. Page is the file that the call itself names, if any. V is
-// the value of the reader.
+// part of the request: no page can name it. V is the value of the reader.
 type PageValue[V any] struct {
 	Name  string
 	Value V
 	Alone bool
-	Page  string
 }
 
 // PageSets keeps the values that calls set on an object, for a later call on the same object that
@@ -372,20 +370,25 @@ func (s *PageSets[V]) Any(object string, since, at uint) bool {
 	return false
 }
 
-// Handed returns what a call gives to a page: its own values, and what was set on its object before.
-// A call that names a page itself sets values too, because assign('user', { name }) can be a value
-// whose name a page has as well. The call has its record for that page, so the value counts for other
-// pages only. What the call hands over under a name stands for what was set under it before; fixed are
-// the names of its fixed values that own does not have.
-func (s *PageSets[V]) Handed(own []PageValue[V], fixed []string, object string, since, at uint, page string) []PageValue[V] {
-	out := slices.Clone(own)
-	for _, h := range s.Before(object, since, at) {
-		given := func(o PageValue[V]) bool { return o.Name != "" && o.Name == h.Name }
-		if h.Page != page && !slices.ContainsFunc(own, given) && !slices.Contains(fixed, h.Name) {
-			out = append(out, h)
+// SetBy returns the values that a call sets on its object, for the pages that later calls name. texts
+// are the fixed texts of the call, handed is what it hands over, given are the same values with their
+// arguments as they are, and named says that the call names a page itself.
+//
+// A call with one text and one value gives the value that name: assign('user', user). The name can be the
+// name of a page too, and assign('user', { name }) then looks like show('error', { message }). A later page
+// can reach the value of both only as user or error, so it gets that name and never the names inside. What
+// any other call hands to the page that it names stays with that page.
+func SetBy[V any](texts []string, handed []PageValue[V], given []V, named bool) []PageValue[V] {
+	if len(texts) == 1 && len(given) == 1 && (named || len(handed) == 0 || len(handed) == 1 && handed[0].Name == "") {
+		if named && strings.ContainsAny(texts[0], "./") {
+			return nil // user.tpl is the name of a file and of no value
 		}
+		return []PageValue[V]{{Name: texts[0], Value: given[0]}}
 	}
-	return out
+	if named {
+		return nil
+	}
+	return handed
 }
 
 // Before returns the values that were set on the object before this place and after since, where its

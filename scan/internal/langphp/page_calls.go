@@ -54,9 +54,11 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	}
 	texts := f.pageTexts(phpField(n, "arguments"))
 	var handed []pageHanded
+	var given []phpValue
 	for i, a := range nodes {
 		if _, ok := phpStringLiteral(f.module, a); !ok && !phpIsClosure(a) && a.Kind() != "comment" {
 			handed = append(handed, f.handedValue(a, values[i])...)
+			given = append(given, values[i])
 		}
 	}
 	// Only the reader's own path to a render says that a call is one. A redirect gives a response too.
@@ -65,23 +67,19 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 		return // the reader knows the call, and it is no render
 	}
 	object, key, since := f.pageObject(n)
-	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) && !f.set.pageSets.Any(key, since, n.StartByte()) {
+	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) || slices.ContainsFunc(given, func(v phpValue) bool { return phpTextFromOutside(v) })
+	if !outside && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
-	}
-	// assign('cake', $cake) gives a value its name. The name can be the name of a page too, and the
-	// call still only sets the value.
-	set := handed
-	if len(texts[0]) == 1 && len(handed) == 1 && handed[0].Name == "" {
-		set = []pageHanded{{Name: texts[0][0], Value: handed[0].Value}}
 	}
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
 		page, ok = f.calledPage(texts)
 	}
+	set := parse.SetBy(texts[0], handed, given, ok)
 	for _, h := range set {
 		if key != "" && h.Name != "" && phpTextFromOutside(h.Value) {
-			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: page.Page.Span.File, Value: phpTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: phpTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
 		}
 	}
 	if at := n.Parent(); len(nodes) > 0 && !phpTakesValue(nodes) && at != nil && at.Kind() == "expression_statement" {
@@ -94,7 +92,7 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 		}
 	}
 	if ok {
-		f.recordPage(p, page, f.set.pageSets.Handed(handed, nil, key, since, n.StartByte(), page.Page.Span.File), start)
+		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
 	}
 }
 

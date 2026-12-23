@@ -36,10 +36,12 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 	}
 	texts := f.pageTexts(args)
 	var handed []pageHanded
+	var given []value
 	for i, v := range values {
 		a := args.NamedChild(uint(i))
 		if _, ok := stringLiteral(a, f.module.src); !ok && !isFunction(a) && a.Kind() != "comment" {
 			handed = append(handed, f.handedValue(a, v)...)
+			given = append(given, v)
 		}
 	}
 	p := pagePlace{at: n, callee: fn}
@@ -51,23 +53,19 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 		return
 	}
 	object, key, since := f.pageObject(fn)
-	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) && !f.set.pageSets.Any(key, since, n.StartByte()) {
+	outside := slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) || slices.ContainsFunc(given, func(v value) bool { return len(v.deps) > 0 })
+	if !outside && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
-	}
-	// set('q', q) gives a value its name. The name can be the name of a page too, and the call still
-	// only sets the value.
-	set := handed
-	if len(texts[0]) == 1 && len(handed) == 1 && handed[0].Name == "" {
-		set = []pageHanded{{Name: texts[0][0], Value: handed[0].Value}}
 	}
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
 		page, ok = f.calledPage(texts)
 	}
+	set := parse.SetBy(texts[0], handed, given, ok)
 	for _, h := range set {
 		if key != "" && h.Name != "" && len(h.Value.deps) > 0 {
-			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: page.Page.Span.File, Value: f.transfer(h.Value, "call_argument_dependency", n)})
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: f.transfer(h.Value, "call_argument_dependency", n)})
 		}
 	}
 	if !f.reachesResponse(n, fn, args) {
@@ -80,7 +78,7 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 		}
 	}
 	if ok {
-		f.recordPage(p, page, f.set.pageSets.Handed(handed, nil, key, since, n.StartByte(), page.Page.Span.File), start)
+		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
 	}
 }
 

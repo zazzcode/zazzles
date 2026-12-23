@@ -297,3 +297,33 @@ func TestSettlePageCalls(t *testing.T) {
 		}
 	}
 }
+
+// TestSetBy: under which names the values of a call reach a later page of the same object.
+func TestSetBy(t *testing.T) {
+	inside := []PageValue[string]{{Name: "name", Value: "n"}}
+	for name, tt := range map[string]struct {
+		texts  []string
+		handed []PageValue[string]
+		given  []string
+		named  bool
+		want   string
+	}{
+		"a value with its name":            {[]string{"q"}, []PageValue[string]{{Value: "v", Alone: true}}, []string{"v"}, false, "q=v"},
+		"a parameter with its name":        {[]string{"q"}, nil, []string{"v"}, false, "q=v"},
+		"a name that a page has too":       {[]string{"user"}, inside, []string{"all"}, true, "user=all"},
+		"a name that no page has":          {[]string{"user"}, inside, []string{"all"}, false, "name=n"},
+		"a file":                           {[]string{"user.tpl"}, inside, []string{"all"}, true, ""},
+		"a path":                           {[]string{"a/user"}, inside, []string{"all"}, true, ""},
+		"a page with two values":           {[]string{"user"}, inside, []string{"all", "more"}, true, ""},
+		"values without a text":            {nil, inside, []string{"all"}, false, "name=n"},
+		"the page is named by two strings": {[]string{"user", "html"}, inside, []string{"all"}, true, ""},
+	} {
+		got := ""
+		for _, h := range SetBy(tt.texts, tt.handed, tt.given, tt.named) {
+			got += h.Name + "=" + h.Value
+		}
+		if got != tt.want {
+			t.Errorf("%s: %q, want %q", name, got, tt.want)
+		}
+	}
+}

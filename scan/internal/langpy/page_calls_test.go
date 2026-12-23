@@ -90,7 +90,7 @@ func TestPageCallForms(t *testing.T) {
 		"a log of Python":             {"log = logging.getLogger('list'); request.out = log.info('list', {'q': ARG}); return ''", "", ""},
 		"values by themselves":        {"request.out = show.page('list', ARG, request.args['n']); return ''", "", ""},
 		"two pages of one object":     {"p = show.new(); request.a = p.end('mail', q=ARG); request.out = p.end('list', q='fixed'); return ''", "p.end('mail', q=ARG) | web/mail.pt |", pageSource},
-		"a value named like a page":   {"p = show.new(); p.put('mail', {'n': ARG}); request.out = p.end('list'); return ''", "p.end('list') | web/list.pt |", pageSource},
+		"an error page before":        {"p = show.new(); request.a = p.end('mail', {'q': ARG}); request.out = p.end('list', n='fixed'); return ''", "p.end('mail', {'q': ARG}) | web/mail.pt |", pageSource},
 		"one page shown two times":    {"p = show.new(); request.a = p.end('list', q=ARG); request.out = p.end('list'); return ''", "p.end('list', q=ARG) | web/list.pt |", pageSource},
 		"set on a page, then shown":   {"p = show.load('list'); p.put('q', ARG); request.out = p.end(); return ''", "p.end() | web/list.pt | app.py show.load('list')", pageSource},
 		"a page that is a function":   {"request.out = show.load('list')(q=ARG); return ''", "show.load('list')(q=ARG) | web/list.pt | app.py show.load('list')", pageSource},
@@ -287,5 +287,22 @@ func TestPageFunctionsAreReadLast(t *testing.T) {
 	}
 	if kinds["command_execution_candidate"] != 1 || kinds["xss_candidate"] != analysis.MaxFunctionEntries-1 {
 		t.Errorf("%v", kinds)
+	}
+}
+
+// TestValueNamedLikeAPage: a value can have the name of a page. The page that is shown later reaches it
+// by that name. What another call hands to a page of its own stays there. The function has no route.
+func TestValueNamedLikeAPage(t *testing.T) {
+	for body, want := range map[string]string{
+		"v.put('user', {'name': a})\n    return v.show('profile')":                                    "v.show('profile') | web/profile.pt |",
+		"v.put('user', a)\n    return v.show('profile')":                                              "v.show('profile') | web/profile.pt |",
+		"v.put('q', a)\n    return v.show('list')":                                                    "v.show('list') | web/list.pt |",
+		"if not a:\n        return v.show('error', {'message': b})\n    return v.show('list', q='x')": "v.show('error', {'message': b}) | web/error.pt |",
+	} {
+		got, _ := pageCallTexts(t, map[string]string{"web/user.pt": "<p>${name}</p>", "web/profile.pt": "<p>${user.name}</p>", "web/list.pt": "<p>${q} ${message}</p>", "web/error.pt": "<p>${message}</p>",
+			"app.py": "import made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})
+		if strings.Join(got, "\n") != want {
+			t.Errorf("%s: %q, want %q", body, got, want)
+		}
 	}
 }

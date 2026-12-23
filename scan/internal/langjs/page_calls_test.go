@@ -85,7 +85,7 @@ func TestPageCallForms(t *testing.T) {
 		"set on a page that answers":  {"const p = new show.Page(res); p.set('q', req.query.q); p.set('list', req.query.n); p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
 		"values by themselves":        {"res.view('list', req.query.q, req.query.n)", "", ""},
 		"two pages of one object":     {"const p = show.open(); res.locals.a = p.end('mail', { q: req.query.q }); res.locals.b = p.end('list', { q: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |", "req.query.q"},
-		"a value named like a page":   {"const p = show.open(); p.put('mail', { n: req.query.n }); res.locals.out = p.end('list')", "p.end('list') | web/list.mst |", "req.query.n"},
+		"an error page before":        {"const p = show.open(); if (req.query.q) { res.locals.a = p.end('mail', { q: req.query.q }) } res.locals.b = p.end('list', { n: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |", "req.query.q"},
 		"one page shown two times":    {"const p = show.open(); res.locals.a = p.end('list', { q: req.query.q }); res.locals.b = p.end('list')", "p.end('list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
 		"set on a page, then shown":   {"const p = show.load('list'); p.set('q', req.query.q); res.locals.out = p.end()", "p.end() | web/list.mst | app.js show.load('list')", "req.query.q"},
 		"a page that is a function":   {"res.locals.out = show.load('list')({ q: req.query.q })", "show.load('list')({ q: req.query.q }) | web/list.mst | app.js show.load('list')", "req.query.q"},
@@ -333,5 +333,24 @@ func TestPageFunctionsAreReadLast(t *testing.T) {
 	}
 	if kinds["command_execution_candidate"] != 1 || kinds["xss_candidate"] != 4 {
 		t.Errorf("%v", kinds)
+	}
+}
+
+// TestValueNamedLikeAPage: a value can have the name of a page. The page that is shown later reaches it
+// by that name. What another call hands to a page of its own stays there. The function has no route.
+func TestValueNamedLikeAPage(t *testing.T) {
+	pages := map[string]string{"package.json": "{}", "web/user.mst": "<p>{{{ name }}}</p>", "web/profile.mst": "<p>{{{ user.name }}}</p>", "web/list.mst": "<p>{{{ q }}} {{ message }}</p>", "web/error.mst": "<p>{{ message }}</p>"}
+	for body, want := range map[string]string{
+		"const v = pages.open(res); v.put('user', { name: a }); return v.show('profile')":                                 "v.show('profile') | web/profile.mst |",
+		"const v = pages.open(res); v.put('user', a); return v.show('profile')":                                           "v.show('profile') | web/profile.mst |",
+		"const v = pages.open(res); v.put('q', a); return v.show('list')":                                                 "v.show('list') | web/list.mst |",
+		"const v = pages.open(res); if (!a) { return v.show('error', { message: b }) } return v.show('list', { q: 'x' })": "v.show('error', { message: b }) | web/error.mst |",
+	} {
+		pages["app.js"] = "const pages = require('made-up');\nexports.run = function (res, a, b) { " + body + " };"
+		got, _ := pageCallTexts(t, pages)
+		got = slices.DeleteFunc(got, func(g string) bool { return strings.HasPrefix(g, "v.put(") })
+		if strings.Join(got, "\n") != want {
+			t.Errorf("%s: %q, want %q", body, got, want)
+		}
 	}
 }

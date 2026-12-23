@@ -51,7 +51,7 @@ func TestPageCallForms(t *testing.T) {
 		"a new object":                {"$p = new Pages(); $p->put('q', $_GET['q']); $p = new Pages(); $p->end('list.tpl');", ""},
 		"values by themselves":        {"shown('list', $_GET['q'], $_GET['n']);", ""},
 		"two pages of one object":     {"$p = new Pages(); $p->end('mail.tpl', ['q' => $_GET['q']]); $p->end('list.tpl', ['q' => 'fixed']);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |"},
-		"a value named like a page":   {"$p = new Pages(); $p->put('mail', ['n' => $_GET['q']]); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"an error page before":        {"$p = new Pages(); if ($_GET['a']) { $p->end('mail.tpl', ['q' => $_GET['q']]); exit; } $p->end('list.tpl', ['n' => 1]);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |"},
 		"one page shown two times":    {"$p = new Pages(); $p->end('list.tpl', ['q' => $_GET['q']]); $p->end('list.tpl');", "$p->end('list.tpl', ['q' => $_GET['q']]) | web/list.tpl |"},
 		"set, then something fixed":   {"$p = shown('list'); $p->put('q', $_GET['q']); $p->cacheFor(60); $p->put('n', 'x'); return $p;", "$p->put('q', $_GET['q']) | web/list.tpl | s.php shown('list')"},
 		"shown with a fixed value":    {"$p = shown('list'); $p->put('q', $_GET['q']); $out = $p->end('html');", "$p->end('html') | web/list.tpl | s.php shown('list')"},
@@ -319,6 +319,24 @@ func TestPageCallOfAKnownCall(t *testing.T) {
 			if u.Kind == "xss_candidate" {
 				t.Errorf("%s: %s", call, u.Sink.Text)
 			}
+		}
+	}
+}
+
+// TestValueNamedLikeAPage: a value can have the name of a page. The page that is shown later reaches it
+// by that name. What another call hands to a page of its own stays there. The function has no route.
+func TestValueNamedLikeAPage(t *testing.T) {
+	for body, want := range map[string]string{
+		"$v->put('user', ['name' => $a]); $v->show('profile.tpl');":                                    "$v->show('profile.tpl') | web/profile.tpl |",
+		"$v->put('user', $a); $v->show('profile.tpl');":                                                "$v->show('profile.tpl') | web/profile.tpl |",
+		"$v->put('q', $a); $v->show('list.tpl');":                                                      "$v->show('list.tpl') | web/list.tpl |",
+		"if (!$a) { $v->show('error', ['message' => $b]); return; } $v->show('list.tpl', ['q' => 1]);": "$v->show('error', ['message' => $b]) | web/error.tpl |",
+	} {
+		got, _ := pageCallTexts(t, map[string]string{"web/user.tpl": "<p>{$name}</p>", "web/profile.tpl": "<p>{$user.name}</p>", "web/list.tpl": "<p>{$q} {$message}</p>", "web/error.tpl": "<p>{$message}</p>",
+			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})
+		got = slices.DeleteFunc(got, func(g string) bool { return strings.HasPrefix(g, "$v->put(") })
+		if strings.Join(got, "\n") != want {
+			t.Errorf("%s: %q, want %q", body, got, want)
 		}
 	}
 }

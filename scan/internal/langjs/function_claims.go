@@ -193,17 +193,13 @@ func (b *claimBody) writes(left *sitter.Node, names map[string]bool) bool {
 // properties, in the write and in each read, is told apart: not after m[k] = clean(m[k]), and
 // not when m.a = clean(m.a) is read as m['a'] or through const { a } = m.
 func replaced(left *sitter.Node, u *analysis.CandidateUse, src []byte) bool {
-	member := memberPath(left.Utf8Text(src))
-	if member == "" {
-		return false
-	}
-	root, _, _ := strings.Cut(member, ".")
+	root, _, _ := strings.Cut(memberPath(left.Utf8Text(src)), ".") // empty for a key: no read has it
 	source := slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Text == root })
 	for _, d := range u.Dependencies {
 		if source && d.Source.Text != root {
 			continue // another parameter
 		}
-		if reads, named := memberReads(d, root); !named || len(reads) == 0 {
+		if len(memberReads(d, root)) == 0 {
 			return false
 		}
 	}
@@ -237,8 +233,8 @@ func otherMember(n *sitter.Node, u *analysis.CandidateUse, src []byte) bool {
 		if d.Source.Text != root {
 			continue
 		}
-		reads, named := memberReads(d, root)
-		if !named || len(reads) == 0 || slices.ContainsFunc(reads, func(read string) bool {
+		reads := memberReads(d, root)
+		if len(reads) == 0 || slices.ContainsFunc(reads, func(read string) bool {
 			return strings.HasPrefix(read, member) || strings.HasPrefix(member, read)
 		}) {
 			return false
@@ -248,9 +244,9 @@ func otherMember(n *sitter.Node, u *analysis.CandidateUse, src []byte) bool {
 	return other
 }
 
-// memberReads are the members of root that a dependency reads on its way. It reports false when
-// a member is read that is not named by its properties.
-func memberReads(d analysis.Dependency, root string) ([]string, bool) {
+// memberReads are the members of root that a dependency reads on its way. There are none when it
+// also reads a member that is not named by its properties.
+func memberReads(d analysis.Dependency, root string) []string {
 	var reads []string // req.query.a replaces req.query, which was read on the way to it
 	for _, t := range d.Transfers {
 		if t.Kind != "property_read" {
@@ -258,7 +254,7 @@ func memberReads(d analysis.Dependency, root string) ([]string, bool) {
 		}
 		read := memberPath(t.Text)
 		if read == "" {
-			return nil, false
+			return nil
 		}
 		if len(reads) > 0 && strings.HasPrefix(read, reads[len(reads)-1]) {
 			reads = reads[:len(reads)-1]
@@ -267,7 +263,7 @@ func memberReads(d analysis.Dependency, root string) ([]string, bool) {
 			reads = append(reads, read)
 		}
 	}
-	return reads, true
+	return reads
 }
 
 var plainMember = regexp.MustCompile(`^[\w$]+(\??\.[\w$]+)+$`)
@@ -362,7 +358,7 @@ func knownCall(m *sourceModule, n *sitter.Node) bool {
 	if n == nil || n.Kind() != "call_expression" {
 		return false
 	}
-	if _, ok := nodePathModuleOp(m, n); ok || nodeDecodeCall(m, n) || nodeRealpathCall(m, n) {
+	if _, ok := nodePathModuleOp(m, n); ok || nodeRealpathCall(m, n) {
 		return true
 	}
 	if fn := n.ChildByFieldName("function"); fn != nil && fn.Kind() == "member_expression" && fn.ChildByFieldName("property").Utf8Text(m.src) == "toString" {

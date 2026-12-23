@@ -243,12 +243,17 @@ func TestJSFunctionEntryWithTwoOperations(t *testing.T) {
 	}
 	for name, body := range map[string]string{
 		"a read of the written member": "m.a = m.a.trim(); exec('ls ' + m.a)", "a write of another member": "m.done = true; exec('ls ' + m.a)",
-		"another parameter": "n[0] = clean(n[0]); exec('ls ' + m.a)",
+		"a write of one of two parameters": "n.b = n.b.trim(); exec('ls ' + m.a + n.b)",
+		"another parameter":                "n[0] = clean(n[0]); exec('ls ' + m.a)",
 	} {
 		u := functionEntryStatus(t, "function job (m, n) { "+body+" }\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
 		if got := u.Assessment.FindingStatus; got != "confirmed_vulnerability" {
 			t.Fatalf("%s: got %s: %+v", name, got, u.Assessment)
 		}
+	}
+	sent := functionEntryStatus(t, "function job (m) { m.send(m.a); fs.readFile(m.a, () => {}) }\non(job)\n", "path_traversal_candidate", "unsafe", "cannot_tell")
+	if got := sent.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+		t.Fatalf("a response beside the operand: got %s: %+v", got, sent.Assessment)
 	}
 	for _, value := range []string{"path.join('files', m.a)", "decodeURIComponent(m.a)", "fs.realpathSync(m.a)"} {
 		u := functionEntryStatus(t, "const path = require('path')\nfunction job (m) { fs.readFile("+value+", () => {}) }\non(job)\n", "path_traversal_candidate", "unsafe", "cannot_tell")

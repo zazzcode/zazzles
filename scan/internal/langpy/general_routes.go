@@ -295,7 +295,7 @@ func (g *generalReader) add(m *pythonModule, at *sitter.Node, paths, verbs []str
 			}
 			further := false
 			if h.node != nil {
-				if methods, further = g.take(h.pythonDefinition, path, methods, g.registrar(m, at, site)); len(methods) == 0 {
+				if methods, further = g.take(h.pythonDefinition, path, methods, registrar(m, at, site)); len(methods) == 0 {
 					continue
 				}
 			}
@@ -328,8 +328,8 @@ func (g *generalReader) tooMany(at analysis.Span) {
 }
 
 // take returns the methods that a handler has no entry for on a path yet, and notes them.
-// further says that the path had one before. Then only the object that registered the first
-// adds a method: cache.delete('/a', show) is no route. A route without a method and one with
+// further says that the path had one before. Then only the registrar of the first adds a
+// method: cache.delete('/a', show) is no route. A route without a method and one with
 // a method are the same: the first one stays.
 func (g *generalReader) take(d pythonDefinition, path string, methods []string, by string) (free []string, further bool) {
 	key := d.key() + "|" + strings.Trim(path, "/")
@@ -348,55 +348,34 @@ func (g *generalReader) take(d pythonDefinition, path string, methods []string, 
 	return free, further
 }
 
-// registrar names what a registration is called on: app in app.get and in @app.post,
-// self.app in the methods of one class. Rows have the same one in one list, and calls
-// without an object, Route('/a', show) and kit.Route('/a', show) of a module, when they call
-// the same function. When the code does not say what it is, as in kit.App().get, the
-// registration has a name of its own (site).
-func (g *generalReader) registrar(m *pythonModule, at *sitter.Node, site string) string {
+// registrar tells which registrations can stand for one object: those with the same text
+// before the method, app in app.get and in @app.post, in the same block. A block binds a name
+// once, as a rule, so this needs no scopes. A call without an object, Route('/a', show), and
+// a function of an imported module, kit.get, keep their whole name: kit.doc is no route. Rows
+// belong to their list. With a call or an index in the text, kit.App().get, the registration
+// has a name of its own (site).
+func registrar(m *pythonModule, at *sitter.Node, site string) string {
 	if at.Kind() == "decorator" {
 		at = at.NamedChild(0)
 	}
 	if at.Kind() == "tuple" {
 		return fmt.Sprintf("rows %s:%d", m.file, at.Parent().StartByte())
 	}
-	object := at.ChildByFieldName("function")
-	if object.Kind() == "attribute" {
-		of := object.ChildByFieldName("object")
-		if imp, ok := m.imports[pyText(m, of)]; !ok || imp.name != "" { // else import kit: a module
-			object = of
-		}
+	text := pyText(m, at.ChildByFieldName("function"))
+	first, _, object := strings.Cut(text, ".")
+	if imp, ok := m.imports[first]; object && (!ok || imp.name != "") { // else import kit: a module
+		text = text[:strings.LastIndex(text, ".")]
 	}
-	root := object
-	for root.Kind() == "attribute" {
-		root = root.ChildByFieldName("object")
-	}
-	if root.Kind() != "identifier" {
+	if strings.ContainsAny(text, "([") {
 		return site
 	}
-	name, first := pyText(m, object), pyText(m, root)
 	for p := at.Parent(); p != nil; p = p.Parent() {
 		switch p.Kind() {
-		case "lambda":
-			return site
-		case "class_definition":
-			if first == "self" {
-				return fmt.Sprintf("%s:%d:%s", m.file, p.StartByte(), name)
-			}
-		case "function_definition":
-			if first != "self" && m.localNamesOf(p).others[first] {
-				return fmt.Sprintf("%s:%d:%s", m.file, p.StartByte(), name)
-			}
+		case "module", "block", "lambda", "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
+			return fmt.Sprintf("%s:%d:%s", m.file, p.StartByte(), text)
 		}
 	}
-	if q := g.set.qualified(m, name); q != "" {
-		return q
-	}
-	target, key := g.set.resolve(m, name, 0)
-	if target == nil {
-		return site
-	}
-	return target.file + ":" + key
+	return site
 }
 
 // remember keeps the first route of a class, for the class itself and then for its bases.

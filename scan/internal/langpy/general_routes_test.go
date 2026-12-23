@@ -160,10 +160,10 @@ func TestOneHandlerOnOnePathWithTwoMethods(t *testing.T) {
 	}
 }
 
-// A further method counts only when the same object registers it. A cache, a client or a
+// A further method counts only with the same text before it, in the same block. A cache, a client or a
 // check that gets the path and the handler too gives no method.
-func TestAFurtherMethodComesFromTheSameObject(t *testing.T) {
-	const functions = "import os\nimport kit\nfrom kit import Route, web\ndef show(request, a):\n    os.system(a)\napp = kit.App()\n"
+func TestAFurtherMethodStandsInTheSameBlock(t *testing.T) {
+	const functions = "import os\nimport kit\nfrom kit import Route, web, get, post\ndef show(request, a):\n    os.system(a)\napp = kit.App()\n"
 	const mark = "\ndef page(d):\n    os.system(d)"
 	get, both := []string{"GET /a"}, []string{"GET /a", "POST /a"}
 	for source, want := range map[string][]string{
@@ -178,17 +178,18 @@ func TestAFurtherMethodComesFromTheSameObject(t *testing.T) {
 		"ROUTES = [('GET', '/a', show)]\nCHECKED = [('POST', '/a', show)]":     get,
 		"queue.put(('/a', show, 'GET'))\nqueue.put(('/a', show, 'POST'))":      get,
 
-		"@kit.get('/a')\n@kit.doc('/a', methods=['PUT'])" + mark: get,
+		"@kit.get('/a')\n@kit.doc('/a', methods=['PUT'])" + mark:         get,
+		"@kit.web.get('/a')\n@kit.web.doc('/a', methods=['PUT'])" + mark: get,
 
-		// The same object: by its name, its path of attributes, its class or its file.
+		// The same text before the method, in the same block.
 		"@app.get('/a')\n@app.post('/a')" + mark:                                                                                          both,
 		"app.get('/a', show)\n@app.post('/b')" + mark + "\napp.post('/a', show)":                                                          {"GET /a", "POST /a", "POST /b"},
 		"app.router.add_get('/a', show)\napp.router.add_post('/a', show)":                                                                 both,
 		"ROUTES = [kit.Route('/a', show, methods=['GET']), kit.Route('/a', show, methods=['POST'])]":                                      both,
 		"ROUTES = [web.get('/a', show), web.post('/a', show)]":                                                                            both,
 		"def setup(web):\n    web.get('/a', show)\n    web.post('/a', show)":                                                              both,
-		"def setup(web):\n    def more():\n        web.post('/a', show)\n    web.get('/a', show)":                                         {"GET /a", "POST /a"},
-		"class S:\n    def one(self):\n        self.app.get('/a', show)\n    def two(self):\n        self.app.post('/a', show)":           both,
+		"def setup(web):\n    def more():\n        web.post('/a', show)\n    web.get('/a', show)":                                         {"POST /a"},
+		"class S:\n    def one(self):\n        self.app.get('/a', show)\n    def two(self):\n        self.app.post('/a', show)":           get,
 		"ROUTES = [Route('/a', show, methods=['GET']), Route('/a', show, methods=['POST'])]":                                              both,
 		"ROUTES = [('GET', '/a', show), ('POST', '/a', show)]":                                                                            both,
 		"kit.App().add('/a', show, methods=['GET', 'POST'])":                                                                              both,
@@ -198,6 +199,33 @@ func TestAFurtherMethodComesFromTheSameObject(t *testing.T) {
 		"app.router.add_get('/a', show)\napp.cache.add_post('/a', show)":                                                                  get,
 		"app.test().get('/a', show)\napp.test().post('/a', show)":                                                                         get,
 		"RUN = lambda web: web.get('/a', show)\nweb.post('/a', show)":                                                                     get,
+
+		// The same name for another object, in another block.
+		"app.get('/a', show)\ndef f():\n    with kit.cache() as app:\n        app.delete('/a', show)":                     get,
+		"app.get('/a', show)\nasync def f():\n    async with kit.cache() as app:\n        app.delete('/a', show)":         get,
+		"app.get('/a', show)\ndef f():\n    try:\n        pass\n    except kit.E as app:\n        app.delete('/a', show)": get,
+		"app.get('/a', show)\ndef f():\n    from kit.cache import app\n    app.delete('/a', show)":                        get,
+		"app.get('/a', show)\ndef f():\n    import kit.cache as app\n    app.delete('/a', show)":                          get,
+		"app.get('/a', show)\ndef f():\n    if (app := kit.Cache()):\n        app.delete('/a', show)":                     get,
+		"app.get('/a', show)\ndef f(x):\n    match x:\n        case kit.C() as app:\n            app.delete('/a', show)":  get,
+		"app.get('/a', show)\ndef f():\n    def app():\n        pass\n    app.delete('/a', show)":                         get,
+		"app.get('/a', show)\nany(app.delete('/a', show) for app in kit.caches)":                                          get,
+		"app.get('/a', show)\nALL = [app.delete('/a', show) for app in kit.caches]":                                       get,
+		"app.get('/a', show)\nALL = {app.delete('/a', show) for app in kit.caches}":                                       get,
+		"app.get('/a', show)\nALL = {app: app.delete('/a', show) for app in kit.caches}":                                  get,
+		"app.get('/a', show)\nRUN = lambda app: app.delete('/a', show)":                                                   get,
+		"app.get('/a', show)\nclass B:\n    app = kit.Cache()\n    app.delete('/a', show)":                                get,
+		"class A:\n    r = kit.App()\n    r.get('/a', show)\nclass B:\n    r = kit.Cache()\n    r.delete('/a', show)":     get,
+		"def one(self):\n    self.r.get('/a', show)\ndef two(self):\n    self.r.delete('/a', show)":                       get,
+		"APPS['a'].get('/a', show)\nAPPS['a'].delete('/a', show)":                                                         get,
+
+		// LIMIT: the same object in a block of its own, and functions as marks.
+		"app.get('/a', show)\nif kit.debug:\n    app.post('/a', show)": get,
+		"@get('/a')\n@post('/a')" + mark:                               get,
+
+		// LIMIT: a new value for the name, and two lines of a cache before the route.
+		"app.get('/a', show)\napp = kit.Cache()\napp.delete('/a', show)":       {"DELETE /a", "GET /a"},
+		"cache.get('/a', show)\ncache.delete('/a', show)\napp.get('/a', show)": {"DELETE /a", "GET /a"},
 
 		// LIMIT: a line of the same object that is no registration, and a second router.
 		"app.get('/a', show)\napp.before_request('/a', show, methods=['POST'])": both,
@@ -211,17 +239,17 @@ func TestAFurtherMethodComesFromTheSameObject(t *testing.T) {
 			}
 		})
 	}
-	const home, there, other = "import kit\napp = kit.App()\n", "from main import app\n", "import kit\napp = kit.App()\n"
-	const more = "from views import show\napp.post('/a', show)\n"
-	views := "import os\ndef show(request, a):\n    os.system(a)\n"
-	for name, tt := range map[string]struct {
-		more string
-		want []string
-	}{"the object of another file": {there + more, both}, "an object with the same name": {other + more, get}} {
+	const views = "import os\ndef show(request, a):\n    os.system(a)\n"
+	const one, two = "from views import show\napp.get('/a', show)\n", "from views import show\napp.post('/a', show)\n"
+	for name, files := range map[string]map[string]string{
+		"LIMIT: the object of another file": {"main.py": "import kit\napp = kit.App()\n" + one, "more.py": "from main import app\n" + two},
+		"two packages":                      {"s1/r.py": "from ext import app\n" + one, "s2/r.py": "from ext import app\n" + two},
+		"two packages, relative":            {"s1/r.py": "from .ext import app\n" + one, "s2/r.py": "from .ext import app\n" + two},
+	} {
 		t.Run(name, func(t *testing.T) {
-			r := pythonReport(t, map[string]string{"main.py": home + "from views import show\napp.get('/a', show)\n", "more.py": tt.more, "views.py": views})
-			if got := routeNames(r); !slices.Equal(got, tt.want) {
-				t.Errorf("routes %q, want %q", got, tt.want)
+			files["views.py"] = views
+			if got := routeNames(pythonReport(t, files)); !slices.Equal(got, get) {
+				t.Errorf("routes %q, want %q", got, get)
 			}
 		})
 	}
@@ -249,6 +277,20 @@ func TestAFurtherMethodTakesNoPlaceAtTheLimit(t *testing.T) {
 	r := pythonReport(t, map[string]string{"main.py": source.String()})
 	if got := routeNames(r); len(got) != 3333 || !slices.Contains(got, "GET /last") || !slices.Contains(got, "GET /a1699") || !gapKind(r.Gaps, "work_limit") {
 		t.Errorf("%d routes, the last one: %t, the gap: %t", len(got), slices.Contains(got, "GET /last"), gapKind(r.Gaps, "work_limit"))
+	}
+}
+
+// The last call that fits can have more methods than there is room for.
+func TestACallWithSeveralMethodsAtTheLimit(t *testing.T) {
+	var source strings.Builder
+	source.WriteString("import kit\napp = kit.App()\ndef show(request, a):\n    pass\n")
+	for i := range 3332 {
+		fmt.Fprintf(&source, "app.get('/a%d', show)\n", i)
+	}
+	source.WriteString("app.post('/a1', show)\napp.add('/last', show, methods=['GET', 'POST', 'PUT', 'DELETE'])\n")
+	r := pythonReport(t, map[string]string{"main.py": source.String()})
+	if got := routeNames(r); len(got) != 3336 || !slices.Contains(got, "DELETE /last") || slices.Contains(got, "POST /a1") || !gapKind(r.Gaps, "work_limit") {
+		t.Errorf("%d routes, the last one: %t, the further one: %t", len(got), slices.Contains(got, "DELETE /last"), slices.Contains(got, "POST /a1"))
 	}
 }
 

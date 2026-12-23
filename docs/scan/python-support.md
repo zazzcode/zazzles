@@ -73,15 +73,18 @@ The form of a call does not always say which function is the handler. The scan t
 
 With `app.add_url_rule('/files', view_func=show, schema=Item)` the route is shown without code, because `Item` is the last.
 
-One handler on one path has a route for each method that the same object registers: `app.get('/files', show)` and `app.post('/files', show)` give
-`GET /files` and `POST /files`. Two rows of one list do too. The same method again gives no second route. Neither does a call without a method
-beside one with a method: the first of the two stays. Limits:
+One handler on one path has a route for each method when the same text stands before the method in the same block:
+`app.get('/files', show)` and `app.post('/files', show)` give `GET /files` and `POST /files`, and so do two rows of one list. Any other line for
+the same handler and path gives no further route, because it is often none: `cache.delete('/files', show)`. Limits:
 
-- A line of another object gives no further method, because it is often no route: `cache.delete('/files', show)`, `@limiter.limit('/files', methods=['POST'])`.
-  So `router.get('/files', show)` and `app.post('/files', show)` give one route, the first, also when the first line is the one of the cache. The
-  functions of a module count as different objects: `import kit` with `kit.get('/files', show)` and `kit.post('/files', show)` gives `GET /files`.
-- A line of the same object that registers no route can give a wrong method: `app.before_request('/files', show, methods=['POST'])`.
-- A handler that a framework's own reader has on the same full path gets no further method from such a line.
+- Missing: a method in another file, another function or method of the class, or under an `if` or `for` of its own; `router.get` with `app.post`;
+  `APPS['a'].get` with `APPS['a'].post`; functions of a module, `kit.get` with `kit.post`, or `@get` with `@post` after `from kit import get, post`.
+- Wrong: a line on the same object that registers nothing, `app.before_request('/files', show, methods=['POST'])`; a line after the name got a new
+  value in the same block, `app = Cache()`.
+- When the line of a cache or a check stands first, its methods count and those of the route are missing: `cache.get`, `cache.delete` and then
+  `app.post` give `GET /files` and `DELETE /files`.
+- A call without a method and one with a method are one route, the first. A handler that a framework's own reader has on the same full path gets no
+  further method.
 
 The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
 `include` are known by name, with the prefixes of included files.

@@ -32,7 +32,7 @@ func (p *needsPyPI) RoundTrip(req *http.Request) (*http.Response, error) {
 			map[string]any{"filename": name + "-" + v + ".tar.gz", "yanked": false, "digests": map[string]string{"sha256": strings.Repeat("b", 64)}},
 		}
 	}
-	document := map[string]any{"info": map[string]any{"name": name}, "releases": files}
+	document := map[string]any{"info": map[string]any{"name": name, "project_urls": map[string]string{"Source": "https://github.com/pypi/" + name}}, "releases": files}
 	if len(parts) == 4 {
 		p.asked = append(p.asked, name+"@"+parts[2])
 		requires, ok := p.requires[name+"@"+parts[2]]
@@ -203,6 +203,8 @@ func TestTargetNeeds(t *testing.T) {
 			[]model.NeedsMove{{Package: "b", Range: ">=2", Pinned: "1", Marker: `extra == "x-Y"`}}},
 		{"extra that bundles another", "a[all]==1\nb==1", `a[x]; extra == 'all'|b>=2; extra == 'x'`, on, false, "known",
 			[]model.NeedsMove{{Package: "b", Range: ">=2", Pinned: "1", Marker: `extra == 'x'`}}},
+		{"condition written the other way", "a[X_y]==1\nb==1", `b>=2; 'x.Y' == extra`, on, false, "known",
+			[]model.NeedsMove{{Package: "b", Range: ">=2", Pinned: "1", Marker: `'x.Y' == extra`}}},
 		{"unread lines", "a==1", `b>=2`, on, true, "partial", nil},
 	} {
 		in := pinnedInput{name: "requirements.txt", environment: tc.environment, pins: pins(tc.pins), incomplete: tc.incomplete}
@@ -242,5 +244,97 @@ func TestRequiresMovesFiles(t *testing.T) {
 				{Package: "itsdangerous", Range: ">=2.2", Reason: model.MoveNoExactVersion}}}})
 	if got != want || len(p.asked) != 1 {
 		t.Errorf("got  %s\nwant %s\nrequests %v", got, want, p.asked)
+	}
+}
+
+// A Pipfile.lock is compared, also with an extra written in another way. Another lockfile is not.
+func TestRequiresMovesPipfile(t *testing.T) {
+	parallel(t)
+	target := filepath.Join(t.TempDir(), "target")
+	uvProject(t, filepath.Join(target, "uv"), "urllib3", "2.7.0")
+	report := get(t, filepath.Join(target, "uv", "audit.json"))
+	put(t, filepath.Join(target, "pipenv", "audit.json"), report)
+	put(t, filepath.Join(target, "pipenv", "Pipfile.lock"), []byte(`{"_meta":{"pipfile-spec":6,"requires":{"python_version":"3.12"},"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
+		"default":{"urllib3":{"version":"==2.7.0","extras":["Foo_Bar"]},"blinker":{"version":"==1.4"},"click":{"version":"==7.0"}},"develop":{}}`))
+	registry := &needsPyPI{releases: map[string][]string{"urllib3": {"2.7.0", "2.8.1"}},
+		requires: map[string]string{"urllib3@2.8.1": `["blinker>=1.8; extra == 'foo-bar'","click>=8; python_version < '3.10'"]`}}
+	publishers := recordedPublishers(t)
+	env := testEnv()
+	env.advisoryTransport, env.packageTransport, env.publicPyPIDefaults = publishers, registry, func(string) bool { return true }
+	out, got := ingestPublishers(t, env, target, [][2]string{{"python", "pipenv"}, {"python", "uv"}}, "--remediation-facts")
+	if got.code != 0 {
+		t.Fatalf("exit %d\n%s", got.code, got.stderr)
+	}
+	projects := bundleFindings(t, out).Projects
+	want := []model.TargetNeeds{{Inputs: []string{"Pipfile.lock"}, Package: "urllib3", Version: "2.7.0", Extras: []string{"foo-bar"}, Target: "2.8.1", Python: "3.12", Status: "known",
+		Moves: []model.NeedsMove{{Package: "blinker", Range: ">=1.8", Pinned: "1.4", Marker: "extra == 'foo-bar'"}}}}
+	if !reflect.DeepEqual(projects[0].RequiresMoves, want) || projects[1].RequiresMoves != nil {
+		t.Errorf("%+v\n%+v", projects[0].RequiresMoves, projects[1].RequiresMoves)
+	}
+	if !slices.Contains(registry.asked, "urllib3@2.8.1") {
+		t.Errorf("requests: %v", registry.asked)
+	}
+}
+
+// Lines that Audit cannot read for certain leave the list open, and equal files share one entry.
+func TestRequiresMovesUncertain(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	for _, tc := range []struct {
+		name     string
+		files    map[string]string
+		requires string
+		inputs   int
+		status   string
+		moves    []model.NeedsMove
+	}{
+		// This repository installs pymongo.
+		{"repository name", map[string]string{"requirements.txt": "flask==1.0\ngit+https://github.com/mongodb/mongo-python-driver@3.13.0\n"}, `["pymongo>=4"]`, 1, "partial", nil},
+		{"unread condition", map[string]string{"requirements.txt": "flask==1.0\nblinker==1.4; platform_version != 'a:b'\n"}, `["blinker>=1.9"]`, 1, "partial", nil},
+		{"constraint without the condition", map[string]string{".python-version": "3.12.1\n", "constraints.txt": "blinker==1.4\n",
+			"requirements.txt": "-c constraints.txt\nflask==1.0\nblinker==1.4; python_version < '3.8'\n"}, `["blinker>=1.9"]`, 1, "known",
+			[]model.NeedsMove{{Package: "blinker", Range: ">=1.9", Pinned: "1.4", Constraint: "constraints.txt"}}},
+		{"equal files", map[string]string{"requirements.txt": "flask==1.0\nblinker==1.4\n", "requirements-dev.txt": "blinker==1.4\nflask==1.0\n"}, `["blinker>=1.9"]`, 2, "known",
+			[]model.NeedsMove{{Package: "blinker", Range: ">=1.9", Pinned: "1.4"}}},
+	} {
+		p := &needsPyPI{releases: map[string][]string{"flask": {"1.0", "3.1.3"}}, requires: map[string]string{"flask@3.1.3": tc.requires}}
+		out, _ := needsRun(t, p, true, tc.files, map[string]string{"flask": "3.1.3"}, "--remediation-facts")
+		got := bundleFindings(t, out).Projects[0].RequiresMoves
+		if len(got) != 1 || len(got[0].Inputs) != tc.inputs || got[0].Status != tc.status || !reflect.DeepEqual(got[0].Moves, tc.moves) || len(p.asked) != 1 {
+			t.Errorf("%s: %+v, requests %v", tc.name, got, p.asked)
+		}
+	}
+}
+
+// Declarations that name different Python versions leave the project's Python unknown.
+func TestRequiresMovesPythonConflict(t *testing.T) {
+	parallel(t)
+	target := filepath.Join(t.TempDir(), "target")
+	put(t, filepath.Join(target, "audit.json"), []byte(`{"results":[]}`))
+	put(t, filepath.Join(target, ".python-version"), []byte("3.9.18\n"))
+	put(t, filepath.Join(target, "Pipfile.lock"), []byte(`{"_meta":{"pipfile-spec":6,"requires":{"python_full_version":"3.12.1"},"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
+		"default":{"urllib3":{"version":"==2.7.0"},"blinker":{"version":"==1.4"}},"develop":{}}`))
+	registry := &needsPyPI{releases: map[string][]string{"urllib3": {"2.7.0", "2.8.1"}}, requires: map[string]string{"urllib3@2.8.1": `["blinker>=1.8; python_version < '3.10'"]`}}
+	env := testEnv()
+	env.advisoryTransport, env.packageTransport, env.publicPyPIDefaults = recordedPublishers(t), registry, func(string) bool { return true }
+	out, _ := ingestPublishers(t, env, target, [][2]string{{"python", "."}}, "--remediation-facts")
+	got := bundleFindings(t, out).Projects[0].RequiresMoves
+	if len(got) != 1 || got[0].Python != "" || len(got[0].Moves) != 1 || got[0].Moves[0].Reason != model.MoveConditionUnknown {
+		t.Errorf("%+v", got)
+	}
+	if text := string(get(t, filepath.Join(out, "digest.md"))); !strings.Contains(text, "The project's Python is unknown.") {
+		t.Error("digest.md does not say that the Python is unknown")
+	}
+}
+
+// A bundle of an earlier build has no answers, so it gets no list.
+func TestRequiresMovesOlderBundle(t *testing.T) {
+	b := bundle{candidates: &candidateEvidence{}}
+	if _, asked := b.targetRequirements("flask", "3.1.3", true); asked {
+		t.Error("an older bundle has an answer")
+	}
+	b.candidates.snapshot.TargetRequirements = map[string]freshness.TargetRequirements{}
+	if got, asked := b.targetRequirements("flask", "3.1.3", true); !asked || got.Reason != "metadata_missing" {
+		t.Errorf("%+v", got)
 	}
 }

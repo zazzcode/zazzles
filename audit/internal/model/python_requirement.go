@@ -27,7 +27,7 @@ func ParsePythonRequirement(text string) (PythonRequirement, bool) {
 	}
 	r := PythonRequirement{Name: PythonPackage(p[1]), Extras: p[2] != "", Marker: strings.TrimSpace(marker)}
 	for _, extra := range strings.Split(strings.Trim(p[2], "[]"), ",") {
-		if extra = pythonExtra(extra); extra != "" {
+		if extra = PythonExtra(extra); extra != "" {
 			r.ExtraNames = append(r.ExtraNames, extra)
 		}
 	}
@@ -42,19 +42,24 @@ func ParsePythonRequirement(text string) (PythonRequirement, bool) {
 	return r, true
 }
 
-var pythonExtraMarker = regexp.MustCompile(`(\bextra\s*(?:===?|!=)\s*)(?:'([^']*)'|"([^"]*)")`)
+var pythonExtraMarkers = []*regexp.Regexp{
+	regexp.MustCompile(`(\bextra\s*(?:===?|!=)\s*)(?:'([^']*)'|"([^"]*)")()`),
+	regexp.MustCompile(`()(?:'([^']*)'|"([^"]*)")(\s*(?:===?|!=)\s*extra\b)`),
+}
 
-// pythonExtra normalizes the name of an extra as Python compares it, or gives "" when it is none.
-func pythonExtra(name string) string { return PythonPackage(strings.TrimSpace(name)) }
+// PythonExtra normalizes the name of an extra as Python compares it, or gives "" when it is none.
+func PythonExtra(name string) string { return PythonPackage(strings.TrimSpace(name)) }
 
 // PythonRequirementActive decides whether a requirement of a release applies when a pin requests
 // the extras. known is false when a value the marker needs is not in the environment.
 func PythonRequirementActive(marker string, environment map[string]string, extras []string) (active, known bool) {
 	// The metadata can spell an extra another way than the pin.
-	marker = pythonExtraMarker.ReplaceAllStringFunc(marker, func(text string) string {
-		p := pythonExtraMarker.FindStringSubmatch(text)
-		return p[1] + `"` + pythonExtra(p[2]+p[3]) + `"`
-	})
+	for _, form := range pythonExtraMarkers {
+		marker = form.ReplaceAllStringFunc(marker, func(text string) string {
+			p := form.FindStringSubmatch(text)
+			return p[1] + `"` + PythonExtra(p[2]+p[3]) + `"` + p[4]
+		})
+	}
 	env := maps.Clone(environment)
 	if env == nil {
 		env = map[string]string{}

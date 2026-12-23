@@ -120,7 +120,8 @@ type pinnedInput struct {
 	name, python string
 	environment  map[string]string
 	pins         []inputPin
-	// incomplete marks lines that name no package, or an include that was not read.
+	// incomplete marks a line whose package, version or condition is not certain, or an include
+	// that was not read.
 	incomplete bool
 }
 
@@ -150,6 +151,9 @@ func (b bundle) pinnedInputs(i int) []pinnedInput {
 		}
 		graph := read(entry.Source, b.Raw[entry.Snapshot.Path])
 		in.environment = graph.Environment
+		// The baseline weighs the lockfile's own Python against the project's other declarations.
+		delete(in.environment, "python_version")
+		delete(in.environment, "python_full_version")
 		switch {
 		case version != "" && line:
 			in.environment["python_version"], in.environment["python_full_version"] = version, model.LinePrefix+version
@@ -158,17 +162,21 @@ func (b bundle) pinnedInputs(i int) []pinnedInput {
 		}
 		in.add(graph, "")
 		if entry.Source != "Pipfile.lock" {
+			in.addUnread(b.Raw[entry.Snapshot.Path], "")
 			// A pin of a constraints file is not in the snapshot, and pip obeys it.
 			for _, source := range entry.Sources {
-				in.add(read(source.Source, plainPins(b.Raw[source.Raw.Path])), source.Source)
+				data := plainPins(b.Raw[source.Raw.Path])
+				in.add(read(source.Source, data), source.Source)
+				in.addUnread(data, source.Source)
 			}
 		}
 		for _, l := range entry.NotAudited {
-			if name := model.PythonPackage(l.Package); name != "" && l.Kind != model.LineInclude {
+			name := model.PythonPackage(l.Package)
+			if name != "" {
 				in.pins = append(in.pins, inputPin{name: name})
-			} else {
-				in.incomplete = true
 			}
+			// The name of a line with a code host can be the repository's, not the package's.
+			in.incomplete = in.incomplete || name == "" || l.Host != "" || l.Kind == model.LineInclude
 		}
 		out = append(out, in)
 	}
@@ -177,11 +185,35 @@ func (b bundle) pinnedInputs(i int) []pinnedInput {
 
 func (in *pinnedInput) add(graph python.ProjectionGraph, constraint string) {
 	for _, e := range slices.Concat(graph.Flat, graph.Unlisted) {
-		if constraint != "" && slices.ContainsFunc(in.pins, func(p inputPin) bool { return p.name == e.Name && p.version == e.Version }) {
+		if constraint != "" && slices.ContainsFunc(in.pins, func(p inputPin) bool {
+			return p.name == e.Name && p.version == e.Version && p.marker == e.Marker
+		}) {
 			continue
 		}
-		extras := slices.Compact(slices.Sorted(slices.Values(e.ExtraNames)))
-		in.pins = append(in.pins, inputPin{name: e.Name, version: e.Version, marker: e.Marker, constraint: constraint, extras: extras})
+		var extras []string
+		for _, name := range e.ExtraNames {
+			extra := model.PythonExtra(name)
+			extras, in.incomplete = append(extras, extra), in.incomplete || extra == ""
+		}
+		slices.Sort(extras)
+		in.pins = append(in.pins, inputPin{name: e.Name, version: e.Version, marker: e.Marker, constraint: constraint, extras: slices.Compact(extras)})
+	}
+}
+
+// addUnread names the pins that the graph reader leaves out, such as one with a condition or a
+// version that Audit cannot read.
+func (in *pinnedInput) addUnread(data []byte, constraint string) {
+	for _, line := range run.ConfigLines(data) {
+		line = strings.TrimSpace(line)
+		if line == "" || line[0] == '#' || line[0] == '-' || !strings.Contains(line, "==") {
+			continue
+		}
+		r, ok := model.ParsePythonRequirement(line)
+		if !ok {
+			in.incomplete = true
+		} else if strings.HasPrefix(r.Specifier, "==") && !slices.ContainsFunc(in.pins, func(p inputPin) bool { return p.name == r.Name }) {
+			in.pins = append(in.pins, inputPin{name: r.Name, marker: r.Marker, constraint: constraint})
+		}
 	}
 }
 

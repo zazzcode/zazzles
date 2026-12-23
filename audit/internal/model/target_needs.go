@@ -69,7 +69,7 @@ var needsReasonTexts = map[string]string{
 	NeedsTargetTime:               "the time limit for these PyPI requests was reached",
 	NeedsNotStated:                "PyPI states no list for this release, which can also mean that the list is missing",
 	NeedsUnreadable:               "PyPI's list has an entry that Audit cannot read",
-	NeedsInputIncomplete:          "the input has lines without a readable package name, and a pin there is not compared",
+	NeedsInputIncomplete:          "the input has a line whose package, version or condition Audit cannot read for certain",
 	"release_identity_unverified": "PyPI's answer names another release",
 	"metadata_missing":            "PyPI's answer is not saved and the run was offline",
 	MoveConditionUnknown:          "it is unknown whether its condition holds",

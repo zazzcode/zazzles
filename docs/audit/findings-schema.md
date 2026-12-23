@@ -313,7 +313,7 @@ move. [How Audit compares the pins](reference/rules/ecosystems.md#pins-that-have
 | `package`, `version`, `extras`, `target` | The pin with its requested extras, and the recommended release: the record's own fix or the plan's target |
 | `python` | The project's Python version or line on which conditions were decided. Absent when it is unknown |
 | `status` | `known`: every requirement was compared. `partial`: some could not be. `unknown`: the requirements of the release are not known. Only `known` without `moves` says that no listed pin has to move |
-| `reason` | Why the requirements are unknown: `not_public`, `target_limit`, `target_time`, `requirements_not_stated`, `requirements_unreadable`, `release_identity_unverified` or a `metadata_` reason. With `partial`, `input_incomplete`: the file has lines without a readable package name |
+| `reason` | Why the requirements are unknown: `not_public`, `target_limit`, `target_time`, `requirements_not_stated`, `requirements_unreadable`, `release_identity_unverified` or a `metadata_` reason. With `partial`, `input_incomplete`: the file has a line whose package, version or condition Audit cannot read for certain |
 | `moves` | One row for each requirement that a pin excludes: `package`, `range`, `pinned`, and `constraint` when a constraints file holds the pin. `marker` is the condition PyPI states |
 | `moves[].reason` | Why it is unknown whether the pin has to move: `condition_unknown`, `pin_condition_unknown`, `no_exact_version` or `not_comparable`. Absent when it has to |
 

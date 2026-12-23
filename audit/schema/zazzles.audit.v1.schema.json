@@ -2292,7 +2292,7 @@
           ]
         },
         "reason": {
-          "description": "Why the requirements are unknown, or input_incomplete when the input has lines without a readable package name.",
+          "description": "Why the requirements are unknown, or input_incomplete when the input has a line whose package, version or condition Audit cannot read for certain.",
           "type": "string",
           "enum": [
             "not_public",

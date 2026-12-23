@@ -44,4 +44,6 @@ blinker 1.9 or later, and Audit did not say so. The agent learned it from a fail
 | AC5 | No request without `--remediation-facts` or for a package not proven public, also when only another file names an index | `TestRequiresMoves`, `TestRequiresMovesOtherIndex` |
 | AC6 | A replay gives the same list without a request, `audit compare` accepts the bundle, and `enrich` without the flag drops the list | `TestRequiresMoves` |
 | AC7 | `remediation.json` is the same whatever the release requires | `TestRequiresMoves` |
-| AC8 | Pins of includes and constraints files count; a line without an exact version is unknown | `TestRequiresMovesFiles`, `TestTargetNeeds` |
+| AC8 | Pins of includes and constraints files count; a line without an exact version is unknown, and a line that cannot be read for certain makes the list `partial` | `TestRequiresMovesFiles`, `TestRequiresMovesUncertain`, `TestTargetNeeds` |
+| AC9 | `Pipfile.lock` is compared, the other lockfiles are not, conflicting Python declarations leave the Python unknown, and a bundle of an earlier build gets no list | `TestRequiresMovesPipfile`, `TestRequiresMovesPythonConflict`, `TestRequiresMovesOlderBundle` |
+| AC10 | Text of a bundle is never markup in the reports | `TestNeedsAreEscaped` |

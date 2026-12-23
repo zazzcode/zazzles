@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
@@ -96,6 +98,9 @@ func TestTemplatesIntegration(t *testing.T) {
 			version := toolVersion(t, tool, env)
 			t.Logf("%s %s", tool, version)
 			cc := commandContext{tool: tool, version: version, confirmations: all}
+			if tool == "npm" {
+				cc.before = publishLimit(time.Now(), 24*60)
+			}
 			lockName := "package-lock.json"
 			install := "npm install --no-audit --no-fund"
 			if tool == "pnpm" {
@@ -113,7 +118,9 @@ func TestTemplatesIntegration(t *testing.T) {
 			r.Publish("zz-tool", stubRelease{Version: "1.0.0"})
 			// A second consumer pins another version of zz-child, so two versions are installed.
 			r.Publish("zz-child", stubRelease{Version: "0.9.0"})
-			r.Publish("zz-second", stubRelease{Version: "1.0.0", Deps: map[string]string{"zz-child": "0.9.0"}})
+			// zz-young is already locked and younger than the release-age limit: it must stay.
+			r.Publish("zz-young", stubRelease{Version: "1.0.0", Hours: 2})
+			r.Publish("zz-second", stubRelease{Version: "1.0.0", Deps: map[string]string{"zz-child": "0.9.0", "zz-young": "^1.0.0"}})
 			setup := func(t *testing.T) string {
 				dir := filepath.Join(t.TempDir(), "zz-app")
 				if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -135,7 +142,12 @@ func TestTemplatesIntegration(t *testing.T) {
 			r.Publish("zz-other.lib", stubRelease{Version: "1.0.1"})
 			r.Publish("@zz-scope/pkg", stubRelease{Version: "1.0.1"})
 			r.Publish("@zz-scope/direct", stubRelease{Version: "1.0.1"})
-			r.Publish("zz-parent", stubRelease{Version: "1.1.0", Deps: parentDeps})
+			// zz-parent 1.1.0 newly needs zz-new, whose newest release is too young.
+			newDeps := maps.Clone(parentDeps)
+			newDeps["zz-new"] = "^1.0.0"
+			r.Publish("zz-new", stubRelease{Version: "1.0.0"}, stubRelease{Version: "1.9.9", Hours: 1})
+			r.Publish("zz-child", stubRelease{Version: "1.9.9", Hours: 1})
+			r.Publish("zz-parent", stubRelease{Version: "1.1.0", Deps: newDeps})
 			r.Publish("zz-tool", stubRelease{Version: "1.1.0"})
 			fresh := func(t *testing.T) string {
 				dir := setup(t)
@@ -183,6 +195,12 @@ func TestTemplatesIntegration(t *testing.T) {
 					if !bytes.Contains(afterLock, []byte(want)) {
 						fail(template, "%s: lockfile lacks %s", name, want)
 					}
+				}
+				if cc.before != "" && bytes.Contains(afterLock, []byte("1.9.9")) {
+					fail(template, "%s: the lockfile holds a release younger than the limit", name)
+				}
+				if got := installedVersions(t, tool, filepath.Join(dir, lockName), "zz-young"); !slices.Equal(got, []string{"1.0.0"}) {
+					fail(template, "%s: installed zz-young %v, want the locked 1.0.0", name, got)
 				}
 				for _, choices := range manifestWants {
 					if !slices.ContainsFunc(choices, func(want string) bool { return bytes.Contains(afterManifest, []byte(want)) }) {

@@ -43,6 +43,9 @@ type Confirmations map[string]map[Template][]int
 //   - remove, run on 2026-12-08 (npm 12.2.0): npm uninstall dropped the declaration from the
 //     manifest and its copy from the lockfile and left the other dependencies locked, with no
 //     request beyond the local stub.
+//   - npm 12, rerun on 2026-12-23 (npm 12.2.0) with --before: install, refresh and both override
+//     templates brought in no release younger than the limit, also not for a package the target
+//     newly needs, and kept a locked package that is younger.
 //   - pnpm has no confirmed template on any version. TestPNPMCommandsIntegration in audit/cli
 //     (build tag pmintegration) ran pnpm add and pnpm remove with the real pnpm 11.25.0 and
 //     12.23.0 on 2026-12-22 and 23, on plans the real audit ingest and audit run made, over

@@ -35,6 +35,11 @@ making changes, including both dependency scopes and their original advisory IDs
   line than the maintained target. Check the blocking package and its runtime range.
   This is a planning decision, not missing evidence. Keep affected changes held
   until you have a verified route and do not recapture for it.
+- Read "Python wheels", "Python floor" and "Node floor" in the run conditions of `digest.md`.
+  They are warnings. For a package without a wheel for the new Python, plan the named release
+  together with the upgrade, or prove in a container that it builds. Raise a floor that locked
+  production packages do not support. No such line does not prove that all is well: Audit
+  reads affected Python packages only, and nothing for Yarn.
 - Record a measured release as a `--runtime-evidence` record
   (`zazzles.audit.runtime-observation/v1`) for the next authorized capture.
 

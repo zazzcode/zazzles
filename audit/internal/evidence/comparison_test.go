@@ -96,7 +96,7 @@ var inconclusiveNeedTable = [][3]string{
 	{"after_graph_incomplete", "complete_lock_graph", "Resolve the listed graph gaps on that side"},
 	{"before_unit_unknown", "unit_status", "Resolve the copy's unknown reason"},
 	{"after_unit_unknown", "unit_status", "Resolve the copy's unknown reason"},
-	{"environment_changed", "environment_capture", "Capture runtime and platform on both sides"},
+	{"environment_changed", "runtime_only_step", "Audit right after the runtime change, with the same packages, settings and --comparison-context lineage, and pass that folder as --parent"},
 	{"environment_unobserved", "environment_capture", "Capture runtime and platform on both sides"},
 	{"first_step_incomplete", "runtime_only_step", "Audit right after the runtime change, with the same packages, settings and --comparison-context lineage, and pass that folder as --parent"},
 	{"first_step_detector_changed", "runtime_only_step", "Audit right after the runtime change, with the same packages, settings and --comparison-context lineage, and pass that folder as --parent"},

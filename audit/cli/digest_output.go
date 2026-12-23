@@ -87,6 +87,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 		}
 	}
 	in.AssessedAt = b.runtimeAssessedTime()
+	in.Notes = func(candidates []facts.ProjectCandidates) []depdigest.Note { return b.digestNotes(f, candidates) }
 	in.Support = b.recordSupport(f)
 	if b.candidates != nil {
 		in.Packages = candidateFacts(b.candidates.snapshot)

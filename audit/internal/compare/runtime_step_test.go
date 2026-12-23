@@ -348,3 +348,39 @@ func TestCompareChainRuntimeStepComposer(t *testing.T) {
 		})
 	}
 }
+
+// TestCompareMeasuredPython: when only the application's measured Python changed, a package that
+// is installed on both sides is decided by its own version. A package that only a marker drops,
+// or another interpreter of the audit tool, leaves the row undecided.
+func TestCompareMeasuredPython(t *testing.T) {
+	on := func(tool, measured string) *model.PythonMarkers {
+		return &model.PythonMarkers{Version: tool, Platform: "linux", Machine: "x86_64", Measured: measured}
+	}
+	const legacy = "; python_version < '3.10'"
+	for _, tc := range []struct {
+		name, before, after string
+		from, to            *model.PythonMarkers
+		listed              bool
+		want, reason        string
+	}{
+		{"its own version clears", "requests==2.32.3\n", "requests==2.32.4\n", on("3.14", "3.9.2"), on("3.14", "3.13.1"), true, "cleared", ""},
+		{"a marker true on both", "requests==2.32.3; python_version >= '3.8'\n", "requests==2.32.4; python_version >= '3.8'\n", on("3.14", "3.9.2"), on("3.14", "3.13.1"), true, "cleared", ""},
+		{"the tool ran on another Python", "requests==2.32.3\n", "requests==2.32.4\n", on("3.9", "3.9.2"), on("3.14", "3.13.1"), true, "inconclusive", ReasonEnvironmentChanged},
+		{"only the marker drops it", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + legacy + "\n", on("3.14", "3.9.2"), on("3.14", "3.13.1"), true, "inconclusive", ReasonEnvironmentChanged},
+		{"really removed", "requests==2.32.3\nflask==3.1.3\n", "flask==3.1.3\n", on("3.14", "3.9.2"), on("3.14", "3.13.1"), false, "cleared", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := pythonProject(tc.after, tc.to)
+			if tc.listed {
+				changed.Listed = map[string]bool{"requests": true}
+			}
+			before, after := sideOf("measured-before", pythonProject(tc.before, tc.from, rec("requests", "2.32.3", reqAdvisory()))), sideOf("measured-after", changed)
+			bound(before, after)
+			res := run(t, before, after, nil)
+			rows := rowsWith(res, KindAdvisory, "")
+			if len(rows) != 1 || rows[0].Outcome != tc.want || tc.reason != "" && !slices.Contains(rows[0].Reasons, tc.reason) {
+				t.Fatalf("rows %v, want %s %s", advisoryRows(res, "requests"), tc.want, tc.reason)
+			}
+		})
+	}
+}

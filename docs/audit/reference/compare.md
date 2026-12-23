@@ -362,6 +362,12 @@ stack. A step from a clean parent reads `no_baseline_association`. Two candidate
 parent are two invocations, and their counts must not be added either. A lookup lists every
 role.
 
+**A changed Python version.** `environment_changed` leaves an advisory undecided, and its next step says how to
+settle it: audit right after the runtime change and pass that folder as `--parent`. One case needs no parent.
+When only the [measured Python](rules/ecosystems.md#python-version-for-markers) changed, the audit tool ran on
+the same Python, and both Pythons install the package, its own version decides. A pin that is still listed and
+that only its marker drops on the new Python is never counted as removed.
+
 One rule uses the steps for `full_stack`. In a Python or Composer project, `environment_changed`
 leaves an advisory undecided when the runtime and the package version both changed. With a parent
 captured right after the runtime change, the row is cleared when both steps hold:

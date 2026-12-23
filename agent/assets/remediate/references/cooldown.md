@@ -6,8 +6,9 @@ project's preferences or its package manager settings say so.
 
 ## Set the limit for every command that chooses versions
 
-The package manager does not know the limit that Audit used. For npm, pnpm and Yarn,
-Audit names it in `digest.md`. For Python and Composer, Audit applies none, so its target
+The package manager does not know the limit that Audit used. The npm commands in Audit's
+plan carry it as `--before`: keep it.
+For npm, pnpm and Yarn, Audit names the limit in `digest.md`. For Python and Composer, Audit applies none, so its target
 can be too young. Give the limit to every command that you run, also to an install that
 refreshes the lockfile. An upgrade can bring in new packages, and they need the limit too.
 If the project's own limit is longer, write that one: these settings replace it.
@@ -27,6 +28,9 @@ After each command read the changed versions in the lockfile, and look up when e
 published. None may be younger than the limit.
 
 ## When the only fix is younger
+
+Audit lists such a fix in `digest.md` under "Fixes too new to install", with the time when
+it can be installed.
 
 1. If an older release fixes the weakness too, use that one.
 2. Otherwise check the young release before you use it:

@@ -14,8 +14,8 @@ var pythonWheelTag = regexp.MustCompile(`^[a-z0-9_]{1,20}-[a-z0-9_]{1,20}$`)
 func PythonWheelTag(tag string) bool { return pythonWheelTag.MatchString(tag) }
 
 // PythonWheelTags lists the Python and ABI tags of a release's wheels, such as cp311-cp311. It is
-// empty when one wheel serves every Python 3 on every system, and when there is no wheel. The
-// system is not kept: a tag says that a wheel exists for a Python, not for which systems.
+// py3-none alone when one wheel serves every Python 3 on every system, and empty without a wheel.
+// The system is not kept: a tag says that a wheel exists for a Python, not for which systems.
 func PythonWheelTags(files []string) []string {
 	var tags []string
 	for _, file := range files {
@@ -28,7 +28,7 @@ func PythonWheelTags(files []string) []string {
 		for _, python := range strings.Split(pythons, ".") {
 			for _, abi := range strings.Split(abis, ".") {
 				if python == "py3" && abi == "none" && system == "any" {
-					return nil
+					return []string{"py3-none"}
 				}
 				if tag := python + "-" + abi; PythonWheelTag(tag) {
 					tags = append(tags, tag)

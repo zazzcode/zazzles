@@ -24,6 +24,21 @@ source repository, read the advisories of that project.
 **Why.** A snapshot of known versions keeps the tool from resolving dependencies or executing build code. One
 line that Audit cannot check must not hide the advisories of the others, and must not look checked.
 
+### Python version for markers
+
+A requirement can hold for some Python versions only, such as `tomli==2.0.1; python_version < '3.11'`.
+pip-audit reads such markers for the Python that it runs on. With `--runtime-evidence`, Audit reads them for the
+measured Python of the application in its copy graph, inventory and comparison, and saves it as
+`python_markers.measured`. This needs exactly one measured version for the project.
+
+pip-audit still leaves out what its own Python does not install. When the measured Python installs such a package,
+a limit names it: "pip-audit ran on Python 3.11.4 and left out packages that the measured Python 3.13.1 installs.
+They were not audited: zz-new 1.0.0".
+
+**What we recommend.** Run pip-audit on the Python version of the application.
+
+**Why.** Evidence that says 3.13 must not describe the packages of another Python.
+
 ### Listed packages
 
 pip-audit checks the packages listed in the requirements snapshot for the active Python marker

@@ -475,7 +475,11 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 		if v.rated.Ordering != nil && v.rated.Ordering.Band != "" {
 			source = v.rated.Ordering.Source
 		}
-		line := object{{"id", a.ID()}}.add("aliases", aliases).add("package", v.pkg)
+		line := object{{"id", a.ID()}}
+		if shown := a.ShownID(); shown != a.ID() {
+			line = append(line, entry{"shown_id", shown})
+		}
+		line = line.add("aliases", aliases).add("package", v.pkg)
 		slices.SortFunc(v.versions, model.CompareVersions)
 		line = line.add("versions", v.versions).add("affected", a.Affected).add("fixed", fixedVersions(a))
 		line = append(line, entry{"band", band}, entry{"band_source", source})

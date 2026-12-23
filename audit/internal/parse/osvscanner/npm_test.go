@@ -140,3 +140,36 @@ func TestReadNPMGroups(t *testing.T) {
 		t.Fatalf("merged advisory %+v", a)
 	}
 }
+
+// The primary ID can belong to a record whose own range leaves the installed version out. Then
+// the advisory names the record that covers the version, and its IDs stay.
+func TestReadNPMCoveringRecord(t *testing.T) {
+	read := func(version string) model.Advisory {
+		t.Helper()
+		record := func(id, title, ranges string) string {
+			return `{"id":"` + id + `","aliases":["CVE-2026-0001"],"summary":"` + title + `","affected":[{"package":{"ecosystem":"npm","name":"left"},"ranges":[{"type":"SEMVER","events":[` + ranges + `]}]}]}`
+		}
+		raw := `{"results":[{"source":{"path":"yarn.lock","type":"lockfile"},"packages":[{"package":{"name":"left","version":"` + version + `","ecosystem":"npm"},` +
+			`"groups":[{"ids":["GHSA-2222-2222-2222","GHSA-9999-9999-9999"],"aliases":["CVE-2026-0001"],"max_severity":"7.5"}],"vulnerabilities":[` +
+			record("GHSA-2222-2222-2222", "Narrow", `{"introduced":"0"},{"fixed":"0.1.13"}`) + "," +
+			record("GHSA-9999-9999-9999", "Wide", `{"introduced":"0"},{"fixed":"0.1.10"},{"introduced":"0.2.0"},{"fixed":"1.9.0"}`) + `]}]}]}`
+		rows, err := ReadNPM([]byte(raw))
+		if err != nil || len(rows) != 1 || len(rows[0].Advisories) != 1 {
+			t.Fatalf("%v %+v", err, rows)
+		}
+		return rows[0].Advisories[0]
+	}
+	for _, tc := range []struct{ version, shown, title, url string }{
+		{"1.2.1", "GHSA-9999-9999-9999", "Wide", "https://github.com/advisories/GHSA-9999-9999-9999"},
+		{"0.1.7", "GHSA-2222-2222-2222", "Narrow", ""},
+		{"0.1.11", "GHSA-2222-2222-2222", "Narrow", ""},
+	} {
+		a := read(tc.version)
+		if a.ID() != "GHSA-2222-2222-2222" || !reflect.DeepEqual(a.IDs, []string{"CVE-2026-0001", "GHSA-2222-2222-2222", "GHSA-9999-9999-9999"}) {
+			t.Errorf("%s: the IDs changed: %+v", tc.version, a)
+		}
+		if a.ShownID() != tc.shown || a.Title != tc.title || a.URL != tc.url {
+			t.Errorf("%s: shown %s %q %q, want %+v", tc.version, a.ShownID(), a.Title, a.URL, tc)
+		}
+	}
+}

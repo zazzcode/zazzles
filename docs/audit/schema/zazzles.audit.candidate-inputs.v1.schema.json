@@ -248,7 +248,7 @@
           "type": "string"
         },
         "wheels": {
-          "description": "Python and ABI tags of a PyPI release with wheels only for some Pythons or systems, such as `cp311-cp311` or `cp39-abi3`. Absent when a wheel serves every Python 3 and when the release has no wheel.",
+          "description": "Python and ABI tags of a PyPI release's wheels, such as `cp311-cp311` or `cp39-abi3`. Absent when `artifact` is a wheel for every Python 3 and when the release has no wheel.",
           "type": "array",
           "items": {
             "type": "string"

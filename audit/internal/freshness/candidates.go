@@ -66,12 +66,11 @@ type CandidatePackage struct {
 
 // CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
 type CandidateRelease struct {
-	Requirements         *[]string         `json:"requirements,omitempty"`
-	Artifact             string            `json:"artifact,omitempty"`
-	// Wheels lists the Python and ABI tags, such as cp311-cp311 or cp39-abi3, of a PyPI release
-	// that offers wheels only for some Pythons or systems. It is empty for a release with a wheel
-	// for every Python 3 and for one without any wheel.
-	Wheels []string `json:"wheels,omitempty"`
+	Requirements *[]string `json:"requirements,omitempty"`
+	Artifact     string    `json:"artifact,omitempty"`
+	// Wheels lists the Python and ABI tags of a PyPI release's wheels, such as cp311-cp311 or
+	// cp39-abi3. It is empty when Artifact is a wheel for every Python 3, and without any wheel.
+	Wheels               []string          `json:"wheels,omitempty"`
 	Ineligible           string            `json:"ineligible,omitempty"`
 	EligibilityUnknown   string            `json:"eligibility_unknown,omitempty"`
 	DependencyReason     string            `json:"dependency_reason,omitempty"`

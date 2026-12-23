@@ -43,6 +43,8 @@ type Header struct {
 	// Publisher is the check with the packages' own publishers.
 	Publisher PublisherText
 	Selection *Selection
+	// Notes are the warnings of Input.Notes.
+	Notes []Note
 }
 
 // ProjectHeader is one audited project's state and totals.
@@ -134,6 +136,9 @@ func newHeader(in Input) Header {
 	}
 	h.Support = model.SupportTexts(f.Projects, digestCode)
 	h.Publisher = NewPublisherText(f)
+	if in.Notes != nil {
+		h.Notes = in.Notes(in.Candidates)
+	}
 	return h
 }
 

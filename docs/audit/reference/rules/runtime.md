@@ -4,7 +4,7 @@
 
 For the status of declared and observed runtimes, see [runtime lifecycle](lifecycle.md#runtime-lifecycle).
 
-[Runtime floor](#runtime-floor) · [Runtime target and fallback](#runtime-target-and-fallback) · [Baseline evidence](#baseline-evidence) · [Python projection](#python-projection) · [Impact by line](#impact-by-line) · [Prerequisite links](#prerequisite-links) · [Runtime schedule boundary](#runtime-schedule-boundary) · [Schedule provenance](#schedule-provenance)
+[Runtime floor](#runtime-floor) · [Packages above the floor](#packages-above-the-floor) · [Runtime target and fallback](#runtime-target-and-fallback) · [Baseline evidence](#baseline-evidence) · [Python projection](#python-projection) · [Python wheels](#python-wheels) · [Impact by line](#impact-by-line) · [Prerequisite links](#prerequisite-links) · [Runtime schedule boundary](#runtime-schedule-boundary) · [Schedule provenance](#schedule-provenance)
 
 ## Runtime floor
 
@@ -25,6 +25,22 @@ whose copies were not computed gets the same runtime clause after its "copies no
 clause. The binding never uses the Node
 version a CI step sets (`actions/setup-node`), so the line names no CI version. Maintenance
 rows and the [runtime lifecycle](lifecycle.md#runtime-lifecycle) do read that step.
+
+## Packages above the floor
+
+`digest.md` and the report warn when locked production packages do not support the lowest Node or Python that
+the project declares. For Python, that is the lower bound of `requires-python`, else the bound version.
+Example: "Node floor, `.` (npm): the project declares Node `18.0.0`, but locked production packages do not
+support it: `undici 7.1.0` needs `>=20.18.1`".
+
+Node requirements come from the npm or pnpm lockfile. `yarn.lock` records none, so a Yarn project has no such
+warning, and that says nothing about its packages. For Python, Audit knows the requirement of affected
+packages only. The warning counts what it could not check.
+
+**What we recommend.** Raise the declared version to one that every package supports.
+
+**Why.** A person who follows the declaration gets an application that does not install or start. It is a
+warning: it changes no recommendation, count or exit code.
 
 ## Runtime target and fallback
 
@@ -124,6 +140,26 @@ excludes the line, `unknown` when no recommendation could be judged on it, `comp
 nothing changes or limits it, else `conditional`. An appended action's target needs the
 recommended runtime in the digest (`needs_recommended`). Nothing is resolved: a case that needs a fresh resolution is
 `unknown`.
+
+## Python wheels
+
+A wheel is a ready-built package file. A package with native code has one per Python version. Without one, pip
+builds the package from source, which needs a compiler and can fail.
+
+When Audit proposes a newer Python, `digest.md` and the report name each affected package that has no wheel for
+that Python, at the version that the plan or a next step moves it to. They also name the first later release
+that has one. Example: "no wheel for Python 3.15: `gevent 22.10.2` (first release with one: `26.9.0`)".
+
+- A wheel for every Python 3 counts. So does one with the stable ABI (`abi3`) of the same or an earlier Python.
+- Audit reads the file list of affected packages only. The warning counts the packages it could not check.
+- A release without any wheel counts as not known: it is built from source on every Python.
+- Audit does not check the operating system or processor. A wheel for Windows alone counts as a wheel.
+- A folder from an earlier Audit build has no file list, so it gives no warning.
+
+**What we recommend.** Move the package to the named release together with the Python upgrade, or build it in
+your image and test it.
+
+**Why.** Such an upgrade otherwise fails at install time. It is a warning and holds no recommendation back.
 
 ## Impact by line
 

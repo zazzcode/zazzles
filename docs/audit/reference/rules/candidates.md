@@ -259,9 +259,17 @@ limit `a .yarnrc.yml outside the repository could not be read; a release-age gat
 A gate set only in `YARN_NPM_MINIMAL_AGE_GATE` is not seen. Yarn 1 has no such setting.
 
 If the lowest release that fixes a finding is too new, Audit marks the step
-`upgrade-blocked` with `release_too_new` and the publish time. Rerun after
-the wait to check eligibility. A missing publish time leaves the release's
+`upgrade-blocked` with `release_too_new` and the publish time. `digest.md` and the report also say when the
+wait ends, for example "`next 16.3.1` was published `2026-12-22T09:00:00Z` and can be installed from
+`2026-12-23T09:00:00Z`". Rerun after that time. A missing publish time leaves the release's
 age unknown. The age check never blocks an already installed version.
+
+Every npm command in the plan that chooses versions carries the limit as `--before`, for example
+`npm install next@16.2.9 --before=2026-12-22T12:00:00Z`. It is the saved assessment time minus the
+effective minimum. Without it, a package that the new version needs could come in too young. On the command
+line it replaces `min-release-age` of `.npmrc`; the effective minimum is never shorter. Yarn commands carry no
+limit: Yarn 1 has no such setting, and Yarn 4 reads it from `YARN_NPM_MINIMAL_AGE_GATE` only since 4.10. pnpm
+rows have [no commands](planning.md#pnpm-commands).
 
 Every run saves the project declaration in
 [`projects[].release_age_policy`](../../findings-schema.md#projects).

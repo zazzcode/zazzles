@@ -38,9 +38,17 @@ type Input struct {
 	// AssessedAt is the saved candidate assessment time, zero when none was saved. Release age is
 	// measured against it.
 	AssessedAt time.Time
+	// Notes lists warnings about the projects from the saved evidence and the given candidates; nil
+	// without saved evidence.
+	Notes func(candidates []facts.ProjectCandidates) []Note
 	// Archives counts the archive entries of the saved candidate inputs: the published archives
 	// inspected for vendored contents.
 	Archives int
+}
+
+// Note is a warning about one project, shown as a run condition. It changes no record.
+type Note struct {
+	Term, Dir, Ecosystem, Text string
 }
 
 // ProjectInput is a project's saved lockfile graph and version rules.

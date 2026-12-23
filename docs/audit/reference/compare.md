@@ -351,6 +351,29 @@ stack. A step from a clean parent reads `no_baseline_association`. Two candidate
 parent are two invocations, and their counts must not be added either. A lookup lists every
 role.
 
+One rule uses the steps for `full_stack`. In a Python or Composer project, `environment_changed`
+leaves an advisory undecided when the runtime and the package version both changed. With a parent
+captured right after the runtime change, the row is cleared when both steps hold:
+
+1. `parent_step` changed only the runtime: the same locked packages, scopes, advisories and
+   detector, on complete captures.
+2. `immediate` cleared the same advisory by version, and the baseline's own range clears the new
+   version too.
+
+The row names the steps in its basis, such as `replacement+runtime_steps+before_predicate`. Otherwise it
+stays `environment_changed`, with the reason beside it:
+
+| Reason | Meaning |
+|---|---|
+| `first_step_incomplete` | A capture, pass, package list or runtime is missing or not bound |
+| `first_step_packages_changed` | The parent has another package or version |
+| `first_step_advisories_changed` | The parent reports other advisories. A missing one never counts as fixed |
+| `first_step_scope_changed` | The audit scope or the scope of a package differs |
+| `first_step_detector_changed` | Another audit tool or tool version ran |
+| `second_step_not_cleared` | The step after the parent did not clear the advisory by version |
+
+`--row` and a pair without `--parent` compare two folders only, so there the row stays undecided.
+
 ### Limits and errors
 
 Detail is bounded at 100,000 rows, 1 MiB per row and 64 MiB in all; a larger result exits 3 with

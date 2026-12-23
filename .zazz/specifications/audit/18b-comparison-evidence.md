@@ -275,6 +275,9 @@ an installation.
 **Chain rules.**
 
 - **Independent computation.** Each chain comparison is computed and reported on its own.
+- **Runtime step.** The one exception, decided 2026-12-23: a `full_stack` row that a changed runtime
+  leaves undecided takes the clear of the `immediate` step when `parent_step` changed the runtime alone.
+  See the change log entry of that date.
 - **`no_baseline_association` on the immediate step.** When the parent is already clean, the
   `immediate` step reads `no_baseline_association`. The full stack keeps the original baseline's
   outcome.
@@ -462,7 +465,8 @@ purpose.
 - **No run history in Audit 18.** The owner limited tracking to the per-advisory and per-library
   summary and the lookup (2026-12-12). A timeline over many runs would need its own specification.
 - **Three comparator runs for a chain.** Deriving the full stack from the two steps is the
-  summation the proposal forbids.
+  summation the proposal forbids. The runtime step (2026-12-23) adds no counts: it decides single
+  rows, and every tally still comes from the full stack's own rows.
 
 ## 6. Acceptance criteria
 
@@ -769,3 +773,20 @@ regeneration of the compare goldens in 19B, proved by `TestCompareGoldensModuloS
 the normalized pre-19 copies. Runtime captures are inline in `raw/run.json`, so side IDs of new
 bundles move; saved bundles keep theirs. Results are unchanged apart from side and comparison
 IDs and digests of `findings.json`, which gains `runtimes`.
+
+2026-12-23 — Runtime step of a chain, decided by the owner. The remediation flow upgrades a runtime
+first and the packages after it, so a comparison of a Python or Composer project from the baseline
+reported `environment_changed` for every advisory.
+
+- A `full_stack` record row with that reason is cleared when the first step has the same locked packages,
+  scopes, advisories (by primary ID) and detector version on complete captures with an observed runtime, the second step cleared
+  the same record, successor and advisory by version, and the baseline's own range clears the
+  successor. The basis is `<match>+runtime_steps<suffix>`, with the weaker suffix of the two decisions, so
+  strengths, `basis_counts` and the claim read it as before.
+- A step whose binding is weaker than the full stack's lends no clear. An advisory that is only
+  missing in the first step never counts.
+- The first step is compared for the whole project, not only for the row's package.
+- Otherwise the row keeps `environment_changed` with one `first_step_*` or `second_step_not_cleared` reason.
+- No schema change: bases and reasons are free strings. A pair, `--row`, and copy-precision projects (npm, pnpm, Yarn), which
+  never use this reason, are unchanged.
+- Tests: `TestCompareChainRuntimeStep` (`audit/internal/compare`) and `TestComparisonChainRuntimeStep` (`audit/cli`).

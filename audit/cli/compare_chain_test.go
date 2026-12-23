@@ -202,3 +202,30 @@ func TestComparisonEvidenceChain(t *testing.T) {
 		}
 	})
 }
+
+// TestComparisonChainRuntimeStep: the chain old PHP → new PHP with the same lock → new PHP with
+// the fix clears the whole stack on its two steps, while the pair alone stays undecided.
+func TestComparisonChainRuntimeStep(t *testing.T) {
+	parallel(t)
+	fakeTools(t)
+	before := composerBundle(t, "before", 1, 1, true)
+	parent := composerBundleOn(t, "before", ">=8.4", 1, 1, true)
+	after := composerBundleOn(t, "after", ">=8.4", 1, 0, true)
+	e, raw := chainEvidence(t, before, parent, after)
+	full := e.Comparisons[2]
+	if w := full.Associations.Whole; w.Cleared != 1 || w.Remaining != 1 || w.New != 0 || w.Inconclusive != 0 || full.BasisCounts.Counts["+before_predicate"] != 1 {
+		t.Errorf("full stack = %+v %v", w, full.BasisCounts.Counts)
+	}
+	if !bytes.Contains(raw[2], []byte(`"replacement+runtime_steps+before_predicate"`)) {
+		t.Error("the full stack does not name the two steps as the basis of its clear")
+	}
+	pair, out := compareEvidence(t, before, after)
+	if w := pair.Comparisons[0].Associations.Whole; w.Cleared != 0 || w.Inconclusive != 1 || !strings.Contains(out, `"environment_changed"`) {
+		t.Errorf("pair without the parent = %+v", w)
+	}
+	// Without the version change in the last step nothing is cleared.
+	e, _ = chainEvidence(t, before, parent, composerBundleOn(t, "before", ">=8.4", 1, 1, true))
+	if w := e.Comparisons[2].Associations.Whole; w.Cleared != 0 || w.Remaining != 2 {
+		t.Errorf("unchanged packages = %+v", w)
+	}
+}

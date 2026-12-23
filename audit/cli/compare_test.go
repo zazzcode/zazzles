@@ -531,8 +531,18 @@ func TestCompareComposerRecordLive(t *testing.T) {
 // weaker +before_predicate.
 func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool) string {
 	t.Helper()
+	return composerBundleOn(t, side, "", allExit, prodExit, live)
+}
+
+// composerBundleOn is composerBundle with another PHP requirement in composer.json unless empty.
+func composerBundleOn(t *testing.T, side, php string, allExit, prodExit int, live bool) string {
+	t.Helper()
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "compare/composer/record/"+side)
+	if php != "" {
+		manifest := filepath.Join(target, "composer.json")
+		put(t, manifest, bytes.Replace(get(t, manifest), []byte(`"php": ">=8.1"`), []byte(`"php": "`+php+`"`), 1))
+	}
 	all, prod := filepath.Join(target, "all.json"), filepath.Join(target, "prod.json")
 	installFakeComposer(t, target, "", target, composerFakePass{stdout: string(get(t, all)), exit: allExit},
 		composerFakePass{stdout: string(get(t, prod)), exit: prodExit})

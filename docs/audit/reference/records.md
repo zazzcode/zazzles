@@ -190,7 +190,7 @@ discriminated by `kind`:
 | `kind` | Document |
 | --- | --- |
 | `pair` | `comparisons[]` holds one comparison, role `pair` |
-| `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each computed on its own; no field adds counts across them |
+| `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each its own comparison; no field adds counts across them. A `full_stack` clear can rest on both steps after a [runtime change](compare.md#comparison-evidence) |
 | `tracking` | A lookup: `query`, `alias_coverage` (`complete` or `incomplete`) and, per comparison, `role`, `comparison_id`, `status`, `binding`, `clearance_claim`, the matching `advisories` (each with `matched_by`: `id`, `alias` or `library`), `libraries`, `units` and the `rows` of matched `new` advisories |
 
 `complete` is true when both sides' run evidence is complete and no actionable `limits` code

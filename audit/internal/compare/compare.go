@@ -75,16 +75,20 @@ type builder struct {
 	// before_predicate basis needs it, since a new detector can stop reporting an advisory.
 	sameDetector bool
 	why          []string
+	// first and second are the two steps of a chain when this is its whole stack, else nil.
+	first, second *Delta
 }
 
 // Compare computes the delta of a bound pair. It is deterministic and reads no file.
-func Compare(pair *Pair) (*Delta, error) {
+func Compare(pair *Pair) (*Delta, error) { return compareWith(pair, nil, nil) }
+
+func compareWith(pair *Pair, first, second *Delta) (*Delta, error) {
 	d := &Delta{Pair: pair, meta: map[*Row]*rowMeta{}, catalogs: map[*ProjectPair]*catalog{}}
 	edgesAdded, edgesRemoved, edgesKnown := 0, 0, true
 	d.policyRows()
 	both := 0
 	for _, pp := range pair.Projects {
-		b := &builder{d: d, pp: pp}
+		b := &builder{d: d, pp: pp, first: first, second: second}
 		if pp.Before == nil || pp.After == nil {
 			b.absentProject()
 			continue

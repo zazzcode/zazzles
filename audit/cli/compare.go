@@ -81,7 +81,13 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 			return compareFailure(stderr, sideFailure("parent", err))
 		}
 	}
-	pair, delta, result, err := runCompareDelta(bs, as, o, canonical)
+	var steps []computed
+	if parent != "" {
+		if steps, err = chainSteps(before, parent, after); err != nil {
+			return compareFailure(stderr, err)
+		}
+	}
+	pair, delta, result, err := runCompareDelta(bs, as, o, canonical, steps...)
 	if err != nil {
 		return compareFailure(stderr, err)
 	}
@@ -89,7 +95,7 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	switch {
 	case evidenceFormat(format):
 		req := evidenceRequest{before: before, after: after, parent: parent, format: format, advisory: advisory, library: library}
-		data, err := comparisonEvidence(req, computed{pair, delta, result})
+		data, err := comparisonEvidence(req, computed{pair, delta, result}, steps...)
 		if err != nil {
 			return compareFailure(stderr, err)
 		}
@@ -150,8 +156,9 @@ func runCompare(before, after *compare.Side, o *compare.Objective, canonical []b
 }
 
 // runCompareDelta binds, compares and renders two loaded sides, and returns the bound pair and
-// the computed delta the comparison evidence reads beside the rendered result.
-func runCompareDelta(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Pair, *compare.Delta, *compare.Result, error) {
+// the computed delta the comparison evidence reads beside the rendered result. With the two steps
+// of a chain, the pair is its whole stack.
+func runCompareDelta(before, after *compare.Side, o *compare.Objective, canonical []byte, steps ...computed) (*compare.Pair, *compare.Delta, *compare.Result, error) {
 	pair, err := compare.Bind(before, after, o, canonical)
 	if err != nil {
 		var ie *compare.InputError
@@ -160,7 +167,12 @@ func runCompareDelta(before, after *compare.Side, o *compare.Objective, canonica
 		}
 		return nil, nil, nil, objectiveFailure(err)
 	}
-	delta, err := compare.Compare(pair)
+	var delta *compare.Delta
+	if len(steps) == 2 {
+		delta, err = compare.CompareChain(pair, steps[0].delta, steps[1].delta)
+	} else {
+		delta, err = compare.Compare(pair)
+	}
 	if err != nil {
 		return nil, nil, nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
 	}

@@ -147,12 +147,19 @@ folders, and `--parent` adds a third. It decides no outcome of its own and appli
 - **No sums across comparisons.** A chain's `parent_step`, `immediate` and `full_stack` are
   three separate comparator runs. No field adds counts across them, across siblings or across
   units of different kinds.
+- **A new runtime first, then new packages.** For Python and PHP, one comparison from the old
+  runtime to the final state cannot tell what made an advisory disappear, so it stays undecided. Capture
+  the state in the middle too. Example: `acme/lib` 1.1.0 on PHP 8.1, the same lock on PHP 8.4, then
+  1.2.0 on PHP 8.4. With the middle folder as `--parent`, the whole stack reads `cleared`, and its basis
+  names `runtime_steps`. If a package, an advisory, a scope or the audit tool also changed in the first
+  step, the row stays undecided and says which.
 
 [Comparison evidence fields](../records.md#comparison-evidence)
 
 **What we recommend.** Read the clearance claim and the tracking strength before reporting a CVE as remediated, and
 replay both states on one frozen feed when the strength is `live_feed_range`. Compare two
-candidates from one parent as two invocations.
+candidates from one parent as two invocations. Run Audit right after a runtime upgrade, before any
+package changes.
 
 **Why.** Grouping rows the comparator already decided keeps one source of truth for each outcome, and a
 weakest-clear strength shows how far each result can be trusted. A step-by-step sum would credit

@@ -62,7 +62,8 @@ var inconclusiveNeeds = map[string]need{
 var annotationReasons = []string{
 	compare.ReasonSuccessorOutsideBeforePredicate, compare.ReasonSeverityUnknown, compare.ReasonBeforePredicateClears,
 	compare.ReasonReachGained, compare.ReasonReachLost, compare.ReasonEnrichmentChanged, compare.ReasonAliasAdded,
-	compare.ReasonAliasRemoved,
+	compare.ReasonAliasRemoved, compare.ReasonFirstStepIncomplete, compare.ReasonFirstStepDetector, compare.ReasonFirstStepScope,
+	compare.ReasonFirstStepPackages, compare.ReasonFirstStepAdvisories, compare.ReasonSecondStepNotCleared,
 }
 
 // rowLabels are the other reasons an advisory row can carry without being inconclusive: the
@@ -95,6 +96,7 @@ var otherReasons = []string{
 	compare.BasisAmbiguous, compare.BasisSameVersion, compare.BasisInventoryUnavailable, compare.BasisRecordRemoved,
 	compare.BasisReplacement, compare.BasisRecordAmbiguous, compare.BasisSameVersionNewReport,
 	compare.BasisSuffixFrozenSource, compare.BasisSuffixCommonPredicate, compare.BasisSuffixBeforePredicate,
+	compare.BasisPartRuntimeSteps,
 }
 
 // undecidedReasons returns the values that have no decision: neither mapped, an annotation, a

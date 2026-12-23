@@ -586,6 +586,8 @@ func testAccountingCanceled(t *testing.T) {
 		if n == 1 {
 			cancel()
 		}
+		// Without this a worker can send a fourth request before the end.
+		<-ctx.Done()
 		return http.StatusOK, accountingSQLAnswers(t, data)
 	})
 	rec := NewAccounting(c, false, 0)

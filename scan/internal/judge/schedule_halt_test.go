@@ -81,6 +81,8 @@ func TestScheduleStopCause(t *testing.T) {
 						cancel()
 					}
 				}
+				// An answer could still arrive before the client sees the end.
+				stub.hold = func(k int) bool { return k == tc.cancelAt }
 			}
 			rec := NewAccounting(c, false, 0)
 			c.AssessScheduled(WithAccounting(ctx, rec), r, opts)

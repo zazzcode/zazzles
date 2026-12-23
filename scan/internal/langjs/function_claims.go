@@ -16,7 +16,8 @@ type claimBody struct {
 	m     *sourceModule
 	fn    *sitter.Node
 	body  *sitter.Node
-	shown analysis.Evidence // the body in the context of the record
+	shown analysis.Evidence      // the body in the context of the record
+	held  map[analysis.Span]bool // unread calls whose result goes on to the operation
 }
 
 // functionBody returns the body of the function that the project does not call, as the
@@ -110,7 +111,7 @@ var readExpressions = map[string]bool{
 	"array": true, "pair": true, "spread_element": true, "parenthesized_expression": true,
 	"binary_expression": true, "unary_expression": true, "sequence_expression": true,
 	"template_string": true, "template_substitution": true,
-	"as_expression": true, "satisfies_expression": true, "non_null_expression": true,
+	"as_expression": true, "satisfies_expression": true, "type_assertion": true, "non_null_expression": true,
 }
 
 // stepsRead reports that each step of each value between the entry and the operation is of a
@@ -154,11 +155,11 @@ func (b *claimBody) unfollowed(s *moduleSet, u *analysis.CandidateUse) bool {
 		switch n.Kind() {
 		case "assignment_expression", "augmented_assignment_expression":
 			left := n.ChildByFieldName("left")
-			if left == nil || !b.ofValue(left, names) {
+			if left == nil || !b.writes(left, names) {
 				return
 			}
 			statement := n.Parent()
-			found = found || statement.Kind() != "expression_statement" || !sameNode(statement.Parent(), b.body)
+			found = found || left.Kind() != "identifier" && !replaced(left, u, b.m.src) || statement.Kind() != "expression_statement" || !sameNode(statement.Parent(), b.body)
 		case "call_expression":
 			if b.ofValue(n.ChildByFieldName("function"), names) {
 				found = found || slices.ContainsFunc(namedArgs(n.ChildByFieldName("arguments")), func(arg *sitter.Node) bool {
@@ -169,6 +170,44 @@ func (b *claimBody) unfollowed(s *moduleSet, u *analysis.CandidateUse) bool {
 		}
 	})
 	return found
+}
+
+// writes reports the target of an assignment that is a name or a member of the value, or a
+// pattern that holds one: [m.a] = clean(m).
+func (b *claimBody) writes(left *sitter.Node, names map[string]bool) bool {
+	if left.Kind() != "object_pattern" && left.Kind() != "array_pattern" {
+		return b.ofValue(left, names)
+	}
+	found := false
+	walkNodes(left, func(n *sitter.Node) {
+		switch n.Kind() {
+		case "identifier", "shorthand_property_identifier_pattern", "member_expression", "subscript_expression":
+			found = found || b.ofValue(n, names)
+		}
+	})
+	return found
+}
+
+// replaced reports a write after which the operation reads the new value alone. The flow keeps
+// the old value beside the new one (withField), and only a member that is named by its
+// properties, in the write and in each read, is told apart: not after m[k] = clean(m[k]), and
+// not when m.a = clean(m.a) is read as m['a'] or through const { a } = m.
+func replaced(left *sitter.Node, u *analysis.CandidateUse, src []byte) bool {
+	member := memberPath(left.Utf8Text(src))
+	if member == "" {
+		return false
+	}
+	root, _, _ := strings.Cut(member, ".")
+	source := slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Text == root })
+	for _, d := range u.Dependencies {
+		if source && d.Source.Text != root {
+			continue // another parameter
+		}
+		if reads, named := memberReads(d, root); !named || len(reads) == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // ofValue reports an expression that starts at a name of the value: m.data.dir or
@@ -198,23 +237,8 @@ func otherMember(n *sitter.Node, u *analysis.CandidateUse, src []byte) bool {
 		if d.Source.Text != root {
 			continue
 		}
-		var reads []string // req.query.a replaces req.query, which was read on the way to it
-		for _, t := range d.Transfers {
-			if t.Kind != "property_read" {
-				continue
-			}
-			read := memberPath(t.Text)
-			if read == "" {
-				return false
-			}
-			if len(reads) > 0 && strings.HasPrefix(read, reads[len(reads)-1]) {
-				reads = reads[:len(reads)-1]
-			}
-			if strings.HasPrefix(read, root+".") {
-				reads = append(reads, read)
-			}
-		}
-		if len(reads) == 0 || slices.ContainsFunc(reads, func(read string) bool {
+		reads, named := memberReads(d, root)
+		if !named || len(reads) == 0 || slices.ContainsFunc(reads, func(read string) bool {
 			return strings.HasPrefix(read, member) || strings.HasPrefix(member, read)
 		}) {
 			return false
@@ -222,6 +246,28 @@ func otherMember(n *sitter.Node, u *analysis.CandidateUse, src []byte) bool {
 		other = true
 	}
 	return other
+}
+
+// memberReads are the members of root that a dependency reads on its way. It reports false when
+// a member is read that is not named by its properties.
+func memberReads(d analysis.Dependency, root string) ([]string, bool) {
+	var reads []string // req.query.a replaces req.query, which was read on the way to it
+	for _, t := range d.Transfers {
+		if t.Kind != "property_read" {
+			continue
+		}
+		read := memberPath(t.Text)
+		if read == "" {
+			return nil, false
+		}
+		if len(reads) > 0 && strings.HasPrefix(read, reads[len(reads)-1]) {
+			reads = reads[:len(reads)-1]
+		}
+		if strings.HasPrefix(read, root+".") {
+			reads = append(reads, read)
+		}
+	}
+	return reads, true
 }
 
 var plainMember = regexp.MustCompile(`^[\w$]+(\??\.[\w$]+)+$`)
@@ -272,7 +318,11 @@ func (b *claimBody) helpers(s *moduleSet, u *analysis.CandidateUse) ([]analysis.
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		gaps = append(gaps, s.inputHelperGaps(b.m, b.fn, name, fields)...)
 	}
-	gaps = append(gaps, s.unreadResults(u)...)
+	b.held = map[analysis.Span]bool{}
+	for _, g := range s.unreadResults(u) {
+		b.held[g.At] = true
+		gaps = append(gaps, g)
+	}
 	var code []analysis.Evidence
 	s.inputHelpers(b.m, b.body, &code, map[string]bool{}, 0, names)
 	// The identifier of a record covers its context: code that it shows is not added again.
@@ -302,6 +352,29 @@ func (s *moduleSet) unreadResults(u *analysis.CandidateUse) []analysis.Gap {
 		}
 	}
 	return gaps
+}
+
+// knownCall reports a call that is known by its binding, not by the name of a method: an
+// operation of the path module, a decoder or a conversion of the platform, and toString of what
+// one of these gives. A family covers the gap of other calls by name too, such as ctx.download
+// as a method that answers a request. That says nothing about a result that is the operand.
+func knownCall(m *sourceModule, n *sitter.Node) bool {
+	if n == nil || n.Kind() != "call_expression" {
+		return false
+	}
+	if _, ok := nodePathModuleOp(m, n); ok || nodeDecodeCall(m, n) || nodeRealpathCall(m, n) {
+		return true
+	}
+	if fn := n.ChildByFieldName("function"); fn != nil && fn.Kind() == "member_expression" && fn.ChildByFieldName("property").Utf8Text(m.src) == "toString" {
+		return knownCall(m, fn.ChildByFieldName("object"))
+	}
+	return jsDeserializationTransfer(m, n)
+}
+
+// holdsBack reports the gap of an unread call whose result is the operand: no family drops it.
+func (b *claimBody) holdsBack(s *moduleSet, g analysis.Gap) bool {
+	m := s.modules[g.At.File]
+	return g.Kind == analysis.UnreadCallGap && b.held[g.At] && m != nil && !knownCall(m, parse.NodeAt(m.tree.RootNode(), g.At.StartByte, g.At.EndByte))
 }
 
 // holds reports a gap inside the body. The control flow of the body says nothing about a

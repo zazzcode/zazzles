@@ -89,7 +89,7 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 			if g.Kind == "input_helper_unresolved" && (function == nil || g.At == u.Sink.Span) && g.At.File == u.Sink.Span.File && g.At.StartByte >= u.Sink.Span.StartByte && g.At.EndByte <= u.Sink.Span.EndByte {
 				continue
 			}
-			if h.chainGapCovered != nil && h.chainGapCovered(u, g) {
+			if h.chainGapCovered != nil && (function == nil || !function.holdsBack(s, g)) && h.chainGapCovered(u, g) {
 				continue
 			}
 			blockers = append(blockers, g)

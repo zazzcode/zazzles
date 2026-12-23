@@ -40,8 +40,13 @@ var functionEntryAnswers = map[string]commandAnswers{
 // unread is the answer about the calls whose code was not read.
 func functionEntryStatus(t *testing.T, source, kind, answer, unread string) analysis.CandidateUse {
 	t.Helper()
+	return functionEntryStatusIn(t, "app.js", source, kind, answer, unread)
+}
+
+func functionEntryStatusIn(t *testing.T, file, source, kind, answer, unread string) analysis.CandidateUse {
+	t.Helper()
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "app.js"), []byte(functionEntryHead+source), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, file), []byte(functionEntryHead+source), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	r, err := pipeline.Analyze(root, "")
@@ -97,6 +102,42 @@ func TestJSFunctionEntryTakesTheUnsafeAnswer(t *testing.T) {
 	}
 }
 
+// Each kind of step and of expression that a value may take to the operation (readSteps and
+// readExpressions of langjs) has a program here that needs it.
+func TestJSFunctionEntryFollowsPlainSteps(t *testing.T) {
+	for name, c := range map[string]struct{ file, source string }{
+		"assignment":               {"app.js", "function job (m) { const c = m.a; exec(c) }"},
+		"await":                    {"app.js", "async function job (m) { exec(await m.a) }"},
+		"branch true":              {"app.js", "function run (a, b) { let c = 'ls'; if (b) { c = a } exec(c) }\nfunction job (m) { run(m.a, m.b) }"},
+		"branch false":             {"app.js", "function run (a, b) { let c = 'ls'; if (b) { log() } else { c = a } exec(c) }\nfunction job (m) { run(m.a, m.b) }"},
+		"conditional_value":        {"app.js", "function job (m) { exec(m.b ? m.a : 'ls') }"},
+		"field_projection":         {"app.js", "function job (m) { const { a } = m; exec(a) }"},
+		"parameter_binding":        {"app.js", "function run (c) { exec(c) }\nfunction job (m) { run(m.a) }"},
+		"property_read":            {"app.js", "function job (m) { exec(m.a) }"},
+		"return_value":             {"app.js", "function run (c) { return c }\nfunction job (m) { exec(run(m.a)) }"},
+		"call_argument_dependency": {"app.js", "function job (m) { exec(m.a.trim()) }"},
+		"array":                    {"app.js", "function job (m) { exec([m.a]) }"},
+		"pair":                     {"app.js", "function job (m) { const o = { a: m.a }; exec(o.a) }"},
+		"spread_element":           {"app.js", "function job (m) { exec([...m.a]) }"},
+		"parenthesized_expression": {"app.js", "function job (m) { exec((m.a)) }"},
+		"binary_expression":        {"app.js", "function job (m) { exec('ls ' + m.a) }"},
+		"unary_expression":         {"app.js", "function job (m) { exec(+m.a) }"},
+		"sequence_expression":      {"app.js", "function job (m) { exec((0, m.a)) }"},
+		"template_string":          {"app.js", "function job (m) { exec(`ls ${m.a}`) }"},
+		"as_expression":            {"app.ts", "function job (m: any) { exec(m.a as string) }"},
+		"satisfies_expression":     {"app.ts", "function job (m: any) { exec(m.a satisfies string) }"},
+		"type_assertion":           {"app.ts", "function job (m: any) { exec(<string>m.a) }"},
+		"non_null_expression":      {"app.ts", "function job (m: any) { exec(m.a!) }"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			u := functionEntryStatusIn(t, c.file, c.source+"\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
+			if got := u.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+				t.Fatalf("got %s: %+v", got, u.Assessment)
+			}
+		})
+	}
+}
+
 // Code that was not read keeps an unsafe answer in Review: a call that gets the value, and a
 // statement of the function that the scanner does not understand.
 func TestJSFunctionEntryWithUnreadCode(t *testing.T) {
@@ -112,6 +153,10 @@ func TestJSFunctionEntryWithUnreadCode(t *testing.T) {
 			"a function as a parameter":             "function job (m, load) { " + fmt.Sprintf(f.call, "load().cmd") + " }",
 			"a function in a destructured argument": "function job ({ load }) { " + fmt.Sprintf(f.call, "load().cmd") + " }",
 			"a function in a helper":                "function run (v) { const { load } = v; " + fmt.Sprintf(f.call, "load('x').cmd") + " }\nfunction job (m) { run(m) }",
+			"a parameter written by a number":       "function job (argv) { argv[2] = clean(argv[2]); " + fmt.Sprintf(f.call, "argv[2]") + " }",
+			"a rest parameter written":              "function job (...args) { args[0] = pkg.load(); " + fmt.Sprintf(f.call, "args[0]") + " }",
+			"a response method of a parameter":      "async function job (ctx, url) { const p = await ctx.download(url); " + fmt.Sprintf(f.call, "p") + " }",
+			"a response method in a helper":         "async function run (c) { const p = await c.render(); " + fmt.Sprintf(f.call, "p") + " }\nfunction job (m) { run(m) }",
 			"a value that the caller sends":         "function * job (m) { const c = yield m.a; " + fmt.Sprintf(f.call, "c") + " }",
 		} {
 			for _, unread := range []string{"cannot_tell", "value_unchanged"} {
@@ -124,33 +169,44 @@ func TestJSFunctionEntryWithUnreadCode(t *testing.T) {
 			}
 		}
 		for name, body := range map[string]string{
-			"a method of the value":       fmt.Sprintf(f.call, "m.a.clean()"),
-			"a method of a member":        "const { a } = m; " + fmt.Sprintf(f.call, "a.clean()"),
-			"a method before a variable":  "const c = m.a.clean(); " + fmt.Sprintf(f.call, "c"),
-			"a call in the operation":     fmt.Sprintf(f.call, "(clean(m.a) ? m.a : 'x')"),
-			"a variable written":          "let a = m.a; if (m.b) a = 'x'; " + fmt.Sprintf(f.call, "a"),
-			"a part added":                "let a = m.a; if (m.b) a += 'x'; " + fmt.Sprintf(f.call, "a"),
-			"a member read by a name":     "clean(m.b); const k = 'b'; m.d = m[k]; " + fmt.Sprintf(f.call, "m.d.e"),
-			"a function of the value":     "const { load } = m; " + fmt.Sprintf(f.call, "load('x').cmd"),
-			"a method in a variable":      "const f = m.a.clean; " + fmt.Sprintf(f.call, "f()"),
-			"a method text in a variable": "const a = m.a; " + fmt.Sprintf(f.call, "a.toString()"),
-			"a class that gets the value": fmt.Sprintf(f.call, "new pkg.Clean(m.a).value"),
-			"a class before a variable":   "const c = new pkg.Clean(m.a); " + fmt.Sprintf(f.call, "c.value"),
-			"a long way to a function":    "let c = m.a" + strings.Repeat(" + 'x'", 70) + "; c = new pkg.Clean(c); " + fmt.Sprintf(f.call, "c"),
-			"a check of each part":        "m.a.split(',').forEach((x) => { if (!clean(x)) throw 1 }); " + call,
-			"a call beside a copy":        "const { a } = m; clean(m.a); " + fmt.Sprintf(f.call, "a"),
-			"a call that gets the parent": "clean(m.d); " + fmt.Sprintf(f.call, "m.d.a"),
-			"a call that gets a part":     "clean(m.a.b); " + call,
-			"a call that gets the object": "clean(m); " + call,
-			"a call that gets the value":  "clean(m.a); " + call,
-			"a call that gets it by name": "const a = m.a; clean(a); " + fmt.Sprintf(f.call, "a"),
-			"a call that gives the value": "const c = clean(m.a); " + fmt.Sprintf(f.call, "c"),
-			"a write under a condition":   "if (m.b) { m.a = 'x' } " + call,
-			"a call that gets a copy":     "const { a } = m; clean(a); " + call,
-			"a member read by a key":      "clean(m.a); " + fmt.Sprintf(f.call, "(m.b + m['a'])"),
-			"a call before a write":       "if (!clean(m.a)) m.a = 'x'; " + call,
-			"a call in a written branch":  "if (m.b) { m.a = clean(m.a) } " + call,
-			"a switch":                    "switch (m.kind) { case 'a': " + call + " }",
+			"a method of the value":          fmt.Sprintf(f.call, "m.a.clean()"),
+			"a method of a member":           "const { a } = m; " + fmt.Sprintf(f.call, "a.clean()"),
+			"a method before a variable":     "const c = m.a.clean(); " + fmt.Sprintf(f.call, "c"),
+			"a call in the operation":        fmt.Sprintf(f.call, "(clean(m.a) ? m.a : 'x')"),
+			"a variable written":             "let a = m.a; if (m.b) a = 'x'; " + fmt.Sprintf(f.call, "a"),
+			"a part added":                   "let a = m.a; if (m.b) a += 'x'; " + fmt.Sprintf(f.call, "a"),
+			"a member read by a name":        "clean(m.b); const k = 'b'; m.d = m[k]; " + fmt.Sprintf(f.call, "m.d.e"),
+			"a function of the value":        "const { load } = m; " + fmt.Sprintf(f.call, "load('x').cmd"),
+			"a method in a variable":         "const f = m.a.clean; " + fmt.Sprintf(f.call, "f()"),
+			"a method text in a variable":    "const a = m.a; " + fmt.Sprintf(f.call, "a.toString()"),
+			"a class that gets the value":    fmt.Sprintf(f.call, "new pkg.Clean(m.a).value"),
+			"a class before a variable":      "const c = new pkg.Clean(m.a); " + fmt.Sprintf(f.call, "c.value"),
+			"a long way to a function":       "let c = m.a" + strings.Repeat(" + 'x'", 70) + "; c = new pkg.Clean(c); " + fmt.Sprintf(f.call, "c"),
+			"a method named as a response":   "const p = m.download(m.a); " + fmt.Sprintf(f.call, "p"),
+			"a method named toString":        fmt.Sprintf(f.call, "m.a.toString()"),
+			"a package named by toString":    fmt.Sprintf(f.call, "pkg.toString(m.a)"),
+			"a pattern test":                 fmt.Sprintf(f.call, "/x/.test(m.a)"),
+			"a write by a key":               "m['a-b'] = clean(m['a-b']); " + fmt.Sprintf(f.call, "m['a-b']"),
+			"a write by a variable":          "const k = 'a'; m[k] = pkg.load(); " + fmt.Sprintf(f.call, "m[k]"),
+			"a write of a part by a key":     "m[0].a = clean(m[0].a); " + fmt.Sprintf(f.call, "m[0].a"),
+			"a write that a key reads":       "m.a = pkg.load(); " + fmt.Sprintf(f.call, "m['a']"),
+			"a write that a pattern reads":   "m.a = pkg.load(); const { a } = m; " + fmt.Sprintf(f.call, "a"),
+			"a write by a pattern":           "[m.a] = [pkg.load()]; " + fmt.Sprintf(f.call, "m.a"),
+			"a write of a name by a pattern": "let a = m.a; ({ a } = pkg.load()); " + fmt.Sprintf(f.call, "a"),
+			"a check of each part":           "m.a.split(',').forEach((x) => { if (!clean(x)) throw 1 }); " + call,
+			"a call beside a copy":           "const { a } = m; clean(m.a); " + fmt.Sprintf(f.call, "a"),
+			"a call that gets the parent":    "clean(m.d); " + fmt.Sprintf(f.call, "m.d.a"),
+			"a call that gets a part":        "clean(m.a.b); " + call,
+			"a call that gets the object":    "clean(m); " + call,
+			"a call that gets the value":     "clean(m.a); " + call,
+			"a call that gets it by name":    "const a = m.a; clean(a); " + fmt.Sprintf(f.call, "a"),
+			"a call that gives the value":    "const c = clean(m.a); " + fmt.Sprintf(f.call, "c"),
+			"a write under a condition":      "if (m.b) { m.a = 'x' } " + call,
+			"a call that gets a copy":        "const { a } = m; clean(a); " + call,
+			"a member read by a key":         "clean(m.a); " + fmt.Sprintf(f.call, "(m.b + m['a'])"),
+			"a call before a write":          "if (!clean(m.a)) m.a = 'x'; " + call,
+			"a call in a written branch":     "if (m.b) { m.a = clean(m.a) } " + call,
+			"a switch":                       "switch (m.kind) { case 'a': " + call + " }",
 		} {
 			t.Run(f.kind+"/"+name, func(t *testing.T) {
 				u := functionEntryStatus(t, "function job (m) { "+body+" }\non(job)\n", f.kind, "unsafe", "cannot_tell")
@@ -184,6 +240,27 @@ func TestJSFunctionEntryWithTwoOperations(t *testing.T) {
 	}
 	if want := []string{"call receiving checked input lacks a definition: m.a.clean"}; !slices.Equal(asked, want) {
 		t.Fatalf("unread calls %q, want %q: the operation is not one", asked, want)
+	}
+	for name, body := range map[string]string{
+		"a read of the written member": "m.a = m.a.trim(); exec('ls ' + m.a)", "a write of another member": "m.done = true; exec('ls ' + m.a)",
+		"another parameter": "n[0] = clean(n[0]); exec('ls ' + m.a)",
+	} {
+		u := functionEntryStatus(t, "function job (m, n) { "+body+" }\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
+		if got := u.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+			t.Fatalf("%s: got %s: %+v", name, got, u.Assessment)
+		}
+	}
+	for _, value := range []string{"path.join('files', m.a)", "decodeURIComponent(m.a)", "fs.realpathSync(m.a)"} {
+		u := functionEntryStatus(t, "const path = require('path')\nfunction job (m) { fs.readFile("+value+", () => {}) }\non(job)\n", "path_traversal_candidate", "unsafe", "cannot_tell")
+		if got := u.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+			t.Fatalf("%s: got %s: %+v", value, got, u.Assessment)
+		}
+	}
+	for _, value := range []string{"Buffer.from(m.a, 'base64').toString()", "zlib.inflateSync(m.a)"} {
+		u := functionEntryStatus(t, "const zlib = require('zlib')\nfunction job (m) { ser.unserialize("+value+") }\non(job)\n", analysis.DeserializationKind, "unsafe", "cannot_tell")
+		if got := u.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+			t.Fatalf("%s: got %s: %+v", value, got, u.Assessment)
+		}
 	}
 	two := functionEntryStatus(t, "function job (m, n) { exec('ls ' + m.a + n.b); clean(n.c) }\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
 	if got := two.Assessment.FindingStatus; got != "confirmed_vulnerability" {

@@ -52,6 +52,8 @@ not part of it. Without that, the agent does both.
 |---|---|
 | Cleared by version. Attack test: not done | The fixed version is in use, but [nobody tested the attack](audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only) |
 | Required follow-up | A weakness is still there, and [your team has to change something](audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix) |
+| Integration only, do not merge | A draft that only joins the package drafts, so that the work on your own code can build on all of them |
+| Code Scan: not run | There was no Code Scan report, so the weaknesses in your own code were not looked at |
 | `needs_owner` | The agent needs [an answer from the owner](scan/checking-a-repair.md#end-with-one-of-three-results) |
 | `no_change` | The agent claims that [the code was already safe](scan/checking-a-repair.md#end-with-one-of-three-results), and a test shows it |
 

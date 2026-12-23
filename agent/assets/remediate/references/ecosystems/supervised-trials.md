@@ -30,8 +30,8 @@ is only missing from the list proves nothing.
 `inventory` refuses these projects, so `inspect`, `outcome`, `trials` and
 `relations` have no input. Use these commands:
 
-1. Capture the baseline from a clean checkout, with
-   [the flag for publishers](../publisher-advisories.md#let-audit-look-first): `audit run` once with `--scope all`
+1. Capture the baseline from a clean checkout with the
+   [command for Audit](../dependencies.md#run-audit), once with `--scope all`
    and once with `--scope prod`, each into its own folder. Run
    [`coverage`](#check-both-scopes) on both.
 2. Commit the trial. Capture that commit in the same way and run `coverage` again.

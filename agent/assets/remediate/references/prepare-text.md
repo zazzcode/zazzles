@@ -18,10 +18,13 @@ work on the project later.
 
 A separate subagent that does no remediation in this run. It can see lists of
 planted flaws, which the other agents must not see. Work in the project's
-checkout. For a sample application use your own copy, never the original.
+checkout.
 
 The agents that repair, plan or review repairs do not open the commit's
 diff. Another agent that does no remediation checks it.
+
+If you cannot start another agent, do step 0 yourself before you open any report, and
+write that in the work record and in the draft. Do not look at this commit again afterwards.
 
 ## Read all tracked text
 
@@ -91,21 +94,15 @@ For a list of planted flaws, report the path only, so that they do not open it.
    case or expected result. Add no hint about what to repair.
 2. Check the diff: every changed line is text or a comment, and the
    dependency entries and lockfiles are the same as before.
-3. If you changed nothing, stop here: no note and no commit. Report "nothing
-   found" and any [text that stays](#text-that-stays).
-4. In a copy of a sample application, add this note to the README:
-
-   > This copy was modified slightly from the original project. Guidance that
-   > could distract or confuse an agent working on remediation, tests or
-   > improvements was removed. Code behavior, dependencies and tests were not
-   > changed.
-
-   In any other project, or when you do not know, add no note.
-5. Make one separate commit, with the note in it if there is one. Outside a copy
-   of a sample application, propose it as a first small draft for the owner.
-6. Report the files, the number of places of each kind and what stays, with
-   the reason. The lead writes the commit or "nothing found" in the work record,
-   and the paths of the text that stays in the PR's
+3. If you changed nothing, stop here: no commit. Report "nothing found" and any
+   [text that stays](#text-that-stays).
+4. Make one separate commit and propose it as a first small draft for the owner.
+   If you cannot publish, it stays the local base, and the overview names it.
+   Later work builds on it while the draft is open. If this run also installed Zazzles,
+   this draft builds on the one with the installation.
+5. Report the files, the number of places of each kind and what stays, with
+   the reason. The lead writes the commit or "nothing found" in the work record
+   and in the line for step 0 of the overview, and the paths of the text that stays in the PR's
    [overview](behavior.md#start-with-the-overview).
 
 Do not quote or summarize a list of planted flaws in the commit message, the

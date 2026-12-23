@@ -52,7 +52,7 @@ func TestInstallRepairScopeQuestion(t *testing.T) {
 				"two or three plausible answers", "expected-fail test that shows what is still reachable",
 				"never report such an item as simply repaired",
 				"protected controls and comparable routes are ordinary project source",
-				"answer keys, expected results and scanner evaluation stay off limits",
+				"lists of planted flaws and earlier solutions stay off limits",
 				"adds no work to the scan",
 				"safe for the claim but a plain value reaches restricted data, applying the project's limit makes the item `repaired`; without clear evidence it is `needs_owner`",
 				"`no_change` needs a \"no\" to this question")

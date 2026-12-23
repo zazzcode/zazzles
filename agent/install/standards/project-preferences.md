@@ -1,5 +1,9 @@
 # Project preferences
 
+Work with Zazzles in this project begins with
+[step 0](../docs/remediation/references/prepare-text.md), before any audit,
+scan or repair. No preference and no standard switches it off.
+
 The team owns this file. It records how code is written in this project,
 so that people and coding agents make the same choices. Replace
 `Not decided` with the team's answer and commit the change. Keep each
@@ -56,8 +60,9 @@ Not decided
 
 Say whether new dependencies are allowed and who agrees to one. Without an
 answer, agents add none and list the work as not fixed in the pull request.
-A test tool and a replacement for a package that has no safe version or is
-no longer maintained are exceptions.
+There are three exceptions: a test tool, a replacement for a package that
+has no safe version or is no longer maintained, and a new direct package
+that a security upgrade needs. The pull request names it and says why.
 
 Not decided
 

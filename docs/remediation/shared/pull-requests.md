@@ -6,7 +6,8 @@
 
 **What the agent does.** It plans the drafts before it writes code. Each draft has one topic, installs
 and passes its checks alone. A draft builds on another one only when it needs that change. Independent
-changes stand side by side.
+changes stand side by side. Each draft opens as soon as its part is done, in your project's own
+repository and nowhere else.
 
 **Why.** A small change can be reviewed carefully and undone alone.
 
@@ -57,7 +58,8 @@ open.
 ## Have every change reviewed
 
 **What the agent does.** Another agent, which did not write the change, reviews the exact draft and its
-evidence. The first agent fixes the findings. The final version is reviewed again.
+evidence. The first agent fixes the findings. The final version is reviewed again. After four rounds that still find
+problems, the agent stops work on that draft.
 
 **Why.** The author of a change easily misses its mistakes.
 
@@ -65,7 +67,7 @@ evidence. The first agent fixes the findings. The final version is reviewed agai
 again. The reviewer then looks at the new version.
 
 **In the pull request.** A new draft can still be waiting for its review. Open checks and problems are
-listed. The review reports are kept with the agent's private records of the run, so ask for them if you want
+listed. If no other agent could review it, the draft says so. The review reports are kept with the agent's private records of the run, so ask for them if you want
 to read them.
 
 **Can you change it?** You can add your own reviewers and rules. The agent does not drop its own review.

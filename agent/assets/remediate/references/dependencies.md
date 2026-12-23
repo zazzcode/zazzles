@@ -1,12 +1,50 @@
 # Unattended dependency loop
 
+Finish [step 0](prepare-text.md) first. Then run Audit and follow the loop.
+
+## Run Audit
+
+First run `./.zazzles/bin/audit tools`. It shows which package tools Audit accepts. You
+need those of this project's package managers.
+
+If one of them is missing or refused, install it in a private folder outside the project,
+as the [guide to the audit tools](https://github.com/zazzcode/zazzles/blob/stage/docs/audit/install-tools.md)
+says: `pip-audit` in a virtual environment, Composer in a folder of its own. Put that folder
+at the front of `PATH`. Your permission includes this. Change nothing in the system, and do
+not change the rights of installed tools. Use the same `PATH` for every audit of this run,
+and write the tool and its version in the work record.
+
+Then run this from the project's root on the clean commit of step 0, or on the
+original commit when step 0 changed nothing:
+
+```sh
+./.zazzles/bin/audit run --target . --out .zazzles/runs/audit-before \
+  --scope all --remediation-facts --package-freshness --no-input
+```
+
+Add `--publisher-advisories` when `./.zazzles/bin/audit run --help` shows it, and
+[use its result](publisher-advisories.md#let-audit-look-first). For a Python or
+Composer project, repeat the command with `--scope prod` and another folder.
+
+Open `digest.md` in the output folder first: it has the verdict, the actions in order and
+what is left open. Then read `findings.json` for the advisories and `dependencies.jsonl` for
+one package at a time. Keep the whole folder unchanged: it is the evidence from before
+the repairs. After a change, run the same command on the new commit with a new folder, such
+as `.zazzles/runs/audit-after-1`, and compare the two as step 5 of the loop says.
+
+Exit 3, or "Not audited" in `digest.md`, means that the network, a package manager or a
+source failed. That is never a clean result, also when no package is listed. Solve the cause
+and run again into a new folder. If you cannot, name the project and the failure under "Not fixed,
+and why".
+
+## The loop
+
 1. Finish [step 0](prepare-text.md). Its commit, if there is one, is the Git base.
    Read the repository rules and grant. Identify the exact Git base, expected projects,
    lockfiles, workspaces, deployment environments and available independent reviewers.
    Check [runtime lifecycle](runtimes.md) against that revision even with zero package findings.
-   Give every capture the [flag for publishers](publisher-advisories.md#let-audit-look-first)
-   when Audit has it. Capture Audit at that clean revision in isolation with [recommendation evidence](recommendations.md)
-   where supported and authorized. Retain the original runtime evidence and the dependency
+   [Run Audit](#run-audit) at that clean revision in isolation, and read its
+   [recommendation evidence](recommendations.md). Retain the original runtime evidence and the dependency
    baselines for all and production scopes. Require both native detector passes for package
    coverage. For npm, pnpm and Yarn, use the [control interface](control.md) to run inventory and
    inspect, passing the repository so a Yarn project's committed settings are read.
@@ -124,7 +162,8 @@ Git address. Do these steps for each such package:
 
 When a requirement follows a branch or a tag of a Git repository, replace the branch
 or tag with the full commit, without asking. Use the commit that the application has
-now. Newer code is an upgrade and gets the checks of an upgrade.
+now. Newer code is an upgrade and gets the checks of an upgrade. The pin gets a draft of
+its own, after the tests and the removals.
 
 | Manager | Where the commit is | How to write it |
 |---|---|---|
@@ -144,7 +183,9 @@ now. Newer code is an upgrade and gets the checks of an upgrade.
 - npm 12 refuses packages from Git. Add `--allow-git=root` to the command that refreshes
   the lockfile and to `npm ci`, not to the project's settings.
 - `composer validate --strict --no-check-publish` then fails with a warning about the commit. That is
-  expected: check that it is the only new message.
+  expected: check that it is the only new message. If the project's own checks run this
+  command and now fail, keep the pin, change no check, and say so in the overview: the team
+  chooses between the pin and the strict check.
 - If the commit cannot be found, change nothing. Record that, and do not take the
   newest commit in its place without the checks of an upgrade.
 - Say in the PR's [overview](behavior.md#start-with-the-overview) that changes from
@@ -246,7 +287,7 @@ class this way:
   without them, build the trial from the installed manager's own help.
   Never borrow another row's command, or a command for another manager or line.
 
-Unless stricter project instructions apply, override rows and sets and the
+An override is still the [exception](#prove-an-override). Unless stricter project instructions apply, override rows and sets and the
 removal of a dependency that nothing in code, scripts, configuration or CI
 references apply without an owner decision. A trial and review still check
 each; an override's trial exercises the dependents' callers and recaptures, as

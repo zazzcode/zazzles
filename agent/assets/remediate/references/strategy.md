@@ -59,6 +59,22 @@ Check the application's own setting. If it is still unsafe, do not call the
 advisory fixed. Report it as a
 [required follow-up](behavior.md#required-follow-up).
 
+## Read the support dates
+
+A newer Audit shows until when a version line gets security fixes. Read "Support ends
+within twelve months or is unknown" in `digest.md` first. The rest is in `projects[].support`
+of `findings.json`: `as_of`, `stale`, and for each package `support` with `status`, `until`
+and `source`, the versions in `proposed[]`, and `newest`. For npm, pnpm and Yarn,
+`dependencies.jsonl` has `support.installed`, `support.target` and `alternatives[].support`.
+
+- `unknown`, or no entry, never means supported. Then, and when the dates are `stale`, look
+  at the publisher's policy.
+- A date alone never changes the target. An end within twelve months is a reason to compare,
+  as below.
+- If the line of the target that you choose ends within twelve months, say so in the PR's
+  [overview](behavior.md#start-with-the-overview), with the newest line.
+- An older Audit has none of this. Then record the date from the publisher.
+
 ## Choose the major version before you build the stack
 
 Do this when a row crosses a major version, or when its target's line loses
@@ -69,9 +85,8 @@ uses the package.
 
 Record for each candidate:
 
-- **Support:** when its security fixes end, with the source. Take it from Audit
-  where it is recorded, otherwise from the publisher's policy. Write "unknown"
-  if there is none.
+- **Support:** when its security fixes end, with the source, as
+  [the support dates](#read-the-support-dates) say. Write "unknown" if there is none.
 - **Findings:** what it clears, what it leaves, and which overrides it still needs.
   Include its [publisher's advisories](publisher-advisories.md).
 - **Impact:** the breaking changes of every major version crossed, matched
@@ -126,8 +141,9 @@ targeted trial so both comparisons start from the same versions.
 
 - Use the native fix in the [manager's card](ecosystems/index.md). Where the
   card gives none, skip this trial and record that.
-- Avoid force and the overrides a native fix adds by itself; Audit's override
-  set is the planned route. Preserve exit status, output, changed
+- Avoid force and the overrides that a native fix adds by itself. Use Audit's
+  override set only for what is left after
+  [upgrading or removing the parent](dependencies.md#prove-an-override). Preserve exit status, output, changed
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.
 

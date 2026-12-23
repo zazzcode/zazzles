@@ -5,6 +5,10 @@ wants security repairs and the code around them written. The team owns
 them. Edit them like any other project file and commit them with the
 application.
 
+Work with Zazzles in this project begins with
+[step 0](../docs/remediation/references/prepare-text.md), before any audit,
+scan or repair. No preference and no standard switches it off.
+
 ## What is here
 
 - **Team preferences.** [project-preferences.md](project-preferences.md)

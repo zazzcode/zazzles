@@ -68,27 +68,17 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: h.Page, Value: f.transfer(h.Value, "call_argument_dependency", n)})
 		}
 	}
-	if key != "" {
-		kind := parse.PageSetOtherKind
-		if outside {
-			kind = parse.PageSetKind
-		}
-		f.set.pageSets.Note(key, n.StartByte(), f.module.evidence(kind, n))
-	}
 	if !f.reachesResponse(n, fn, args) {
 		return
 	}
 	if object != nil {
 		if made := f.madeBy(object); made != nil {
 			if of, found := f.calledPage(f.pageTexts(made.ChildByFieldName("arguments"))); found && (!ok || of.Writes(texts[0])) {
-				p.named, page, ok, handed = made, of, true, set
+				p.named, page, ok, handed = made, of, true, parse.SetAgain(set, f.laterNames(n))
 			}
 		}
 	}
 	if ok {
-		p.calls = func(names []string) []analysis.Evidence {
-			return f.set.pageSets.Calls(key, since, n.StartByte(), names, f.module.evidence(parse.PageNameKind, n))
-		}
 		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte(), page.Page.Span.File)...), start)
 	}
 }
@@ -264,11 +254,10 @@ func (f *flow) pageReturn(expr *sitter.Node, v value, start int) {
 
 // pagePlace is the code that can render a page.
 type pagePlace struct {
-	at     *sitter.Node                             // the code that hands the values over
-	callee *sitter.Node                             // what is called
-	named  *sitter.Node                             // the code that names the page, where that is other code
-	known  bool                                     // a render that the reader knows
-	calls  func(names []string) []analysis.Evidence // the calls before it that can set these names
+	at     *sitter.Node // the code that hands the values over
+	callee *sitter.Node // what is called
+	named  *sitter.Node // the code that names the page, where that is other code
+	known  bool         // a render that the reader knows
 }
 
 // recordPage records the values that reach the page and that no other record has.
@@ -289,7 +278,7 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 		return
 	}
 	var all value
-	var written []string // the names of the request values that count
+	unsettled := false // the page may have another value by now
 	for _, h := range handed {
 		if h.Name != "" && !parse.PageUses(extra, h.Name) || h.Alone && !p.known {
 			continue // the page never names it
@@ -300,9 +289,7 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 			// result of a call that was not read, such as a query, is another value.
 			return recorded.Has(d) || p.known && slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Kind == "call_argument_dependency" })
 		})
-		if h.Name != "" && len(v.deps) > 0 {
-			written = append(written, h.Name)
-		}
+		unsettled = unsettled || h.Unsettled && len(v.deps) > 0
 		all = combine(all, v)
 	}
 	if !slices.ContainsFunc(all.deps, func(d analysis.Dependency) bool { return d.Source.Kind == "input_source" }) {
@@ -322,9 +309,6 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 		if p.named != nil {
 			extra = append(extra, f.module.evidence(parse.PageCallKind, p.named))
 		}
-		if p.calls != nil {
-			extra = append(extra, p.calls(written)...)
-		}
 	}
 	before := len(f.uses)
 	f.recordXSS(f.module.evidence(analysis.TemplateRender, p.at), all, "unknown", contentType, false, extra)
@@ -333,6 +317,9 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 	}
 	u := &f.uses[before]
 	u.ID += ":page" // another record can have the same place
+	if unsettled {
+		u.Gaps = append(u.Gaps, analysis.PageValueGap(span))
+	}
 	if !p.known {
 		u.APIModel = analysispacks.XSSContract(analysispacks.PageCallContract, "")
 		u.Gaps = append(u.Gaps, analysis.OperationFromNameGap(p.callee.Utf8Text(f.module.src), span))
@@ -452,11 +439,53 @@ func (f *flow) pageObject(fn *sitter.Node) (object *sitter.Node, key string, sin
 	if object.Kind() == "identifier" {
 		since = parse.LastBefore(f.given(object), fn.StartByte())
 	}
+	return object, f.objectKey(object), since
+}
+
+func (f *flow) objectKey(object *sitter.Node) string {
 	at := uint(0)
 	if around := functionAround(object); around != nil {
 		at = around.StartByte()
 	}
-	return object, fmt.Sprintf("%s\x00%s\x00%s:%d\x00%s", f.entry.ID, f.invocation.ID, f.module.file, at, object.Utf8Text(f.module.src)), since
+	return fmt.Sprintf("%s\x00%s\x00%s:%d\x00%s", f.entry.ID, f.invocation.ID, f.module.file, at, object.Utf8Text(f.module.src))
+}
+
+// setElement notes what a line writes into an object, data.q = q, for Settle. delete data.q is the same as a
+// fixed value. The value itself is in the fields of the object already.
+func (f *flow) setElement(at, left *sitter.Node, v value) {
+	if f.set == nil || f.client != nil || left == nil || left.Kind() != "member_expression" && left.Kind() != "subscript_expression" {
+		return
+	}
+	object, name := left.ChildByFieldName("object"), ""
+	if p := left.ChildByFieldName("property"); p != nil {
+		name = p.Utf8Text(f.module.src)
+	} else if i := left.ChildByFieldName("index"); i != nil {
+		name, _ = stringLiteral(i, f.module.src)
+	}
+	if name != "" && object != nil && object.Kind() == "identifier" {
+		f.set.pageSets.Add(elementKey+f.objectKey(object), at.StartByte(), pageHanded{Name: name, Fixed: len(v.deps) == 0})
+	}
+}
+
+// elementKey keeps the elements of an object apart from what calls set on it.
+const elementKey = "element\x00"
+
+// laterNames are the names in the calls that follow this one in a chain: q in .put('q', 'all'), .put({ q }).
+// One that is no name of a value only leaves a finding in Review.
+func (f *flow) laterNames(n *sitter.Node) (out []string) {
+	for member := n.Parent(); member != nil && member.Kind() == "member_expression"; member = n.Parent() {
+		if n = member.Parent(); n == nil || n.Kind() != "call_expression" {
+			return out
+		}
+		walkNodes(n.ChildByFieldName("arguments"), func(x *sitter.Node) {
+			if text, ok := stringLiteral(x, f.module.src); ok {
+				out = append(out, text)
+			} else if x.Kind() == "property_identifier" || x.Kind() == "shorthand_property_identifier" {
+				out = append(out, x.Utf8Text(f.module.src))
+			}
+		})
+	}
+	return out
 }
 
 // madeBy is the call that made an object: the object itself, or what its only declaration gives it. In load('list').with('q', q) that is load('list').
@@ -492,6 +521,16 @@ func (f *flow) madeBy(object *sitter.Node) *sitter.Node {
 // name. A parameter of the handler that is handed over as it is, such as the request, is no
 // value of the page.
 func (f *flow) handedValue(a *sitter.Node, v value) []pageHanded {
+	key, since := "", uint(0)
+	if a.Kind() == "identifier" {
+		key, since = elementKey+f.objectKey(a), parse.LastBefore(f.given(a), a.StartByte())
+	}
+	return f.set.pageSets.Settle(key, since, a.StartByte(), f.valuesOf(a, v), func(v value) (outside, whole bool) {
+		return len(v.deps) > 0, slices.ContainsFunc(v.deps, wholePart)
+	})
+}
+
+func (f *flow) valuesOf(a *sitter.Node, v value) []pageHanded {
 	if v.fields == nil {
 		if text := a.Utf8Text(f.module.src); a.Kind() == "identifier" && !slices.ContainsFunc(v.deps, func(d analysis.Dependency) bool { return d.Source.Text != text || wholePart(d) }) {
 			return nil

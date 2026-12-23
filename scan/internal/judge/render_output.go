@@ -41,11 +41,11 @@ func asksRenderOutput(u analysis.CandidateUse) bool {
 		return false
 	}
 	// The question is about the output. Where it is not known that a request value arrives, or
-	// that the response is a page, or where a limit cut the setup of the page, an answer about the output would settle nothing.
+	// that the response is a page, or where the page may have another value or a limit cut its setup, an answer about the output would settle nothing.
 	// Of a page call, the question about the operation settles whether the response is the page. So it
 	// does for an output that a page call feeds when the code sets no content type: a page is text,
 	// and a text is sent as HTML.
-	if (u.XSS.ContentType == "" || u.XSS.ContentType == "unknown") && !pageCall(u) && !(u.XSS.ContentType == "" && pageOutput(u)) || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Kind == "unresolved_source" }) {
+	if (u.XSS.ContentType == "" || u.XSS.ContentType == "unknown") && !pageCall(u) && !(u.XSS.ContentType == "" && pageOutput(u)) || slices.ContainsFunc(u.Gaps, analysis.NothingToAsk) || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Kind == "unresolved_source" }) {
 		return false
 	}
 	return u.Sink.Kind != analysis.TemplateRender || slices.ContainsFunc(u.Context, isTemplateSource)
@@ -145,7 +145,7 @@ func judgedOutput(use analysis.CandidateUse, a *analysis.Assessment) (analysis.C
 		return use, false
 	}
 	protection := analysispacks.UnsafeOutput(a.Resolutions)
-	if protection == "" || !requestValueArrives(use, a) {
+	if protection == "" {
 		return use, false
 	}
 	facts, c, limit := *use.XSS, *use.Completeness, renderLimit(use)
@@ -169,11 +169,6 @@ func settleRenderOutput(use analysis.CandidateUse, a *analysis.Assessment) {
 		a.Reason = "The scanner did not establish what the page does with the value, so the record is not Protected."
 	}
 	if a.FindingStatus != "needs_evidence" {
-		return
-	}
-	if analysispacks.UnsafeOutput(a.Resolutions) != "" && !requestValueArrives(use, a) {
-		a.Reason = "The page writes this name without protection, and the model did not answer that it still has the request value there."
-		a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: pageValueUnresolved, Detail: "It is not known whether the page still has the request value", At: use.Sink.Span})
 		return
 	}
 	detail := "It is not known what the page does with the request value"

@@ -283,7 +283,7 @@ func TestPageCallAndOtherRecords(t *testing.T) {
 
 // TestPageCallInAnOutput: the result of the call is what the response writes. The output has the one
 // record of the value, with the page and the call that names it. An output that escapes the result
-// is no output of the page.
+// is no output of the page. One whose page also gets a value from an earlier line is judged as before.
 func TestPageCallInAnOutput(t *testing.T) {
 	for body, want := range map[string]string{
 		"res.send(await show('list', { q: req.query.q }))":                                            "html_response web/list.mst",
@@ -293,7 +293,7 @@ func TestPageCallInAnOutput(t *testing.T) {
 		"res.send(await show('list', { q: req.query.q, n: req.query.n }))":                            "html_response web/list.mst",
 		"res.send(show('mail', { q: req.query.q }) + show('list', { n: req.query.n }))":               "html_response web/list.mst web/mail.mst",
 		"res.send(show('list', { n: 1, q: show('mail', { q: req.query.q }) }))":                       "html_response web/list.mst web/mail.mst",
-		"const p = show.open(); p.set('n', req.query.n); res.send(p.end('list', { q: req.query.q }))": "html_response web/list.mst; template_render web/list.mst",
+		"const p = show.open(); p.set('n', req.query.n); res.send(p.end('list', { q: req.query.q }))": "html_response; template_render web/list.mst", // n is set earlier
 	} {
 		for _, pkg := range []string{"eta", "nunjucks-like", "made-up-pages"} {
 			var got []string
@@ -305,7 +305,7 @@ func TestPageCallInAnOutput(t *testing.T) {
 					}
 				}
 				got = append(got, record)
-				if u.Sink.Kind != analysis.TemplateRender && !strings.Contains(shown(u, parse.PageCallKind), "list") {
+				if u.Sink.Kind != analysis.TemplateRender && strings.Contains(record, "web/") && !strings.Contains(shown(u, parse.PageCallKind), "list") {
 					t.Errorf("%s: the call is not shown", body)
 				}
 			}
@@ -344,7 +344,7 @@ func TestValueNamedLikeAPage(t *testing.T) {
 		"const v = pages.open(res); v.put('user', { name: a }); return v.show('profile')":                                 "v.show('profile') | web/profile.mst |",
 		"const v = pages.open(res); v.put('user', a); return v.show('profile')":                                           "v.show('profile') | web/profile.mst |",
 		"const v = pages.open(res); v.put('q', a); return v.show('list')":                                                 "v.show('list') | web/list.mst |",
-		"const v = pages.open(res); if (!a) { return v.show('error', { message: b }) } return v.show('list', { q: 'x' })": "v.show('error', { message: b }) | web/error.mst |\nv.show('list', { q: 'x' }) | web/list.mst |", // the question tells the two apart
+		"const v = pages.open(res); if (!a) { return v.show('error', { message: b }) } return v.show('list', { q: 'x' })": "v.show('error', { message: b }) | web/error.mst |\nv.show('list', { q: 'x' }) | web/list.mst |", // the second one stays in Review
 		"const v = pages.open('profile'); return v.with('user', { name: a })":                                             "v.with('user', { name: a }) | web/profile.mst | app.js pages.open('profile')",
 		"const v = pages.open('profile'); return v.show('user.mst', { name: a })":                                         "v.show('user.mst', { name: a }) | web/user.mst |",
 	} {
@@ -357,21 +357,44 @@ func TestValueNamedLikeAPage(t *testing.T) {
 	}
 }
 
-// TestCallsBeforeThePage: the record lists the calls that give the names of the page, also one without a
-// request value, and says what each hands over. It does not say which value the page has.
-func TestCallsBeforeThePage(t *testing.T) {
-	_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
-		"app.js": "const pages = require('made-up');\nexports.run = function (res, a) { const v = pages.open(res); v.put('n', 1); v.put('q', a); v.put('n', 2); v.put('q', 'all'); v.note('t', 'x'); return v.show('list') };"})
-	if len(uses) != 1 {
-		t.Fatalf("%d records", len(uses))
-	}
-	var got []string
-	for _, e := range uses[0].Context {
-		if e.Kind == parse.PageSetKind || e.Kind == parse.PageSetOtherKind || e.Kind == parse.PageNameKind {
-			got = append(got, e.Kind+" "+e.Text)
+// TestValueSetEarlier: a value that an earlier line set on the object of a page stays in Review, whatever
+// the lines after it do. One that the call itself hands over does not have the gap.
+func TestValueSetEarlier(t *testing.T) {
+	for body, want := range map[string]bool{
+		"return v.show('list', { q: a })":                                            false,
+		"v.put('n', 1); return v.show('list', { q: a })":                             false,
+		"v.put('other', a); return v.show('list', { q: a })":                         false,
+		"v.put('q', a); return v.show('list')":                                       true,
+		"v.put('q', a); v.put({ q: 'all', n: b }); return v.show('list')":            true,
+		"v.put('n', b); return v.show('list', { q: a })":                             true,
+		"const p = pages.open('list'); return p.put('q', a)":                         false,
+		"const p = pages.open('list'); p.put('q', a); return p.put('q', 'all')":      true,
+		"const d = {}; d.q = a; return v.show('list', d)":                            false,
+		"const d = {}; d.q = a; d.q = 'all'; return v.show('list', d)":               true,
+		"const d = { q: a }; d['q'] = 'all'; return v.show('list', d)":               true,
+		"const d = { q: a }; delete d.q; return v.show('list', d)":                   true,
+		"return pages.open('list').put('q', a).put('q', 'all')":                      true,
+		"return pages.open('list').put('q', a).put({ q: 'all' })":                    true,
+		"return pages.open('list').put('q', a).put('n', 'all')":                      false,
+		"return pages.open('list').put('q', 'all').put('q', a)":                      false,
+		"const d = { q: a }; return v.show('list', { ...d, q: 'all' })":              true,
+		"const d = { q: a }; const e = { ...d, q: 'all' }; return v.show('list', e)": true,
+		"return v.show('list', { ...res.req.query, n: 'all' })":                      false,
+		"const d = { q: 'x', n: b }; d.q = 'all'; return v.show('list', d)":          false,
+		"const d = { ...res.req.query }; d.n = 'all'; return v.show('list', d)":      false,
+		"const d = {}; d.q = 'all'; d.q = a; return v.show('list', d)":               false,
+		"const d = { q: a }; d.other = 'all'; return v.show('list', d)":              false,
+		"let d = {}; d.q = 'all'; d = { q: a }; return v.show('list', d)":            false,
+		"return pages.show('list', { q: a })":                                        false,
+	} {
+		_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>",
+			"app.js": "const pages = require('made-up');\nexports.run = function (res, a, b) { const v = pages.open(res); " + body + " };"})
+		if len(uses) != 1 {
+			t.Errorf("%s: %d records", body, len(uses))
+			continue
 		}
-	}
-	if want := []string{"page_value_set v.put('q', a)", "page_value_other v.put('q', 'all')", "page_value_name q"}; !slices.Equal(got, want) {
-		t.Errorf("%q, want %q", got, want)
+		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
+			t.Errorf("%s: gap %v, want %v", body, got, want)
+		}
 	}
 }

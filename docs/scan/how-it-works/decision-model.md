@@ -19,6 +19,20 @@ decided](../../../.zazz/architecture/decisions.md)).
 When the scanner cannot read a form, the first choice is to send the code and ask a closed question, not to add a rule for one framework.
 That is why a route of an unknown framework, a function that nobody calls and an operation known by its name still get a record.
 
+### When nothing is asked
+
+The model is not asked when no answer could settle the finding. An example is a value that is set first and shown later:
+
+```js
+view.set('q', req.query.q)
+view.set('q', 'all')
+view.show('list')
+```
+
+Whether the page `list` shows `q` or `all` depends on the library, and the scanned code does not say it. The scanner follows the value, reports the finding as Review, and names the gap `page_value_unresolved`. A question to the model was
+tried here. It confirmed safe code even where it chose the right call, because the facts beside the question were about the whole call and not about one name
+([what we tried and why it failed](../../../.zazz/learnings/page-calls/README.md)).
+
 ### The results
 
 | Result | When |
@@ -66,7 +80,7 @@ answer gives Review.
   ([the comparison](../decision-models.md#credentials-and-local-environment)).
 - **A wrong Protected that is still open:** a check of a file ending that a null byte gets around
   ([issue 274](https://github.com/zazzcode/zazzles/issues/274)).
-- **DVWA:** four confirmed false positives with Gemini and nine with `gpt-6-luna` ([scanner comparison](../scanner-comparison.md#result)).
+- **DVWA:** four confirmed false positives with Gemini and nine with `gpt-6-luna` ([scanner comparison](../scanner-comparison.md#vulnerabilities-detected-false-positives)).
 
 ## Read more
 

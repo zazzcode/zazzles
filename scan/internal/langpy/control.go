@@ -52,6 +52,9 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 			f.pageReturn(expr, v, recorded)
 		}
 		return true
+	case "delete_statement":
+		f.evalChildren(n)
+		pyWalk(n, func(x *sitter.Node) { f.setElement(x, x, pythonValue{}) })
 	case "raise_statement":
 		f.evalChildren(n)
 		return true

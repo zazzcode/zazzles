@@ -30,8 +30,14 @@ import (
 //   - in a language whose calls cannot print, leave out a call whose result nobody uses and that
 //     gets nothing of the handler: it cannot reach the response;
 //   - ask ScopeValues for what made an object. Keep in PageSets what each call on it can set, by
-//     SetBy, and Note the call, also one that names a page or hands over no request value. Do not
-//     decide which value a page gets: libraries differ, and the decision step is asked;
+//     SetBy, also for a call that names a page. Do not decide which value a page gets: libraries
+//     differ;
+//   - give a call that shows a page the values of Before too, and what it hands over in a map or an
+//     array that was filled line by line those of Elements. Note there also each fixed value that a line
+//     writes into an element, and each removal, and pass what a call hands over through Settle. Pass the
+//     values of a chain through SetAgain with the names of the calls after it;
+//   - when a value that is Unsettled counts, the record gets the gap analysis.PageValueGap: it stays in
+//     Review, and nothing is asked about it;
 //   - when an object was made for a page, as in view('profile'), and a call on it has the name of
 //     another page, as in with('user', user), ask CalledPage.Writes which of the two is meant;
 //   - leave out with PageRecorded and ValueOrigins what another record has;
@@ -53,24 +59,8 @@ import (
 // that made the object which gets the values.
 const PageCallKind = "page_call"
 
-// PageSetKind and PageSetOtherKind are the kinds of the evidence of the calls on the object of a page
-// before the call that shows it, in the order of the code. The first hands over a request value, the
-// other none. They say what the lines hold, and not which value the page gets.
-const (
-	PageSetKind      = "page_value_set"
-	PageSetOtherKind = "page_value_other"
-	// PageNameKind is a name that the page writes and that a call gives a request value. Its text is
-	// the name, and its place is the call that shows the page.
-	PageNameKind = "page_value_name"
-)
-
-// The last calls decide what a page gets, so of each name only the last ones count. A page can have
-// many names, each set once.
-const (
-	maxCallsOfName  = 5  // the calls of one name that a request lists
-	maxPageCalls    = 60 // all calls that a request lists
-	maxValuesOfName = 20 // the request values of one name that a record has
-)
+// maxValuesOfName bounds the values of one name that a record has.
+const maxValuesOfName = 20
 
 const maxPageName = 120
 
@@ -340,12 +330,16 @@ func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templ
 // PageValue is a value on its way to a page, under the name that the page gets it, or "" when that
 // is not known. Alone says that the call gets one value by itself, neither by a name nor as a whole
 // part of the request: no page can name it. Page is the file that the call handed the value to, when it
-// names one itself. V is the value of the reader.
+// names one itself. Unsettled says that an earlier line set it, and that the page may have another one by now:
+// a record with such a value has the gap analysis.PageValueGap. Fixed says that a line wrote a value of
+// the code into an element, or removed it: that replaces an earlier one. V is the value of the reader.
 type PageValue[V any] struct {
 	Name  string
 	Value V
 	Alone bool
 	Page  string
+
+	Unsettled, Fixed bool
 }
 
 // PageSets keeps the values that calls set on an object, for a later call on the same object that
@@ -353,14 +347,8 @@ type PageValue[V any] struct {
 type PageSets[V any] struct{ sets map[string]*objectSets[V] }
 
 type objectSets[V any] struct {
-	calls []pageNote
 	list  []pageSet[V]
 	index map[setPlace]int // where the list has the value that a call sets under a name
-}
-
-type pageNote struct {
-	at   uint
-	code analysis.Evidence
 }
 
 type setPlace struct {
@@ -386,7 +374,7 @@ func (s *PageSets[V]) Add(object string, at uint, h PageValue[V]) {
 	}
 	place := setPlace{at, h.Name}
 	if i, known := o.index[place]; known {
-		o.list[i].Value = h.Value
+		o.list[i].PageValue = h
 		return
 	}
 	o.index[place] = len(o.list)
@@ -398,12 +386,17 @@ func (s *PageSets[V]) Add(object string, at uint, h PageValue[V]) {
 func (s *PageSets[V]) Any(object string, since, at uint) bool {
 	if o := s.sets[object]; o != nil {
 		for _, h := range slices.Backward(o.list) {
-			if since <= h.at && h.at < at {
+			if !h.Fixed && since <= h.at && h.at < at {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// Has reports that a value was set under one of these names before this place.
+func (s *PageSets[V]) Has(object string, since, at uint, names []string) bool {
+	return slices.ContainsFunc(s.Before(object, since, at, ""), func(h PageValue[V]) bool { return slices.Contains(names, h.Name) })
 }
 
 // SetBy returns the values that a call gives to its object, under every name that the call can mean.
@@ -413,8 +406,7 @@ func (s *PageSets[V]) Any(object string, since, at uint) bool {
 // assign('user', { name }) and show('error', { message }) look the same, and every library has its own
 // rule for them: the first gives its object the value user, the second hands message to a page. A rule
 // that chose one of the two lost real pages or mixed two pages, whichever it chose. So both names count,
-// the page keeps the names that it writes, and the decision step is asked which value the page has: it
-// gets the calls in their order (Note) and the source.
+// the page keeps the names that it writes, and Before says that the value is Unsettled.
 func SetBy[V any](texts []string, handed []PageValue[V], given []V, page string) []PageValue[V] {
 	out := slices.DeleteFunc(slices.Clone(handed), func(h PageValue[V]) bool { return h.Name == "" })
 	for i := range out {
@@ -429,80 +421,79 @@ func SetBy[V any](texts []string, handed []PageValue[V], given []V, page string)
 // ValueName reports a text that can be the name of a value: user, and not the file user.tpl.
 func ValueName(text string) bool { return text != "" && !strings.ContainsAny(text, "./") }
 
-// Note keeps the code of a call on an object, for the decision step: PageSetKind when the call hands
-// over a request value, else PageSetOtherKind. The calls before the first request value are left out,
-// because nothing that they give can replace one.
-func (s *PageSets[V]) Note(object string, at uint, code analysis.Evidence) {
-	o := s.sets[object]
-	if o == nil {
-		return
-	}
-	note := pageNote{at, code}
-	for i, c := range slices.Backward(o.calls) { // a call that is read again is one of the last
-		if c.at == at {
-			o.calls[i] = note
-			return
-		}
-	}
-	o.calls = append(o.calls, note)
-}
-
-// Calls returns the noted calls between since and at whose code has one of the names, in the order of
-// the code, and then the names. Of each name it has the last calls and the last one that hands over a
-// request value. It is empty when no call hands one over. show is the call that shows the page.
-func (s *PageSets[V]) Calls(object string, since, at uint, names []string, show analysis.Evidence) (out []analysis.Evidence) {
-	if s.sets[object] == nil {
-		return nil
-	}
-	names = slices.Compact(slices.Sorted(slices.Values(names)))
-	listed, given := map[string]int{}, map[string]bool{}
-	for _, c := range slices.Backward(s.sets[object].calls) {
-		if c.at < since || c.at >= at || len(out) == maxPageCalls {
-			continue
-		}
-		wanted := false
-		for _, n := range names {
-			if !hasWord(c.code.Text, n) && !hasWord(c.code.Text, "$"+n) {
-				continue
-			}
-			first := c.code.Kind == PageSetKind && !given[n]
-			if first || listed[n] < maxCallsOfName {
-				listed[n]++
-				if first {
-					given[n] = true
-				}
-				wanted = true
-			}
-		}
-		if wanted {
-			out = append(out, c.code)
-		}
-	}
-	if len(given) == 0 {
-		return nil
-	}
-	slices.Reverse(out)
-	for _, name := range names {
-		show.Kind, show.Text, show.ModelText = PageNameKind, name, name
-		out = append(out, show)
-	}
-	return out
-}
-
 // Before returns the values that were set on the object before this place and after since, where its
 // variable got the object. One that a branch sets counts too: it can reach the page. What an earlier call
-// handed to the same page is left out: that call shows the page with the value and has the record.
+// handed to the same page is left out: that call shows the page with the value and has the record. All of them
+// are Unsettled.
 func (s *PageSets[V]) Before(object string, since, at uint, page string) (out []PageValue[V]) {
 	if s.sets[object] == nil {
 		return nil
 	}
 	count := map[string]int{}
 	for _, h := range slices.Backward(s.sets[object].list) {
-		if since <= h.at && h.at < at && (page == "" || h.Page != page) && count[h.Name] < maxValuesOfName {
+		if !h.Fixed && since <= h.at && h.at < at && (page == "" || h.Page != page) && count[h.Name] < maxValuesOfName {
+			count[h.Name]++
+			h.Unsettled = true
+			out = append(out, h.PageValue)
+		}
+	}
+	slices.Reverse(out)
+	return out
+}
+
+// Elements returns the values that were written into a map or an array before this place, as data['q'] = q
+// does, for the call that hands it over. The language says what such a line does, so the value arrives, unless
+// Settle finds that a later line replaced it.
+func (s *PageSets[V]) Elements(object string, since, at uint) (out []PageValue[V]) {
+	if s.sets[object] == nil {
+		return nil
+	}
+	count := map[string]int{}
+	for _, h := range slices.Backward(s.sets[object].list) {
+		if !h.Fixed && since <= h.at && h.at < at && count[h.Name] < maxValuesOfName {
 			count[h.Name]++
 			out = append(out, h.PageValue)
 		}
 	}
 	slices.Reverse(out)
 	return out
+}
+
+// Settle marks the values of a map or an array as Unsettled that may be gone when a call hands it over: the name
+// got a fixed value last, or was removed, as in data['q'] = 'all' after data['q'] = q. It is not certain that
+// they are gone, because a branch can stand between the two lines. A value without a name can be what a replaced
+// element had before, also in a copy such as { ...data, q: 'all' }. That is so when some element is fixed, and the
+// value is no whole part of the request. object is "" for a map that has no variable. about says of a value whether
+// it comes from outside, and whether it is such a whole part.
+func (s *PageSets[V]) Settle(object string, since, at uint, handed []PageValue[V], about func(V) (outside, whole bool)) []PageValue[V] {
+	last := map[string]pageSet[V]{}
+	if o := s.sets[object]; o != nil && object != "" {
+		for _, h := range o.list {
+			if since <= h.at && h.at < at && h.at >= last[h.Name].at {
+				last[h.Name] = h
+			}
+		}
+	}
+	replaced := false
+	for _, h := range last {
+		replaced = replaced || h.Fixed
+	}
+	for _, h := range handed {
+		outside, _ := about(h.Value)
+		replaced = replaced || !outside
+	}
+	for i, h := range handed {
+		_, whole := about(h.Value)
+		handed[i].Unsettled = h.Unsettled || last[h.Name].Fixed || h.Name == "" && replaced && !whole
+	}
+	return handed
+}
+
+// SetAgain marks the values as Unsettled whose name a later call of the same chain has again:
+// open('list').put('q', q).put('q', 'all').
+func SetAgain[V any](handed []PageValue[V], names []string) []PageValue[V] {
+	for i, h := range handed {
+		handed[i].Unsettled = h.Unsettled || h.Name != "" && slices.Contains(names, h.Name)
+	}
+	return handed
 }

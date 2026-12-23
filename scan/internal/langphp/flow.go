@@ -417,6 +417,7 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 		}
 		if obj != nil {
 			name := phpVarName(m, obj)
+			f.setElement(obj, left, key, v)
 			if base, ok := f.env[name]; ok {
 				f.markDirty(name)
 				updated := base
@@ -432,8 +433,6 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 				}
 				updated = phpCombine(updated, v)
 				f.env[name] = updated
-			} else {
-				f.setElement(obj, left, key, v)
 			}
 		}
 	}

@@ -17,7 +17,8 @@ Statements about a single event are from that log and were not repeated.
 | 2026-12-22 | The samples `vuln-django-play-plus` and `vuln-nextjs` get weak and safe pairs afterwards, in their own repositories | They are tests and no proof, because their author knows the results. Not started |
 | 2026-12-22 | "Yes, page calls first", before stored values | The order of the next steps |
 | 2026-12-23 | One more narrow review after the checkpoint of pass 5 | PR 512 was neither split nor redesigned |
-| 2026-12-23 | Leaning on the decision model is fine when it gets the data for the decision, and results must be neither fragile nor flaky | The scanner lists the calls that set the values of a page and the model says which one counts, in place of a rule. Each design was judged several times |
+| 2026-12-23 | Leaning on the decision model is fine when it gets the data for the decision, and results must be neither fragile nor flaky | A question to the model took the place of a rule, and each design was judged several times ([page calls](../page-calls/README.md)) |
+| 2026-12-23 | "Split it off", after review pass 6 found that a right answer could confirm a safe page | Values that are set earlier stay in Review, the question moved to [issue 593](https://github.com/zazzcode/zazzles/issues/593) |
 
 Older rules of the owner that this work leaned on: finding a weakness matters more than suppressing a false one, Review is fine and
 missed is not, no question may make the model guess, and no framework name in Go rules
@@ -101,7 +102,7 @@ Each is a lead and not a plan. Numbers are from the sources named on the other p
 
 **Pages**
 
-- [Page calls](noticing-page-calls.md), with the closed set, and the idea to let other render calls show the template folder.
+- [Page calls](../page-calls/noticing-page-calls.md), with the closed set, and the idea to let other render calls show the template folder.
 - A weak link stayed in Review because the scanner recorded text as the place of the output and the model answered a link.
 - The JSON response of DVWA that is taken for a page.
 

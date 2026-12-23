@@ -55,7 +55,7 @@ func LastBefore(given []*sitter.Node, at uint) (last uint) {
 }
 
 // pageOf are the kinds of evidence that say which page a call names and what sets the page up.
-var pageOf = []string{analysis.TemplateSource, analysis.TemplateSetting, "helper_definition", "package_import", PageCallKind, PageSetKind, PageSetOtherKind, PageNameKind}
+var pageOf = []string{analysis.TemplateSource, analysis.TemplateSetting, "helper_definition", "package_import", PageCallKind}
 
 // settlePageCalls gives one value one record when the result of a page call reaches an output that
 // has its own record, as in res.send(show('list', { q })) or body = show(...); return body. The
@@ -102,9 +102,9 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 			for origin := range through {
 				written[origin] = true
 			}
-			// An output that escapes what the call gives needs no page, and a page whose setup a
-			// limit cut answers nothing.
-			if !later && out.XSS.Protection == "unknown" && !slices.ContainsFunc(call.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) {
+			// An output that escapes what the call gives needs no page, and a page about which nothing
+			// is asked would only take away what the output can answer without it.
+			if !later && out.XSS.Protection == "unknown" && !slices.ContainsFunc(call.Gaps, analysis.NothingToAsk) {
 				showPage(out, call)
 			}
 		}
@@ -137,7 +137,7 @@ func showPage(out, call *analysis.CandidateUse) {
 		shown = append(shown, named)
 	}
 	for _, e := range shown {
-		if slices.Contains(pageOf, e.Kind) && !slices.ContainsFunc(context, func(o analysis.Evidence) bool { return o.Kind == e.Kind && o.Span == e.Span && o.Text == e.Text }) {
+		if slices.Contains(pageOf, e.Kind) && !slices.ContainsFunc(context, func(o analysis.Evidence) bool { return o.Kind == e.Kind && o.Span == e.Span }) {
 			context = append(context, e)
 		}
 	}

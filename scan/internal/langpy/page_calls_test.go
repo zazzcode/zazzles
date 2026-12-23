@@ -297,7 +297,7 @@ func TestValueNamedLikeAPage(t *testing.T) {
 		"v.put('user', {'name': a})\n    return v.show('profile')":                                    "v.show('profile') | web/profile.pt |",
 		"v.put('user', a)\n    return v.show('profile')":                                              "v.show('profile') | web/profile.pt |",
 		"v.put('q', a)\n    return v.show('list')":                                                    "v.show('list') | web/list.pt |",
-		"if not a:\n        return v.show('error', {'message': b})\n    return v.show('list', q='x')": "v.show('error', {'message': b}) | web/error.pt |\nv.show('list', q='x') | web/list.pt |", // the question tells the two apart
+		"if not a:\n        return v.show('error', {'message': b})\n    return v.show('list', q='x')": "v.show('error', {'message': b}) | web/error.pt |\nv.show('list', q='x') | web/list.pt |", // the second one stays in Review
 		"p = made_up.load('profile')\n    return p.fill('user', {'name': a})":                         "p.fill('user', {'name': a}) | web/profile.pt | app.py made_up.load('profile')",
 		"p = made_up.load('profile')\n    return p.show('user.pt', {'name': a})":                      "p.show('user.pt', {'name': a}) | web/user.pt |",
 	} {
@@ -309,21 +309,40 @@ func TestValueNamedLikeAPage(t *testing.T) {
 	}
 }
 
-// TestCallsBeforeThePage: the record lists the calls that give the names of the page, also one without a
-// request value, and says what each hands over. It does not say which value the page has.
-func TestCallsBeforeThePage(t *testing.T) {
-	_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>",
-		"app.py": "import made_up\n\ndef run(a):\n    v = made_up.pages()\n    v.put('n', 1)\n    v.put('q', a)\n    v.put('n', 2)\n    v.put('q', 'all')\n    return v.show('list')\n"})
-	if len(uses) != 1 {
-		t.Fatalf("%d records", len(uses))
-	}
-	var got []string
-	for _, e := range uses[0].Context {
-		if e.Kind == parse.PageSetKind || e.Kind == parse.PageSetOtherKind || e.Kind == parse.PageNameKind {
-			got = append(got, e.Kind+" "+e.Text)
+// TestValueSetEarlier: a value that an earlier line set on the object of a page stays in Review, whatever
+// the lines after it do. One that the call itself hands over does not have the gap.
+func TestValueSetEarlier(t *testing.T) {
+	for body, want := range map[string]bool{
+		"return v.show('list', q=a)":                                                 false,
+		"v.put('n', 1)\n    return v.show('list', q=a)":                              false,
+		"v.put('other', a)\n    return v.show('list', q=a)":                          false,
+		"v.put('q', a)\n    return v.show('list')":                                   true,
+		"v.put('q', a)\n    v.put({'q': 'all', 'n': b})\n    return v.show('list')":  true,
+		"v.put('n', b)\n    return v.show('list', q=a)":                              true,
+		"p = made_up.load('list')\n    return p.put('q', a)":                         false,
+		"p = made_up.load('list')\n    p.put('q', a)\n    return p.put('q', 'all')":  true,
+		"d = {}\n    d['q'] = a\n    return v.show('list', d)":                       false,
+		"d = {}\n    d['q'] = 'all'\n    d['q'] = a\n    return v.show('list', d)":   false,
+		"d = {}\n    d['q'] = a\n    d['q'] = 'all'\n    return v.show('list', d)":   true,
+		"d = {'q': a}\n    d['q'] = 'all'\n    return v.show('list', d)":             true,
+		"d = {'q': a}\n    del d['q']\n    return v.show('list', d)":                 true,
+		"d = flask.request.args\n    d['n'] = 'all'\n    return v.show('list', d)":   false,
+		"return made_up.load('list').put('q', a).put('q', 'all')":                    true,
+		"return made_up.load('list').put(q=a).put(q='all')":                          true,
+		"return made_up.load('list').put('q', a).put('n', 'all')":                    false,
+		"return made_up.load('list').put('q', 'all').put('q', a)":                    false,
+		"d = {'q': 'x', 'n': b}\n    d['q'] = 'all'\n    return v.show('list', d)":   false,
+		"d = {'q': a}\n    d['other'] = 'all'\n    return v.show('list', d)":         false,
+		"d = {}\n    d['q'] = 'all'\n    d = {'q': a}\n    return v.show('list', d)": false,
+	} {
+		_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${n}</p>",
+			"app.py": "import flask\nimport made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})
+		if len(uses) != 1 {
+			t.Errorf("%s: %d records", body, len(uses))
+			continue
 		}
-	}
-	if want := []string{"page_value_set v.put('q', a)", "page_value_other v.put('q', 'all')", "page_value_name q"}; !slices.Equal(got, want) {
-		t.Errorf("%q, want %q", got, want)
+		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
+			t.Errorf("%s: gap %v, want %v", body, got, want)
+		}
 	}
 }

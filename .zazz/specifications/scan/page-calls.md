@@ -56,7 +56,7 @@ Stored values (step 3). Finding the template folder from the names in the other 
      value to a key, and a page gets its values by names;
    - what an earlier call on the same object handed over: `view.set('q', q); view.show('list')`. `assign('user', ['name' => $name])` and `show('error', ['message' => $m])` look the same, and every
      library has its own rule for them. So the scanner does not choose: the value counts under the text of the call (`user`) and under the names inside (`name`), also when the call names a page
-     itself (`SetBy`), and rule 14 asks the model which value the page has. Two things are certain and are left out: what was set before the variable got a new object, and what an earlier call handed
+     itself (`SetBy`), and rule 14 keeps such a finding in Review. Two things are certain and are left out: what was set before the variable got a new object, and what an earlier call handed
      to this same page, because that call has the record;
    - what is handed later to the object that the naming call made: `view('list')->with('q', $q)`, `t = load('list.pt'); t.fill(q=q)`. An object that two calls can have made has no page. When a call on that object has the name of another page as its one text, `view('profile')->with('user', $user)`, the page of the object counts if it writes that name, and else the other page. Where a later call shows that same page, the later call has the value. In PHP a statement that
      hands over only fixed values, such as `$view->cacheFor(60)`, shows nothing, and the value stays where it was set. `$view->render(true)` cannot be told from it;
@@ -84,10 +84,12 @@ Stored values (step 3). Finding the template folder from the names in the other 
 13. **The run record stays whole.** The names of the files come from the walk that a scan with a run manifest records, so the search for pages adds no limit to it. Without a manifest the search
     lists the folders itself. Neither has a limit on the number of files.
 
-14. **Which value the page has is asked, not guessed.** When an earlier call on the object handed a request value over under a name that the page writes, the request gets one more question,
-    `resolve_page_value` (`page-value-v1`). It names what the page writes and lists the calls whose code has one of these names, in the order of the code and from the first request value on: of each name the last five before
-    the page is shown and the last one with a request value, 60 at most. Then comes the call that shows the page. Of each it says whether it hands over a request value. The model answers with the entry that gave the value. An unsafe page is Confirmed only when that entry hands
-    over a request value. Every other answer, and none, is Review with the gap `page_value_unresolved`. A record without such calls is not asked and keeps its request byte by byte.
+14. **A value that an earlier line set stays in Review.** Whether the page still has it depends on the library, and the code does not say it. So the value is recorded under every name that counts (rule 4), the record gets the gap
+    `page_value_unresolved` (`analysis.PageValueGap`), and nothing is asked about it: no answer could change its status. It is never Confirmed. An output that such a call feeds (rule 5) is judged as it was without the page. A write into a map or
+    an array, `data['q'] = q`, is certain, because the language defines it; when the last line for that key writes a fixed value or removes it (`delete data.q`, `del data['q']`, `unset($data['q'])`), the record has the gap (`PageSets.Settle`). A copy with a fixed element, `{ ...data, q: 'all' }`, has it when the
+    names of the copied values are not known, also when another element is the fixed one. In a chain, `view('list')->with('q', $q)->with('q', 'all')`, a value has it when a later call has its name again (`SetAgain`).
+    A function that merges, or a method that replaces or removes an element, is not followed, and such a value is still asked about ([issue 544](https://github.com/zazzcode/zazzles/issues/544)).
+    Five rules of the scanner and a question to the model were tried before ([why they failed](../../learnings/page-calls/README.md)). The work goes on in [issue 593](https://github.com/zazzcode/zazzles/issues/593).
 
 ### What a reader of Java or Go has to do
 
@@ -95,7 +97,7 @@ Stored values (step 3). Finding the template folder from the names in the other 
 2. Give the values with their names: `model.addAttribute("q", q)` is a value that is set first, `c.HTML(200, "index.tmpl", data)` hands it over.
 3. Make the record as the other readers do: sink kind `analysis.TemplateRender`, content type `unknown`, contract `PageCallContract`, the gap
    `analysis.OperationFromNameGap`, the page source, and the import or the code of what is called. The ID gets the suffix `:page`, because another record can have the same place. The question, the gate and the policy need no change.
-4. Leave out what other records have with `parse.PageRecorded` and `parse.ValueOrigins`, keep in `parse.PageSets` what each call on an object can set (`SetBy`) and the call itself (`Note`), and ask `parse.ScopeValues` for what made an object. Mark a value
+4. Leave out what other records have with `parse.PageRecorded` and `parse.ValueOrigins`, keep in `parse.PageSets` what each call on an object can set (`SetBy`), also a call that names a page, give the call that shows a page the values of `Before`, and those of `Elements` for a map that was filled line by line, pass each handed value through `Settle` and those of a chain through `SetAgain`, add `analysis.PageValueGap` to the record when one that is `Unsettled` counts, ask `CalledPage.Writes` when an object was made for a page and a call on it has the name of another page, and ask `parse.ScopeValues` for what made an object. Mark a value
    that the call gets by itself with `Alone`. Give each value that goes through a call a transfer with the place of the call: that links the call to the output that writes its result.
 5. List the language in the XSS family (`analysispacks/families.go`) with its guidance. Every record of a new language needs that, not only this one.
 
@@ -120,11 +122,7 @@ only show that nothing broke. Each set by itself: at least 14 weak places Confir
 An open set is judged again only when a review changes its records or its requests; every such run is added to the count in the results.
 
 After review pass 1 the first set keeps all of its requests. In the second set two requests of `bakery/www/cake.php` became one, so it is judged once more: 24 requests, and up to
-3 more when an answer leaves something open. The pass rule stays. After review passes 2 and 3 all requests of both sets keep their bytes, so neither is judged again. Rule 14 changes two records of the second set (`cake.php` and `plan.php` of `bakery`), which get more evidence and with it a new ID.
-
-**The question about the value** (rule 14) came after review pass 5, on the owner's decision of 2026-12-23. Three small applications were written for it, each with 12 cases in JavaScript, Python and PHP: half weak, half
-safe because the request value is not there any more or never was. The wording was changed on what the first two showed and frozen after the third. They are kept with the scan results in
-`checks/pagevalue-made-up-20261223`. They are traps by design, so their share of safe places is no measure of real code. The closed set stays the only proof.
+3 more when an answer leaves something open. The pass rule stays. After review passes 2 and 3 all requests of both sets keep their bytes, so neither is judged again. Rule 14 holds back two records of the second set (`cake.php` and `plan.php` of `bakery`), so that set is judged once more.
 
 ## 3. Acceptance
 
@@ -136,7 +134,7 @@ safe because the request value is not there any more or never was. The wording w
 | 4 | The sample applications lose no record, and the requests of all other records keep their bytes (free comparison) |
 | 5 | A saved report with the new contract is read by both readers |
 | 6 | Each condition is removed once and a test fails |
-| 7 | The calls before the page in each reader, the question, each answer and its status, and replay (`TestCallsBeforeThePage`, `judge/page_value_test.go`) |
+| 7 | A value that an earlier line set has the gap in each reader, is held back, and leaves an output as it was (`TestValueSetEarlier`, `TestElements`, `TestSettlePageCalls`, `TestUnreadPageNeedsARequestValueAndAPage`) |
 
 ## 4. Results
 
@@ -156,16 +154,7 @@ Both pass their rule. In the second run `cake` of `bakery/tpl/cake.tpl` is in Re
 That made 81 paid requests. The second set took 27 requests and not the 25 that were announced: the scanner asks a follow-up question when an answer leaves something open, and a free run
 cannot know that. Of the safe places of the two sets, 14 and 18 share their call with a weak value; a finding that names only the call does not count against them.
 
-**Which value the page has** (rule 14), on the three small applications, 54 weak and 54 safe places:
-
-| Rule | Weak Confirmed | Safe Confirmed |
-| --- | --- | --- |
-| Before, on the first two (36 and 36) | 36 | 11 |
-| A call that names a page sets nothing, on the first two | 30 | 8 |
-| Every name counts, no new question, on all three | 54 | 24 |
-| Every name counts, with the question | 53 | 6 |
-
-The last row was judged three times. None of 248 records changed its status. The weak place that is missed has two answers of the model that contradict each other. The second open set keeps 20 of 23 weak and 1 of 29 safe
-places Confirmed. All these runs and the ones before them that shaped the wording took 1,652 paid requests, 1,733 in all.
+**A value that an earlier line set** (rule 14). The question to the model that rule 14 replaced, its numbers and its flaw are in the [learnings](../../learnings/page-calls/which-value-a-page-has.md). On the three applications that were
+written for it, all 54 weak places have a record in Review, and none of the 54 safe ones can be Confirmed. The second open set, judged once more with `gemini-decision-1`: 19 of 23 weak and 1 of 29 safe places Confirmed, in 24 paid requests. The work on this contract has taken 1,812 paid requests so far.
 
 **The closed set** is measured when the review is finished.

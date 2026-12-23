@@ -188,7 +188,7 @@ func TestPageSets(t *testing.T) {
 	s.Add("a", 10, PageValue[string]{Name: "q", Value: "new"})
 	s.Add("a", 20, PageValue[string]{Name: "r", Value: "late"})
 	s.Add("b", 5, PageValue[string]{Name: "q", Value: "other"})
-	if got := s.Before("a", 0, 15, ""); !slices.Equal(got, []PageValue[string]{{Name: "q", Value: "new"}}) {
+	if got := s.Before("a", 0, 15, ""); !slices.Equal(got, []PageValue[string]{{Name: "q", Value: "new", Unsettled: true}}) {
 		t.Error(got)
 	}
 	if got := s.Before("a", 0, 30, ""); len(got) != 2 {
@@ -212,22 +212,6 @@ func TestJoinedPage(t *testing.T) {
 		if got := JoinedPage(strings.Split(parts, "|")); got != want {
 			t.Errorf("%q: %q, want %q", parts, got, want)
 		}
-	}
-}
-
-// TestShowPage: the output that gets a page also gets the calls that set its values, and each name.
-func TestShowPage(t *testing.T) {
-	at := func(kind, text string) analysis.Evidence { return analysis.Evidence{Kind: kind, Text: text} }
-	call := analysis.CandidateUse{XSS: &analysis.XSSFacts{ContentType: "unknown"}, Context: []analysis.Evidence{at(PageCallKind, "load('list')"), at("handler", "f"), at(PageSetKind, "v.put('q', q)"), at(PageSetOtherKind, "v.put('n', 1)"), at(PageNameKind, "n"), at(PageNameKind, "q")}}
-	var out analysis.CandidateUse
-	showPage(&out, &call)
-	showPage(&out, &call)
-	var got []string
-	for _, e := range out.Context {
-		got = append(got, e.Text)
-	}
-	if want := []string{"load('list')", "v.put('q', q)", "v.put('n', 1)", "n", "q"}; !slices.Equal(got, want) {
-		t.Errorf("%q, want %q", got, want)
 	}
 }
 
@@ -261,6 +245,8 @@ func TestSettlePageCalls(t *testing.T) {
 	known.XSS = &analysis.XSSFacts{ContentType: "text/html", Protection: "unknown"}
 	cut := call(value(1))
 	cut.Gaps = []analysis.Gap{{Kind: analysis.PageSetupCut}}
+	earlier := call(value(1), value(2))
+	earlier.Gaps = []analysis.Gap{analysis.PageValueGap(analysis.Span{})}
 	own := output("e", "text/html", "unknown", value(1, 9))
 	own.Context = []analysis.Evidence{{Kind: analysis.TemplateSource, Span: analysis.Span{File: "layout.html"}}}
 	for name, tt := range map[string]struct {
@@ -278,6 +264,7 @@ func TestSettlePageCalls(t *testing.T) {
 		"two calls, one output":     {[]analysis.CandidateUse{second, call(value(1)), output("e", "text/html", "unknown", value(1, 9), value(2, 8))}, "output 2 2"},
 		"set, then shown":           {[]analysis.CandidateUse{call(value(1)), shows}, "shows 1 1"},
 		"into another page":         {[]analysis.CandidateUse{call(value(1)), other}, "call 1 1, shows 1 1"},
+		"a value set earlier":       {[]analysis.CandidateUse{earlier, output("e", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
 		"a page that was cut":       {[]analysis.CandidateUse{cut, output("e", "text/html", "unknown", value(1, 9))}, "output 1 0"},
 	} {
 		report := &analysis.AnalysisReport{Uses: tt.uses}
@@ -350,58 +337,76 @@ func TestSetBy(t *testing.T) {
 	}
 }
 
-// TestPageSetsCalls: the calls that can give a page its values, in the order of the code, and the names.
-func TestPageSetsCalls(t *testing.T) {
+// TestElements: a value that a line writes into a map arrives, unless the last line for its name wrote a fixed
+// value or removed it. A name keeps its last values.
+func TestElements(t *testing.T) {
 	var s PageSets[string]
-	code := func(kind, text string) analysis.Evidence { return analysis.Evidence{Kind: kind, Text: text} }
-	s.Note("v", 5, code(PageSetOtherKind, "v.put('q', 'before')")) // nothing is set yet
-	s.Add("v", 10, PageValue[string]{Name: "q", Value: "q"})
-	s.Note("v", 10, code(PageSetKind, "v.put('q', old)"))
-	s.Note("v", 10, code(PageSetKind, "v.put('q', q)"))
-	s.Note("v", 20, code(PageSetOtherKind, "v.put('$q', 'all')"))
-	s.Note("v", 30, code(PageSetOtherKind, "v.put('title', 'q-list')"))
-	s.Note("v", 40, code(PageSetOtherKind, "v.put('other', 1)"))
-	texts := func(since, at uint, names ...string) string {
-		var out []string
-		for _, e := range s.Calls("v", since, at, names, analysis.Evidence{Text: "v.show('list')"}) {
-			out = append(out, e.Kind+" "+e.Text)
-		}
-		return strings.Join(out, "\n")
+	for i, h := range []PageValue[string]{{Name: "q", Value: "old"}, {Name: "q", Fixed: true}, {Name: "q", Value: "new"}, {Name: "n", Value: "n"}, {Name: "n", Fixed: true}} {
+		s.Add("data", uint(10*i+10), h)
 	}
-	all := "page_value_set v.put('q', q)\npage_value_other v.put('$q', 'all')\npage_value_other v.put('title', 'q-list')\npage_value_name q"
-	for name, tt := range map[string][2]string{
-		"every call with the name": {texts(0, 50, "q", "q"), all},
-		"only those before":        {texts(0, 20, "q"), "page_value_set v.put('q', q)\npage_value_name q"},
-		"no request value":         {texts(15, 50, "q"), ""}, // the variable got a new object
-		"another name":             {texts(0, 50, "other"), ""},
-		"no name":                  {texts(0, 50), ""},
+	about := func(v string) (bool, bool) { return v != "", v == "req.query" }
+	old, fresh, n, gone := PageValue[string]{Name: "q", Value: "old"}, PageValue[string]{Name: "q", Value: "new"}, PageValue[string]{Name: "n", Value: "n"}, PageValue[string]{Name: "n", Value: "n", Unsettled: true}
+	unsure := PageValue[string]{Name: "q", Value: "old", Unsettled: true}
+	for name, tt := range map[string]struct {
+		since, at uint
+		want      []PageValue[string]
+	}{
+		"replaced, then set": {0, 45, []PageValue[string]{old, fresh, n}},
+		"removed":            {0, 60, []PageValue[string]{old, fresh, gone}},
+		"replaced":           {0, 25, []PageValue[string]{unsure}},
+		"a new object":       {25, 45, []PageValue[string]{fresh, n}},
+		"before the lines":   {0, 10, nil},
 	} {
-		if tt[0] != tt[1] {
-			t.Errorf("%s: %q, want %q", name, tt[0], tt[1])
+		if got := s.Settle("data", tt.since, tt.at, s.Elements("data", tt.since, tt.at), about); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: %v, want %v", name, got, tt.want)
 		}
 	}
-	// Many later calls of one name push out neither its last request value nor another name.
-	s.Note("v", 50, code(PageSetKind, "v.put('n', n)"))
-	for i := uint(0); i < maxCallsOfName+5; i++ {
-		s.Note("v", 100+i, code(PageSetOtherKind, "v.put('q', 1)"))
+	// A value that the map had from the start counts the same. One without a name can be what the removed
+	// element had, and a whole part of the request is not.
+	handed := []PageValue[string]{{Name: "n", Value: "first"}, {Value: "rest"}, {Value: "req.query"}, {Name: "x", Value: "x"}}
+	for name, tt := range map[string]struct {
+		since uint
+		want  []bool
+	}{"removed": {45, []bool{true, true, false, false}}, "nothing after": {55, []bool{false, false, false, false}}} {
+		for i, h := range s.Settle("data", tt.since, 60, slices.Clone(handed), about) {
+			if h.Unsettled != tt.want[i] {
+				t.Errorf("%s: %v", name, h)
+			}
+		}
 	}
-	if got := s.Calls("v", 0, 500, []string{"n", "q"}, analysis.Evidence{}); len(got) != maxCallsOfName+4 || got[0].Text != "v.put('q', q)" || got[1].Text != "v.put('n', n)" {
-		t.Errorf("%d calls: %v", len(got), got)
+	// { ...data, q: 'all' } has no variable, and the fixed element is in the map itself.
+	for name, tt := range map[string]struct {
+		handed []PageValue[string]
+		want   bool
+	}{
+		"a copy with a fixed element":    {[]PageValue[string]{{Value: "rest"}, {Name: "q"}}, true},
+		"a copy with a value":            {[]PageValue[string]{{Value: "rest"}, {Name: "q", Value: "q"}}, false},
+		"the request with a fixed value": {[]PageValue[string]{{Value: "req.query"}, {Name: "q"}}, false},
+	} {
+		if got := s.Settle("", 0, 60, tt.handed, about); got[0].Unsettled != tt.want || got[1].Unsettled {
+			t.Errorf("%s: %v", name, got)
+		}
 	}
-	var many []string
-	for i := uint(0); i < maxPageCalls+5; i++ {
-		many = append(many, fmt.Sprintf("n%d", i))
-		s.Note("v", 200+i, code(PageSetKind, fmt.Sprintf("v.put('n%d', q)", i)))
-		s.Add("v", 200+i, PageValue[string]{Name: "same", Value: fmt.Sprint(i)})
+	if got := SetAgain([]PageValue[string]{{Name: "q"}, {Name: "n"}, {}}, []string{"q", ""}); !got[0].Unsettled || got[1].Unsettled || got[2].Unsettled {
+		t.Errorf("set again: %v", got)
 	}
-	if got := s.Calls("v", 0, 500, many, analysis.Evidence{}); len(got) != maxPageCalls+len(many) || got[0].Text != "v.put('n5', q)" {
-		t.Errorf("%d calls", len(got))
+	if s.Elements("other", 0, 50) != nil {
+		t.Error("another map")
 	}
-	if got := s.Before("v", 200, 500, ""); len(got) != maxValuesOfName || got[len(got)-1].Value != fmt.Sprint(maxPageCalls+4) {
-		t.Errorf("%d values", len(got))
+	s.Add("fixed", 5, PageValue[string]{Name: "q", Fixed: true})
+	if s.Any("fixed", 0, 9) || s.Before("fixed", 0, 9, "") != nil {
+		t.Error("a fixed value is no value for a page")
 	}
-	if s.Calls("w", 0, 500, []string{"q"}, analysis.Evidence{}) != nil {
-		t.Error("another object")
+	for i := uint(0); i < maxValuesOfName+5; i++ {
+		s.Add("many", i, PageValue[string]{Name: "q", Value: fmt.Sprint(i)})
+	}
+	for name, got := range map[string][]PageValue[string]{"Elements": s.Elements("many", 0, 500), "Before": s.Before("many", 0, 500, "")} {
+		if len(got) != maxValuesOfName || got[len(got)-1].Value != fmt.Sprint(maxValuesOfName+4) {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+	if !s.Has("data", 0, 50, []string{"x", "n"}) || s.Has("data", 0, 40, []string{"n"}) || s.Has("data", 0, 50, nil) {
+		t.Error("Has")
 	}
 }
 

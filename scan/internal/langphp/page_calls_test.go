@@ -330,7 +330,7 @@ func TestValueNamedLikeAPage(t *testing.T) {
 		"$v->put('user', ['name' => $a]); $v->show('profile.tpl');":                                    "$v->show('profile.tpl') | web/profile.tpl |",
 		"$v->put('user', $a); $v->show('profile.tpl');":                                                "$v->show('profile.tpl') | web/profile.tpl |",
 		"$v->put('q', $a); $v->show('list.tpl');":                                                      "$v->show('list.tpl') | web/list.tpl |",
-		"if (!$a) { $v->show('error', ['message' => $b]); return; } $v->show('list.tpl', ['q' => 1]);": "$v->show('error', ['message' => $b]) | web/error.tpl |\n$v->show('list.tpl', ['q' => 1]) | web/list.tpl |", // the question tells the two apart
+		"if (!$a) { $v->show('error', ['message' => $b]); return; } $v->show('list.tpl', ['q' => 1]);": "$v->show('error', ['message' => $b]) | web/error.tpl |\n$v->show('list.tpl', ['q' => 1]) | web/list.tpl |", // the second one stays in Review
 		"return Made\\view('profile')->with('user', ['name' => $a]);":                                  "Made\\view('profile')->with('user', ['name' => $a]) | web/profile.tpl | s.php Made\\view('profile')",
 		"return Made\\view('profile')->with('user.tpl', ['name' => $a]);":                              "Made\\view('profile')->with('user.tpl', ['name' => $a]) | web/user.tpl |",
 	} {
@@ -343,21 +343,43 @@ func TestValueNamedLikeAPage(t *testing.T) {
 	}
 }
 
-// TestCallsBeforeThePage: the record lists the calls that give the names of the page, also one without a
-// request value, and says what each hands over. It does not say which value the page has.
-func TestCallsBeforeThePage(t *testing.T) {
-	_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q}</p>",
-		"s.php": "<?php\nfunction run($a) { $v = new Made\\Up\\Pages(); $v->put('n', 1); $v->put('q', $a); $v->put('n', 2); $v->put('q', 'all'); $v->show('list.tpl'); }\n"})
-	if len(uses) != 1 {
-		t.Fatalf("%d records", len(uses))
-	}
-	var got []string
-	for _, e := range uses[0].Context {
-		if e.Kind == parse.PageSetKind || e.Kind == parse.PageSetOtherKind || e.Kind == parse.PageNameKind {
-			got = append(got, e.Kind+" "+e.Text)
+// TestValueSetEarlier: a value that an earlier line set on the object of a page stays in Review, whatever
+// the lines after it do. One that the call itself hands over does not have the gap.
+func TestValueSetEarlier(t *testing.T) {
+	for body, want := range map[string]bool{
+		"$v->show('list.tpl', ['q' => $a]);":                                          false,
+		"$v->put('n', 1); $v->show('list.tpl', ['q' => $a]);":                         false,
+		"$v->put('other', $a); $v->show('list.tpl', ['q' => $a]);":                    false,
+		"$v->put('q', $a); $v->show('list.tpl');":                                     true,
+		"$v->put('q', $a); $v->put(['q' => 'all', 'n' => $b]); $v->show('list.tpl');": true,
+		"$v->put('n', $b); $v->show('list.tpl', ['q' => $a]);":                        true,
+		"$p = Made\\view('list'); $p->put('q', $a); return $p;":                       false,
+		"$p = Made\\view('list'); $p->put('q', $a); $p->put('n', 1); return $p;":      false,
+		"$p = Made\\view('list'); $p->put('q', $a); $p->put('q', 'all'); return $p;":  true,
+		"$d['q'] = $a; $v->show('list.tpl', $d);":                                     false,
+		"$d['q'] = 'all'; $d['q'] = $a; $v->show('list.tpl', $d);":                    false,
+		"$d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":                    true,
+		"$d = []; $d['q'] = $a; $d['q'] = 'all'; $v->show('list.tpl', $d);":           true,
+		"$d = ['q' => $a]; $d['q'] = 'all'; $v->show('list.tpl', $d);":                true,
+		"$d = ['q' => $a]; unset($d['q']); $v->show('list.tpl', $d);":                 true,
+		"$v->show('list.tpl', [...$_GET, 'n' => 'all']);":                             false,
+		"return Made\\view('list')->put('q', $a)->put('q', 'all');":                   true,
+		"return Made\\view('list')->put('q', $a)->put(['q' => 'all']);":               true,
+		"return Made\\view('list')->put('q', $a)->put('n', 'all');":                   false,
+		"return Made\\view('list')->put('q', 'all')->put('q', $a);":                   false,
+		"$d = ['q' => $a]; $v->show('list.tpl', [...$d, 'q' => 'all']);":              true,
+		"$d = ['q' => 'x', 'n' => $b]; $d['q'] = 'all'; $v->show('list.tpl', $d);":    false,
+		"$d = ['q' => $a]; $d['other'] = 'all'; $v->show('list.tpl', $d);":            false,
+		"$d['q'] = 'all'; $d = ['q' => $a]; $v->show('list.tpl', $d);":                false,
+	} {
+		_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q} {$n}</p>",
+			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})
+		if len(uses) != 1 {
+			t.Errorf("%s: %d records", body, len(uses))
+			continue
 		}
-	}
-	if want := []string{"page_value_set $v->put('q', $a)", "page_value_other $v->put('q', 'all')", "page_value_name q"}; !slices.Equal(got, want) {
-		t.Errorf("%q, want %q", got, want)
+		if got := slices.ContainsFunc(uses[0].Gaps, analysis.NothingToAsk); got != want {
+			t.Errorf("%s: gap %v, want %v", body, got, want)
+		}
 	}
 }

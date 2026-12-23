@@ -46,6 +46,7 @@ A new language is added as new cards and table rows.
 | An override whose caller the application never reaches is proved by running the dependent's code, or held | `dependencies.md` |
 | Each layer states its behavior change and its proof; stale statements and companion packages are searched for | `migration.md`, `behavior.md` |
 | Plans are kept in `.zazzles/specs/` unless the project or owner names another place | `migration.md`, `stack.md` |
+| The project roots of a first capture are listed from the committed lockfiles | `docs/agent/running-a-remediation.md` |
 | Each review report is saved as returned, with model, round and revision, before it is acted on | `stack.md`, `migration.md` |
 
 ## 6. Acceptance

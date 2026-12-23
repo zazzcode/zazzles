@@ -88,7 +88,8 @@ candidate plan's actions; override, `replace` and usage-based rows exist only
 in these rows. Composer and Python projects have no rows; their plan is in
 `remediation.json` ([recommendation evidence](recommendations.md)).
 
-Apply rows in their order. Apply the runtime row (class `runtime-prerequisite`,
+Apply rows in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
+Apply the runtime row (class `runtime-prerequisite`,
 the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
 says, and the rows in a row's `action.requires` before it. Apply the members of
 a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
@@ -109,12 +110,13 @@ class this way:
   `set:<dir>:refresh`, `set:<dir>:parent`; the parent set has class
   `parent-led`). Rows of class `override` or `refresh-in-range` name their set
   in `clears.via`. Apply the set row once and leave those rows' declarations
-  unchanged. The override set writes the manager's override field (`overrides`
-  or `resolutions`) in the root manifest, then refreshes the lock. It applies
-  without an owner decision, but an override can conceal an incompatible parent
-  pin: its trial must exercise the callers of each dependent whose range it
-  replaces and confirm clearance by recapture, as
-  [strategy](strategy.md) says. The refresh set is project-wide and runs from
+  unchanged. The override set writes the manager's override setting in the file
+  where the installed version reads it, then refreshes the lock. Take the file
+  and the key from the [manager's card](ecosystems/index.md) and follow
+  [prove an override](#prove-an-override). It applies without an owner
+  decision, but an override can conceal an incompatible parent pin: its trial
+  must exercise the callers of each dependent whose range it replaces and
+  confirm clearance by recapture, as [strategy](strategy.md) says. The refresh set is project-wide and runs from
   the project root. Member `package` records repeat the set's commands per
   package; do not run them again.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.
@@ -128,7 +130,9 @@ class this way:
   has no command of its own (`none`, `replace`, the runtime row, a row a set
   clears); follow that class's bullet. For `template_not_implemented`,
   `template_unverified`, `opaque_declaration` or
-  `command_conflicts_earlier_row`, read the reason and either apply the row's class and target by a targeted trial or hold the row.
+  `command_conflicts_earlier_row`, read the reason and either apply the row's
+  class and target by a targeted trial, with the steps in the
+  [manager's card](ecosystems/index.md), or hold the row.
   Never borrow another row's command, or a command for another manager or line.
 
 Unless stricter project instructions apply, override rows and sets and the
@@ -139,3 +143,41 @@ the Sets bullet says. Escalate only the size of a refactor (`major` rows and
 `code_change.hint: likely` follow [migration](migration.md)). Ecosystem
 specifics stay in the [manager's card](ecosystems/index.md), such as the
 [Yarn steps](ecosystems/yarn.md#apply-and-verify-yarn-work).
+
+## Prove an override
+
+Use the narrowest key that the manager allows. A successful install is no
+proof. Check in the lockfile or, for a manager without one, in its resolved
+dependency list that the affected version is gone and that every copy which was
+not affected kept its version. Explain any that moved.
+
+Find where the dependent uses the package, and show that your test runs that
+code. If nothing in the application, its tests or its tools reaches it:
+
+1. Check whether the parent is still needed, or whether its own upgrade brings
+   a corrected version. Prefer that to an override when it needs no more rework.
+2. Otherwise run the dependent's code directly with the old and the new
+   version. Ordinary cases must give the same result. Where practical, the
+   advisory's attack must work on the old version only.
+3. Say in the PR that the application does not reach this code, and name
+   everything you replaced with a stand-in.
+
+A passing suite that never runs the dependent's code is not evidence. If you
+cannot run it at all, hold the row and report the override as not proven.
+
+## Keep one plan for the stack
+
+Keep one plan for the whole stack: the rows of the baseline capture, with the
+major versions chosen in the
+[upgrade strategy](strategy.md#choose-the-major-version-before-you-build-the-stack).
+Use each layer's own capture to check what it cleared and to find what is new.
+
+- **Same copy, another class or target:** keep the plan. Change it only if the
+  row's trial fails, leaves a copy affected, or the capture shows a fact that
+  the choice did not consider. Record both proposals and the reason.
+- **A copy or advisory that the baseline did not have:** add it to the plan
+  from the newest capture.
+- **The planned target is now affected itself:** take the newest capture's
+  target.
+- **After a runtime layer:** take the `dependent` rows from the capture on the
+  new runtime, as step 2 of the [loop](#unattended-dependency-loop) says.

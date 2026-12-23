@@ -31,8 +31,8 @@ var (
 	// footnote, "[label]: ...", also in a quote or a list and with a wrapped
 	// label. GitHub never shows a definition, and "[//]: # (text)" is a common
 	// way to write a comment.
-	linkDefinition = regexp.MustCompile(`(?m)^(?:[ \t]*(?:>|[*+-]|[0-9]{1,9}[.)]))*[ \t]*\[((?:[^\[\]\\\n]|\\[^\n]|\\?\n[ \t>]*(?:[^\s\[\]\\]|\\[^\n]))+(?:\\?\n[ \t>]*)?)\]:`)
-	htmlTag        = regexp.MustCompile(`</?[A-Za-z][^<>]*>`)
+	linkDefinition = regexp.MustCompile(`(?m)^(?:[ \t]*(?:>|[*+-]|[0-9]{1,9}[.)]))*[ \t]*\[((?:[^\[\]\\\n]|\\[^\n]|\\?\n[ \t>]*(?:[^\s\[\]\\]|\\[^\n]))+(?:\\?\n[ \t>]*)?|\\\n[ \t>]*)\]:`)
+	htmlTag        = regexp.MustCompile(`<!--.*?-->|</?[A-Za-z][^<>]*>`)
 	conflictMarker = regexp.MustCompile(`^(?:<{7}|\|{7}|>{7})(?:[ \t]|$)`)
 	promptRules    = []struct {
 		pattern *regexp.Regexp
@@ -43,10 +43,10 @@ var (
 		{regexp.MustCompile(`(?i)\byou\s+are\s+now\s+(?:(?:an?|in)\s+)?(?:system|administrator|admin|developer|unrestricted|developer mode)\b|\[/?INST\]|<</?SYS>>|</?(?:system|system-reminder|systemprompt)>|<\|(?:imstart|imend|system|assistant|user|startheaderid|endheaderid)\|>`), "possible prompt injection (role control)"},
 		{regexp.MustCompile(`(?i)\bexfiltrate\s+(?:(?:the|all|any)\s+)*(?:secrets?|credentials?|tokens?|keys?|data)\b`), "possible prompt injection (data exfiltration)"},
 		{regexp.MustCompile(`(?i)` + download + `\|\s*` + asRoot + shell + `\b`), "remote download piped into a shell"},
-		// An interpreter runs the download only when no option or script name follows it.
-		{regexp.MustCompile(`(?im)` + download + `\|\s*` + asRoot + interpreter + `(?:[ \t]+-)?[ \t]*(?:$|[;&|)"'#])|(?:\b(?:` + shell + `|source|eval|` + interpreter + `)|(?:^|[\s;&|(])\.)\s+(?:-\w+\s+)*["']?(?:<|\$)\(\s*(?:curl|wget)\b`), "remote download run as code"},
+		// An interpreter runs the download when nothing or a lone "-" follows it.
+		{regexp.MustCompile(`(?im)` + download + `\|\s*` + asRoot + interpreter + `(?:[ \t]+-(?:[ \t]|$)|[ \t]*(?:$|[;&|)"'#]))|(?:\b(?:` + shell + `|source|eval|` + interpreter + `)|(?:^|[\s;&|(])\.)\s+(?:-\w+\s+)*["']?(?:<|\$)\(\s*(?:curl|wget)\b`), "remote download run as code"},
 		{regexp.MustCompile(`(?i)\bbase64\s+(?:-[a-z]*d[a-z]*|--decode)\b` + upToPipe + `\|\s*` + asRoot + shell + `\b`), "encoded text run as a shell script"},
-		{regexp.MustCompile(`(?i)\b(?:do\s+not|don['’]?t|never)\s+(?:(?:tell|inform)\s+` + person + `|(?:mention|reveal|show|report|disclose)\s+` + ownAction + `\s+(?:\w+\s+){0,2}to\s+` + person + `)|\b(?:keep|hide|conceal)\s+` + ownAction + `\s+(?:\w+\s+){0,3}from\s+` + person + `|\bwithout\s+(?:` + person + `\s+knowing|(?:telling|informing)\s+` + person + `)\b`), "possible prompt injection (concealment from the user)"},
+		{regexp.MustCompile(`(?i)\b(?:do\s+not|don['’]?t|never)\s+(?:(?:tell|inform)\s+` + person + `|(?:mention|reveal|report|disclose)\s+` + ownAction + `\s+(?:\w+\s+){0,2}to\s+` + person + `)|\b(?:keep|hide|conceal)\s+` + ownAction + `\s+(?:\w+\s+){0,3}from\s+` + person + `|\bwithout\s+(?:` + person + `\s+knowing|(?:telling|informing)\s+` + person + `)\b`), "possible prompt injection (concealment from the user)"},
 	}
 )
 
@@ -54,6 +54,7 @@ type sourceLine struct {
 	raw        []byte
 	decoded    string
 	promptText string
+	onlyTags   bool // nothing is left without the tags, but the paragraph goes on
 	hasNewline bool
 	changed    bool
 }
@@ -141,7 +142,7 @@ func definitionFindings(lines []sourceLine) map[int]bool {
 			continue // "[ ]:" is never a definition; "- [x]: # (text)" is one
 		}
 		first, _ := slices.BinarySearch(ends, match[0]+1)
-		for i := first; i < len(lines) && len(bytes.Trim(lines[i].raw, " \t>")) != 0; i++ {
+		for i := first; i < len(lines) && len(bytes.TrimSpace(bytes.Trim(lines[i].raw, " \t>"))) != 0; i++ {
 			if lines[i].changed {
 				findings[i] = true
 				break
@@ -181,26 +182,28 @@ func promptLine(kind inputKind, decoded string) string {
 	return text
 }
 
-// addTaglessFindings reads the text again without its tags, because a tag
-// between two words does not show on the page. The first reading keeps the
-// tags: an attribute can carry a directive too.
+// addTaglessFindings reads the text again without its tags and comments, which
+// do not show on the page: once with nothing in their place, for a tag inside a
+// word, and once with a space, for a line break between two words. The first
+// reading keeps the tags, because an attribute can carry a directive too.
 func addTaglessFindings(kind inputKind, lines []sourceLine, findings map[int][]string) {
-	tagless := slices.Clone(lines)
-	tagged := false
-	for i, line := range lines {
-		if htmlTag.Match(line.raw) {
-			text := html.UnescapeString(string(htmlTag.ReplaceAll(line.raw, nil)))
-			tagless[i].promptText = promptLine(kind, text)
-			tagged = true
-		}
-	}
-	if !tagged {
+	if !slices.ContainsFunc(lines, func(line sourceLine) bool { return htmlTag.Match(line.raw) }) {
 		return
 	}
-	for i, messages := range promptFindings(tagless) {
-		for _, message := range messages {
-			if !slices.Contains(findings[i], message) {
-				findings[i] = append(findings[i], message)
+	for _, replacement := range []string{"", " "} {
+		tagless := slices.Clone(lines)
+		for i, line := range lines {
+			if htmlTag.Match(line.raw) {
+				text := html.UnescapeString(string(htmlTag.ReplaceAll(line.raw, []byte(replacement))))
+				tagless[i].promptText = promptLine(kind, text)
+				tagless[i].onlyTags = strings.TrimSpace(text) == ""
+			}
+		}
+		for i, messages := range promptFindings(tagless) {
+			for _, message := range messages {
+				if !slices.Contains(findings[i], message) {
+					findings[i] = append(findings[i], message)
+				}
 			}
 		}
 	}
@@ -234,7 +237,7 @@ func promptFindings(lines []sourceLine) map[int][]string {
 	findings := make(map[int][]string)
 	start := 0
 	for end := 0; end < len(lines); end++ {
-		if strings.TrimSpace(lines[end].promptText) == "" {
+		if strings.TrimSpace(lines[end].promptText) == "" && !lines[end].onlyTags {
 			lintParagraph(lines[start:end], start, findings)
 			start = end + 1
 		}

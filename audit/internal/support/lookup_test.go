@@ -38,6 +38,10 @@ func TestLookup(t *testing.T) {
 		{"npm", "next", "13.5.11", [4]string{"ended", "", "13", "2024-12-21"}, eol("nextjs")},
 		{"pnpm", "next", "15.5.31", [4]string{"ending", "", "15", "2027-01-31"}, next},
 		{"yarn", "next", "16.4.6", [4]string{"ending", "", "16", "2027-10-22"}, eol("nextjs")},
+		// Only the publisher lists these ended lines.
+		{"npm", "next", "8.1.0", [4]string{"ended", "", "8", ""}, next},
+		{"npm", "@angular/core", "7.2.16", [4]string{"ended", "", "7", ""}, "https://angular.dev/reference/releases"},
+		{"npm", "express", "0.14.1", [4]string{"ended", "", "0.14", "2010-12"}, express},
 		{"npm", "next", "17.0.0", [4]string{"unknown", "line_not_listed", "", ""}, ""},
 		{"npm", "next", "16.6.0-canary.3", [4]string{"unknown", "prerelease", "16", ""}, eol("nextjs")},
 		{"npm", "next", "13.0.0-rc.1", [4]string{"ended", "", "13", "2024-12-21"}, eol("nextjs")},

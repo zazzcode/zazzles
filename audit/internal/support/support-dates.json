@@ -51,6 +51,42 @@
    ],
    "lines": [
     {
+     "line": "2",
+     "ended": true,
+     "source": "https://angular.dev/reference/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4",
+     "ended": true,
+     "source": "https://angular.dev/reference/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5",
+     "ended": true,
+     "source": "https://angular.dev/reference/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6",
+     "ended": true,
+     "source": "https://angular.dev/reference/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "7",
+     "ended": true,
+     "source": "https://angular.dev/reference/releases",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "8",
+     "ended": true,
+     "source": "https://angular.dev/reference/releases",
+     "checked": "2026-12-23"
+    },
+    {
      "line": "9",
      "until": "2021-08-06"
     },
@@ -1331,6 +1367,12 @@
    ],
    "lines": [
     {
+     "line": "0.14",
+     "until": "2010-12",
+     "source": "https://expressjs.com/en/support/",
+     "checked": "2026-12-23"
+    },
+    {
      "line": "1",
      "until": "2011-03",
      "source": "https://expressjs.com/en/support/",
@@ -2129,6 +2171,54 @@
     }
    ],
    "lines": [
+    {
+     "line": "1",
+     "ended": true,
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "2",
+     "ended": true,
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "3",
+     "ended": true,
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "4",
+     "ended": true,
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "5",
+     "ended": true,
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "6",
+     "ended": true,
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "7",
+     "ended": true,
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
+    {
+     "line": "8",
+     "ended": true,
+     "source": "https://nextjs.org/support-policy",
+     "checked": "2026-12-23"
+    },
     {
      "line": "9",
      "until": "2020-10-27"

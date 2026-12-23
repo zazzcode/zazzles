@@ -298,14 +298,58 @@ func TestSnapshotGenerated(t *testing.T) {
 	}
 }
 
-func TestGenerateRejects(t *testing.T) {
-	read := func(name string) string {
+// changedSources returns the committed sources with one text of one file replaced, and with the
+// digest of the changed file unless keepDigest is set.
+func changedSources(t *testing.T, file, old, replacement string, keepDigest bool) fs.FS {
+	t.Helper()
+	files := fstest.MapFS{}
+	for _, name := range []string{"sources.json", "endoflife.json", "publishers.json"} {
 		data, err := os.ReadFile(filepath.Join(sourcesDir, name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(data)
+		files[name] = &fstest.MapFile{Data: data}
 	}
+	before := files[file].Data
+	after := bytes.Replace(before, []byte(old), []byte(replacement), 1)
+	if bytes.Equal(before, after) {
+		t.Fatalf("%s does not contain %q", file, old)
+	}
+	files[file].Data = after
+	if !keepDigest {
+		was, is := sha256.Sum256(before), sha256.Sum256(after)
+		manifest := strings.Replace(string(files["sources.json"].Data), hex.EncodeToString(was[:]), hex.EncodeToString(is[:]), 1)
+		manifest = strings.Replace(manifest, fmt.Sprintf(`"bytes": %d}`, len(before)), fmt.Sprintf(`"bytes": %d}`, len(after)), 1)
+		files["sources.json"].Data = []byte(manifest)
+	}
+	return files
+}
+
+// TestPublisherEnded checks a line that the publisher calls ended without a date: a past date of
+// the other source stays, and a later one is dropped.
+func TestPublisherEnded(t *testing.T) {
+	const line = `{"line": "14", "ended": true, "until": "2025-10-26"`
+	for _, c := range []struct{ replacement, until, source string }{
+		{`{"line": "14", "ended": true, "until": "2025-10-27"`, "2025-10-27", "https://endoflife.date/nextjs"},
+		{`{"line": "14", "ended": false, "until": "2027-10-26"`, "", "https://nextjs.org/support-policy"},
+		{`{"line": "14", "ended": false`, "", "https://nextjs.org/support-policy"},
+	} {
+		data, err := generate(changedSources(t, "endoflife.json", line, c.replacement, false))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := Load(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := s.Lookup(Installed{Ecosystem: "npm", Name: "next", Version: "14.2.0", Release: true, Public: true}, mustDay("2026-12-23"))
+		if got.Status != "ended" || got.Until != c.until || got.Source != c.source {
+			t.Errorf("%s: got %+v", c.replacement, got)
+		}
+	}
+}
+
+func TestGenerateRejects(t *testing.T) {
 	for _, c := range []struct {
 		name, file, old, new, want string
 		keepDigest                 bool
@@ -321,22 +365,7 @@ func TestGenerateRejects(t *testing.T) {
 		{"unknown field", "publishers.json", `"states": "Security releases`, `"note": "Security releases`, "unknown field", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			files := fstest.MapFS{}
-			for _, name := range []string{"sources.json", "endoflife.json", "publishers.json"} {
-				files[name] = &fstest.MapFile{Data: []byte(read(name))}
-			}
-			old := read(c.file)
-			changed := strings.Replace(old, c.old, c.new, 1)
-			if changed == old {
-				t.Fatalf("%s does not contain %q", c.file, c.old)
-			}
-			files[c.file] = &fstest.MapFile{Data: []byte(changed)}
-			if !c.keepDigest {
-				before, after := sha256.Sum256([]byte(old)), sha256.Sum256([]byte(changed))
-				manifest := strings.Replace(read("sources.json"), hex.EncodeToString(before[:]), hex.EncodeToString(after[:]), 1)
-				manifest = strings.Replace(manifest, fmt.Sprintf(`"bytes": %d}`, len(old)), fmt.Sprintf(`"bytes": %d}`, len(changed)), 1)
-				files["sources.json"] = &fstest.MapFile{Data: []byte(manifest)}
-			}
+			files := changedSources(t, c.file, c.old, c.new, c.keepDigest)
 			if _, err := generate(files); err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("got %v, want an error with %q", err, c.want)
 			}

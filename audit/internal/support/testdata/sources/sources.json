@@ -2,7 +2,7 @@
   "id": "support-dates-2026-12-23",
   "files": [
     {"name": "endoflife.json", "sha256": "e87c9d2ab90e2d415b7b3ec56d969ed76bb8c23e69938def658c81e1449403d8", "bytes": 49807},
-    {"name": "publishers.json", "sha256": "533077ec94801931e979120a5119616cd5f799754a5a262a11b079ec557120d1", "bytes": 61850}
+    {"name": "publishers.json", "sha256": "bffc5184eace8bb72b8f30092d8df6d5c3b0922fce8b0eb68e1ca07ed10a779c", "bytes": 63269}
   ],
   "endoflife": {
     "url": "https://endoflife.date/api/v1/products/full",

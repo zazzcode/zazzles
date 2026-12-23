@@ -249,8 +249,9 @@ endoflife.date, and `publishers.json` holds what publishers state themselves, wh
    ```
 
 3. Read each page named in `publishers.json` again. Write the dates as the page states them, a month
-   as a month, and the day in `checked`. A line without a stated end gets no entry. `end` is the last
-   day with security fixes. For Symfony and Laravel, update the packages of each line from the
+   as a month, and the day in `checked`. A line that the page calls unsupported without a date gets
+   `"ended": true`, and any other line without a stated end gets no entry. `end` is the last day with
+   security fixes. For Symfony and Laravel, update the packages of each line from the
    `replace` section of its `composer.json`, only those at `self.version`, with the commit.
 4. In `sources.json`, set a new `id`, the retrieval date, the document's generation time, digest and
    size, and the digest and size of both files.

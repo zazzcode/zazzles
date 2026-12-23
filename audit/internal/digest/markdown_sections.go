@@ -154,14 +154,20 @@ func routeText(r Route) string {
 }
 
 func writeLeftOpen(b *strings.Builder, h Header, views []view, c collapse) {
-	writeLeftTable(b, shownLeft(views, c), len(leftLines(views)), h.Publisher.Note())
+	writeLeftTable(b, shownLeft(views, c), len(leftLines(views)), h)
 }
 
 // writeLeftTable writes Left open with the lines given; total is the count of all lines, so an
-// empty table is told apart from nothing left open. note says what the check with the publishers
-// leaves open.
-func writeLeftTable(b *strings.Builder, lines []leftLine, total int, note string) {
+// empty table is told apart from nothing left open. It claims that no copy is left open only when
+// every project's copies were counted, and that nothing is only after a complete check with the
+// publishers.
+func writeLeftTable(b *strings.Builder, lines []leftLine, total int, h Header) {
 	b.WriteString("## Left open\n\n")
+	note := h.Publisher.Note()
+	if n := h.Totals().NotComputed; total == 0 && n > 0 {
+		b.WriteString(strings.TrimSpace("Installed copies were not counted for "+quantity(n, "project")+", so no copy lines are listed. Findings by package: `report.html`. "+note) + "\n\n")
+		return
+	}
 	if total == 0 && note != "" {
 		b.WriteString("No affected copy is left open. " + note + "\n\n")
 		return

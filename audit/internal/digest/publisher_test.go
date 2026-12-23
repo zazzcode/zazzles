@@ -93,7 +93,7 @@ func TestPublisherStateTexts(t *testing.T) {
 			t.Errorf("%s, %d checked: %s\n%s", tc.state, tc.checked, text.Verdict, text.Condition)
 		}
 		var left strings.Builder
-		writeLeftTable(&left, nil, 0, text.Note())
+		writeLeftTable(&left, nil, 0, Header{Publisher: text})
 		if clean := strings.Contains(left.String(), "Nothing is left open."); clean != (tc.state == "done") {
 			t.Errorf("%s, %d checked: %s", tc.state, tc.checked, left.String())
 		}

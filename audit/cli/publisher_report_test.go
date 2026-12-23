@@ -94,6 +94,17 @@ func TestPublisherReport(t *testing.T) {
 	out, _ = ingestPublishers(t, recordedPublishers(t).env(), fixed, [][2]string{{"npm", "."}})
 	want("clean", texts(out), "they list no further advisory that affects an installed version.", "Nothing is left open.")
 
+	// The copies of a Python project are not counted, so a finding there is never "nothing left open".
+	python := filepath.Join(t.TempDir(), "target")
+	uvProject(t, python, "urllib3", "2.8.0")
+	out, _ = ingestPublishers(t, recordedPublishers(t).env(), python, [][2]string{{"python", "."}})
+	want("not counted", texts(out), "listed by the publisher only", "Installed copies were not counted for 1 project, so no copy lines are listed.")
+	for file, text := range texts(out) {
+		if strings.Contains(text, "Nothing is left open") || strings.Contains(text, "No affected copy is left open") {
+			t.Errorf("not counted, %s: reads as clean", file)
+		}
+	}
+
 	// Without an answer, and without the check, nothing reads as none.
 	p = recordedPublishers(t)
 	p.down = true

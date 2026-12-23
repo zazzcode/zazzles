@@ -31,7 +31,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 
 ## Left open
 
-No affected copy is left open. The packages' own publishers were not asked.
+Installed copies were not counted for 1 project, so no copy lines are listed. Findings by package: `report.html`. The packages' own publishers were not asked.
 
 ## Not shown
 

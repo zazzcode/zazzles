@@ -178,6 +178,9 @@ type Advisory struct {
 
 	FixVersions []string           `json:"fix_versions,omitempty"`
 	PythonFix   *PythonFixEvidence `json:"-"`
+	// ToolRanges holds every range the audit tool gives for the advisory. It is empty when the tool
+	// gives none, when a part of them cannot be read, and in saved findings without raw evidence.
+	ToolRanges []ToolRange `json:"-"`
 }
 
 // ID is the advisory's primary identifier: the first GHSA ID in IDs, else the first CVE, else
@@ -242,6 +245,14 @@ type Fix struct {
 	Change     string   `json:"change"`
 	Source     string   `json:"source"`
 	Unresolved []string `json:"unresolved"`
+	// AboveLastAffected lists the advisories without a fixed release whose range ends below Target.
+	AboveLastAffected []LastAffected `json:"above_last_affected,omitempty"`
+}
+
+// LastAffected is an advisory with the last version its captured OSV range affects.
+type LastAffected struct {
+	ID      string `json:"id"`
+	Version string `json:"last_affected"`
 }
 
 // SeverityRank gives higher values to more severe advisories. Unknown always gates.

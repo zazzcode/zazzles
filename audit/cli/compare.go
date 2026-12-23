@@ -581,8 +581,9 @@ type composerProvides struct {
 	Provide map[string]string `json:"provide"`
 }
 
-// composerBranchCommits lists the source and archive commits of the packages locked on a numbered
-// branch such as 2.x-dev. The lock already passed its reader; a malformed origin leaves no commit.
+// composerBranchCommits lists the source and archive commits of the packages locked on a branch, by
+// Composer's own rule: dev-main or 2.x-dev. A production audit does not check dev-main in packages-dev,
+// so it can be complete with one. The lock already passed its reader; a malformed origin leaves no commit.
 func composerBranchCommits(lock []byte) []string {
 	type origin struct {
 		Reference string `json:"reference"`
@@ -600,7 +601,7 @@ func composerBranchCommits(lock []byte) []string {
 	_ = json.Unmarshal(lock, &doc)
 	var commits []string
 	for _, p := range append(doc.Packages, doc.PackagesDev...) {
-		if strings.HasSuffix(strings.ToLower(p.Version), "-dev") {
+		if version := strings.ToLower(p.Version); strings.HasPrefix(version, "dev-") || strings.HasSuffix(version, "-dev") {
 			commits = append(commits, strings.ToLower(p.Name)+" "+p.Source.Reference+" "+p.Dist.Reference)
 		}
 	}

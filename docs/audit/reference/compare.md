@@ -368,7 +368,7 @@ cause, `inconclusive[]` and the page list `environment_changed` and one of these
 | Reason | Meaning |
 |---|---|
 | `first_step_incomplete` | A capture, pass, package list or runtime version is missing, or a capture is not bound |
-| `first_step_packages_changed` | The parent has another package or version, a Composer branch such as `2.x-dev` at another commit, or a Python marker drops a pin on the new runtime |
+| `first_step_packages_changed` | The parent has another package or version, a Composer branch such as `2.x-dev` or `dev-main` at another commit, or a Python marker drops a pin on the new runtime |
 | `first_step_advisories_changed` | The parent reports other advisories. A missing one never counts as fixed |
 | `first_step_scope_changed` | The audit scope or the scope of a package differs |
 | `first_step_detector_changed` | Another audit tool or tool version ran |

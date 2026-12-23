@@ -246,26 +246,29 @@ func TestComparisonChainRuntimeStep(t *testing.T) {
 	}
 }
 
-// TestComparisonChainRuntimeStepBranch: a package locked on a numbered branch keeps its version when
-// the branch moves, so its commit tells whether the first step changed it.
+// TestComparisonChainRuntimeStepBranch: a package locked on a branch keeps its version when the
+// branch moves, so its commit tells whether the first step changed it. A production audit is complete
+// also with dev-main among the development packages.
 func TestComparisonChainRuntimeStepBranch(t *testing.T) {
 	parallel(t)
 	fakeTools(t)
-	branch := func(field, commit string) string {
-		return `{"name":"acme/branch","version":"2.x-dev","` + field + `":{"type":"git","reference":"` + strings.Repeat(commit, 40) + `"}}`
+	branch := func(version, field, commit string) string {
+		return `{"name":"acme/branch","version":"` + version + `","` + field + `":{"type":"git","reference":"` + strings.Repeat(commit, 40) + `"}}`
 	}
 	for _, tc := range []struct {
-		name, field, middle string
-		cleared             int
+		name, scope, version, field, middle string
+		cleared                             int
 	}{
-		{"the same commit", "source", "a", 1},
-		{"another commit", "source", "b", 0},
-		{"another commit of an archive", "dist", "b", 0},
+		{"the same commit", "all", "2.x-dev", "source", "a", 1},
+		{"another commit", "all", "2.x-dev", "source", "b", 0},
+		{"another commit of an archive", "all", "2.x-dev", "dist", "b", 0},
+		{"the same commit of a named branch", "prod", "dev-main", "source", "a", 1},
+		{"another commit of a named branch", "prod", "dev-main", "source", "b", 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			before := composerBundleOn(t, "before", "", 1, 1, true, branch(tc.field, "a"))
-			parent := composerBundleOn(t, "before", ">=8.4", 1, 1, true, branch(tc.field, tc.middle))
-			after := composerBundleOn(t, "after", ">=8.4", 1, 0, true, branch(tc.field, tc.middle))
+			before := composerBundleIn(t, tc.scope, "before", "", 1, 1, true, branch(tc.version, tc.field, "a"))
+			parent := composerBundleIn(t, tc.scope, "before", ">=8.4", 1, 1, true, branch(tc.version, tc.field, tc.middle))
+			after := composerBundleIn(t, tc.scope, "after", ">=8.4", 1, 0, true, branch(tc.version, tc.field, tc.middle))
 			e, _ := chainEvidence(t, before, parent, after)
 			full := e.Comparisons[2]
 			changed := slices.ContainsFunc(full.Inconclusive, func(g evidence.InconclusiveGroup) bool { return g.Reason == "first_step_packages_changed" })

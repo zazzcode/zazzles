@@ -538,6 +538,12 @@ func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool)
 // with the given packages added to the lock's development packages.
 func composerBundleOn(t *testing.T, side, php string, allExit, prodExit int, live bool, locked ...string) string {
 	t.Helper()
+	return composerBundleIn(t, "all", side, php, allExit, prodExit, live, locked...)
+}
+
+// composerBundleIn is composerBundleOn for one audit scope.
+func composerBundleIn(t *testing.T, scope, side, php string, allExit, prodExit int, live bool, locked ...string) string {
+	t.Helper()
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "compare/composer/record/"+side)
 	if php != "" {
@@ -555,7 +561,7 @@ func composerBundleOn(t *testing.T, side, php string, allExit, prodExit int, liv
 	if !live {
 		context = frozenContext(t, t.TempDir(), "composer", "frozen", nil, all, prod)
 	}
-	return auditTarget(t, target, filepath.Join(dir, "bundle"), context, "--ecosystems", "php")
+	return auditTarget(t, target, filepath.Join(dir, "bundle"), context, "--ecosystems", "php", "--scope", scope)
 }
 
 // TestCompareRuntimeOnlyChange: two bundles of one lock whose runtime lifecycle was assessed on

@@ -121,7 +121,7 @@ package was not taken as a cleaner of a script value in two places. A cleaner of
 places; builds with an almost equal request differ there. A weak link in the second set stays in Review because the scanner recorded text as the
 place of the output and the model answered a link.
 
-Over the same 19 applications a scan without a model gives the same findings, status and place as before this step: none is lost and none is new. Over 19 applications, 5,163 requests kept their bytes and 58 records that were held back are now sent.
+Over the same 19 applications a scan without a model gives the same findings, status and place as before this step: none is lost and none is new. Over 19 applications, 5,166 requests kept their bytes and 56 records that were held back are now sent.
 
 ## 5. Files
 

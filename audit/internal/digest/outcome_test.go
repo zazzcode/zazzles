@@ -266,7 +266,7 @@ func TestConsoleLineWithoutCopies(t *testing.T) {
 	for _, tc := range []struct{ got, want string }{
 		{line(project(".", "php", "audited", "", oneLibrary("zz-a", "high", "low"))),
 			"2 advisories found in 1 package version: 1 high, 1 low. Audit counted no installed copies for PHP. See out/digest.md"},
-		{line(project(".", "python", "audited", "")), "No known advisories found. See out/digest.md"},
+		{line(project(".", "python", "audited", "")), "No known advisories found. The packages' own publishers were not asked. See out/digest.md"},
 		{line(project(".", "php", "failed", "composer version check failed")),
 			"Not audited: `composer version check failed`. This is not a clean result. See out/digest.md"},
 		{Header{Projects: []ProjectHeader{
@@ -289,7 +289,7 @@ func TestConsoleLineWithoutCopies(t *testing.T) {
 			{Dir: "b", Ecosystem: "php", State: stateNoCopies, outcome: projectOutcome{status: "audited"}},
 		}}.ConsoleLine(nil, "out/digest.md"),
 			"0 affected copies in computed projects (0 prod): 0 planned in 0 rows, 0 left; `a` (npm): 1 advisory, copies not counted; " +
-				"`b` (php): no known advisories, copies not counted. Development packages were not requested. See out/digest.md"},
+				"`b` (php): no known advisories, copies not counted. Development packages were not requested. The packages' own publishers were not asked. See out/digest.md"},
 	} {
 		if tc.got != tc.want {
 			t.Errorf("console line:\n%s\nwant:\n%s", tc.got, tc.want)

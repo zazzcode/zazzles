@@ -59,13 +59,12 @@ You build, have the change reviewed, and fix it. The lead checks the result. The
   report it. Do not decide for the owner.
 - Open the pull request as a draft. Take it through review and fixes with the skills `pr-review` and
   `pr-feedback-resolution`, by `.zazz/standards/pr-process.md`. Reviewers are independent and get the change, the contract
-  and the decisions, not your conclusions. They run on <model>. The owner decided this for the current work; it applies in
-  place of the reviewer model that the standard names. The rule on public text holds for their comments too: say so to them.
+  and the decisions, not your conclusions. They run on <model>. The rule on public text holds for their comments too: say so to them.
 - The lead is the "author's lead" of the standard. Give the lead the text of an issue for each extension that a review
-  proposes. Report these three and wait before that pull request goes on: a finding that you reject, with your evidence;
-  pass 2 or a later one that found only pebbles, because the lead checks those fixes; the standard's checkpoint for many
-  passes.
+  proposes. Report these two and wait before that pull request goes on: a finding that you reject, with your evidence; a
+  fourth pass that still found something that needs a change, with what is open.
 - Finish the review of one pull request before you stack the next on it. Leave each one in draft.
+- When you end, delete your scratch files: temporary builds, clones and caches that only you used. Reviewers do the same.
 - Pass an explicit model to every agent you start, and begin its description with that model.
 
 ## Return

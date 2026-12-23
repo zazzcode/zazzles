@@ -77,6 +77,40 @@ func TestRegistrationTiesMarkedDefinition(t *testing.T) {
 	}
 }
 
+// TestRegistrationOfItsOwnInsideTheHandler: an origin inside the handler is a registration
+// of the entry's own only when it stands in a mark on the handler. A mark on another
+// definition written in the handler, and a line of the handler's body that hands the handler
+// over, are the handler's code.
+func TestRegistrationOfItsOwnInsideTheHandler(t *testing.T) {
+	span := func(start, end int) analysis.Span {
+		return analysis.Span{File: "a.php", StartLine: start / 10, EndLine: end / 10, StartByte: start, EndByte: end}
+	}
+	handler, inner, line, origin := span(0, 200), span(50, 150), span(60, 90), span(62, 80)
+	for name, c := range map[string]struct {
+		definition analysis.Span
+		site       string
+		own        bool
+	}{
+		"a mark on the handler":                   {handler, SiteMark, true},
+		"a mark on a definition in the handler":   {inner, SiteMark, false},
+		"a line of the body that hands it over":   {handler, SiteValue, false},
+		"a function handed over in the same body": {inner, SiteValue, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := &analysis.AnalysisReport{
+				Entries:          []analysis.EntryPoint{{ID: "a", Kind: "http"}},
+				Callables:        []analysis.Callable{{ID: "ca", Definition: analysis.Evidence{Span: handler}}},
+				DispatchBindings: []analysis.DispatchBinding{{EntryID: "a", CallableID: "ca"}},
+				Registrations:    []analysis.EntryRegistration{{EntryID: "a", Origin: analysis.Evidence{Span: origin}}},
+			}
+			uses := &ValueUses{Uses: []ValueUse{{Definition: c.definition, Site: c.site, Line: line}}}
+			if got := registrationEntries(r, uses)[0].own; got != c.own {
+				t.Errorf("own %v, want %v", got, c.own)
+			}
+		})
+	}
+}
+
 // TestRegistrationBrowserOnly (06 revision V7): a row tied to browser entries only is not
 // kept, and an untied row is not kept in a manifest unit whose entries are all browser
 // entries; the unit of a server entry keeps its untied row. By entry kind and manifest unit

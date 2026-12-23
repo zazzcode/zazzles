@@ -525,7 +525,7 @@ and definitions separately.
    as the entries part. Opening it reveals operations in line order, each excerpt once, then one
    block for each problem, worst first, then one list of callers for the place.
    With [step 07](07-middleware-report.md#4-decisions) a problem inside a registered function is on a card here when two or more entries
-   reach its function, with “Similar routes without it” as a fact. A flaw inside a middleware or protection stands on that card, each problem as its own item. Before rule 4 exists the
+   reach its function. A flaw inside a middleware or protection stands on that card, each problem as its own item. Before rule 4 exists the
    part says once that registered functions were not recorded.
 3. **Routes** (the entries part) retains its two tables, “Server / API entries” and “Browser / client-side”, other entry kinds, registration
    locations, sorting, gaps and entries with no local problem. A row counts only its own problems, and the

@@ -32,13 +32,14 @@ Upstream says that `portal/` has 41 intended weaknesses, each kind with a safe t
 
 | Scanner | Known found | False positives | Results | Distinct places | Data |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Semgrep CE | 21 | 4 | 75 | 45 | [Results](semgrep/20261222-wide-rules-01/results.json) · [Provenance](semgrep/20261222-wide-rules-01/metadata.json) |
-| OpenGrep | 21 | 4 | 81 | 47 | [Results](opengrep/20261222-wide-rules-01/results.json) · [Provenance](opengrep/20261222-wide-rules-01/metadata.json) |
+| Semgrep CE | 21 | 8 | 75 | 45 | [Results](semgrep/20261222-wide-rules-01/results.json) · [Provenance](semgrep/20261222-wide-rules-01/metadata.json) |
+| OpenGrep | 21 | 8 | 81 | 47 | [Results](opengrep/20261222-wide-rules-01/results.json) · [Provenance](opengrep/20261222-wide-rules-01/metadata.json) |
 | Bearer | 19 | 5 | 29 | 25 | [Results](bearer/20261222-extended-rules-01/results.json) · [Provenance](bearer/20261222-extended-rules-01/metadata.json) |
-| CodeQL, out of the box | 21 | 6 | 29 | 28 | [Results](codeql/20261222-security-extended-01/results.json) · [Provenance](codeql/20261222-security-extended-01/metadata.json) |
+| CodeQL, out of the box | 21 | 7 | 29 | 28 | [Results](codeql/20261222-security-extended-01/results.json) · [Provenance](codeql/20261222-security-extended-01/metadata.json) |
 | CodeQL, tuned | 28 | 9 | 125 | 63 | [Results](codeql/20261222-tuned-01/results.json) · [Provenance](codeql/20261222-tuned-01/metadata.json) |
 
 All rows are tuned, except CodeQL out of the box: [how they were set up](../../../.zazz/evaluation/scanner-test-configuration.md).
-False positives are results on the 36 safe places of the key. Results outside the key were not reviewed.
+False positives are places where the source shows that the reported weakness cannot occur.
+[Every verdict with its reason](../../../.zazz/evaluation/false-positive-review-20261222.json)
 
 - **Bearer did not analyze** `portal/deps.py`: its Python engine failed on the file.

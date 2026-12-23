@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,6 +17,7 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/langphp"
 	"github.com/zazzcode/zazzles/scan/internal/langpy"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
+	reportpkg "github.com/zazzcode/zazzles/scan/internal/report"
 )
 
 // Step 06, registered functions (.zazz/specifications/report-shared-code-middleware/
@@ -1453,4 +1456,227 @@ class AdminGuard:
 			"app.py:9 class@auth.py:17 guarded none []",
 		}},
 	})
+}
+
+// TestRegistrationMarkInsideTheHandler: in PHP the text of a method holds its attributes, so
+// the attribute that registers a route stands inside the handler. The route is still
+// registered by it: a guard named in an attribute keeps its row, tied to the route, also when
+// a method of the guard is a function entry of its own (it holds a dangerous call).
+func TestRegistrationMarkInsideTheHandler(t *testing.T) {
+	guard := func(body string) string {
+		return "<?php\nnamespace App;\n\nclass AuthGuard\n{\n    public function check($cmd) { " + body + " }\n}\n"
+	}
+	files := func(marks, controller, guard string) map[string]string {
+		return map[string]string{
+			"composer.json": `{"autoload": {"psr-4": {"App\\": "src/"}}}`,
+			"src/Shop.php": "<?php\nnamespace App;\n\nuse Quill\\Get;\nuse Quill\\UseGuard;\n\n" + controller + "class Shop\n{\n" + marks +
+				"    public function one($req) { return 1; }\n\n    #[Get('/two')]\n    public function two($req) { return 2; }\n}\n",
+			"src/AuthGuard.php": guard,
+		}
+	}
+	plain, dangerous := guard("return true;"), guard("return shell_exec($cmd);")
+	on, own := "    #[Get('/one')]\n    #[UseGuard(AuthGuard::class)]\n", "class@src/AuthGuard.php:4 - own line "
+	checkRegistrationCases(t, map[string]registrationCase{
+		"a plain guard":     {"php", files(on, "", plain), []string{"src/Shop.php:10 " + own + "[/one]"}},
+		"a dangerous guard": {"php", files(on, "", dangerous), []string{"src/Shop.php:10 " + own + "[/one]"}},
+		"above the route":   {"php", files("    #[UseGuard(AuthGuard::class)]\n    #[Get('/one')]\n", "", dangerous), []string{"src/Shop.php:9 " + own + "[/one]"}},
+		"in one attribute group": {"php", files("    #[Get('/one'), UseGuard(AuthGuard::class)]\n", "", dangerous),
+			[]string{"src/Shop.php:9 " + own + "[/one]"}},
+		"in the route's own attribute": {"php", files("    #[Get('/one', AuthGuard::class)]\n", "", dangerous), []string{"src/Shop.php:9 " + own + "[/one]"}},
+		"on the class": {"php", files("    #[Get('/one')]\n", "#[UseGuard(AuthGuard::class)]\n", dangerous),
+			[]string{"src/Shop.php:7 " + own + "[/one /two]"}},
+		// The handler's own code and the handler itself give no row, as for any other route
+		// (06 section 4, the exclusion by span). The guard of a method that is no route ties
+		// to no route.
+		"the body and the handler": {"php", map[string]string{
+			"index.php": "<?php\nuse Quill\\Get;\nuse Quill\\Bus;\nuse Quill\\UseGuard;\n\nclass Shop\n{\n    #[Get('/one')]\n    public function one($req) { $bus = new Bus(); $bus->add([Shop::class, 'late']); return 1; }\n\n" +
+				"    #[UseGuard(AuthGuard::class)]\n    public static function late($cmd) { return 1; }\n}\n\nclass AuthGuard { public function check($cmd) { return shell_exec($cmd); } }\n\n$app = new Bus();\n$app->add([Shop::class, 'one']);\n",
+		}, []string{}},
+	})
+}
+
+// TestRegistrationWrappedInAMark: a guard wrapped in a call that stands in a mark is the
+// mark's, never code of the handler or of its class ("The marks are outside this exclusion",
+// 06 section 4), whether or not the text of a definition holds its marks. In the mark that
+// registers the route it has a row tied to the route; in another mark it is untied and,
+// with no object, counted. A dangerous guard is a function entry: untied, it is not counted.
+func TestRegistrationWrappedInAMark(t *testing.T) {
+	php := func(class, marks, body string) map[string]string {
+		return map[string]string{"index.php": "<?php\nuse Quill\\{Get, UseGuard, Wrap};\n" + class + "\nclass Shop {\n    " + marks + "\n    public function one($req) { return 1; }\n}\nclass AuthGuard { public function check($cmd) { return " + body + "; } }\n"}
+	}
+	ts := func(class, marks string) map[string]string {
+		return map[string]string{"shop.ts": "import { Controller, Get, UseGuards, Wrap } from 'quill';\nimport { AuthGuard } from './guard';\n@Controller('shop') " + class + "\nexport class Shop {\n  " + marks + "\n  one(req: any) { return 1; }\n}\n",
+			"guard.ts": "export class AuthGuard { check() { return true; } }\n"}
+	}
+	py := func(class, marks string) map[string]string {
+		return map[string]string{"app.py": "from quill import controller, get, guarded, Wrap\nfrom guard import AuthGuard\n" + class + "\n@controller\nclass Shop:\n    " + marks + "\n    def one(self, req):\n        return 1\n",
+			"guard.py": "class AuthGuard:\n    pass\n"}
+	}
+	const plain, dangerous = "true", "shell_exec($cmd)"
+	for name, c := range map[string]struct {
+		language string
+		files    map[string]string
+		want     []string
+		counted  int
+	}{
+		"php route":             {"php", php("", "#[Get('/one', new Wrap(AuthGuard::class))]", plain), []string{"index.php:5 class@index.php:8 - own line [/one]"}, 0},
+		"php route, dangerous":  {"php", php("", "#[Get('/one', new Wrap(AuthGuard::class))]", dangerous), []string{"index.php:5 class@index.php:8 - own line [/one]"}, 0},
+		"php method":            {"php", php("", "#[Get('/one')] #[UseGuard(new Wrap(AuthGuard::class))]", plain), nil, 1},
+		"php method, dangerous": {"php", php("", "#[Get('/one')] #[UseGuard(new Wrap(AuthGuard::class))]", dangerous), nil, 0},
+		"php class":             {"php", php("#[UseGuard(new Wrap(AuthGuard::class))]", "#[Get('/one')]", plain), nil, 1},
+		"php class, dangerous":  {"php", php("#[UseGuard(new Wrap(AuthGuard::class))]", "#[Get('/one')]", dangerous), nil, 0},
+		"typescript route":      {"js", ts("", "@Get('/one', new Wrap(AuthGuard))"), []string{"shop.ts:5 class@guard.ts:1 - own line [/shop/one]"}, 0},
+		"typescript method":     {"js", ts("", "@Get('/one') @UseGuards(new Wrap(AuthGuard))"), nil, 1},
+		"typescript class":      {"js", ts("@UseGuards(new Wrap(AuthGuard))", "@Get('/one')"), nil, 1},
+		"python route":          {"py", py("", "@get('/one', Wrap(AuthGuard))"), []string{"app.py:6 class@guard.py:1 - own line [/one]"}, 0},
+		"python method":         {"py", py("", "@get('/one')\n    @guarded(Wrap(AuthGuard))"), nil, 1},
+		"python class":          {"py", py("@guarded(Wrap(AuthGuard))", "@get('/one')"), nil, 1},
+		"php body, no mark":     {"php", map[string]string{"index.php": "<?php\nuse Quill\\{Get, Wrap};\nclass Shop {\n    #[Get('/one')]\n    public function one($req) { return new Wrap(AuthGuard::class); }\n}\nclass AuthGuard {}\n"}, nil, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r, g := registrationsOf(t, c.language, c.files)
+			if got := renderRegistrationRows(r, g); !slices.Equal(got, c.want) {
+				t.Errorf("rows %q, want %q", got, c.want)
+			}
+			if g.UntiedWithoutObject != c.counted {
+				t.Errorf("counted %d, want %d", g.UntiedWithoutObject, c.counted)
+			}
+		})
+	}
+}
+
+// renderedCapture is a saved capture of registrations with its page and its text output.
+func renderedCapture(t *testing.T, file string) (r *analysis.AnalysisReport, page, text string) {
+	t.Helper()
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, err = analysis.ReadSaved(raw); err != nil {
+		t.Fatal(err)
+	}
+	p, err := reportpkg.PrepareSaved(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var h, x bytes.Buffer
+	if err := reportpkg.HTMLPrepared(&h, p, nil); err != nil {
+		t.Fatal(err)
+	}
+	reportpkg.TextPrepared(&x, p)
+	return r, h.String(), x.String()
+}
+
+func renderedCaptures(t *testing.T) []string {
+	t.Helper()
+	files, err := filepath.Glob("testdata/registrations/capture/*/findings.json")
+	if err != nil || len(files) < 10 {
+		t.Fatalf("captures %v: %v", files, err)
+	}
+	return files
+}
+
+// TestReportPartOrder is 07.1 on scanned captures: the parts stand in one order, with the
+// registered functions inside the shared code part, and a registered function without a card
+// has no row there.
+func TestReportPartOrder(t *testing.T) {
+	kinds := 0
+	for _, file := range renderedCaptures(t) {
+		r, page, _ := renderedCapture(t, file)
+		at := -1
+		for _, part := range []string{`<section class="part shared-code"`, `id="registered-functions"`, `<p class="divider" id="entry-findings">`, `<h2 id="server-entries">`, `Browser / client-side</h2>`} {
+			next := strings.Index(page, part)
+			if next < 0 && part == `id="registered-functions"` && len(r.SharedCode.Registrations) == 0 {
+				continue
+			}
+			if next <= at {
+				t.Errorf("%s: %s stands at %d, after %d", file, part, next, at)
+			}
+			at = next
+		}
+		if cards := strings.Count(page, `<div class="place" id=`); cards != len(r.SharedCode.Cards) {
+			t.Errorf("%s: %d rows of shared code, %d cards saved", file, cards, len(r.SharedCode.Cards))
+		}
+		kinds += strings.Count(page, `<span class="source">Registered function</span>`)
+	}
+	if kinds == 0 {
+		t.Error("no capture has a card of a registered function")
+	}
+}
+
+// TestRouteOrderOfTwoHandlers scans a line with a handler on each side of a check. The check
+// runs after the first one, and both are entries of the line: neither says "before".
+func TestRouteOrderOfTwoHandlers(t *testing.T) {
+	raw, _ := scanSharedCodeFiles(t, map[string]string{"app.js": `const express = require('express');
+const { exec } = require('child_process');
+function requireLogin(req, res, next) { if (!req.session.user) return res.status(401).end(); next(); }
+const app = express();
+app.get('/x', (req, res, next) => { exec('1 ' + req.query.a); next(); }, requireLogin, (req, res) => { exec('2 ' + req.query.a); res.send('1'); });
+app.post('/y', requireLogin, (req, res) => { exec('4 ' + req.query.a); res.send('1'); });
+`}, "command")
+	file := filepath.Join(t.TempDir(), "findings.json")
+	if err := os.WriteFile(file, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, _, out := renderedCapture(t, file)
+	const recorded = "Recorded for this route: `requireLogin` (app.js:3), at app.js:%d%s"
+	unknown := fmt.Sprintf(recorded, 5, "; whether it runs here is not established.")
+	before := fmt.Sprintf(recorded, 6, ". Runs before the handler (read by the scan).")
+	if strings.Count(out, unknown) != 2 || strings.Count(out, before) != 1 || strings.Count(out, "Runs before") != 1 {
+		t.Errorf("want twice %q and once %q in:\n%s", unknown, before, out)
+	}
+}
+
+// TestCaptureRoutesProvenOnly is the owner's bar (07.13) on every capture: the record of an
+// entry names the functions of the rows whose entry_ids hold it, each with its line, and no
+// other. The rows are read here from the saved report, not through the view of the page.
+func TestCaptureRoutesProvenOnly(t *testing.T) {
+	line := regexp.MustCompile("(?m)^  Recorded for this (?:route|entry): (?:the result of )?`([^`]+)`(?: \\(([^)]*)\\))?")
+	named := 0
+	for _, file := range renderedCaptures(t) {
+		r, page, text := renderedCapture(t, file)
+		want := map[string]map[string]bool{}
+		function := map[string]bool{}
+		for _, e := range r.Entries {
+			function[e.ID] = e.Kind == analysis.FunctionEntryKind
+		}
+		for _, g := range r.SharedCode.Registrations {
+			for _, id := range g.EntryIDs {
+				if function[id] {
+					continue // the record of a function entry names none
+				}
+				if want[id] == nil {
+					want[id] = map[string]bool{}
+				}
+				want[id][fmt.Sprintf("%s:%d", g.Definition.File, g.Definition.StartLine)] = true
+			}
+		}
+		for _, e := range r.Entries {
+			_, part, ok := strings.Cut(text, "\nentry "+e.ID+" ")
+			if !ok {
+				t.Fatalf("%s: the text has no entry %s", file, e.ID)
+			}
+			part, _, _ = strings.Cut(part, "\nentry ")
+			got := map[string]bool{}
+			for _, m := range line.FindAllStringSubmatch(part, -1) {
+				at := m[2]
+				if at == "" { // a function without a name holds its place in its label
+					_, at, _ = strings.Cut(strings.TrimSuffix(m[1], ")"), "(no name) (")
+				}
+				got[at] = true
+				named++
+			}
+			if !maps.Equal(got, want[e.ID]) {
+				t.Errorf("%s: %s names %v, its rows are %v", file, e.Name, got, want[e.ID])
+			}
+			_, row, ok := strings.Cut(page, `data-entry-id="`+e.ID+`"`)
+			row, _, _ = strings.Cut(row, `<details class="entry" id=`)
+			if n, inText := strings.Count(row, `data-registered="entry"`), len(line.FindAllString(part, -1)); !ok || n != inText {
+				t.Errorf("%s: the page names %d functions on %s, the text %d", file, n, e.Name, inText)
+			}
+		}
+	}
+	if named == 0 {
+		t.Error("no capture names a function on an entry")
+	}
 }

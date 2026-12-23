@@ -28,6 +28,12 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 		return php, nil
 	}
 	out := js
+	// A page can be read for a call of one language and be a source of another one. The saved
+	// report lists each file once.
+	listed := map[string]string{}
+	for _, file := range out.Files {
+		listed[file.Span.File] = file.SHA256
+	}
 	for _, more := range []*analysis.AnalysisReport{py, php} {
 		if more == nil {
 			continue
@@ -39,7 +45,12 @@ func Assemble(entry string, js, py, php *analysis.AnalysisReport, recorders ...*
 		}
 		out.Uses = append(out.Uses, more.Uses...)
 		out.Gaps = append(out.Gaps, more.Gaps...)
-		out.Files = append(out.Files, more.Files...)
+		for _, file := range more.Files {
+			if hash, ok := listed[file.Span.File]; !ok || hash != file.SHA256 {
+				out.Files = append(out.Files, file)
+				listed[file.Span.File] = file.SHA256
+			}
+		}
 		if out.UnreadCalls == nil {
 			out.UnreadCalls = more.UnreadCalls
 		} else {

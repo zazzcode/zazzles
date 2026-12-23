@@ -423,6 +423,34 @@ func TestBundledByTheProjectIsCompared(t *testing.T) {
 	}
 }
 
+// npm ci accepts a lockfile with the old version of a member or local folder, as after a version
+// bump. The folder is the committed one, so this says nothing against the install.
+func TestOldVersionOfALocalFolderInTheLockfile(t *testing.T) {
+	const lock = `"node_modules/x":{"resolved":"packages/x","link":true},"packages/x":{"version":"1.0.0"},
+		"node_modules/a":{"resolved":"local","link":true},"local":{"name":"a","version":"1.0.0"}`
+	files := map[string]string{"packages/x/package.json": pkg("x", "1.1.0"), "local/package.json": pkg("a", "1.1.0"), "other/package.json": pkg("a", "1.1.0")}
+	l := npmList(t, lock, files, map[string]string{"node_modules/x": "->../packages/x", "node_modules/a": "->../local"})
+	if want := []Difference{{"local", "a@1.0.0", "a@1.1.0"}, {"packages/x", "x@1.0.0", "x@1.1.0"}}; !l.Complete || !slices.Equal(l.LockDiffers, want) {
+		t.Errorf("complete %t, reasons %v, differences %+v", l.Complete, l.Reasons, l.LockDiffers)
+	}
+	l.has(t, "x", "1.1.0", "packages/x", Own)
+	// Another folder than the lockfile names, or one that the commit does not have, is compared.
+	for at, install := range map[string]map[string]string{
+		"other":          {"node_modules/a": "->../other"},
+		"node_modules/a": {"node_modules/a/package.json": pkg("a", "1.1.0")},
+	} {
+		l := npmList(t, lock, files, merge(map[string]string{"node_modules/x": "->../packages/x"}, install))
+		if want := []string{at + " holds a@1.1.0, but the lockfile says a@1.0.0"}; l.Complete || !slices.Equal(l.Reasons, want) {
+			t.Errorf("%s: complete %t, reasons %v", at, l.Complete, l.Reasons)
+		}
+	}
+	delete(files, "local/package.json")
+	l = npmList(t, lock, files, map[string]string{"node_modules/x": "->../packages/x", "node_modules/a": "->../local", "local/package.json": pkg("a", "1.1.0")})
+	if want := []string{"local holds a@1.1.0, but the lockfile says a@1.0.0"}; l.Complete || !slices.Equal(l.Reasons, want) {
+		t.Errorf("not committed: complete %t, reasons %v", l.Complete, l.Reasons)
+	}
+}
+
 // The registry drops build metadata from a version, so a lockfile does not have it. The manifest
 // in the archive keeps it.
 func TestBuildMetadataIsNotCompared(t *testing.T) {

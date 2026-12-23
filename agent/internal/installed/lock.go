@@ -14,10 +14,11 @@ import (
 
 // lockEntry is one package that the lockfile installs. location is npm's place for it; pnpm has
 // none. An empty version is not compared. bundler is the outermost package around the entry that
-// declares bundled dependencies. folder is the committed folder that the package is made from.
+// declares bundled dependencies. folder is the committed folder that the package is made from,
+// target the one that npm links to.
 type lockEntry struct {
 	name, version, location string
-	bundler, folder         string
+	bundler, folder, target string
 	optional                bool
 	bundles                 []string
 }
@@ -62,7 +63,7 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 		if p.Link {
 			// The target says what is there. npm leaves out a name that equals the folder's.
 			target := lock.Packages[p.Resolved]
-			e.name, e.version = folderName(p.Resolved), target.Version
+			e.name, e.version, e.target = folderName(p.Resolved), target.Version, p.Resolved
 			if target.Name != "" {
 				e.name = target.Name
 			}

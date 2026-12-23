@@ -75,7 +75,8 @@ folder that is installed must equal the committed ones, or the command fails.
 and pnpm lockfile 9. Others, and Yarn, are refused.
 
 - **npm:** each lockfile entry under `node_modules` is on disk at its path with its name and version. A link is compared with its
-  target.
+  target. When that target is the committed folder that the lockfile names, another version is only listed in `lock_differs`:
+  the commit says what is in it, and `npm ci` accepts a lockfile that was not refreshed after a version bump.
 - **pnpm:** each lockfile package is on disk with its name and version in a folder of its own, `.pnpm/*/node_modules/NAME` or a
   hoisted `node_modules/NAME`. A copy inside another package does not count, so a hoisted layout that nests a second
   version is incomplete. Each lockfile package needs a folder of its own.

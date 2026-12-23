@@ -145,7 +145,7 @@ func (l *List) compare(t *tree, entries []lockEntry) {
 		case disk.Name != e.name || !e.sameVersion(disk):
 			d := Difference{disk.Path, locked, disk.Name + "@" + disk.Version}
 			l.LockDiffers = append(l.LockDiffers, d)
-			if e.bundler == "" {
+			if e.bundler == "" && (disk.Name != e.name || !t.atTarget(e, disk)) {
 				l.Reasons = append(l.Reasons, fmt.Sprintf("%s holds %s, but the lockfile says %s", d.Path, d.Disk, locked))
 			}
 		}
@@ -171,6 +171,17 @@ func (e lockEntry) sameVersion(p Package) bool {
 	locked, _, _ := strings.Cut(e.version, "+")
 	disk, _, _ := strings.Cut(p.Version, "+")
 	return e.version == "" || locked == disk
+}
+
+// atTarget tells that a link leads to the committed folder that the lockfile names. The commit
+// says what is in it, so another version only means that the lockfile was not refreshed.
+func (t *tree) atTarget(e lockEntry, disk Package) bool {
+	if e.target == "" {
+		return false
+	}
+	dir := path.Join(t.committed.Project.Dir, e.target)
+	_, committed := t.committed.Folder(dir)[path.Join(dir, "package.json")]
+	return committed && disk.Path == clean(dir)
 }
 
 // find returns the package on disk that a lockfile entry stands for. An npm entry has one place.

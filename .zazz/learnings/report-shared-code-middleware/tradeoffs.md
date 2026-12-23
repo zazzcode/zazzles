@@ -22,9 +22,9 @@ information about it, not the finding.
 ## Why a handler is held to a lower bar
 
 In a framework that the scanner does not know, it can take a guard for the handler. The rule that we kept was wrong in 14 of 41 programs written to break
-it. A larger rule was wrong in only 6, but 19 programs lost their route ([the numbers](say-what-was-read.md#python-and-php-which-function-is-the-handler)).
+it. A larger rule was wrong in only 6, but 19 programs then had no route, against 1 with the rule that we kept ([the numbers](say-what-was-read.md#python-and-php-which-function-is-the-handler)).
 
-- **For a handler, a lost route can lose the weakness.** HTML that a handler returns is [found only under a
+- **For a handler, a lost route can lose the weakness.** Most HTML that a handler returns is [found only under a
   route](https://github.com/zazzcode/zazzles/pull/513). So fewer wrong routes did not win.
 - **For a middleware, naming routes finds nothing more.** The function is read by itself. What it returns as HTML [can be
   missed](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-is-missed), and the repair for that is in our own rule.

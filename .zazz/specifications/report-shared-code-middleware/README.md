@@ -144,7 +144,7 @@ a callback's registration and a problem in the callback itself.
   their registration. Show it on both routes and link to its definition. A problem recorded
   inside that function follows the same rule as other shared code: it is on a card when two or
   more entries reach the function, and else at the function's own entry, with its routes not
-  established until step 08. A route without a function that its
+  established. A route without a function that its
   similar routes have shows that fact at the route. A registration alone creates no finding
   and cannot tell us whether the function ran.
 
@@ -167,6 +167,9 @@ bus.route("/orders", list_orders)
 | An adapter for each framework | Nothing, until someone writes an adapter for `Pipeline` |
 | General collection, [06](06-middleware.md) and [07](07-middleware-report.md) | “`check_token` is handed to `bus`. One recorded entry is registered on `bus`. Whether and when it runs is not established.” |
 | With the question, [08](08-registration-question.md) | The same, and “Runs before the handler (model answer)” |
+
+**2026-12-23: no route finder.** The paid proof of 08 failed twice, so 08 gives no card a route
+([decision](07-middleware-report.md#owner-decisions)). Where this page says otherwise, that decision holds.
 
 The same three facts, the line, the object and the tie, describe a route, a GraphQL
 resolver, a gRPC method and a queue handler. More kinds of entry are coming and need no

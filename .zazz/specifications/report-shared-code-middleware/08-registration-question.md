@@ -6,8 +6,8 @@ owner. One tracked contract, one future draft from `report-registration-question
 is merged only when its paid check passes.** Lead with bounded contributors, local series log,
 no tracker.
 
-**2026-12-23: its paid proof failed twice, so no routes are built from it ([decision](07-middleware-report.md#owner-decisions)); what stays open are
-slices 0, 2 and 3 of its design: keep more lines as candidates, ask what role a function has, and save that role in words, without routes.**
+**2026-12-23: its paid proof failed twice, so no routes are built from it ([decision](07-middleware-report.md#owner-decisions)); what stays open of its
+design: keep more lines as candidates, ask what role a function has, and save that role in words, without routes.**
 
 **Owner, 2026-12-21: built together with 06 and 07.** 08 is not optional and is not decided
 after 07. “The deterministic rules keep only what the code proves. The model settles what the

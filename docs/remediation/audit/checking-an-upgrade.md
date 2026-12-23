@@ -85,6 +85,10 @@ audit completed every check, no longer lists it, and the new version is outside 
 When Audit cannot check certain packages, a fix of a package that it did check still counts. If the search for
 advisories itself failed, nothing counts.
 
+Your main branch can get new commits during the run. If they change no list of packages, no lockfile and no
+runtime version, the first audit still counts, and the agent records both commits. Otherwise it runs Audit on
+the new state of your project.
+
 **Why.** An advisory can be missing from a report because a project was not checked. That does not prove
 that the weakness is gone.
 

@@ -62,8 +62,8 @@ is only missing from the list proves nothing.
 4. For several drafts, check the branches with `stack REPO PLAN`, and compare each
    layer with the baseline and with the layer below it: add `--parent PARENT`.
 
-If the stack starts with a runtime upgrade, capture that layer before you change any
-package, and use this capture as `PARENT`. The output then has three comparisons, named
+If the stack has a runtime upgrade, capture that layer before you change any package
+on top of it, and use this capture as `PARENT`. The output then has three comparisons, named
 by `role`. `full_stack` can say `unverified` with `environment_changed` for every
 advisory, because the runtime changed. Then read the two steps. The advisory is fixed
 when both are true:

@@ -39,7 +39,8 @@ production run has nothing to check there and can end as incomplete.
 ## 5. Acceptance criteria
 
 1. Both installed copies hold the search for uses, its place before the upgrades and the check of what a package registers.
-   `TestInstallFindUnusedPackages`.
+   `TestInstallFindUnusedPackages`. Every card and guide that names the base for later drafts names this draft too.
+   `TestInstallTestsFirst`, `TestGuidesPutTestsFirst`.
 2. Both copies hold the rule for packages that block each other, for Python and Composer. `TestInstallJointMoves`.
 3. Both copies hold the order of a Python upgrade, the full installed list and its two conditions. `TestInstallPythonOrder`.
 4. The user pages describe each rule. `TestRemediationRulePages`.

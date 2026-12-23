@@ -104,8 +104,8 @@ reference says what each code means and what to check next.
   and comes first. An action with a `prerequisite`, including a `basis: projected`
   Python action, is `dependent`: it holds until the runtime layer is verified and
   is never eligible now. Every other action is `independent` and is planned on
-  the base revision, or on the draft with the [working tests](tests.md) when there
-  is one. `plan_prerequisite_invalid` marks a plan intake could not
+  the base revision, or on the last of the [tests and removals drafts](stack.md#choose-review-units)
+  when there is one. `plan_prerequisite_invalid` marks a plan intake could not
   read, so every non-runtime action is `dependent`.
 - Read the baseline's `current_basis` (`exact`, `line`, `floor` or `unbound`)
   and `observed[]` through `runtime_layer`, and follow the
@@ -139,7 +139,7 @@ reference says what each code means and what to check next.
 - After a runtime change or when the assessment used a different or unbound
   runtime, capture fresh Audit evidence for all and production scopes on the
   selected, verified line before selecting dependent actions. Independent
-  actions proceed on the base or the tests draft. Run the native resolver on that
+  actions proceed where you planned them. Run the native resolver on that
   line. Record the conflict, why the plan diverged and the resolver outcome
   in the review evidence.
 

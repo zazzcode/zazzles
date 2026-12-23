@@ -57,10 +57,10 @@ func TestInstallJointMoves(t *testing.T) {
 func TestInstallPythonOrder(t *testing.T) {
 	eachInstalledCopy(t, func(t *testing.T, read func(string) string) {
 		card := read("ecosystems/python.md")
-		assertOrder(t, "python.md", flat(card), "## find what nothing uses", "`requires-dist`", "main requests", "python-dotenv",
+		assertOrder(t, "python.md", flat(card), "after the [tests work](../tests.md), take the steps in this order: remove", "## find what nothing uses", "`requires-dist`", "main requests", "python-dotenv",
 			"## upgrade the python version", "only when the [runtime card]", "install the old packages on the new python version first", "move only the packages that fail there",
 			"cannot be installed there at all", "## write down the full installed list", "also for a complete one", "throwaway container", "no passwords or keys",
-			"the list is complete: stop here", "`requirements-dev.lock.txt`",
+			"each with an exact version, the list is complete: stop here", "`requirements-dev.lock.txt`",
 			"before and after the upgrades", "separate generated file", "how it is made and used")
 	})
 }

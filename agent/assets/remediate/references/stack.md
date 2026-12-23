@@ -34,7 +34,8 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   recorded reason.
   Include only the dependency and caller changes required to make that
   layer testable. Stack only Audit's `dependent` actions on it and branch
-  `independent` actions from the base or the tests draft. If the test tool had to
+  `independent` actions from the last of the tests and removals drafts, or from
+  the base when there is none. If the test tool had to
   move together with the runtime, that layer is the tests draft and carries
   both kinds. If the target requires an atomic
   change, test the runtime transition inside that proposal. Preserve

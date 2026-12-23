@@ -68,8 +68,10 @@ check allows planning with this limit alone, and recapturing with the same
 inputs leaves it in place.
 
 Stack only `dependent` actions on the runtime layer. Plan `independent`
-actions on the original base, or on the draft with the
-[working tests](#make-the-tests-work-first) when there is one.
+actions on the original base, or on the last of the drafts with the
+[working tests](#make-the-tests-work-first) and the
+[removals](../remediation/audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses)
+when there is one.
 
 For example, a current local interpreter cannot establish which runtime
 a container uses. Inspect the image and run the checks under the selected
@@ -250,7 +252,7 @@ with `coverage`, and compare each scope:
 capture recorded. The reason `binding_not_bound` next to it is usual for an unsigned capture.
 `unverified` is undecided.
 [What proves a fix](../../agent/assets/remediate/references/ecosystems/supervised-trials.md#prove-a-fix)
-has the full steps, also for a runtime upgrade at the start of a stack.
+has the full steps, also for a stack with a runtime upgrade.
 
 ## Prepare and inspect the trial
 

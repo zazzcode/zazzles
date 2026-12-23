@@ -13,7 +13,7 @@ digest cannot authenticate a compiler. A result from generated pins stays
 [unsigned](supervised-trials.md) until a trusted issuer binds the committed inputs, compiler, options, environment,
 outputs and scopes.
 
-Take the steps of a run in this order: remove what nothing uses, upgrade the Python
+After the [tests work](../tests.md), take the steps in this order: remove what nothing uses, upgrade the Python
 version, write down the full installed list, then upgrade packages. Each section below
 is one of them.
 
@@ -48,8 +48,9 @@ bring in are then unchecked. Audit says this for every requirements file, also f
 complete one.
 
 1. Install the project's list in a clean, throwaway container on the target Python
-   version. It holds no passwords or keys. Save the result of `pip freeze`. If it names no
-   package that the project's list does not have, the list is complete: stop here.
+   version. It holds no passwords or keys. Save the result of `pip freeze`. If the
+   project's list already names every package in it, each with an exact version, the
+   list is complete: stop here.
    This file is for production alone. If the project also has a list for development,
    make a second file with `dev` in its name, such as `requirements-dev.lock.txt`: Audit reads
    the scope from the name.

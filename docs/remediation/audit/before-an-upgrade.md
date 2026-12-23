@@ -15,8 +15,8 @@ upgrade broke.
 **Example.** An application has no tests. The agent adds a few on the old version: the application
 starts, sign-in works, the main pages answer and a forbidden request is refused.
 
-**In the pull request.** New tests are in the first upgrade's draft, as a commit of their own, or in a
-draft before it. A test that already failed is named and explained. It is not deleted or skipped.
+**In the pull request.** New tests are a commit of their own in the first draft, or a draft of
+their own before it. A test that already failed is named and explained. It is not deleted or skipped.
 
 **Can you change it?** You decide how tests are written, with your preferences and your
 [standard for writing tests](../../../agent/install/standards/writing-tests.md). You cannot switch off

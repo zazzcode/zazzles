@@ -4,8 +4,9 @@
 the first change. Preserve the original baseline. If the runtime is end of life,
 use the Audit target by default and the fallback only for a recorded reason.
 Verify the selected line before comparing package strategies that depend on it.
-Trial `independent` actions on the original base, or on the tests draft when there
-is one. Capture any required compatibility changes with that transition and use
+Trial `independent` actions on the original base, or on the last of the
+[tests and removals drafts](stack.md#choose-review-units) when there is one.
+Capture any required compatibility changes with that transition and use
 the same new base for both trials of dependent strategies.
 
 Read the [recommendation evidence](recommendations.md) for the pinned planning

@@ -304,8 +304,12 @@ func (l *supportList) collectPython(pr projectRun) string {
 	return reason
 }
 
-// pinsPublic reports whether the saved requirements files of an input name no other package index.
+// pinsPublic reports whether the requirements files of an input name no other package index. An
+// include that was not read may name one.
 func (b bundle) pinsPublic(entry pythonRun) bool {
+	if slices.ContainsFunc(entry.NotAudited, func(l model.UnauditedLine) bool { return l.Kind == model.LineInclude }) {
+		return false
+	}
 	sources := make([][]byte, 0, len(entry.Sources))
 	for _, source := range entry.Sources {
 		sources = append(sources, bytes.TrimPrefix(b.Raw[source.Raw.Path], []byte("\xef\xbb\xbf")))

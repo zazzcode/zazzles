@@ -105,6 +105,15 @@ func cleanRange(text string) string {
 	return text
 }
 
+// cleanNames keeps a name or a list of names. A list that is too long names no package, so that the
+// advisory is undecided for each package of its repository.
+func cleanNames(text string) string {
+	if text = cleanRange(text); text == tooLong {
+		return ""
+	}
+	return text
+}
+
 // clean returns the advisory with safe text only. The link is always the advisory's own page.
 func (a Advisory) clean(repository string) Advisory {
 	a.URL = "https://github.com/" + repository + "/security/advisories/" + a.ID
@@ -129,7 +138,7 @@ func (a Advisory) clean(repository string) Advisory {
 	}
 	entries := make([]Entry, 0, len(a.Entries))
 	for _, e := range a.Entries {
-		entries = append(entries, Entry{Ecosystem: model.CleanText(e.Ecosystem), Package: model.CleanText(e.Package),
+		entries = append(entries, Entry{Ecosystem: model.CleanText(e.Ecosystem), Package: cleanNames(e.Package),
 			Range: cleanRange(e.Range), Patched: cleanRange(e.Patched)})
 	}
 	a.Entries = entries

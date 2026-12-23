@@ -80,9 +80,14 @@ func (c *client) origins(ctx context.Context, packages []*wanted) []foundOrigin 
 				found[i].problem = *failed
 				continue
 			}
+			body, _ := json.Marshal(known[n])
+			// The token may have been written with escapes in the answer.
+			if c.holdsToken(body) {
+				found[i].problem = problem{Failed, "unrecognized response"}
+				continue
+			}
 			found[i].origin = known[n]
 			request, rel := originEntry(packages[i].Package)
-			body, _ := json.Marshal(known[n])
 			c.Store.Put(rel, cachedir.Entry{Source: cachedir.Publisher, Request: request, Origin: api, FetchedAt: c.FetchedAt, Status: http.StatusOK, Body: body})
 		}
 	})

@@ -3,7 +3,7 @@
 **Issue:** #523
 **Feature:** Dependency Audit (`audit/`), [series index](README.md)
 **Integration branch:** `stage`
-**Delivery topology:** one stack of six draft pull requests ([slices](#8-slices))
+**Delivery topology:** one stack of seven draft pull requests ([slices](#8-slices))
 **Drafted:** 2026-12-23
 **Evaluator change:** none. The same saved inputs give the same recommendations. New saved input
 (the publisher file) is what changes a target.
@@ -60,9 +60,9 @@ advisory without entries is `undecided` for each.
 **Split repositories.** A small table in the code maps a vendor's split packages to the repository
 that publishes: `symfony/*` to `symfony/symfony`, `illuminate/*` to `laravel/framework`, `twig/*`
 to `twigphp/Twig`. Such a package is checked with its own repository **and** that one, and is
-`checked` only when both answered. So `checked` means "asked at the address the package states and where
-its known advisories were published", the saved file lists the repositories asked for each package, and
-the report's limits say this.
+`checked` only when both answered. So `checked` means "asked at the address the package states and,
+when no advisory there names it, where its known advisories were published". The saved file lists the
+repositories asked for each package, and the report's limits say this.
 
 **A list that does not name the package** is no proof by itself: a read-only copy, or a project that
 publishes on its own site, answers with an empty list. Of `symfony/http-foundation`, `illuminate/database`
@@ -227,7 +227,7 @@ would block every version; the report says so.
 
 | File | Change |
 |---|---|
-| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names and those that name no package: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`, and a range or fix that is too long is saved as unreadable, never cut. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
+| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names and those that name no package: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`. Text that is too long is never cut: a range or fix is saved as unreadable, and a list of names as an entry that names no package. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
 | `findings.json` | Optional top-level `publisher_advisories`: state, time span, counts of repositories and packages, `not_checked[]`, `undecided[]`. Advisory: `source: "publisher"`, `publisher_only`, `publisher` (repository, original range, publication date). `totals.publisher_only` by severity and `totals.publisher_not_compared` |
 | `dependencies.jsonl`, `remediation.json`, copies | No new field. They carry the advisory ID as for any other finding |
 | `evidence.json` | Only when the object is present: one source row `publisher` for each project and scope, and the existing disagreement `advisory_absent_from_source` with `publisher` as the claiming source |

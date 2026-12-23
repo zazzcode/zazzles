@@ -575,6 +575,33 @@ func TestListedNames(t *testing.T) {
 	}
 }
 
+// A list of names is never cut or joined. One that is too long to read names no package.
+func TestLongNameLists(t *testing.T) {
+	names := "vendor/first" + strings.Repeat(", vendor/another-component", 12)
+	for _, tc := range []struct {
+		name, written string
+		want          State
+	}{
+		{"long", names + ", vendor/last", Affected},
+		{"lines", `vendor/first\r\nvendor/last`, Affected},
+		{"too long", strings.Repeat(names+", ", 5) + "vendor/last", Undecided},
+	} {
+		s := &stub{reply: func(req *http.Request) *http.Response {
+			if req.URL.Path == "/advisories" {
+				return reply(200, "[]")
+			}
+			return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","vulnerabilities":[{"package":{"ecosystem":"composer","name":"`+
+				tc.written+`"},"vulnerable_version_range":"<2.0.0","patched_versions":"2.0.0"}]}]`)
+		}}
+		saved := Fetch(context.Background(), options(s), []Installed{{Ecosystem: "php", Name: "vendor/last", Version: "1.0.0", Public: true,
+			Addresses: []string{"https://github.com/vendor/all"}}}, nil)
+		roundTrip(t, saved)
+		if _, stated, _ := saved.Of("php", "vendor/last"); len(stated) != 1 || stated[0].State("1.0.0") != tc.want {
+			t.Errorf("%s: %+v", tc.name, stated)
+		}
+	}
+}
+
 // The token goes to the GitHub API only, and an answer that holds it is not kept.
 func TestToken(t *testing.T) {
 	const token = "made_up_token"
@@ -602,7 +629,19 @@ func TestToken(t *testing.T) {
 	if p := Fetch(context.Background(), unread, one("urllib3"), nil).Packages[0]; p.State != Failed {
 		t.Errorf("an answer with the token in another field: %+v", p)
 	}
-	for _, req := range s.requests {
+	escaped := &stub{reply: func(req *http.Request) *http.Response {
+		if req.URL.Path != "/advisories" {
+			return reply(200, "[]")
+		}
+		return reply(200, `[{"repository_advisory_url":"https://api.github.com/repos/a/made\u005fup_token/security-advisories/GHSA-2222-2222-2222",`+
+			`"vulnerabilities":[{"package":{"ecosystem":"pip","name":"quiet"}}]}]`)
+	}}
+	origin := options(escaped)
+	origin.Token, origin.Store = token, store
+	if p := Fetch(context.Background(), origin, one("quiet"), nil).Packages[0]; p.State != Failed || len(p.Repositories) != 1 {
+		t.Errorf("an address with the token: %+v", p)
+	}
+	for _, req := range append(s.requests, escaped.requests...) {
 		if sent := req.Header.Get("Authorization") != ""; sent != (req.URL.Host == "api.github.com") {
 			t.Errorf("%s: token sent %v", req.URL.Host, sent)
 		}
@@ -622,7 +661,8 @@ func TestToken(t *testing.T) {
 		}
 		return err
 	})
-	if err != nil || entries != 1 {
+	// The address of undici and the empty list of python/quiet.
+	if err != nil || entries != 2 {
 		t.Fatalf("%v, %d cache entries", err, entries)
 	}
 }

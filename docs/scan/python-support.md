@@ -78,7 +78,8 @@ One handler on one path has a route for each method that the same object registe
 beside one with a method: the first of the two stays. Limits:
 
 - A line of another object gives no further method, because it is often no route: `cache.delete('/files', show)`, `@limiter.limit('/files', methods=['POST'])`.
-  So `router.get('/files', show)` and `app.post('/files', show)` give one route, the first, also when the first line is the one of the cache.
+  So `router.get('/files', show)` and `app.post('/files', show)` give one route, the first, also when the first line is the one of the cache. The
+  functions of a module count as different objects: `import kit` with `kit.get('/files', show)` and `kit.post('/files', show)` gives `GET /files`.
 - A line of the same object that registers no route can give a wrong method: `app.before_request('/files', show, methods=['POST'])`.
 - A handler that a framework's own reader has on the same full path gets no further method from such a line.
 

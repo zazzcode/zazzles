@@ -41,10 +41,11 @@ with the flag both are captured in every run, before the lookups. A package that
 public is never looked up and is listed as `not_public`. A project whose audit gave no records
 (failed, no lockfile, unsupported) is not looked up; it is listed as `project_not_audited`. A Python
 project in which only some requirement lines could not be audited is looked up for its other packages
-and listed as `inventory_incomplete`. When an include could not be read, no package of that input is
-proven public, because the file can name another index. Neither is a pinned package when another line
-that names it installs it from a source repository, a URL or a path. The requirements files of a project
-count together: a package that one of them does not prove to be public is not looked up for the others.
+and listed as `inventory_incomplete`. The requirements files of a project count
+together: when one names another index, or has an include or an option that Audit could not read, no
+package of the project's requirements files is proven public, because a compiled or included file does not repeat the index.
+Neither is a pinned package when another line that names it installs it from a source repository, a
+URL or a path. With `--scope prod`, development requirements files are not read and prove nothing.
 
 **From package to repository**, one address per package name:
 

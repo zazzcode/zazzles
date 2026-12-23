@@ -68,6 +68,9 @@ leaves open.
 repository. Public repository names, and for some packages the public package name, go to
 `api.github.com`. This check sends no versions, no private names, none of your code and not your
 project's name. A package that is not proven public is never asked about.
+When one requirements file of a Python project names another index, none of that project's packages are.
+With `--scope prod`, Audit does not read development requirements files. If only such a file names your
+private index, use the default scope, or run without the flag.
 
 **What we recommend.** Use the flag when you plan updates, and again after them. Read the undecided
 advisories yourself. For more than about 60 repositories, set `ZAZZLES_AUDIT_GITHUB_TOKEN` to a GitHub

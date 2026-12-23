@@ -34,7 +34,8 @@ are scans of public applications that are vulnerable on purpose, for training.
 ## Results of other scanners
 
 Semgrep CE, OpenGrep, Bearer and CodeQL ran on seven applications and OWASP BenchmarkPython on 2026-12-22. Each file lists the rule, severity, CWE and place of
-every result. [What they found of the known vulnerabilities](../scan/scanner-comparison.md#runs-of-2026-12-22) ·
+every result, with all rules on. The comparison leaves out [test files and the noisiest rules](../scan/scanner-comparison.md#how-the-rules-were-balanced).
+[What they found of the known vulnerabilities](../scan/scanner-comparison.md#runs-of-2026-12-22) ·
 [How they were set up](../../.zazz/evaluation/scanner-test-configuration.md)
 
 | Application | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned |

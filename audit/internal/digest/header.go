@@ -39,7 +39,9 @@ type Header struct {
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
 	// Support has each project's support dates, nil when the bundle did not record any.
-	Support   []model.SupportText
+	Support []model.SupportText
+	// Publisher is the check with the packages' own publishers.
+	Publisher PublisherText
 	Selection *Selection
 }
 
@@ -131,6 +133,7 @@ func newHeader(in Input) Header {
 		h.Projects = append(h.Projects, ph)
 	}
 	h.Support = model.SupportTexts(f.Projects, digestCode)
+	h.Publisher = NewPublisherText(f)
 	return h
 }
 

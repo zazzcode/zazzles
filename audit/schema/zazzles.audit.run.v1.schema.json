@@ -138,6 +138,10 @@
       "description": "Path and digest of the saved platform evidence.",
       "$ref": "#/$defs/File"
     },
+    "publisher_advisories": {
+      "description": "Path and digest of raw/publisher-advisories.json, the packages and publisher advisories audit run --publisher-advisories saves; absent without the option.",
+      "$ref": "#/$defs/File"
+    },
     "comparison_context": {
       "description": "Path and digest of raw/comparison-context.json, the sanitized capture audit run --comparison-context saves; absent without the option.",
       "$ref": "#/$defs/File"
@@ -1626,7 +1630,9 @@
             "epss",
             "kev",
             "registry",
-            "schedules"
+            "schedules",
+            "publisher",
+            "repository"
           ]
         },
         "requests": {

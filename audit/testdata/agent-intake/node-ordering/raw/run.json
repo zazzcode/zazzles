@@ -879,7 +879,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "8ed5b222df1b29be443e73369b8c3b449d6d5c6b7be55cb66fa83711a10c7d65"
+    "sha256": "79e3c0c0b476e7be251085d12c3e745d8adedd91c1c0c4eb732a996d2c1761a4"
   },
   "dependencies": {
     "path": "dependencies.jsonl",

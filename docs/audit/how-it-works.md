@@ -111,6 +111,9 @@ pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versi
 lockfiles and Yarn projects. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
+With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public
+repository names, for some packages with the public package name, go to `api.github.com`
+([details](reference/rules/advisories.md#publishers-own-advisories)).
 A manually approved Node lockfile operation can also resolve dependencies using the configured
 registries. Saved evidence can contain private registry names, paths or other sensitive data. Review it before sharing. [Tool boundaries](reference/rules/evidence.md#what-audit-never-does)
 

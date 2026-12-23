@@ -3,6 +3,8 @@ package run
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
@@ -87,5 +89,20 @@ func TestWorkspaceSettingsGate(t *testing.T) {
 				t.Fatalf("gate accepted %t, want %t", got, tc.ok)
 			}
 		})
+	}
+}
+
+func TestKeysStayOutOfPackageManagers(t *testing.T) {
+	home := t.TempDir()
+	dir := filepath.Join(home, "app")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	vars := sysenv.Of([]string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "KEPT=1", "NVD_API_KEY=made-up", "ZAZZLES_AUDIT_GITHUB_TOKEN=made-up"})
+	for _, manager := range []string{"npm", "pnpm"} {
+		env, _, reason := validatedConfig(vars, manager, dir, dir, os.Getenv("PATH"), "")
+		if reason != "" || !slices.Contains(env, "KEPT=1") || strings.Contains(strings.Join(env, " "), "made-up") {
+			t.Errorf("%s: %s %q", manager, reason, env)
+		}
 	}
 }

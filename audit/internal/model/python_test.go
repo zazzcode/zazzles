@@ -21,7 +21,7 @@ func TestPythonFixOrdering(t *testing.T) {
 		{"v01.2.0", "1.2"}, {"1.0c", "1.0rc0"}, {"1.1-01", "1.1.post1"},
 		{"0!1.0+ABC_002", "1+abc.2"},
 	} {
-		if n, ok := ComparePythonVersions(pair[0], pair[1]); !ok || n != 0 || pythonVersionKey(pair[0]) != pythonVersionKey(pair[1]) {
+		if n, ok := ComparePythonVersions(pair[0], pair[1]); !ok || n != 0 || PythonVersionKey(pair[0]) != PythonVersionKey(pair[1]) {
 			t.Errorf("expected equivalent versions: %v", pair)
 		}
 	}

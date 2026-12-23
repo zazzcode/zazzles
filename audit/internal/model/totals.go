@@ -47,6 +47,11 @@ type Totals struct {
 	Occurrences              SeverityCounts `json:"occurrences"`
 	ProjectAdvisorySum       SeverityCounts `json:"project_advisory_sum"`
 	BandSource               string         `json:"band_source"`
+	// PublisherOnly counts the advisories OSV does not have, and PublisherNotCompared those of
+	// publishers that were not compared with OSV. Both are in the other totals too, and nil
+	// without a check with the publishers.
+	PublisherOnly        *SeverityCounts `json:"publisher_only,omitempty"`
+	PublisherNotCompared *int            `json:"publisher_not_compared,omitempty"`
 }
 
 // ComputeTotals derives the reporting counts from the final normalized findings.
@@ -60,6 +65,7 @@ func ComputeTotals(f Findings) Totals {
 	toolBands := make(map[string]string)
 	prodIDs := make(map[string]struct{})
 	devIDs := make(map[string]struct{})
+	publisherOnly, notCompared := map[string]bool{}, map[string]bool{}
 	copyCount, copiesComplete := 0, f.Remediation != nil && f.Remediation.Path != ""
 	for i, project := range f.Projects {
 		if f.Remediation != nil && i < len(f.Remediation.Projects) && f.Remediation.Projects[i].Copies == "partial" {
@@ -94,6 +100,11 @@ func ComputeTotals(f Findings) Totals {
 					band = AdvisoryBand(advisory)
 				}
 				scopeIDs[id] = struct{}{}
+				if only := advisory.PublisherOnly(); only != nil && *only {
+					publisherOnly[id] = true
+				} else if only == nil && advisory.Source == SourcePublisher {
+					notCompared[id] = true
+				}
 				keepStrongestBand(recordBands, id, band)
 				keepStrongestBand(toolBands, id, advisory.Severity)
 			}
@@ -115,6 +126,12 @@ func ComputeTotals(f Findings) Totals {
 	totals.AdvisoriesDev = len(devIDs)
 	for _, band := range repositoryBands {
 		totals.Advisories.add(band)
+	}
+	if f.PublisherAdvisories != nil {
+		totals.PublisherOnly, totals.PublisherNotCompared = new(SeverityCounts), new(len(notCompared))
+		for id := range publisherOnly {
+			totals.PublisherOnly.add(repositoryBands[id])
+		}
 	}
 	for _, band := range toolBands {
 		totals.AdvisoriesByToolSeverity.add(band)

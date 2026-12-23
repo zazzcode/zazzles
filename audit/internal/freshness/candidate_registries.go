@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"net"
+	"net/http"
 	"net/url"
 	"path"
 	"regexp"
@@ -162,6 +164,45 @@ func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePa
 		record.Releases[version] = release
 	}
 	return record
+}
+
+// pypiAddressKeys are the project links that can hold the source repository, best first.
+var pypiAddressKeys = []string{"source", "source code", "sourcecode", "repository", "code", "github", "homepage", "home"}
+
+// PyPIAddresses returns the links of a PyPI project that can hold its source repository, best
+// first. Without them reason is offline, no_repository, or failed with a cause. The document is
+// the one candidate capture reads; with the shared cache on it is requested once.
+func (r *Registry) PyPIAddresses(ctx context.Context, name string) (addresses []string, reason, cause string) {
+	result := r.get(ctx, "https://"+PyPI+"/pypi/"+url.PathEscape(name)+"/json")
+	switch {
+	case result.offline:
+		return nil, "offline", ""
+	case result.status == http.StatusNotFound:
+		return nil, "no_repository", ""
+	case result.failed || result.tooLarge:
+		return nil, "failed", "request failed"
+	case result.status != http.StatusOK:
+		return nil, "failed", fmt.Sprintf("HTTP %d", result.status)
+	}
+	var data struct {
+		Info struct {
+			Name        string            `json:"name"`
+			HomePage    string            `json:"home_page"`
+			ProjectURLs map[string]string `json:"project_urls"`
+		} `json:"info"`
+	}
+	if json.Unmarshal(result.body, &data) != nil || model.PythonPackage(data.Info.Name) != name {
+		return nil, "failed", "unrecognized response"
+	}
+	labels := slices.Sorted(maps.Keys(data.Info.ProjectURLs))
+	for _, key := range pypiAddressKeys {
+		for _, label := range labels {
+			if strings.EqualFold(strings.TrimSpace(label), key) {
+				addresses = append(addresses, data.Info.ProjectURLs[label])
+			}
+		}
+	}
+	return append(addresses, data.Info.HomePage), "", ""
 }
 
 func pypiArtifact(files []pypiFile) CandidateRelease {

@@ -42,6 +42,7 @@ the [test configuration](../../evaluation/scanner-test-configuration.md).
 | AC8 | Bearer and OpenGrep each have a how-to guide whose commands were run |
 | AC9 | The test configuration gives versions, rule sources, options, lost files and decisions made by hand |
 | AC10 | True and false positives are shown together for every application. Each result outside a key has a verdict, a reason and a proof line from the source, and the documents describe the review and its limits |
+| AC11 | The published setups are balanced (owner, 2026-12-23): test files are left out, and one stated limit for all scanners switches off rules that are mostly false. The rules, the lost detections, the count with all rules and the count with one application left out are published |
 
 ## Pull request
 

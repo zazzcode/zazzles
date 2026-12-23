@@ -9,11 +9,14 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 
 3 advisories found in 3 package versions: 3 of unknown severity. This report has no step-by-step plan for Python. All 3 are still open. Audit's recommendations are in `remediation.json`.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 ## Run conditions
 
 - Scope `all`.
 - Project `.` (python): tool `osv-scanner`; copies not computed (unsupported: ecosystem). Runtime: `python` `3.9.18` (eol); target `3.15.x` (`newest_maintained`; fallback `3.12.x`).
 - Advisory sources: `OSV` `not_applicable`.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `. (python): TOML lockfiles report all packages as production; development dependencies were not told apart`; `external audit evidence provenance is supplied by the caller; target revision is checkout metadata`; `. (python): historical audit tool version is unknown`.

@@ -1,0 +1,1455 @@
+{
+ "about": "Rules switched off for the balanced setups, written by choose-balanced-rules.py: false at 3 places or more, and at more than 2 times as many places as real. Results in test files are left out, except under all_rules. Cells are [detected, false positives, real places, true but harmless places]; real places include those of the detections. codeql is listed for information only: its published column is GitHub's own setup, unchanged.",
+ "tools": {
+  "semgrep_ce_wide": {
+   "switched_off": {
+    "detect-object-injection": {
+     "false": 335,
+     "real": 4,
+     "practice": 0
+    },
+    "detect-non-literal-fs-filename": {
+     "false": 45,
+     "real": 5,
+     "practice": 0
+    },
+    "prisma-orm-operator-injection": {
+     "false": 31,
+     "real": 0,
+     "practice": 0
+    },
+    "prisma-ormleak-taint-where": {
+     "false": 31,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-database-rule-node_nosqli_injection": {
+     "false": 25,
+     "real": 1,
+     "practice": 0
+    },
+    "jquery-insecure-selector": {
+     "false": 19,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-crypto-rule-node_insecure_random_generator": {
+     "false": 16,
+     "real": 2,
+     "practice": 0
+    },
+    "node_insecure_random_generator": {
+     "false": 16,
+     "real": 2,
+     "practice": 0
+    },
+    "node_nosqli_injection": {
+     "false": 15,
+     "real": 2,
+     "practice": 0
+    },
+    "var-in-href": {
+     "false": 15,
+     "real": 1,
+     "practice": 0
+    },
+    "sqlalchemy-execute-raw-query": {
+     "false": 11,
+     "real": 5,
+     "practice": 0
+    },
+    "tainted-filename": {
+     "false": 11,
+     "real": 0,
+     "practice": 0
+    },
+    "formatted-sql-query": {
+     "false": 10,
+     "real": 2,
+     "practice": 0
+    },
+    "aws-ec2-security-group-rule-missing-description": {
+     "false": 9,
+     "real": 0,
+     "practice": 6
+    },
+    "md5-loose-equality": {
+     "false": 8,
+     "real": 0,
+     "practice": 1
+    },
+    "path-join-resolve-traversal": {
+     "false": 8,
+     "real": 3,
+     "practice": 0
+    },
+    "javascript-ssrf-rule-node_ssrf": {
+     "false": 7,
+     "real": 2,
+     "practice": 0
+    },
+    "php-filter-chain-read-from-oracle": {
+     "false": 7,
+     "real": 0,
+     "practice": 0
+    },
+    "redis-unencrypted-transport": {
+     "false": 7,
+     "real": 0,
+     "practice": 0
+    },
+    "aws-ec2-security-group-allows-public-ingress": {
+     "false": 6,
+     "real": 0,
+     "practice": 4
+    },
+    "detect-non-literal-regexp": {
+     "false": 6,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-dos-rule-layer7_object_dos": {
+     "false": 5,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-eval-rule-yaml_deserialize": {
+     "false": 5,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-xss-rule-express_xss": {
+     "false": 5,
+     "real": 1,
+     "practice": 0
+    },
+    "unquoted-attribute-var": {
+     "false": 5,
+     "real": 1,
+     "practice": 0
+    },
+    "express-res-sendfile": {
+     "false": 4,
+     "real": 0,
+     "practice": 0
+    },
+    "unsafe-dynamic-method": {
+     "false": 4,
+     "real": 0,
+     "practice": 0
+    },
+    "aws-elb-access-logs-not-enabled": {
+     "false": 3,
+     "real": 0,
+     "practice": 2
+    },
+    "aws-subnet-has-public-ip-address": {
+     "false": 3,
+     "real": 0,
+     "practice": 2
+    },
+    "direct-use-of-jinja2": {
+     "false": 3,
+     "real": 1,
+     "practice": 0
+    },
+    "facebook-page-access-token": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "node_timing_attack": {
+     "false": 3,
+     "real": 1,
+     "practice": 0
+    }
+   },
+   "detections_lost": [
+    "juice-shop: JS-PATH-02",
+    "juice-shop: JS-SSRF-01",
+    "juice-shop: JS-X-NOSQL-04",
+    "oss-oopssec-store: OOPS-PATH-01",
+    "oss-oopssec-store: OOPS-PATH-02",
+    "vuln-django-play-plus: HTML-006/main/CWE-79/accounts/templates/accounts/links.html:5",
+    "vuln-django-play-plus: HTML-007/main/CWE-79/discussion/templates/discussion/themes.html:5"
+   ],
+   "all_rules": {
+    "juice-shop": [
+     21,
+     375,
+     84,
+     128
+    ],
+    "oss-oopssec-store": [
+     5,
+     160,
+     34,
+     29
+    ],
+    "dvwa": [
+     6,
+     101,
+     44,
+     2
+    ],
+    "vuln-symfony": [
+     8,
+     25,
+     19,
+     8
+    ],
+    "capital": [
+     4,
+     32,
+     3,
+     40
+    ],
+    "vulnapp-python": [
+     21,
+     8,
+     23,
+     14
+    ],
+    "vuln-django-play-plus": [
+     63,
+     96,
+     88,
+     25
+    ]
+   },
+   "without_tests": {
+    "juice-shop": [
+     21,
+     306,
+     43,
+     126
+    ],
+    "oss-oopssec-store": [
+     5,
+     124,
+     30,
+     29
+    ],
+    "dvwa": [
+     6,
+     100,
+     44,
+     2
+    ],
+    "vuln-symfony": [
+     8,
+     25,
+     19,
+     8
+    ],
+    "capital": [
+     4,
+     11,
+     3,
+     40
+    ],
+    "vulnapp-python": [
+     21,
+     6,
+     23,
+     14
+    ],
+    "vuln-django-play-plus": [
+     63,
+     96,
+     88,
+     25
+    ]
+   },
+   "balanced": {
+    "juice-shop": [
+     18,
+     34,
+     33,
+     112
+    ],
+    "oss-oopssec-store": [
+     3,
+     12,
+     20,
+     29
+    ],
+    "dvwa": [
+     6,
+     14,
+     44,
+     1
+    ],
+    "vuln-symfony": [
+     8,
+     6,
+     19,
+     8
+    ],
+    "capital": [
+     4,
+     2,
+     3,
+     40
+    ],
+    "vulnapp-python": [
+     21,
+     5,
+     23,
+     14
+    ],
+    "vuln-django-play-plus": [
+     61,
+     31,
+     86,
+     25
+    ]
+   },
+   "held_out": {
+    "juice-shop": [
+     19,
+     101,
+     33,
+     126
+    ],
+    "oss-oopssec-store": [
+     5,
+     29,
+     23,
+     29
+    ],
+    "dvwa": [
+     6,
+     32,
+     44,
+     2
+    ],
+    "vuln-symfony": [
+     8,
+     20,
+     17,
+     7
+    ],
+    "capital": [
+     3,
+     8,
+     2,
+     38
+    ],
+    "vulnapp-python": [
+     21,
+     6,
+     23,
+     14
+    ],
+    "vuln-django-play-plus": [
+     61,
+     51,
+     86,
+     25
+    ]
+   }
+  },
+  "opengrep_wide": {
+   "switched_off": {
+    "detect-object-injection": {
+     "false": 336,
+     "real": 4,
+     "practice": 0
+    },
+    "detect-non-literal-fs-filename": {
+     "false": 47,
+     "real": 5,
+     "practice": 0
+    },
+    "prisma-orm-operator-injection": {
+     "false": 33,
+     "real": 0,
+     "practice": 0
+    },
+    "prisma-ormleak-taint-where": {
+     "false": 33,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-database-rule-node_nosqli_injection": {
+     "false": 25,
+     "real": 1,
+     "practice": 0
+    },
+    "jquery-insecure-selector": {
+     "false": 19,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-crypto-rule-node_insecure_random_generator": {
+     "false": 16,
+     "real": 2,
+     "practice": 0
+    },
+    "node_insecure_random_generator": {
+     "false": 16,
+     "real": 2,
+     "practice": 0
+    },
+    "node_nosqli_injection": {
+     "false": 15,
+     "real": 2,
+     "practice": 0
+    },
+    "var-in-href": {
+     "false": 15,
+     "real": 1,
+     "practice": 0
+    },
+    "sqlalchemy-execute-raw-query": {
+     "false": 11,
+     "real": 5,
+     "practice": 0
+    },
+    "tainted-filename": {
+     "false": 11,
+     "real": 0,
+     "practice": 0
+    },
+    "formatted-sql-query": {
+     "false": 10,
+     "real": 2,
+     "practice": 0
+    },
+    "aws-ec2-security-group-rule-missing-description": {
+     "false": 9,
+     "real": 0,
+     "practice": 6
+    },
+    "path-join-resolve-traversal": {
+     "false": 9,
+     "real": 3,
+     "practice": 0
+    },
+    "md5-loose-equality": {
+     "false": 8,
+     "real": 0,
+     "practice": 1
+    },
+    "php-filter-chain-read-from-oracle": {
+     "false": 7,
+     "real": 0,
+     "practice": 0
+    },
+    "redis-unencrypted-transport": {
+     "false": 7,
+     "real": 0,
+     "practice": 0
+    },
+    "aws-ec2-security-group-allows-public-ingress": {
+     "false": 6,
+     "real": 0,
+     "practice": 4
+    },
+    "detect-non-literal-regexp": {
+     "false": 6,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-dos-rule-layer7_object_dos": {
+     "false": 6,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-eval-rule-yaml_deserialize": {
+     "false": 5,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript-xss-rule-express_xss": {
+     "false": 5,
+     "real": 0,
+     "practice": 0
+    },
+    "unquoted-attribute-var": {
+     "false": 5,
+     "real": 1,
+     "practice": 0
+    },
+    "express-res-sendfile": {
+     "false": 4,
+     "real": 0,
+     "practice": 0
+    },
+    "unsafe-dynamic-method": {
+     "false": 4,
+     "real": 0,
+     "practice": 0
+    },
+    "aws-elb-access-logs-not-enabled": {
+     "false": 3,
+     "real": 0,
+     "practice": 2
+    },
+    "aws-subnet-has-public-ip-address": {
+     "false": 3,
+     "real": 0,
+     "practice": 2
+    },
+    "direct-use-of-jinja2": {
+     "false": 3,
+     "real": 1,
+     "practice": 0
+    },
+    "directly-returned-format-string": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "facebook-page-access-token": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "node_timing_attack": {
+     "false": 3,
+     "real": 1,
+     "practice": 0
+    }
+   },
+   "detections_lost": [
+    "juice-shop: JS-PATH-02",
+    "juice-shop: JS-X-NOSQL-04",
+    "oss-oopssec-store: OOPS-PATH-01",
+    "oss-oopssec-store: OOPS-PATH-02",
+    "vuln-django-play-plus: HTML-006/main/CWE-79/accounts/templates/accounts/links.html:5",
+    "vuln-django-play-plus: HTML-007/main/CWE-79/discussion/templates/discussion/themes.html:5"
+   ],
+   "all_rules": {
+    "juice-shop": [
+     22,
+     378,
+     86,
+     128
+    ],
+    "oss-oopssec-store": [
+     6,
+     151,
+     36,
+     29
+    ],
+    "dvwa": [
+     8,
+     103,
+     46,
+     2
+    ],
+    "vuln-symfony": [
+     8,
+     25,
+     19,
+     8
+    ],
+    "capital": [
+     4,
+     32,
+     3,
+     40
+    ],
+    "vulnapp-python": [
+     21,
+     8,
+     25,
+     14
+    ],
+    "vuln-django-play-plus": [
+     68,
+     103,
+     99,
+     27
+    ]
+   },
+   "without_tests": {
+    "juice-shop": [
+     22,
+     308,
+     45,
+     126
+    ],
+    "oss-oopssec-store": [
+     6,
+     125,
+     32,
+     29
+    ],
+    "dvwa": [
+     8,
+     102,
+     46,
+     2
+    ],
+    "vuln-symfony": [
+     8,
+     25,
+     19,
+     8
+    ],
+    "capital": [
+     4,
+     11,
+     3,
+     40
+    ],
+    "vulnapp-python": [
+     21,
+     6,
+     25,
+     14
+    ],
+    "vuln-django-play-plus": [
+     68,
+     103,
+     99,
+     27
+    ]
+   },
+   "balanced": {
+    "juice-shop": [
+     20,
+     33,
+     36,
+     112
+    ],
+    "oss-oopssec-store": [
+     4,
+     15,
+     23,
+     29
+    ],
+    "dvwa": [
+     8,
+     15,
+     46,
+     1
+    ],
+    "vuln-symfony": [
+     8,
+     6,
+     19,
+     8
+    ],
+    "capital": [
+     4,
+     3,
+     3,
+     40
+    ],
+    "vulnapp-python": [
+     21,
+     5,
+     25,
+     14
+    ],
+    "vuln-django-play-plus": [
+     66,
+     36,
+     97,
+     27
+    ]
+   },
+   "held_out": {
+    "juice-shop": [
+     21,
+     102,
+     35,
+     126
+    ],
+    "oss-oopssec-store": [
+     6,
+     27,
+     25,
+     29
+    ],
+    "dvwa": [
+     8,
+     34,
+     46,
+     2
+    ],
+    "vuln-symfony": [
+     8,
+     20,
+     17,
+     7
+    ],
+    "capital": [
+     3,
+     9,
+     2,
+     38
+    ],
+    "vulnapp-python": [
+     21,
+     6,
+     25,
+     14
+    ],
+    "vuln-django-play-plus": [
+     66,
+     58,
+     97,
+     27
+    ]
+   }
+  },
+  "bearer_extended": {
+   "switched_off": {
+    "javascript_lang_logger_leak": {
+     "false": 390,
+     "real": 10,
+     "practice": 0
+    },
+    "javascript_express_exposed_dir_listing": {
+     "false": 28,
+     "real": 4,
+     "practice": 1
+    },
+    "javascript_lang_observable_timing": {
+     "false": 20,
+     "real": 8,
+     "practice": 0
+    },
+    "javascript_lang_insufficiently_random_values": {
+     "false": 16,
+     "real": 2,
+     "practice": 0
+    },
+    "php_lang_http_url_using_user_input": {
+     "false": 9,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript_lang_dangerous_insert_html": {
+     "false": 7,
+     "real": 3,
+     "practice": 0
+    },
+    "javascript_lang_non_literal_fs_filename": {
+     "false": 6,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript_lang_path_traversal": {
+     "false": 6,
+     "real": 1,
+     "practice": 0
+    },
+    "javascript_lang_dynamic_regex": {
+     "false": 4,
+     "real": 0,
+     "practice": 0
+    },
+    "javascript_express_external_file_upload": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "python_lang_exception": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    }
+   },
+   "detections_lost": [
+    "juice-shop: JS-CONF-01",
+    "juice-shop: JS-CONF-02",
+    "juice-shop: JS-CONF-03",
+    "juice-shop: JS-CONF-04",
+    "oss-oopssec-store: OOPS-XSS-01"
+   ],
+   "all_rules": {
+    "juice-shop": [
+     15,
+     486,
+     179,
+     2
+    ],
+    "oss-oopssec-store": [
+     11,
+     160,
+     41,
+     0
+    ],
+    "dvwa": [
+     6,
+     48,
+     95,
+     4
+    ],
+    "vuln-symfony": [
+     7,
+     2,
+     14,
+     3
+    ],
+    "capital": [
+     1,
+     25,
+     1,
+     0
+    ],
+    "vulnapp-python": [
+     19,
+     5,
+     20,
+     0
+    ],
+    "vuln-django-play-plus": [
+     39,
+     46,
+     52,
+     5
+    ]
+   },
+   "without_tests": {
+    "juice-shop": [
+     15,
+     356,
+     32,
+     2
+    ],
+    "oss-oopssec-store": [
+     11,
+     133,
+     26,
+     0
+    ],
+    "dvwa": [
+     6,
+     47,
+     95,
+     4
+    ],
+    "vuln-symfony": [
+     7,
+     2,
+     14,
+     3
+    ],
+    "capital": [
+     1,
+     11,
+     1,
+     0
+    ],
+    "vulnapp-python": [
+     19,
+     5,
+     20,
+     0
+    ],
+    "vuln-django-play-plus": [
+     39,
+     46,
+     52,
+     5
+    ]
+   },
+   "balanced": {
+    "juice-shop": [
+     11,
+     21,
+     15,
+     1
+    ],
+    "oss-oopssec-store": [
+     10,
+     2,
+     18,
+     0
+    ],
+    "dvwa": [
+     6,
+     43,
+     93,
+     4
+    ],
+    "vuln-symfony": [
+     7,
+     2,
+     14,
+     3
+    ],
+    "capital": [
+     1,
+     7,
+     1,
+     0
+    ],
+    "vulnapp-python": [
+     19,
+     5,
+     20,
+     0
+    ],
+    "vuln-django-play-plus": [
+     39,
+     41,
+     52,
+     5
+    ]
+   },
+   "held_out": {
+    "juice-shop": [
+     15,
+     76,
+     23,
+     2
+    ],
+    "oss-oopssec-store": [
+     4,
+     7,
+     10,
+     0
+    ],
+    "dvwa": [
+     6,
+     43,
+     93,
+     4
+    ],
+    "vuln-symfony": [
+     7,
+     2,
+     14,
+     3
+    ],
+    "capital": [
+     1,
+     10,
+     1,
+     0
+    ],
+    "vulnapp-python": [
+     17,
+     4,
+     18,
+     0
+    ],
+    "vuln-django-play-plus": [
+     39,
+     44,
+     52,
+     5
+    ]
+   }
+  },
+  "codeql": {
+   "switched_off": {
+    "py/log-injection": {
+     "false": 10,
+     "real": 1,
+     "practice": 0
+    },
+    "js/path-injection": {
+     "false": 9,
+     "real": 0,
+     "practice": 0
+    },
+    "js/stack-trace-exposure": {
+     "false": 7,
+     "real": 0,
+     "practice": 0
+    },
+    "js/remote-property-injection": {
+     "false": 5,
+     "real": 1,
+     "practice": 0
+    },
+    "py/cookie-injection": {
+     "false": 4,
+     "real": 0,
+     "practice": 0
+    },
+    "js/clear-text-logging": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "js/file-system-race": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "js/incomplete-sanitization": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "js/user-controlled-bypass": {
+     "false": 3,
+     "real": 1,
+     "practice": 0
+    }
+   },
+   "detections_lost": [
+    "vuln-django-play-plus: LOG-002/main/CWE-117/accounts/audit.py:105"
+   ],
+   "all_rules": {
+    "juice-shop": [
+     10,
+     34,
+     28,
+     29
+    ],
+    "oss-oopssec-store": [
+     0,
+     3,
+     2,
+     1
+    ],
+    "dvwa": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vuln-symfony": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "capital": [
+     1,
+     0,
+     1,
+     0
+    ],
+    "vulnapp-python": [
+     21,
+     7,
+     21,
+     0
+    ],
+    "vuln-django-play-plus": [
+     42,
+     29,
+     55,
+     0
+    ]
+   },
+   "without_tests": {
+    "juice-shop": [
+     10,
+     32,
+     28,
+     29
+    ],
+    "oss-oopssec-store": [
+     0,
+     2,
+     2,
+     1
+    ],
+    "dvwa": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vuln-symfony": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "capital": [
+     1,
+     0,
+     1,
+     0
+    ],
+    "vulnapp-python": [
+     21,
+     7,
+     21,
+     0
+    ],
+    "vuln-django-play-plus": [
+     42,
+     29,
+     55,
+     0
+    ]
+   },
+   "balanced": {
+    "juice-shop": [
+     10,
+     1,
+     26,
+     29
+    ],
+    "oss-oopssec-store": [
+     0,
+     0,
+     2,
+     1
+    ],
+    "dvwa": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vuln-symfony": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "capital": [
+     1,
+     0,
+     1,
+     0
+    ],
+    "vulnapp-python": [
+     21,
+     7,
+     21,
+     0
+    ],
+    "vuln-django-play-plus": [
+     41,
+     15,
+     54,
+     0
+    ]
+   },
+   "held_out": {
+    "juice-shop": [
+     10,
+     32,
+     28,
+     29
+    ],
+    "oss-oopssec-store": [
+     0,
+     1,
+     2,
+     1
+    ],
+    "dvwa": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vuln-symfony": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "capital": [
+     1,
+     0,
+     1,
+     0
+    ],
+    "vulnapp-python": [
+     21,
+     7,
+     21,
+     0
+    ],
+    "vuln-django-play-plus": [
+     42,
+     29,
+     55,
+     0
+    ]
+   }
+  },
+  "codeql_tuned": {
+   "switched_off": {
+    "js/untrusted-data-to-external-api-more-sources": {
+     "false": 39,
+     "real": 1,
+     "practice": 65
+    },
+    "javascript/ssrf": {
+     "false": 17,
+     "real": 2,
+     "practice": 0
+    },
+    "js/request-forgery": {
+     "false": 17,
+     "real": 2,
+     "practice": 0
+    },
+    "js/path-injection": {
+     "false": 15,
+     "real": 0,
+     "practice": 0
+    },
+    "js/log-injection-more-sources": {
+     "false": 13,
+     "real": 1,
+     "practice": 0
+    },
+    "py/log-injection": {
+     "false": 10,
+     "real": 1,
+     "practice": 0
+    },
+    "js/user-controlled-bypass": {
+     "false": 9,
+     "real": 1,
+     "practice": 0
+    },
+    "js/remote-property-injection-more-sources": {
+     "false": 7,
+     "real": 0,
+     "practice": 0
+    },
+    "js/stack-trace-exposure": {
+     "false": 7,
+     "real": 0,
+     "practice": 0
+    },
+    "js/remote-property-injection": {
+     "false": 6,
+     "real": 1,
+     "practice": 0
+    },
+    "py/cookie-injection": {
+     "false": 4,
+     "real": 0,
+     "practice": 0
+    },
+    "js/clear-text-logging": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "js/file-system-race": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    },
+    "js/incomplete-sanitization": {
+     "false": 3,
+     "real": 0,
+     "practice": 0
+    }
+   },
+   "detections_lost": [
+    "juice-shop: JS-SSRF-01",
+    "vuln-django-play-plus: LOG-002/main/CWE-117/accounts/audit.py:105"
+   ],
+   "all_rules": {
+    "juice-shop": [
+     13,
+     80,
+     66,
+     102
+    ],
+    "oss-oopssec-store": [
+     2,
+     54,
+     12,
+     22
+    ],
+    "dvwa": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vuln-symfony": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "capital": [
+     2,
+     21,
+     7,
+     67
+    ],
+    "vulnapp-python": [
+     28,
+     9,
+     35,
+     19
+    ],
+    "vuln-django-play-plus": [
+     49,
+     31,
+     109,
+     236
+    ]
+   },
+   "without_tests": {
+    "juice-shop": [
+     13,
+     73,
+     66,
+     102
+    ],
+    "oss-oopssec-store": [
+     2,
+     54,
+     12,
+     22
+    ],
+    "dvwa": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vuln-symfony": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "capital": [
+     2,
+     4,
+     7,
+     67
+    ],
+    "vulnapp-python": [
+     28,
+     8,
+     35,
+     19
+    ],
+    "vuln-django-play-plus": [
+     49,
+     31,
+     109,
+     236
+    ]
+   },
+   "balanced": {
+    "juice-shop": [
+     12,
+     14,
+     62,
+     73
+    ],
+    "oss-oopssec-store": [
+     2,
+     7,
+     10,
+     8
+    ],
+    "dvwa": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vuln-symfony": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "capital": [
+     2,
+     2,
+     7,
+     48
+    ],
+    "vulnapp-python": [
+     28,
+     8,
+     35,
+     19
+    ],
+    "vuln-django-play-plus": [
+     48,
+     31,
+     109,
+     236
+    ]
+   },
+   "held_out": {
+    "juice-shop": [
+     12,
+     41,
+     64,
+     73
+    ],
+    "oss-oopssec-store": [
+     2,
+     33,
+     11,
+     8
+    ],
+    "dvwa": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vuln-symfony": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "capital": [
+     2,
+     2,
+     7,
+     48
+    ],
+    "vulnapp-python": [
+     28,
+     8,
+     35,
+     19
+    ],
+    "vuln-django-play-plus": [
+     49,
+     31,
+     109,
+     236
+    ]
+   }
+  }
+ },
+ "by_group": {
+  "input": {
+   "known": 191,
+   "semgrep_ce_wide": 90,
+   "opengrep_wide": 100,
+   "bearer_extended": 76,
+   "codeql": 69,
+   "codeql_tuned": 74,
+   "any": 135
+  },
+  "access": {
+   "known": 60,
+   "semgrep_ce_wide": 0,
+   "opengrep_wide": 0,
+   "bearer_extended": 0,
+   "codeql": 0,
+   "codeql_tuned": 2,
+   "any": 2
+  },
+  "other": {
+   "known": 155,
+   "semgrep_ce_wide": 31,
+   "opengrep_wide": 31,
+   "bearer_extended": 17,
+   "codeql": 5,
+   "codeql_tuned": 16,
+   "any": 39
+  }
+ }
+}

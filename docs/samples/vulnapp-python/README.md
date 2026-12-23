@@ -38,6 +38,8 @@ Upstream says that `portal/` has 41 intended weaknesses, each kind with a safe t
 | CodeQL, out of the box | 21 | 7 | 29 | 28 | [Results](codeql/20261222-security-extended-01/results.json) · [Provenance](codeql/20261222-security-extended-01/metadata.json) |
 | CodeQL, tuned | 28 | 9 | 125 | 63 | [Results](codeql/20261222-tuned-01/results.json) · [Provenance](codeql/20261222-tuned-01/metadata.json) |
 
+**These rows have all rules on.** The scanner comparison uses [balanced rules](../../scan/scanner-comparison.md#how-the-rules-were-balanced), which give
+Semgrep CE 21 (5), OpenGrep 21 (5), Bearer 19 (5), tuned CodeQL 28 (8), as detected (false positives).
 All rows are tuned, except CodeQL out of the box: [how they were set up](../../../.zazz/evaluation/scanner-test-configuration.md).
 False positives are places where the source shows that the reported weakness cannot occur.
 [Every verdict with its reason](../../../.zazz/evaluation/false-positive-review-20261222.json)

@@ -110,8 +110,47 @@ func validFindings(f model.Findings) bool {
 			return false
 		}
 	}
-	return f.Run.MatchesProjectTools(f.Projects) && validRemediation(f) && validPlatform(f.Platform) &&
+	return f.Run.MatchesProjectTools(f.Projects) && validRemediation(f) && validPlatform(f.Platform) && validPublisherAdvisories(f) &&
 		validRuntimes(f) && (f.Totals == nil || reflect.DeepEqual(*f.Totals, model.ComputeTotals(f)))
+}
+
+// validPublisherAdvisories checks the state of the check with the publishers: closed states, nothing
+// left open under "done", links only, and no local path or control character in its text.
+func validPublisherAdvisories(f model.Findings) bool {
+	c := f.PublisherAdvisories
+	if c == nil {
+		// Without the check no advisory can come from it.
+		return !slices.ContainsFunc(f.Projects, func(p model.Project) bool {
+			return slices.ContainsFunc(p.Libraries, func(l model.Library) bool {
+				return slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return a.Source == model.SourcePublisher })
+			})
+		})
+	}
+	if !slices.Contains([]string{"done", "partial", "rate_limited", "failed", "offline", "nothing_to_ask"}, c.State) || c.NotChecked == nil || c.Undecided == nil ||
+		c.State == "done" && len(c.NotChecked)+len(c.Undecided) > 0 {
+		return false
+	}
+	for _, n := range c.NotChecked {
+		if n.Ecosystem == "" || n.Reason == "" || n.Project == "" && n.Package == "" || n.Project != "" && !relative(n.Project) ||
+			slices.ContainsFunc(append([]string{n.Ecosystem, n.Package, n.Version, n.Reason, n.Cause}, n.Repositories...), unsafeText) {
+			return false
+		}
+	}
+	for _, u := range c.Undecided {
+		if !relative(u.Project) || u.Package == "" || u.Version == "" || u.ID == "" || u.URL == "" || model.AdvisoryURL(u.URL) != u.URL ||
+			!safeStatement(u.PublisherStatement) || slices.ContainsFunc([]string{u.Ecosystem, u.Package, u.Version, u.ID, u.Severity}, unsafeText) {
+			return false
+		}
+	}
+	return true
+}
+
+// safeStatement accepts an empty list of entries: an advisory without one is undecided.
+func safeStatement(s model.PublisherStatement) bool {
+	return s.Repository != "" && !unsafeText(s.Published) && s.Entries != nil && !unsafeText(s.Repository) &&
+		!slices.ContainsFunc(s.Entries, func(e model.PublisherEntry) bool {
+			return slices.ContainsFunc([]string{e.Ecosystem, e.Package, e.Range, e.Patched}, unsafeText)
+		})
 }
 
 // validRuntimes checks the runtime lifecycle view: closed statuses, rows of the bundle's
@@ -122,8 +161,8 @@ func validRuntimes(f model.Findings) bool {
 		return true
 	}
 	if r.Summary == nil || r.Declarations == nil || r.Limits == nil || !digestPattern.MatchString(r.Schedule.SHA256) ||
-		slices.ContainsFunc([]string{r.Algorithm, r.Schedule.ID, r.Schedule.Retrieved}, unsafeRuntimeText) ||
-		slices.ContainsFunc(r.Limits, unsafeRuntimeText) {
+		slices.ContainsFunc([]string{r.Algorithm, r.Schedule.ID, r.Schedule.Retrieved}, unsafeText) ||
+		slices.ContainsFunc(r.Limits, unsafeText) {
 		return false
 	}
 	if _, err := time.Parse(time.RFC3339Nano, r.AssessedAt); err != nil {
@@ -142,8 +181,8 @@ func validRuntimes(f model.Findings) bool {
 		if _, seen := declarations[d.ID]; seen || !projectRuntimes[[2]string{d.Project, d.Runtime}] ||
 			d.Normalized == nil || d.Limits == nil || d.File != "" && (d.File == "." || !relative(d.File)) ||
 			slices.ContainsFunc([]string{d.ID, d.File, d.Source, d.Declaration, d.Field, d.Context, d.Marker, d.Environment,
-				d.Kind, d.Binding, d.StageRole, d.ServerRole, d.Ref, d.RecordSHA256}, unsafeRuntimeText) ||
-			slices.ContainsFunc(d.Limits, unsafeRuntimeText) || slices.ContainsFunc(d.Normalized, unsafeRuntimeText) {
+				d.Kind, d.Binding, d.StageRole, d.ServerRole, d.Ref, d.RecordSHA256}, unsafeText) ||
+			slices.ContainsFunc(d.Limits, unsafeText) || slices.ContainsFunc(d.Normalized, unsafeText) {
 			return false
 		}
 		declarations[d.ID] = d
@@ -162,18 +201,18 @@ func validRuntimeRow(row model.RuntimeRow, declarations map[string]model.Runtime
 		!slices.Contains([]string{"exact", "floor", "none"}, row.Governing) || row.Reasons == nil || row.Lines == nil ||
 		row.Listed == nil || row.Declarations == nil || row.Limits == nil ||
 		slices.ContainsFunc([]string{row.Environment, row.Context, row.Suggested, row.SuggestedEnd, row.SuggestedReason,
-			row.Fallback, row.FallbackEnd}, unsafeRuntimeText) ||
-		slices.ContainsFunc(row.Limits, unsafeRuntimeText) || slices.ContainsFunc(row.Reasons, unsafeRuntimeText) {
+			row.Fallback, row.FallbackEnd}, unsafeText) ||
+		slices.ContainsFunc(row.Limits, unsafeText) || slices.ContainsFunc(row.Reasons, unsafeText) {
 		return false
 	}
 	for _, line := range row.Lines {
 		if !slices.Contains(model.RuntimeStatuses, line.Status) ||
-			slices.ContainsFunc([]string{line.Line, line.End, line.Precision}, unsafeRuntimeText) {
+			slices.ContainsFunc([]string{line.Line, line.End, line.Precision}, unsafeText) {
 			return false
 		}
 	}
 	for _, listed := range row.Listed {
-		if unsafeRuntimeText(listed.Line) || unsafeRuntimeText(listed.Kind) {
+		if unsafeText(listed.Line) || unsafeText(listed.Kind) {
 			return false
 		}
 	}
@@ -186,7 +225,7 @@ func validRuntimeRow(row model.RuntimeRow, declarations map[string]model.Runtime
 	return true
 }
 
-func unsafeRuntimeText(s string) bool {
+func unsafeText(s string) bool {
 	return model.HasFilePath(s) || strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
 }
 
@@ -319,7 +358,8 @@ func safeLibrary(l model.Library) bool {
 		if slices.ContainsFunc([]string{a.Title, a.Severity, a.Affected, a.Patched, a.Source}, model.HasFilePath) ||
 			slices.ContainsFunc(a.IDs, model.HasFilePath) || slices.ContainsFunc(a.FixVersions, func(v string) bool { return !model.IsPythonVersion(v) }) || slices.ContainsFunc(a.CWE, model.HasFilePath) ||
 			a.CVSS != nil && model.HasFilePath(a.CVSS.Vector) ||
-			a.URL != "" && model.AdvisoryURL(a.URL) != a.URL {
+			a.URL != "" && model.AdvisoryURL(a.URL) != a.URL ||
+			(a.Source == model.SourcePublisher) != (a.Publisher != nil) || a.Publisher != nil && (len(a.Publisher.Entries) == 0 || !safeStatement(*a.Publisher)) {
 			return false
 		}
 	}

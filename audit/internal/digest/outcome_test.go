@@ -22,11 +22,13 @@ func project(dir, ecosystem, status, reason string, libraries ...model.Library) 
 	return model.Project{Dir: dir, Ecosystem: ecosystem, Status: status, Reason: reason, Libraries: libraries}
 }
 
-// rendered builds an input without a companion and returns digest.md and its Left open text.
+// rendered builds an input without a companion and returns digest.md and its Left open text. The
+// check with the publishers is complete, so it adds no note; TestPublisherStateTexts has the others.
 func rendered(t *testing.T, in Input) (string, string) {
 	t.Helper()
 	totals := model.ComputeTotals(in.Findings)
 	in.Findings.Totals = &totals
+	in.Findings.PublisherAdvisories = &model.PublisherAdvisories{State: "done"}
 	res := Build(in)
 	if res.Unbalanced != "" {
 		t.Fatal(res.Unbalanced)
@@ -36,7 +38,7 @@ func rendered(t *testing.T, in Input) (string, string) {
 		t.Errorf("audit query cannot read the digest: %v", err)
 	}
 	_, left, _ := strings.Cut(string(data), "\n## Left open\n\n")
-	left, _, _ = strings.Cut(left, "## Not shown")
+	left, _, _ = strings.Cut(left, "## ")
 	return string(data), strings.TrimSpace(left)
 }
 
@@ -301,7 +303,7 @@ func TestConsoleLineWithoutCopies(t *testing.T) {
 	for _, tc := range []struct{ got, want string }{
 		{line(project(".", "php", "audited", "", oneLibrary("zz-a", "high", "low"))),
 			"2 advisories found in 1 package version: 1 high, 1 low. Audit counted no installed copies for PHP. See out/digest.md"},
-		{line(project(".", "python", "audited", "")), "No known advisories found. See out/digest.md"},
+		{line(project(".", "python", "audited", "")), "No known advisories found. The packages' own publishers were not asked. See out/digest.md"},
 		{line(project(".", "php", "failed", "composer version check failed")),
 			"Not audited: `composer version check failed`. This is not a clean result. See out/digest.md"},
 		{Header{Projects: []ProjectHeader{
@@ -324,7 +326,7 @@ func TestConsoleLineWithoutCopies(t *testing.T) {
 			{Dir: "b", Ecosystem: "php", State: stateNoCopies, outcome: projectOutcome{status: "audited"}},
 		}}.ConsoleLine(nil, "out/digest.md"),
 			"0 affected copies in computed projects (0 prod): 0 planned in 0 rows, 0 left; `a` (npm): 1 advisory, copies not counted; " +
-				"`b` (php): no known advisories, copies not counted. Development packages were not requested. See out/digest.md"},
+				"`b` (php): no known advisories, copies not counted. Development packages were not requested. The packages' own publishers were not asked. See out/digest.md"},
 	} {
 		if tc.got != tc.want {
 			t.Errorf("console line:\n%s\nwant:\n%s", tc.got, tc.want)

@@ -169,6 +169,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 114 | [Help, tools that are not used, and the last line](audit/31-tool-lookup-help.md) | `audit --help` works, an installed tool that Audit does not use is explained, and the last line has no false zero | 2026-12-23 | In review |
 | 115 | [PHP record, code spans, Packagist status, Yarn 4 commands](audit/32-small-data-fixes.md) | Both flags read the documented PHP record, code spans are no paths, Packagist gives the current abandonment, and a Yarn 4 lockfile gives the commands | 2026-12-23 | In review |
 | 112 | [Sort release lists once](audit/29-sort-releases-once.md) | Audit sorts the release list of a package once in a plan search, which makes `remediate outcome` and other replays of a capture faster with the same result | 2026-12-23 | In review |
+| 113 | [Publisher advisories](audit/30-publisher-advisories.md) | Audit checks every installed public package against its publisher's own GitHub advisories, marks what no database lists yet, and avoids covered versions as targets | 2026-12-23 | In work (issue #523) |
 
 <a id="3-remediation-skills-agent"></a>
 

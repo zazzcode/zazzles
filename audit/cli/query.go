@@ -38,6 +38,7 @@ var queryFlagScope = map[string][]string{
 	"decision": {"deps"},
 	"kind":     {"deps"},
 	"id":       {"advisories"},
+	"source":   {"advisories"},
 	"band":     {"deps", "advisories", "residual"},
 	"by":       {"residual"},
 	"units":    {"summary"},
@@ -54,6 +55,7 @@ var queryFlagScope = map[string][]string{
 // queryOptions holds the parsed command line of one query.
 type queryOptions struct {
 	sub, bundle, format, project, scope, by string
+	source                                  string
 	section, runtime, environment           string
 	declarations                            bool
 	links                                   []string
@@ -137,6 +139,7 @@ func parseQuery(args []string) (queryOptions, error) {
 	ids := fs.String("id", "", "comma-separated advisory IDs or aliases")
 	bands := fs.String("band", "", "comma-separated bands")
 	fs.StringVar(&o.by, "by", "controller", "controller, owner or reason")
+	fs.StringVar(&o.source, "source", "", "advisory source, such as publisher")
 	fs.BoolVar(&o.units, "units", false, "add the other counting units")
 	fs.IntVar(&o.limit, "limit", 200, "most lines of a list output")
 	fs.StringVar(&o.section, "section", "", "one evidence section")

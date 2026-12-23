@@ -8,6 +8,8 @@
 Planned: 0 cleared by 0 rows. Left: 7 in 3 lines. Code change likely: 0 rows.
 Decision set: rows 1, 2, 3. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 2 | 4 | 0 | 0 | 6 |
@@ -18,6 +20,7 @@ Decision set: rows 1, 2, 3. Open their records; every other row is complete here
 - Scope `all`.
 - Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:bbff30fb`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off). Runtime: `node` lifecycle `supported` (worst of 1 row), suggested `26` (`newest_maintained`), fallback `24` until `2028-04-30`; no runtime baseline.
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 5 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.

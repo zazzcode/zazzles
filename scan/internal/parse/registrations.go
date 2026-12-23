@@ -208,6 +208,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	}
 	holding := classesHolding(entries, classes)
 	copies := classMarkCopies(uses)
+	marks := markLines(uses)
 
 	// The objects and their entries with a registration of their own.
 	objects := map[analysis.Span]*RegistrationObject{}
@@ -294,7 +295,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		if u.Site == SiteMark && !u.MarkObject || u.Site == SiteBase {
 			continue // a mark of a package or a decorator of the project, or a base: its values give the rows
 		}
-		if copies.of(u) || dropped(u, entries, holding) {
+		if copies.of(u) || dropped(u, entries, holding, marks) {
 			continue
 		}
 		row := RegistrationRow{Definition: &u.Definition, DefinitionKind: u.DefinitionKind, Site: u.Site, Line: u.Line, Value: u.Value, ResultHanded: u.ResultHanded,
@@ -565,9 +566,11 @@ func handsOver(u ValueUse) bool {
 
 // dropped applies the span rule of section 4: no row from inside an entry with a
 // registration of its own, except the marks on its handler and on its class, and no row
-// for the entry itself.
-func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span][]analysis.Span) bool {
-	mark := isMark(u)
+// for the entry itself. A line that stands inside a mark (new Wrap(Guard) as its argument)
+// is the mark's, also in a language whose definitions hold their marks. marks are the
+// lines of all marks (markLines).
+func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span][]analysis.Span, marks []analysis.Span) bool {
+	mark := isMark(u) || insideAny(u.Line, marks)
 	for _, e := range entries {
 		if !e.own {
 			continue
@@ -576,7 +579,7 @@ func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span]
 			if within(h, u.Definition) {
 				return true // the handler, or the class or object that holds it
 			}
-			if within(u.Line, h) && !(mark && slices.Contains(e.marks, u.Line)) {
+			if within(u.Line, h) && !insideAny(u.Line, e.marks) {
 				return true // inside the handler
 			}
 			for _, c := range holding[h] {
@@ -587,6 +590,19 @@ func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span]
 		}
 	}
 	return false
+}
+
+// markLines gives the lines of the marks on the definitions of the project.
+func markLines(uses *ValueUses) []analysis.Span {
+	var out []analysis.Span
+	seen := map[analysis.Span]bool{}
+	for _, u := range uses.Uses {
+		if u.Site == SiteMark && !seen[u.Line] {
+			seen[u.Line] = true
+			out = append(out, u.Line)
+		}
+	}
+	return out
 }
 
 // classesHolding gives, for each handler of an entry of its own, the classes that hold it:

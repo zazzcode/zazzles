@@ -1491,3 +1491,53 @@ func TestRegistrationMarkInsideTheHandler(t *testing.T) {
 		}, []string{}},
 	})
 }
+
+// TestRegistrationWrappedInAMark: a guard wrapped in a call that stands in a mark is the
+// mark's, never code of the handler or of its class ("The marks are outside this exclusion",
+// 06 section 4), whether or not the text of a definition holds its marks. In the mark that
+// registers the route it has a row tied to the route; in another mark it is untied and,
+// with no object, counted. A dangerous guard is a function entry: untied, it is not counted.
+func TestRegistrationWrappedInAMark(t *testing.T) {
+	php := func(class, marks, body string) map[string]string {
+		return map[string]string{"index.php": "<?php\nuse Quill\\{Get, UseGuard, Wrap};\n" + class + "\nclass Shop {\n    " + marks + "\n    public function one($req) { return 1; }\n}\nclass AuthGuard { public function check($cmd) { return " + body + "; } }\n"}
+	}
+	ts := func(class, marks string) map[string]string {
+		return map[string]string{"shop.ts": "import { Controller, Get, UseGuards, Wrap } from 'quill';\nimport { AuthGuard } from './guard';\n@Controller('shop') " + class + "\nexport class Shop {\n  " + marks + "\n  one(req: any) { return 1; }\n}\n",
+			"guard.ts": "export class AuthGuard { check() { return true; } }\n"}
+	}
+	py := func(class, marks string) map[string]string {
+		return map[string]string{"app.py": "from quill import controller, get, guarded, Wrap\nfrom guard import AuthGuard\n" + class + "\n@controller\nclass Shop:\n    " + marks + "\n    def one(self, req):\n        return 1\n",
+			"guard.py": "class AuthGuard:\n    pass\n"}
+	}
+	const plain, dangerous = "true", "shell_exec($cmd)"
+	for name, c := range map[string]struct {
+		language string
+		files    map[string]string
+		want     []string
+		counted  int
+	}{
+		"php route":             {"php", php("", "#[Get('/one', new Wrap(AuthGuard::class))]", plain), []string{"index.php:5 class@index.php:8 - own line [/one]"}, 0},
+		"php route, dangerous":  {"php", php("", "#[Get('/one', new Wrap(AuthGuard::class))]", dangerous), []string{"index.php:5 class@index.php:8 - own line [/one]"}, 0},
+		"php method":            {"php", php("", "#[Get('/one')] #[UseGuard(new Wrap(AuthGuard::class))]", plain), nil, 1},
+		"php method, dangerous": {"php", php("", "#[Get('/one')] #[UseGuard(new Wrap(AuthGuard::class))]", dangerous), nil, 0},
+		"php class":             {"php", php("#[UseGuard(new Wrap(AuthGuard::class))]", "#[Get('/one')]", plain), nil, 1},
+		"php class, dangerous":  {"php", php("#[UseGuard(new Wrap(AuthGuard::class))]", "#[Get('/one')]", dangerous), nil, 0},
+		"typescript route":      {"js", ts("", "@Get('/one', new Wrap(AuthGuard))"), []string{"shop.ts:5 class@guard.ts:1 - own line [/shop/one]"}, 0},
+		"typescript method":     {"js", ts("", "@Get('/one') @UseGuards(new Wrap(AuthGuard))"), nil, 1},
+		"typescript class":      {"js", ts("@UseGuards(new Wrap(AuthGuard))", "@Get('/one')"), nil, 1},
+		"python route":          {"py", py("", "@get('/one', Wrap(AuthGuard))"), []string{"app.py:6 class@guard.py:1 - own line [/one]"}, 0},
+		"python method":         {"py", py("", "@get('/one')\n    @guarded(Wrap(AuthGuard))"), nil, 1},
+		"python class":          {"py", py("@guarded(Wrap(AuthGuard))", "@get('/one')"), nil, 1},
+		"php body, no mark":     {"php", map[string]string{"index.php": "<?php\nuse Quill\\{Get, Wrap};\nclass Shop {\n    #[Get('/one')]\n    public function one($req) { return new Wrap(AuthGuard::class); }\n}\nclass AuthGuard {}\n"}, nil, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r, g := registrationsOf(t, c.language, c.files)
+			if got := renderRegistrationRows(r, g); !slices.Equal(got, c.want) {
+				t.Errorf("rows %q, want %q", got, c.want)
+			}
+			if g.UntiedWithoutObject != c.counted {
+				t.Errorf("counted %d, want %d", g.UntiedWithoutObject, c.counted)
+			}
+		})
+	}
+}

@@ -3,7 +3,6 @@ package cli
 import (
 	"encoding/json"
 	"errors"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -85,7 +84,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
-			in.Projects[i].Pnpm = b.pnpmDeclarations(i, p)
+			in.Projects[i].Peers = b.peerDeclarations(i, p)
 		}
 	}
 	if b.candidates != nil {
@@ -152,22 +151,18 @@ func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
 	return true, yarnlock.Line(parsed, p.Tool.Pinned)
 }
 
-// pnpmDeclarations is a pnpm project's saved peers and overrides, nil without a saved declaration file. A file
+// peerDeclarations is a pnpm project's saved peers, nil without a saved declaration file. A file
 // from an earlier build holds none.
-func (b bundle) pnpmDeclarations(i int, p model.Project) *depdigest.PnpmDeclarations {
+func (b bundle) peerDeclarations(i int, p model.Project) *depdigest.PeerDeclarations {
 	input := b.Manifest.Projects[i].CopyDeclarations
 	if p.Ecosystem != model.EcosystemPNPM || input == nil {
 		return nil
 	}
 	saved, ok := loadCopyDeclarations(b.Raw[input.Path])
 	if !ok {
-		return &depdigest.PnpmDeclarations{Incomplete: true}
+		return &depdigest.PeerDeclarations{Incomplete: true}
 	}
-	out := &depdigest.PnpmDeclarations{Members: map[string]map[string]bool{}, Incomplete: saved.PeersIncomplete, Overrides: map[string]string{}}
-	maps.Copy(out.Overrides, saved.Overrides)
-	for _, name := range saved.UncapturedOverrides {
-		out.Overrides[name] = ""
-	}
+	out := &depdigest.PeerDeclarations{Members: map[string]map[string]bool{}, Incomplete: saved.PeersIncomplete}
 	for dir, peers := range saved.Peers {
 		if dir == "." {
 			dir = ""
@@ -190,25 +185,10 @@ func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.P
 				no := false
 				deprecated = &no
 			}
-			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published,
-				Dependencies: releaseRanges(release)}
+			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published}
 		}
 		out[name] = pf
 	}
-	return out
-}
-
-// releaseRanges is what a release asks of its dependencies; an optional entry replaces a
-// production one of the same name, as in npm and pnpm.
-func releaseRanges(release freshness.CandidateRelease) map[string]string {
-	if len(release.OptionalDependencies) == 0 {
-		return release.Dependencies
-	}
-	out := maps.Clone(release.Dependencies)
-	if out == nil {
-		out = map[string]string{}
-	}
-	maps.Copy(out, release.OptionalDependencies)
 	return out
 }
 

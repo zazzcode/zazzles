@@ -42,13 +42,6 @@ type fixture struct {
 	confirm  *Confirmations
 	noCand   bool
 	usage    *usage.Result
-	resolves string // the release a refresh resolves to, when a test sets one
-}
-
-// peerOn adds a package whose peer range the installed copy at the location satisfies.
-func (f *fixture) peerOn(location, selector string) {
-	f.declare("zz-plugin", "^1.0.0", "prod", "1.0.0")
-	f.graph.Edges = append(f.graph.Edges, facts.Edge{From: loc("zz-plugin"), To: location, Name: f.graph.Nodes[location].Name, Range: selector, Kind: "peer"})
 }
 
 func newFixture(t *testing.T) *fixture {

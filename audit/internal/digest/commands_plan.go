@@ -43,7 +43,7 @@ func (b *projectBuilder) assignCommands() {
 				}
 				continue
 			}
-			m.commands, m.commandReason = b.refreshMember(cc, m)
+			m.commands, m.commandReason = cc.refreshCommand([]string{m.name})
 			if len(m.commands) > 0 {
 				names = append(names, m.name)
 			}
@@ -51,16 +51,10 @@ func (b *projectBuilder) assignCommands() {
 		switch {
 		case set == setOverride && len(commands) > 0:
 			s.commands = append(commands, closing)
-		case set != setOverride && len(names) == len(s.members):
+		case set != setOverride && len(names) > 0:
 			s.commands, s.commandReason = cc.refreshCommand(names)
 		default:
-			// Rule: a refresh or parent set counts every member's copies as cleared, so it has no
-			// command when any member has none; the other members keep their own.
-			for _, m := range s.members {
-				if s.commandReason = m.commandReason; s.commandReason != "" {
-					break
-				}
-			}
+			s.commandReason = s.members[0].commandReason
 		}
 	}
 }

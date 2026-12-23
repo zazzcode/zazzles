@@ -261,8 +261,7 @@ func TestTemplatesIntegration(t *testing.T) {
 }
 
 // TestPnpmWorkspaceTemplatesIntegration runs the pnpm templates in a workspace: each command
-// changes only the manifest of the declaration it names, a refresh changes none and moves only
-// the packages it names, and the lockfile still agrees with every manifest.
+// changes only the manifest of the declaration it names, and the lockfile still agrees with every manifest.
 func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
 	r := newStubRegistry(t)
 	env := isolated(t, t.TempDir(), r)
@@ -318,7 +317,7 @@ func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		commands []string
-		edited   string // the manifests that may change, separated by a space, or "" for none
+		edited   string // the manifests that may change, separated by a space
 		has, not string // text of that manifest afterwards
 		versions map[string][]string
 	}{
@@ -331,7 +330,6 @@ func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
 		{"install one of two ranges", command(cc.installCommand(mix(root, "1.0.0"), "1.0.1", ".")), root, `"zz-mix":"1.0.1"`, "", map[string][]string{"zz-mix": {"1.0.0", "1.0.1"}}},
 		{"install both ranges", slices.Concat(command(cc.installCommand(mix(root, "1.0.0"), "1.0.1", ".")), command(cc.installCommand(mix(one, "^1.0.0"), "1.0.1", "."))),
 			root + " " + one, `"zz-mix":"1.0.1"`, "", map[string][]string{"zz-mix": {"1.0.1"}, "zz-still": {"1.0.0"}}},
-		{"refresh", command(cc.refreshCommand([]string{"zz-child", "zz-lib"})), "", "", "", map[string][]string{"zz-child": {"1.0.1"}, "zz-lib": {"1.0.1"}, "zz-tool": {"1.0.0"}, "zz-still": {"1.0.0"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "zz-app")

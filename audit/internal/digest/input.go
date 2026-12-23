@@ -51,9 +51,9 @@ type ProjectInput struct {
 	// packageManager pin), 0 when it is not known. Neither is saved: both come from the bundle.
 	YarnLock bool
 	YarnLine int
-	// Pnpm holds a pnpm project's overrides and its declared peers, which its lockfile lists as
-	// production dependencies. Peers are empty when it declares none or an earlier build captured the project.
-	Pnpm *PnpmDeclarations
+	// Peers holds a pnpm project's declared peers, which its lockfile lists as production
+	// dependencies; nil or empty when it declares none or an earlier build captured the project.
+	Peers *PeerDeclarations
 }
 
 // LockEntry is a lockfile entry's source evidence.
@@ -67,11 +67,9 @@ type PackageFacts struct {
 	Releases   map[string]ReleaseFacts
 }
 
-// ReleaseFacts is one release's runtime requirement, deprecation, publish time and the ranges
-// it asks of its dependencies, optional ones included.
+// ReleaseFacts is one release's runtime requirement, deprecation and publish time.
 type ReleaseFacts struct {
-	Dependencies map[string]string
-	Engines      map[string]string
-	Deprecated   *bool
-	Published    string
+	Engines    map[string]string
+	Deprecated *bool
+	Published  string
 }

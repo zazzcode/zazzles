@@ -189,15 +189,17 @@ Audit prints commands only for templates confirmed by a manual integration check
 | Tool | Verified templates |
 |---|---|
 | npm 12 | `npm install`, `npm update`, `npm uninstall` and version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'` |
-| pnpm 11 and 12 | `pnpm add`, `pnpm update --no-save` and `pnpm remove`, also for the root and one member of a workspace |
+| pnpm 11 and 12 | `pnpm add` and `pnpm remove`, also for the root and one member of a workspace |
 
 Some declarations get no command, because the tool would change something other than the row says.
 For npm and pnpm that is an `npm:` alias. For pnpm it is also a member folder whose name has a space
-or a shell character, a dependency declared only in `peerDependencies`, the removal of one that is
-also a peer, and a refresh unless every locked copy of the package is known to stay on its major version, because
-`pnpm update` moves every copy of the name to a release its range, or an override, admits. A refresh or parent set has no command when one of
-its packages has none; the other packages' own records keep theirs. Audit
-reads peers when it captures the project, so a capture from an earlier build does not hold them.
+or a shell character, a dependency declared only in `peerDependencies`, and the removal of one that is
+also a peer. Audit reads peers when it captures the project, so a capture from an earlier build does
+not hold them.
+
+A pnpm refresh has no command. `pnpm update` moves every locked copy of the package, each as far as
+its own range or an override admits, and that can be another major version. Compare the lockfile
+before and after you run it.
 
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)

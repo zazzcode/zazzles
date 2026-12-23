@@ -349,8 +349,8 @@ func TestDigestCommands(t *testing.T) {
 	if want := []string{"pnpm pkg set 'pnpm.overrides[zz-a.js]=1.0.1'", "pnpm install --lockfile-only"}; !slices.Equal(got, want) {
 		t.Errorf("pnpm override %v", got)
 	}
-	// The recorded table: the pnpm 11 and 12 install, refresh and remove templates are
-	// confirmed; override is not, and neither is any template on pnpm 10.
+	// The recorded table: the pnpm 11 and 12 install and remove templates are
+	// confirmed; refresh and override are not, and neither is any template on pnpm 10.
 	for _, version := range []string{"11.25.0", "12.23.0"} {
 		pnpm := cc("pnpm", version, false, confirmed)
 		s := subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}
@@ -360,15 +360,15 @@ func TestDigestCommands(t *testing.T) {
 		if got, reason := pnpm.removeCommand(&s, "."); !slices.Equal(got, []string{"pnpm remove zz-a"}) {
 			t.Errorf("pnpm %s remove %v %q", version, got, reason)
 		}
-		if got, reason := pnpm.refreshCommand([]string{"zz-a"}); !slices.Equal(got, []string{"pnpm update --no-save zz-a"}) {
+		if got, reason := pnpm.refreshCommand([]string{"zz-a"}); len(got) != 0 || reason != commandUnverified {
 			t.Errorf("pnpm %s refresh %v %q", version, got, reason)
 		}
 		if _, reason := pnpm.overrideCommands([][2]string{{"zz-a", "1.0.0"}}); reason != commandUnverified {
 			t.Errorf("pnpm %s override reason %q", version, reason)
 		}
 	}
-	if _, reason := cc("pnpm", "10.9.0", false, confirmed).refreshCommand([]string{"zz-a"}); reason != commandUnverified {
-		t.Errorf("pnpm 10 refresh reason %q", reason)
+	if _, reason := cc("pnpm", "10.9.0", false, confirmed).removeCommand(&subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}, "."); reason != commandUnverified {
+		t.Errorf("pnpm 10 remove reason %q", reason)
 	}
 	// manifest_edit follows the table through the builder.
 	f := newFixture(t)

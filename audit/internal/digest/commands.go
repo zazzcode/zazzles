@@ -41,13 +41,13 @@ type Confirmations map[string]map[Template][]int
 //   - remove, run on 2026-12-08 (npm 12.2.0, pnpm 12.23.0): npm uninstall and pnpm remove each
 //     dropped the declaration from the manifest and its copy from the lockfile and left the
 //     other dependencies locked, with no request beyond the local stub.
-//   - pnpm 11 and 12, run on 2026-12-22 (pnpm 11.25.0 and 12.23.0): install, remove and
-//     refresh passed, in a single project and in a workspace: the root (-w), one member
-//     (--filter) and a refresh of every member (-r). Refresh needs --no-save: without it pnpm
-//     update rewrote a declared dependency's range in package.json. pnpm add writes the exact
-//     target as the declared range on pnpm 12 and keeps a declared caret on pnpm 11. An add in
-//     one manifest leaves the copy another manifest declares, so a row edits each of them.
-//     override is unverified on both: pnpm pkg set rejected the bracket form
+//   - pnpm 11 and 12, run on 2026-12-22 (pnpm 11.25.0 and 12.23.0): install and remove passed,
+//     in a single project and in a workspace: the root (-w) and one member (--filter). pnpm add
+//     writes the exact target as the declared range on pnpm 12 and keeps a declared caret on
+//     pnpm 11. An add in one manifest leaves the copy another manifest declares, so a row edits
+//     each of them. refresh is unverified on both: pnpm update moves every locked copy of the
+//     name, each as far as its own range admits, which can be another major version. override is
+//     unverified on both: pnpm pkg set rejected the bracket form
 //     (ERR_PNPM_PKG_INVALID_PROPERTY_PATH), and pnpm 11 ignores overrides in package.json.
 //
 // The yarn row is keyed on the Yarn line, not the tool version, and follows the recorded runs of
@@ -58,7 +58,7 @@ type Confirmations map[string]map[Template][]int
 // dependencies. Yarn has no version-scoped resolutions key.
 var confirmed = Confirmations{
 	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
-	"pnpm": {TemplateInstall: {11, 12}, TemplateRefresh: {11, 12}, TemplateRemove: {11, 12}},
+	"pnpm": {TemplateInstall: {11, 12}, TemplateRemove: {11, 12}},
 	"yarn": {TemplateInstall: {1, 4}, TemplateRemove: {1, 4}, TemplateOverride: {1, 4}, TemplateRefresh: {4}},
 }
 
@@ -80,8 +80,8 @@ type commandContext struct {
 	confirmations Confirmations
 	// declared holds the package names any manifest of a Yarn project declares.
 	declared map[string]bool
-	// pnpm holds what a pnpm project declares beside its lockfile.
-	pnpm *PnpmDeclarations
+	// peers holds a pnpm project's declared peers by member directory ("" is the root).
+	peers *PeerDeclarations
 }
 
 // commandContext is the project's tool and version. A Yarn project's tool is the scanner that
@@ -96,7 +96,7 @@ func (b *projectBuilder) commandContext() commandContext {
 	cc := commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
 		workspace: len(b.project.Workspaces) > 1, confirmations: table}
 	if b.project.Ecosystem == model.EcosystemPNPM && b.index < len(b.in.Projects) {
-		cc.pnpm = b.in.Projects[b.index].Pnpm
+		cc.peers = b.in.Projects[b.index].Peers
 	}
 	if b.project.Ecosystem == model.EcosystemYarn && b.index < len(b.in.Projects) && b.in.Projects[b.index].YarnLock {
 		cc.tool, cc.version, cc.declared = "yarn", "", map[string]bool{}
@@ -155,7 +155,7 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 		}
 		return []string{strings.Join(append(args, spec), " ")}, ""
 	}
-	if member != "" && !commandDir.MatchString(member) || cc.pnpm.only(member, s.name) {
+	if member != "" && !commandDir.MatchString(member) || cc.peers.only(member, s.name) {
 		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "add"}
@@ -192,7 +192,7 @@ func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string,
 		return []string{"npm uninstall " + s.name}, ""
 	}
 	// pnpm remove drops the name from every section, a published peer declaration too.
-	if member != "" && !commandDir.MatchString(member) || cc.pnpm.declares(member, s.name) {
+	if member != "" && !commandDir.MatchString(member) || cc.peers.declares(member, s.name) {
 		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "remove"}

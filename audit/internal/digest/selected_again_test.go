@@ -46,6 +46,8 @@ func TestDigestCopySelectedAgain(t *testing.T) {
 	}{
 		"upgrade of the parent": {},
 		"removal of the parent": {usage: unused("zz-parent")},
+		// The upgrade that would select the copy again is not applied.
+		"removal of the host": {usage: unused("zz-host"), clear: 1},
 		// With both removed nothing selects the copy any more.
 		"removal of both": {usage: unused("zz-parent", "zz-host"), clear: 1},
 	} {

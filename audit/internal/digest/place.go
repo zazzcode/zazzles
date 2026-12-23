@@ -247,7 +247,13 @@ func (b *projectBuilder) placePlan() string {
 		}
 	}
 	covered := map[string]bool{}
-	for _, location := range plan.Covered {
+	locations, back := slices.Clone(plan.Covered), b.comesBack()
+	for _, location := range slices.Sorted(maps.Keys(back)) {
+		if !back[location] {
+			locations = append(locations, location)
+		}
+	}
+	for _, location := range locations {
 		covered[location] = true
 		c := b.affected[location]
 		if c == nil || c.cleared != nil || b.placeJointCopy(c) {

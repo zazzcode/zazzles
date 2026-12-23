@@ -88,7 +88,7 @@ func (b *projectBuilder) applyRemovals() {
 		return
 	}
 	cut := b.routeCut()
-	again := b.selectedByKept(removed)
+	again := b.comesBack()
 	for _, c := range b.ordered {
 		clearable := !cut && !again[c.c.Location] && len(c.subjects) > 0 && !slices.ContainsFunc(c.subjects, func(id string) bool { return removed[id] == nil })
 		switch {
@@ -110,26 +110,27 @@ func (b *projectBuilder) applyRemovals() {
 	}
 }
 
-// selectedByKept holds the copies that the upgrade of a dependency that is not removed selects
-// again, so a removal does not clear them.
-func (b *projectBuilder) selectedByKept(removed map[string]*row) map[string]bool {
-	again := map[string]bool{}
+// comesBack holds the copies that the upgrade of a dependency that is not removed selects again.
+// Where only removed dependencies' upgrades would, nothing selects the copy: those upgrades are
+// not applied.
+func (b *projectBuilder) comesBack() map[string]bool {
+	back := map[string]bool{}
 	if b.cand == nil || b.cand.Plan == nil {
-		return again
+		return back
 	}
 	for _, entry := range b.cand.Plan.Reconciled {
-		if entry.Reason == facts.ReasonSelectedAgain && slices.ContainsFunc(entry.Recommendations, func(id string) bool {
-			r := b.recs[id]
-			if r == nil {
-				return true
-			}
-			s := b.subjectAt(r.Controller.To, []string{id})
-			return s == nil || removed[s.id] == nil
-		}) {
-			again[entry.Location] = true
+		if entry.Reason == facts.ReasonSelectedAgain {
+			back[entry.Location] = slices.ContainsFunc(entry.Recommendations, func(id string) bool {
+				r := b.recs[id]
+				if r == nil {
+					return true
+				}
+				s := b.subjectAt(r.Controller.To, []string{id})
+				return s == nil || !b.notFound(s)
+			})
 		}
 	}
-	return again
+	return back
 }
 
 // usageRecord is a dependency record's usage: the status with confidence hint, and the

@@ -4,7 +4,7 @@
 
 See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
 
-[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [pnpm commands](#pnpm-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Copies that come back](#copies-that-come-back) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [pnpm commands](#pnpm-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
 
 ## Plan and next steps
 
@@ -211,10 +211,12 @@ metadata, and keeps at most 256 MiB of candidate evidence for replay.
 ## Copies that come back
 
 A change that drops or moves an affected copy clears it only when nothing the plan installs
-selects the affected version again. After the plan is chosen, Audit follows what every planned
+selects the affected version, or another affected version of the package, again. After the plan is chosen, Audit follows what every planned
 release of an npm, pnpm or Yarn project installs: a new package, or a locked package that another
-change drops, can need the old version. Such a copy moves from `covered` to `remaining` with
-`selected_again`, also when it comes back for only one order of the changes. The chosen releases do
+change drops, can need the old version. npm takes the nearest copy above a package, pnpm and Yarn
+any locked copy; npm and pnpm also install a missing peer that is not optional; a verified root
+override replaces the range. Such a copy moves from `covered` to `remaining` with
+`selected_again` and the version in `target`, also when it comes back for only one order of the changes. The chosen releases do
 not change. The check makes no request. Where the release metadata the run read ends, or after
 20,000 dependencies, `plan.unconfirmed` names the planned release and where the check stopped.
 

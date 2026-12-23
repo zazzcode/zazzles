@@ -18,6 +18,13 @@ After the plan is chosen, Audit follows what each planned release installs. A co
 `remaining` with `selected_again`, even if only one order of the changes brings it back. It is in no row's `clears`, and
 removing an unused dependency does not clear it while a kept upgrade selects it.
 
+What a new package gets depends on the package manager: npm takes the nearest copy above it, pnpm and Yarn any locked
+copy, npm and pnpm also install a missing peer, and a verified root override replaces the range. Only the copy that comes
+back stays open. Its entry names the version, which can be another affected version than the locked one.
+
+In a saved capture of NodeGoat this finds a real case: the upgrade of `mocha` to 4.0.0 installs `growl` 1.10.2, which
+brings `semver` 5.3.0, an affected version. The plan counted `semver` as cleared.
+
 The check reads only metadata the run already read. Where that ends, the plan says so in `unconfirmed` and the row has the
 note `clears_unconfirmed`. The chosen releases and commands do not change.
 
@@ -33,7 +40,7 @@ The results change, so the evaluator version goes from 13 to 14.
 
 | AC | Case | Proof |
 |---|---|---|
-| 1 | The three projects, with npm, pnpm and Yarn; the near cases without a return stay cleared | `TestPlanSelectsAffectedVersionAgain` |
+| 1 | The three projects, with npm, pnpm and Yarn; the near cases without a return stay cleared | `TestPlanSelectsAffectedVersionAgain`, `TestPlanSelectsAgainByPlacement` |
 | 2 | Missing metadata is named and the copy stays counted | The same test, `TestDigestClearsUnconfirmed` |
 | 3 | The row's `clears` and `leaves`, also with a removed dependency | `TestDigestCopySelectedAgain` |
-| 4 | The chosen releases do not change | The existing plan tests; five saved captures of two applications have the same actions before and after |
+| 4 | The chosen releases do not change | The existing plan tests; six saved captures of three applications have the same actions before and after; `clears` differs only for the case above |

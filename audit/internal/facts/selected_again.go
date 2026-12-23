@@ -2,6 +2,7 @@ package facts
 
 import (
 	"cmp"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -22,11 +23,13 @@ type PlanUnconfirmed struct {
 	Recommendations []string `json:"recommendations"`
 }
 
-// againItem is one dependency to follow. sure is false once the route holds only for one order
-// of the changes: a locked copy the plan drops is reused before, and replaced after, the drop.
+// againItem is one dependency to follow.
 type againItem struct {
 	name, selector string
-	sure           bool
+	// from is the locked location the dependent is installed at or below; to is the copy the lock
+	// gives it, when the dependent is a locked package.
+	from, to string
+	peer     bool
 }
 
 // againCheck follows what the planned releases install.
@@ -39,18 +42,18 @@ type againCheck struct {
 	visits  int
 	// kept holds the locked locations still installed after every change, built once.
 	kept map[string]bool
-	// returned holds the covered locations the current release selects again.
-	returned map[string]bool
+	// returned maps each covered location the current release brings back to the version installed.
+	returned map[string]string
 	stop     string
 	at       string
 }
 
-// Rule: a copy counts as cleared only when no release the plan installs selects its affected
-// version again: directly, through a package that is new, or through a locked package that
-// another change drops, even if only one order of the changes brings it back. The check runs
-// after the plan is chosen and changes no choice. It reads only release metadata the run
-// already read; where that ends, the plan names the release in Unconfirmed. Ecosystems with one
-// version per package are not checked.
+// Rule: a copy counts as cleared only when no release the plan installs selects it, or another
+// affected version of its package, again: directly, through a package that is new, or through a
+// locked package that another change drops, even if only one order of the changes brings it back.
+// The check runs after the plan is chosen and changes no choice. It reads only release metadata
+// the run already read; where that ends, the plan names the release in Unconfirmed. Ecosystems
+// with one version per package are not checked.
 func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 	if p == nil || p.search == nil || p.search.policy == nil || !p.search.policy.NPM || p.search.match == nil || len(plan.Covered) == 0 {
 		return
@@ -71,11 +74,12 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 			by[a.Location] = a.Recommendations
 		}
 	}
-	back := map[string][]string{}
+	back, version := map[string][]string{}, map[string]string{}
 	for _, location := range slices.Sorted(maps.Keys(c.moved)) {
 		c.follow(location)
-		for copy := range c.returned {
+		for copy, installed := range c.returned {
 			back[copy] = append(back[copy], by[location]...)
+			version[copy] = cmp.Or(version[copy], installed)
 		}
 		if c.stop != "" {
 			plan.Unconfirmed = append(plan.Unconfirmed, PlanUnconfirmed{location, c.at, c.stop, by[location]})
@@ -85,7 +89,7 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 		copy := c.covered[location]
 		slices.Sort(back[location])
 		plan.Covered = slices.DeleteFunc(plan.Covered, func(at string) bool { return at == location })
-		plan.Remaining = append(plan.Remaining, c.copyEvidence(copy, nil, "", ReasonSelectedAgain))
+		plan.Remaining = append(plan.Remaining, c.copyEvidence(copy, nil, version[location], ReasonSelectedAgain))
 		plan.Reconciled = append(plan.Reconciled, PlanReconciliation{Location: location, Name: copy.Name, Version: copy.Version,
 			Change: "uncovered", Reason: ReasonSelectedAgain, Recommendations: slices.Compact(back[location])})
 	}
@@ -95,10 +99,10 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 
 // follow walks everything the release at a moved location installs.
 func (c *againCheck) follow(location string) {
-	c.seen, c.returned, c.stop, c.at = map[string]bool{}, map[string]bool{}, "", ""
+	c.seen, c.returned, c.stop, c.at = map[string]bool{}, map[string]string{}, "", ""
 	c.root = Edge{To: location}
 	node := c.graph.nodes[location]
-	queue := c.dependencies(node.Name, c.snapshot(node).Releases[c.moved[location]], true)
+	queue := c.dependencies(location, node.Name, c.snapshot(node).Releases[c.moved[location]])
 	for i := 0; i < len(queue); i++ {
 		if c.visits++; c.visits > againVisits {
 			c.unknown(queue[i].name, projectionLimit)
@@ -114,7 +118,7 @@ func (c *againCheck) unknown(name, reason string) {
 	}
 }
 
-func (c *againCheck) dependencies(name string, release Release, sure bool) []againItem {
+func (c *againCheck) dependencies(from, name string, release Release) []againItem {
 	deps, known := releaseDependencies(release)
 	if !known {
 		c.unknown(name, projectionIncomplete)
@@ -122,90 +126,177 @@ func (c *againCheck) dependencies(name string, release Release, sure bool) []aga
 	}
 	var out []againItem
 	for _, dep := range deps {
-		if dep.kind != "peer" && !slices.Contains(release.Bundled, dep.name) {
-			out = append(out, againItem{dep.name, dep.selector, sure})
+		peer := dep.kind == "peer"
+		if slices.Contains(release.Bundled, dep.name) || peer && (slices.Contains(release.OptionalPeers, dep.name) || !c.installsPeers()) {
+			continue
 		}
+		out = append(out, againItem{name: dep.name, selector: dep.selector, from: from, peer: peer})
 	}
 	return out
+}
+
+// installsPeers reports whether the package manager installs a missing peer: npm and pnpm do by
+// default, Yarn does not.
+func (c *againCheck) installsPeers() bool {
+	return c.graph.nodes[c.root.To].Ecosystem != "yarn"
+}
+
+// reusable lists the locked copies the package manager can give an item, best first. npm
+// searches the node_modules folders above the dependent; pnpm and Yarn take any locked copy,
+// here the highest version first.
+func (c *againCheck) reusable(item againItem, name string) []string {
+	var out []string
+	if c.graph.nodes[item.to].Location != "" {
+		out = append(out, item.to)
+	}
+	if c.npmPaths() {
+		for _, location := range npmScopes(item.from, item.name) {
+			if _, ok := c.graph.nodes[location]; ok && location != item.to {
+				out = append(out, location)
+			}
+		}
+		return out
+	}
+	rest := slices.DeleteFunc(slices.Clone(c.graph.byName[name]), func(at string) bool { return at == item.to })
+	slices.SortStableFunc(rest, func(a, b string) int {
+		return c.policy.Compare(c.graph.nodes[b].Version, c.graph.nodes[a].Version)
+	})
+	return append(out, rest...)
+}
+
+// overridden is the selector a root override puts in place of the item's own, and false when an
+// override of the package could not be verified.
+func (c *againCheck) overridden(item againItem, name, selector string) (string, bool) {
+	for _, location := range c.graph.byName[name] {
+		node := c.graph.nodes[location]
+		switch {
+		case node.Override == nil || node.OverridesByEdgeName && node.Override.Selector != item.name:
+		case !node.Override.Verified:
+			return "", false
+		default:
+			return node.Override.Range, true
+		}
+	}
+	return selector, true
 }
 
 // resolve settles one dependency as the package manager would: a copy that stays installed, a
 // locked copy the plan drops, or the highest release the selector admits.
 func (c *againCheck) resolve(item againItem) []againItem {
 	name, selector := c.constraint(item.name, item.selector)
-	key := name + "@" + selector
-	if item.sure {
-		key += " sure"
-	}
+	key := fmt.Sprint(item)
 	if c.seen[key] {
 		return nil
 	}
 	c.seen[key] = true
+	selector, verified := c.overridden(item, name, selector)
+	if !verified {
+		c.unknown(name, "override_unverified")
+		return nil
+	}
 	if name == "" || opaqueSelector(selector) {
 		c.unknown(item.name, projectionOpaque)
 		return nil
 	}
-	dropped := ""
-	for _, location := range c.graph.byName[name] {
+	dropped, reused := "", false
+	for _, location := range c.reusable(item, name) {
+		node := c.graph.nodes[location]
 		version, moved := c.moved[location]
 		if !moved {
-			version = c.graph.nodes[location].Version
+			version = node.Version
 		}
-		if admitted, known := c.match(version, selector); !known {
+		stays := moved || !c.leaves(location) && c.stays(location)
+		admitted, known := c.match(version, selector)
+		if node.Name != name {
+			admitted, known = false, true
+		}
+		switch {
+		case !known:
 			c.unknown(name, projectionSelector)
 			return nil
-		} else if !admitted {
-			continue
-		}
-		if moved || !c.leaves(location) && c.stays(location) {
-			return nil
-		}
-		if dropped == "" || c.policy.Compare(c.graph.nodes[dropped].Version, version) < 0 {
+		case stays && (admitted || item.peer):
+			// An installed copy a peer range excludes is reported, not replaced.
+			reused = true
+		case !stays && admitted && dropped == "":
 			dropped = location
 		}
+		// npm looks no further than the nearest copy that stays.
+		if reused || stays && c.npmPaths() && location != item.to {
+			break
+		}
+	}
+	if reused && dropped == "" {
+		return nil
 	}
 	version, release, fresh := "", Release{}, false
-	if node, reason := c.projectionNode(name); reason != "" {
-		c.unknown(name, reason)
-	} else if snapshot := c.snapshot(node); !snapshot.Complete {
-		c.unknown(name, projectionIncomplete)
-	} else if picked, rel, reason := c.projectionVersion(node, snapshot, []string{selector}); reason != "" {
-		c.unknown(name, reason)
-	} else {
-		version, release, fresh = picked, rel, true
+	if !reused {
+		version, release, fresh = c.newest(name, selector)
 	}
+	// A locked copy the plan drops is reused before the drop and resolved anew after it.
 	var next []againItem
 	if dropped != "" {
-		sure := item.sure && fresh && version == c.graph.nodes[dropped].Version
-		c.installs(name, c.graph.nodes[dropped].Version)
+		same := fresh && version == c.graph.nodes[dropped].Version
+		if copy, ok := c.covered[dropped]; ok {
+			c.returned[dropped] = copy.Version
+		}
 		for _, edge := range c.graph.outgoing[dropped] {
-			if edge.Kind != "peer" && traversable(edge.Kind) && edge.ExcludedBy == "" {
-				next = append(next, againItem{edge.Name, edge.Range, sure})
+			if traversable(edge.Kind) && edge.ExcludedBy == "" && (edge.Kind != "peer" || c.installsPeers()) {
+				next = append(next, againItem{edge.Name, edge.Range, dropped, edge.To, edge.Kind == "peer"})
 			}
 		}
-		if sure {
+		if same {
 			return next
 		}
 	}
 	if fresh {
 		c.installs(name, version)
-		next = append(next, c.dependencies(name, release, item.sure)...)
+		next = append(next, c.dependencies(item.from, name, release)...)
 	}
 	return next
 }
 
-// installs marks the covered copies whose affected version comes back.
+// newest is the release the package manager selects when no locked copy fits.
+func (c *againCheck) newest(name, selector string) (string, Release, bool) {
+	node, reason := c.projectionNode(name)
+	if reason != "" {
+		c.unknown(name, reason)
+		return "", Release{}, false
+	}
+	snapshot := c.snapshot(node)
+	if !snapshot.Complete {
+		c.unknown(name, projectionIncomplete)
+		return "", Release{}, false
+	}
+	version, release, reason := c.projectionVersion(node, snapshot, []string{selector})
+	if reason != "" {
+		c.unknown(name, reason)
+	}
+	return version, release, reason == ""
+}
+
+// installs marks the covered copy that a new release of its package brings back when the release
+// is affected: the copy of that version, else the nearest lower one, else the first.
 func (c *againCheck) installs(name, version string) {
-	for location, copy := range c.covered {
-		if copy.Name != name {
+	best, rank := "", func(location string) int {
+		return c.policy.Compare(c.covered[location].Version, version)
+	}
+	for _, location := range slices.Sorted(maps.Keys(c.covered)) {
+		if c.covered[location].Name != name {
 			continue
 		}
-		switch status, _ := c.classifyVersion(copy, version); status {
-		case rejected:
-			c.returned[location] = true
-		case unknown:
-			c.unknown(name, "advisory_range_unknown")
+		if best == "" || rank(best) != 0 && rank(location) <= 0 &&
+			(rank(best) > 0 || c.policy.Compare(c.covered[location].Version, c.covered[best].Version) > 0) {
+			best = location
 		}
+	}
+	if best == "" {
+		return
+	}
+	switch status, _ := c.classifyVersion(c.covered[best], version); status {
+	case rejected:
+		c.returned[best] = version
+	case unknown:
+		c.unknown(name, "advisory_range_unknown")
 	}
 }
 

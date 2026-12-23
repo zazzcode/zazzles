@@ -293,6 +293,11 @@ func foldFix(l model.Library, stated, parent []publisher.Stated, policy facts.Ve
 	if len(stated)+len(parent) == 0 || len(l.Advisories) == 0 {
 		return fix, false
 	}
+	if fix.Source == model.SourcePublisher && fix.Target == "" {
+		// The fold before enrichment found no release, and enrichment named none. Its start, the audit
+		// tool's own target, is no longer in the record.
+		return fix, false
+	}
 	if parentFix(l) {
 		unresolved := slices.Clone(fix.Unresolved)
 		for _, s := range stated {

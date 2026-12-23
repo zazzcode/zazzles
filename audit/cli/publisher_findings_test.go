@@ -500,6 +500,7 @@ func TestPublisherFix(t *testing.T) {
 		{"no fix in between", "1.0.0", "", "", nil, [][2]string{{"<1.2.0", "1.2.0"}, {">=1.2.0, <1.3.0", ""}, {">=1.3.5, <1.4.0", "1.4.0"}}, "1.4.0", ""},
 		{"settled by the raised target", "1.0.0", "1.1.0", "p", []string{"G0", "T"}, [][2]string{{"<1.2.0", "1.2.0"}}, "1.2.0", "T"},
 		{"settles nothing", "1.0.0", "1.1.0", "p", nil, [][2]string{{"some versions", ""}}, "1.1.0", ""},
+		{"no fix above the tool's target", "1.0.0", "2.3.0", "p", nil, [][2]string{{"<1.1.0", "1.1.0"}, {">=2.0.0", ""}}, "", "G0 T"},
 		{"undecided alone", "1.0.5", "", "", []string{"T"}, [][2]string{{"<1.0.5", "1.0.6"}}, "", "G0 T"},
 		{"parent upgrade", "1.0.0", "9.0.0", "parent", nil, [][2]string{{"<1.2.0", "1.2.0"}}, "9.0.0", "G0"},
 	} {
@@ -515,6 +516,11 @@ func TestPublisherFix(t *testing.T) {
 		got, _ := foldFix(l, recordStatements(f, "npm", "p"), nil, policy)
 		if got.Target != tc.want || got.Available != (tc.want != "") || strings.Join(got.Unresolved, " ") != tc.left {
 			t.Errorf("%s: %+v", tc.name, got)
+		}
+		// The rule runs again after enrichment, which found nothing new here.
+		l.Fix = got
+		if again, changed := foldFix(l, recordStatements(f, "npm", "p"), nil, policy); changed {
+			t.Errorf("%s, again: %+v", tc.name, again)
 		}
 	}
 }

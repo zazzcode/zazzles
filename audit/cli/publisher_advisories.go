@@ -173,8 +173,9 @@ type provenance struct {
 	// unlisted are Python packages that the inventory can leave out: pins with extras, and
 	// packages whose marker excludes them or needs an unknown interpreter.
 	unlisted []model.LockedPackage
-	// elsewhere names the packages that a requirements line installs from git, a URL or a path. pip
-	// accepts a pin beside such a line, and uses the line.
+	// elsewhere names the packages that a requirements line installs from git, a URL or a path, or,
+	// without an exact version, from an index that is not proven public. pip accepts a pin beside such
+	// a line, and uses the line.
 	elsewhere []string
 }
 
@@ -215,7 +216,7 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 			at := slices.IndexFunc(pr.Python, func(e pythonRun) bool { return e.Source == in.Source && e.Scope == in.Scope })
 			defaults = defaults && b.pinsPublic(pr.Python[at])
 			for _, line := range pr.Python[at].NotAudited {
-				if slices.Contains([]string{model.LineVCS, model.LineURL, model.LinePath}, line.Kind) {
+				if !defaults || slices.Contains([]string{model.LineVCS, model.LineURL, model.LinePath}, line.Kind) {
 					out.elsewhere = append(out.elsewhere, model.PythonPackage(line.Package))
 				}
 			}

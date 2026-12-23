@@ -41,6 +41,7 @@ A result that is not in the answer key is not automatically wrong. So every plac
 3. **The scanner is right and the key is not complete.** Then it is a real weakness, and not a false positive. There are 420 such places, and
    half of them are in Juice Shop. They are not added to **Known** or **Detected**.
 4. **The statement is true, but no attack follows from it,** for example a missing version pin. That is not a false positive either.
+   The table below shows how many there are.
 
 A place counts once for each scanner, and only when everything that the scanner says about it is false.
 
@@ -60,11 +61,15 @@ Number of false positives in the seven applications, by the reason that the sour
 | Tests and developer scripts | 111 | 104 | 55 | 4 | 25 |
 | Other | 70 | 72 | 20 | 5 | 18 |
 | **Total** | **797** | **800** | **772** | **73** | **195** |
+| Not counted: true, but no attack follows | 246 | 248 | 14 | 30 | 446 |
 
 - **A few rules give most of them.** One rule about reading an object with a variable key, `detect-object-injection`, is at 46% of the false
   positives of Semgrep CE and of OpenGrep. Bearer's rule about sensitive data in logs is at 51% of Bearer's. Turning those rules off would change the
   totals a lot.
-- **CodeQL has far fewer.** Out of the box it follows a value from its source to the risky call, so it seldom reports a call that no input
+- **Tuned CodeQL has the most results that are true but harmless:** 446 of the 870 places it reports. Most come from audit rules that
+  list every place where outside data reaches a library, such as a value given to a template that then escapes it. The statement is true, so it is not
+  counted as false, but a reader still has to look at it.
+- **CodeQL has far fewer false positives.** Out of the box it follows a value from its source to the risky call, so it seldom reports a call that no input
   reaches. The rules added by tuning do that more often. It has no result for the two PHP applications, so its total covers five applications and not seven.
 - **Juice Shop has many because it is large** and holds 128 reported places in example code snippets, which it shows as text and never runs.
 - **Tuning adds false positives as well as detections.** CodeQL is shown both ways: tuned, it detects more in every application and has more false positives in every one.
@@ -175,7 +180,7 @@ False positives that a review of the source confirmed, counted by place in the c
 | VulnerableSymfony | 0 | 0 | 23 | 2 |
 | **Total** | **4** | **9** | **93** | **73 and two grouped rules** |
 
-## How to read it
+## How to read the earlier runs
 
 - **Known** is the number of vulnerabilities in an answer key that was written from the source of the
   application. It is not a complete list of what is wrong in the application.

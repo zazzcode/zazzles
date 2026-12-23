@@ -99,7 +99,10 @@ The owner asked on 2026-12-22 for the false positives of every application, each
 
 - Each rule at a place gets one verdict: **real**, **false** (the claimed weakness cannot occur) or **practice** (the statement is true, but no attack
   follows from it, such as a missing version pin). A fourth, unclear, was allowed and not needed.
-- A place is a false positive for a scanner when all its rules there are false. Counting a place as soon as one rule is false would add at most
+- The verdict is about what the rule claims. When a template escapes a value, an injection rule at that place is false, because it claims an attack
+  that cannot happen. CodeQL's audit rules `untrusted-data-to-external-api` claim only that outside data reaches a library, so they are practice there.
+  Places with a practice verdict and no real one: Semgrep CE 246, OpenGrep 248, Bearer 14, CodeQL 30 and tuned CodeQL 446.
+- A place is a false positive for a scanner when all its rules there are false. Counting a place as soon as one rule is false, and none is real, would add at most
   3 to a cell, except for tuned CodeQL on vulnapp-python (17, not 9) and on vuln-django-play-plus (45, not 31).
 - The answer key comes first. A place that counts as detected is never also a false positive, and code that the key lists as safe stays safe.
 - Real places outside the key are more than three lines from every key row. They are places, not separate weaknesses: a password in ten

@@ -111,8 +111,7 @@ recommendation manifests as they existed at that commit. The test compares the c
 capture to these pairs and checks each inline lifecycle and schedule object recursively.
 A comparison context records the candidate evaluator, so the five `compare/*` digests of
 `raw/comparison-context.json` follow each raise of `candidate_evaluation_version`; they were
-last updated for evaluator 13. The four `declarations.json` digests of the pnpm projects follow the
-`pnpm_project` record that the capture gained on 2026-12-22 for the pnpm commands.
+last updated for evaluator 13.
 
 `pre-target/` holds bundles frozen by evaluator 11 before the adaptive runtime target (19H).
 Plain replay and `enrich` refuse them; the tests re-evaluate them.

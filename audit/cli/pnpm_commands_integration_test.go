@@ -41,10 +41,12 @@ import (
 //   - no package outside the row's own subtree moves;
 //   - a frozen install accepts the result.
 //
-// A row without a command passes when it gives a reason. Each shape also states which rows get a
-// command on which pnpm major, so the check fails when the rule prints less or more than the
-// record says. It needs no credentials, contacts no public registry, and prints no
-// configuration or environment values.
+// A row without a command passes when it gives a reason. Each shape also states its rows, so
+// the check fails when Audit prints a command the record does not expect. It needs no
+// credentials, contacts no public registry, and prints no configuration or environment values.
+//
+// Today no pnpm command is confirmed (digest.confirmed), so every row of every shape has a
+// reason and nothing is run. The check is what a rule that prints pnpm commands has to pass.
 
 // pnpmRecord is what the check reads of a digest record.
 type pnpmRecord struct {
@@ -91,7 +93,7 @@ type pnpmTree struct {
 	graph facts.Graph
 }
 
-var pnpmProjectFile = regexp.MustCompile(`(^|/)(package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|\.npmrc|\.pnpmfile\.[cm]js)$`)
+var pnpmProjectFile = regexp.MustCompile(`(^|/)(package\.(json|json5|yaml)|pnpm-workspace\.yaml|pnpm-lock\.yaml|\.npmrc|\.pnpmfile\.[cm]js)$`)
 
 func readPNPMTree(t *testing.T, dir string) pnpmTree {
 	t.Helper()
@@ -213,6 +215,33 @@ func (tree pnpmTree) resolved(name string) map[string][]string {
 	return out
 }
 
+// below lists the name@version pairs the lock graph reaches from a release.
+func (tree pnpmTree) below(name, version string) map[string]bool {
+	next := map[string][]string{}
+	for _, e := range tree.graph.Edges {
+		if e.From != "" && e.To != "" {
+			next[e.From] = append(next[e.From], e.To)
+		}
+	}
+	var pending []string
+	for location, n := range tree.graph.Nodes {
+		if n.Name == name && n.Version == version {
+			pending = append(pending, next[location]...)
+		}
+	}
+	out, seen := map[string]bool{}, map[string]bool{}
+	for len(pending) > 0 {
+		at := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		if !seen[at] {
+			seen[at] = true
+			out[tree.graph.Nodes[at].Name+"@"+tree.graph.Nodes[at].Version] = true
+			pending = append(pending, next[at]...)
+		}
+	}
+	return out
+}
+
 // declared is the range a manifest declares for a name, in every section that has it.
 func (tree pnpmTree) declared(t *testing.T, manifest, name string) map[string]string {
 	t.Helper()
@@ -243,9 +272,12 @@ func without(t *testing.T, manifest []byte, name string, sections ...string) str
 	for _, section := range sections {
 		if entries, ok := all[section].(map[string]any); ok {
 			delete(entries, name)
-			if len(entries) == 0 {
-				delete(all, section)
-			}
+		}
+	}
+	// pnpm 11 deletes an empty dependency section of a manifest it edits.
+	for _, section := range []string{"dependencies", "devDependencies", "optionalDependencies", "peerDependencies"} {
+		if entries, ok := all[section].(map[string]any); ok && len(entries) == 0 {
+			delete(all, section)
 		}
 	}
 	out, _ := json.Marshal(all)
@@ -321,11 +353,6 @@ func TestPNPMCommandsIntegration(t *testing.T) {
 		t.Skipf("pnpm %s is not a version the commands are for", version)
 	}
 	t.Logf("pnpm %s", version)
-	// The real pnpm installs from the local stub, which Audit would take for a private registry
-	// and then evaluate no candidate.
-	real := publicRegistryFor
-	publicRegistryFor = func(sysenv.Vars, string, string) bool { return true }
-	t.Cleanup(func() { publicRegistryFor = real })
 	for _, shape := range slices.Concat(pnpmShapes(), trialShapes(t), randomShapes(t)) {
 		t.Run(shape.name, func(t *testing.T) {
 			registry := registrystub.New(t)
@@ -647,9 +674,11 @@ func (r pnpmRun) step(label, dir string, before pnpmTree, rec pnpmRecord, byID m
 	}
 	// No other version of the row's package moved: only the installed one may go, and only the
 	// target may come.
+	// A version the target release itself requires of its own package is the target's business.
+	below := after.below(rec.Name, rec.Action.Target)
 	own := func(list []string) []string {
 		return slices.DeleteFunc(slices.Clone(list), func(v string) bool {
-			return v == rec.Installed || v == rec.Action.Target || cleared[rec.Name+"@"+v]
+			return v == rec.Installed || v == rec.Action.Target || cleared[rec.Name+"@"+v] || below[rec.Name+"@"+v]
 		})
 	}
 	if was, is := own(before.versions()[rec.Name]), own(versions[rec.Name]); rec.Kind == "dependency" && !slices.Equal(was, is) {

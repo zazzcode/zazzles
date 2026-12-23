@@ -51,9 +51,6 @@ type ProjectInput struct {
 	// packageManager pin), 0 when it is not known. Neither is saved: both come from the bundle.
 	YarnLock bool
 	YarnLine int
-	// PNPM holds what the capture recorded about a pnpm project for its commands, nil when it
-	// recorded nothing. It is not saved: it comes from the bundle.
-	PNPM *PNPMFacts
 }
 
 // LockEntry is a lockfile entry's source evidence.
@@ -64,18 +61,12 @@ type LockEntry struct {
 // PackageFacts is what the saved candidate inputs hold about one package.
 type PackageFacts struct {
 	Repository string
-	// Complete is set when Releases lists every release of the package.
-	Complete bool
-	Releases map[string]ReleaseFacts
+	Releases   map[string]ReleaseFacts
 }
 
-// ReleaseFacts is one release's runtime requirement, deprecation, publish time and the packages
-// it requires. RequirementsKnown is false when the registry gave no usable dependency lists.
+// ReleaseFacts is one release's runtime requirement, deprecation and publish time.
 type ReleaseFacts struct {
 	Engines    map[string]string
 	Deprecated *bool
 	Published  string
-
-	Dependencies, OptionalDependencies, PeerDependencies map[string]string
-	RequirementsKnown                                    bool
 }

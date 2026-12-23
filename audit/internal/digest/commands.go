@@ -26,7 +26,8 @@ const (
 // Confirmations records, per tool and template, the tool major versions the hand-run
 // integration check (commands_integration_test.go, build tag pmintegration) passed on, and for
 // Yarn the lines the Yarn harness confirmed. A template is emitted only for a confirmed major;
-// an npm or pnpm row on another major has no command and command_reason template_unverified.
+// an npm row on another major, and every pnpm row, has no command and command_reason
+// template_unverified.
 type Confirmations map[string]map[Template][]int
 
 // confirmed is the table the integration check settled, run on 2026-12-08 with npm 12.2.0 and
@@ -41,14 +42,18 @@ type Confirmations map[string]map[Template][]int
 //   - remove, run on 2026-12-08 (npm 12.2.0): npm uninstall dropped the declaration from the
 //     manifest and its copy from the lockfile and left the other dependencies locked, with no
 //     request beyond the local stub.
-//   - pnpm 11 and 12 follow their own check, TestPNPMCommandsIntegration in audit/cli, run on
-//     2026-12-22 with the real pnpm 11.25.0 and 12.23.0 on plans the real audit ingest and audit
-//     run made. install and remove are confirmed for the forms the rule of commands_pnpm.go
-//     accepts, and only for those. pnpm 12 writes the exact target as the declared range, pnpm 11
-//     keeps a declared caret or tilde; both lock the target. refresh is unverified: pnpm update
-//     moves every locked copy of the name, each as far as its range admits. override is
-//     unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH), and
-//     pnpm 11 ignores overrides in package.json.
+//   - pnpm has no confirmed template on any version. TestPNPMCommandsIntegration in audit/cli
+//     (build tag pmintegration) ran pnpm add and pnpm remove with the real pnpm 11.25.0 and
+//     12.23.0 on 2026-12-22 and 23, on plans the real audit ingest and audit run made, over
+//     some hundred fixed and several thousand random project shapes. Each command also brings
+//     the whole project in line with its files and resolves peers again, so in many shapes it
+//     moved a package the row does not name or left a copy the row counts as cleared, and the
+//     two versions differ in where. Three reviews of a rule that printed a command only for
+//     shapes it could prove each found further forms, the last ones in peers that only the
+//     metadata of a release shows (planning.md, "pnpm commands"). The templates stay here, with
+//     scripts off, for a rule that can prove them. refresh and override were never confirmed:
+//     pnpm update moves every locked copy of the name, pnpm pkg set rejects the bracket form,
+//     and pnpm 11 ignores overrides in package.json.
 //
 // The yarn row is keyed on the Yarn line, not the tool version, and follows the recorded runs of
 // real Yarn 1.22.22 and Yarn 4.19.0 (audit/testdata/yarn-commands/confirmations.json, written by
@@ -58,7 +63,6 @@ type Confirmations map[string]map[Template][]int
 // dependencies. Yarn has no version-scoped resolutions key.
 var confirmed = Confirmations{
 	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
-	"pnpm": {TemplateInstall: {11, 12}, TemplateRemove: {11, 12}},
 	"yarn": {TemplateInstall: {1, 4}, TemplateRemove: {1, 4}, TemplateOverride: {1, 4}, TemplateRefresh: {4}},
 }
 
@@ -93,11 +97,6 @@ func (b *projectBuilder) commandContext() commandContext {
 	}
 	cc := commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
 		workspace: len(b.project.Workspaces) > 1, confirmations: table}
-	// pnpm asks for -w at the root whenever its workspace file lists member patterns, with or
-	// without a member.
-	if facts := b.pnpmFacts(); cc.tool == "pnpm" && facts != nil {
-		cc.workspace = facts.WorkspaceRoot
-	}
 	if b.project.Ecosystem == model.EcosystemYarn && b.index < len(b.in.Projects) && b.in.Projects[b.index].YarnLock {
 		cc.tool, cc.version, cc.declared = "yarn", "", map[string]bool{}
 		if line := b.in.Projects[b.index].YarnLine; line > 0 {
@@ -123,8 +122,7 @@ func validVersion(version string) bool {
 	return model.IsVersion(version) && !strings.ContainsAny(version, " '\"`")
 }
 
-// installCommand is the template for bump, parent-led and major on a declared dependency. A pnpm
-// row keeps the result only when the rule of commands_pnpm.go accepts the row (ownCommands).
+// installCommand is the template for bump, parent-led and major on a declared dependency.
 func (cc commandContext) installCommand(s *subject, target, projectDir string) ([]string, string) {
 	if !cc.implemented() {
 		return nil, commandNotImpl
@@ -175,7 +173,7 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 
 // removeCommand is the remove-unused template: npm uninstall <name>, or pnpm remove <name>
 // with --filter for a workspace member. An npm workspace member gets no command, as for
-// install. A pnpm row keeps the result only when the rule of commands_pnpm.go accepts the row.
+// install.
 func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string, string) {
 	if !cc.implemented() {
 		return nil, commandNotImpl

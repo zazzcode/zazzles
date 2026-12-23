@@ -16,8 +16,8 @@ plan left the agent to guess. The owner asked on 2026-12-22 to fix them. Each sl
 
 - Audit prints a command only when the hand-run check passed for that manager's major version. Otherwise the row has
   no command and says why.
-- A pnpm command is printed only for a form the rule of slice 1 accepts. The rule lists what is proven and
-  never what is dangerous: a form it does not know has no command.
+- No pnpm command is printed until a rule passes the check of slice 1 with the real pnpm, its random shapes
+  included, in an independent review.
 - A command changes only what its row names. A refresh changes no manifest.
 - No slice makes `remove-unused` or `not-found` easier to reach.
 - A plan never loses a copy that an earlier plan cleared.
@@ -26,7 +26,7 @@ plan left the agent to guess. The owner asked on 2026-12-22 to fix them. Each sl
 
 | Slice | Branch | Base | Prerequisites | Est. counted | Content | Boundary checks |
 |---|---|---|---|---|---|---|
-| 1 | `audit-pnpm-commands-fresh` | `stage` | none | 22 | Commands for pnpm 11 and 12, from a rule that accepts only proven forms | The real-pnpm check on both versions; Audit suite |
+| 1 | `audit-pnpm-commands-fresh` | `stage` | none | 22 | A check of pnpm commands with the real pnpm, and its result: no pnpm command is printed | The real-pnpm check on both versions; Audit suite |
 | 2 | `audit-stable-route` | `stage` | slice 1 merged | 14, and regenerated samples | One route for a leftover copy, before and after its parent moves. Owns the evaluator version change | Saved captures before and after a parent move give the same route |
 | 3 | `audit-parent-refresh-note` | `stage` | slice 2 merged | 9 | A note when a parent upgrade admits a corrected child but keeps the locked one | The note never claims clearance |
 | 4 | `audit-member-usage` | `stage` | slice 3 merged | 18 | Usage of the declaring workspace member, beside the project's | `remove-unused` and `not-found` rows are unchanged |
@@ -40,108 +40,80 @@ also changes plans for other packages.
 ## 5. Slice 1
 
 A first attempt (pull request 507, abandoned) added a guard for each case a review found, and five reviews each
-found a new case. This slice starts again from `stage` with the opposite rule.
+found a new case. This slice started again from `stage` with the opposite rule and a check that came first. Its
+result is that no pnpm command can be shown right with what Audit captures today.
 
-### The check comes first
+### The check
 
 `TestPNPMCommandsIntegration` (build tag `pmintegration`, run by hand once per pnpm version) takes each project
 shape through the real path:
 
-1. The real pnpm installs the project from the local registry stub. Then newer releases and advisories appear.
+1. The real pnpm installs the project from the local registry stub. A shape can give the lockfile a history:
+   more releases appear and commands change the project. Then the later releases and advisories appear.
 2. The real `pnpm audit` writes the reports. The real `audit ingest`, or `audit run` where usage is needed, makes
    the plan: captured declarations, lock graph, candidates and digest.
-3. Each printed command runs with the real pnpm: alone on the captured project, with and without `node_modules`,
-   and then all of them one after another, in the plan's order and in the opposite order.
-   `ZAZZLES_PNPM_CHECK_SHAPES` names a file with more shapes to try, and `ZAZZLES_PNPM_CHECK_RANDOM` makes
-   shapes from a seed.
-4. Manifests, `pnpm-workspace.yaml` and the lockfile are compared before and after with what the row says: each
+3. A plain install runs on a copy. A project that it changes must get no command.
+4. Each printed command runs with the real pnpm: alone on the captured project, with and without `node_modules`,
+   and then all of them one after another, in the plan's order and in the opposite order. A removal's fallback
+   command is run too.
+5. Manifests, `pnpm-workspace.yaml` and the lockfile are compared before and after with what the row says: each
    named manifest reaches the target, nothing else in a manifest changes, each copy the row counts as cleared is
-   gone, no other version of the package and no package outside its subtree moves, no package script runs, and a
-   frozen install accepts the result. A removal's fallback command is run too.
+   gone, no other version of the package moves, no requirement of an untouched package resolves to another
+   version, no package script runs, and a frozen install accepts the result.
 
-A shape without a command passes when the row gives a reason. Each shape states which rows get a command, so the
-check fails when the rule prints more or less. Unit tests of the rule do not replace it: the first attempt's
-tests were built by hand and agreed with its code.
+It has 123 fixed shapes, among them the cases of the five reviews of 507 and of the three reviews of this slice,
+and a generator of random shapes (`ZAZZLES_PNPM_CHECK_RANDOM`, a seed and a count).
+`ZAZZLES_PNPM_CHECK_SHAPES` names a file with more shapes to try. Each fixed shape states the rows it expects;
+today every one is a row without a command.
 
-### The rule
+### What was tried
 
-A copy leaves a pnpm lockfile when nothing selects it any more, and pnpm selects a locked copy again whenever
-a range admits it. So a row gets a command only when Audit can show, from the capture, that the command
-rewrites every selector of every copy the row counts as cleared, and that it selects nothing else anew. All
-five conditions must hold. Anything unknown fails a condition. The
-[planning rules](../../../docs/audit/reference/rules/planning.md#pnpm-commands) hold the full text.
+A rule that printed `pnpm add` and `pnpm remove` only when the capture showed that the command rewrites every
+selector of the copies the row counts as cleared and selects nothing else anew. It grew to five conditions:
+a plain and settled project, plain declarations, no other holder, no release of the plan that selects the copies
+again, and a target that moves nothing else. The branch `audit-pnpm-commands-rule-attempt` keeps it.
 
-1. **Plain and settled project.** The capture records the pnpm project's configuration as plain: a short list
-   of keys in `pnpm-workspace.yaml`, overrides with version ranges only, no `.npmrc` setting, no hook file, no
-   workspace or hook file above the project, no `pnpm`, `overrides` or `resolutions` field in the root manifest,
-   and a lockfile with only its standard sections, its default settings and no unresolved edge. And the project
-   is settled, so that a plain install today would change nothing: declarations, member folders and overrides
-   are the lockfile's, no manifest declares a peer, and no peer of a locked package could resolve otherwise.
-   The capture saves the kinds it found and never a value. A capture from an earlier build records none of this
-   and gets no pnpm command.
-2. **Plain declarations.** Each declaration the row edits is in one of `dependencies`, `devDependencies` and
-   `optionalDependencies`, its range is an exact version or one with `^` or `~`, and a member folder is one
-   plain word. The row edits every manifest that declares the copy, because pnpm keeps the copy of a manifest
-   that is not edited.
-3. **Only holder.** With the edited declarations taken out of the lock graph, the row's own copy and every copy
-   it counts as cleared are unreachable. A peer edge onto the own copy does not count when every manifest that
-   reaches the peer's owner is one the row edits. For an install, no override names one of these packages and
-   the lockfile has no other copy of the package's name.
-4. **Nothing selects them again.** No release the plan installs, the row's own target or another row's,
-   selects one of these copies: directly, through a locked copy it would reuse, or through a package it would
-   install fresh. Overrides are applied. Unknown metadata fails.
-5. **Nothing else moves.** The row's own target installs fresh only packages of which the lockfile has no
-   other copy, and only releases old enough for the project's minimum release age.
+| Review | Head | Found | What it showed |
+|---|---|---|---|
+| 1 | `253644f9` | 8 rock, 4 pebble | The rule did not follow what the target release selects again, and did not ask what else moves |
+| 2 | `9bba4cf8` | 4 rock, 3 pebble | Every `pnpm add` and `pnpm remove` brings the whole project in line with its files and resolves peers again |
+| 3 | `2f707542` | 3 rock, 4 pebble, 1 sand | More forms of both: a peer named only in `peerDependenciesMeta`, project files the capture does not compare, and two rows that are each right alone |
 
-The conditions are the same for pnpm 11 and 12. Where one version handles a form and the other does not, the
-form has no command on either: one rule is easier to keep right than two.
+After review 3 the approach changed, as [the review rule](../../standards/pr-process.md#review-passes-run-in-series)
+asks when a third pass finds one more form of the same problem: the printing is split off. The last forms
+cannot be closed with what Audit captures. The saved release metadata does not keep a peer that is named only
+in `peerDependenciesMeta`; an optional dependency that had no matching version when the lockfile was written is
+in no file of the project; and whether a project is in step with its files is something only pnpm answers.
+The narrow rule also printed nothing for the repository's own Next.js sample.
 
-Review pass 1 found eight forms the first version of the rule accepted wrongly, most of them with project
-shapes made at random. Conditions 4 and 5, the other copy of a name in condition 3 and four kinds of
-configuration in condition 1 come from that pass. The check now makes random shapes itself
-(`ZAZZLES_PNPM_CHECK_RANDOM`).
+### What this slice changes
 
-Review pass 2 found four more, in two groups: peers that pnpm resolves again at any install, and project files
-that differ from the lockfile. Both come from one fact the rule had not stated: every `pnpm add` and
-`pnpm remove` brings the whole project in line with its files. The settled project of condition 1 states it.
-Because peers had now come up in two passes and in the check's own random shapes, the rule accepts less
-there: any peer with a second way to resolve leaves the whole project without commands. The check runs a
-plain install on each shape and fails when a project that the install changes gets a command.
+- **No pnpm command on any version.** pnpm 12 had `pnpm add` and `pnpm remove` for every row on `stage`. The
+  check shows them wrong in the same shapes, on pnpm 12 for example for a peer-only declaration, an `npm:`
+  alias, another locked copy of the name whose range admits the target, and a copy that a member has only as
+  an automatically installed peer. They are withdrawn. The two templates stay in the code, unconfirmed, with
+  scripts off.
+- **A pnpm row names every manifest that declares its copy** in `action.edits`, because pnpm keeps the copy of
+  a manifest that is not edited.
+- **An `npm:` alias gets no install command on npm either**: the install would replace the alias by the
+  unrelated package of that name.
+- **The check and its registry stub**, which moves to `audit/internal/registrystub` and gains the bulk advisory
+  endpoint, peers, optional peers, scripts and publish times.
 
-### The commands
+### What a later rule needs
 
-- Upgrade: `pnpm add --ignore-scripts NAME@TARGET`, with `-D` for a development dependency, `-w` at the root of
-  a workspace and `--filter ./DIR` for a member; one command per manifest that declares the copy.
-  pnpm 12 writes the exact target as the range, pnpm 11 keeps a declared `^` or `~`. Both lock the target.
-- Remove an unused dependency: `pnpm remove --config.ignore-scripts=true NAME`, with `--filter ./DIR` for a
-  member. pnpm 11 rejects `--ignore-scripts` on `remove`; the `--config` form works on both.
-- Scripts stay off because `pnpm add` runs the build script of a newly installed release that the project
-  allows to build, and `pnpm remove` on pnpm 12 builds what is not built yet.
-
-### No command
-
-- **Refresh sets.** `pnpm update` moves every locked copy of the name, each as far as its range admits. No rule
-  for it was proven. The pnpm card of the remediation skill has the steps.
-- **Overrides.** pnpm 11 ignores them in `package.json`, and `pnpm config set` replaces the whole map.
-- Every row that fails a condition above. The reason is `template_unverified`, or `opaque_declaration` for a
-  `catalog:` or other protocol declaration.
-- pnpm 10 and older.
-
-A row without a command still names every manifest to edit in `action.edits`.
-
-### What the rule cannot see
-
-- Configuration outside the project: the user's own pnpm and npm configuration and environment variables.
-- pnpm releases other than the two the check ran on, 11.25.0 and 12.23.0.
-- An optional dependency of a locked release that had no matching version when the lockfile was written.
+- The peers of every release a plan installs, those named only in `peerDependenciesMeta` included. That
+  changes the saved candidate inputs, which slice 2 owns.
+- pnpm's own answer that the lockfile is in step with the project, for example
+  `pnpm install --frozen-lockfile --ignore-scripts` printed before the command.
+- An answer for the optional dependency that the lockfile does not show: on pnpm 11 any later command
+  installs it, and a copy the row counts as cleared can stay.
+- A pass of the check, random shapes included, in an independent review, for each pnpm version.
 
 ### Acceptance
 
-1. The check passes with real pnpm 11.25.0 and 12.23.0 for every shape, and every case of the abandoned
-   attempt's reviews is a shape or is ruled out by a shape of the same form.
-2. pnpm 10 and older, and every pnpm refresh and override, keep `template_unverified`.
-3. A project captured by an earlier build gets no pnpm command.
-4. The sample report of the Next.js application is regenerated and does not change: it is rendered without
-   the lockfile, so its pnpm rows have no command, as before.
-5. Unit tests hold each condition in place, and the capture's record is read back and refused when it names
-   an unknown kind.
+1. The check passes with real pnpm 11.25.0 and 12.23.0 for every fixed shape: no row has a command, and every
+   row gives a reason.
+2. Every pnpm row on every version has `template_unverified` or `opaque_declaration`.
+3. A row whose copy several manifests declare lists them in `action.edits`.
+4. The sample report of the Next.js application does not change: its pnpm rows had no command.

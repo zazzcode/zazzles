@@ -186,11 +186,12 @@ func usageReason(u *Usage) string {
 // fallbackAction is the action the ladder gives a removed dependency without rule 1.
 func (b *projectBuilder) fallbackAction(r *row) *Action {
 	f := r.fallback
+	s := r.subject
 	action := &Action{Class: f.class, Cwd: b.dir()}
 	if f.own != nil {
 		cc := b.commandContext()
 		action.Target, action.Change, action.ManifestEdit = f.own.target, f.own.change, true
-		action.Commands, action.CommandReason = b.ownCommands(cc, r, f.own)
+		action.Commands, action.CommandReason = b.installCommands(cc, s, f.own)
 		action.Edits = f.own.allEdits()
 		if len(f.own.recommendations) > 0 {
 			action.Recommendation = f.own.recommendations[0]

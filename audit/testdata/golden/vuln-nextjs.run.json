@@ -744,7 +744,7 @@
       },
       "copy_declarations": {
         "path": "raw/projects/1/declarations.json",
-        "sha256": "ccce222dd3df53dfbcb7c8011e3329d4f93b3b3de951f3ef4f9eafd850cb873a",
+        "sha256": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
         "scope": "declarations"
       },
       "usage_evidence": {

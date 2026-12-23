@@ -83,7 +83,7 @@
   },
   "layouts/monorepo": {
     "raw/platform.json": "b69731ebd54cf24f7d96365c57e2c4d5c00c62fa7ab4b56b70cc890fed3c661c",
-    "raw/projects/1/declarations.json": "c35e13184efc67f218766d3c11a013e5b3c3296c4c7459e1a999203c90a4d46f",
+    "raw/projects/1/declarations.json": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
     "raw/projects/1/pnpm-all.json": "0dea919612a6eab5fa116195254f785455e193e30ab728a5e2b0cc758a7e7656",
     "raw/projects/1/pnpm-lock.yaml": "55d6a65b91524997771cfd7f8f4170a6a86cdcd2f1b1ddcc46246acbcc25d564",
     "raw/projects/1/pnpm-prod.json": "0dea919612a6eab5fa116195254f785455e193e30ab728a5e2b0cc758a7e7656",
@@ -96,7 +96,7 @@
   },
   "multi": {
     "raw/platform.json": "6bf084d586dec357e85d2a6f902fcc10a3ff33a9caca43873dc049ee9d18a434",
-    "raw/projects/1/declarations.json": "b7361ba411fd7cddc290e93dafb4d93f7468c940e66af76be78454cdfc73232c",
+    "raw/projects/1/declarations.json": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
     "raw/projects/1/pnpm-all.json": "98aed81200c9c44d12b9c473aeab8a2646ecb714f086c0cf4a19c8276cb87a98",
     "raw/projects/1/pnpm-lock.yaml": "4dfdcccd22e78bcce7d0a1e306d581ee1d3fb19104900fd1e9693793882460b0",
     "raw/projects/1/pnpm-prod.json": "98aed81200c9c44d12b9c473aeab8a2646ecb714f086c0cf4a19c8276cb87a98",
@@ -123,7 +123,7 @@
   },
   "pnpm/vuln-nextjs": {
     "raw/platform.json": "54bd89fa8adc69cd48af7b8aca01bc59d924758522857d0f4028e313847a7ea6",
-    "raw/projects/1/declarations.json": "ccce222dd3df53dfbcb7c8011e3329d4f93b3b3de951f3ef4f9eafd850cb873a",
+    "raw/projects/1/declarations.json": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
     "raw/projects/1/pnpm-all.json": "98713735f463eb570967f39b00d40b1b99ceebdc8b7a8c02c606f306d3046081",
     "raw/projects/1/pnpm-lock.yaml": "bbff30fb2a71fe212de29054924809c4e88908f2040ffa6a7142218626c95a97",
     "raw/projects/1/pnpm-prod.json": "069abaa065e1daca8947012e6f2bba56884b53d5552a49bd547d3594643062a8",
@@ -131,7 +131,7 @@
   },
   "pnpm/vuln-nextjs enriched": {
     "raw/platform.json": "54bd89fa8adc69cd48af7b8aca01bc59d924758522857d0f4028e313847a7ea6",
-    "raw/projects/1/declarations.json": "ccce222dd3df53dfbcb7c8011e3329d4f93b3b3de951f3ef4f9eafd850cb873a",
+    "raw/projects/1/declarations.json": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
     "raw/projects/1/pnpm-all.json": "98713735f463eb570967f39b00d40b1b99ceebdc8b7a8c02c606f306d3046081",
     "raw/projects/1/pnpm-lock.yaml": "bbff30fb2a71fe212de29054924809c4e88908f2040ffa6a7142218626c95a97",
     "raw/projects/1/pnpm-prod.json": "069abaa065e1daca8947012e6f2bba56884b53d5552a49bd547d3594643062a8",

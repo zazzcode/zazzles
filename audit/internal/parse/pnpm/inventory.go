@@ -36,9 +36,6 @@ type inventoryPackage struct {
 	OS               yaml.Node         `yaml:"os"`
 	CPU              yaml.Node         `yaml:"cpu"`
 	PeerDependencies map[string]string `yaml:"peerDependencies"`
-	PeerMeta         map[string]struct {
-		Optional bool `yaml:"optional"`
-	} `yaml:"peerDependenciesMeta"`
 	// HasBin and RequiresBuild feed the usage scan; the lockfile records no bin names.
 	HasBin        bool `yaml:"hasBin"`
 	RequiresBuild bool `yaml:"requiresBuild"`

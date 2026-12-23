@@ -459,23 +459,6 @@ func (b *projectBuilder) installCommands(cc commandContext, s *subject, own *own
 	return commands, ""
 }
 
-// ownCommands are a row's install commands as its record prints them: installCommands, which a
-// pnpm row keeps only when the pnpm rule accepts it.
-func (b *projectBuilder) ownCommands(cc commandContext, r *row, own *ownAction) ([]string, string) {
-	commands, reason := b.installCommands(cc, r.subject, own)
-	if cc.tool != "pnpm" || reason != "" {
-		return commands, reason
-	}
-	edited := []*subject{r.subject}
-	for _, id := range own.edits {
-		edited = append(edited, b.subjects[id])
-	}
-	if !b.pnpmProven(r, edited, own.target) {
-		return nil, commandUnverified
-	}
-	return commands, ""
-}
-
 // addMove merges a plan action or step into a package row: one record per name, locations
 // merged, each location keeping its own target (the higher when a location is moved twice).
 func (r *row) addMove(a facts.RecommendationAction, b *projectBuilder) {

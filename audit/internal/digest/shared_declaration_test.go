@@ -94,11 +94,7 @@ func TestSharedDeclarationCommands(t *testing.T) {
 	plain := func(f *fixture) Input { return f.input() }
 	pnpm := func(f *fixture) Input {
 		f.project.Tool = model.Tool{Name: "pnpm", Version: "12.23.0"}
-		// The capture found a plain pnpm configuration, and the target requires nothing.
-		f.packages["zz-shared"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.3": {RequirementsKnown: true}}}
-		in := f.input()
-		in.Projects[0].PNPM = &PNPMFacts{}
-		return in
+		return f.input()
 	}
 	for _, tc := range []struct {
 		name    string
@@ -115,18 +111,15 @@ func TestSharedDeclarationCommands(t *testing.T) {
 		{"plan action, Yarn 1", sharedPlanFixture, yarn(1), sharedWeb, sharedAPI, []string{
 			"yarn --cwd packages/web add --ignore-scripts --exact 'zz-shared@1.0.3'",
 			"yarn --cwd packages/api add --ignore-scripts --dev --exact 'zz-shared@1.0.3'"}, ""},
-		{"plan action, pnpm", sharedPlanFixture, pnpm, sharedWeb, sharedAPI, []string{
-			"pnpm add --ignore-scripts --filter ./packages/web zz-shared@1.0.3",
-			"pnpm add --ignore-scripts -D --filter ./packages/api zz-shared@1.0.3"}, ""},
+		// pnpm has no confirmed template, so the row has no command and still names both manifests.
+		{"plan action, pnpm", sharedPlanFixture, pnpm, sharedWeb, sharedAPI, nil, commandUnverified},
 		// npm has no confirmed member template, so no command at all rather than one that edits
 		// only some of the declarations.
 		{"plan action, npm", sharedPlanFixture, plain, sharedWeb, sharedAPI, nil, commandUnverified},
 		{"manifest-edit step, Yarn 4", sharedStepFixture, yarn(4), sharedAPI, sharedWeb, []string{
 			"yarn --cwd packages/api add --mode=update-lockfile -D -E 'zz-shared@1.0.3'",
 			"yarn --cwd packages/web add --mode=update-lockfile -E 'zz-shared@1.0.3'"}, ""},
-		{"manifest-edit step, pnpm", sharedStepFixture, pnpm, sharedAPI, sharedWeb, []string{
-			"pnpm add --ignore-scripts -D --filter ./packages/api zz-shared@1.0.3",
-			"pnpm add --ignore-scripts --filter ./packages/web zz-shared@1.0.3"}, ""},
+		{"manifest-edit step, pnpm", sharedStepFixture, pnpm, sharedAPI, sharedWeb, nil, commandUnverified},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			in := tc.input(tc.fixture(t))

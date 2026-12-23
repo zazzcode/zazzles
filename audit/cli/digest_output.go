@@ -84,7 +84,6 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
-			in.Projects[i].PNPM = b.pnpmFacts(i, p)
 		}
 	}
 	if b.candidates != nil {
@@ -151,34 +150,11 @@ func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
 	return true, yarnlock.Line(parsed, p.Tool.Pinned)
 }
 
-// pnpmFacts is what a pnpm project's saved declarations hold for its commands, nil when they hold
-// nothing, as those of an earlier build.
-func (b bundle) pnpmFacts(i int, p model.Project) *depdigest.PNPMFacts {
-	input := b.Manifest.Projects[i].CopyDeclarations
-	if p.Ecosystem != model.EcosystemPNPM || input == nil {
-		return nil
-	}
-	saved, ok := loadCopyDeclarations(b.Raw[input.Path])
-	if !ok || saved.PNPMProject == nil {
-		return nil
-	}
-	out := &depdigest.PNPMFacts{Unproven: saved.PNPMProject.Unproven, Repeated: map[string][]string{}, MissingPeers: saved.PNPMProject.MissingPeers,
-		WorkspaceRoot: saved.PNPMProject.WorkspacePackages, Overrides: saved.Overrides, OpaqueOverrides: saved.UncapturedOverrides,
-		OverridesUnknown: !saved.PNPMOverridesChecked || len(saved.Reasons) > 0}
-	for dir, names := range saved.PNPMProject.Repeated {
-		if dir == "." {
-			dir = ""
-		}
-		out.Repeated[dir] = names
-	}
-	return out
-}
-
 // candidateFacts reduces the saved candidate inputs to what target facts and pointers read.
 func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.PackageFacts {
 	out := map[string]depdigest.PackageFacts{}
 	for name, pkg := range snapshot.Packages {
-		pf := depdigest.PackageFacts{Repository: pkg.Repository, Complete: pkg.Complete, Releases: map[string]depdigest.ReleaseFacts{}}
+		pf := depdigest.PackageFacts{Repository: pkg.Repository, Releases: map[string]depdigest.ReleaseFacts{}}
 		for version, release := range pkg.Releases {
 			// A field the registry omitted is known-empty, as the evaluator reads it and as the saved
 			// inputs write it, so a live run and its replay agree on a release that is not deprecated.
@@ -187,11 +163,7 @@ func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.P
 				no := false
 				deprecated = &no
 			}
-			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published,
-				Dependencies: release.Dependencies, OptionalDependencies: release.OptionalDependencies, PeerDependencies: release.PeerDependencies,
-				RequirementsKnown: release.DependencyReason == "" && (release.Dependencies != nil || release.Omitted("dependencies")) &&
-					(release.OptionalDependencies != nil || release.Omitted("optional_dependencies")) &&
-					(release.PeerDependencies != nil || release.Omitted("peer_dependencies"))}
+			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published}
 		}
 		out[name] = pf
 	}

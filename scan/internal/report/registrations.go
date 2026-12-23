@@ -12,6 +12,7 @@ package report
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -86,6 +87,8 @@ type registered struct {
 	w       *homeWords
 	v       *analysis.RegistrationView
 	entries map[string]*analysis.EntryPoint
+	// onLine are the entries that a reader sees as one, without function entries.
+	onLine  map[analysis.EntryLine][]string
 	objects map[string]*analysis.RegistrationObject
 	// shared are the names that two or more objects have.
 	shared map[string]bool
@@ -125,7 +128,7 @@ type provenRow struct {
 }
 
 func newRegistered(w *homeWords) *registered {
-	x := &registered{w: w, v: analysis.BuildRegistrationView(w.r), entries: map[string]*analysis.EntryPoint{}, objects: map[string]*analysis.RegistrationObject{},
+	x := &registered{w: w, v: analysis.BuildRegistrationView(w.r), entries: map[string]*analysis.EntryPoint{}, onLine: map[analysis.EntryLine][]string{}, objects: map[string]*analysis.RegistrationObject{},
 		shared: map[string]bool{}, called: map[string]bool{}, of: map[int][]*handOver{}, proven: map[string][]provenRow{}, noted: map[int]factLine{}}
 	x.problems = make([][]int, len(x.v.Definitions))
 	if len(x.v.Definitions) == 0 {
@@ -134,6 +137,10 @@ func newRegistered(w *homeWords) *registered {
 	for i := range w.r.Entries {
 		if e := &w.r.Entries[i]; x.entries[e.ID] == nil {
 			x.entries[e.ID] = e
+			if !x.function(e.ID) {
+				at := analysis.EntryLineOf(e)
+				x.onLine[at] = append(x.onLine[at], e.ID)
+			}
 		}
 	}
 	names := map[string]bool{}
@@ -181,9 +188,8 @@ func newRegistered(w *homeWords) *registered {
 		h.tied = append(h.tied, x.routes(analysis.ObjectTieEntries(row.ObjectTie, h.object, x.function))...)
 	}
 	for _, h := range x.groups {
-		h.own, h.tied = x.distinct(h.own), x.distinct(h.tied)
-		own := setOf(h.own)
-		h.tied = slices.DeleteFunc(h.tied, func(id string) bool { return own[id] })
+		h.own = x.distinct(h.own)
+		h.tied = x.further(x.distinct(h.tied), x.lineSet(h.own))
 	}
 	for _, routed := range []bool{true, false} {
 		for _, h := range x.groups {
@@ -235,14 +241,34 @@ func (x *registered) routes(ids []string) []string {
 	return out
 }
 
-// distinct sorts entries by label and keeps one of each: a route with two functions in its
-// call can be two entries, which a reader sees as one.
+// lineSet are the lines of entries, by which a reader tells them apart (analysis.EntryLine).
+func (x *registered) lineSet(ids []string) map[analysis.EntryLine]bool {
+	out := make(map[analysis.EntryLine]bool, len(ids))
+	for _, id := range ids {
+		out[analysis.EntryLineOf(x.entries[id])] = true
+	}
+	return out
+}
+
+// further are the entries of ids on none of the counted lines: a line can name one of the two
+// entries of a route, and the other one is no further route.
+func (x *registered) further(ids []string, counted map[analysis.EntryLine]bool) []string {
+	return slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return counted[analysis.EntryLineOf(x.entries[id])] })
+}
+
+// distinct sorts entries by label and keeps one of those that a reader sees as one.
 func (x *registered) distinct(ids []string) []string {
 	out := slices.Clone(ids)
 	slices.SortFunc(out, func(a, b string) int {
 		return cmp.Or(strings.Compare(x.w.label(a), x.w.label(b)), strings.Compare(a, b))
 	})
-	return slices.CompactFunc(out, func(a, b string) bool { return x.w.label(a) == x.w.label(b) })
+	seen := map[analysis.EntryLine]bool{}
+	return slices.DeleteFunc(out, func(id string) bool {
+		at := analysis.EntryLineOf(x.entries[id])
+		again := seen[at]
+		seen[at] = true
+		return again
+	})
 }
 
 // at is the registered definition that holds the operation of a finding, or -1.
@@ -411,9 +437,19 @@ func runs(row *analysis.Registration) string {
 	}[row.Placement.Runs]
 }
 
+// wholeRoutes reports that a row names every entry that a reader sees as one of its routes. In
+// app.route('/z').get(load).get(check, show) it names one of two: check runs before show, and
+// not before load.
+func (x *registered) wholeRoutes(row *analysis.Registration) bool {
+	return !slices.ContainsFunc(x.routes(row.EntryIDs), func(id string) bool {
+		return slices.ContainsFunc(x.onLine[analysis.EntryLineOf(x.entries[id])], func(other string) bool { return other != id && !slices.Contains(row.EntryIDs, other) })
+	})
+}
+
 // said are the sentences that hold for a group itself: its placement, when each of its rows
 // has the same, and the limits of its own lines. A reader read the order for the entries of
-// its rows only, so its words stand, and settle the entries, when the object ties no others.
+// its rows only, so its words stand, and settle the entries, when the object ties no others and
+// each row names every entry of its routes.
 func (x *registered) said(alone bool, groups ...*handOver) (words []factLine, settled bool) {
 	settled = alone
 	left := 0
@@ -423,7 +459,7 @@ func (x *registered) said(alone bool, groups ...*handOver) (words []factLine, se
 		for _, n := range h.rows {
 			row := &x.v.Saved.Registrations[n]
 			placed = append(placed, runs(row))
-			settled = settled && byReader(row) && runs(row) != ""
+			settled = settled && byReader(row) && runs(row) != "" && x.wholeRoutes(row)
 			left += row.LinesLeftOut
 			for _, l := range row.Limits {
 				has[l] = true
@@ -480,9 +516,9 @@ func (x *registered) facts(def int, atEntry bool) factLine {
 	if own = x.distinct(own); len(own) > 0 {
 		add(fact("Recorded for " + x.counted(own)))
 	}
-	counted := setOf(own)
+	counted := x.lineSet(own)
 	for _, h := range groups {
-		tied := slices.DeleteFunc(slices.Clone(h.tied), func(id string) bool { return counted[id] })
+		tied := x.further(h.tied, counted)
 		if len(tied) > 0 {
 			more := ""
 			if len(counted) > 0 {
@@ -490,9 +526,7 @@ func (x *registered) facts(def int, atEntry bool) factLine {
 			}
 			add(fact(more+x.counted(tied)+isAre(len(tied), " is", " are")+" recorded on {}", x.objectName(h.object)))
 		}
-		for _, id := range tied {
-			counted[id] = true
-		}
+		maps.Copy(counted, x.lineSet(tied))
 	}
 	words, settled := x.said(len(counted) == len(own), groups...)
 	switch {

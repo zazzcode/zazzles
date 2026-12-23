@@ -46,6 +46,10 @@ var registrationCaptures = []struct{ root, language, file string }{
 	// A method in a file that one page includes and that a request can open directly, which is
 	// handed over too: its own function entry reaches the operation beside the page's two.
 	{"readers", "pages", "testdata/registrations/capture/pages/findings.json"},
+	// Two routes with an optional part on one line, in JavaScript and PHP, which are two
+	// entries; a line with a handler on each side of a check; and a function that two routes
+	// call and no line registers, around one that a line does.
+	{"readers", "routes", "testdata/registrations/capture/routes/findings.json"},
 }
 
 // scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with

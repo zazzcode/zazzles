@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -13,11 +14,10 @@ import (
 // no presentation text. The Agent builds the same view on its own from the saved rule
 // (agent/internal/codescan/registration_context.go); a shared corpus holds the two equal.
 //
-// The entries are facts about lines and objects: those of the rows' entry_ids, those on the
-// rows' objects and those on the objects handed to these. None of them says that the
-// function runs for a request, and none reaches a card: a card has the entries that tracing
-// finds (homes.go). Each set is taken less the function entries whose function the
-// definition is or holds.
+// The entries are facts about lines and objects: those of the rows' entry_ids and those on the
+// rows' objects. None of them says that the function runs for a request, and none reaches a
+// card: a card has the entries that tracing finds (homes.go). Function entries are in no
+// set, since no handler is known for them, and entries with one EntryLine count once.
 
 // Runs values of a placement that put a function before or after the handlers of its entries.
 const (
@@ -30,9 +30,18 @@ const (
 	PlacementRunsUnmatched      = "answers_unmatched_requests"
 )
 
-// LimitUntiedLeftOut is the limit of a definition in a scan whose budget cut untied rows: a
-// row of it may be among them.
-const LimitUntiedLeftOut = "untied_left_out"
+// EntryLine is what a reader sees of an entry: its kind, its name and its line. A route with
+// two functions in its call can be two entries, which every count of registered functions takes
+// once: here, on the page, and in the Agent (entryLineOf in registration_context.go).
+type EntryLine struct {
+	Kind, Name, File string
+	Line             int
+}
+
+// EntryLineOf is the line of an entry, from its saved name.
+func EntryLineOf(e *EntryPoint) EntryLine {
+	return EntryLine{e.Kind, e.Name, e.Location.Span.File, e.Location.Span.StartLine}
+}
 
 // RegistrationView is the registered functions of one report, grouped by definition.
 type RegistrationView struct {
@@ -61,14 +70,9 @@ type RegisteredDefinition struct {
 	// reg:v1: IDs, sorted.
 	Rows   []int
 	RowIDs []string
-	// OwnLines are the entries of its rows' entry_ids. OnObject are the entries of its
-	// objects that the rows' object_tie names and that OwnLines does not hold, HandedOn those
-	// of the objects handed to its objects that neither holds. Each is sorted.
-	OwnLines, OnObject, HandedOn []string
-	// Placements are the placements of its rows, by registration ID.
-	Placements []DefinitionPlacement
-	// Limits are the limits of its rows, and untied_left_out when the scan cut untied rows.
-	Limits []string
+	// OwnLines are the entries of its rows' entry_ids. OnObject are the further entries of its
+	// objects that the rows' object_tie names. Each is sorted.
+	OwnLines, OnObject []string
 	// Records are the findings whose sink lies inside its span, in report order; Outcomes
 	// counts them once each.
 	Records  []int
@@ -76,12 +80,6 @@ type RegisteredDefinition struct {
 	// Kinds counts the entries of OwnLines by kind, nil when there are none: a count names
 	// the kind of its entries.
 	Kinds map[string]int
-}
-
-// DefinitionPlacement is the placement of one row of a definition.
-type DefinitionPlacement struct {
-	RegistrationID string
-	Placement      RegistrationPlacement
 }
 
 // Holding returns the index of the smallest registered definition whose span holds the
@@ -126,7 +124,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	}
 	saved, extra := registeredSource(r)
 	v.Saved = saved
-	rows, objects, untiedLeftOut := saved.Registrations, saved.Objects, saved.UntiedLeftOut
+	rows, objects := saved.Registrations, saved.Objects
 	if len(rows) == 0 {
 		return v
 	}
@@ -153,35 +151,13 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	}
 	function := func(id string) bool { e := entries[id]; return e != nil && e.Kind == FunctionEntryKind }
 	byObject := map[string]*RegistrationObject{}
-	into := map[string][]string{} // object -> the objects handed to it
 	for i := range objects {
 		byObject[objects[i].ID] = &objects[i]
-	}
-	for _, o := range objects {
-		for _, h := range o.HandedTo {
-			into[h.ObjectID] = append(into[h.ObjectID], o.ID)
-		}
-	}
-	// handedInto gives the objects handed to object, followed to the end, each once, without
-	// object itself.
-	handedInto := func(object string) []string {
-		seen := map[string]bool{object: true}
-		var out []string
-		for queue := []string{object}; len(queue) > 0; queue = queue[1:] {
-			for _, next := range into[queue[0]] {
-				if !seen[next] {
-					seen[next] = true
-					out = append(out, next)
-					queue = append(queue, next)
-				}
-			}
-		}
-		return out
 	}
 	present := func(ids []string) []string {
 		var out []string
 		for _, id := range ids {
-			if entries[id] != nil {
+			if entries[id] != nil && !function(id) {
 				out = append(out, id)
 			}
 		}
@@ -200,7 +176,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	}
 	defs := map[key]*RegisteredDefinition{}
 	var order []key
-	type sets struct{ own, object, handed map[string]bool }
+	type sets struct{ own, object map[string]bool }
 	collected := map[key]*sets{}
 	for n, row := range rows {
 		k := key{row.Definition.File, digest(row.Definition), row.Definition.StartByte, row.Definition.EndByte}
@@ -209,7 +185,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			d = &RegisteredDefinition{Span: row.Definition.Span, SHA256: k.sha, Name: row.Name,
 				ID: FunctionID(k.file, k.sha, k.start, k.end)}
 			defs[k] = d
-			collected[k] = &sets{map[string]bool{}, map[string]bool{}, map[string]bool{}}
+			collected[k] = &sets{map[string]bool{}, map[string]bool{}}
 			order = append(order, k)
 		}
 		if d.Name == nil {
@@ -218,10 +194,6 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		id := RegistrationID(row.SiteKind, row.Site.Span, digest(row.Site), &row.Definition.Span, row.ResultHanded, row.ObjectID)
 		d.Rows = append(d.Rows, n)
 		d.RowIDs = append(d.RowIDs, id)
-		d.Limits = append(d.Limits, row.Limits...)
-		if row.Placement != nil {
-			d.Placements = append(d.Placements, DefinitionPlacement{RegistrationID: id, Placement: *row.Placement})
-		}
 		c := collected[k]
 		d.Tied = d.Tied || len(row.EntryIDs) > 0 || row.ObjectTie != ObjectTieNone
 		add := func(set map[string]bool, ids []string) {
@@ -231,11 +203,6 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		}
 		add(c.own, row.EntryIDs)
 		add(c.object, ObjectTieEntries(row.ObjectTie, roster(row.ObjectID), function))
-		if row.ObjectID != nil {
-			for _, o := range handedInto(*row.ObjectID) {
-				add(c.handed, byObject[o].EntryIDs)
-			}
-		}
 		if p := row.Placement; p != nil && p.Source == PlacementSourceModel && (p.Runs == PlacementRunsBefore || p.Runs == PlacementRunsAfter) {
 			d.Tied = true
 		}
@@ -245,28 +212,20 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	})
 	for _, k := range order {
 		d, c := defs[k], collected[k]
-		// The function entries whose function this definition is or holds stand in none of
-		// its sets.
+		counted := map[EntryLine]bool{}
 		keep := func(set map[string]bool) []string {
 			out := []string{}
-			for id := range set {
-				if !d.HoldsEntry(entries[id]) {
+			for _, id := range slices.Sorted(maps.Keys(set)) {
+				if at := EntryLineOf(entries[id]); !counted[at] {
+					counted[at] = true
 					out = append(out, id)
 				}
 			}
-			slices.Sort(out)
 			return out
 		}
 		d.OwnLines = keep(c.own)
-		own := func(id string) bool { return c.own[id] }
-		d.OnObject = slices.DeleteFunc(keep(c.object), own)
-		d.HandedOn = slices.DeleteFunc(keep(c.handed), func(id string) bool { return own(id) || slices.Contains(d.OnObject, id) })
-		if untiedLeftOut > 0 {
-			d.Limits = append(d.Limits, LimitUntiedLeftOut)
-		}
-		d.Limits = sortedSet(d.Limits)
+		d.OnObject = keep(c.object)
 		slices.Sort(d.RowIDs)
-		slices.SortFunc(d.Placements, func(a, b DefinitionPlacement) int { return strings.Compare(a.RegistrationID, b.RegistrationID) })
 		kinds := map[string]int{}
 		for _, id := range d.OwnLines {
 			kinds[entries[id].Kind]++
@@ -298,12 +257,6 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		v.In[f] = v.Holding(s.File, u.Sink.SHA256, s.StartByte, s.EndByte)
 	}
 	return v
-}
-
-// HoldsEntry reports a function entry whose function the definition is or holds: it stands
-// in none of its sets of entries.
-func (d *RegisteredDefinition) HoldsEntry(e *EntryPoint) bool {
-	return e.Kind == FunctionEntryKind && sharedContains(d.Span, e.Location.Span) && (e.Location.SHA256 == "" || e.Location.SHA256 == d.SHA256)
 }
 
 // OutcomeKeys gives the counts of a definition's uses by their outcome keys, only the keys

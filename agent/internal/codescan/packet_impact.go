@@ -139,6 +139,9 @@ func (p *packetContext) fillRepairOrder() {
 		switch it.kind {
 		case repairCard:
 			row.PlaceKind = nonempty("shared_function")
+			if slices.ContainsFunc(p.cardDefinitions(it.id), func(d int) bool { return p.c.index.cards.registered.definitions[d].registers }) {
+				row.PlaceKind = nonempty("registered")
+			}
 		case repairRoute:
 			row.EntryID = &it.id
 		}

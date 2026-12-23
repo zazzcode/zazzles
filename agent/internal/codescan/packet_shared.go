@@ -64,12 +64,17 @@ type packetSharedUse struct {
 }
 
 // sharedNotes returns the fixed sentences for a saved list, or for its
-// absence: the limits of the rule and the scope of the run.
+// absence: the limits of the rule and the scope of the run. A report with
+// registered functions does list middleware, and only packet v2 says what is
+// known of it (registrationNotes).
 func sharedNotes(r report) []string {
 	if r.SharedCode == nil {
 		return []string{sharedAbsentNote}
 	}
-	notes := []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote}
+	notes := []string{sharedIntroNote, sharedListedNote}
+	if len(r.SharedCode.Registrations) == 0 {
+		notes = slices.Insert(notes, 1, sharedMiddlewareNote)
+	}
 	if q := r.SelectedScope; r.SelectedRoute != "" || q != nil && (q.File != "" || q.Route != "" || q.Kind != "" || q.ID != "") {
 		notes = append(notes, sharedEntryScopeNote)
 	}

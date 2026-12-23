@@ -60,7 +60,7 @@ func TestLogSizeLimit(t *testing.T) {
 	s := testLog(t)
 	before, _ := os.ReadFile(filepath.Join(s.dir, logFile))
 	s.size = maxLog - 10
-	if err := s.append(reported()); err == nil || !strings.Contains(err.Error(), "64 MiB, so nothing was recorded") {
+	if err := s.append(reported()); err == nil || !strings.Contains(err.Error(), "64 MiB, so nothing was recorded; stop the Code Scan work, finish the rest, and report") {
 		t.Fatalf("append = %v", err)
 	}
 	after, _ := os.ReadFile(filepath.Join(s.dir, logFile))

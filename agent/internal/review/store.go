@@ -304,7 +304,7 @@ func (s *store) append(l line) error {
 		return err
 	}
 	if s.size+int64(len(raw))+1 > maxLog {
-		return errors.New("the log would grow past 64 MiB, so nothing was recorded; ask the owner how to continue")
+		return errors.New("the log would grow past 64 MiB, so nothing was recorded; stop the Code Scan work, finish the rest, and report the full log and the open items in the pull request overview")
 	}
 	f, err := openRegular(filepath.Join(s.dir, logFile), os.O_WRONLY|os.O_APPEND)
 	if err != nil {

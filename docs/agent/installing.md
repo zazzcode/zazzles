@@ -57,6 +57,31 @@ git check-ignore -v .zazzles/runs/example.json .zazzles/ephemeral/note.md
 git ls-files --cached --others --exclude-standard -- .zazzles/specs/
 ```
 
+## Keep private files out of container images
+
+A Docker build that copies the project folder, for example with `COPY . .`,
+also copies the installed tools and the private run records under `.zazzles/`.
+Git ignore rules do not apply to it. The installer does not change your
+`.dockerignore`. Add these lines yourself, in the folder that you build from:
+
+```text
+.zazzles/
+.agents/
+```
+
+First check that the image needs nothing from these folders:
+
+```sh
+git grep -nE '\.(zazzles|agents)/' -- ':!.zazzles' ':!.agents'
+```
+
+A hit in application code, a build script or a Dockerfile, for example a step
+that reads a file from `.zazzles/`, needs an exception such as
+`!.zazzles/policies/`, with `.zazzles/*` in place of `.zazzles/`. Then build the
+image and run its checks. If a Dockerfile has a `.dockerignore` file of its own,
+such as `Dockerfile.dockerignore`, add the lines there too. Images that were
+built before still contain the files.
+
 ## Keep refactor specifications in the target
 
 Use [zazzles-spec-builder](../../agent/assets/zazzles-spec-builder/SKILL.md)
@@ -80,7 +105,11 @@ Commit these files with the target repository. Keep run artifacts private.
 
 The installer preserves existing regular files, including customized guides
 and indexes. It rejects symbolic links and incompatible file types at the
-starter paths. An update restores missing starter documents. Verification,
+starter paths. An update restores missing starter documents. It replaces a
+document only when it still has an earlier starter text word for word, and
+prints `update`. A document that you changed is never overwritten: the installer
+prints `keep` with its path, so that you can compare it with the current
+starter. Verification,
 rollback and removal leave target specifications alone. Review the target's
 own Git ignore rules before committing.
 

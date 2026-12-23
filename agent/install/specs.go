@@ -46,6 +46,15 @@ var (
 	writingTestsPHP []byte
 )
 
+//go:embed starters.sha256
+var starterTexts string
+
+// published reports whether body was the text of this starter file on the integration branch at
+// some time. starters.sha256 lists every such text, the current one included.
+func (s starter) published(digest string) bool {
+	return strings.Contains(starterTexts, digest+"  "+strings.TrimPrefix(s.path, ".zazzles/")+"\n")
+}
+
 type starter struct {
 	path string
 	body []byte
@@ -73,8 +82,16 @@ var starters = []starter{
 type starterPlan struct {
 	dirs  []string
 	files []starter
+	// updates replace an earlier starter text that nobody changed; kept names files that differ.
+	updates []starterUpdate
+	kept    []string
 	// notes say what happens with the old list of sensitive fields.
 	notes []string
+}
+
+type starterUpdate struct {
+	starter
+	before *fingerprint
 }
 
 func (t target) planStarters() (starterPlan, error) {
@@ -97,6 +114,18 @@ func (t target) planStarters() (starterPlan, error) {
 			return starterPlan{}, err
 		case !info.Mode().IsRegular():
 			return starterPlan{}, fmt.Errorf("%s is not a regular file", template.path)
+		default:
+			found, err := t.fingerprint(template.path)
+			if err != nil {
+				return starterPlan{}, err
+			}
+			switch {
+			case found.Digest == digest(template.body):
+			case template.published(found.Digest):
+				plan.updates = append(plan.updates, starterUpdate{template, found})
+			default:
+				plan.kept = append(plan.kept, template.path)
+			}
 		}
 	}
 	return plan, nil
@@ -122,6 +151,11 @@ func (p starterPlan) seed(t target) error {
 			return err
 		}
 	}
+	for _, u := range p.updates {
+		if err := t.replace(u.path, u.before, u.body, u.before.Mode); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -140,6 +174,12 @@ func (p starterPlan) say(out io.Writer, prefix string) {
 		case strings.HasPrefix(template.path, ".zazzles/standards/"):
 			newStandard = true
 		}
+	}
+	for _, u := range p.updates {
+		fmt.Fprintf(out, "%supdate %s: it was an earlier starter text that nobody changed\n", prefix, u.path)
+	}
+	for _, name := range p.kept {
+		fmt.Fprintf(out, "keep %s: it is neither the current starter text nor an earlier one that the installer knows\n", name)
 	}
 	for _, note := range p.notes {
 		fmt.Fprintln(out, note)

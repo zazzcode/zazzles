@@ -53,7 +53,9 @@ The npm request holds only the package name and goes to a registry Audit already
 address on `github.com` with exactly an owner and a repository of `[A-Za-z0-9_.-]`, neither `.`
 nor `..`, is used. For npm the forms `https`, `git+https`, `git`, `git+ssh`, `ssh` and
 `github:owner/repo` and `owner/repo` are read. Packages of one repository share one lookup. A repository speaks only
-for packages mapped to it: its advisory about another package is ignored.
+for packages mapped to it: its advisory about another package is ignored. An entry that names no
+package is matched as a near miss (section 5, principle 7) for each package mapped to it, and an
+advisory without entries is `undecided` for each.
 
 **Split repositories.** A small table in the code maps a vendor's split packages to the repository
 that publishes: `symfony/*` to `symfony/symfony`, `illuminate/*` to `laravel/framework`, `twig/*`
@@ -131,35 +133,38 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
 1. **Clear needs a reason.** A version is `clear` only when it is outside every alternative of the
    range and in no gap, or when a named fix clears it. Any other version inside an alternative is
    `affected`. What the text does not settle is `undecided`.
-2. **A fix clears** the rest of its minor version; between two fixes of one minor version nothing is
-   settled. It clears the rest of
-   its major version when it is the highest fix there and an alternative with an upper bound ends
-   at it or below it in that major version; without one, that rest is `undecided`. In an
-   alternative without an upper bound, the highest fix of its own entry clears everything after it.
-   A fix at or below an alternative's lower bound never clears that alternative. A fix does not
-   settle the rest of a minor or major version in which the alternative itself ends later: up to that
-   end it is `undecided`. When the lower
-   bound lies in the fix's own major version, the range speaks for that line, and only the fixes of
-   its own entry count. A version that is both the end of a range and its fix is `undecided`.
+2. **A fix clears** the rest of its minor version; between two fixes of one minor version nothing
+   is settled. It clears the rest of its major version when it is the highest fix there and an
+   alternative with an upper bound ends at it or below it in that major version; without one, that
+   rest is `undecided`. In an alternative without an upper bound, the highest fix of its own entry
+   clears everything after it. A fix at or below an alternative's lower bound never clears that
+   alternative. A fix does not settle the rest of a minor or major version in which the alternative
+   itself ends later: up to that end it is `undecided`. When the lower bound lies in the fix's own
+   major version, the range speaks for that line, and only the fixes of its own entry count. A
+   version that is both the end of a range and its fix is `undecided`.
 3. **A gap** is `undecided`: the versions past an alternative's upper bound, or past an exactly
-   listed version, and below the entry's lowest fix at or above that bound. When a later alternative
-   of the entry starts before that fix, there is no gap.
+   listed version, and below the entry's lowest fix at or above that bound. When a later
+   alternative of the entry starts before that fix, there is no gap.
 4. **Alternatives.** `;` and `||` separate them. A comma, a space or `and` joins one lower and one
-   upper bound; when two bounds have the same direction or the joined interval would be empty, a new
-   alternative starts.
+   upper bound; when two bounds have the same direction or the joined interval would be empty, a
+   new alternative starts.
 5. **A placeholder** such as `16.3.?` makes the versions of that line `undecided`. What follows the
-   line is decided as after a fix in it. It is never named as a fix. An exactly listed version stays `affected`.
-   A short version such as `15` or `<= 1.5` means that version; the rest of its line is `undecided`.
+   line is decided as after a fix in it. It is never named as a fix. An exactly listed version
+   stays `affected`. A short version such as `15` or `<= 1.5` means that version; the rest of its
+   line is `undecided`.
 6. **Unreadable text** makes the whole line `undecided`, except from the advisory's highest fix on
-   when every fix is readable, and only in a major version for which the same entry names a fix. A fix text with other words in it names no fix, and from its version
-   on nothing is settled; words such as "none" mean that there is no fix. Text or lists far beyond
-   what publishers write are not read, so that they cannot slow a run.
+   when every fix is readable, and only in a major version for which the same entry names a fix. A
+   fix text with other words in it names no fix, and from its version on nothing is settled; words
+   such as "none" mean that there is no fix. Text or lists far beyond what publishers write are not
+   read, so that they cannot slow a run.
 7. **Names.** The entry's name must equal the package's, normalized as Audit does, or do so after
-   removing a trailing `/`, an `owner/` prefix and a `.js` suffix. The ecosystem must be equal, `other`
-   or empty. Case is ignored only for a near miss. Unless both are exact, `affected` becomes `undecided`, and such an entry counts only
-   when the advisory has no exact one for the package. All fixes used are fixes of this package.
-8. **Order.** Versions are ordered as Audit orders the ecosystem, without build or local labels. An installed version that cannot be
-   ordered (`dev-main`) is `undecided` for each advisory of the package.
+   removing a trailing `/`, an `owner/` prefix and a `.js` suffix. The ecosystem must be equal,
+   `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
+   becomes `undecided`, and such an entry counts only when the advisory has no exact one for the
+   package. All fixes used are fixes of this package.
+8. **Order.** Versions are ordered as Audit orders the ecosystem, without build or local labels. An
+   installed version that cannot be ordered (`dev-main`) is `undecided` for each advisory of the
+   package.
 
 **Table.** `audit/internal/publisher/testdata/cases.txt` lists advisory, installed version, result
 and named fix. It holds the recorded forms of section 2, every case of the design reviews, and
@@ -183,7 +188,7 @@ would block every version; the report says so.
 
 | File | Change |
 |---|---|
-| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`, and a range or fix that is too long is saved as unreadable, never cut. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
+| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names and those that name no package: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`, and a range or fix that is too long is saved as unreadable, never cut. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
 | `findings.json` | Optional top-level `publisher_advisories`: state, time span, counts of repositories and packages, `not_checked[]`, `undecided[]`. Advisory: `source: "publisher"`, `publisher_only`, `publisher` (repository, original range, publication date). `totals.publisher_only` by severity and `totals.publisher_not_compared` |
 | `dependencies.jsonl`, `remediation.json`, copies | No new field. They carry the advisory ID as for any other finding |
 | `evidence.json` | Only when the object is present: one source row `publisher` for each project and scope, and the existing disagreement `advisory_absent_from_source` with `publisher` as the claiming source |
@@ -206,7 +211,8 @@ would block every version; the report says so.
 - **Fix of the record.** The named fixes of a package's publisher are folded into
   `Library.Fix` as `fillFixes` does it: with the library itself as `package`, the highest needed fix
   wins, and the source is `publisher`. This repeats until the target is `clear` for every saved
-  publisher advisory of that package, also those that do not cover the installed version. When no
+  publisher advisory of that package, also those that do not cover the installed version, but not
+  those whose whole line is `undecided`, which section 5 keeps out of target selection. When no
   named fix achieves that, the record has no target. An ID is in `unresolved` exactly when the final
   target, or the installed version without one, is `affected` or `undecided` for its advisory.
   When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
@@ -248,7 +254,7 @@ OSV-style intervals have no exclusive lower bound, so `>2` also rejects 2 itself
 |---|---|---|---:|---|---|
 | 1 Contract | `audit-publisher-advisories` | `stage` | 3 | None | docguard |
 | 2 Read ranges and match | `audit-publisher-match` | slice 1 | 8 | Design review | Recorded entries of section 2; no network code; no caller yet |
-| 3 Fetch, map, save | `audit-publisher-fetch` | slice 2 | 30 | Matching | Every state; no request for a private package; token never saved |
+| 3 Fetch, map, save | `audit-publisher-fetch` | slice 2 | 30 | Matching | Every state; an entry without a package name; no request for a private package; token never saved |
 | 4 Findings, totals, fix, evidence, queries, compare | `audit-publisher-findings` | slice 3 | 40 | Saved answers | A1, A2, A4, A5, A9, A11; old bundles keep their bytes |
 | 5 Targets and plan | `audit-publisher-targets` | slice 4 | 12 | Findings | A3 in all ecosystems |
 | 6 Report text and guides | `audit-publisher-report` | slice 5 | 25 | #525 merged to `stage`, or merged into this branch once reviewed | Verdict, run conditions, actions, marks, limits |
@@ -276,19 +282,22 @@ All with recorded answers and no live network.
   (`TestMatchRecorded`).
 - [ ] A3: A release that a publisher's advisory covers is neither recommended nor shown as the fix,
   with and without `--remediation-facts`; a Python plan names `urllib3` 2.8.1;
-  marked 4.0.8 gets 4.0.10 and next 15.3.0 gets 15.5.31, not a placeholder
+  marked 4.0.8 gets 4.0.10; next 15.3.0 gets 15.5.31 from the advisories that name it, never a
+  placeholder, and not 15.5.31 when a saved advisory has only the fix `15.5.?`
   (`TestPublisherTargets`, `TestPublisherFix`).
 - [ ] A4: The advisory is in the report, `findings.json`, the plan and `audit query advisories`,
   marked, and is counted once, also with two versions and two projects, and the copies of
   both versions are `affected` (`TestPublisherCounts`).
-- [ ] A5: An older bundle reads as not checked, validates and replays with the bytes it has.
+- [ ] A5: An older bundle reads as not checked, validates and replays with the bytes it has
+  (`TestPublisherAbsent`).
 - [ ] A6: A package without a readable source is listed, and no text calls the result clean without
   that note. `symfony/http-foundation` is checked with `symfony/symfony` (`TestPublisherMap`).
 - [ ] A7: No request is made for a package that is not public. The token appears in no file, no
   output and no request but those to `api.github.com` (`TestPublisherPrivacy`).
 - [ ] A8: Rate limit, offline, 404, 403, redirect, second page and broken answer each give their
   state, and none reads as clean (`TestPublisherStates`).
-- [ ] A9: `ingest --raw` replays the findings offline; a changed raw file is refused.
+- [ ] A9: `ingest --raw` replays the findings offline; a changed raw file is refused
+  (`TestPublisherReplay`).
 - [ ] A10: Every range form of section 2 is read as described or is `undecided`; none is silently
   empty (`TestReadRange`).
 - [ ] A11: `audit compare` does not call a publisher's advisory cleared without a check after; a

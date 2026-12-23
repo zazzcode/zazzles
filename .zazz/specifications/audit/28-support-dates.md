@@ -1,0 +1,211 @@
+# Dependency Audit 28: Show until when a version line gets security fixes
+
+**Issue:** #499
+**Feature:** Dependency Audit (`audit/`), [series index](README.md)
+**Integration branch:** `stage`
+**Delivery topology:** one stack of five draft pull requests ([slices](#8-slices))
+**Drafted:** 2026-12-23
+**Evaluator change:** none. No recommended version, order, count or exit code changes.
+
+## 1. Outcome
+
+For every direct dependency, Audit says until when the installed version line gets security fixes,
+and the same for each version it proposes: the fix, the target and every alternative. When no date
+is known it says "unknown". It warns when a line has ended or ends within twelve months. When the
+target is on an older line, it also names the newest release that the release age allows.
+
+The owner decided (2026-12-23): Audit only **shows** the date; the publisher's own date wins where
+two sources differ; "unknown" never reads as supported.
+
+## 2. Source, measured 2026-12-23
+
+[endoflife.date](https://endoflife.date/docs/api/v1/) lists release lines and their end dates. Its
+data is under the MIT licence, which asks for the copyright notice in copies. One public document
+(`/api/v1/products/full`, 3.1 MB) holds all 490 products with their package URLs.
+
+| Question | Result |
+|---|---|
+| How many products name an npm, PyPI or Packagist package? | 56, with 31 npm, 5 PyPI and 21 Composer package URLs and 601 lines. Express, React, Next.js, Django, Laravel and Twig are there. Flask, SQLAlchemy, Doctrine and Mongoose are not |
+| Is a similar name safe? | No. The product `mongodb` is the server, not the npm driver. It has no npm package URL |
+| Does every line have an end date? | No. 66 lines are listed as supported without a date, such as React 15 to 19. 52 are ended without a date |
+| What does the date mean? | The last day of the last free support phase. The site calls a line ended from the day after |
+| Is it always the publisher's date? | No. It has no date for Express 4, for which [Express states December 2027](https://expressjs.com/en/support/). It names no Composer package for Symfony. Next.js 15, Django, Laravel, Angular and Symfony agree |
+
+## 3. A snapshot in the binary, no request
+
+| | Snapshot built into Audit | Request during the run |
+|---|---|---|
+| Data leaves the machine | Nothing | Which packages a project uses, unless the whole list is read |
+| Offline, replay, tests | The same everywhere | Needs a cache, states and saved answers |
+| Age | As old as the last refresh | Hours |
+| Precedent | [Runtime schedules](19a-schedule-provenance.md) work this way | Advisories |
+
+Support dates change a few times a year and are published long before they take effect, so Audit
+uses a snapshot. It is refreshed together with the runtime schedules. There is no flag, no cache
+and no network state. More than 90 days after its retrieval date the snapshot is `stale`, and the
+output says so. A package or line that is missing from it is `unknown`.
+
+**Files**, in a new package `audit/internal/support`:
+
+- `support-dates.json`: the generated snapshot that is built in, with the schema
+  `zazzles.audit.support-dates/v1`.
+- `testdata/sources/endoflife.json`: the 56 products reduced to name, package URLs, the name of
+  the `eol` phase, and per line name, `isEol` and `eolFrom`.
+- `testdata/sources/publishers.json`: what publishers state themselves (section 4).
+- `testdata/sources/sources.json`: address, version, digest, licence and retrieval date of each.
+- `LICENSE-endoflife.date`: the MIT notice.
+
+A test generates the snapshot from these files and compares it byte for byte. A maintainer downloads
+the full document by hand, and an opt-in test reduces it. The [contributor
+guide](../../../docs/contributing.md) gets the steps. No test uses the network.
+
+## 4. Which date counts
+
+**"Security fixes" means the last phase that is free for everyone**, the source's `eol` phase. Its
+name differs by product ("Security Support", "Maintenance LTS", "Critical Support"). The generator
+accepts only the names listed in its code, so a new name is read by a person first. The end of active
+support (`eoas`) is not used, because security fixes continue. Paid support (`eoes`) is not used and
+never extends a line; the documentation says so.
+
+**The publisher wins.** `publishers.json` holds, per publisher, the page address, the day it was read,
+a short note of what the page states, and the lines with their dates as stated. A month stays a month.
+Its date replaces the other source's date for that line. When the two exclude each other, the row also
+keeps the replaced date in `other_until`. A line the publisher does not date keeps the date of
+endoflife.date. Only a stated date counts: Audit does not calculate one from a policy such as "two
+years". Read for the first snapshot: Next.js, Express, Django, Laravel, Angular and Symfony.
+
+**Which package.** Only the exact package URL that a source states, compared after the ecosystem's
+name normalization. A publisher record can state further packages, with the evidence: Symfony's
+`composer.json` declares the components it `replace`s at `self.version`, so they share its lines.
+The same holds for `illuminate/*` in `laravel/framework`. All others stay unknown, also when the name
+is close (`react-dom`). An npm alias is looked up by the real package name. A git, URL or path
+dependency is not a registry release and is `unknown`.
+
+**Which line.** A line matches when its numbers are the first numbers of the version. The longest match
+wins, so `3.2.1` belongs to `3.2` and not to `3`, and `2.10` never matches `2.1`. A prerelease is
+`unknown`, except on a line that has ended. A version without a listed line is `unknown`, also when a
+neighbouring line is listed.
+
+## 5. Status
+
+The status is computed for the saved assessment time (`generated_at`), in UTC.
+
+| Status | Meaning |
+|---|---|
+| `supported` | A stated end more than twelve months away |
+| `ending` | A stated end within twelve months. For an end that is only a month, from twelve months before its first day until the month is over |
+| `ended` | The last day has passed, or the source says "ended" without a date |
+| `unknown` | Everything else, always with a reason |
+
+| Reason of `unknown` | Meaning |
+|---|---|
+| `no_policy` | No source names this package |
+| `line_not_listed` | The package is known, the version's line is not |
+| `no_end_date` | The source lists the line as supported and states no end. This is not `supported`, because nobody has said until when |
+| `prerelease` | A prerelease of a line that has not ended |
+| `not_a_release` | A git, URL, path or workspace dependency, or a version that cannot be read |
+
+An unknown date is never guessed from a recent release, a missing deprecation notice or a
+neighbouring line.
+
+## 6. Data
+
+**One support object**, the same everywhere:
+
+```json
+{"status": "ending", "line": "15", "until": "2027-01-31",
+ "source": "https://nextjs.org/support-policy", "checked": "2026-12-23"}
+```
+
+`until` is the last day (`YYYY-MM-DD`) or month (`YYYY-MM`) with security fixes. `reason` is present for
+`unknown`. `line`, `until`, `source` and `checked` are absent when there is none.
+
+| File | Change |
+|---|---|
+| `raw/run.json` | Optional `support_dates`: `sha256` and the whole snapshot inline, as `runtime_schedules` does |
+| `findings.json` | Optional `projects[].support`: `as_of`, `snapshot` (its ID), `retrieved`, `stale` and `packages[]` |
+| `dependencies.jsonl` | A `dependency` record gets `support` with `installed`, `target` and `newest`; each alternative gets its own `support` |
+
+- **`packages[]`** has one row for each direct dependency and installed version: `name`, `version`,
+  `scope`, `support`, `proposed[]` and `newest`. Unknown rows are listed too. Where the saved files do
+  not say which packages are direct, as in a plain requirements file, every installed package is
+  listed and marked `directness_unknown`. A project without a readable lockfile has the reason instead
+  of rows.
+- **`proposed[]`** lists the versions Audit proposes for that package, each with its `support` and a
+  `role`: `fix` (the record's own fix), `recommended` or `alternative` (from `remediation.json`). This
+  is where Python and PHP targets are, since those projects have no records in `dependencies.jsonl`.
+- **`newest`** has `version`, `published`, `support` and `affected`. It is written when the target, or
+  without a target the installed version, is on an older line than the newest release. A line is the
+  source's line when both versions have one, else the major version (below 1.0 the minor version). The
+  release must be stable, not deprecated or withdrawn, and old enough for the project's release age.
+  `affected` says whether a known advisory covers it, and is absent when that was not checked. The data
+  comes from the saved candidate inputs, so `newest` needs `--remediation-facts`. When a package's
+  list of releases is missing or incomplete, `newest_reason` says so. It is information, not advice.
+- **Replay.** `ingest --raw`, `audit enrich` and `audit report` use the snapshot saved in the bundle,
+  never the one in the binary. Its digest is checked. A bundle without it gets no support fields, keeps
+  its bytes, and reads as "not recorded".
+- **Schemas** stay at their versions with optional fields.
+- **Limits.** A record stays within its size limit; if needed, `source` and `checked` are left out
+  first, never a status. They remain in `findings.json`.
+
+## 7. Reports
+
+Written in the last slice, on top of the texts of #525. A row in `digest.md` states the end for the
+installed version, the target and the alternatives, the newest release, and "unknown" where nothing is
+known. New flags `support-ended` and `support-ending` mark a row whose target is affected. `summary.md`
+and `report.html` list the direct dependencies on an ended or ending line apart from the findings, also in
+a project without findings, and count the unknown ones. They name the snapshot's date and say when it is
+stale.
+
+## 8. Slices
+
+| Slice | Branch | Base | Est. counted | Prerequisites | Boundary checks |
+|---|---|---|---:|---|---|
+| 1 Contract | `audit-support-dates` | `stage` | 3 | None | docguard |
+| 2 Snapshot and lookup | `audit-support-snapshot` | slice 1 | 12 | Design review | A2, A3, A4, A7; no caller yet |
+| 3 Save and list | `audit-support-findings` | slice 2 | 18 | Lookup | A1 for installed and proposed, A5, A6, A8 |
+| 4 Records in `dependencies.jsonl` | `audit-support-records` | slice 3 | 10 | Saved snapshot | A1, A5 for records |
+| 5 Reports | `audit-support-report` | slice 4, with #525 | 20 | #525 merged to `stage`, or merged into this branch | A9 |
+
+Slice 2 owns the snapshot schema, slice 3 the findings and run schemas, slice 4 the record schema.
+After slices 3 and 4 the data is in the files and the reports do not mention it yet.
+
+## 9. Acceptance
+
+- [ ] A1: At 2026-12-23, `next` 13 is `ended` (2024-12-21), 15.5.31 is `ending` (2027-01-31, source
+  nextjs.org) and 16.4.6 is `ending` (2027-10-22), each with source and date (`TestSupportNext`).
+- [ ] A2: Before, on and after an end day, an end month and the twelve-month limit the status is as in
+  section 5 (`TestStatus`).
+- [ ] A3: `mongodb` and `react-dom` on npm are `no_policy`. `symfony/http-foundation` 5.4 ends 2029-02
+  and `symfony/polyfill-mbstring` is `no_policy`. React 18 is `no_end_date`. Express 4 ends 2027-12
+  from expressjs.com. No unknown result has a date or the word "supported" as status (`TestLookup`).
+- [ ] A4: The generated snapshot equals the committed one. A changed source file, an unlisted phase
+  name, a duplicate package or a malformed date fails (`TestSnapshotGenerated`, `TestGenerateRejects`).
+- [ ] A5: Recommendations, targets, order, counts and exit code are the same with and without the
+  snapshot (`TestSupportChangesNoTarget`).
+- [ ] A6: A replay months later, and with another snapshot in the binary, gives the same bytes. A changed
+  saved snapshot is refused. An older bundle keeps its bytes (`TestSupportReplay`).
+- [ ] A7: The package makes no request and has no import that could (`TestNoNetwork`).
+- [ ] A8: `newest` skips a release that is too new, deprecated or a prerelease, names 16.x beside a 15.x
+  target and 8.x beside `mongodb` 2.2, and is absent when the target is on the newest line
+  (`TestSupportNewest`).
+- [ ] A9: The digest and both reports show the dates, the warning, "unknown" and a stale snapshot; an
+  older bundle says "not recorded" (`TestSupportReport`).
+
+**Out of scope:** changing a recommendation because of a date, transitive dependencies, a request for
+current dates during a run, paid support, runtimes (they have their own schedules), and the remediation
+skill.
+
+## 10. Question for the owner
+
+What is built does not depend on the answer.
+
+| Question | Built now | Recommendation |
+|---|---|---|
+| Q1: Should packages that no source names, such as `react-dom` or `@angular/common`, get the dates of their main package? | No, they are "unknown" | Add them later one publisher at a time, only with the publisher's own statement that they share its versions |
+
+## 11. For the remediation skill
+
+`projects[].support.packages[]` in `findings.json` for all ecosystems: `support`, `proposed[]` and
+`newest`. For npm, pnpm and Yarn also `support` and `alternatives[].support` in `dependencies.jsonl`.
+An absent object means that the bundle did not record support dates, not that a line is supported.

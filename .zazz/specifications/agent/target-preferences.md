@@ -23,9 +23,10 @@ project's own code and never stops the work.
 
 ## 3. Invariants
 
-- A seeded file is written only when it is missing. An existing file, edited or not, stays byte-identical and keeps its
+- A seeded file is written only when it is missing, or when it still has an earlier starter text
+  ([starter file updates](starter-file-updates.md)). Any other existing file stays byte-identical and keeps its
   inode, mode and modification time through install, refresh, verify, rollback and remove.
-- An existing `index.yaml` is never replaced. When an upgrade adds a starter beside it, the installer lists the new file
+- An `index.yaml` that the team edited is never replaced. When an upgrade adds a starter beside it, the installer lists the new file
   and asks the operator to review the routes, as it does today.
 - `Not decided` means unknown. The agent looks in the project, follows what the project shows, records a question when
   it shows nothing, and continues. It never writes a preference itself; it may propose one in its report.

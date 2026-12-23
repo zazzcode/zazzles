@@ -79,7 +79,8 @@ agent/install/install.sh install --target ./my-application --report-default-view
 2. If the file is absent, seed the existing version and logging policy. Write an explicit choice
    when requested. With no flag leave the key absent and document the default in a starter comment.
    The framework installer owns seeding. Standalone Scan and Audit never create settings.
-3. Preserve existing project settings byte for byte on install, refresh, verify, rollback and removal.
+3. Preserve edited project settings byte for byte on install, refresh, verify, rollback and removal. A file that still
+   has an earlier starter text is renewed ([starter file updates](agent/starter-file-updates.md)).
    Accept a matching flag on refresh. If the flag conflicts with the effective value, stop before
    mutation and tell the owner to edit `reports.default_view` in the target. A missing key means
    `rows` even on refresh. Owners can change that one field and regenerate HTML at any time.

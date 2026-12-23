@@ -144,7 +144,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return operational(stderr, err)
 	}
 	f.Remediation = &model.Remediation{}
-	b.candidates = newCandidateEvidence(detail, env, rc)
+	b.candidates = newCandidateEvidence(detail, env, rc, b.publisherAnswers())
 	enrichFindings(&f, b.publisherAnswers(), detail, env, rc, stderr)
 	walk := b.assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)

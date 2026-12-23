@@ -40,7 +40,7 @@ type enrichmentFlags struct {
 
 func (o *enrichmentFlags) bindPublisher(fs *flag.FlagSet) {
 	fs.BoolVar(&o.publisher, "publisher-advisories", false,
-		"read the advisories each installed public package's own GitHub repository publishes (not finished: the report does not mark them or list what was not checked, and a recommended version can be affected by one)")
+		"read the advisories each installed public package's own GitHub repository publishes (not finished: the report does not mark them or list what was not checked)")
 }
 
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
@@ -185,7 +185,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		// Enrich publishes adaptive targets for both the new candidate assessment and the
 		// captured lifecycle rows. The latter keep their original assessment time and snapshot.
 		b.legacyRuntimeTargets, b.legacyLifecycleRows = false, false
-		b.candidates = newCandidateEvidence(options, env, rc)
+		b.candidates = newCandidateEvidence(options, env, rc, b.publisherAnswers())
 		if b.Manifest.RuntimeLifecycle != nil {
 			b.Manifest.LifecycleReplayedBy = lifecycleReplayEnrich
 		}

@@ -32,9 +32,17 @@ repositories. Semgrep Pro and Bearer Pro would probably find more.
   copy of three.js. Test files were scanned. CodeQL used its own exclusions instead.
 - **Scoring:** the same [counting rules](comparison-results.md#counting-rules) and keys. A result counts when the file and
   the kind of weakness match and it is at most three lines away.
-- **Kinds were matched by what a rule detects.** Five rule names were added to the [matcher](match-scanner-results.py) after
-  the tuned Semgrep and OpenGrep runs, because it did not know them: `node_ssrf`, `express_lfr`,
-  `non-literal-fs-filename`, `WarnSystemExec` and `WarnCryptoFunc`. Each only helps those two scanners.
+- **Kinds were matched by what a rule detects.** Eight rule names were added to the [matcher](match-scanner-results.py) for
+  these runs, because it did not know them. Each one only adds found rows.
+
+  | Rule name | Helps | Rows it adds |
+  |---|---|---|
+  | `node_ssrf` | Semgrep CE, OpenGrep | `JS-SSRF-01`. For OpenGrep also `OOPS-SSRF-01` |
+  | `non-literal-fs-filename` | Semgrep CE, OpenGrep | `JS-PATH-02` |
+  | `express_lfr` | OpenGrep | `JS-PATH-03` |
+  | `insecure-document-method`, `insecure-innerhtml` | Semgrep CE, OpenGrep | `OOPS-XSS-01` |
+  | `lang_logger`, in place of `logger_leak` | Bearer | `OOPS-LOG-01`, `OOPS-LOG-02` |
+  | `WarnSystemExec`, `WarnCryptoFunc` | Semgrep CE, OpenGrep | None: other rules already match those rows |
 - **vuln-django-play-plus** is matched by CWE instead: [how](scanner-runs-20261222.md#how-vuln-django-play-plus-was-scored).
 - **OWASP BenchmarkPython** is an eighth target with the same setups and its own scoring:
   [how](scanner-runs-20261222.md#owasp-benchmarkpython).
@@ -61,8 +69,9 @@ repositories. Semgrep Pro and Bearer Pro would probably find more.
 | Rules | The wide rule set, with `taint_interfile: true` added to each of its 203 taint rules |
 
 The options are Semgrep's, plus `--taint-intrafile` (follows values between functions of a file) and `--enable-interfile`
-(follows values between files). The second works only for rules that ask for it, which is why the flag was added. Nothing
-else in a rule was changed.
+(follows values between files). OpenGrep has no `--oss-only` or `--metrics`, and it ran without `--timeout-threshold 0`: no rule
+timed out. `--enable-interfile` works only for rules that ask for it, which is why the flag was added. The 10 taint rules that carried
+Semgrep's `interfile` option have `taint_interfile` in its place, because OpenGrep rejects a rule with both. Nothing else in a rule was changed.
 
 **OpenGrep's own rules are not in the tables.** Its repository was last changed on 2025-01-26. In a first run they
 found 12 known weaknesses in Juice Shop where a set of 28 Semgrep packs found 19, 3 in OopsSec where the packs found 2, and as many
@@ -132,8 +141,19 @@ out audit queries and test folders.
 - `main` of each copy is the unmodified pinned revision, with the application's own workflows turned off. The branch
   `codeql-tuned` adds one workflow file and nothing else.
 - **The audit suites ran separately**, from the branch `codeql-audit`, because the Security Lab's `configs/audit.yml` failed: it names
-  a Rust suite that does not exist. Only the JavaScript and Python audit suites were loaded, with local input untrusted. They
-  added one known weakness, `VAP-32` in vulnapp-python. The tuned column holds the results of both runs.
+  a Rust suite that does not exist. Only the JavaScript and Python audit suites were loaded, with local input untrusted. The
+  tuned column holds the results of both runs.
+- **What the audit suites add to the tuned column.** They are our addition to the Security Lab's configuration, and they report
+  a risky call whether or not input reaches it.
+
+  | Target | Security Lab configuration alone | With the audit suites, as published |
+  |---|---:|---:|
+  | vulnapp-python | 27 (7) | 28 (9) |
+  | vuln-django-play-plus | 46 (8) | 49 (12) |
+  | BenchmarkPython | 239 (156), score 22.1 | 256 (184), score 20.9 |
+
+  Juice Shop, OopsSec Store and capital do not change. On BenchmarkPython the added false positives outweigh the added detections, so
+  **the published score of tuned CodeQL is 1.2 lower than that of the Security Lab's configuration alone.**
 
 **CodeQL cannot analyze PHP**, so DVWA and VulnerableSymfony have no result.
 

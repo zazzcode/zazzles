@@ -22,7 +22,8 @@ parentheses. Runs of 2026-12-22.
 | [vuln-django-play-plus](https://github.com/zazzcode/vuln-django-play-plus), our lab | 201 | | 63 (15) | 68 (18) | 39 (12) | 42 (8) | 49 (12) |
 
 A number without parentheses means that false positives were not measured for that application. The scanners are tuned with more free
-rules and stronger settings. CodeQL has two columns, because GitHub's own setup is what most people run. The Code Scan
+rules and stronger settings. CodeQL has two columns, because many people run it as GitHub sets it up. Out of the box is GitHub's
+default setup with its extended set of queries, which finds more than the set that GitHub turns on first. The Code Scan
 column is empty until it is run on these applications again. [Its earlier results](#earlier-runs-with-code-scan) are below.
 
 **False positives** are results on code that the answer key lists as safe: 11 places in capital, 36 in vulnapp-python and 98 in
@@ -102,6 +103,8 @@ The rates are averages over 14 kinds of weakness, which is OWASP's method. That 
 - **Generated code is not real code.** A good score here does not promise one on an application.
 - **The test is public and early.** Scanner makers may have tuned for it, and this is version 0.1.
 - **The setups are the tuned ones above.** The extra Bearer rules, which we wrote for Flask among others, apply here too.
+- **Our tuning lowers CodeQL's score here.** Tuned CodeQL is GitHub Security Lab's configuration plus audit queries that we added.
+  Without them it detects 239 (156) and scores 22. [What they add](../../.zazz/evaluation/scanner-test-configuration.md#codeql)
 
 [Results of each scanner](../samples/benchmark-python/README.md)
 

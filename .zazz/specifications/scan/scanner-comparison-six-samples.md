@@ -44,7 +44,8 @@ the [test configuration](../../evaluation/scanner-test-configuration.md).
 
 ## Pull request
 
-One pull request to `stage`: the tables, the keys and the saved results that they link to. About 37 counted files. The 72 saved result and
+One pull request to `stage`: the tables, the keys and the saved results that they link to. About 39 counted files, with the
+found list and the scoring tests that the first review added. The 72 saved result and
 provenance files are declared as generated: `write-sample-copies.py` writes them from the raw output, and `--check` compares them.
 
 ## Out of scope

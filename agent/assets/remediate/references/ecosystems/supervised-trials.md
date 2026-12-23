@@ -33,13 +33,14 @@ An advisory that is only missing from the list proves nothing.
    [`coverage`](#check-both-scopes) on both.
 2. Commit the trial. Capture that commit in the same way and run `coverage` again.
    Point 1 holds when `audit run` did not end with exit 3 and every pass in
-   `projects[].passes[]` is `audited` with exit 0. A planning hold, such as
-   `flat_directness_unknown`, does not change that. A line or package that Audit
-   did not audit stays open:
+   `projects[].passes[]` is `audited` with exit 0 or 1. Exit 1 only means that the
+   pass found advisories. A planning hold, such as `flat_directness_unknown`, does
+   not change that. A line or package that Audit did not audit stays open:
    [look it up](../dependencies.md#look-up-a-package-that-audit-does-not-check).
 3. For each scope run
    `audit compare --before BASE --after TRIAL --format evidence` and read
-   `comparisons[].tracking.advisories[]`. `remediated` shows points 2 and 3.
+   `comparisons[].tracking.advisories[]`. `remediated` shows points 2 and 3, also
+   with the reason `binding_not_bound`, which is usual for an unsigned capture.
    `unverified` is undecided, not fixed. Its `reasons` say what is missing:
    - `environment_unobserved`: the project does not say which PHP version it uses.
      Capture both sides again with `--runtime-evidence FILE`, the
@@ -52,7 +53,17 @@ An advisory that is only missing from the list proves nothing.
    layer with the baseline and with the layer below it: add `--parent PARENT`.
 
 If the stack starts with a runtime upgrade, capture that layer before you change any
-package, and use this capture as `PARENT`.
+package, and use this capture as `PARENT`. The output then has three comparisons, named
+by `role`. `full_stack` can say `unverified` with `environment_changed` for every
+advisory, because the runtime changed. Then read the two steps. The advisory is fixed
+when both are true:
+
+- `parent_step`, from the baseline to the runtime layer, says `open`, and
+  `tracking.libraries[]` shows the same package version before and after.
+- `immediate`, from the runtime layer to the trial, says `remediated`, or you settled
+  its `predicate_unsupported` as in step 3.
+
+In every other case it is undecided. Report both steps in the PR.
 
 ## Compare the same producer
 

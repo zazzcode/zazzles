@@ -29,7 +29,8 @@ the step.
 **What the agent does.** It checks your Node.js, Python and PHP versions in every run, even when Audit
 found no weak package. A version that gets no more security fixes is upgraded before the packages that
 depend on it. Other package upgrades do not wait for this. The agent uses the version that Audit
-suggests.
+suggests. It runs Audit on the new runtime before it changes a package that depends on it, so the effect of
+the runtime and the effect of the packages stay apart.
 
 **Why.** A runtime without support gets no more security fixes. It also decides which package versions
 can be installed.

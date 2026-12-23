@@ -247,7 +247,8 @@ with `coverage`, and compare each scope:
 ```
 
 `remediated` means that the new version is outside the affected range that the first
-capture recorded. `unverified` is undecided.
+capture recorded. The reason `binding_not_bound` next to it is usual for an unsigned capture.
+`unverified` is undecided.
 [What proves a fix](../../agent/assets/remediate/references/ecosystems/supervised-trials.md#prove-a-fix)
 has the full steps, also for a runtime upgrade at the start of a stack.
 

@@ -35,7 +35,9 @@ func TestInstallPythonPHPProof(t *testing.T) {
 				"the new locked version is outside the affected range that the first audit run recorded",
 				"only missing from the list proves nothing", "`inventory` refuses these projects",
 				"`unverified` is undecided, not fixed", "`environment_unobserved`", "`predicate_unsupported`",
-				"did not audit stays open", "capture that layer before you change any package")
+				"did not audit stays open", "is `audited` with exit 0 or 1", "`binding_not_bound`",
+				"capture that layer before you change any package", "`environment_changed`",
+				"says `open`, and `tracking.libraries[]` shows the same package version", "in every other case it is undecided")
 			assertOrder(t, "Prove a fix", flat(proof), "`--scope all`", "`--scope prod`", "commit the trial",
 				"`audit compare --before base --after trial --format evidence`", "`stack repo plan`", "`--parent parent`")
 			assertPhrases(t, "dependencies.md", read("dependencies"), "[prove a fix](ecosystems/supervised-trials.md#prove-a-fix) in place of `outcome`",
@@ -68,7 +70,8 @@ func TestInstallUncheckedPackages(t *testing.T) {
 				"also security fixes, no longer arrive by themselves", "[overview](behavior.md#start-with-the-overview)")
 			const lookupLink, pinLink = "dependencies.md#look-up-a-package-that-audit-does-not-check", "dependencies.md#pin-a-package-from-git-to-a-commit"
 			assertPhrases(t, "SKILL.md", read("SKILL.md"), lookupLink, pinLink)
-			assertPhrases(t, "python.md", read("references/ecosystems/python.md"), lookupLink, pinLink, "do not remove the line to get a clean result")
+			assertPhrases(t, "python.md", read("references/ecosystems/python.md"), lookupLink, pinLink, "do not remove the line to get a clean result",
+				"audit checked no package of that file", "look up every package in the file")
 			assertPhrases(t, "composer.md", read("references/ecosystems/composer.md"), pinLink)
 		})
 	}
@@ -86,5 +89,5 @@ func TestGuidePythonPHPProof(t *testing.T) {
 		t.Fatal("the running guide has no section for Python and PHP projects")
 	}
 	section, _, _ = strings.Cut(section, "\n## ")
-	assertPhrases(t, "running guide", section, "`inventory` exits with 1", "compare --before", "`unverified` is undecided", "supervised-trials.md#prove-a-fix")
+	assertPhrases(t, "running guide", section, "`inventory` exits with 1", "compare --before", "`binding_not_bound`", "`unverified` is undecided", "supervised-trials.md#prove-a-fix")
 }

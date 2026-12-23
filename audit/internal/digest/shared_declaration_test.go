@@ -94,7 +94,10 @@ func TestSharedDeclarationCommands(t *testing.T) {
 	plain := func(f *fixture) Input { return f.input() }
 	pnpm := func(f *fixture) Input {
 		f.project.Tool = model.Tool{Name: "pnpm", Version: "12.23.0"}
-		return f.input()
+		in := f.input()
+		// The capture found a plain pnpm configuration.
+		in.Projects[0].PNPM = &PNPMFacts{}
+		return in
 	}
 	for _, tc := range []struct {
 		name    string
@@ -112,8 +115,8 @@ func TestSharedDeclarationCommands(t *testing.T) {
 			"yarn --cwd packages/web add --ignore-scripts --exact 'zz-shared@1.0.3'",
 			"yarn --cwd packages/api add --ignore-scripts --dev --exact 'zz-shared@1.0.3'"}, ""},
 		{"plan action, pnpm", sharedPlanFixture, pnpm, sharedWeb, sharedAPI, []string{
-			"pnpm add --filter ./packages/web zz-shared@1.0.3",
-			"pnpm add -D --filter ./packages/api zz-shared@1.0.3"}, ""},
+			"pnpm add --ignore-scripts --filter ./packages/web zz-shared@1.0.3",
+			"pnpm add --ignore-scripts -D --filter ./packages/api zz-shared@1.0.3"}, ""},
 		// npm has no confirmed member template, so no command at all rather than one that edits
 		// only some of the declarations.
 		{"plan action, npm", sharedPlanFixture, plain, sharedWeb, sharedAPI, nil, commandUnverified},
@@ -121,8 +124,8 @@ func TestSharedDeclarationCommands(t *testing.T) {
 			"yarn --cwd packages/api add --mode=update-lockfile -D -E 'zz-shared@1.0.3'",
 			"yarn --cwd packages/web add --mode=update-lockfile -E 'zz-shared@1.0.3'"}, ""},
 		{"manifest-edit step, pnpm", sharedStepFixture, pnpm, sharedAPI, sharedWeb, []string{
-			"pnpm add -D --filter ./packages/api zz-shared@1.0.3",
-			"pnpm add --filter ./packages/web zz-shared@1.0.3"}, ""},
+			"pnpm add --ignore-scripts -D --filter ./packages/api zz-shared@1.0.3",
+			"pnpm add --ignore-scripts --filter ./packages/web zz-shared@1.0.3"}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			in := tc.input(tc.fixture(t))

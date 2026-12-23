@@ -38,13 +38,17 @@ type Confirmations map[string]map[Template][]int
 //   - npm 12, rerun on 2026-12-08: the version-scoped override key
 //     `npm pkg set 'overrides[<name>@<from>]=<to>'` forced only the copies at that version and
 //     left another installed version of the same name alone; the tree passes the gate.
-//   - remove, run on 2026-12-08 (npm 12.2.0, pnpm 12.23.0): npm uninstall and pnpm remove each
-//     dropped the declaration from the manifest and its copy from the lockfile and left the
-//     other dependencies locked, with no request beyond the local stub. A workspace member's
-//     pnpm --filter form was not exercised.
-//   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
-//     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
-//     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
+//   - remove, run on 2026-12-08 (npm 12.2.0): npm uninstall dropped the declaration from the
+//     manifest and its copy from the lockfile and left the other dependencies locked, with no
+//     request beyond the local stub.
+//   - pnpm 11 and 12 follow their own check, TestPNPMCommandsIntegration in audit/cli, run on
+//     2026-12-22 with the real pnpm 11.25.0 and 12.23.0 on plans the real audit ingest and audit
+//     run made. install and remove are confirmed for the forms the rule of commands_pnpm.go
+//     accepts, and only for those. pnpm 12 writes the exact target as the declared range, pnpm 11
+//     keeps a declared caret or tilde; both lock the target. refresh is unverified: pnpm update
+//     moves every locked copy of the name, each as far as its range admits. override is
+//     unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH), and
+//     pnpm 11 ignores overrides in package.json.
 //
 // The yarn row is keyed on the Yarn line, not the tool version, and follows the recorded runs of
 // real Yarn 1.22.22 and Yarn 4.19.0 (audit/testdata/yarn-commands/confirmations.json, written by
@@ -54,7 +58,7 @@ type Confirmations map[string]map[Template][]int
 // dependencies. Yarn has no version-scoped resolutions key.
 var confirmed = Confirmations{
 	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
-	"pnpm": {TemplateInstall: {12}, TemplateRemove: {12}},
+	"pnpm": {TemplateInstall: {11, 12}, TemplateRemove: {11, 12}},
 	"yarn": {TemplateInstall: {1, 4}, TemplateRemove: {1, 4}, TemplateOverride: {1, 4}, TemplateRefresh: {4}},
 }
 
@@ -114,7 +118,8 @@ func validVersion(version string) bool {
 	return model.IsVersion(version) && !strings.ContainsAny(version, " '\"`")
 }
 
-// installCommand is the template for bump, parent-led and major on a declared dependency.
+// installCommand is the template for bump, parent-led and major on a declared dependency. A pnpm
+// row keeps the result only when the rule of commands_pnpm.go accepts the row (ownCommands).
 func (cc commandContext) installCommand(s *subject, target, projectDir string) ([]string, string) {
 	if !cc.implemented() {
 		return nil, commandNotImpl
@@ -125,7 +130,9 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 	if cc.tool == "yarn" {
 		return cc.yarnInstall(s, target, projectDir)
 	}
-	if !cc.confirmations.allows(cc.tool, cc.version, TemplateInstall) || !validName(s.name) || !validVersion(target) {
+	// A range with a protocol (an npm: alias, workspace:) is not one a template rewrites: an install
+	// of the declared name would replace an alias by the unrelated package of that name.
+	if !cc.confirmations.allows(cc.tool, cc.version, TemplateInstall) || !validName(s.name) || !validVersion(target) || declaredProtocol(s.declared) {
 		return nil, commandUnverified
 	}
 	member := memberDir(projectDir, s.manifest)
@@ -146,7 +153,9 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 		}
 		return []string{strings.Join(append(args, spec), " ")}, ""
 	}
-	args := []string{"pnpm", "add"}
+	// Scripts stay off: pnpm add runs the build script of a newly installed release that the
+	// project allows to build.
+	args := []string{"pnpm", "add", "--ignore-scripts"}
 	if s.section == "devDependencies" {
 		args = append(args, "-D")
 	}
@@ -161,7 +170,7 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 
 // removeCommand is the remove-unused template: npm uninstall <name>, or pnpm remove <name>
 // with --filter for a workspace member. An npm workspace member gets no command, as for
-// install.
+// install. A pnpm row keeps the result only when the rule of commands_pnpm.go accepts the row.
 func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string, string) {
 	if !cc.implemented() {
 		return nil, commandNotImpl
@@ -179,7 +188,9 @@ func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string,
 		}
 		return []string{"npm uninstall " + s.name}, ""
 	}
-	args := []string{"pnpm", "remove"}
+	// pnpm 11 rejects --ignore-scripts on remove; both majors accept the --config form. Without
+	// it pnpm builds what is not built yet.
+	args := []string{"pnpm", "remove", "--config.ignore-scripts=true"}
 	if member != "" {
 		args = append(args, "--filter", "./"+member)
 	}

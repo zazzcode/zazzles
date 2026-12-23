@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // row is one action-table row (dependency, runtime or set) or one set member package.
@@ -414,6 +415,15 @@ func (b *projectBuilder) otherEdits(own *subject, location, target string, edges
 			out.uncommanded = true
 		}
 	}
+	// pnpm keeps the locked copy of every manifest that is not edited, also when its range admits
+	// the target, so the action edits each manifest that declares the location.
+	if b.project.Ecosystem == model.EcosystemPNPM {
+		for _, root := range b.roots[location] {
+			if s := b.subjectFor(root); s.id != own.id {
+				out.same = appendUnique(out.same, s.id)
+			}
+		}
+	}
 	slices.Sort(out.same)
 	slices.Sort(out.elsewhere)
 	return out
@@ -445,6 +455,23 @@ func (b *projectBuilder) installCommands(cc commandContext, s *subject, own *own
 			return nil, reason
 		}
 		commands = append(commands, more...)
+	}
+	return commands, ""
+}
+
+// ownCommands are a row's install commands as its record prints them: installCommands, which a
+// pnpm row keeps only when the pnpm rule accepts it.
+func (b *projectBuilder) ownCommands(cc commandContext, r *row, own *ownAction) ([]string, string) {
+	commands, reason := b.installCommands(cc, r.subject, own)
+	if cc.tool != "pnpm" || reason != "" {
+		return commands, reason
+	}
+	edited := []*subject{r.subject}
+	for _, id := range own.edits {
+		edited = append(edited, b.subjects[id])
+	}
+	if !b.pnpmProven(r, edited, true) {
+		return nil, commandUnverified
 	}
 	return commands, ""
 }

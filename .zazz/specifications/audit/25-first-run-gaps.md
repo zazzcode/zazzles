@@ -52,6 +52,7 @@ shape through the real path:
    the plan: captured declarations, lock graph, candidates and digest.
 3. Each printed command runs with the real pnpm: alone on the captured project, with and without `node_modules`,
    and then all of them one after another, in the plan's order and in the opposite order.
+   `ZAZZLES_PNPM_CHECK_SHAPES` names a file with more shapes to try.
 4. Manifests, `pnpm-workspace.yaml` and the lockfile are compared before and after with what the row says: each
    named manifest reaches the target, nothing else in a manifest changes, each copy the row counts as cleared is
    gone, no other version of the package and no package outside its subtree moves, no package script runs, and a
@@ -68,21 +69,23 @@ show, from the capture, that the command rewrites every selector of every copy t
 All four conditions must hold. Anything unknown fails a condition.
 
 1. **Plain project.** The capture records the pnpm project's configuration as plain: `pnpm-workspace.yaml`
-   holds only keys from a short list, there is no `.npmrc` setting beyond registry and login entries, no
-   pnpm hook file, no `pnpm`, `overrides` or `resolutions` field in the root manifest, and the lockfile has only
-   its standard sections and default settings. A capture from an earlier build records none of this and gets
-   no pnpm command.
+   holds only keys from a short list (members, overrides, which packages may build, minimum release age), no
+   `.npmrc` has a setting, there is no pnpm hook file, no `pnpm`, `overrides` or `resolutions` field in the
+   root manifest, and the lockfile has only its standard sections, its default settings and no unresolved
+   edge. The capture saves the kinds it found and never a value. A capture from an earlier build records
+   none of this and gets no pnpm command.
 2. **Plain declarations.** Each declaration the row edits is in `dependencies`, `devDependencies` or
    `optionalDependencies`, its range is an exact version or one with `^` or `~`, the manifest does not also list
    the name as a peer, and a member folder is one plain word. The row edits every manifest that declares the
    copy, because pnpm keeps the copy of a manifest that is not edited.
 3. **Only holder.** With the edited declarations taken out of the lock graph, the row's own copy and every copy
    it counts as cleared are unreachable. A peer edge onto the own copy does not count when every manifest that
-   reaches the peer's owner is one the row edits: such a peer follows the declaration.
+   reaches the peer's owner is one the row edits: such a peer follows the declaration. No override names one of
+   these packages.
 4. **No later holder.** No release that another row of the plan installs can come to depend on the row's
-   package or on a package of a copy it clears, by a dependency or a peer, directly or through packages it
-   would install fresh. Unknown metadata fails. Without this, a row applied after another one can leave the
-   copy for that row's new release.
+   package or on a package of a copy it clears, directly or through packages it would install fresh. A peer on
+   the row's own package is accepted as in condition 3. Unknown metadata fails. Without this, a row applied
+   after another one can leave the copy for that row's new release.
 
 The conditions are the same for pnpm 11 and 12. Where one version handles a form and the other does not, the
 form has no command on either: one rule is easier to keep right than two.
@@ -119,4 +122,7 @@ A row without a command still names every manifest to edit in `action.edits`.
    attempt's reviews is a shape or is ruled out by a shape of the same form.
 2. pnpm 10 and older, and every pnpm refresh and override, keep `template_unverified`.
 3. A project captured by an earlier build gets no pnpm command.
-4. The sample report of the Next.js application is regenerated.
+4. The sample report of the Next.js application is regenerated and does not change: it is rendered without
+   the lockfile, so its pnpm rows have no command, as before.
+5. Unit tests hold each condition in place, and the capture's record is read back and refused when it names
+   an unknown kind.

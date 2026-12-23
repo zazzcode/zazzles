@@ -4,7 +4,7 @@
 
 See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
 
-[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [pnpm commands](#pnpm-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
 
 ## Plan and next steps
 
@@ -229,7 +229,8 @@ declarations of a location, for example two workspace members that pin the same 
 one row: the declaration its recommendation names, else the first by manifest path, carries one
 command per edited declaration, its own first, and has no command when any of them has none, so
 its `clears` never counts a declaration its commands leave. A step counts a listed declaration
-of its location only when its range excludes the target; another action or step at the same
+of its location only when its range excludes the target. In a pnpm project every declaration of
+the location counts, because pnpm keeps the locked copy of a manifest that is not edited. Another action or step at the same
 target adds its declarations, a higher one replaces them. A grandparent step that also edits
 the parent's own declaration, so that it admits the parent release the grandparent installs,
 has no command (`template_not_implemented`), because installing the grandparent does not change
@@ -329,6 +330,70 @@ No command, with the class, target and selectors kept:
 Yarn, can change more than the record covers: in the recorded runs Yarn 1 on a Berry project
 rewrote the whole lockfile in the v1 format. Each printed form is the one measured to move only
 what the row names.
+
+## pnpm commands
+
+A copy leaves a pnpm lockfile when nothing selects it any more. So Audit prints a pnpm command
+only when the capture shows that the command rewrites every selector of the row's own copy and of
+every copy the row counts as cleared. The rule lists what is proven and never what is dangerous:
+a form it does not know has no command.
+
+| Template | pnpm 11 and 12 |
+| --- | --- |
+| Install (bump, major, parent-led) | `pnpm add --ignore-scripts [-D] [-w\|--filter ./<dir>] <name>@<target>`, one per manifest that declares the copy |
+| Remove (`remove-unused`) | `pnpm remove --config.ignore-scripts=true [--filter ./<dir>] <name>` |
+| Refresh set, override set | none |
+
+A row gets its commands when all four conditions hold. Anything unknown fails a condition.
+
+1. **Plain project.** The capture found only configuration that the check covers: in
+   `pnpm-workspace.yaml` only `packages`, `overrides`, `allowBuilds`, `onlyBuiltDependencies`,
+   `ignoredBuiltDependencies`, `minimumReleaseAge` and `minimumReleaseAgeExclude`; no setting in
+   an `.npmrc`; no `.pnpmfile`; no `pnpm`, `overrides` or `resolutions` field in the root
+   manifest; a lockfile with only its standard sections, its two default settings and every
+   edge resolved. A capture from an earlier build records none of this.
+2. **Plain declarations.** Each declaration the row edits is in `dependencies`,
+   `devDependencies` or `optionalDependencies`, its range is an exact version or one with `^` or
+   `~`, its manifest does not also list the name as a peer, and its member folder is one plain
+   word. The row edits every manifest that declares the copy, because pnpm keeps the copy of a
+   manifest that is not edited.
+3. **Only holder.** With the edited declarations taken out of the lock graph, the row's own copy
+   and every copy it counts as cleared are unreachable. A peer edge onto the own copy does not
+   count when every manifest that reaches the peer's owner is one the row edits: such a peer
+   follows the declaration. No override names one of these packages.
+4. **No later holder.** No release that another row installs can come to depend on one of these
+   packages, directly or through a package it would install fresh. A peer on the row's own
+   package is accepted as in condition 3. Release metadata that is not known fails.
+
+- **Scripts off.** `pnpm add` runs the build script of a newly installed release that the
+  project allows to build, and `pnpm remove` builds what is not built yet. pnpm 11 rejects
+  `--ignore-scripts` on `remove`; both versions accept the `--config` form.
+- **Ranges.** pnpm 12 writes the exact target as the declared range. pnpm 11 keeps a declared
+  `^` or `~`. Both lock the target.
+- **Both versions, one rule.** Where one version handles a form and the other does not, the
+  form has no command on either.
+
+No command, with the class, target and `action.edits` kept:
+
+- `template_unverified`: a row that fails a condition; every refresh set, because `pnpm update`
+  moves every locked copy of the name, each as far as its range admits; every override set;
+  pnpm 10 and older.
+- `opaque_declaration`: a `catalog:` declaration or one from a folder, Git or a URL.
+
+The [pnpm card](../../../../agent/assets/remediate/references/ecosystems/pnpm.md#apply-a-row-without-a-command) of the remediation skill has the steps for a
+row without a command.
+
+**Why.** The first attempt printed a command per template and added a guard for each case a
+review found. Five reviews with the real pnpm each found another case, and pnpm 11 and 12 failed
+in different places: a copy that a package of another member depends on stays on pnpm 11, and a
+copy that a member has only as an automatically installed peer stays on pnpm 12. A check
+(`TestPNPMCommandsIntegration`, run by hand with each version) now makes the plan with the real
+`audit ingest` or `audit run`, runs each printed command with the real pnpm, alone and in both
+orders, and compares manifests, `pnpm-workspace.yaml` and the lockfile with what the row says.
+
+**What the rule cannot see.** Configuration outside the project, such as the user's own pnpm
+configuration and environment variables, and pnpm releases other than 11.25.0 and 12.23.0,
+which the check ran on.
 
 ## Route preference for a left copy
 

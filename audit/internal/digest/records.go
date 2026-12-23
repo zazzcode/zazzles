@@ -148,12 +148,15 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 	case r.removed:
 		action.ManifestEdit = true
 		action.Commands, action.CommandReason = cc.removeCommand(s, b.dir())
+		if cc.tool == "pnpm" && len(action.Commands) > 0 && !b.pnpmProven(r, []*subject{s}, false) {
+			action.Commands, action.CommandReason = nil, commandUnverified
+		}
 		rec.CodeChange = b.codeChange(r, rec.Usage)
 		rec.Basis = basisUsage
 		rec.Fallback = b.fallbackAction(r)
 	case r.own != nil:
 		action.Target, action.Change, action.ManifestEdit = r.own.target, r.own.change, true
-		action.Commands, action.CommandReason = b.installCommands(cc, s, r.own)
+		action.Commands, action.CommandReason = b.ownCommands(cc, r, r.own)
 		action.Edits = r.own.allEdits()
 		if len(r.own.recommendations) > 0 {
 			action.Recommendation = r.own.recommendations[0]

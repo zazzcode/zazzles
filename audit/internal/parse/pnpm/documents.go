@@ -85,3 +85,47 @@ func (d LockDocuments) Importers() ([]string, error) {
 	}
 	return slices.Sorted(maps.Keys(lock.Importers)), nil
 }
+
+// PlainLock reports whether the project document of a lockfile has only the sections of every
+// version 9 lockfile, with or without overrides, the two default settings, and importers that
+// hold nothing but their three dependency sections. A lockfile with a hook checksum, patches,
+// catalogs, package extensions or another setting is not plain.
+func PlainLock(data []byte) bool {
+	docs, err := SelectLockDocuments(data)
+	if err != nil {
+		return false
+	}
+	var lock struct {
+		Fields    map[string]yaml.Node `yaml:",inline"`
+		Settings  map[string]any       `yaml:"settings"`
+		Importers map[string]map[string]map[string]struct {
+			Specifier string               `yaml:"specifier"`
+			Version   string               `yaml:"version"`
+			Other     map[string]yaml.Node `yaml:",inline"`
+		} `yaml:"importers"`
+	}
+	if docs.Project.Decode(&lock) != nil {
+		return false
+	}
+	for key := range lock.Fields {
+		if !slices.Contains([]string{"lockfileVersion", "packages", "snapshots", "overrides"}, key) {
+			return false
+		}
+	}
+	if len(lock.Settings) != 2 || lock.Settings["autoInstallPeers"] != true || lock.Settings["excludeLinksFromLockfile"] != false {
+		return false
+	}
+	for _, importer := range lock.Importers {
+		for section, entries := range importer {
+			if !slices.Contains([]string{"dependencies", "devDependencies", "optionalDependencies"}, section) {
+				return false
+			}
+			for _, entry := range entries {
+				if len(entry.Other) > 0 {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}

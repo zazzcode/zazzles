@@ -66,6 +66,9 @@ type copyDeclarations struct {
 	// of the project is still assessed.
 	UncapturedOverrides []string `json:"uncaptured_overrides,omitempty"`
 	Reasons             []string `json:"reasons,omitempty"`
+	// PNPMProject holds what decides whether a pnpm project gets commands; a file without it,
+	// as one from an earlier build, gets none.
+	PNPMProject *pnpmProject `json:"pnpm_project,omitempty"`
 }
 
 func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
@@ -98,6 +101,11 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 			declarations.readOverrides(root, path.Join(p.Dir, "package.json"))
 		} else if candidates && p.Ecosystem == "pnpm" {
 			declarations.readPNPMOverrides(root, p, b.Raw[pr.Lock.Path])
+		}
+		// Rule: what the pnpm commands need is captured in every run, as a removal needs no
+		// remediation facts.
+		if p.Ecosystem == model.EcosystemPNPM {
+			declarations.PNPMProject = readPNPMProject(root, p, b.Raw[pr.Lock.Path])
 		}
 		data, err := json.Marshal(declarations)
 		if err == nil {
@@ -229,6 +237,9 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 		if !model.IsNPMPackageName(name) || !safeOverride(value) {
 			return d, false
 		}
+	}
+	if d.PNPMProject != nil && !d.PNPMProject.valid() {
+		return d, false
 	}
 	if !validReleaseAge(d.ReleaseAge) {
 		return d, false

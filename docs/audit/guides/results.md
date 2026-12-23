@@ -189,7 +189,12 @@ Audit prints commands only for templates confirmed by a manual integration check
 | Tool | Verified templates |
 |---|---|
 | npm 12 | `npm install`, `npm update`, `npm uninstall` and version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'` |
-| pnpm 12 | `pnpm add` and `pnpm remove` |
+| pnpm 11 and 12 | `pnpm add --ignore-scripts` and `pnpm remove --config.ignore-scripts=true`, only where the [pnpm rule](../reference/rules/planning.md#pnpm-commands) holds |
+
+A pnpm row often has no command. Audit prints one only when the capture shows that the command
+changes every declaration that keeps the copy, and nothing else. A refresh set never has one:
+`pnpm update` moves every locked copy of the package. A project captured by an earlier build of
+Audit gets no pnpm command; capture it again.
 
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)

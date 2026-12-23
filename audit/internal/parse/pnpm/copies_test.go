@@ -107,3 +107,33 @@ func TestPNPMCopyGraphWorkspaceLinksAndLimits(t *testing.T) {
 		t.Fatal("accepted unsupported lockfile format")
 	}
 }
+
+// A plain lockfile has only the standard sections, with or without overrides and with or without
+// the document pnpm writes for its own pinned version, and the two default settings.
+func TestPlainLock(t *testing.T) {
+	const settings = "settings:\n  autoInstallPeers: true\n  excludeLinksFromLockfile: false\n"
+	const rest = "importers:\n  .:\n    dependencies:\n      zz-a:\n        specifier: 1.0.0\n        version: 1.0.0\n" +
+		"packages:\n  zz-a@1.0.0:\n    resolution: {integrity: sha512-zz}\nsnapshots:\n  zz-a@1.0.0: {}\n"
+	const boot = "---\nlockfileVersion: '9.0'\nimporters:\n  .:\n    configDependencies: {}\n    packageManagerDependencies:\n      pnpm:\n        specifier: 12.23.0\n        version: 12.23.0\n" +
+		"packages:\n  pnpm@12.23.0:\n    resolution: {integrity: sha512-zz}\nsnapshots:\n  pnpm@12.23.0: {}\n---\n"
+	for name, tc := range map[string]struct {
+		lock string
+		want bool
+	}{
+		"standard":                 {"lockfileVersion: '9.0'\n" + settings + rest, true},
+		"with overrides":           {"lockfileVersion: '9.0'\n" + settings + "overrides:\n  zz-b: 1.0.0\n" + rest, true},
+		"with pnpm's own document": {boot + "lockfileVersion: '9.0'\n" + settings + rest, true},
+		"hook checksum":            {"lockfileVersion: '9.0'\n" + settings + "pnpmfileChecksum: sha256-zz\n" + rest, false},
+		"catalogs":                 {"lockfileVersion: '9.0'\n" + settings + "catalogs:\n  default:\n    zz-a:\n      specifier: 1.0.0\n      version: 1.0.0\n" + rest, false},
+		"a setting changed":        {"lockfileVersion: '9.0'\nsettings:\n  autoInstallPeers: false\n  excludeLinksFromLockfile: false\n" + rest, false},
+		"a third setting":          {"lockfileVersion: '9.0'\n" + settings + "  injectWorkspacePackages: true\n" + rest, false},
+		"no settings":              {"lockfileVersion: '9.0'\n" + rest, false},
+		"another importer section": {"lockfileVersion: '9.0'\n" + settings + "importers:\n  .:\n    dependenciesMeta:\n      zz-a:\n        injected: true\n", false},
+		"another entry field":      {"lockfileVersion: '9.0'\n" + settings + "importers:\n  .:\n    dependencies:\n      zz-a:\n        specifier: 1.0.0\n        version: 1.0.0\n        other: x\n", false},
+		"not YAML":                 {"\t{", false},
+	} {
+		if got := PlainLock([]byte(tc.lock)); got != tc.want {
+			t.Errorf("%s: plain %v, want %v", name, got, tc.want)
+		}
+	}
+}

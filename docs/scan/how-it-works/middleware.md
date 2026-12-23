@@ -2,8 +2,9 @@
 
 [How Code Scan works](../how-it-works.md) · [Shared code](shared-code.md) · Next: [The routes of a middleware](middleware-routes.md)
 
-**Code Scan finds weaknesses inside middleware too, although no code of the project calls the function.** They usually stand under the function
-itself, not under a route. The report also names the line that hands the function over.
+**Code Scan looks for weaknesses inside middleware too, although no code of the project calls the function.** Some HTML is missed
+([limits](#limits)). A weakness usually stands under the function itself, not under a route. The report also names the line that hands the function
+over, if it was saved.
 
 Middleware is a function that one line gives to a server, and the server runs it: a login check, a request logger, a guard named in a
 mark on a controller (a decorator such as `@UseGuards`, or an attribute in PHP).

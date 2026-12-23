@@ -2,8 +2,8 @@
 
 [How Code Scan works](../how-it-works.md) · [Other entries](other-entries.md) · Next: [Middleware](middleware.md)
 
-**When the scan follows two or more entries into one function, the report shows that function once, as a card.** The card holds every weakness
-in the function and every caller with its own result. So you open one place to repair, not one for each route.
+**When the scan follows two or more entries into one function, the report shows that function once, as a card.** The card holds each weakness
+that was found in the function, and each caller that was followed with its own result. So you open one place to repair, not one for each route.
 
 A function that is handed to a server, and that no code of yours calls, is another case: [middleware](middleware.md).
 

@@ -374,7 +374,119 @@ func TestYarnUsageFacts(t *testing.T) {
 	if d := lock.Dependencies["lodash"]; d.HasBin || !d.BinsKnown || !d.InstallScript {
 		t.Errorf("lodash %+v", d)
 	}
-	if d := lock.Dependencies["minimist"]; !d.HasBin || d.BinsKnown || d.InstallScript || !slices.Equal(d.Members, []string{".", "packages/a", "packages/b"}) {
+	if d := lock.Dependencies["minimist"]; d.HasBin || !d.BinsKnown || d.InstallScript || !slices.Equal(d.Members, []string{".", "packages/a", "packages/b"}) {
 		t.Errorf("minimist %+v", d)
+	}
+}
+
+// TestYarnUsageBinsFromLock checks that a Yarn 4 lockfile states a package's commands: no bin
+// block means none. An older lockfile, and Yarn 1, say nothing.
+func TestYarnUsageBinsFromLock(t *testing.T) {
+	const entries = `
+"none@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "none@npm:1.0.0"
+
+"some@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "some@npm:1.0.0"
+  bin:
+    zeta: cli.js
+    alpha: cli.js
+
+"odd@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "odd@npm:1.0.0"
+  bin: cli.js
+`
+	manifest := `{"name":"app","dependencies":{"none":"^1.0.0","some":"^1.0.0","odd":"^1.0.0","absent":"^1.0.0"}}`
+	member, err := yarnlock.ReadMember(".", []byte(manifest), keep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared, err := yarnlock.Declarations{Members: []yarnlock.Member{member}, RegistryPublic: true}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	facts := func(lock string) map[string]usagescan.Dependency {
+		got, err := UsageFacts([]byte(lock), declared, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Dependencies
+	}
+	yarn4 := facts("__metadata:\n  version: 8\n" + entries)
+	if d := yarn4["none"]; d.HasBin || !d.BinsKnown {
+		t.Errorf("a package without a bin block: %+v", d)
+	}
+	if d := yarn4["some"]; !d.HasBin || !d.BinsKnown || !slices.Equal(d.Bins, []string{"alpha", "zeta"}) {
+		t.Errorf("a package with a bin block: %+v", d)
+	}
+	yarn3 := facts("__metadata:\n  version: 6\n" + entries)
+	yarn1 := facts("# yarn lockfile v1\n\nnone@^1.0.0:\n  version \"1.0.0\"\n  resolved \"https://registry.yarnpkg.com/none/-/none-1.0.0.tgz#0000000000000000000000000000000000000000\"\n")
+	for name, d := range map[string]usagescan.Dependency{"odd": yarn4["odd"], "absent": yarn4["absent"], "Yarn 3": yarn3["none"], "Yarn 1": yarn1["none"]} {
+		if !d.HasBin || d.BinsKnown {
+			t.Errorf("%s does not state the commands: %+v", name, d)
+		}
+	}
+}
+
+// TestYarnUsageBinsOfTwoVersions: members that resolve a name to different entries join their
+// commands, and one entry without known commands leaves the package unknown.
+func TestYarnUsageBinsOfTwoVersions(t *testing.T) {
+	const lock = `__metadata:
+  version: 8
+
+"tool@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "tool@npm:1.0.0"
+
+"tool@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "tool@npm:2.0.0"
+  bin:
+    tool: cli.js
+
+"alias@npm:tool@^2.0.0":
+  version: 2.0.0
+  resolution: "tool@npm:2.0.0"
+  bin:
+    tool: cli.js
+
+"forked@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "forked@npm:1.0.0"
+
+"forked@https://example.test/forked.tgz":
+  version: 1.0.0
+  resolution: "forked@https://example.test/forked.tgz"
+`
+	var members []yarnlock.Member
+	for dir, manifest := range map[string]string{
+		".": `{"name":"root","workspaces":["a"],"dependencies":{"tool":"^1.0.0","forked":"^1.0.0","alias":"npm:tool@^2.0.0"}}`,
+		"a": `{"name":"a","dependencies":{"tool":"^2.0.0","forked":"https://example.test/forked.tgz"}}`,
+	} {
+		member, err := yarnlock.ReadMember(dir, []byte(manifest), keep)
+		if err != nil {
+			t.Fatal(err)
+		}
+		members = append(members, member)
+	}
+	slices.SortFunc(members, func(a, b yarnlock.Member) int { return strings.Compare(a.Dir, b.Dir) })
+	declared, err := yarnlock.Declarations{Members: members, RegistryPublic: true}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	facts, err := UsageFacts([]byte(lock), declared, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"tool", "alias"} {
+		if d := facts.Dependencies[name]; !d.HasBin || !d.BinsKnown || !slices.Equal(d.Bins, []string{"tool"}) {
+			t.Errorf("%s: %+v", name, d)
+		}
+	}
+	if d := facts.Dependencies["forked"]; d.BinsKnown || !d.HasBin {
+		t.Errorf("a URL package states no commands: %+v", d)
 	}
 }

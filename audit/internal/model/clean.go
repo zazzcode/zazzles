@@ -9,8 +9,9 @@ import (
 )
 
 // A URL's path belongs to its remote host. Local file paths appearing in prose
-// begin at a token boundary and need separate handling from structured links.
-var filePathToken = regexp.MustCompile(`(?i)(^|[[:space:]'"=([{>,;\x60])(?:/[^/[:space:]'"<>|][^[:space:]'"<>|]*|[a-z]:[\\/][^[:space:]'"<>|]*|\\[^[:space:]'"<>|]+)`)
+// begin at a token boundary and need separate handling from structured links. A slash before a
+// backtick separates two code spans, as in `a`/`b`.
+var filePathToken = regexp.MustCompile(`(?i)(^|[[:space:]'"=([{>,;\x60])(?:/[^/[:space:]'"<>|\x60][^[:space:]'"<>|]*|[a-z]:[\\/][^[:space:]'"<>|]*|\\[^[:space:]'"<>|]+)`)
 
 // HasFilePath reports whether text exposes a local absolute path.
 func HasFilePath(text string) bool {

@@ -42,7 +42,14 @@ func readPHPRuntimes(paths []string, projects []model.Project) ([]model.PHPRunti
 			return nil, err
 		}
 		var input model.PHPRuntimeEvidence
-		if decodePlatform(data, &input) != nil || input.SHA256 != "" ||
+		var record runtimeObservationRecord
+		if decodePlatform(data, &record) == nil && record.Schema == runtimeObservationSchema && record.Runtime == "php" && record.Version != "" {
+			// The record of --runtime-evidence states the same PHP release.
+			input = model.PHPRuntimeEvidence{Project: record.Project, Environment: record.Environment, PHP: record.Version}
+		} else if decodePlatform(data, &input) != nil {
+			return nil, errors.New("invalid PHP runtime evidence values or project")
+		}
+		if input.SHA256 != "" ||
 			!platformEnvironment.MatchString(input.Environment) ||
 			(input.PHP == "" && input.ExtMongoDB == "") ||
 			(input.PHP != "" && !model.IsVersion(input.PHP)) ||

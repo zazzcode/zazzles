@@ -190,6 +190,35 @@ func TestRawReplayNewLayout(t *testing.T) {
 	}
 }
 
+// TestReplayNamesOtherBuild: a build that cleaned advisory text in another way saved other titles.
+// The refusal says what helps, also when only one of two audits comes from that build.
+func TestReplayNamesOtherBuild(t *testing.T) {
+	parallel(t)
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	out := filepath.Join(dir, "out")
+	recommendationRun(t, env, target, out)
+	file := filepath.Join(out, "findings.json")
+	editJSON(t, file, func(doc map[string]any) {
+		library := doc["projects"].([]any)[0].(map[string]any)["libraries"].([]any)[0].(map[string]any)
+		library["advisories"].([]any)[0].(map[string]any)["title"] = "`a`[local path]"
+	})
+	rewriteManifest(t, out, func(doc map[string]any) {
+		doc["advisory_evidence"].(map[string]any)["sha256"] = digest(get(t, file))
+	})
+	for _, args := range [][]string{
+		{"ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(dir, "again")},
+		{"enrich", "--out", out},
+	} {
+		got := expect(t, 3, env, args...)
+		for _, text := range []string{"another Audit build", "Run the audit again with this build", "both audits, before and after, with the same build"} {
+			if !strings.Contains(got.stderr, text) {
+				t.Errorf("%s does not say %q: %s", args[0], text, got.stderr)
+			}
+		}
+	}
+}
+
 func TestCandidateInputsDeterministicGzip(t *testing.T) {
 	parallel(t)
 	dir := t.TempDir()

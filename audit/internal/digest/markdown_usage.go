@@ -41,6 +41,9 @@ func usageText(r Record) []string {
 	switch u.Status {
 	case "not-found":
 		parts = append(parts, "No reference found in any of 7 categories.")
+		if slices.Contains(r.Notes, NoteInstallScriptUnknown) {
+			parts = append(parts, "Not known: whether the package has an install script. Read `scripts` in its published `package.json` before you remove it.")
+		}
 		if f := r.Fallback; f != nil {
 			line := "If a reference is found: " + f.Class
 			if f.Target != "" {

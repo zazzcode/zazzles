@@ -25,6 +25,7 @@ type berryEntry struct {
 	PeerDependenciesMeta map[string]berryMeta `yaml:"peerDependenciesMeta"`
 	Conditions           string               `yaml:"conditions"`
 	Checksum             string               `yaml:"checksum"`
+	Bin                  yaml.Node            `yaml:"bin"`
 	LinkType             string               `yaml:"linkType"`
 }
 
@@ -87,6 +88,7 @@ func readBerry(data []byte) (Lock, error) {
 		if err != nil {
 			return Lock{}, fmt.Errorf("line %d: %v", key.Line, err)
 		}
+		e.BinsKnown = e.BinsKnown && version >= binsVersion && (e.Kind == Registry || e.Kind == Patch)
 		lock.Entries = append(lock.Entries, e)
 	}
 	return lock, nil
@@ -164,6 +166,14 @@ func berry(key string, raw berryEntry) (Entry, error) {
 	}
 	slices.Sort(e.OptionalPeers)
 	e.Platforms, e.Architectures = conditions(raw.Conditions)
+	if raw.Bin.Kind == yaml.MappingNode {
+		for i := 0; i < len(raw.Bin.Content); i += 2 {
+			e.Bins = append(e.Bins, raw.Bin.Content[i].Value)
+		}
+		slices.Sort(e.Bins)
+	}
+	// Any other form of bin leaves the names unknown.
+	e.BinsKnown = raw.Bin.IsZero() || raw.Bin.Kind == yaml.MappingNode
 	return e, nil
 }
 

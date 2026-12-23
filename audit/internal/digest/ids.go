@@ -74,6 +74,7 @@ const (
 	NotePartialReplace        = "partial_replace"
 	NoteUsageInconclusive     = "usage_inconclusive"
 	NoteToolingOnly           = "referenced_by_tooling_only"
+	NoteInstallScriptUnknown  = "install_script_unknown"
 	NoteNoWithinLineCandidate = "no_within_line_candidate"
 	NoteNoWithinLineEvaluated = "no_within_line_evaluated"
 	NoteAlternativeLeaves     = "alternative_leaves_unknown"

@@ -267,7 +267,8 @@ A dependency record's `usage` copies the status, adds `confidence: hint`, and ke
 `commands`, `command_reason`) the class ladder gives without the removal rule; `fallback`
 changes no count. An `inconclusive` dependency keeps its other class, with the note
 `usage_inconclusive`, its `guards` and the flag `usage?`; a `referenced` one matched only on
-`ci` or `scripts` carries the note `referenced_by_tooling_only`. A removal clears an affected
+`ci` or `scripts` carries the note `referenced_by_tooling_only`. A `not-found` one whose install script no saved
+file records carries the note `install_script_unknown`. A removal clears an affected
 copy when every one of its `paths` starts at a removed declaration, and no copy of a project
 whose paths were cut by `route_limit`. A copy that a removed dependency's own upgrade would
 have cleared, but that a kept declaration still reaches, stays open with the reason

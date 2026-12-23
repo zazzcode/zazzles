@@ -116,7 +116,8 @@ func (b *projectBuilder) usageRecord(s *subject) *Usage {
 	if !ok {
 		return &Usage{Status: usageNotAssessed}
 	}
-	u := &Usage{Status: r.Status, Confidence: usage.Confidence, Guards: slices.Clone(r.Guards), Mentions: slices.Clone(r.Mentions)}
+	u := &Usage{Status: r.Status, Confidence: usage.Confidence, Guards: slices.Clone(r.Guards), Mentions: slices.Clone(r.Mentions),
+		installScriptUnknown: r.InstallScriptUnknown}
 	if r.Status == usage.StatusNotFound && !b.notFound(s) {
 		guard := usage.GuardCategoryUnscanned
 		if !b.usageResult().Complete {
@@ -152,13 +153,16 @@ func (b *projectBuilder) usageRecord(s *subject) *Usage {
 }
 
 // usageNotes are the note codes usage gives a record: usage_inconclusive, and
-// referenced_by_tooling_only for a reference found only in ci or scripts.
+// referenced_by_tooling_only for a reference found only in ci or scripts, and
+// install_script_unknown for a removal that could drop an unrecorded install script.
 func usageNotes(u *Usage) []string {
 	switch {
 	case u == nil:
 		return nil
 	case u.Status == usage.StatusInconclusive:
 		return []string{NoteUsageInconclusive}
+	case u.Status == usage.StatusNotFound && u.installScriptUnknown:
+		return []string{NoteInstallScriptUnknown}
 	case u.Status == usage.StatusReferenced:
 		for name := range u.Surfaces {
 			if name != usage.SurfaceCI && name != usage.SurfaceScripts {

@@ -197,14 +197,22 @@ neighbouring line.
 
 ## 7. Reports
 
-Written in the last slice, on top of the texts of #525. A row in `digest.md` states the end for the
-installed version, the target and the alternatives, the newest release, and "unknown" where nothing is
-known. New flags `support-ended` and `support-ending` mark a row whose target is affected. `summary.md`
-and `report.html` list the direct dependencies on an ended or ending line apart from the findings, also in
-a project without findings, and count the unknown ones. They name the snapshot's date, say when it is
-stale, and name the day for which the status was computed, because `audit enrich` can propose a version
-months later. A row with `directness_unknown` is not called a direct dependency. Next to the newest release they say when its line ends before the target's line, when a known
-advisory covers it, and when its age or advisories were not checked.
+Written in the last slice. `summary.md` and `report.html` have a "Support dates" section, apart from the
+findings and also in a project without findings. It lists each package with an ended or ending line, a
+proposed version, or a newer line: the end for the installed and each proposed version and the newest release, or "end unknown" with
+the reason. A fix that Audit does not recommend is called "Fix target", not "Proposed". It counts the other packages, the unknown ones apart,
+and the requirement lines that Audit could not check. `digest.md`, which the remediating agent reads
+first, has one short list before the action tables: the warnings, and the names of the listed packages with an unknown end. It is the
+first part to collapse when the digest is over its limit.
+Warnings come first in every list. The short form of `digest.md` and `summary.md` keeps the counts of the warnings, of the unknown
+ends and of the projects without readable inputs, and the day and age of the dates.
+
+All three name the oldest day on which a date was read, say when the snapshot is stale, and name the day for which the status was
+computed, because `audit enrich` can propose a version months later. A row with `directness_unknown` is
+not called a direct dependency. Next to the newest release they say when its line ends before the line of the proposed or installed version,
+when a known advisory covers it, and when its age or advisories were not checked. The address of the source stays in `findings.json`.
+
+New columns and flags in the action tables of `digest.md` are not part of this work ([#567](https://github.com/zazzcode/zazzles/issues/567)).
 
 ## 8. Slices
 
@@ -214,7 +222,7 @@ advisory covers it, and when its age or advisories were not checked.
 | 2 Snapshot and lookup | `audit-support-snapshot` | slice 1 | 12 | Design review | A2, A3, A4, A7; no caller yet |
 | 3 Save and list | `audit-support-findings` | slice 2 | 18 | Lookup | A1 for installed and proposed, A5, A6, A8 |
 | 4 Records in `dependencies.jsonl` | `audit-support-records` | slice 3 | 10 | Saved snapshot | A1, A5 for records |
-| 5 Reports | `audit-support-report` | slice 4, with #525 | 20 | #525 merged to `stage`, or merged into this branch | A9, A10 |
+| 5 Reports | `audit-support-report` | slice 4 | 20 | Records | A9, A10 |
 
 Slice 2 owns the snapshot schema, slice 3 the findings and run schemas, slice 4 the record schema.
 After slices 3 and 4 the data is in the files and the reports do not mention it yet.
@@ -250,7 +258,8 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
   and gives each `newest_reason`. An npm release without a publish time gives `list_incomplete`. For Python and PHP it has no `published` (`TestSupportNewest`).
 - [ ] A9: The digest and both reports show the dates, the warning, "unknown", a stale snapshot, the
   day of the status, a project with `lockfile_not_readable`, a row with unknown directness, a newest release that ends before the target and one
-  whose age or advisories were not checked; an older bundle says "not recorded" (`TestSupportReport`).
+  whose age or advisories were not checked; an older bundle says "not recorded" (`TestSupportReport`, `TestSupportTexts`, `TestSupportTextsGaps`, `TestSupportCollapsed`,
+  `TestSupportNoWarning`, `TestSummarySupport`).
 - [ ] A10: A page in `docs/audit/reference/rules/`, linked from `docs/audit/rules.md`, says in plain words
   what Audit shows, where the date comes from and what an unknown date means, with a short example. It is
   in slice 5, where users first see the dates in a report.

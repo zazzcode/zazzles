@@ -26,6 +26,14 @@ Decision set: none.
 - Limits: `. (npm): npm dependency graph skipped 1 missing or unsupported edges`.
 - Other units, not used below: 3 affected package versions; 3 advisories; 3 advisory ID sets; 3 occurrences.
 
+## Support ends within twelve months or is unknown
+
+Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
+
+- `.` (npm): Status on 2026-11-29, from dates read on or after 2026-11-29.
+  - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zazzles-fixture-direct`, `zazzles-fixture-parent`.
+  - 1 other direct dependency: the end is unknown. That does not mean supported.
+
 ## Actions in order: `.` (npm, `package.json`)
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |

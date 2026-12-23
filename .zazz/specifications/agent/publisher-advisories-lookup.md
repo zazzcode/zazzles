@@ -24,8 +24,9 @@ it and one paragraph in the user guide.
 - An installed package can name a repository that no longer exists. The newest version in the public registry then gives
   the address.
 - The request always goes to `github.com`, also when the GitHub tool is set to a company's own server.
-- A comma in an affected range can join two limits or separate release lines. The card shows an example, because a script
-  that reads every comma as "and" misses affected versions without an error.
+- The agent rules advisories out for four named reasons instead of looking for matches. A comparison by exact name or
+  range misses affected packages without an error: other spellings, renamed packages, and commas that separate release
+  lines. What stays unclear is reported as undecided.
 - A match is planned like a finding from Audit, names the publisher as its source, leaves out what Audit already lists and stays
   apart from Audit's counts and the signed records.
 - The report names the sources that show zero, with the tool that Audit used, and the date, and lists what could not be
@@ -44,8 +45,7 @@ name the steps or the source instead.
 ## 5. Acceptance criteria
 
 1. Both installed copies hold the card with the three moments, the five steps in order, the request limit, the rules for
-   private packages, outdated addresses, empty answers, unclear package names, commas in ranges and matches that Audit
-   already lists, and the report text. `TestInstallPublisherLookup`.
+   private packages, outdated addresses, empty answers, the four reasons to rule an advisory out, and the report text. `TestInstallPublisherLookup`.
 2. The loop, the strategy, the review checklist and the skill's table lead to the card. `TestInstallPublisherLookup`.
 3. The user guide names the lookup, and no installed text says "by hand". `TestInstallPublisherLookup`,
    `TestGuideNamesPublisherLookup`.

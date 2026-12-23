@@ -43,15 +43,18 @@ that you do not change:
      `illuminate/*`: ask the main repository.
    - **A project with its own list,** such as Django, or one outside GitHub: read
      that list.
-4. **Compare** each installed version with the affected range. Match the
-   advisory's package name and ecosystem, because one repository can hold several
-   packages. If the name is missing, holds several names or is not a real package
-   (`next.js` for `next`), read the advisory's text. If the advisory covers several
-   release lines, or its range has no upper bound, look for the fixed version of the
-   installed line. A comma in a range can also separate release lines:
-   `< 1.1.22, >= 2.0.0 < 2.1.8` includes 1.1.11. A range that you cannot read is
-   undecided. Leave out a match that Audit already lists for that version under the
-   same GHSA or CVE number.
+4. **Compare.** Go through every advisory of the repository and rule it out only for
+   one of these reasons:
+   - It names a different package. Another spelling, or an older or newer name of
+     the same package, is not a different one: `SQLAlchemy` is `sqlalchemy`,
+     `PyPDF2` is now `pypdf`, and `next.js` means `next`.
+   - The installed version is clearly outside the affected range. A comma can also
+     separate release lines: `< 1.1.22, >= 2.0.0 < 2.1.8` includes 1.1.11.
+   - The installed version is at or above the fixed version of its own release line.
+   - Audit already lists it for that version under the same GHSA or CVE number.
+
+   Read the text of every other advisory. It is a match, or undecided if the text
+   does not settle it.
 5. **Plan** a match like a finding from Audit: choose a version outside the range,
    or report that there is none. Name the publisher as the source in the PR. Keep
    these findings apart from Audit's counts and from the signed records.
@@ -66,4 +69,4 @@ their publisher." Never write only "all advisories cleared".
 
 List each package that you could not check, with the reason: private, no source
 repository, no published advisories to read, no access or rate limit. List
-undecided ranges too. A failed request is not a zero.
+undecided advisories too. A failed request is not a zero.

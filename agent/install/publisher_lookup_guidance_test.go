@@ -21,12 +21,13 @@ func TestInstallPublisherLookup(t *testing.T) {
 				"**every** installed package, direct and transitive, also those that you do not change",
 				"at the baseline, after its audit capture", "before you choose a version", "on the final head",
 				"or github answers 404 in step 3, take the address of the newest version from the public registry", "make at most eight requests at a time, here and in step 3", "if you cannot tell, treat the package as private", "never send the name of a private package to a public service",
-				"gh api --hostname github.com --paginate", "security-advisories?state=published&per_page=100", "match the advisory's package name and ecosystem",
+				"gh api --hostname github.com --paginate", "security-advisories?state=published&per_page=100", "go through every advisory of the repository and rule it out only for one of these reasons",
+				"another spelling, or an older or newer name of the same package, is not a different one", "at or above the fixed version of its own release line", "read the text of every other advisory. it is a match, or undecided",
 				"where `owner/name` alone means github", "without `.git` at the end, and only if both parts consist of letters, digits, `.`, `_` and `-`",
 				"an empty list counts as zero, except for these two. if you are not sure", "such as `symfony/*` and `illuminate/*`: ask the main repository", "such as django, or one outside github: read that list",
-				"if the name is missing, holds several names or is not a real package", "leave out a match that audit already lists for that version under the same ghsa or cve number",
+				"audit already lists it for that version under the same ghsa or cve number",
 				"whether it is fixed or open. if neither audit nor a publisher has an open one, write", "name the tool that audit used",
-				"look for the fixed version of the installed line", "a comma in a range can also separate release lines: `< 1.1.22, >= 2.0.0 < 2.1.8` includes 1.1.11", "name the publisher as the source in the pr",
+				"a comma can also separate release lines: `< 1.1.22, >= 2.0.0 < 2.1.8` includes 1.1.11", "name the publisher as the source in the pr",
 				"apart from audit's counts and from the signed records", `never write only "all advisories cleared"`,
 				"list each package that you could not check, with the reason", "a failed request is not a zero")
 			assertOrder(t, "publisher-advisories.md", flat(card), "1. **list**", "2. **find the source repository**", "3. **get the advisories**", "4. **compare**", "5. **plan**")

@@ -178,6 +178,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 82 | [Remediation outcome workflow](agent/result-outcomes/01-installed-workflow.md) | Installed skills, review history and verification of Sensitive Data Exposure | 2026-12-19 | Prerequisites in 350, workflow after checkpoint |
 | 86 | [Skill organization and rules from the first end-to-end run](agent/skill-organization.md) | One card per package manager, a grouped skill entry, the rules accepted after that run, and two clearer card names | 2026-12-22 | In progress |
 | 97 | [`remediate outcome`: explain unpaired copies](agent/outcome-several-copies.md) | `outcome` says why associations of a package with several copies stay undecided, and whether a copy in the lockfile is affected | 2026-12-23 | In progress |
+| 98 | [Zazzles improvement loop](agent/zazzles-improvement-loop.md) | A repository skill that finds gaps in zazzles on sample applications, discusses recommendations with the owner, builds them and repeats | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>
 

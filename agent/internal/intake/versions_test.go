@@ -88,13 +88,23 @@ func TestLocalPackagesComeFromTheirManifests(t *testing.T) {
 		s.objects[dir+"/package.json"] = gitTreeObject{kind: "blob", id: name}
 		s.blobs[name] = committedBlob{data: []byte(`{"name":"` + name + `"}`)}
 	}
-	yarn := "# yarn lockfile v1\n\n\n\"other@file:./vendor/x\":\n  version \"1.0.0\"\n"
+	s.objects["app/plain"] = gitTreeObject{kind: "tree"}
+	s.objects["app/broken/package.json"] = gitTreeObject{kind: "blob", id: "broken"}
+	s.blobs["broken"] = committedBlob{data: []byte("{")}
+	local := func(dir string) string {
+		return "# yarn lockfile v1\n\n\n\"other@file:./" + dir + "\":\n  version \"1.0.0\"\n"
+	}
 	for _, tc := range []struct {
 		manager, lock string
 		want          []string
 	}{
 		{"pnpm", "", []string{"member"}},
-		{"yarn", yarn, []string{"member", "vendored"}},
+		{"yarn", local("vendor/x"), []string{"member", "vendored"}},
+		// Without a readable manifest in the commit, the directory may hold any package.
+		{"yarn", local("build/x"), []string{"member", AnyPackage}},
+		{"yarn", local("broken"), []string{"member", AnyPackage}},
+		// A committed folder without a manifest, as a link: path often names, holds none.
+		{"yarn", local("plain"), []string{"member"}},
 	} {
 		got := s.localPackages(Project{Dir: "app", Ecosystem: tc.manager, Members: []string{".", "packages/a"}}, []byte(tc.lock))
 		if !slices.Equal(got, tc.want) {

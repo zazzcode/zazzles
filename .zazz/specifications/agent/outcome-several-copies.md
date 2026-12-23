@@ -29,8 +29,9 @@ An inconclusive row is settled only when all of these hold:
    matcher Audit uses for a single matched copy. An advisory without a range leaves the row open, also when it lists fix
    versions; so do a range or version that cannot be read and a prerelease.
 5. The changed lock shows the release of every copy. These leave the row open: a directory of the project whose package has
-   that name, under whatever name it is linked, workspace members included; a copy from a Git, file or URL source that is no
-   registry tarball; and a copy that pnpm says is bundled in another package.
+   that name, under whatever name it is linked, workspace members included; a local directory of a Yarn project whose
+   manifest is not in the commit or cannot be read, because `yarn.lock` does not name its package; a copy from a Git, file or
+   URL source that is no registry tarball; and a copy that pnpm says is bundled in another package.
 
 An association is cleared when every row that names it is settled. A missing advisory alone never clears one.
 

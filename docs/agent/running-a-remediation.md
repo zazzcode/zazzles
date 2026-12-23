@@ -634,6 +634,8 @@ installed versions. The association stays undecided when:
 - a copy is a workspace member or another directory of the project, comes from
   a Git, file or URL source instead of a registry, or is bundled in another
   package according to `pnpm-lock.yaml`
+- a Yarn project installs a local directory that is not in the commit, because
+  `yarn.lock` does not name the package in it
 - a copy is in the range, even if the advisory is no longer reported
 
 A copy bundled inside another package is not visible when the lockfile does not

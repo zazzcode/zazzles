@@ -53,7 +53,8 @@ func BoundVersions(repo string, req Request, base string) (Locked, error) {
 
 // localPackages reads the package names of the workspace members and of Yarn's local
 // directories from their committed manifests. pnpm and Yarn 1 write no such name in the
-// lockfile, and Yarn writes only the name the directory is linked under.
+// lockfile, and Yarn writes only the name the directory is linked under. A directory without
+// a readable manifest in the commit may hold any package: AnyPackage.
 func (s *committedSnapshot) localPackages(p Project, lock []byte) []string {
 	dirs := slices.DeleteFunc(slices.Clone(p.Members), func(dir string) bool { return dir == "." })
 	if p.Ecosystem == "yarn" {
@@ -67,12 +68,19 @@ func (s *committedSnapshot) localPackages(p Project, lock []byte) []string {
 	}
 	var names []string
 	for _, dir := range dirs {
-		object, ok := s.objects[path.Join(p.Dir, dir, "package.json")]
-		if !ok || object.kind != "blob" {
+		dir = path.Join(p.Dir, dir)
+		object, ok := s.objects[path.Join(dir, "package.json")]
+		if !ok {
+			// A committed folder without a manifest, as a link: path may name, is no package.
+			if s.objects[dir].kind != "tree" {
+				names = append(names, AnyPackage)
+			}
 			continue
 		}
 		var manifest struct{ Name string }
-		if b, err := s.blob(object.id, largeLimit); err == nil && json.Unmarshal(b.data, &manifest) == nil && manifest.Name != "" {
+		if b, err := s.blob(object.id, largeLimit); err != nil || json.Unmarshal(b.data, &manifest) != nil {
+			names = append(names, AnyPackage)
+		} else if manifest.Name != "" {
 			names = append(names, manifest.Name)
 		}
 	}

@@ -43,7 +43,7 @@
    "record_type": "analysis",
    "status": "needs_evidence",
    "assessment": "completed",
-   "request_digest": "2fecd77fcf5adc08652a1de60b44e01ac8979c9b63d1493b47bb212fc9aecac8",
+   "request_digest": "dc3a969f1afec1835494b7e2253dc879e37565e204b756c2b4add25f5135eb7b",
    "strategy": "{\"primary\":\"constrain-the-process-call\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
   },
   {
@@ -167,13 +167,13 @@
   "016c6893cc1279d7051564528b647a6dc4dcf55734bc8655e7d3b14369660fac",
   "03dc6662021a0664df60f305cebf96526689589f60e5f7be3650795d64144de5",
   "14b6afd966566ebeaae8f5448f927c5112cd9ed993a5be83ff3aa29752951226",
-  "2fecd77fcf5adc08652a1de60b44e01ac8979c9b63d1493b47bb212fc9aecac8",
   "33a9ed67a25504afbf478306475b4429d793786e76b152c871ea4e6f552f9672",
   "6d8b632a7e72205284f05818644d1defda0ca06be218ea8258f56b6e3029e8cd",
   "b2b3604a5dc17c5eec31cf14b8585e07beaa6cf9170eeb66261978d7f78fae3b",
-  "c099ceea512c5ed9c5c04bffa239a9b92c2c52ca612f526cb1e80a4b2a54f332"
+  "c099ceea512c5ed9c5c04bffa239a9b92c2c52ca612f526cb1e80a4b2a54f332",
+  "dc3a969f1afec1835494b7e2253dc879e37565e204b756c2b4add25f5135eb7b"
  ],
- "html_sha256": "02e736edf51dcf0729927ab1b326d068aab45f353e719c3df53542d90616a781",
- "text_sha256": "8d6ef2f7cf8ef99a6e4c77bef4683194a0bba01fb91d5ad7a77293d9b5cc4dbf",
- "sarif_sha256": "7610ee8f2bb38f3c55e4d9181c677c875da5a5e9feb73276e3535f1f8caa58da"
+ "html_sha256": "97f696d53d903e10fe19f541aeddf0996660f0885afeb0aa6ff56a13a8a441d8",
+ "text_sha256": "9dfa0387de6389b37e13a128ff0634039a27b026a013f366b494b6a23001b859",
+ "sarif_sha256": "7e16119823c3838dbd055b857123f71a0417941a82dd178618f8254b15cea096"
 }

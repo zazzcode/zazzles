@@ -2,7 +2,7 @@ package langjs
 
 import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -70,6 +70,16 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 		} else {
 			chain, chainGaps = s.chainEvidence(&scoped, check)
 		}
+		// The function of a function entry is read as the handler of a route is. A template
+		// record does not get this yet.
+		var function *claimBody
+		if h.kind != analysispacks.TemplateKind {
+			function = s.functionBody(u, entry, h.chainGapCovered)
+		}
+		if function != nil {
+			code, unread := function.helpers(s, u)
+			chain, chainGaps = append(chain, code...), append(chainGaps, unread...)
+		}
 		chainGaps = s.withoutTransportOnlyGaps(chainGaps)
 		blockers := []analysis.Gap{}
 		for _, g := range append(append([]analysis.Gap{}, chainGaps...), s.contextLimits...) {
@@ -83,12 +93,12 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 			blockers = append(blockers, g)
 		}
 
-		// Control flow of the supplied handlers.
+		// Control flow of the supplied handlers, or of the function of a function entry.
 		controlComplete := false
 		var complete []analysis.Evidence
 		extra := map[string][]analysis.Evidence{"invoked_callable": nil}
 		for _, e := range u.Context {
-			if e.Kind != "handler" {
+			if e.Kind != "handler" && (function == nil || e != function.shown) {
 				continue
 			}
 			module := s.modules[e.Span.File]
@@ -124,7 +134,7 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 		u.Context = append(u.Context, chain...)
 		coverage := []analysis.Gap{}
 		for _, g := range u.Gaps {
-			if h.gapCovered(u, g, controlComplete, complete, transforms, extra) {
+			if h.gapCovered(u, g, controlComplete && (function == nil || function.holds(g)), complete, transforms, extra) {
 				coverage = append(coverage, g)
 			} else {
 				blockers = append(blockers, g)

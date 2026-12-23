@@ -21,6 +21,7 @@ type PageTemplates struct {
 	inputs *analysis.InputRecorder
 	files  []string
 	listed bool
+	found  map[[2]string][]string // the files of a folder and a name
 }
 
 // NewPageTemplates returns a finder over the files that texts can read.
@@ -68,6 +69,7 @@ func (p *PageTemplates) list() []string {
 	if err != nil {
 		p.files = nil // an incomplete list could name one of two templates as the only one
 	}
+	slices.Sort(p.files)
 	return p.files
 }
 
@@ -95,6 +97,12 @@ func (p *PageTemplates) Near(file, top, name string) (analysis.Evidence, string,
 	}
 }
 
+// Has reports a template at this path.
+func (p *PageTemplates) Has(file string) bool {
+	_, ok := slices.BinarySearch(p.list(), file)
+	return ok
+}
+
 // Find returns the one template under dir that name can mean: the file at the end of whose
 // path the name stands, with or without its extension. Two such files give nothing, because
 // the source of the wrong page would answer the question about this one.
@@ -108,9 +116,16 @@ func (p *PageTemplates) Find(dir, name string) (analysis.Evidence, bool) {
 
 func (p *PageTemplates) match(dir, name string) (found []string) {
 	name = strings.TrimPrefix(path.Clean("/"+name), "/")
-	if name == "" {
-		return nil
+	key := [2]string{dir, name}
+	if known, ok := p.found[key]; ok || name == "" {
+		return known
 	}
+	defer func() {
+		if p.found == nil {
+			p.found = map[[2]string][]string{}
+		}
+		p.found[key] = found
+	}()
 	for _, file := range p.list() {
 		if dir != "" && dir != "." && !strings.HasPrefix(file, dir+"/") {
 			continue
@@ -125,18 +140,18 @@ func (p *PageTemplates) match(dir, name string) (found []string) {
 func named(file, name string) bool { return file == name || strings.HasSuffix(file, "/"+name) }
 
 // includedName is a name in quotes, or one after the sign of a partial, inside a template tag.
-var templateTag = regexp.MustCompile(`(?s)<%.*?%>|\{\{.*?\}\}|\{%.*?%\}|\{[>+<][^{}]*\}|(?m)^[ \t]*(?:include|extends)\b.*$|@\w+\([^)\n]*\)`)
+var templateTag = regexp.MustCompile(`(?s)<%.*?%>|\{\{.*?\}\}|\{%.*?%\}|\{[>+<][^{}]*\}|(?m)^[ \t]*(?:include|extends)\b[^\n]*|@\w+\([^)\n]*\)`)
 var includedName = regexp.MustCompile(`['"]([\w./-]+)['"]|(?:^\{\{?\{?[>+<]\s*|^\s*(?:include|extends)\s+)([\w./-]+)`)
 
-// Source returns the source of a template, and of the templates under dir that it includes or
-// extends, as evidence. names are the names under which the page gets request values: only the
+// Source returns the source of a template, and of the templates that it includes or extends, as
+// evidence. They are searched from the folder dir up to top, as Near does. names are the names under which the page gets request values: only the
 // parts around them are shown of a long template. Comments are masked for the model.
-func (p *PageTemplates) Source(dir string, page analysis.Evidence, names []string) []analysis.Evidence {
+func (p *PageTemplates) Source(dir, top string, page analysis.Evidence, names []string) []analysis.Evidence {
 	out := excerpts(page, names)
 	seen := []string{page.Span.File}
 	for _, tag := range templateTag.FindAllString(maskTemplateComments(page.Text), -1) {
 		for _, m := range includedName.FindAllStringSubmatch(tag, -1) {
-			part, ok := p.Find(dir, m[1]+m[2])
+			part, _, ok := p.Near(dir+"/-", top, m[1]+m[2])
 			if !ok || slices.Contains(seen, part.Span.File) || len(seen) > maxIncludedParts {
 				continue
 			}
@@ -229,18 +244,43 @@ func hasWord(text, word string) bool {
 	return false
 }
 
-var templateComment = regexp.MustCompile(`(?s)<!--.*?-->|<%#.*?%>|<%/\*.*?\*/%>|\{\{!--.*?--\}\}|\{\{![^{}]*\}\}|\{\{--.*?--\}\}|\{#.*?#\}|\{\*.*?\*\}|(?m)^[ \t]*//.*$`)
+// engineComment is a comment that the engine drops, with everything in it.
+var engineComment = regexp.MustCompile(`(?s)<%#.*?%>|<%\s*/\*.*?\*/\s*%>|<%\s*//[^\n]*?%>|<%doc>.*?</%doc>|\{\{!--.*?--\}\}|\{\{![^{}]*\}\}|\{\{--.*?--\}\}|\{%-?\s*comment\b.*?%\}.*?\{%-?\s*endcomment\s*-?%\}|\{#.*?#\}|\{\*.*?\*\}|(?m)^[ \t]*##[^\n]*`)
+
+// pageComment is a comment of the page itself. The engine still writes a value inside it, so
+// its tags stay. The mark of a script comment counts where no address and no media type can have it.
+var pageComment = regexp.MustCompile(`(?s)<!--.*?-->|(?:^|[\s;{}(),>])/\*.*?\*/|(?m)(?:^|[ \t;{})>])//[^\n]*`)
+var engineTag = regexp.MustCompile(`(?s)<%.*?%>|<\?.*?\?>|\{\{.*?\}\}\}?|\{%.*?%\}|[#!$]\{[^{}]*\}`)
 
 // maskTemplateComments blanks comments and keeps every position: a comment can claim that a
 // value is safe.
 func maskTemplateComments(text string) string {
-	return templateComment.ReplaceAllStringFunc(text, func(c string) string {
-		b := []byte(c)
-		for i := range b {
-			if b[i] != '\n' && b[i] != '\r' {
-				b[i] = ' '
-			}
+	text = engineComment.ReplaceAllStringFunc(text, blank)
+	return pageComment.ReplaceAllStringFunc(text, func(c string) string {
+		var out strings.Builder
+		at := 0
+		for _, tag := range engineTag.FindAllStringIndex(c, -1) {
+			out.WriteString(blank(c[at:tag[0]]))
+			out.WriteString(c[tag[0]:tag[1]])
+			at = tag[1]
 		}
-		return string(b)
+		out.WriteString(blank(c[at:]))
+		return out.String()
 	})
 }
+
+func blank(text string) string {
+	b := []byte(text)
+	for i := range b {
+		if b[i] != '\n' && b[i] != '\r' {
+			b[i] = ' '
+		}
+	}
+	return string(b)
+}
+
+// TestFile reports a file of the tests of a project by its name. What it sets up says nothing
+// about the application.
+func TestFile(file string) bool { return testFile.MatchString(file) }
+
+var testFile = regexp.MustCompile(`(?i)(?:^|/)(?:tests?|__tests__|specs?|__mocks__|e2e)/|(?:^|/)(?:test_|conftest\.)[^/]*$|[._-](?:test|tests|spec)\.\w+$`)

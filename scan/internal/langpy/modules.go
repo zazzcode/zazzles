@@ -88,6 +88,7 @@ type pythonSet struct {
 	// pages and pageSetup find the pages of render calls (page_templates.go).
 	pages     *parse.PageTemplates
 	pageSetup []analysis.Evidence
+	helpers   map[string][]helperDefinition
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }

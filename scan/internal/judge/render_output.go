@@ -39,10 +39,19 @@ func asksRenderOutput(u analysis.CandidateUse) bool {
 	if familyOf(u) != "xss" || u.XSS == nil || u.Completeness == nil || !slices.ContainsFunc(u.Completeness.Blockers, func(g analysis.Gap) bool { return g.Kind == renderOutputGap }) {
 		return false
 	}
+	// The question is about the output. Where it is not known that a request value arrives, or
+	// that the response is a page, an answer about the output would settle nothing.
+	if u.XSS.ContentType == "unknown" || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Kind == "unresolved_source" }) {
+		return false
+	}
 	return u.Sink.Kind != analysis.TemplateRender || slices.ContainsFunc(u.Context, isTemplateSource)
 }
 
 func isTemplateSource(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }
+
+func decidesOutput(e analysis.Evidence) bool {
+	return isTemplateSource(e) || e.Kind == analysis.TemplateSetting || e.Kind == "helper_definition"
+}
 
 // renderLimit reports a blocker that the question judges: the unknown output, and a template
 // that the scanner could not read itself, when its source is in the request.
@@ -74,6 +83,8 @@ func renderJudgedApart(u analysis.CandidateUse) analysis.CandidateUse {
 
 const renderOutputNote = "The scanner did not establish what this output does with the request value. resolve_render_output judges it from the shown source; the other questions use the same source, and an unresolved protection fact is no reason to answer unknown when the source shows the output. When the page writes request values at several places, answer every question for the one place where the value is least protected; output_context is that place."
 
+const renderSettingsNote = "The settings come from the whole project, which can have several applications. A setting counts only for the application that serves this page."
+
 // withRenderQuestion adds the question to a finished request. Other requests keep their bytes.
 func (c *Client) withRenderQuestion(payload []byte, use analysis.CandidateUse) ([]byte, error) {
 	if !asksRenderOutput(use) {
@@ -94,6 +105,9 @@ func (c *Client) withRenderQuestion(payload []byte, use analysis.CandidateUse) (
 			facts[field] = places
 		}
 	}
+	if facts["settings"] != nil {
+		facts["settings_note"] = renderSettingsNote
+	}
 	return c.withQuestion(payload, "render_output", facts, renderQuestion, analysispacks.RenderOutputInstructions, analysispacks.RenderOutputChoices())
 }
 
@@ -106,11 +120,11 @@ func (c *Client) renderResolution(use analysis.CandidateUse, data []byte, answer
 }
 
 // judgedOutput is the record with the output that the model established, for the policy of
-// the family. Only an unsafe answer establishes one, and only when no part of the template was
-// left out of the request. The place comes from the answer where the scanner does not know it.
+// the family. Only an unsafe answer establishes one, and only when no shown part of the
+// template, its settings and its helpers was left out of the request. The place comes from the answer where the scanner does not know it.
 func judgedOutput(use analysis.CandidateUse, a *analysis.Assessment) (analysis.CandidateUse, bool) {
 	if !asksRenderOutput(use) || slices.ContainsFunc(a.EvidenceOmissions, func(o analysis.EvidenceOmission) bool {
-		return !o.Lossless && slices.ContainsFunc(use.Context, func(e analysis.Evidence) bool { return isTemplateSource(e) && e.Span == o.Span })
+		return !o.Lossless && slices.ContainsFunc(use.Context, func(e analysis.Evidence) bool { return decidesOutput(e) && e.Span == o.Span })
 	}) {
 		return use, false
 	}
@@ -128,9 +142,17 @@ func judgedOutput(use analysis.CandidateUse, a *analysis.Assessment) (analysis.C
 	return use, true
 }
 
-// settleRenderOutput names the answer in the reason of a record that stays in Review.
+// settleRenderOutput names the answer in the reason of a record that stays in Review. A record
+// whose output the scanner did not establish is never Protected, whatever else was answered.
 func settleRenderOutput(use analysis.CandidateUse, a *analysis.Assessment) {
-	if !asksRenderOutput(use) || a.FindingStatus != "needs_evidence" {
+	if !asksRenderOutput(use) {
+		return
+	}
+	if a.FindingStatus == "protected_for_claim" {
+		a.FindingStatus, a.Protection = "needs_evidence", "uncertain"
+		a.Reason = "The scanner did not establish what the page does with the value, so the record is not Protected."
+	}
+	if a.FindingStatus != "needs_evidence" {
 		return
 	}
 	detail := "It is not known what the page does with the request value"

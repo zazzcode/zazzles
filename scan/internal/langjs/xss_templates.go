@@ -96,38 +96,14 @@ func staticPath(m *sourceModule, n *sitter.Node) (string, bool) {
 	return filepath.ToSlash(filepath.Join(parts...)), len(parts) > 0
 }
 
-// pageSettingsOf reads the settings of the pages of this route: the default engine, the
-// folder, and the lines that set them. The folder is "" when it is not known.
-func (f *flow) pageSettingsOf(m *sourceModule) (engine, views string, evidence []analysis.Evidence) {
-	if m == nil {
-		return "", "", nil
-	}
-	views = "views"
-	for _, c := range viewCalls(m, true) {
-		if c.method != "set" {
-			continue
-		}
-		evidence = append(evidence, m.evidence("template_configuration", c.call))
-		if c.key == "view engine" {
-			engine, _ = stringLiteral(c.value, m.src)
-		} else if path, ok := stringLiteral(c.value, m.src); ok {
-			views = path
-		} else {
-			views, _ = staticPath(m, c.value)
-		}
-	}
-	return engine, views, evidence
-}
-
 func (f *flow) renderTemplate(call, args *sitter.Node) {
 	if args == nil || args.NamedChildCount() < 2 {
 		return
 	}
 	page, ok := stringLiteral(args.NamedChild(0), f.module.src)
 	name := page
-	owner := f.settingsOwner()
-	engine, views, config := f.pageSettingsOf(owner)
-	// Not established: the page itself goes with the record.
+	engine, views, config := f.renderSettings()
+	// Not established: the source of the page goes with the record.
 	unknown := func() {
 		extra := append(slices.Clone(config), f.pageSource(page, call, args.NamedChild(1))...)
 		f.recordXSS(f.module.evidence(analysis.TemplateRender, call), f.eval(args.NamedChild(1)), "unknown", "text/html", false, extra)
@@ -142,7 +118,11 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 		name += "." + ext
 	}
 	file, found := f.set.readText(filepath.ToSlash(filepath.Join(views, name)))
-	if !found || !f.verifiedTemplateEngine(owner, ext) {
+	if !found {
+		unknown()
+		return
+	}
+	if !f.verifiedTemplateEngine(ext) {
 		unknown()
 		return
 	}
@@ -243,16 +223,26 @@ func pugOutputContext(prefix string) string {
 	return "html_text"
 }
 
-func (f *flow) verifiedTemplateEngine(m *sourceModule, extension string) bool {
+func (f *flow) verifiedTemplateEngine(extension string) bool {
 	verified := true
+	m := f.registration
 	if m == nil {
 		return false
 	}
-	for _, c := range viewCalls(m, true) {
-		if c.method != "engine" || c.key != extension {
-			continue
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
+		if fn == nil || fn.Kind() != "member_expression" || args == nil || args.NamedChildCount() < 2 {
+			return
 		}
-		engine := c.value
+		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
+		if obj == nil || prop == nil || !m.receivers[obj.Utf8Text(m.src)] || prop.Utf8Text(m.src) != "engine" {
+			return
+		}
+		ext, _ := stringLiteral(args.NamedChild(0), m.src)
+		if ext != extension {
+			return
+		}
+		engine := args.NamedChild(1)
 		name := strings.Split(engine.Utf8Text(m.src), ".")[0]
 		imp, ok := m.imports[name]
 		method := ""
@@ -261,9 +251,9 @@ func (f *flow) verifiedTemplateEngine(m *sourceModule, extension string) bool {
 				method = prop.Utf8Text(m.src)
 			}
 		}
-		verified = ok && !bindingReassigned(m, name) && !shadowed(c.call, name, m.src) &&
+		verified = ok && !bindingReassigned(m, name) && !shadowed(call, name, m.src) &&
 			((extension == "ejs" && ((imp.module == "ejs-locals" && engine.Kind() == "identifier") || (imp.module == "ejs" && (method == "__express" || method == "renderFile")))) ||
 				(extension == "hbs" && imp.module == "hbs" && method == "__express") || (extension == "pug" && imp.module == "pug" && method == "renderFile"))
-	}
+	})
 	return verified
 }

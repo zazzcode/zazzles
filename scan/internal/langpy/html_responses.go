@@ -152,7 +152,7 @@ func (f *pythonFlow) renderJinjaFile(n *sitter.Node, template pythonValue) {
 	if !ok {
 		v := f.evalChildren(pyField(n, "arguments"))
 		v.gaps = append(v.gaps, f.gap("template_parse_unresolved", "template could not be read inside target", n))
-		f.recordXSS(f.module.evidence("template_render", n), pyProtect(v, "unknown"), "unknown", f.pageSource(n, filepath.Base(template.literal)))
+		f.recordXSS(f.module.evidence("template_render", n), pyProtect(v, "unknown"), "unknown", f.pageSource(n, template.literal))
 		return
 	}
 	locals := f.templateLocals(n)

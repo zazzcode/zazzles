@@ -1,7 +1,7 @@
 package langjs
 
 import (
-	"path/filepath"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -31,26 +31,114 @@ func (f *flow) pageSource(name string, call, locals *sitter.Node) []analysis.Evi
 		return nil
 	}
 	s := f.set
-	if s.pages == nil {
-		s.pages = parse.NewPageTemplates(s.texts(), s.inputs)
-	}
 	dir := s.packageDir(f.module.file)
-	page, near, ok := s.pages.Near(f.module.file, dir, name)
+	page, near, ok := s.pageNamed(f.module.file, dir, name)
 	if !ok {
 		return nil
 	}
 	names, settings := f.localNames(locals), s.pageSettings(dir)
-	out := s.pages.Source(near, page, names)
+	out := s.pages.Source(near, dir, page, names)
 	// The settings can name a layout that writes values of the page too.
 	for _, e := range settings {
 		for _, m := range layoutSetting.FindAllStringSubmatch(e.Text, -1) {
-			if layout, ok := s.pages.Find(near, m[1]); ok && !slices.ContainsFunc(out, func(o analysis.Evidence) bool { return o.Span.File == layout.Span.File }) {
-				out = append(out, s.pages.Source(near, layout, names)...)
+			if layout, _, ok := s.pages.Near(near+"/-", dir, m[1]); ok && !slices.ContainsFunc(out, func(o analysis.Evidence) bool { return o.Span.File == layout.Span.File }) {
+				out = append(out, s.pages.Source(near, dir, layout, names)...)
 			}
 		}
 	}
 	out = append(append(out, s.pageHelpers(dir, out, names)...), settings...)
 	return append(out, f.module.evidence("render_binding", call))
+}
+
+// viewSetup is what the modules of one package say about the place of its pages.
+type viewSetup struct {
+	folders, engines []string
+	open             bool // a folder is set to a value that is not known
+}
+
+func (s *moduleSet) viewSetupOf(dir string) *viewSetup {
+	if found := s.viewSetups[dir]; found != nil {
+		return found
+	}
+	v := &viewSetup{}
+	add := func(list *[]string, item string) {
+		if !slices.Contains(*list, item) {
+			*list = append(*list, item)
+		}
+	}
+	for _, file := range s.pageFiles(dir) {
+		m := s.modules[file]
+		for _, c := range viewCalls(m) {
+			text, literal := stringLiteral(c.value, m.src)
+			switch {
+			case c.key == "view engine" && literal:
+				add(&v.engines, strings.TrimPrefix(text, "."))
+			case c.key == "view engine":
+				add(&v.engines, "")
+			case literal: // relative to the folder where the application starts
+				add(&v.folders, path.Join(dir, text))
+				add(&v.folders, path.Clean(text))
+			default:
+				if folder, ok := staticPath(m, c.value); ok {
+					add(&v.folders, path.Clean(folder))
+				} else {
+					v.open = true
+				}
+			}
+		}
+	}
+	if s.viewSetups == nil {
+		s.viewSetups = map[string]*viewSetup{}
+	}
+	s.viewSetups[dir] = v
+	return v
+}
+
+// pageFiles are the modules of one package that can set up pages, sorted. What a test sets up
+// says nothing about the application.
+func (s *moduleSet) pageFiles(dir string) (out []string) {
+	for file, m := range s.modules {
+		if m != nil && m.tree != nil && s.packageDir(file) == dir && !parse.TestFile(file) && (pageSetting.Match(m.src) || renderReplaced.Match(m.src)) {
+			out = append(out, file)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// pageNamed returns the page that a call in file names, and the folder where the search for its
+// parts starts. The settings of the package narrow the search, and are never a fact about the
+// page: they can belong to another application of the package, so a file in the default folder
+// counts beside them, and two files give none.
+func (s *moduleSet) pageNamed(file, dir, name string) (analysis.Evidence, string, bool) {
+	if s.pages == nil {
+		s.pages = parse.NewPageTemplates(s.texts(), s.inputs)
+	}
+	v := s.viewSetupOf(dir)
+	if path.Ext(name) == "" && len(v.engines) == 1 && v.engines[0] != "" {
+		name += "." + v.engines[0]
+	}
+	if len(v.folders) == 0 || v.open {
+		return s.pages.Near(file, dir, name)
+	}
+	found, folder := "", ""
+	for _, at := range append(slices.Clone(v.folders), path.Join(dir, "views")) {
+		page := path.Join(at, name)
+		if !s.pages.Has(page) || page == found {
+			continue
+		}
+		if found != "" {
+			return analysis.Evidence{}, "", false
+		}
+		found, folder = page, at
+	}
+	if found == "" {
+		// The folders are not the ones of this application: only a name that one page has counts.
+		page, ok := s.pages.Find(dir, name)
+		return page, path.Dir(page.Span.File), ok
+	}
+	page, ok := s.pages.Find("", found)
+	return page, folder, ok
 }
 
 // layoutSetting names the page around every page in the settings of an engine.
@@ -78,16 +166,16 @@ func (s *moduleSet) pageSettings(dir string) []analysis.Evidence {
 	if found, ok := s.pageSetup[dir]; ok {
 		return found
 	}
-	var files []string
-	for file, m := range s.modules {
-		if m != nil && m.tree != nil && s.packageDir(file) == dir && pageSetting.Match(m.src) {
-			files = append(files, file)
-		}
-	}
-	slices.Sort(files)
 	out := []analysis.Evidence{}
-	for _, file := range files {
+	for _, file := range s.pageFiles(dir) {
 		m := s.modules[file]
+		if renderReplaced.Match(m.src) {
+			walkReplacedRender(m, m.tree.RootNode(), func(n *sitter.Node) {
+				if len(out) < maxTemplateSettings {
+					out = append(out, m.evidence(analysis.TemplateSetting, n))
+				}
+			})
+		}
 		walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 			fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
 			if fn == nil || args == nil || len(out) >= maxTemplateSettings || args.EndByte()-args.StartByte() > 600 {
@@ -108,70 +196,60 @@ func (s *moduleSet) pageSettings(dir string) []analysis.Evidence {
 	return out
 }
 
-// settingsOwner is the module whose settings count for a page of this route: the one that
-// registers it, or else the only module of the package that sets up its pages. An application
-// that replaces the render call of the response has no settings that count.
-func (f *flow) settingsOwner() *sourceModule {
-	s, m := f.set, f.registration
-	if m == nil {
-		return nil
-	}
-	dir := s.packageDir(f.module.file)
-	owner, ok := s.pageOwner[dir]
-	if !ok {
-		var owners []*sourceModule
-		wrapped := false
-		for file, other := range s.modules {
-			if other == nil || other.tree == nil || filepath.Ext(file) == "" || s.packageDir(file) != dir {
-				continue
-			}
-			wrapped = wrapped || renderReplaced.Match(other.src)
-			if len(viewCalls(other, true)) > 0 {
-				owners = append(owners, other)
-			}
-		}
-		switch {
-		case wrapped || len(owners) > 1:
-		case len(owners) == 1:
-			owner = owners[0]
-		default:
-			owner = m // no settings at all: the defaults of the framework count
-		}
-		if s.pageOwner == nil {
-			s.pageOwner, s.renderWrapped = map[string]*sourceModule{}, map[string]bool{}
-		}
-		s.pageOwner[dir], s.renderWrapped[dir] = owner, wrapped
-	}
-	if owner == nil && !s.renderWrapped[dir] && len(viewCalls(m, false)) > 0 {
-		return m
-	}
-	return owner
-}
-
+// renderReplaced finds a file that can give the response a render function of its own.
 var renderReplaced = regexp.MustCompile(`\.render\s*=[^=]`)
 
-// viewCall is app.set(name, value) for the pages, or app.engine(extension, function).
-type viewCall struct {
-	method, key string
-	value, call *sitter.Node
+const maxReplacedRender = 1500
+
+// walkReplacedRender gives each function that replaces the render function of a response that a
+// function gets as a parameter: it can change the values on their way to the page.
+func walkReplacedRender(m *sourceModule, n *sitter.Node, add func(*sitter.Node)) {
+	if n.Kind() == "assignment_expression" {
+		left := n.ChildByFieldName("left")
+		if left != nil && left.Kind() == "member_expression" && left.ChildByFieldName("property").Utf8Text(m.src) == "render" {
+			name := left.ChildByFieldName("object").Utf8Text(m.src)
+			for at := n.Parent(); at != nil; at = at.Parent() {
+				params := at.ChildByFieldName("parameters")
+				if params == nil || !slices.Contains(templateWord.FindAllString(params.Utf8Text(m.src), -1), name) {
+					continue
+				}
+				if at.EndByte()-at.StartByte() <= maxReplacedRender {
+					add(at)
+				} else {
+					add(n)
+				}
+				break
+			}
+		}
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		walkReplacedRender(m, n.NamedChild(i), add)
+	}
 }
 
-// viewCalls lists the calls of a module that set up its pages. With anywhere, the receiver
-// can be any name that the module gives to an application inside a function.
-func viewCalls(m *sourceModule, anywhere bool) (out []viewCall) {
+var templateWord = regexp.MustCompile(`[\w$]+`)
+
+// viewCall is app.set(name, value) for the pages.
+type viewCall struct {
+	key   string
+	value *sitter.Node
+}
+
+// viewCalls lists the calls of a module that set the folder and the engine of its pages. The
+// receiver can be any name that the module gives to an application, inside a function too.
+func viewCalls(m *sourceModule) (out []viewCall) {
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
 		if fn == nil || fn.Kind() != "member_expression" || args == nil || args.NamedChildCount() < 2 {
 			return
 		}
 		obj, prop := fn.ChildByFieldName("object"), fn.ChildByFieldName("property")
-		if obj == nil || prop == nil || obj.Kind() != "identifier" || !m.receivers[obj.Utf8Text(m.src)] && !(anywhere && constructsApplication(m, call, obj)) {
+		if obj == nil || prop == nil || obj.Kind() != "identifier" || !m.receivers[obj.Utf8Text(m.src)] && !constructsApplication(m, call, obj) {
 			return
 		}
 		key, _ := stringLiteral(args.NamedChild(0), m.src)
-		method := prop.Utf8Text(m.src)
-		if method == "engine" || method == "set" && (key == "views" || key == "view engine") {
-			out = append(out, viewCall{method, strings.TrimPrefix(key, "."), args.NamedChild(1), call})
+		if prop.Utf8Text(m.src) == "set" && (key == "views" || key == "view engine") {
+			out = append(out, viewCall{key, args.NamedChild(1)})
 		}
 	})
 	return out
@@ -196,29 +274,44 @@ const maxPageHelpers = 6
 // two definitions have, or that the call hands to the page itself, shows none: the code of
 // the wrong helper would answer the question.
 func (s *moduleSet) pageHelpers(dir string, page []analysis.Evidence, locals []string) []analysis.Evidence {
-	used := parse.NamesUsed(page)
-	found := map[string][]analysis.Evidence{}
+	defined := s.helperIndex(dir)
+	var out []analysis.Evidence
+	for _, name := range parse.NamesUsed(page) {
+		if defs := defined[name]; len(defs) == 1 && !slices.Contains(locals, name) && len(out) < maxPageHelpers {
+			out = append(out, defs[0].module.evidence("helper_definition", defs[0].node))
+		}
+	}
+	return out
+}
+
+// helperDefinition is a function that a template can call under a name.
+type helperDefinition struct {
+	module *sourceModule
+	node   *sitter.Node
+}
+
+// helperIndex lists the helpers of a package by name, read once: a package can have hundreds of
+// pages.
+func (s *moduleSet) helperIndex(dir string) map[string][]helperDefinition {
+	if found, ok := s.helpersOf[dir]; ok {
+		return found
+	}
+	out := map[string][]helperDefinition{}
 	for file, m := range s.modules {
 		if m == nil || m.tree == nil || s.packageDir(file) != dir || !helperFile.Match(m.src) {
 			continue
 		}
-		add := func(name, fn *sitter.Node) {
-			if name == nil || fn == nil {
-				return
+		walkHelpers(m, m.tree.RootNode(), func(name, fn *sitter.Node) {
+			if name != nil && fn != nil {
+				n := strings.Trim(name.Utf8Text(m.src), `"'`)
+				out[n] = append(out[n], helperDefinition{m, fn})
 			}
-			n := strings.Trim(name.Utf8Text(m.src), `"'`)
-			if slices.Contains(used, n) && !slices.Contains(locals, n) {
-				found[n] = append(found[n], m.evidence("helper_definition", fn))
-			}
-		}
-		walkHelpers(m, m.tree.RootNode(), add)
+		})
 	}
-	var out []analysis.Evidence
-	for _, name := range used {
-		if defs := found[name]; len(defs) == 1 && len(out) < maxPageHelpers {
-			out = append(out, defs[0])
-		}
+	if s.helpersOf == nil {
+		s.helpersOf = map[string]map[string][]helperDefinition{}
 	}
+	s.helpersOf[dir] = out
 	return out
 }
 

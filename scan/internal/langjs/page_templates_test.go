@@ -1,7 +1,6 @@
 package langjs
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -33,37 +32,75 @@ func shown(u analysis.CandidateUse, kind string) string {
 	return strings.Join(out, "\n")
 }
 
-// TestPageSettingsOfTheMainFile: the routes are in one file and the settings in another.
-func TestPageSettingsOfTheMainFile(t *testing.T) {
-	main := "const express=require('express');const app=express();app.set('view engine','ejs');app.set('views','./pages');app.use('/x',require('./r'));"
-	raw := map[string]string{"app.js": main, "r.js": pageRoute, "pages/found.ejs": "<p><%- q %></p>\n<b><%= c %></b>"}
-	uses := pageUses(t, raw)
-	if !slices.ContainsFunc(uses, func(u analysis.CandidateUse) bool {
-		return u.Sink.Span.File == "pages/found.ejs" && u.Sink.Span.StartLine == 1 && u.XSS.Protection == "raw"
-	}) {
-		t.Errorf("the raw output of the page is not found: %+v", uses)
-	}
-	setup := "const express=require('express');const app=express();app.set('view engine','ejs');app.set('views','./pages');module.exports=app;"
-	mount := "const express=require('express');const app=express();app.use('/x',require('./r'));require('./setup').use(app);"
-	for name, tt := range map[string]struct {
-		files map[string]string
-		read  bool
-	}{
-		"the only file that sets up pages": {map[string]string{"app.js": mount, "setup.js": setup}, true},
-		"two files set up pages":           {map[string]string{"app.js": mount, "setup.js": setup, "admin.js": strings.ReplaceAll(setup, "'ejs'", "'pug'")}, false},
-		"the render call is replaced":      {map[string]string{"app.js": main + "app.use((req,res,next)=>{const old=res.render;res.render=(n,l)=>old.call(res,n,safe(l));next();});"}, false},
+// TestPageSettingsOfAnotherFile: settings in another file never decide what the page does. The
+// record stays, and it has the page, whatever the page looks like.
+func TestPageSettingsOfAnotherFile(t *testing.T) {
+	factory := "const express=require('express');function create(){const app=express();app.set('view engine','ENGINE');app.set('views','./pages');app.use('/x',require('./r'));return app}create().listen(1);"
+	for _, page := range []struct{ engine, text string }{
+		{"ejs", "<p><%- q %></p>"}, {"ejs", "<p><%= q %></p>"}, {"ejs", "<%- include('part') %>"}, {"ejs", "<% const h='<b>'+q+'</b>' %><%- h %>"},
+		{"ejs", "<%- locals.q %>"}, {"ejs", "<% __append('<p>'+q+'</p>') %>"}, {"pug", "p!= q"}, {"pug", "each i in q\n  li!= i.n"}, {"hbs", "{{#each q}}{{{n}}}{{/each}}"},
 	} {
-		tt.files["r.js"], tt.files["pages/found.ejs"] = raw["r.js"], raw["pages/found.ejs"]
-		uses := pageUses(t, tt.files)
-		if tt.read {
-			if len(uses) != 2 || uses[0].Sink.Span.File != "pages/found.ejs" {
-				t.Errorf("%s: %+v", name, uses)
-			}
-			continue
+		uses := pageUses(t, map[string]string{"app.js": strings.ReplaceAll(factory, "ENGINE", page.engine), "r.js": pageRoute,
+			"pages/found." + page.engine: page.text, "pages/part.ejs": "<%- q %>"})
+		if len(uses) != 1 || uses[0].Sink.Kind != analysis.TemplateRender || uses[0].XSS.Protection != "unknown" || !strings.Contains(shown(uses[0], analysis.TemplateSource), page.text) {
+			t.Errorf("%s %s: %+v", page.engine, page.text, uses)
 		}
-		if len(uses) != 1 || uses[0].Sink.Kind != analysis.TemplateRender || uses[0].XSS.Protection != "unknown" || !strings.Contains(shown(uses[0], analysis.TemplateSource), "<%- q %>") {
+		if strings.Contains(page.text, "part") && len(uses) == 1 && !strings.Contains(shown(uses[0], analysis.TemplateSource), "part.ejs <%- q %>") {
+			t.Error("the included part is not shown")
+		}
+	}
+}
+
+// TestPageSettingsOfAnotherApplication: a page that the scanner reads itself keeps its raw
+// finding, whatever another application, a test or a browser script sets up.
+func TestPageSettingsOfAnotherApplication(t *testing.T) {
+	app := "const express=require('express');const app=express();app.get('/s',(req,res)=>{res.render('found.ejs',{q:req.query.q})});app.listen(1);"
+	for name, other := range map[string]map[string]string{
+		"another application": {"admin/server.js": "const express=require('express');const a=express();a.set('view engine','ejs');a.set('views','./admin/views');a.listen(2);"},
+		"a test":              {"test/render.test.js": "const express=require('express');const app=express();app.set('views','./admin/views');res.render = jest.fn();"},
+		"a browser script":    {"public/view.js": "function V(){} V.prototype.render = function(){ return 1 };"},
+	} {
+		other["app.js"], other["views/found.ejs"], other["admin/views/found.ejs"] = app, "<p><%- q %></p>", "<p><%= q %></p>"
+		uses := pageUses(t, other)
+		if len(uses) != 1 || uses[0].Sink.Span.File != "views/found.ejs" || uses[0].XSS.Protection != "raw" {
 			t.Errorf("%s: %+v", name, uses)
 		}
+	}
+}
+
+// TestPageThatTheSettingsName: the known folder and engine choose the page, and two
+// applications that can each mean one give none.
+func TestPageThatTheSettingsName(t *testing.T) {
+	main := "const express=require('express');const app=express();app.engine('tpl',require('some-engine')());app.set('view engine','tpl');app.set('views','./web');app.use('/x',require('./src/admin/r'));"
+	route := strings.ReplaceAll(pageRoute, "./", "../../")
+	for name, tt := range map[string]struct {
+		files map[string]string
+		want  string
+	}{
+		"the folder of the settings":    {map[string]string{"web/found.tpl": "{{q}}", "src/admin/found.tpl": "{{{q}}}"}, "web/found.tpl"},
+		"the engine of the settings":    {map[string]string{"web/found.tpl": "{{q}}", "src/admin/mails/found.html": "{{{q}}}"}, "web/found.tpl"},
+		"no page of that engine":        {map[string]string{"src/admin/mails/found.html": "{{{q}}}"}, ""},
+		"another application may serve": {map[string]string{"web/found.tpl": "{{q}}", "views/found.tpl": "{{{q}}}"}, ""},
+		"one page outside the folder":   {map[string]string{"other/found.tpl": "{{q}}"}, "other/found.tpl"},
+	} {
+		tt.files["app.js"], tt.files["src/admin/r.js"] = main, route
+		uses := pageUses(t, tt.files)
+		if len(uses) != 1 {
+			t.Errorf("%s: %+v", name, uses)
+			continue
+		}
+		if got := shown(uses[0], analysis.TemplateSource); tt.want == "" && got != "" || !strings.HasPrefix(got, tt.want) {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
+// TestReplacedRenderCall: code that replaces the render function of the response is shown.
+func TestReplacedRenderCall(t *testing.T) {
+	uses := pageUses(t, map[string]string{"r.js": pageRoute, "pages/found.ejs": "<p><%- q %></p>",
+		"app.js": "const express=require('express');function create(){const app=express();app.set('view engine','ejs');app.set('views','./pages');app.use('/x',require('./r'));app.use((req,res,next)=>{const old=res.render;res.render=(n,l)=>old.call(res,n,safe(l));next();});return app}create().listen(1);"})
+	if len(uses) != 1 || !strings.Contains(shown(uses[0], analysis.TemplateSetting), "const old=res.render") {
+		t.Errorf("%d records, settings %q", len(uses), shown(uses[0], analysis.TemplateSetting))
 	}
 }
 
@@ -85,6 +122,11 @@ func TestPageOfAnUnreadEngine(t *testing.T) {
 			t.Errorf("%s: %q", kind, got)
 		}
 	}
+	files["r.js"] = strings.ReplaceAll(pageRoute, "q:req.query.q", "q:req.query.q, loud:1")
+	if got := shown(pageUses(t, files)[0], "helper_definition"); strings.Contains(got, "loud") {
+		t.Errorf("a helper is shown for a name that the call hands over: %s", got)
+	}
+	files["r.js"] = pageRoute
 	files["other.js"] = "exports.filters={ loud(v){ return escape(v) } };"
 	if got := shown(pageUses(t, files)[0], "helper_definition"); strings.Contains(got, "loud") {
 		t.Errorf("one of two helpers of the name is shown: %s", got)

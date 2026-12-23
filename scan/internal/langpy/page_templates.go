@@ -29,7 +29,7 @@ func (f *pythonFlow) pageSource(n *sitter.Node, name string) []analysis.Evidence
 			names = append(names, pyText(f.module, a.ChildByFieldName("name")))
 		}
 	}
-	return s.pages.Source(dir, page, names)
+	return s.pages.Source(dir, ".", page, names)
 }
 
 // pageSettings returns the statements of the project that set up templates, in file order.
@@ -40,7 +40,7 @@ func (s *pythonSet) pageSettings() []analysis.Evidence {
 	s.pageSetup = []analysis.Evidence{}
 	files := []string{}
 	for file, m := range s.modules {
-		if pageSetting.Match(m.src) {
+		if pageSetting.Match(m.src) && !parse.TestFile(file) {
 			files = append(files, file)
 		}
 	}
@@ -72,31 +72,43 @@ const maxPageHelpers = 6
 // pageHelpers returns the code of the filters and tags of the project that these template
 // parts use. A name with two definitions shows none.
 func (s *pythonSet) pageHelpers(page []analysis.Evidence) []analysis.Evidence {
-	used := parse.NamesUsed(page)
-	found := map[string][]analysis.Evidence{}
+	var out []analysis.Evidence
+	for _, name := range parse.NamesUsed(page) {
+		if defs := s.helperIndex()[name]; len(defs) == 1 && len(out) < maxPageHelpers {
+			out = append(out, defs[0].module.evidence("helper_definition", defs[0].node))
+		}
+	}
+	return out
+}
+
+// helperDefinition is a function that a template can call under its name.
+type helperDefinition struct {
+	module *pythonModule
+	node   *sitter.Node
+}
+
+// helperIndex lists the filters and tags of the project by name, read once.
+func (s *pythonSet) helperIndex() map[string][]helperDefinition {
+	if s.helpers != nil {
+		return s.helpers
+	}
+	s.helpers = map[string][]helperDefinition{}
 	for _, m := range s.modules {
-		if len(used) == 0 || !helperFile.Match(m.src) {
+		if !helperFile.Match(m.src) {
 			continue
 		}
 		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
 			if n.Kind() != "function_definition" {
 				return
 			}
-			if name := pyText(m, pyField(n, "name")); slices.Contains(used, name) {
-				if p := n.Parent(); p != nil && p.Kind() == "decorated_definition" {
-					n = p
-				}
-				found[name] = append(found[name], m.evidence("helper_definition", n))
+			name := pyText(m, pyField(n, "name"))
+			if p := n.Parent(); p != nil && p.Kind() == "decorated_definition" {
+				n = p
 			}
+			s.helpers[name] = append(s.helpers[name], helperDefinition{m, n})
 		})
 	}
-	var out []analysis.Evidence
-	for _, name := range used {
-		if defs := found[name]; len(defs) == 1 && len(out) < maxPageHelpers {
-			out = append(out, defs[0])
-		}
-	}
-	return out
+	return s.helpers
 }
 
 // passedImports are the import lines of the packages whose functions the values pass.

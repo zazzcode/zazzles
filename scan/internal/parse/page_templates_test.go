@@ -61,7 +61,7 @@ func TestPageTemplateSource(t *testing.T) {
 		"v/long.html": long + "<p>{{ q }}</p>\n" + long + "{{ other }}\n",
 	})
 	page, dir, _ := p.Near("app.py", ".", "page.html")
-	parts := p.Source(dir, page, []string{"q"})
+	parts := p.Source(dir, ".", page, []string{"q"})
 	var files []string
 	for _, e := range parts {
 		files = append(files, e.Span.File)
@@ -74,7 +74,7 @@ func TestPageTemplateSource(t *testing.T) {
 	}
 	page, dir, _ = p.Near("app.py", ".", "long.html")
 	for want, names := range map[string][]string{"{{ q }}": {"q"}, "{{ other }}": nil} {
-		parts = p.Source(dir, page, names)
+		parts = p.Source(dir, ".", page, names)
 		text := ""
 		for _, e := range parts {
 			text += e.ModelText
@@ -96,5 +96,66 @@ func TestNamesUsed(t *testing.T) {
 	}
 	if got := NamesUsed(page("<b>bold words</b>")); len(got) != 0 {
 		t.Errorf("text outside a tag: %v", got)
+	}
+}
+
+// TestMaskedComments: a comment that claims safety is not shown, and code never disappears.
+func TestMaskedComments(t *testing.T) {
+	for _, text := range []string{
+		"<script>\n  // KEEPOUT\n  init();\n</script>\n<p><%- q %></p>", "//- KEEPOUT\np!= q", "<script>var a=1; // KEEPOUT\n</script><%- q %>",
+		"<script>/* KEEPOUT */ go()</script><%- q %>", "{% comment %}KEEPOUT{% endcomment %}{{ q }}", "## KEEPOUT\n${q}", "<% // KEEPOUT %><%- q %>",
+		"<% /* KEEPOUT */ %><%- q %>", "<%doc>KEEPOUT</%doc>${q}", "<%# KEEPOUT %><%- q %>", "{{!-- KEEPOUT --}}{{{q}}}", "{{-- KEEPOUT --}}{!! q !!}", "{# KEEPOUT #}{{ q }}", "{* KEEPOUT *}{$q}",
+		"<!-- KEEPOUT <%- q %> -->", "<!-- KEEPOUT {{ q }} -->", "// KEEPOUT #{q}",
+		`<a href="https://a.example/">x</a><input accept="image/*"><%- q %><input accept="*/*">`,
+	} {
+		got := maskTemplateComments(text)
+		if strings.Contains(got, "KEEPOUT") || !strings.Contains(got, "q") || len(got) != len(text) || strings.Count(got, "\n") != strings.Count(text, "\n") {
+			t.Errorf("%q: %q", text, got)
+		}
+		if !strings.Contains(text, "KEEPOUT") && got != text {
+			t.Errorf("no comment: %q", got)
+		}
+	}
+}
+
+// TestIncludedParts: an include line names one part, at most four parts are shown, and a list
+// of files that is not complete gives no page.
+func TestIncludedParts(t *testing.T) {
+	files := map[string]string{"v/orders.tpl": "x", "v/head.tpl": "h", "v/p.tpl": "include head\nload('orders')\n", "v/many.tpl": "", "w/deep/a.tpl": "{% include 'top.tpl' %}", "w/top.tpl": "t"}
+	for _, n := range []string{"a1", "a2", "a3", "a4", "a5", "a6"} {
+		files["v/"+n+".tpl"] = n
+		files["v/many.tpl"] += "{% include '" + n + ".tpl' %}\n"
+	}
+	p := pagesOf(t, files)
+	for name, want := range map[string]int{"p.tpl": 2, "many.tpl": 1 + maxIncludedParts} {
+		page, dir, _ := p.Near("v/x.js", ".", name)
+		if got := p.Source(dir, ".", page, nil); len(got) != want {
+			t.Errorf("%s: %d parts: %+v", name, len(got), got)
+		}
+	}
+	page, _ := p.Find("", "w/deep/a.tpl")
+	if got := p.Source("w/deep", ".", page, nil); len(got) != 2 {
+		t.Errorf("a part in a folder above: %+v", got)
+	}
+	broken := pagesOf(t, map[string]string{"v/p.tpl": "x", "w/closed/p.tpl": "x"})
+	closed := filepath.Join(broken.texts.Root(), "w", "closed")
+	if err := os.Chmod(closed, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(closed, 0o755) })
+	if _, err := os.ReadDir(closed); err == nil {
+		t.Skip("this user can read every folder")
+	}
+	if broken.Has("v/p.tpl") || len(broken.list()) != 0 {
+		t.Error("an incomplete list gives a page")
+	}
+}
+
+func TestTestFile(t *testing.T) {
+	for file, want := range map[string]bool{"test/a.js": true, "src/__tests__/a.js": true, "a.spec.ts": true, "tests/x.py": true, "app/test_x.py": true, "app/conftest.py": true, "src/x_test.go": true,
+		"src/latest/a.js": false, "contest.py": false, "app.js": false, "attest/a.py": false} {
+		if TestFile(file) != want {
+			t.Errorf("%s: %v", file, !want)
+		}
 	}
 }

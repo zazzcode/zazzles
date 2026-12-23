@@ -97,38 +97,38 @@
   },
   "operation-function/capture-py inspect": {
     "exit": 0,
-    "stdout_bytes": 18477,
-    "stdout_sha256": "7c9642f2d619e0368b6d7f1e580694564551853736bcfaf73d29c9e3fe80666c",
+    "stdout_bytes": 18645,
+    "stdout_sha256": "67a873a13a81fd3876d4ec140621558b7224dc220a3d1a0dec34525bbfe34f65",
     "stderr": ""
   },
   "operation-function/capture-py inspect evidence": {
     "exit": 0,
-    "stdout_bytes": 18477,
-    "stdout_sha256": "7c9642f2d619e0368b6d7f1e580694564551853736bcfaf73d29c9e3fe80666c",
+    "stdout_bytes": 18645,
+    "stdout_sha256": "67a873a13a81fd3876d4ec140621558b7224dc220a3d1a0dec34525bbfe34f65",
     "stderr": ""
   },
   "operation-function/capture-py packet all entries": {
     "exit": 0,
-    "stdout_bytes": 114218,
-    "stdout_sha256": "cccc5ed896434efdf47c4cb5499a84ffd3e8e5cd0e5461fa69a05a2e04e308a4",
+    "stdout_bytes": 116874,
+    "stdout_sha256": "1dfe062f9e6701c08caec9dd6e9925df880134fd3b76531f89bc8281d549e071",
     "stderr": ""
   },
   "operation-function/capture-py packet all work": {
     "exit": 0,
-    "stdout_bytes": 114067,
-    "stdout_sha256": "720ec20eade116e94226581c2a17ea7b14d531e3d55a8f9797e15de8e79a0a2c",
+    "stdout_bytes": 116723,
+    "stdout_sha256": "d8454da82a4e492d93e54096955fa545a83e6d3245908ed77f205c50aeb750d9",
     "stderr": ""
   },
   "operation-function/capture-py packet one entry": {
     "exit": 0,
     "stdout_bytes": 1581,
-    "stdout_sha256": "75a9271a2611dce673d9425691b6a7a73f98c4bbbc80af616310e4fd0375c93e",
+    "stdout_sha256": "925ef602ec5fc18fdeb8f579e28e1fc7ccbc462900c8d4585a166648ec8f1d82",
     "stderr": ""
   },
   "operation-function/capture-py packet one work": {
     "exit": 0,
-    "stdout_bytes": 9835,
-    "stdout_sha256": "ea2ea85428818d9942dc3a7a1dccc7399a06196a56b95994915764298b7d6aa6",
+    "stdout_bytes": 11877,
+    "stdout_sha256": "2ff6475f3629fda4e6d54d06d6b99953a9196b18253766a8bb1656c522d51689",
     "stderr": ""
   },
   "operation-function/capture-ts inspect": {

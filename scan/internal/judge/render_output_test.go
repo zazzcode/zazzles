@@ -131,14 +131,16 @@ func TestOpenDetailsNeedTheOutputAnswer(t *testing.T) {
 // TestUnreadPageLimits: an omitted part of the page, and every other blocker, keep Review.
 func TestUnreadPageLimits(t *testing.T) {
 	u := unreadPage("a.go", "p.tmpl")
-	page := u.Context[slices.IndexFunc(u.Context, isTemplateSource)]
-	for _, lossless := range []bool{false, true} {
-		a := analysis.Assessment{Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage),
-			Resolutions:       []analysis.Resolution{{Question: renderQuestion, Answer: analysispacks.OutputWrittenRaw}},
-			EvidenceOmissions: []analysis.EvidenceOmission{{Kind: page.Kind, Span: page.Span, Lossless: lossless}}}
-		applyPolicy(u, &a)
-		if (a.FindingStatus == "confirmed_vulnerability") != lossless {
-			t.Errorf("lossless %v: %s", lossless, a.FindingStatus)
+	u.Context = append(u.Context, analysis.Evidence{Kind: "helper_definition", Text: "loud(v)", Span: analysis.Span{File: "h.go", StartLine: 1, EndLine: 1}})
+	for _, page := range slices.DeleteFunc(slices.Clone(u.Context), func(e analysis.Evidence) bool { return e.Kind == "render_binding" }) {
+		for _, lossless := range []bool{false, true} {
+			a := analysis.Assessment{Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage),
+				Resolutions:       []analysis.Resolution{{Question: renderQuestion, Answer: analysispacks.OutputWrittenRaw}},
+				EvidenceOmissions: []analysis.EvidenceOmission{{Kind: page.Kind, Span: page.Span, Lossless: lossless}}}
+			applyPolicy(u, &a)
+			if (a.FindingStatus == "confirmed_vulnerability") != lossless {
+				t.Errorf("%s, lossless %v: %s", page.Kind, lossless, a.FindingStatus)
+			}
 		}
 	}
 	for kind, sent := range map[string]bool{"template_parse_unresolved": true, "work_limit": false, "storage_origin_unresolved": false} {
@@ -161,6 +163,13 @@ func TestUnreadPageRequestAndRecord(t *testing.T) {
 	}
 	if !hasGapKind(u.Completeness.Blockers, renderOutputGap) {
 		t.Error("the record lost its blocker")
+	}
+	bare := unreadPage("a.js", "p.tmpl")
+	bare.Context = slices.DeleteFunc(bare.Context, func(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSetting })
+	for want, u := range map[bool]analysis.CandidateUse{true: unreadPage("a.js", "p.tmpl"), false: bare} {
+		if payload, err := c.payload(u); err != nil || strings.Contains(string(payload), "settings_note") != want {
+			t.Errorf("the remark about the settings, wanted %v: %v", want, err)
+		}
 	}
 	payload, err := c.payload(xssClaim("raw"))
 	if err != nil || strings.Contains(string(payload), "render_output") {
@@ -197,5 +206,36 @@ func TestUnreadPageReplay(t *testing.T) {
 	again.Context, again.Completeness, again.Gaps = saved.Context, saved.Completeness, saved.Gaps
 	if replay := c.Replay(again, trace); replay.RequestDigest != a.RequestDigest || replay.FindingStatus != a.FindingStatus || !sameJSON(replay.Resolutions, a.Resolutions) {
 		t.Errorf("replay %s (%s)", replay.FindingStatus, replay.Reason)
+	}
+}
+
+// TestUnreadPageNeedsARequestValueAndAPage: an unknown source or an unknown content type is no
+// question about the output, so the record stays held back.
+func TestUnreadPageNeedsARequestValueAndAPage(t *testing.T) {
+	source, media := unreadPage("a.go", "p.tmpl"), unreadPage("a.go", "p.tmpl")
+	source.Dependencies = append(source.Dependencies, analysis.Dependency{Source: analysis.Evidence{Kind: "unresolved_source"}})
+	media.XSS.ContentType = "unknown"
+	for name, u := range map[string]analysis.CandidateUse{"source": source, "content type": media} {
+		if _, held := resolutionGate(u); !held {
+			t.Errorf("%s: sent", name)
+		}
+		if a := judgePage(u, analysispacks.OutputWrittenRaw, nil); a.FindingStatus != "needs_evidence" {
+			t.Errorf("%s: %s", name, a.FindingStatus)
+		}
+	}
+	shown := unreadPage("a.go", "")
+	shown.Completeness.Blockers = append(shown.Completeness.Blockers, analysis.Gap{Kind: "template_parse_unresolved"})
+	shown.Sink.Kind = "html_output"
+	if _, held := resolutionGate(shown); !held {
+		t.Error("a page that was not parsed and is not shown is sent")
+	}
+}
+
+// TestUnreadPageIsNeverProtected: no answer to any other question clears such a record.
+func TestUnreadPageIsNeverProtected(t *testing.T) {
+	a := analysis.Assessment{FindingStatus: "protected_for_claim", Protection: "sufficient", Resolutions: []analysis.Resolution{{Question: renderQuestion, Answer: analysispacks.OutputWrittenRaw}}}
+	settleRenderOutput(unreadPage("a.go", "p.tmpl"), &a)
+	if a.FindingStatus != "needs_evidence" || a.Protection != "uncertain" {
+		t.Errorf("%s, %s", a.FindingStatus, a.Protection)
 	}
 }

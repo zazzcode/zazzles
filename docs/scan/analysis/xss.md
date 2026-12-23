@@ -45,8 +45,8 @@ happens to the value. The finding is a Confirmed vulnerability only when the sho
 not enough at that place. Every other answer stays Review, and nothing is Protected this way. A page that is not found, or a name that
 fits two files, is not sent.
 
-For Express, the template folder and engine can be set in another file than the route, when one file of the package sets them. A page that
-the scanner reads itself gives a finding on the line of the template, so one page can have several findings.
+For Express, the scanner itself reads a page only with the settings that it can tie to the route. Settings that another file makes narrow
+the search for the page, and are shown to the decision model; they never decide whether the page is safe.
 
 These contracts follow the official [Express response API](https://expressjs.com/en/api.html#res.send),
 [EJS tags](https://ejs.co/index.html), and [Handlebars escaping](https://handlebarsjs.com/guide/security.html).

@@ -27,8 +27,8 @@ In a scan of 19 applications on 2026-12-22, 73 records had this blocker, and 57 
 2. **The record is sent**, with one closed question, `resolve_render_output`: does the shown code write the value raw, escape it in a way
    that is not enough at that place, clean it before the page, make it safe, or not write it?
 3. **It can become Confirmed or stay in Review, never Protected.**
-4. **JavaScript settings in another file count.** The reader takes the folder and the engine from the one module of the package that sets them.
-   A finding of a page that it can read then names the line of the template, and one page can give several findings.
+4. **What the scanner read before, it reads in the same way.** This step adds the page to records that were held back. It changes no
+   record whose output the scanner established.
 
 ### Not in this step
 
@@ -39,20 +39,25 @@ Stored values (step 3), other template defects such as a template built from req
 1. **One rule for every language.** The gate, the policy and the question live in `scan/internal/judge` and `scan/internal/analysispacks`,
    and the search for a template in `scan/internal/parse`. They name no language, framework or engine.
 2. **Requests of other records keep their bytes.**
-3. **What is asked.** An XSS record with the blocker, when the request shows the code that writes the value. For an operation that only names
+3. **What is asked.** An XSS record with the blocker, when the request shows the code that writes the value, the source of the value is established, and the
+   response is known to be a page. For an operation that only names
    a template (`analysis.TemplateRender`) that is the source of the template; without it the record stays held back. Every other blocker still holds.
 4. **The right page or none.** A name fits a file by the end of its path. The search starts in the folder of the code and goes up to the package.
-   When two files fit in the nearest folder, none is shown: the source of the wrong page would answer the question about this one.
-5. **The setup counts only when it is plain.** Two modules that set up pages, or code that replaces the render call of the response, establish
-   no engine. The page and the setup lines are then shown to the model, and the scanner concludes nothing.
+   When two files fit in the nearest folder, none is shown: the source of the wrong page would answer the question about this one. Known
+   settings of the folder and the engine narrow the search. The whole name counts, with its folder.
+5. **Settings of another file are evidence, never a fact.** They can belong to another application of the package. So the setup lines, and code
+   that replaces the render call of a response, are shown to the model, and the scanner concludes nothing from them. What a test sets up is not shown.
 6. **When it is Confirmed.** All of these: the family question says vulnerable; `resolve_render_output` says `written_raw` or
-   `escaped_not_enough`; no part of the template was left out of the request; the place of the output is known; and the answer about the paths
+   `escaped_not_enough`; none of the shown parts of the template, its settings and its helpers was left out of the request for its size; the place of the output is known; and the answer about the paths
    says that one is unprotected. An answer `unknown` about encoding or a sanitizer does not contradict this; the opposite answer does. With
    `escaped_not_enough` at least one of the two has to be known, because the answer judges one of them.
-7. **Everything else is Review**, with the gap `render_output_unresolved` and the answer in its reason.
+7. **Everything else is Review**, whatever the other questions say, with the gap `render_output_unresolved` and the answer in its reason.
 8. **A result that is not shown is not raw.** When the output writes the result of a project function whose code is not in the request, the question asks for
    `cannot_tell`.
-9. **Comments in a template are masked for the model.** A comment can claim that a value is safe.
+9. **Comments in a template are masked for the model.** A comment can claim that a value is safe. An output inside a comment of the page stays, because
+   the engine still writes it.
+10. **A long page is shown in parts.** Over 12 KB, only the lines around the names that the page gets are shown, and at most four included parts.
+    An unsafe answer then rests on a line that is shown.
 
 ### What a reader of Java or Go has to record
 
@@ -87,12 +92,13 @@ All runs on 2026-12-22 with `gemini-decision-1`.
 
 | Records | Weak Confirmed (goal 60 %) | Safe Confirmed (goal 10 %) |
 | --- | --- | --- |
-| The 36 labeled records of the first experiment | 11 of 15 (73 %) | 1 of 21 (5 %) |
-| First set, open while the code changed | 14 of 23 (61 %) | 1 of 29 (3 %) |
+| The 36 labeled records of the first experiment | 12 of 15 (80 %) | 0 of 21 |
+| First set, open while the code changed | 14 of 23 (61 %) | 0 of 29 |
 | **Second set, closed until the build was fixed, measured once** | **7 of 23 (30 %): missed** | **1 of 29 (3 %)** |
 
-The table shows the final build. The second set decided on an earlier build, before two corrections that a scan of the samples led to (rule 8 and the last sentence of
-rule 6); the final build gives the same numbers on it. No weak place was Protected. Before this step all records of the blocker were in Review without a request.
+The table shows the final build. The second set decided on an earlier build, with 7 of 23 and 1 of 29. Changes came after it was opened: two corrections that a scan of the
+samples led to (rule 8 and the last sentence of rule 6), and the fixes of review pass 1. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
+by the wording that gives 7 of 23. So the second set no longer proves the final build; no set that the author had not seen does. No weak place was Protected.
 
 **The second set misses the goal for weak places.** For 15 of its 23 weak places there is no record at all, so there was nothing to hold back or to send. For the
 other 8, 7 are Confirmed. The scanner does not see a page call in these forms:
@@ -112,7 +118,7 @@ Known errors of the model in these runs: an escape call in a `match` branch and 
 package was not taken as a cleaner of a script value in two places. A weak link in the second set stays in Review because the scanner recorded text as the
 place of the output and the model answered a link.
 
-Over 19 applications, 5,163 requests kept their bytes and 58 records that were held back are now sent.
+Over the same 19 applications a scan without a model gives the same findings, status and place as before this step: none is lost and none is new. Over 19 applications, 5,163 requests kept their bytes and 58 records that were held back are now sent.
 
 ## 5. Files
 

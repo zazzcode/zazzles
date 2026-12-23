@@ -45,6 +45,35 @@ A route is also found by the form of the code, whatever the framework is called:
 | A row of a list | `('/files', show)` |
 | A class as the handler | its methods `get`, `on_get`, `do_GET`, or `__call__` |
 
+<a id="which-function-is-the-handler"></a>
+
+A call can hold more than one function. The handler is then, in this order:
+
+1. The function under the keyword `handler`. No other keyword says what a function is for: `view` and `endpoint` mean a template or a name as often.
+2. The last function without a keyword: `show` in `app.get('/files', check, show, guard=audit)`.
+3. The last function under any other keyword: `show` in `app.route('/files', apply=audit, callback=show)`.
+
+A value that the scan does not read as a function does not count: `show` is the handler in `app.add_url_rule('/files', name, view_func=show)`. When
+the rule gives a class that has no method for a request, the last function or class of the call counts instead:
+`app.post('/files', Item, view_func=show)` gives `show`.
+
+A function that is not the handler, such as `audit`, has no route of its own. A command, SQL or a file path in it is found
+[under the function](#functions-without-a-route). HTML that it returns is not found, because that needs a route.
+
+The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
+
+- The handler has another keyword and `check` has none: `app.get('/files', check, view=show)`. It takes `show` in
+  `app.get('/files', check, handler=show)`.
+- `check` has the keyword `handler`: `app.get('/files', handler=check, view=show)`.
+- The handler is not read, or its method for the request is inherited from a package: `app.get('/files', package.show, guard=check)`,
+  `app.get('/files', login(show), guard=check)`,
+  `app.get('/files', check, package.show)`, `app.get('/files', Edit.as_view(), guard=check)`.
+- Both have another keyword and `check` is the last: `app.get('/files', run=show, guard=check)`.
+- The handler stands in a list, a dictionary or parentheses, which are not read: `Router(path='/files', route_handlers=[show], before_request=check)`.
+
+With `app.add_url_rule('/files', view_func=show, schema=Item)` the route is shown without code, because `Item` is the last. Two calls with the same
+handler and path, `app.get('/files', show)` and `app.post('/files', show)`, give one route, the first.
+
 The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
 `include` are known by name, with the prefixes of included files.
 

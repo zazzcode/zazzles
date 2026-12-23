@@ -170,15 +170,38 @@ func (g *generalReader) handlers(d pythonDefinition, table map[string]string) []
 	return out
 }
 
-// handlersIn reads the handler among the operands beside a path. The last one counts:
-// what stands before it runs before it.
+// handlersIn reads the handler among the operands beside a path (parse.HandlerRankOf). Of
+// several with the same rank the last one counts: what stands before it runs before it.
 func (g *generalReader) handlersIn(m *pythonModule, items []*sitter.Node) []generalHandler {
-	for i := len(items) - 1; i >= 0; i-- {
-		if d, ok := g.handed(m, items[i], 0); ok {
-			return g.handlers(d, verbTable(m, items[i]))
+	type operand struct {
+		pythonDefinition
+		at   *sitter.Node
+		rank parse.HandlerRank
+	}
+	var best, last *operand
+	for _, n := range items {
+		d, ok := g.handed(m, n, 0)
+		if !ok {
+			continue
+		}
+		name := ""
+		if p := n.Parent(); p != nil && p.Kind() == "keyword_argument" {
+			name = pyText(m, p.ChildByFieldName("name"))
+		}
+		last = &operand{d, n, parse.HandlerRankOf(name)}
+		if best == nil || last.rank <= best.rank {
+			best = last
 		}
 	}
-	return nil
+	if best == nil {
+		return nil
+	}
+	out := g.handlers(best.pythonDefinition, verbTable(m, best.at))
+	if !slices.ContainsFunc(out, func(h generalHandler) bool { return h.node != nil }) {
+		// Item in add('/a', Item, view_func=show) has no method for a request.
+		return g.handlers(last.pythonDefinition, verbTable(m, last.at))
+	}
+	return out
 }
 
 // verbTable reads {'get': 'list', 'post': 'create'}: which method answers which request.

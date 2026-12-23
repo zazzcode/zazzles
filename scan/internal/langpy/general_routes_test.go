@@ -38,6 +38,100 @@ func TestRoutesKnownByTheirShape(t *testing.T) {
 	}
 }
 
+// Of several functions beside a path the handler is the one under the name handler, else
+// the last one without a keyword, else the last one. The function that is not the handler
+// has an entry of its own.
+func TestTheHandlerOfACallWithNamedFunctions(t *testing.T) {
+	const functions = "import os\nimport kit\nfrom kit import views\n" +
+		"def show(request, a):\n    os.system(a)\n" +
+		"def audit(request, b):\n    os.system(b)\n" +
+		"class Item(kit.Model):\n    name = 'b'\n" +
+		"class Plain:\n    name = 'b'\n" +
+		"class Page(kit.View):\n    def get(self, request):\n        os.system(request.GET['a'])\n" +
+		"class Edit(views.Update):\n    name = 'b'\n" +
+		"VERBS = ['GET']\nNAME = 'b'\nopts = kit.options()\napp = kit.App()\n"
+	const show, audit, page = "function show 5", "function audit 7", "function Page.get 14"
+	for name, tt := range map[string]struct {
+		call string
+		want []string
+	}{
+		"a function and a guard":                                {"app.get('/a', show, guard=audit)", []string{"GET /a 5", audit, page}},
+		"a function, a list of verbs and a guard":               {"app.add('/a', show, methods=['GET', 'POST'], guard=audit)", []string{"GET /a 5", "POST /a 5", audit, page}},
+		"two functions and a guard":                             {"app.get('/a', audit, show, after=audit)", []string{"GET /a 5", audit, page}},
+		"a wrapped function and a guard":                        {"app.get('/a', kit.wrap(show), guard=audit)", []string{"GET /a 5", audit, page}},
+		"a function and a class for the answer":                 {"app.get('/a', show, model=Item)", []string{"GET /a 5", audit, page}},
+		"a function and a handler of errors":                    {"app.get('/a', show, error_handler=audit)", []string{"GET /a 5", audit, page}},
+		"a class and a guard":                                   {"app.add('/a', Page.as_view(), guard=audit)", []string{"GET /a 14", audit, show}},
+		"only a keyword":                                        {"app.get('/a', run=show)", []string{"GET /a 5", audit, page}},
+		"only a keyword that names the handler":                 {"app.get('/a', handler=show)", []string{"GET /a 5", audit, page}},
+		"a guard and a named handler":                           {"app.get('/a', audit, handler=show)", []string{"GET /a 5", audit, page}},
+		"a named handler before a named guard":                  {"app.get('/a', handler=show, guard=audit)", []string{"GET /a 5", audit, page}},
+		"a named handler after a named guard":                   {"app.get(path='/a', guard=audit, handler=show)", []string{"GET /a 5", audit, page}},
+		"a keyword of one framework":                            {"app.add_url_rule('/a', view_func=show)", []string{"ALL /a 5", audit, page}},
+		"text, numbers, verbs and options that are no function": {"app.add('/a', 'name', 5, None, ['GET'], {'x': 1}, VERBS, NAME, run=show)", []string{"GET /a 5", audit, page}},
+
+		"the last without a keyword before a keyword": {"app.add('/a', show, callback=audit)", []string{"ALL /a 5", audit, page}},
+		"a function before the path and a guard":      {"app.add(show, '/a', guard=audit)", []string{"ALL /a 5", audit, page}},
+
+		// A value that is not read, or that is no function, does not count.
+		"the name of the route from the function": {"app.add_url_rule('/a', show.__name__, view_func=show)", []string{"ALL /a 5", audit, page}},
+		"the name of the route from a parameter":  {"def reg(name):\n    app.add('/a', name, view_func=show)", []string{"ALL /a 5", audit, page}},
+		"the application before the path":         {"kit.add_route(app, '/a', view_func=show)", []string{"ALL /a 5", audit, page}},
+		"a module name before the path":           {"kit.register_page(__name__, path='/a', layout=show)", []string{"ALL /a 5", audit, page}},
+		"a function and an unread view":           {"app.add('/a', show, view=opts)", []string{"ALL /a 5", audit, page}},
+		"a function and an unread handler":        {"app.add('/a', show, handler=opts)", []string{"ALL /a 5", audit, page}},
+
+		// Of several other keywords the last one counts.
+		"two other keywords":           {"app.route('/a', apply=audit, callback=show)", []string{"ALL /a 5", audit, page}},
+		"one function under two names": {"app.add('/a', run=show, doc=show)", []string{"ALL /a 5", audit, page}},
+
+		// A class without a method for a request does not take the route of a function.
+		"a class of data and a keyword":                      {"app.add('/a', Item, view_func=show)", []string{"ALL /a 5", audit, page}},
+		"an object of a class of data and a keyword":         {"app.add('/a', Item(), view_func=show)", []string{"ALL /a 5", audit, page}},
+		"a class without a base and a keyword":               {"app.add('/a', Plain, view_func=show)", []string{"ALL /a 5", audit, page}},
+		"a function before a class with no method":           {"app.add('/a', audit, Edit.as_view())", []string{"ALL /a", audit, page, show}},
+		"only a keyword, a class whose handler is inherited": {"app.add('/a', run=Edit)", []string{"ALL /a", audit, page, show}},
+
+		// LIMIT: right without this rule, and the name does not say which one it is.
+		"LIMIT: a guard and the handler under another word":   {"app.get('/a', audit, view=show)", []string{"GET /a 7", page, show}},
+		"LIMIT: a function for errors under the name handler": {"app.get('/a', handler=audit, view=show)", []string{"GET /a 7", page, show}},
+
+		// LIMIT: wrong without this rule too.
+		"LIMIT: a view of a package and a guard":                     {"app.add('/a', views.login, guard=audit)", []string{"ALL /a 7", page, show}},
+		"LIMIT: a named view of a package and a guard":               {"app.add('/a', handler=views.login, guard=audit)", []string{"ALL /a 7", page, show}},
+		"LIMIT: a class whose handler is inherited, a guard":         {"app.add('/a', Edit.as_view(), guard=audit)", []string{"ALL /a 7", page, show}},
+		"LIMIT: two other keywords, the guard last":                  {"app.get('/a', run=show, guard=audit)", []string{"GET /a 7", page, show}},
+		"LIMIT: a function and a class of data under other keywords": {"app.add('/a', view_func=show, schema=Item)", []string{"ALL /a", audit, page, show}},
+		"LIMIT: a function in a list":                                {"kit.Router(path='/a', route_handlers=[show], before_request=audit)", []string{"ALL /a 7", page, show}},
+		"LIMIT: a function in parentheses":                           {"app.add('/a', (show), guard=audit)", []string{"ALL /a 7", page, show}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := pythonReport(t, map[string]string{"main.py": functions + tt.call + "\n"})
+			got := entryRecords(t, r)
+			slices.Sort(got)
+			slices.Sort(tt.want)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("entries %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// The line that hands the guard over is saved with the route that it belongs to.
+func TestAGuardUnderAKeywordHasARegistrationRow(t *testing.T) {
+	inv, err := testInventory(pythonFixture(t, map[string]string{"main.py": "import os\nimport kit\ndef show(request, a):\n    os.system(a)\ndef audit(request, b):\n    os.system(b)\napp = kit.App()\napp.get('/a', show, guard=audit)\n"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, g, err := RunWithRegistrations(inv, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Rows) != 1 || g.Rows[0].Definition.StartLine != 5 || len(g.Rows[0].Tied) != 1 || r.Entries[g.Rows[0].Tied[0]].Name != "GET /a" {
+		t.Errorf("rows %+v", g.Rows)
+	}
+}
+
 // The handler of these routes is inherited. The methods that the class does have are
 // called by the package, so a dangerous call in one belongs to the route.
 func TestRoutesOfClassesWithoutAHandler(t *testing.T) {

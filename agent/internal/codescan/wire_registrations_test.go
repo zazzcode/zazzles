@@ -127,7 +127,7 @@ func TestRegistrationScanBudget(t *testing.T) {
 					digests = append(digests, map[string]any{"file": file, "sha256": strings.Repeat("ab", 32)})
 				}
 				rows = append(rows, map[string]any{"site_kind": "value", "site": fmt.Sprintf("%s:1-1@%d-%d", file, i, i+1), "name": nil, "result_handed": false,
-					"definition": fmt.Sprintf("1-1@%d-%d", i, i+1), "object_id": nil, "object_tie": "none", "entry_ids": []any{}, "placement": nil, "limits": []any{}, "lines_left_out": 0})
+					"definition": fmt.Sprintf("1-1@%d-%d", i, i+1), "runs": nil, "object_id": nil, "object_tie": "none", "entry_ids": []any{}, "placement": nil, "limits": []any{}, "lines_left_out": 0})
 			}
 			s["registrations"], s["objects"], s["file_digests"] = rows, []any{}, digests
 		})
@@ -169,7 +169,7 @@ func TestRegistrationIDsBothReaders(t *testing.T) {
 	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join(registrationCaptureRoot, "mutations.json"))
 	var corpus struct{ IDs map[string][]string }
-	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.IDs) != 9 {
+	if err != nil || json.Unmarshal(raw, &corpus) != nil || len(corpus.IDs) != 10 {
 		t.Fatalf("registration corpus: %v", err)
 	}
 	for capture, want := range corpus.IDs {

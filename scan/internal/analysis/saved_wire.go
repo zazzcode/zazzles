@@ -91,7 +91,7 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[XSSPath]():                 {"dependency"},
 	reflect.TypeFor[InputValueFact]():          {"dependency"},
 	reflect.TypeFor[SharedCodeReport]():        {"version", "places", "registrations", "objects", "file_digests", "untied_left_out", "untied_without_object"},
-	reflect.TypeFor[Registration]():            {"site_kind", "site", "name", "result_handed", "definition", "object_id", "object_tie", "entry_ids", "placement", "limits", "lines_left_out"},
+	reflect.TypeFor[Registration]():            {"site_kind", "site", "name", "result_handed", "definition", "runs", "object_id", "object_tie", "entry_ids", "placement", "limits", "lines_left_out"},
 	reflect.TypeFor[RegistrationPlacement]():   {"source", "runs", "reach", "group", "order"},
 	reflect.TypeFor[PlacementGroup]():          {"by", "object_id", "path", "kind"},
 	reflect.TypeFor[RegistrationObject]():      {"id", "label", "binding", "entry_ids", "entries_left_out", "entries_outside_selection", "handed_to", "package_values", "unresolved_values"},
@@ -282,7 +282,7 @@ func savedFieldRequired(ty reflect.Type, key string) bool {
 		// Present for every entry, and null for every role but a value step.
 		return false
 	}
-	if ty == reflect.TypeFor[Registration]() && (key == "object_id" || key == "placement" || key == "name") ||
+	if ty == reflect.TypeFor[Registration]() && (key == "object_id" || key == "placement" || key == "name" || key == "runs") ||
 		ty == reflect.TypeFor[RegistrationObject]() && key == "label" ||
 		ty == reflect.TypeFor[RegistrationPlacement]() && (key == "group" || key == "order") ||
 		ty == reflect.TypeFor[PlacementGroup]() && (key == "object_id" || key == "path") {

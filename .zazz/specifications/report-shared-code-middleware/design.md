@@ -279,7 +279,7 @@ bus.route("/pay", pay)              # line 4, entry e2
     "file_digests":[],
     "registrations":[
       {"site_kind":"value","site":"app.py:2-2@18-41","name":"check_token","result_handed":false,
-       "definition":"auth.py:4-9@80-225",
+       "definition":"auth.py:4-9@80-225","runs":"4-9@80-225",
        "object_id":"obj:v1:9a…","object_tie":"all_entries","entry_ids":[],"placement":null,"limits":[],"lines_left_out":0}
     ],
     "untied_left_out":0,"untied_without_object":0}
@@ -293,6 +293,7 @@ bus.route("/pay", pay)              # line 4, entry e2
 | `registrations` | In source order: by site (file, start byte, end byte, start line, end line), then `site_kind`, then definition, then `result_handed` (false first), then `object_id` (null first). Two equal rows are one. A row saves no ID: each reader derives `reg:v1:` from the row ([section 2.5](#25-identity-validation-and-compatibility)) and refuses a second row with the same ID, such as a copy that differs only in a line number. |
 | `site_kind` | `value` (the name stands as a value, or a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
 | `name`, `definition`, `result_handed` | The function, method, class or inline function of the project: its display name or null, and its location. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Never null: a value that names no definition is the count `unresolved_values` of its object, not a row. |
+| `runs` | The function that the line proves to run for each request: the definition or a function inside it, a location that never names a file, since it is the definition's. Null when the code proves none. The entries of the row count for this function only. It is part of no ID ([step 06](06-middleware.md#which-function-runs)). |
 | `object_id` | The object the call is made on, or null. An object row is saved once, only when a saved row names it (by `object_id` or a placement group), and holds the entries whose own lines name it; `handed_to` lists only saved objects. |
 | `object_tie` | Which entries of the object row the row is tied to: `none`, `all_entries`, or `not_function_entries` (those not of the kind `function`: the row of a function entry, as the same object alone never ties two function entries to each other). A settled group can hold function entries: they are members like routes ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)). Any value but `none` needs an object and reaches at least one of its entries. A row states its ties: a reader reads them from `entry_ids` and `object_tie`, never from the object row for a row whose `object_tie` is `none`. |
 | `entry_ids` | The entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are those of the object row that `object_tie` names. When an existing reader adds entries (`placement` with the source `reader`), `entry_ids` holds the own lines and the entries that the reader records, and the `reach` `these_entries` says that the reader records every one of them. A tie by the same object stays on the object row, which `object_tie` names, and is never mixed into `entry_ids`: proven and unproven entries stay apart (the Owner bar of step 06). |
@@ -377,13 +378,9 @@ that a `placement` has a known source and values, and that every location in a f
 the operation itself when no function is recorded. A function is eligible when two or more distinct entries stand behind it, without the function entries of its own
 block, or when two or more entries reach one operation in it. The entries behind it are the union over its operations of three sources: `roster`, the entries that reach them with a record that is no setting; and, by the registered definitions behind each
 operation, `ties`, the rows' `entry_ids`, and `model`, the entries that a saved model placement settles
-([section 2.4](#24-registered-functions)). A row counts for the function that its line hands over: the definition itself, or with `result_handed` the function that
-the definition returns, and then never the definition's own code. When the function that is handed over returns one of its own (a row of `functions` with `returned` names it), neither
-has the entries, and no function further in ever has: the rows do not say which of the two a request runs. The definitions behind an operation are the registered definition that the function of its block is
-(its rows without `result_handed`) or that returns this function directly (its rows with `result_handed`), and the same for the function of each function entry that reaches it, so
-that the entries behind a registered caller stand behind the helper it calls
-([table](07-middleware-report.md#who-gets-the-entries-of-a-registration)). A registered class, or a registered function around a named one, gives its entries to no other function inside its span: the code does not
-say which one runs. A tie by the same
+([section 2.4](#24-registered-functions)). A row counts for the function that its `runs` names, and for no other: null counts for none. The rows behind an operation are those whose `runs` is
+the function of its block, or the function of a function entry that reaches it, so that the entries behind a registered caller stand behind the helper it calls, but not behind a
+function that this caller returns ([table](07-middleware-report.md#who-gets-the-entries-of-a-registration)). A tie by the same
 object alone counts for no home. When exactly the two entries of an included page reach a function, it is on no card: an operation that both reach is on the
 page, and one that a single entry reaches stays at that entry.
 

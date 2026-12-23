@@ -208,12 +208,10 @@ type functionBlocks struct {
 	handed map[string]bool
 	// entries is entryFunctions.
 	entries map[string]string
-	// returns are the rows that return another row.
-	returns map[string]bool
 }
 
 func newFunctionBlocks(r *AnalysisReport, view *RegistrationView) functionBlocks {
-	b := functionBlocks{rows: make(map[string]*EnclosingFunction, len(r.Functions)), handed: map[string]bool{}, entries: entryFunctions(r), returns: map[string]bool{}}
+	b := functionBlocks{rows: make(map[string]*EnclosingFunction, len(r.Functions)), handed: map[string]bool{}, entries: entryFunctions(r)}
 	type end struct {
 		file, sha string
 		end       int
@@ -222,9 +220,6 @@ func newFunctionBlocks(r *AnalysisReport, view *RegistrationView) functionBlocks
 	for i := range r.Functions {
 		f := &r.Functions[i]
 		b.rows[f.ID] = f
-		if f.Returned {
-			b.returns[f.ParentID] = true
-		}
 		if f.ParentID != "" && !f.Returned {
 			k := end{f.Span.File, f.SHA256, f.Span.EndByte}
 			unnamed[k] = append(unnamed[k], f)
@@ -487,4 +482,21 @@ func (n functionNesting) innermost(file, sha string, s Span) int {
 		i = n.outer[i]
 	}
 	return i
+}
+
+// returnedBy reports that the function whose block holds the row id is one that the function
+// outer returns, step by step.
+func (b functionBlocks) returnedBy(id, outer string) bool {
+	f := b.rows[b.root(id)]
+	for f != nil && f.Returned {
+		by := b.rows[b.root(f.ParentID)]
+		if by == nil || !spanInside(by.Span, f.Span) {
+			return false
+		}
+		if by.ID == outer {
+			return true
+		}
+		f = by
+	}
+	return false
 }

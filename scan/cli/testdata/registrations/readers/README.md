@@ -25,3 +25,9 @@ middleware that can. It is scanned into `../capture/inline/findings.json`, which
 functions handed over, the results of calls, marks, a base class and their helpers, in Python,
 JavaScript and PHP. It is scanned into `../capture/handed/findings.json`, which
 `TestRule5HandedOver` reads.
+
+`runs/` has the forms of [which function runs](../../../../../.zazz/specifications/report-shared-code-middleware/06-middleware.md#which-function-runs)
+that `handed/` lacks: a mark that returns the marked function above one that wraps it, a wrapper
+that never calls what it gets, functions that return their own in a list, by a second name or through a call, a mark on a
+class, and in TypeScript decorators, a value in their arguments and an awaited factory. It is scanned into
+`../capture/runs/findings.json`, which `TestRule5HandedOver` reads.

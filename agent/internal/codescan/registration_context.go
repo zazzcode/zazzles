@@ -34,20 +34,17 @@ type registeredDefinition struct {
 	rowIDs []string
 	// own (ties), model, behind (own and model), onObject and handedOn are sorted.
 	own, model, behind, onObject, handedOn []string
-	// value are the entries behind it by the rows that hand the definition over, and called
-	// those by the rows with result_handed, which hand over what a call of it returns.
-	value, called entriesBehind
-	placements    []contextPlacement
-	limits        []string
-	records       []string // use IDs whose sink lies inside
-	outcomes      map[string]int
-	kinds         map[string]int
+	placements                             []contextPlacement
+	limits                                 []string
+	records                                []string // use IDs whose sink lies inside
+	outcomes                               map[string]int
+	kinds                                  map[string]int
 	// tied: a row ties the definition to entries, by its lines, its object or a settling
 	// placement.
 	tied bool
 }
 
-// entriesBehind are the entries behind a definition by source.
+// entriesBehind are the entries of the rows that name one function in runs, by source.
 type entriesBehind struct{ ties, model map[string]bool }
 
 // contextPlacement is the placement of one row in a registration_context row.
@@ -84,46 +81,30 @@ type registrationContextRow struct {
 type registrationContext struct {
 	definitions []registeredDefinition
 	in          map[string]int // use ID -> index of definitions
-	// byID is the index of each definition by its ID, and byEntry that of the definition
-	// that is the function of a function entry.
-	byID, byEntry map[string]int
-	blocks        savedBlocks
+	// running are the entries of the rows by the ID of the function that their runs names, and
+	// byEntry is that ID for each function entry whose function is such a one.
+	running map[string]entriesBehind
+	byEntry map[string]string
+	blocks  savedBlocks
 }
 
 // behindOperation gives the entries that stand behind an operation by a registration, each
-// list sorted. A registration counts for the function that its line hands over, with the
-// callbacks of its block: the definition, or with result_handed a function that the definition
-// returns, and then never the definition's own code. When the function handed over returns a
-// function of its own, the saved rows do not say which of the two a request runs, so neither has
-// the entries, and no function further in ever has. The entries stand behind an operation whose
-// innermost row is function, and behind one that such a function reaches as one of entries, the
-// function entries among them. A registered class gives its entries to no method, since no
-// saved row says which one runs.
+// list sorted. The entries of a row count for the function that its runs names, with the
+// callbacks of its block, and for no other, not for one that this function returns. They stand behind an operation whose innermost row
+// is function, and behind one that such a function reaches as one of entries, the function
+// entries among them.
 func (c *registrationContext) behindOperation(function string, entries []string) (ties, model []string) {
 	own, settled := map[string]bool{}, map[string]bool{}
-	join := func(e entriesBehind) {
-		maps.Copy(own, e.ties)
-		maps.Copy(settled, e.model)
+	join := func(id string) {
+		maps.Copy(own, c.running[id].ties)
+		maps.Copy(settled, c.running[id].model)
 	}
-	count := func(id string) {
-		id = c.blocks.block(id)
-		if id == "" || c.blocks.returns[id] {
-			return
-		}
-		if n, ok := c.byID[id]; ok {
-			join(c.definitions[n].value)
-		}
-		if outer, ok := c.blocks.outward(id); ok && c.blocks.rows[id].Returned {
-			if n, ok := c.byID[outer]; ok {
-				join(c.definitions[n].called)
-			}
-		}
-	}
-	count(function)
+	join(c.blocks.block(function))
 	for _, id := range entries {
-		count(c.blocks.ofEntry[id])
-		if n, ok := c.byEntry[id]; ok && !c.blocks.returns[c.definitions[n].id] {
-			join(c.definitions[n].value)
+		for _, runs := range []string{c.blocks.block(c.blocks.ofEntry[id]), c.byEntry[id]} {
+			if !c.blocks.givenBy(function, runs) {
+				join(runs)
+			}
 		}
 	}
 	return sortedTrue(own), sortedTrue(settled)
@@ -191,7 +172,7 @@ func smallerSpan(a, b span) bool {
 // only and gives the same result for shuffled rows, objects, entries and records; a row
 // whose locations do not read is left out, as the reader refuses such a report first.
 func buildRegistrationContext(r report) *registrationContext {
-	c := &registrationContext{in: map[string]int{}, byID: map[string]int{}, byEntry: map[string]int{}}
+	c := &registrationContext{in: map[string]int{}, running: map[string]entriesBehind{}, byEntry: map[string]string{}}
 	s := r.SharedCode
 	if s == nil || len(s.Registrations) == 0 {
 		c.blocks = newSavedBlocks(r, nil)
@@ -278,7 +259,7 @@ func buildRegistrationContext(r report) *registrationContext {
 	}
 	type sets struct {
 		own, model, object, handed map[string]bool
-		value, called              entriesBehind
+		running                    map[span]entriesBehind
 	}
 	defs := map[key]*registeredDefinition{}
 	collected := map[key]*sets{}
@@ -309,7 +290,7 @@ func buildRegistrationContext(r report) *registrationContext {
 			d = &registeredDefinition{id: enclosingFunctionID(k.file, k.sha, k.start, k.end), name: g.Name, at: at, sha: k.sha}
 			defs[k] = d
 			collected[k] = &sets{own: map[string]bool{}, model: map[string]bool{}, object: map[string]bool{}, handed: map[string]bool{},
-				value: entriesBehind{map[string]bool{}, map[string]bool{}}, called: entriesBehind{map[string]bool{}, map[string]bool{}}}
+				running: map[span]entriesBehind{}}
 			order = append(order, k)
 		}
 		if d.name == nil {
@@ -323,9 +304,15 @@ func buildRegistrationContext(r report) *registrationContext {
 		}
 		sets := collected[k]
 		d.tied = d.tied || len(g.EntryIDs) > 0 || g.ObjectTie != "none"
-		over := sets.value
-		if g.ResultHanded {
-			over = sets.called
+		over := entriesBehind{map[string]bool{}, map[string]bool{}}
+		if g.Runs != nil {
+			if runs, ok := savedLocation(*g.Runs); ok {
+				runs.File = at.File
+				if known, seen := sets.running[runs]; seen {
+					over = known
+				}
+				sets.running[runs] = over
+			}
 		}
 		add(sets.own, g.EntryIDs)
 		add(over.ties, g.EntryIDs)
@@ -372,9 +359,24 @@ func buildRegistrationContext(r report) *registrationContext {
 			return out
 		}
 		d.own, d.model = keep(sets.own), keep(sets.model)
-		d.value, d.called = sets.value, sets.called
-		for _, set := range []map[string]bool{d.value.ties, d.value.model, d.called.ties, d.called.model} {
-			maps.DeleteFunc(set, func(id string, _ bool) bool { return holdsFunctionOf(d.at, d.sha, entries[id]) })
+		for runs, over := range sets.running {
+			id := enclosingFunctionID(runs.File, d.sha, runs.StartByte, runs.EndByte)
+			all, seen := c.running[id]
+			if !seen {
+				all = entriesBehind{map[string]bool{}, map[string]bool{}}
+				c.running[id] = all
+			}
+			for _, e := range keep(over.ties) {
+				all.ties[e] = true
+			}
+			for _, e := range keep(over.model) {
+				all.model[e] = true
+			}
+			for entryID, e := range entries {
+				if holdsFunctionOf(runs, d.sha, e) && e.Location.Span.StartByte == runs.StartByte {
+					c.byEntry[entryID] = id
+				}
+			}
 		}
 		behind := map[string]bool{}
 		for _, id := range slices.Concat(d.own, d.model) {
@@ -405,18 +407,11 @@ func buildRegistrationContext(r report) *registrationContext {
 			d.kinds = kinds
 		}
 		d.outcomes, d.records = map[string]int{}, []string{}
-		c.byID[d.id] = len(c.definitions)
 		c.definitions = append(c.definitions, *d)
 	}
 	tied := map[string]bool{}
 	for n := range c.definitions {
-		d := &c.definitions[n]
-		tied[d.id] = d.tied
-		for id, e := range entries {
-			if holdsFunctionOf(d.at, d.sha, e) && e.Location.Span.StartByte == d.at.StartByte {
-				c.byEntry[id] = n
-			}
-		}
+		tied[c.definitions[n].id] = c.definitions[n].tied
 	}
 	c.blocks = newSavedBlocks(r, tied)
 	findings := map[string]scanFinding{}

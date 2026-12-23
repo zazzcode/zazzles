@@ -9,16 +9,20 @@ import (
 // attachFunctions gives the uses of out.Uses[from:] whose operation lies in a
 // module of this set the callable around it.
 func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
-	_, err := parse.AttachFunctions(out, from, func(file string) (parse.FunctionSource, bool) {
-		m := s.modules[file]
-		if m == nil || m.tree == nil {
-			return parse.FunctionSource{}, false
-		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: pyReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
-			return pyCallable(n, m.src)
-		}}, true
-	})
+	_, err := parse.AttachFunctions(out, from, s.functionSource)
 	return err
+}
+
+// functionSource is a file of this set as parse reads its callables, or false for a file that
+// was not parsed.
+func (s *pythonSet) functionSource(file string) (parse.FunctionSource, bool) {
+	m := s.modules[file]
+	if m == nil || m.tree == nil {
+		return parse.FunctionSource{}, false
+	}
+	return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: pyReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return pyCallable(n, m.src)
+	}}, true
 }
 
 // pyCallable says whether a Python node is a callable and gives the label
@@ -90,6 +94,8 @@ func pyLambdaLabel(n *sitter.Node, src []byte) (string, *sitter.Node) {
 // which binds what the decorators give.
 var pyReturnGrammar = &parse.ReturnGrammar{
 	Return:  "return_statement",
+	Yield:   "yield",
+	Await:   "await",
 	Name:    "identifier",
 	Binding: map[string]bool{"expression_statement": true, "decorated_definition": true},
 	Body:    map[string]bool{"lambda": true},

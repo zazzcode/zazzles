@@ -71,9 +71,16 @@ type Callable struct {
 // declaration of variables, an expression statement around an assignment, a
 // definition with its decorators. A kind that opens a block, a branch, a loop
 // or a label is never one.
+//
+// Block is the kind of a body of Body that is a block and not an expression. Yield and Await
+// are the kinds of an expression that hands a value out of a generator, and of one that waits
+// for a value.
 type ReturnGrammar struct {
 	Return    string
 	Name      string
+	Block     string
+	Yield     string
+	Await     string
 	Binding   map[string]bool
 	Body      map[string]bool
 	Value     map[string][]Operand
@@ -84,10 +91,11 @@ type ReturnGrammar struct {
 // under a field (Field), or the first or the last named child, comments
 // aside (First, Last). Without, when set, limits the place to a node that
 // has no child under that field (the condition of PHP's a ?: b, which has no
-// middle branch).
+// middle branch). Several says that the node holds several such places by its
+// kind, as the arms of a match.
 type Operand struct {
-	Any, First, Last bool
-	Field, Without   string
+	Any, First, Last, Several bool
+	Field, Without            string
 }
 
 // AnyOperand is the place list of a kind with one operand, such as
@@ -103,7 +111,11 @@ var AnyOperand = []Operand{{Any: true}}
 // an assignment, ends the climb with no. The test of the body field is
 // defence: a callable in a parameter default or a return type ends the
 // climb at its parameter or type node before it reaches the callable.
-func Returned(n *sitter.Node, g *ReturnGrammar) bool {
+func Returned(n *sitter.Node, g *ReturnGrammar) bool { return returnedBy(n, g, false) }
+
+// returnedBy is Returned; with only, the climb ends with no at a node that gives one of
+// several operands, so that n is the value whenever the return runs.
+func returnedBy(n *sitter.Node, g *ReturnGrammar, only bool) bool {
 	value := n
 	for p := n.Parent(); p != nil; value, p = p, p.Parent() {
 		kind := p.Kind()
@@ -120,6 +132,12 @@ func Returned(n *sitter.Node, g *ReturnGrammar) bool {
 				return false
 			}
 			places, listed = operators[op.Kind()]
+			if only {
+				return false
+			}
+		}
+		if only && (len(places) != 1 || places[0].Several) {
+			return false
 		}
 		if !listed || !operandAt(p, value, places) {
 			return false
@@ -313,8 +331,9 @@ func (f *FunctionSource) functionAround(n *sitter.Node, steps int) (fn *sitter.N
 //     stands directly in fn's body too, so that it is fn that returns.
 //
 // Anything else, and a function past the step bound, proves nothing: a missing
-// route is no failure, a wrong one is. steps goes on counting the nodes visited.
-func (f *FunctionSource) returnsBound(fn, n *sitter.Node, steps int) (bool, int) {
+// route is no failure, a wrong one is. With only, the return statement gives the name and
+// no choice between values (returnedBy). steps goes on counting the nodes visited.
+func (f *FunctionSource) returnsBound(fn, n *sitter.Node, steps int, only bool) (bool, int) {
 	c, _ := f.Label(n)
 	factory, _ := f.Label(fn)
 	if c.Bound == nil || factory.Body == nil {
@@ -364,7 +383,7 @@ func (f *FunctionSource) returnsBound(fn, n *sitter.Node, steps int) (bool, int)
 	if last.Kind() != f.Returns.Name {
 		last = last.Parent()
 	}
-	if last.Kind() != f.Returns.Name || !Returned(last, f.Returns) {
+	if last.Kind() != f.Returns.Name || !returnedBy(last, f.Returns, only) {
 		return false, steps
 	}
 	for last.Kind() != f.Returns.Return {
@@ -391,7 +410,7 @@ func (f *FunctionSource) outer(n *sitter.Node, steps int) (fn *sitter.Node, name
 	returned = c.Returned
 	if c.Label != "" {
 		if returned = Returned(n, f.Returns); !returned {
-			returned, steps = f.returnsBound(fn, n, steps)
+			returned, steps = f.returnsBound(fn, n, steps, false)
 		}
 		if !returned {
 			return nil, "", false, steps

@@ -175,6 +175,23 @@ func TestRegisteredCanonical(t *testing.T) {
 	}
 }
 
+// TestRegisteredCanonicalRuns: two rows of one ID that name two functions in runs, or one and
+// none, are one row that names none; two that agree keep the function.
+func TestRegisteredCanonicalRuns(t *testing.T) {
+	whole := registeredSample().Registrations[0].Definition
+	part := whole
+	part.Span.StartByte++
+	for _, tc := range []struct{ a, b, want *Location }{{&whole, &whole, &whole}, {&whole, &part, nil}, {&whole, nil, nil}, {nil, &part, nil}} {
+		a, b := registeredSample(), registeredSample()
+		a.Registrations[0].Runs, b.Registrations[0].Runs = tc.a, tc.b
+		r := &AnalysisReport{Registered: a}
+		r.AddRegistered(b)
+		if got := r.Registered.Registrations[0].Runs; (got == nil) != (tc.want == nil) || got != nil && got.Span != tc.want.Span {
+			t.Errorf("runs %v and %v: %v, want %v", tc.a, tc.b, got, tc.want)
+		}
+	}
+}
+
 // TestRegistrationScanBudget: a report keeps at most 512 untied rows, 64 in a file.
 func TestRegistrationScanBudget(t *testing.T) {
 	for _, n := range []int{512, 513} {
@@ -280,7 +297,7 @@ func TestRegistrationSavedForm(t *testing.T) {
 	var sites []string
 	for _, row := range saved.Registrations {
 		keys := slices.Sorted(maps.Keys(row))
-		if want := []string{"definition", "entry_ids", "limits", "lines_left_out", "name", "object_id", "object_tie", "placement", "result_handed", "site", "site_kind"}; !slices.Equal(keys, want) {
+		if want := []string{"definition", "entry_ids", "limits", "lines_left_out", "name", "object_id", "object_tie", "placement", "result_handed", "runs", "site", "site_kind"}; !slices.Equal(keys, want) {
 			t.Fatalf("members %v, want %v", keys, want)
 		}
 		sites = append(sites, row["site"].(string)+" "+row["definition"].(string))

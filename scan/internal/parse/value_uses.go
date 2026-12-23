@@ -196,6 +196,10 @@ type ValueUse struct {
 	// value inside another value (a list, an object literal, a function written there) are
 	// not (06, the owner's revision of 2026-12-21, round 2).
 	MarkSubject bool
+	// MarkSelf says that the value is the mark itself: its own name or call (any_owner in
+	// @any_owner, limit(5) in @limit(5)), not an argument of it. MarkUnclear says that the
+	// line holds the definition both ways, as in @limit(limit(5)).
+	MarkSelf, MarkUnclear bool
 	// Within is the innermost function, method or inline function whose body holds Line;
 	// empty when none does (top level, a class body, a mark on a definition).
 	Within analysis.Span
@@ -295,6 +299,7 @@ func (v *ValueUses) Add(u ValueUse) {
 		if len(kept.Limits) == 0 {
 			kept.Limits = nil
 		}
+		kept.MarkUnclear = kept.MarkUnclear || kept.MarkSelf != u.MarkSelf
 		return
 	}
 	v.seen[key] = len(v.Uses)

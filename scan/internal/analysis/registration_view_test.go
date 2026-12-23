@@ -44,7 +44,7 @@ func (x *viewFixture) handed(from, to string) {
 // row adds a row at site byte site, for the definition def, on object (or none).
 func (x *viewFixture) row(site int, def Location, object, tie string, entries []string, placement *RegistrationPlacement) {
 	g := Registration{SiteKind: RegistrationSiteValue, Site: at("app.js", site, site+1), Definition: def, ObjectTie: tie, EntryIDs: sortedSet(entries),
-		Placement: placement, Limits: []string{}}
+		Runs: &def, Placement: placement, Limits: []string{}}
 	if object != "" {
 		g.ObjectID = &object
 	}

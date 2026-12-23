@@ -9,16 +9,20 @@ import (
 // attachFunctions gives the uses of out.Uses[from:] whose operation lies in a
 // module of this set the callable around it.
 func (s *moduleSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
-	_, err := parse.AttachFunctions(out, from, func(file string) (parse.FunctionSource, bool) {
-		m := s.modules[file]
-		if m == nil || m.tree == nil {
-			return parse.FunctionSource{}, false
-		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: jsReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
-			return jsCallable(n, m.src)
-		}, Decorator: jsDecorator}, true
-	})
+	_, err := parse.AttachFunctions(out, from, s.functionSource)
 	return err
+}
+
+// functionSource is a file of this set as parse reads its callables, or false for a file that
+// was not parsed.
+func (s *moduleSet) functionSource(file string) (parse.FunctionSource, bool) {
+	m := s.modules[file]
+	if m == nil || m.tree == nil {
+		return parse.FunctionSource{}, false
+	}
+	return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: jsReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return jsCallable(n, m.src)
+	}, Decorator: jsDecorator}, true
 }
 
 // jsCallable says whether a JavaScript or TypeScript node is a callable and
@@ -84,6 +88,9 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 // declared there can end with the block.
 var jsReturnGrammar = &parse.ReturnGrammar{
 	Return:  "return_statement",
+	Block:   "statement_block",
+	Yield:   "yield_expression",
+	Await:   "await_expression",
 	Name:    "identifier",
 	Binding: map[string]bool{"lexical_declaration": true, "variable_declaration": true, "expression_statement": true},
 	Body:    map[string]bool{"arrow_function": true},

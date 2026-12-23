@@ -4186,6 +4186,7 @@
         "name": "audit",
         "result_handed": false,
         "definition": "auth.js:4-4@308-373",
+        "runs": "4-4@308-373",
         "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
         "object_tie": "all_entries",
         "entry_ids": [],
@@ -4199,6 +4200,7 @@
         "name": "requireLogin",
         "result_handed": false,
         "definition": "auth.js:1-1@0-98",
+        "runs": "1-1@0-98",
         "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
         "object_tie": "all_entries",
         "entry_ids": [
@@ -4221,6 +4223,7 @@
         "name": "adminOnly",
         "result_handed": false,
         "definition": "auth.js:2-2@99-200",
+        "runs": "2-2@99-200",
         "object_id": "obj:v1:af1999ba9b3e9690aebcf1f082a302b8f9101e2c6abcbbd863a130e375620a38",
         "object_tie": "all_entries",
         "entry_ids": [
@@ -4242,6 +4245,7 @@
         "name": "rateLimit",
         "result_handed": false,
         "definition": "auth.js:3-3@201-307",
+        "runs": "3-3@201-307",
         "object_id": "obj:v1:3243122b715cb7c7db1c061541f06e806cb46a4611f8d5f77c69898abe6994e7",
         "object_tie": "none",
         "entry_ids": [

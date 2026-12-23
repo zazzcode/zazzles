@@ -64,6 +64,9 @@ type RegistrationRow struct {
 	Value analysis.Span
 	// ResultHanded says that the result of a call of the definition is handed over.
 	ResultHanded bool
+	// Runs is the function that the line proves to run for a request (registration_runs.go):
+	// the definition or a function written in it; nil when the code does not prove one.
+	Runs *analysis.Span
 	// Object is the receiver, ObjectAt the binding the reader resolves it to. A receiver
 	// that is a name of a package, and a line with no receiver, have no object.
 	Object   string
@@ -156,6 +159,9 @@ type RegistrationFacts struct {
 	// language read. Both are asked only by SavedRegistrations.
 	Name   func(definition analysis.Span) *string
 	Digest func(file string) (string, bool)
+	// Source gives a parsed file with its callables and its return grammar, for Runs. nil:
+	// no row says which function runs.
+	Source func(file string) (FunctionSource, bool)
 	// Readers passes on what the existing readers of the language know, after the
 	// collector and before SavedRegistrations: placements, further tied entries and rows
 	// of the site SiteReader. nil: none.
@@ -267,6 +273,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 	units := unitsOf(r, facts.Unit)
 
 	var rows []RegistrationRow
+	runs := newRunsReader(uses, facts)
 	// pending are the candidates for the judge (06c), with the definitions of their uses:
 	// every row below that is tied by its object only or untied, before the positive sign.
 	// A base in a class header is none, and neither is a function written in a mark on a
@@ -305,6 +312,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		if row.Tie != TieNone {
 			if !browserOnly(r, row.Tied) {
 				row.Untied = keepUntied(row, fn, facts.Called) && !units.browserOnly(row.Line.File) && positive(row, u.Within, parameters, linked)
+				row.Runs = runs.of(u)
 				rows = append(rows, row)
 				if row.Tie == TieSameObject {
 					candidate(i, u, row)
@@ -321,6 +329,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 			continue
 		}
 		row.Untied = true
+		row.Runs = runs.of(u)
 		rows = append(rows, row)
 	}
 
@@ -1134,6 +1143,7 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 			saved.Objects[i].HandedTo = append(saved.Objects[i].HandedTo, analysis.ObjectHandedTo{ObjectID: to, Line: analysis.Location{Span: h.Line, SHA256: sha}})
 		}
 	}
+	readers := newRunsReader(nil, facts)
 	for _, row := range g.Rows {
 		kind := analysis.RegistrationSiteValue
 		switch row.Site {
@@ -1180,6 +1190,12 @@ func SavedRegistrations(r *analysis.AnalysisReport, g Registrations, facts Regis
 		}
 		out.EntryIDs = ids(slices.Concat(own, row.ReaderEntries))
 		out.Placement = row.Placement
+		if row.Site == SiteReader {
+			row.Runs = readers.of(ValueUse{Definition: *row.Definition, DefinitionKind: row.DefinitionKind})
+		}
+		if row.Runs != nil {
+			out.Runs = &analysis.Location{Span: *row.Runs, SHA256: definitionSHA}
+		}
 		out.ID = analysis.RegistrationID(kind, row.Line, sha, definition, row.ResultHanded, out.ObjectID)
 		out.SetUntied(row.Untied)
 		saved.Registrations = append(saved.Registrations, out)
@@ -1289,21 +1305,12 @@ func objectTie(r *analysis.AnalysisReport, tied, roster []int) string {
 }
 
 // DefinitionLabel is the display label of the definition that spans exactly at, in the
-// parsed file src whose bytes are text: the label of a callable as the functions table
+// parsed file src: the label of a callable as the functions table
 // gives it (EnclosingCallable, a returned callable included), else the name that the
 // grammar writes under the field "name" of the node (a class). nil for none, as for an
 // inline function without a name, and for a label that cannot be saved.
-func DefinitionLabel(src FunctionSource, text []byte, at analysis.Span) *string {
-	if src.Root == nil || at.EndByte > int(src.Root.EndByte()) || at.StartByte < 0 || at.EndByte <= at.StartByte {
-		return nil
-	}
-	n := src.Root.NamedDescendantForByteRange(uint(at.StartByte), uint(at.EndByte))
-	for n != nil && (int(n.StartByte()) != at.StartByte || int(n.EndByte()) != at.EndByte) {
-		if int(n.StartByte()) < at.StartByte || int(n.EndByte()) > at.EndByte {
-			return nil
-		}
-		n = n.Parent()
-	}
+func DefinitionLabel(src FunctionSource, at analysis.Span) *string {
+	n := nodeSpanning(src.Root, at)
 	if n == nil {
 		return nil
 	}
@@ -1316,8 +1323,8 @@ func DefinitionLabel(src FunctionSource, text []byte, at analysis.Span) *string 
 			return nil
 		}
 	}
-	if name := n.ChildByFieldName("name"); name != nil && int(name.EndByte()) <= len(text) {
-		label := string(text[name.StartByte():name.EndByte()])
+	if name := n.ChildByFieldName("name"); name != nil && int(name.EndByte()) <= len(src.Source) {
+		label := string(src.Source[name.StartByte():name.EndByte()])
 		if analysis.ValidFunctionLabel(label) {
 			return &label
 		}

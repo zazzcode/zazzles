@@ -142,13 +142,18 @@ type Registration struct {
 	// Name is the display name of the definition, or null.
 	Name *string `json:"name"`
 	// ResultHanded says that the line calls the definition and hands over the result.
-	ResultHanded bool                   `json:"result_handed"`
-	Definition   Location               `json:"definition"`
-	ObjectID     *string                `json:"object_id"`
-	ObjectTie    string                 `json:"object_tie"`
-	EntryIDs     []string               `json:"entry_ids"`
-	Placement    *RegistrationPlacement `json:"placement"`
-	Limits       []string               `json:"limits"`
+	ResultHanded bool     `json:"result_handed"`
+	Definition   Location `json:"definition"`
+	// Runs is the function that the line proves to run for each request: the definition
+	// or a function inside it, or null when the code does not prove one. It is saved
+	// without its file, which is that of the definition. The entries of the row count for
+	// this function, with the callbacks of its block, and for no other. It is in no ID.
+	Runs      *Location              `json:"runs"`
+	ObjectID  *string                `json:"object_id"`
+	ObjectTie string                 `json:"object_tie"`
+	EntryIDs  []string               `json:"entry_ids"`
+	Placement *RegistrationPlacement `json:"placement"`
+	Limits    []string               `json:"limits"`
 	// LinesLeftOut counts the further lines of the same definition that the budget of
 	// 64 lines left out; the limit lines_left_out says the same.
 	LinesLeftOut int `json:"lines_left_out"`
@@ -158,6 +163,9 @@ type Registration struct {
 	// definitionFile says that a saved row wrote the file of its definition; a reader
 	// refuses it for the file of the site, which has one form only, without it.
 	definitionFile bool
+	// runsFile says that a saved row wrote a file for the function that runs, which a
+	// reader refuses.
+	runsFile bool
 }
 
 // savedRegistration is a Registration without its methods, for its JSON form.
@@ -168,6 +176,11 @@ func (g Registration) MarshalJSON() ([]byte, error) {
 	out := savedRegistration(g)
 	if out.Definition.File == out.Site.File {
 		out.Definition.File = ""
+	}
+	if g.Runs != nil {
+		runs := *g.Runs
+		runs.File = ""
+		out.Runs = &runs
 	}
 	return json.Marshal(out)
 }
@@ -182,6 +195,12 @@ func (g *Registration) UnmarshalJSON(data []byte) error {
 	g.definitionFile = g.Definition.File != ""
 	if !g.definitionFile {
 		g.Definition.File = g.Site.File
+	}
+	if g.Runs != nil {
+		g.runsFile = g.Runs.File != ""
+		if !g.runsFile {
+			g.Runs.File = g.Definition.File
+		}
 	}
 	return nil
 }
@@ -350,6 +369,9 @@ func (g *RegisteredFunctions) Canonical() {
 			last.Limits = append(last.Limits, row.Limits...)
 			last.LinesLeftOut += row.LinesLeftOut
 			last.untied = last.untied && row.untied
+			if last.Runs == nil || row.Runs == nil || last.Runs.Span != row.Runs.Span {
+				last.Runs = nil // two lines of one row that prove two answers prove none
+			}
 			if last.ObjectTie == ObjectTieNone {
 				last.ObjectTie = row.ObjectTie
 			}
@@ -716,6 +738,9 @@ func validateSavedRegistrations(r *AnalysisReport, s *SharedCodeReport) error {
 		}
 		if !resolve(&g.Site) || !resolve(&g.Definition) {
 			return fmt.Errorf("%s: invalid site or definition, a file without a digest, or a span past the file", at)
+		}
+		if g.Runs != nil && (g.runsFile || !resolve(g.Runs) || g.Runs.Span != g.Definition.Span && !spanInside(g.Definition.Span, g.Runs.Span)) {
+			return fmt.Errorf("%s.runs: the definition or a function inside it, without a file, or null", at)
 		}
 		if err := validateRegistration(g, knownEntries, objects, func(id string) bool { return functions[id] }); err != nil {
 			return fmt.Errorf("%s.%w", at, err)

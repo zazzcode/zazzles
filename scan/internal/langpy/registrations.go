@@ -143,7 +143,7 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 	texts := parse.AddFullNameLines(&uses, py.fullNames(), inv)
 	// A Python decorator applies to what the decorator below it returns: one written above
 	// the decorator that registers a route wraps the function after it was registered.
-	facts := parse.RegistrationFacts{Called: py.calledInProject, Name: py.definitionLabel, MarksWrapUpward: true, Importers: py.importersOf(), Digest: func(file string) (string, bool) {
+	facts := parse.RegistrationFacts{Called: py.calledInProject, Name: py.definitionLabel, Source: py.functionSource, MarksWrapUpward: true, Importers: py.importersOf(), Digest: func(file string) (string, bool) {
 		if m := py.modules[file]; m != nil {
 			return m.hash, true
 		}
@@ -158,13 +158,11 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 // definitionLabel is the display label of a definition of the project (step 06): the label
 // of its function row, or the name of its class.
 func (s *pythonSet) definitionLabel(at analysis.Span) *string {
-	m := s.modules[at.File]
-	if m == nil || m.tree == nil {
+	src, ok := s.functionSource(at.File)
+	if !ok {
 		return nil
 	}
-	return parse.DefinitionLabel(parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
-		return pyCallable(n, m.src)
-	}}, m.src, at)
+	return parse.DefinitionLabel(src, at)
 }
 
 // importersOf gives the files of the set that import a file, by the module resolution of

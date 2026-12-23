@@ -104,7 +104,7 @@ func runValueUses(inv parse.Inventory, entry string, checks []analysis.Check, op
 	v.uses.Sort()
 	if while != nil {
 		while(r, &v.uses, parse.RegistrationFacts{Called: func(def, line analysis.Span) bool { return calledInProject(set, searches, def, line) }, Unit: set.packageDir,
-			Name: set.definitionLabel, Digest: set.fileDigest, Readers: set.passReaderFacts, Importers: set.importersOf(selected)})
+			Name: set.definitionLabel, Source: set.functionSource, Digest: set.fileDigest, Readers: set.passReaderFacts, Importers: set.importersOf(selected)})
 	}
 	return r, v.uses, nil
 }
@@ -486,6 +486,7 @@ func (x *rootSearch) addValue(m *sourceModule, d originRef, site string, value, 
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, holder)
 		u.MarkSubject = site != parse.SiteInline && jsMarkSubject(value)
+		u.MarkSelf = holder == nil
 	case parse.HandedPart:
 		if d := holder.Parent(); d != nil && d.Kind() == "decorator" {
 			u.Receiver, u.ReceiverAt = x.leftmostReceiver(m, holder)

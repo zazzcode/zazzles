@@ -183,6 +183,10 @@ one line of why. M means modify and N means new.
 framework and no framework name in the new files. No removal of an existing reader. No
 inspection of what a function checks. No unrelated cleanup or refresh of published samples.
 
+**Admitted for `runs` (2026-12-22)** · `scan/internal/parse/registration_runs.go` (N) decides it;
+`scan/internal/{langjs,langpy,langphp}/registration_runs_test.go` (N) hold one case for each form;
+`scan/cli/testdata/registrations/readers/runs/` (N) is its fixture. The other files are those of [07](07-middleware-report.md#3-scope).
+
 ## 4. Decisions
 
 - **Collect lines, by the grammar of the language.** A line is collected for a function,
@@ -478,8 +482,34 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     can be it; one walk (`parse.Returned`) reads them from a grammar table of each adapter, and a
     place where a callable cannot be the value (the left side of `&&` or `and`) is none. A closure
     that a PHP file itself returns has no labelled factory: a stated limit. A callable stored in a
-    variable and returned by name keeps its name. A row of `app.use(make())` has the returned callable as its definition, with `result_handed`, when the
-    factory returns exactly one own callable; otherwise the factory, with `result_handed`.
+    variable and returned by name keeps its name. A row of `app.use(make())` has the called function `make` as its definition,
+    with `result_handed`. The function that `make` returns is in `runs`, when the code proves it.
+- <a id="which-function-runs"></a>**Which function runs.** A row saves `runs`: the location of the function that
+  its line proves to run for each request, or null. It is the definition itself or a function inside it, in the
+  same file. The adapter's syntax trees decide it once, in `parse/registration_runs.go`, from the
+  language alone. A reader never decides it again. `runs` is part of no ID.
+  - *What each form gives* is the table of [07](07-middleware-report.md#who-gets-the-entries-of-a-registration).
+  - *Two questions, two directions.* “`D` returns `F`” gives a route to `F`, so it is strict: one return with a
+    value, and that value is `F`. A choice (`? :`, `||`, `??`, `and`, `match`), a second value, a generator and an
+    `async` function that is not awaited prove nothing. “`D` returns no function of its own” keeps a route at `D`, so
+    it is loose in finding one: a function written in `D`, or its name, in any returned value gives null.
+  - *Marks.* Only in Python does the language put the result of a mark in the place of the function below it. A
+    decorator of JavaScript or TypeScript by its own name gives null. So does a mark on a class. A value in the
+    arguments of a mark, and a mark that is a call on an object of the project, are plain lines.
+  - *A mark of the project above another one*, or on the function that is handed over, must use what it gets: the
+    function that it returns calls its first parameter or hands it to a call. Otherwise nothing below it is proved.
+  - *Missing is not null.* Both readers refuse a row without the member, a location with a file, and one
+    outside the definition. Two equal rows with a different `runs` become one with null.
+  - *Candidates* ([06c](06c-judge-candidates.md)) do not carry `runs`, so no model request changes.
+    [08](08-registration-question.md) must add it when it saves a row from a candidate.
+  - **LIMITS, a route that can be wrong.** `return check(req)` and `return view` on a plain line keep the
+    definition: what a call or a parameter gives is not read, also for a function written in the arguments,
+    as in `return verify(token, () => next())`. A value inside a call in the arguments of a mark,
+    `@use(partial(check, 1))`, is a plain line. A mark of a package is taken to call what it gets, and so is a call
+    that a wrapper hands its parameter to, `log(view)`. A decorator of the project on a method in JavaScript or TypeScript that
+    is handed over, `bus.use(guard.check)`, is not read.
+  - **LIMITS, a route that is missing.** `inner.name = "x"; return inner`, `return wraps(view)(inner)` and
+    `return guarded(view)` prove no function.
 - **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
   on each object the entries it removed, `entries_outside_selection`. A row that loses every
   tie stays, as untied in this selection, when it would have been saved untied. Otherwise it
@@ -983,3 +1013,7 @@ asks two closed questions, the role and then the placement; 08 owns them.
 support. That the reader took the file of a line as a file of tests, and which files import it, are facts on the
 candidate of [06c](06c-judge-candidates.md) for the decision model. Nothing of this step changes: the rows, the
 `handed_to` links and which files the collection reads are as before.
+
+2026-12-22 · Owner's rule "a wrong route is an error, a missing one is not" · Section 4, "Which function runs": the row
+saves `runs`. The sentence on `app.use(make())` said that the row names the returned function as its definition. It names the called
+one, in the code and in every capture.

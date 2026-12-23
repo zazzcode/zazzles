@@ -5294,6 +5294,7 @@
         "name": "ready",
         "result_handed": false,
         "definition": "worker.js:4-4@89-108",
+        "runs": "4-4@89-108",
         "object_id": "obj:v1:6cce4dd525e57f49eab5dee7c2efb19eb6d70bdc4f8633fd57a719f9860026df",
         "object_tie": "all_entries",
         "entry_ids": [],

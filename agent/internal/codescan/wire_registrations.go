@@ -34,6 +34,7 @@ type savedRegistration struct {
 	Name         *string         `json:"name"`
 	ResultHanded bool            `json:"result_handed"`
 	Definition   string          `json:"definition"`
+	Runs         *string         `json:"runs"`
 	ObjectID     *string         `json:"object_id"`
 	ObjectTie    string          `json:"object_tie"`
 	EntryIDs     []string        `json:"entry_ids"`
@@ -87,7 +88,7 @@ type savedFileDigest struct {
 
 // registrationNullable are the members of rule 4 that are present and may be null.
 var registrationNullable = map[reflect.Type][]string{
-	reflect.TypeFor[savedRegistration]():   {"name", "object_id", "placement"},
+	reflect.TypeFor[savedRegistration]():   {"name", "runs", "object_id", "placement"},
 	reflect.TypeFor[savedObject]():         {"label"},
 	reflect.TypeFor[savedPlacement]():      {"group", "order"},
 	reflect.TypeFor[savedPlacementGroup](): {"object_id", "path"},
@@ -306,6 +307,15 @@ func validateRegistrations(r report, i reportIndex) error {
 		definition, _, ok := location(g.Definition, site.File)
 		if !ok || strings.HasPrefix(g.Definition, site.File+":") {
 			return errors.New("invalid_schema: a registration definition needs a valid location within its file, without the file of its site")
+		}
+		if g.Runs != nil {
+			// The function that runs is written without its file: it is in the definition.
+			runs, ok := savedLocation(*g.Runs)
+			ok = ok && runs.File == ""
+			runs.File = definition.File
+			if !ok || runs.EndByte <= runs.StartByte || runs.EndLine < runs.StartLine || !spanHoldsSpan(definition, runs) {
+				return errors.New("invalid_schema: a registration's runs is the definition or a function inside it, without a file, or null")
+			}
 		}
 		if err := validateRegistrationRow(g, entries, objects, function); err != nil {
 			return err

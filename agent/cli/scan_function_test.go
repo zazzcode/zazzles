@@ -33,7 +33,10 @@ func functionCapture(t *testing.T, name string, strip bool) []byte {
 	// its places, as the scanner saves them: a card of one place keeps its
 	// sources, and a card of several places, which the captures count from the
 	// roster only, splits into cards that count the entries of their place.
+	// A report without functions is older than the registrations too, whose entries would
+	// otherwise count for an operation alone and not for the function around it.
 	if shared, _ := doc["shared_code"].(map[string]any); shared["cards"] != nil {
+		shared["registrations"], shared["objects"] = []any{}, []any{}
 		entries := map[any]int{}
 		for _, p := range shared["places"].([]any) {
 			entries[p.(map[string]any)["id"]] = len(p.(map[string]any)["entries"].([]any))

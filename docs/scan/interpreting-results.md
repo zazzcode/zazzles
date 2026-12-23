@@ -558,10 +558,11 @@ their own registration, such as [`audit`](#one-function-one-place-to-repair), ha
 middleware that is handed to the server as a whole, such as `app.use(check)`, `@app.before_request` or
 `$app->add($check)`, is shown for repair under its own `function` entry when the scan did not establish the
 routes that it runs for. The same holds for a method of a class that is handed over: the code does not say
-which method runs, so the routes of the class are counted behind none of them. The same holds for
-a function that is handed over and returns another function of its own, such as a decorator `@guarded`
-with the wrapper inside it: the scan does not establish which of the two runs for a request, so the routes
-are counted behind neither. Its problems are still shown, under their own `function` entries. The scan summary on the
+which method runs, so the routes of the class are counted behind none of them. For a function
+that wraps another one, the routes are counted behind the code that runs for a request, when the source proves
+which one that is: behind the wrapper that a Python decorator `@guarded` returns, never behind the decorator's
+own code, which ran once. When the source does not prove it, as for a function that returns one of two, the routes are counted
+behind neither. The problems in such code are still shown, under their own `function` entries. The scan summary on the
 terminal says "middleware not listed".
 [Supported scenarios](detection-capabilities.md#supported-scenarios)
 

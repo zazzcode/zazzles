@@ -371,17 +371,11 @@ The function entries of the block, such as one for the function and one for a ca
 counted toward the two, but `count_sources` and `entries_by_source` name every entry. One operation that two or
 more entries reach has a card in any case, whichever entries they are.
 
-A registration counts for the function that its line hands over. With `result_handed` `false` that is the
-definition; with `true` it is the function that the definition returns, and the entries of the row do not
-stand behind the definition's own code, which ran once at the registration. When the function that is
-handed over returns a function of its own, a row of `functions` with `returned` that names it, neither has
-the entries: a row does not say whether its line is a mark such as `@guarded`, which is called once and
-whose returned function then runs for each request, or hands over a middleware. No function further in
-has them either. The entries also stand behind an operation that a function entry reaches
-whose function has them, so the entries behind a registered caller also stand behind the helper that
-it calls. The entries of a registered class
-stand behind none of its methods, and those of a registered function behind no other function with a
-name inside it that it does not return: the code does not say which of them runs. An operation counts when it has records and its file was read in one version; one
+A registration counts for the function that its row names in `runs`, with the callbacks of its block, and for
+no other: not for the setup code of a decorator, a method of a registered class or another function
+inside the definition. With `runs` null it counts for none. The entries also stand behind an operation that a
+function entry reaches whose function has them, so the entries behind a registered caller also stand
+behind the helper that it calls, but not behind a function that this caller returns. An operation counts when it has records and its file was read in one version; one
 without a recorded function counts for itself. Each set leaves out the function entries whose
 function the definition is or holds; another function entry, such as a resolver, is a member like
 a route, and a group by `folder` holds one only when a saved row or object shows the line that
@@ -422,7 +416,8 @@ or SARIF result shows the rows yet.
 | `registrations[]` | One row for each line that hands a function over and can matter for an entry, in source order: by the site's file, start byte and end byte, then `site_kind`, the definition, `result_handed` (false first) and `object_id` (null first). An empty array when there is none. A row saves no ID: a reader that needs one derives `reg:v1:` and the SHA-256 of the compact JSON array `["registration", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id]`. One line that hands over a function and the result of calling it, `app.use(limit, limit())`, gives two rows. |
 | Locations | `site`, `definition`, an object's `binding`, the `line` of `handed_to` and the `lines` of `package_values` are strings `<file>:<start line>-<end line>@<start byte>-<end byte>`: lines from 1, the end byte exclusive. A `definition` in the site's file leaves out `<file>:`, as `4-4@308-373`. The digest of a location's file is its `sha256` in `files`, or in `shared_code.file_digests` for a file that `files` does not list. A location's file is a safe relative path: valid UTF-8, with no `:`, `\`, control character or empty, `.` or `..` part. A line in a file with any other name, such as `Dockerfile.web:prod`, gives no row and no count. |
 | `registrations[].site_kind`, `site` | The line that hands the function over. `site_kind` is `value` (the name stands as a value, or as a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (an existing reader supplies the row, and no line hands the function over). |
-| `registrations[].name`, `definition`, `result_handed` | The function: its display name, or null for an inline function, and its location. `result_handed` is true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). The definition is then still the function that the line calls, and the row counts for the function that this one returns, as described under [shared code](#shared-code). Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
+| `registrations[].name`, `definition`, `result_handed` | The function: its display name, or null for an inline function, and its location. `result_handed` is true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). The definition is then still the function that the line calls. Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
+| `registrations[].runs` | The function that the line proves to run for each request, or null. It is the definition or a function inside it: a location without `<file>:`, in the definition's file. For `app.use(check)` it is `check`, for `app.use(limit(10))` the function that `limit` returns, and for a Python decorator `@guarded` the wrapper that `guarded` returns. It is null when the code does not prove one, as for a class, a function that returns one of two, a decorator that returns the function it gets, and a decorator of JavaScript or TypeScript by its own name. The entries of the row count for this function only ([shared code](#shared-code)). |
 | `registrations[].object_id` | The [object](#registered-functions) that the call is made on, or null: a receiver that is a package, or no receiver. |
 | `registrations[].object_tie` | Which entries of its object the row is tied to: `none`; `all_entries`, every entry of `objects[].entry_ids`; or `not_function_entries`, those of them that are not of the kind `function`. The row of a `function` entry has `not_function_entries`, because two `function` entries are never tied to each other. Any value but `none` needs an `object_id` and reaches at least one entry. |
 | `registrations[].entry_ids` | The entries that have this line as their own, their registration or a mark on their handler, and the entries that an existing reader records the line for (`placement` with the source `reader`). The other entries of its object are not listed here: `object_tie` names them. Empty when the row is tied through its object only. Sorted. |
@@ -475,6 +470,7 @@ names its source.
       "name": "audit",
       "result_handed": false,
       "definition": "auth.js:4-4@308-373",
+      "runs": "4-4@308-373",
       "object_id": "obj:v1:3243122b…",
       "object_tie": "all_entries",
       "entry_ids": [],

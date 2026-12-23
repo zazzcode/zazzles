@@ -134,7 +134,7 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 		return nil, parse.Registrations{}, err
 	}
 	texts := parse.AddFullNameLines(&uses, ph.fullNames(), inv)
-	facts := parse.RegistrationFacts{Called: ph.calledInProject, Name: ph.definitionLabel, Importers: ph.importersOf(), Digest: func(file string) (string, bool) {
+	facts := parse.RegistrationFacts{Called: ph.calledInProject, Name: ph.definitionLabel, Source: ph.functionSource, Importers: ph.importersOf(), Digest: func(file string) (string, bool) {
 		if m := ph.modules[file]; m != nil {
 			return m.hash, true
 		}
@@ -149,13 +149,11 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 // definitionLabel is the display label of a definition of the project (step 06): the label
 // of its function row, or the name of its class.
 func (s *phpSet) definitionLabel(at analysis.Span) *string {
-	m := s.modules[at.File]
-	if m == nil || m.tree == nil {
+	src, ok := s.functionSource(at.File)
+	if !ok {
 		return nil
 	}
-	return parse.DefinitionLabel(parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
-		return phpCallable(n, m.src)
-	}, Decorator: phpAttribute}, m.src, at)
+	return parse.DefinitionLabel(src, at)
 }
 
 // importersOf gives the files of the set that import a file (step 06c, the importer fact

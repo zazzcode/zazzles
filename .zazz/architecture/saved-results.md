@@ -328,6 +328,9 @@ entry of `function_entries.go`; no rule ties the two.
   (`analysis/functions.go`) and `savedBlocks` (`wire_functions.go`) each read the block of a function from these rows, the
   entries, the dispatch bindings and the ties of the registrations: a callback belongs to the function around it, unless
   it is handed to the server or returned. The card, its counts and the packet's `card_id` of a callback follow the block.
+- Which function a registration runs for is no reader's decision: `parse/registration_runs.go` reads it from the syntax
+  trees and the row saves it as `runs`. `RegistrationView.BehindOperation` and the Agent's `behindOperation` count the entries
+  of a row for that function only.
 - It changes no status, ID or request, and is not sent to the model. `scan/cli/operation_function_test.go` pins records,
   request bodies and views from before the field, and the expected function of each use of its fixtures.
 - Both readers check the rules with one corpus, `scan/cli/testdata/operation-function/mutations.json`. Each invalid case names

@@ -9,16 +9,20 @@ import (
 // attachFunctions gives the uses of out.Uses[from:] whose operation lies in a
 // module of this set the callable around it.
 func (s *phpSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
-	_, err := parse.AttachFunctions(out, from, func(file string) (parse.FunctionSource, bool) {
-		m := s.modules[file]
-		if m == nil || m.tree == nil {
-			return parse.FunctionSource{}, false
-		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: phpReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
-			return phpCallable(n, m.src)
-		}, Decorator: phpAttribute}, true
-	})
+	_, err := parse.AttachFunctions(out, from, s.functionSource)
 	return err
+}
+
+// functionSource is a file of this set as parse reads its callables, or false for a file that
+// was not parsed.
+func (s *phpSet) functionSource(file string) (parse.FunctionSource, bool) {
+	m := s.modules[file]
+	if m == nil || m.tree == nil {
+		return parse.FunctionSource{}, false
+	}
+	return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: phpReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return phpCallable(n, m.src)
+	}, Decorator: phpAttribute}, true
 }
 
 // phpCallable says whether a PHP node is a callable and gives the label its
@@ -87,6 +91,7 @@ func phpClosureLabel(n *sitter.Node, src []byte) (string, *sitter.Node) {
 // assignment.
 var phpReturnGrammar = &parse.ReturnGrammar{
 	Return:  "return_statement",
+	Yield:   "yield_expression",
 	Name:    "variable_name",
 	Binding: map[string]bool{"expression_statement": true},
 	Body:    map[string]bool{"arrow_function": true},
@@ -94,7 +99,7 @@ var phpReturnGrammar = &parse.ReturnGrammar{
 		"parenthesized_expression":     parse.AnyOperand,
 		"conditional_expression":       {{Field: "body"}, {Field: "alternative"}, {Field: "condition", Without: "body"}},
 		"match_expression":             {{Field: "body"}},
-		"match_block":                  parse.AnyOperand,
+		"match_block":                  {{Any: true, Several: true}},
 		"match_conditional_expression": {{Field: "return_expression"}},
 		"match_default_expression":     {{Field: "return_expression"}},
 	},

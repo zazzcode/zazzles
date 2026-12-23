@@ -3,7 +3,6 @@ package langjs
 import (
 	"slices"
 
-	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
@@ -33,13 +32,11 @@ func RunWithRegistrations(inv parse.Inventory, entry string, checks []analysis.C
 // definitionLabel is the display label of a definition of the project (step 06): the label
 // of its function row, or the name of its class.
 func (s *moduleSet) definitionLabel(at analysis.Span) *string {
-	m := s.modules[at.File]
-	if m == nil || m.tree == nil {
+	src, ok := s.functionSource(at.File)
+	if !ok {
 		return nil
 	}
-	return parse.DefinitionLabel(parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
-		return jsCallable(n, m.src)
-	}, Decorator: jsDecorator}, m.src, at)
+	return parse.DefinitionLabel(src, at)
 }
 
 // fileDigest is the SHA-256 of a file that the set parsed.

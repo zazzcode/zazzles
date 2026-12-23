@@ -66,11 +66,10 @@ type RegistrationView struct {
 	// In is, for each finding of the report, the index in Definitions of the smallest
 	// registered definition whose span holds the sink of its use, or -1.
 	In []int
-	// byID is the index in Definitions of each definition.
-	byID map[string]int
-	// started is, for each function entry whose function is a registered definition, the
-	// index of that definition.
-	started map[string]int
+	// running are the entries of the rows by the function that they prove to run (runs), and
+	// started is, for each function entry whose function is such a one, its ID.
+	running map[string]*runningFunction
+	started map[string]string
 	blocks  functionBlocks
 }
 
@@ -95,9 +94,6 @@ type RegisteredDefinition struct {
 	// not hold, HandedOn those of the objects handed to its objects that neither holds: facts,
 	// counts on the objects. Each is sorted.
 	OwnLines, Model, Behind, OnObject, HandedOn []string
-	// value are the entries behind the definition by the rows that hand it over itself, result
-	// those by the rows that hand over the result of a call of it (result_handed).
-	value, result handedEntries
 	// Placements are the placements of its rows, by registration ID.
 	Placements []DefinitionPlacement
 	// Limits are the limits of its rows, and untied_left_out when the scan cut untied rows.
@@ -111,8 +107,12 @@ type RegisteredDefinition struct {
 	Kinds map[string]int
 }
 
-// handedEntries are entries behind a definition by source, each sorted.
-type handedEntries struct{ ties, model []string }
+// runningFunction is a function that rows name in runs, with their entries by source.
+type runningFunction struct {
+	span        Span
+	sha         string
+	ties, model []string
+}
 
 // DefinitionPlacement is the placement of one row of a definition.
 type DefinitionPlacement struct {
@@ -153,41 +153,24 @@ func (v *RegistrationView) Holding(file, sha string, start, end int) int {
 
 // BehindOperation gives the entries that stand behind an operation by a registration, by
 // source, each sorted. function is the innermost recorded function that holds the operation, or
-// "", and entries are the entries that reach it. A registration counts for the function that its
-// line hands over, with the callbacks of its block (07 section 4, "Who gets the entries of a
-// registration"): the definition itself, or with result_handed a function that the definition
-// returns, and then never the definition's own code, which ran once with the registration. When
-// the function handed over returns a function of its own, the saved rows do not say which of the
-// two a request runs, as a mark and a middleware differ in it, so neither has the entries, and no
-// function further in ever has. No other function inside the definition's range gets them either:
-// which method of a registered class runs is not proven by the code. They stand behind a helper
-// too, when a function entry that reaches it has them by the same rule.
+// "", and entries are the entries that reach it. The entries of a row count for the function that
+// its runs names, with the callbacks of its block, and for no other (07 section 4, "Who gets the
+// entries of a registration"). They stand behind a helper too, when a function entry that reaches
+// it has them by the same rule: not behind a function that the named one returns, which is no
+// helper of it.
 func (v *RegistrationView) BehindOperation(function string, entries []string) (ties, model []string) {
-	add := func(h handedEntries) {
-		ties = append(ties, h.ties...)
-		model = append(model, h.model...)
-	}
-	// of adds the entries of the lines that hand over the function whose block holds the row id.
-	of := func(id string) {
-		id = v.blocks.root(id)
-		f := v.blocks.rows[id]
-		if f == nil || v.blocks.returns[id] {
-			return
-		}
-		if n, ok := v.byID[id]; ok {
-			add(v.Definitions[n].value)
-		}
-		if outer := v.blocks.rows[f.ParentID]; f.Returned && outer != nil && spanInside(outer.Span, f.Span) {
-			if n, ok := v.byID[outer.ID]; ok {
-				add(v.Definitions[n].result)
-			}
+	add := func(id string) {
+		if f := v.running[id]; f != nil {
+			ties = append(ties, f.ties...)
+			model = append(model, f.model...)
 		}
 	}
-	of(function)
+	add(v.blocks.root(function))
 	for _, id := range entries {
-		of(v.blocks.entries[id])
-		if n, ok := v.started[id]; ok && !v.blocks.returns[v.Definitions[n].ID] {
-			add(v.Definitions[n].value)
+		for _, runs := range []string{v.blocks.root(v.blocks.entries[id]), v.started[id]} {
+			if !v.blocks.returnedBy(function, runs) {
+				add(runs)
+			}
 		}
 	}
 	return sortedSet(ties), sortedSet(model)
@@ -210,7 +193,7 @@ func registeredSource(r *AnalysisReport) (rows []Registration, objects []Registr
 // for each registered definition"). It reads saved fields only and gives the same view for
 // shuffled rows, objects, entries and records. A report without rows has an empty view.
 func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
-	v := &RegistrationView{In: make([]int, len(r.Findings)), byID: map[string]int{}, started: map[string]int{}}
+	v := &RegistrationView{In: make([]int, len(r.Findings)), running: map[string]*runningFunction{}, started: map[string]string{}}
 	for i := range v.In {
 		v.In[i] = -1
 	}
@@ -299,9 +282,9 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 				for _, e := range row.EntryIDs {
 					shown[e] = true
 				}
-				d := &RegisteredDefinition{Span: row.Definition.Span, SHA256: digest(row.Definition)}
+				sha := digest(row.Definition)
 				for e, at := range entries {
-					if holdsEntry(d, at) {
+					if holdsEntry(row.Definition.Span, sha, at) {
 						shown[e] = true
 					}
 				}
@@ -316,10 +299,11 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	}
 	defs := map[key]*RegisteredDefinition{}
 	var order []key
-	// own and model hold the entries of the rows without and with result_handed apart.
+	// running are the entries of the rows by the span that their runs names.
+	type running struct{ own, model map[string]bool }
 	type sets struct {
-		own, model     [2]map[string]bool
-		object, handed map[string]bool
+		own, model, object, handed map[string]bool
+		running                    map[Span]running
 	}
 	collected := map[key]*sets{}
 	for n, row := range rows {
@@ -329,7 +313,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			d = &RegisteredDefinition{Span: row.Definition.Span, SHA256: k.sha, Name: row.Name,
 				ID: FunctionID(k.file, k.sha, k.start, k.end)}
 			defs[k] = d
-			collected[k] = &sets{[2]map[string]bool{{}, {}}, [2]map[string]bool{{}, {}}, map[string]bool{}, map[string]bool{}}
+			collected[k] = &sets{map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}, map[Span]running{}}
 			order = append(order, k)
 		}
 		if d.Name == nil {
@@ -349,11 +333,15 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 				set[id] = true
 			}
 		}
-		by := 0
-		if row.ResultHanded {
-			by = 1
+		by := running{map[string]bool{}, map[string]bool{}}
+		if row.Runs != nil {
+			if known, ok := c.running[row.Runs.Span]; ok {
+				by = known
+			}
+			c.running[row.Runs.Span] = by
 		}
-		add(c.own[by], row.EntryIDs)
+		add(c.own, row.EntryIDs)
+		add(by.own, row.EntryIDs)
 		tied := ObjectTieEntries(row.ObjectTie, roster(row.ObjectID), function)
 		add(c.object, tied)
 		if row.ObjectID != nil {
@@ -365,9 +353,12 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 			d.Tied = true
 			switch p.Reach {
 			case PlacementReachTheseEntries:
-				add(c.model[by], tied)
+				add(c.model, tied)
+				add(by.model, tied)
 			case PlacementReachGroup:
-				add(c.model[by], groupMembers(p.Group, row.ObjectID, r.Entries, entries, byObject, handedInto, handedOver))
+				members := groupMembers(p.Group, row.ObjectID, r.Entries, entries, byObject, handedInto, handedOver)
+				add(c.model, members)
+				add(by.model, members)
 			}
 		}
 	}
@@ -381,16 +372,24 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		keep := func(set map[string]bool) []string {
 			out := []string{}
 			for id := range set {
-				if !holdsEntry(d, entries[id]) {
+				if !holdsEntry(d.Span, d.SHA256, entries[id]) {
 					out = append(out, id)
 				}
 			}
 			slices.Sort(out)
 			return out
 		}
-		d.value, d.result = handedEntries{keep(c.own[0]), keep(c.model[0])}, handedEntries{keep(c.own[1]), keep(c.model[1])}
-		d.OwnLines, d.Model = sortedSet(slices.Concat(d.value.ties, d.result.ties)), sortedSet(slices.Concat(d.value.model, d.result.model))
-		own := func(id string) bool { return c.own[0][id] || c.own[1][id] }
+		for at, by := range c.running {
+			id := FunctionID(at.File, d.SHA256, at.StartByte, at.EndByte)
+			f := v.running[id]
+			if f == nil {
+				f = &runningFunction{span: at, sha: d.SHA256}
+				v.running[id] = f
+			}
+			f.ties, f.model = append(f.ties, keep(by.own)...), append(f.model, keep(by.model)...)
+		}
+		d.OwnLines, d.Model = keep(c.own), keep(c.model)
+		own := func(id string) bool { return c.own[id] }
 		d.Behind = sortedSet(slices.Concat(d.OwnLines, d.Model))
 		d.OnObject = slices.DeleteFunc(keep(c.object), own)
 		d.HandedOn = slices.DeleteFunc(keep(c.handed), func(id string) bool { return own(id) || slices.Contains(d.OnObject, id) })
@@ -407,16 +406,15 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		if len(kinds) > 0 {
 			d.Kinds = kinds
 		}
-		v.byID[d.ID] = len(v.Definitions)
 		v.Definitions = append(v.Definitions, *d)
 	}
 	for id, e := range entries {
 		if e.Kind != FunctionEntryKind {
 			continue
 		}
-		for i := range v.Definitions {
-			if d := &v.Definitions[i]; holdsEntry(d, e) && d.Span.StartByte == e.Location.Span.StartByte {
-				v.started[id] = i
+		for fn, f := range v.running {
+			if holdsEntry(f.span, f.sha, e) && f.span.StartByte == e.Location.Span.StartByte {
+				v.started[id] = fn
 			}
 		}
 	}
@@ -445,9 +443,10 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	return v
 }
 
-// holdsEntry reports a function entry whose function the definition is or holds.
-func holdsEntry(d *RegisteredDefinition, e *EntryPoint) bool {
-	return e.Kind == FunctionEntryKind && sharedContains(d.Span, e.Location.Span) && (e.Location.SHA256 == "" || e.Location.SHA256 == d.SHA256)
+// holdsEntry reports a function entry whose function the definition at the span of a file
+// revision is or holds.
+func holdsEntry(at Span, sha string, e *EntryPoint) bool {
+	return e.Kind == FunctionEntryKind && sharedContains(at, e.Location.Span) && (e.Location.SHA256 == "" || e.Location.SHA256 == sha)
 }
 
 // groupMembers counts the members of a saved group again from the saved rows (design 2.4,

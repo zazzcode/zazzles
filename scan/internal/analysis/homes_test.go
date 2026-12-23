@@ -1415,61 +1415,57 @@ func TestRule5FunctionBlock(t *testing.T) {
 		t.Errorf("a helper with one caller beside its own entry: cards %+v", s.Cards)
 	}
 
-	// One function handed over itself by one row and, by two others, the result of a call of it.
-	// The function that it returns has the entries of the rows with result_handed, with its
-	// helper. Its own code and the helper of that code have none: of the first row neither,
-	// since the saved rows do not say whether a request runs a handed-over function or the one
-	// that it returns, as a mark and a middleware differ in it; of the others neither, since the
-	// own code ran once. When the returned function returns a further one, the same doubt
-	// stands one step further in, and no function has an entry of a row.
-	t.Run("the result handed over", func(t *testing.T) {
-		cards := func(deeper, value bool) map[string]map[string]int {
+	// Of a function, the one that it returns and the one that this returns, the entries of the
+	// rows count for the one that the rows name in runs, with its helper: by own lines and by a
+	// model placement. A row without runs counts for none, whatever result_handed says.
+	t.Run("the function that runs", func(t *testing.T) {
+		cards := func(runs *Location, resultHanded bool) map[string]map[string]int {
 			x := newViewFixture()
-			routes := x.routes("r", 6)
+			routes := x.routes("r", 4)
 			factory := x.functionAt(outer, "limiter")
 			returned := x.callback(inner, factory, true)
-			x.functionEntry("f-factory", outer)
-			x.functionEntry("f-returned", inner)
-			uses := []struct{ entry, fn, helper string }{{"f-factory", "factory", "fn-0"}, {"f-returned", "returned", "fn-1"}}
-			ids := map[string]string{"factory": factory, "returned": returned}
-			if deeper {
-				ids["further"] = x.callback(deep, returned, true)
-				x.functionEntry("f-further", deep)
-				uses = append(uses, struct{ entry, fn, helper string }{"f-further", "further", "fn-2"})
-			}
-			x.row(10, outer, "", ObjectTieNone, routes[:2], nil)
-			x.row(20, outer, "", ObjectTieNone, routes[2:4], nil)
-			x.row(30, outer, x.object("app", 500, routes[4:]...), ObjectTieAll, nil, model(PlacementRunsBefore, PlacementReachTheseEntries, nil))
+			ids := map[string]string{factory: "factory", returned: "returned", x.callback(deep, returned, true): "further"}
+			x.functionEntry("f-outer", outer)
+			x.functionEntry("f-inner", inner)
+			x.row(20, outer, "", ObjectTieNone, routes[:2], nil)
+			x.row(30, outer, x.object("app", 500, routes[2:]...), ObjectTieAll, nil, model(PlacementRunsBefore, PlacementReachTheseEntries, nil))
 			for i := range x.r.SharedCode.Registrations {
-				x.r.SharedCode.Registrations[i].ResultHanded = i > 0 && !value
+				x.r.SharedCode.Registrations[i].Runs, x.r.SharedCode.Registrations[i].ResultHanded = runs, resultHanded
 			}
-			for n, f := range uses {
-				line := []int{5, 25, 35}[n]
-				x.function(f.helper, "help")
-				x.add(f.entry, op{file: "auth.js", line: line, start: line * 10, end: line*10 + 8, fn: ids[f.fn]}, "sql-injection", "needs_review")
-				x.add(f.entry, op{file: "db.js", line: n + 1, start: n * 10, end: n*10 + 8, fn: f.helper}, "sql-injection", "needs_review")
+			for n, at := range []Location{outer, inner, deep} {
+				line, helper := []int{5, 25, 35}[n], fmt.Sprintf("fn-%d", n)
+				// The further one has no entry of its own: the entry of the returned one reaches it.
+				entry := []string{"f-outer", "f-inner", "f-inner"}[n]
+				x.function(helper, "help")
+				x.add(entry, op{file: "auth.js", line: line, start: line * 10, end: line*10 + 8, fn: FunctionID(at.File, homeDigest, at.StartByte, at.EndByte)}, "sql-injection", "needs_review")
+				x.add(entry, op{file: "db.js", line: n + 1, start: n * 10, end: n*10 + 8, fn: helper}, "sql-injection", "needs_review")
 			}
 			got := map[string]map[string]int{}
 			for _, c := range SharedCode(x.r).Cards {
-				name := c.FunctionID
-				for k, id := range ids {
-					if id == c.FunctionID {
-						name = k
-					}
+				name := ids[c.FunctionID]
+				if name == "" {
+					name = c.FunctionID
 				}
 				got[name] = c.EntriesBySource
 			}
 			return got
 		}
-		result := map[string]int{CountSourceRoster: 1, CountSourceTies: 2, CountSourceModel: 2}
-		if got, want := cards(false, false), map[string]map[string]int{"returned": result, "fn-1": result}; !maps.EqualFunc(got, want, maps.Equal) {
-			t.Errorf("a function that returns one, by its result: cards %v, want %v", got, want)
-		}
-		if got := cards(true, false); len(got) != 0 {
-			t.Errorf("the returned function returns a further one: cards %v, want none", got)
-		}
-		if got := cards(false, true); len(got) != 0 {
-			t.Errorf("a function that returns one, handed over itself: cards %v, want none", got)
+		behind := map[string]int{CountSourceRoster: 1, CountSourceTies: 2, CountSourceModel: 2}
+		for _, resultHanded := range []bool{false, true} {
+			for n, name := range []string{"factory", "returned", "further"} {
+				want := map[string]map[string]int{name: behind, fmt.Sprintf("fn-%d", n): behind}
+				if n == 1 {
+					want["fn-2"] = behind // the same entry reaches the helper of the further one
+				} else if n == 2 {
+					delete(want, "fn-2")
+				}
+				if got := cards(&[]Location{outer, inner, deep}[n], resultHanded); !maps.EqualFunc(got, want, maps.Equal) {
+					t.Errorf("runs names %s: cards %v, want %v", name, got, want)
+				}
+			}
+			if got := cards(nil, resultHanded); len(got) != 0 {
+				t.Errorf("no function is proved to run: cards %v, want none", got)
+			}
 		}
 	})
 
@@ -1483,7 +1479,7 @@ func TestRule5FunctionBlock(t *testing.T) {
 		handler := x.callback(inner, factory, false)
 		x.functionEntry("f-handler", inner)
 		x.row(10, outer, "", ObjectTieNone, routes[:2], nil)
-		x.r.SharedCode.Registrations[0].ResultHanded = true
+		x.r.SharedCode.Registrations[0].ResultHanded, x.r.SharedCode.Registrations[0].Runs = true, nil
 		x.row(20, inner, "", ObjectTieNone, routes[2:], nil)
 		x.add("f-handler", op{file: "auth.js", line: 25, start: 250, end: 258, fn: handler}, "sql-injection", "needs_review")
 		if s := SharedCode(x.r); len(s.Cards) != 0 {
@@ -1504,7 +1500,7 @@ func TestRule5FunctionBlock(t *testing.T) {
 		x.functionEntry("f-callback", deep)
 		x.functionEntry("f-stop", at("auth.js", 750, 800))
 		x.row(10, outer, "", ObjectTieNone, routes, nil)
-		x.r.SharedCode.Registrations[0].ResultHanded = true
+		x.r.SharedCode.Registrations[0].ResultHanded, x.r.SharedCode.Registrations[0].Runs = true, &inner
 		x.add("f-callback", op{file: "auth.js", line: 35, start: 350, end: 358, fn: callback}, "sql-injection", "needs_review")
 		x.add("f-stop", op{file: "auth.js", line: 76, start: 760, end: 768, fn: stop}, "sql-injection", "needs_review")
 		// A helper that the callback calls, and one that onStop calls.

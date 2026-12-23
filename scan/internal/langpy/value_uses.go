@@ -271,6 +271,7 @@ func (s *pythonSet) addValue(m *pythonModule, d pythonDefinition, site string, v
 	case parse.HandedMark:
 		u.Receiver, u.ReceiverAt = s.leftmostReceiver(m, call)
 		u.MarkSubject = pyMarkSubject(value)
+		u.MarkSelf = call == nil
 	case parse.HandedPart:
 		if d := call.Parent(); d != nil && d.Kind() == "decorator" {
 			u.Receiver, u.ReceiverAt = s.leftmostReceiver(m, call)

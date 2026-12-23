@@ -47,8 +47,6 @@ type savedBlocks struct {
 	alone map[string]bool
 	// ofEntry is the row of the function of each entry of the kind function.
 	ofEntry map[string]string
-	// returns are the rows that return another row.
-	returns map[string]bool
 }
 
 // functionsOfEntries finds the row of each function entry: a location names
@@ -73,7 +71,7 @@ func functionsOfEntries(r report) map[string]string {
 // newSavedBlocks reads the blocks; tied are the IDs of the registered
 // definitions that a row ties to entries.
 func newSavedBlocks(r report, tied map[string]bool) savedBlocks {
-	b := savedBlocks{rows: map[string]savedEnclosingFunction{}, alone: map[string]bool{}, ofEntry: functionsOfEntries(r), returns: map[string]bool{}}
+	b := savedBlocks{rows: map[string]savedEnclosingFunction{}, alone: map[string]bool{}, ofEntry: functionsOfEntries(r)}
 	kinds := map[string]string{}
 	for _, e := range r.Entries {
 		kinds[e.ID] = e.Kind
@@ -93,9 +91,6 @@ func newSavedBlocks(r report, tied map[string]bool) savedBlocks {
 	}
 	for _, f := range r.Functions {
 		b.rows[f.ID] = f
-		if f.Returned {
-			b.returns[str(f.ParentID)] = true
-		}
 		if f.ParentID == nil || f.Returned {
 			continue
 		}
@@ -133,6 +128,21 @@ func (b savedBlocks) block(id string) string {
 func (b savedBlocks) inside(entry, id string) bool {
 	f, ok := b.ofEntry[entry]
 	return ok && id != "" && b.block(f) == id
+}
+
+// givenBy reports that the block of the row id is a function that outer returns, in one step
+// or more.
+func (b savedBlocks) givenBy(id, outer string) bool {
+	for id = b.block(id); b.rows[id].Returned; {
+		by, ok := b.outward(id)
+		if !ok {
+			return false
+		}
+		if id = b.block(by); id == outer {
+			return true
+		}
+	}
+	return false
 }
 
 // neededFunctions are the rows that the report needs: the function of a use,

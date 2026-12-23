@@ -31,9 +31,9 @@ def count(client):
     subprocess.run("ratectl hit " + client, shell=True)
 
 
-# A mark and a middleware are the same saved row. Here the function that is handed over
-# returns one of its own, and the row does not say which of the two a request runs: neither
-# has the routes. Both problems stay at their function entries.
+# A mark: its own code runs once, when the module loads, and the function that it returns takes
+# the place of the handler. The one function that it returns has the routes, its own code has
+# none. The code of the mark proves it, so the saved row names inner.
 def guarded(view):
     subprocess.run("logger mark " + str(view), shell=True)
 
@@ -44,8 +44,8 @@ def guarded(view):
     return inner
 
 
-# The same one step further in: as a mark, @limited("c") runs inner on a request; handed
-# over by a call, limited("a") runs mark. Neither has the routes, and the own code never has.
+# The same one step further in: @limited("c") runs inner on a request, so inner has /c and /d.
+# limited("a") hands mark over, which returns a function too: neither has /a and /b.
 def limited(name):
     subprocess.run("limitctl create " + name, shell=True)
 
@@ -61,7 +61,7 @@ def limited(name):
     return mark
 
 
-# LIMIT: one of the two is returned, which one the code does not say. Both have the routes.
+# One of the two is returned, which one the code does not say. Neither has the routes.
 def choose(strict):
     return (lambda req: subprocess.run("logger strict " + req.headers["x-user"], shell=True)) if strict else (
         lambda req: subprocess.run("logger plain " + req.headers["x-user"], shell=True))
@@ -73,7 +73,7 @@ class Base:
         subprocess.run("logger base " + req.headers["x-user"], shell=True)
 
 
-# A middleware that returns a function of its own, as guarded does: neither has the routes.
+# A middleware that returns a function of its own: the row names none, neither has the routes.
 def trail(req):
     subprocess.run("logger trail " + req.headers["x-user"], shell=True)
 

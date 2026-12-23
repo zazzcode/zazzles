@@ -206,6 +206,7 @@ func viewCases(t *testing.T) []viewCase {
 		{Name: "registered functions without a name", Capture: "inline"},
 		{Name: "callbacks, and a class handed over beside one of its methods", Capture: "blocks"},
 		{Name: "functions handed over, and the results of calls", Capture: "handed"},
+		{Name: "marks, and functions that return one of their own", Capture: "runs"},
 		{Name: "each runs and reach that settles nothing", Capture: "js", Edits: []registrationEdit{
 			set(model("called_inside_handlers", "these_entries", nil), "registrations", 4, "placement"),
 			set(model("not_for_requests", "these_entries", nil), "registrations", 5, "placement"),

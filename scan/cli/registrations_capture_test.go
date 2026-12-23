@@ -43,6 +43,9 @@ var registrationCaptures = []struct{ root, language, file string }{
 	// Who gets the entries of a registration (07.15): one function for each row of the table
 	// in contract 07 section 4.
 	{"readers", "handed", "testdata/registrations/capture/handed/findings.json"},
+	// Which function a row proves to run (06, "runs"): marks in Python and TypeScript, their
+	// order, and functions that return one of their own in a form that proves nothing.
+	{"readers", "runs", "testdata/registrations/capture/runs/findings.json"},
 }
 
 // scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with
@@ -320,7 +323,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		return rows(func(out []analysis.Registration) []analysis.Registration {
 			for i := range n {
 				g := out[byObject]
-				g.ObjectID, g.ObjectTie, g.EntryIDs, g.Limits = nil, analysis.ObjectTieNone, []string{}, []string{}
+				g.Runs, g.ObjectID, g.ObjectTie, g.EntryIDs, g.Limits = nil, nil, analysis.ObjectTieNone, []string{}, []string{}
 				g.Site.Span.StartByte, g.Site.Span.EndByte = i, i+1
 				g.Definition.Span.StartByte, g.Definition.Span.EndByte = i, i+1
 				out = append(out, g)
@@ -342,7 +345,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	}
 	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. ids are the registration IDs that a reader derives for the rows of each capture, in row order. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
 	c.IDs = map[string][]string{}
-	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline", "blocks", "handed"} {
+	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline", "blocks", "handed", "runs"} {
 		saved, err := analysis.ReadSaved(registrationCaptureBytes(t, capture))
 		if err != nil {
 			t.Fatal(err)
@@ -514,6 +517,11 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		{Name: "object bound at another span of its file", Capture: "js", Edits: rebind(analysis.Span{File: object.Binding.File, StartLine: object.Binding.StartLine,
 			EndLine: object.Binding.EndLine, StartByte: object.Binding.StartByte, EndByte: object.Binding.EndByte - 1})},
 	}
+	// runs is the definition of the row tied by its object as runs writes it, moved.
+	runs := func(start, end, line int) string {
+		at := row.Definition
+		return fmt.Sprintf("%d-%d@%d-%d", at.StartLine, at.EndLine+line, at.StartByte+start, at.EndByte+end)
+	}
 	invalid := func(name string, edits ...registrationEdit) registrationMutation {
 		return registrationMutation{Name: name, Capture: "js", Edits: edits}
 	}
@@ -535,7 +543,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("two rows that differ only in object_id, out of order", twins(true)),
 		invalid("a saved site digest", set(hex, "registrations", byObject, "site_sha256")),
 		invalid("site in a file without a digest", set(spare, "registrations", byObject, "site")),
-		invalid("definition in a file without a digest", set(spare, "registrations", byObject, "definition")),
+		invalid("definition in a file without a digest", set(spare, "registrations", byObject, "definition"), set(nil, "registrations", byObject, "runs")),
 		invalid("site path escapes the root", set("../"+row.Site.String(), "registrations", byObject, "site")),
 		invalid("site saved as an object", set(map[string]any{"kind": row.SiteKind, "span": row.Site.Span}, "registrations", byObject, "site")),
 		invalid("site without its bytes", set(fmt.Sprintf("%s:%d-%d", row.Site.File, row.Site.StartLine, row.Site.EndLine), "registrations", byObject, "site")),
@@ -568,6 +576,16 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 		invalid("stray member of a row", set(true, "registrations", byObject, "tied")),
 		invalid("row without its name member", del("registrations", byObject, "name")),
 		invalid("row without its result_handed member", del("registrations", byObject, "result_handed")),
+		invalid("row without its runs member", del("registrations", byObject, "runs")),
+		invalid("runs that names its file", set(row.Definition.String(), "registrations", byObject, "runs")),
+		invalid("runs one byte before the definition", set(runs(-1, 0, 0), "registrations", byObject, "runs")),
+		invalid("runs one byte past the definition", set(runs(0, 1, 0), "registrations", byObject, "runs")),
+		invalid("runs one line past the definition", set(runs(0, 0, 1), "registrations", byObject, "runs")),
+		invalid("runs of no byte", set(runs(row.Definition.EndByte-row.Definition.StartByte, 0, 0), "registrations", byObject, "runs")),
+		invalid("runs without its bytes", set(fmt.Sprintf("%d-%d", row.Definition.StartLine, row.Definition.EndLine), "registrations", byObject, "runs")),
+		invalid("runs with a leading zero", set("0"+runs(0, 0, 0), "registrations", byObject, "runs")),
+		invalid("empty runs", set("", "registrations", byObject, "runs")),
+		invalid("runs saved as an object", set(map[string]any{"start_line": 1}, "registrations", byObject, "runs")),
 		invalid("row without its placement member", del("registrations", byObject, "placement")),
 		invalid("row without its object member", del("registrations", byObject, "object_id")),
 		invalid("row without its object tie", del("registrations", byObject, "object_tie")),
@@ -695,6 +713,7 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit, del func(.
 		{Name: "rule 5: one card per function written in the call", Capture: "inline"},
 		{Name: "rule 5: a callback on the card of the function around it", Capture: "blocks"},
 		{Name: "rule 5: who gets the entries of a registration", Capture: "handed"},
+		{Name: "rule 5: which function a row proves to run", Capture: "runs"},
 	}
 	invalid = []registrationMutation{
 		py5("rule 5: a settled operation without its place and card", []registrationEdit{audit}),
@@ -998,53 +1017,57 @@ func blockCardCases(t *testing.T, set func(any, ...any) registrationEdit) []regi
 	}
 }
 
-// handedCardCases are the reports that a reader without the rule of result_handed would write:
-// the places and cards of the fixture as if each line handed over the function itself. The
-// function that the called one returns then has no route from the row.
+// handedCardCases are the reports that a reader without the rule of runs would write: the
+// places and cards of a capture as if the rows of one definition named the definition itself,
+// or no function.
 func handedCardCases(t *testing.T, set func(any, ...any) registrationEdit) []registrationMutation {
 	t.Helper()
 	var out []registrationMutation
-	for _, name := range []string{"quota", "limiter"} {
-		r, _ := captureCards(t, "handed")
-		for i := range r.SharedCode.Registrations {
-			if g := &r.SharedCode.Registrations[i]; g.Name != nil && *g.Name == name {
-				g.ResultHanded = false
+	for _, tc := range []struct{ capture, name string }{{"handed", "quota"}, {"handed", "limiter"}, {"handed", "guarded"},
+		{"handed", "trail"}, {"runs", "audited"}, {"runs", "clean"}, {"runs", "audit"}, {"runs", "check"}} {
+		for _, itself := range []bool{true, false} {
+			r, _ := captureCards(t, tc.capture)
+			changed := false
+			for i := range r.SharedCode.Registrations {
+				g := &r.SharedCode.Registrations[i]
+				if g.Name == nil || *g.Name != tc.name {
+					continue
+				}
+				var runs *analysis.Location
+				if itself {
+					runs = &g.Definition
+				}
+				changed = changed || (runs == nil) != (g.Runs == nil) || runs != nil && runs.Span != g.Runs.Span
+				g.Runs = runs
 			}
+			if !changed {
+				continue
+			}
+			s := analysis.SharedCode(r)
+			if raw, err := json.Marshal([]any{s.Places, s.Cards}); err != nil {
+				t.Fatal(err)
+			} else if saved, err := json.Marshal([]any{r.SharedCode.Places, r.SharedCode.Cards}); err != nil || bytes.Equal(raw, saved) {
+				t.Fatalf("%s: the cards do not depend on its runs (%v)", tc.name, err)
+			}
+			as := map[bool]string{true: "the definition itself", false: "no function"}[itself]
+			out = append(out, registrationMutation{Name: "rule 5: the rows of " + tc.name + " read as running " + as, Capture: tc.capture,
+				Edits: []registrationEdit{set(s.Places, "places"), set(s.Cards, "cards")}})
 		}
-		s := analysis.SharedCode(r)
-		if len(s.Cards) >= len(r.SharedCode.Cards) {
-			t.Fatalf("%s: %d cards, want fewer than the capture's %d", name, len(s.Cards), len(r.SharedCode.Cards))
-		}
-		out = append(out, registrationMutation{Name: "rule 5: the rows of " + name + " read without result_handed", Capture: "handed",
-			Edits: []registrationEdit{set(s.Places, "places"), set(s.Cards, "cards")}})
 	}
 	return out
 }
 
 // TestRule5HandedOver is the table of contract 07 section 4, "Who gets the entries of a
-// registration", end to end: the scan of the fixture readers/handed has one place for each
-// row. ties counts the routes of the registration that stand behind the function, 0 when it
-// has no card. TestSharedCodeRegistrations of the Agent accepts the same cards and no other.
+// registration", end to end: the scans of the fixtures readers/handed and readers/runs have
+// one place for each row. ties counts the routes of the registration that stand behind the
+// function, 0 when it has no card. TestSharedCodeRegistrations of the Agent accepts the same
+// cards and no other.
 func TestRule5HandedOver(t *testing.T) {
-	r, cards := captureCards(t, "handed")
-	recorded := map[string]bool{}
-	for _, u := range r.Uses {
-		recorded[fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartLine)] = true
-	}
-	places := map[string]string{}
-	for _, p := range r.SharedCode.Places {
-		places[p.ID] = fmt.Sprintf("%s:%d", p.Location.File, p.Location.StartLine)
-	}
-	ties := map[string]int{}
-	for _, c := range r.SharedCode.Cards {
-		for _, id := range c.PlaceIDs {
-			ties[places[id]] = c.EntriesBySource["ties"]
-		}
-	}
-	for _, tc := range []struct {
+	type place struct {
 		row, at string
 		ties    int
-	}{
+	}
+	for capture, places := range map[string][]place{"handed": {
 		{"a function that is handed over", "app.py:16", 2},
 		{"a helper that it calls", "rules.py:10", 2},
 		{"the function that a called one returns, by its helper", "rules.py:31", 2},
@@ -1060,27 +1083,75 @@ func TestRule5HandedOver(t *testing.T) {
 		{"the code of the called one, whose returned function has no row", "rules.py:89", 0},
 		{"a helper that only this code calls, by the function entry of the called one", "rules.py:99", 0},
 		{"a method of a base class", "rules.py:73", 0},
-		// The function handed over returns one of its own: no saved fact says which of the
-		// two a request runs, so neither has the routes.
 		{"the setup code of a mark, @guarded", "rules.py:38", 0},
-		{"the function that a mark returns, @guarded", "rules.py:41", 0},
+		{"the function that a mark returns, @guarded", "rules.py:41", 2},
 		{"a middleware that returns a function of its own", "rules.py:78", 0},
 		{"the function that a middleware returns", "rules.py:81", 0},
-		{"the code of a called one, as a mark and in a call", "rules.py:50", 0},
-		{"what a called one returns: runs for limited(\"a\"), not for @limited(\"c\")", "rules.py:53", 0},
-		{"one step further in: runs for @limited(\"c\"), not for limited(\"a\")", "rules.py:56", 0},
-		{"LIMIT: one of two that a called one returns", "rules.py:66", 2},
-		{"LIMIT: one of two that a called one returns", "rules.py:67", 2},
-	} {
-		if !recorded[tc.at] {
-			t.Errorf("%s: no operation at %s", tc.row, tc.at)
-		}
-		if ties[tc.at] != tc.ties {
-			t.Errorf("%s: %d routes behind %s, want %d", tc.row, ties[tc.at], tc.at, tc.ties)
-		}
+		{"the setup code of a mark that is a call, @limited(\"c\")", "rules.py:50", 0},
+		{"the mark that this call gives", "rules.py:53", 0},
+		{"the function that this mark returns", "rules.py:56", 2},
+		{"one of two that a called one returns", "rules.py:66", 0},
+		{"one of two that a called one returns", "rules.py:67", 0},
+	}, "runs": {
+		{"a mark that returns the marked function", "marks.py:6", 0},
+		{"a mark below it, its setup code", "marks.py:11", 0},
+		{"a mark below it, what it returns", "marks.py:15", 2},
+		{"a mark whose function returns one too, its setup code", "marks.py:22", 0},
+		{"a mark whose function returns one too, that function", "marks.py:25", 2},
+		{"a mark whose function returns one too, the further one, reached by the entry of that function", "marks.py:27", 0},
+		{"a mark that is a call, below that one", "marks.py:37", 0},
+		{"a mark that never uses the function below it", "marks.py:46", 2},
+		{"the mark below that one, and an argument of a mark that returns a function", "marks.py:56", 0},
+		{"the same, its setup code", "marks.py:53", 0},
+		{"a mark whose function returns a named one", "marks.py:66", 2},
+		{"that named one", "marks.py:69", 0},
+		{"a mark that returns the result of a call", "marks.py:77", 0},
+		{"a mark that returns the result of a call, the function in it", "marks.py:80", 0},
+		{"a middleware that hands its function to a call and returns the result", "plain.py:7", 0},
+		{"the function in that call", "plain.py:10", 0},
+		{"a middleware that returns its function by a second name", "plain.py:16", 0},
+		{"that function", "plain.py:19", 0},
+		{"a middleware that returns a list with a function", "plain.py:26", 0},
+		{"that function", "plain.py:27", 0},
+		{"a called one that returns a function or nothing", "plain.py:33", 0},
+		{"LIMIT: a middleware that returns the result of a call, by a plain line and as an argument of a mark", "plain.py:42", 4},
+		{"a decorator", "node/server.ts:9", 0},
+		{"the function in a decorator", "node/server.ts:11", 0},
+		{"a decorator that is a call", "node/server.ts:14", 0},
+		{"the function that this call returns", "node/server.ts:15", 0},
+		{"a function in the arguments of a decorator", "node/server.ts:19", 2},
+		{"an async function that is called", "node/server.ts:40", 0},
+		{"what an awaited call returns", "node/server.ts:41", 2},
+	}} {
+		t.Run(capture, func(t *testing.T) {
+			r, _ := captureCards(t, capture)
+			recorded := map[string]bool{}
+			for _, u := range r.Uses {
+				recorded[fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartLine)] = true
+			}
+			lines := map[string]string{}
+			for _, p := range r.SharedCode.Places {
+				lines[p.ID] = fmt.Sprintf("%s:%d", p.Location.File, p.Location.StartLine)
+			}
+			ties := map[string]int{}
+			for _, c := range r.SharedCode.Cards {
+				for _, id := range c.PlaceIDs {
+					ties[lines[id]] = c.EntriesBySource["ties"]
+				}
+			}
+			for _, tc := range places {
+				if !recorded[tc.at] {
+					t.Errorf("%s: no operation at %s", tc.row, tc.at)
+				}
+				if ties[tc.at] != tc.ties {
+					t.Errorf("%s: %d routes behind %s, want %d", tc.row, ties[tc.at], tc.at, tc.ties)
+				}
+			}
+		})
 	}
 	// NO, LIMIT (07 section 4): a callback handed to an object with routes has a card of its
 	// own beside the middleware around it, by rule (b) of the block.
+	_, cards := captureCards(t, "handed")
 	apart := map[string][]int{}
 	for _, c := range cards {
 		if c.function == "note" || c.function == "function (no name) (app.py:17)" {

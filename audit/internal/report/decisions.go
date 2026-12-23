@@ -35,12 +35,29 @@ type screen struct {
 	Order      template.HTML
 	Projects   []actionProject
 	Left       capped[leftRow]
-	LeftNone   bool
-	// LeftUncounted is the number of projects whose installed copies were not computed, so
-	// Left open cannot list their lines.
-	LeftUncounted int
-	NotShown      []template.HTML
-	Mismatch      bool
+	// Outcomes are the digest's paragraphs that open Left open, set by setOutcomes.
+	Outcomes []template.HTML
+	NotShown []template.HTML
+	Mismatch bool
+	outcomes []digest.Outcome
+}
+
+// setOutcomes words the digest's outcomes and verdict for the page. Rule: a page that lists
+// Audit's package assessments does not say that the report has no plan for their projects.
+func (s *screen) setOutcomes(packagePlan bool) {
+	for _, o := range s.outcomes {
+		text := o.Text()
+		if packagePlan && o.NoPlan != "" {
+			o.NoPlan = "This page lists Audit's assessment of each package, without a count of installed copies."
+			for i, line := range s.Verdict {
+				if line == inline(text) {
+					s.Verdict[i] = inline(o.Text())
+				}
+			}
+			text = o.Text()
+		}
+		s.Outcomes = append(s.Outcomes, inline(text))
+	}
 }
 
 // condition is one run condition: its term, its text and whether it limits trust.
@@ -214,10 +231,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 	for i := range s.Left.Rest {
 		s.Left.Rest[i].More = true
 	}
-	// Rule: "nothing is left open" is claimed only when every project's copies were counted;
-	// a project without copy counts can still leave package-level items open.
-	s.LeftUncounted = d.Header.Totals().NotComputed
-	s.LeftNone = sections.LeftTotal == 0 && s.LeftUncounted == 0
+	s.outcomes = sections.Outcomes
 	for _, line := range sections.NotShown {
 		s.NotShown = append(s.NotShown, inline(line))
 	}

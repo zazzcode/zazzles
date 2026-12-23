@@ -4,6 +4,8 @@
 
 ## Verdict
 
+Not audited: `services/ml` (python): `requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)`; `tools/gen` (go): `unsupported ecosystem: go`. This is not a clean result.
+
 4 affected copies in computed projects (3 production, 1 development); `services/ml` not computed (unsupported: ecosystem); `tools/gen` not computed (unsupported: ecosystem).
 Planned: 0 cleared by 0 rows. Left: 4 in 4 lines. Code change likely: 0 rows.
 Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; every other row is complete here.
@@ -43,6 +45,8 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 | 3 | `dep:services/api/package.json:yargs` | `yargs` | `4.8.1` | `4.8.1` | prod | config | 0/0/1/0/0 | none | `-` | 0 | 0 | 1 | 3 | `-` |  |
 
 ## Left open
+
+Not audited: `services/ml` (python): `requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)`; `tools/gen` (go): `unsupported ecosystem: go`. This is not a clean result.
 
 | ID | Left copies | Controllers | Copies | Worst band | Scope | Route |
 | --- | --- | --- | ---: | --- | --- | --- |

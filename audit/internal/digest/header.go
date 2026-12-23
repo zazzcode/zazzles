@@ -25,10 +25,12 @@ type Header struct {
 	// lookups ended in, as the companion or the findings record them.
 	SourceStates []SourceState
 	Limits       []string
-	Inspect      bool
+	// DiscoveryIncomplete is set when the search for projects did not reach every folder.
+	DiscoveryIncomplete bool
+	Inspect             bool
 	// Archives is the number of archives inspected for vendored contents.
 	Archives int
-	// Other units, never used for clears or leaves.
+	// Other units, never used for clears or leaves of copies.
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
 	Selection                                      *Selection
@@ -64,12 +66,14 @@ type ProjectHeader struct {
 	MemberReason   string
 	Selection      *ProjectSelection
 	SelectedCopies []SelectedCopy
+	outcome        projectOutcome
 }
 
 func newHeader(in Input) Header {
 	f := in.Findings
 	h := Header{GeneratedAt: f.GeneratedAt, AuditVersion: f.AuditVersion, Scope: f.Scope, TargetRevision: f.TargetRevision,
-		Evaluator: "none", Limits: slices.Clone(f.Limits), Selection: in.Selection.clone()}
+		Evaluator: "none", Limits: slices.Clone(f.Limits), Selection: in.Selection.clone(),
+		DiscoveryIncomplete: f.DiscoveryIncomplete}
 	if in.Evaluator != nil {
 		h.Evaluator = strconv.Itoa(*in.Evaluator)
 	}
@@ -96,8 +100,8 @@ func newHeader(in Input) Header {
 	for _, i := range projectOrder(f.Projects) {
 		p := f.Projects[i]
 		ph := ProjectHeader{index: i, Dir: p.Dir, Ecosystem: p.Ecosystem, Tool: p.Tool.Name,
-			Selection: h.Selection.For(p.Dir, p.Ecosystem),
-			Manifest:  path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
+			Selection: h.Selection.For(p.Dir, p.Ecosystem), outcome: newProjectOutcome(in, p),
+			Manifest: path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
 		if v := p.Tool.Version; v != "" && v != "unknown" {
 			ph.Tool += " " + v
 		}

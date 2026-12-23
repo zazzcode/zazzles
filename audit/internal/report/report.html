@@ -13,8 +13,8 @@
 {{template "selector"}}<p class="sub">{{if .TargetRevision}}Revision <code>{{.TargetRevision}}</code> · {{end}}<time>{{.GeneratedAt}}</time> · {{.Scope}} scope</p>
 <nav>{{if or .Results.Planned .Results.PackagePlan}}<a href="#actions">Proposed changes ({{.Results.ChangeCount}})</a> <a href="#decisions">Needs a decision ({{.Results.DecisionCount}})</a> {{end}}<a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 {{with .Screen}}<section class="scope" id="verdict">{{template "verdict" $}}<details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-{{if and $.Results.PackagePlan (not $.Results.Planned) (not $.Results.Instances)}}<p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p>{{else if .Present}}{{range .Verdict}}<p>{{.}}</p>{{end}}
-<div class="scroll"><table><thead><tr>{{range .TableHead}}<th>{{.}}</th>{{end}}</tr></thead><tbody>{{range .Table}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div>
+{{if .Present}}{{range .Verdict}}<p>{{.}}</p>{{end}}
+{{if .Table}}<div class="scroll"><table><thead><tr>{{range .TableHead}}<th>{{.}}</th>{{end}}</tr></thead><tbody>{{range .Table}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div>{{end}}
 {{else}}<p>No digest for this bundle, so affected copies and actions are not stated. The sections below list the findings.</p>{{end}}</section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>{{if $.Results.Partial}}Some upgrade options could not be verified · {{end}}{{if $.CopyDetailsUnavailable}}Installed copy details unavailable · {{end}}Usage and test coverage require verification. {{if not $.Runtimes}}Deployment unverified.{{end}}</small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
@@ -41,11 +41,11 @@
 {{with .Rows.Rest}}<label class="more-label" for="actions-{{$p}}-more">{{quantity (len .) "more row"}}</label>{{end}}
 {{end}}{{else}}<p>No action table: the digest was not written for this bundle.</p>{{end}}</section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-{{if .LeftNone}}<p>Nothing is left open.</p>{{else if .Present}}
+{{if .Present}}{{range .Outcomes}}<p>{{.}}</p>{{end}}
 {{if .Left.Shown}}{{if .Left.Rest}}<input type="checkbox" class="more-toggle" id="left-more">{{end}}<div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
 {{range .Left.Shown}}{{template "leftRow" .}}{{end}}{{range .Left.Rest}}{{template "leftRow" .}}{{end}}</table></div>
 {{with .Left.Rest}}<label class="more-label" for="left-more">{{quantity (len .) "more line"}}</label>{{end}}
-{{end}}{{range .NotShown}}<p class="sub">Not shown: {{.}}</p>{{end}}{{with .LeftUncounted}}<p>Installed copies were not counted for {{quantity . "project"}}, so {{if $.Screen.Left.Shown}}these lines leave out its open items{{else}}no copy lines are listed{{end}}. Package-level items still open are under <a href="#decisions">Needs a decision</a>.</p>{{end}}{{else}}<p>Not stated without a digest.</p>{{end}}</section></details>{{end}}
+{{end}}{{range .NotShown}}<p class="sub">Not shown: {{.}}</p>{{end}}{{if $.Results.PackagePlan}}<p>Audit's assessment of each package is under <a href="#actions">Proposed remediation plan</a>.</p>{{end}}{{else}}<p>Not stated without a digest.</p>{{end}}</section></details>{{end}}
 <style>{{styles}}{{auditStyles}}</style>
 {{template "results" .}}
 <section id="packages" class="scope dataset" data-list="package"><h2>Affected packages</h2>
@@ -119,7 +119,7 @@
 <p><a href="{{.Rules}}">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
+<p>These units are not used for clears or leaves, which count affected copies.</p>
 {{with .RepositoryTotals}}<ul>
 <li><strong>{{quantity .Advisories.Total "distinct advisory ID"}}</strong> (advisory ID sets as the tools report them, by ordering band) · {{template "counts" .Advisories}}</li>
 <li>By tool severity · {{template "counts" .AdvisoriesByToolSeverity}}</li>

@@ -1,0 +1,66 @@
+# Dependency Audit 26: reports say what is open
+
+**Branch:** `audit-report-open-findings`, from `stage`; one draft pull request.
+**Decided by the owner:** 2026-12-23. The report texts below are the owner's.
+
+## Problem
+
+Audit counts installed copies only for npm, pnpm and Yarn. For a Python or Composer project,
+`digest.md` and `summary.md` printed a table of zeros and "Nothing is left open.", also with
+hundreds of advisories. A clean project, a planned project and a project that was never audited
+looked alike.
+
+## What the reports say
+
+`digest.md`, `summary.md` and `report.html` carry the same paragraphs, built once from the digest
+(`audit/internal/digest/outcome.go`). They stand in the verdict and at the start of `Left open`;
+`report.html` also shows them at the top of the page.
+
+| Case | Text |
+|---|---|
+| Advisories, no counted copies | "306 advisories found in 50 package versions: 26 critical, 134 high, … This report has no step-by-step plan for Python. All 306 are still open. Audit's recommendations are in `remediation.json`." |
+| The plan covers every counted copy | "The plan covers all 182 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm." Only in `Left open` and at the top of the page: the verdict has the numbers. |
+| The plan leaves copies | The table of `Left open`, as before. |
+| Not audited | "Not audited: `<recorded reason>`. This is not a clean result." |
+| Clean | "No known advisories found." |
+
+Where a sentence would not be true, another one takes its place:
+
+- **Several projects:** each paragraph names its projects, five at most and then a count. An advisory
+  of two projects counts once. Clean projects beside others are counted in one sentence.
+- **npm, pnpm or Yarn without counted copies:** the text adds why, such as `no companion`.
+- **No recommendation recorded:** the text says so and names `findings.json`.
+- **Incomplete count of copies:** "… that Audit could count. The count is incomplete: …" with the reason.
+- **Partly audited project:** "Not fully audited", beside the advisories that were found.
+- **Incomplete search for projects, or no project:** "This is not a clean result."
+- **Production or development scope, or projects left out with `--ecosystems`:** the clean text says so.
+- **A selection without affected copies:** the text says how many are outside it.
+- **`report.html` with package recommendations:** the page does list proposed changes, so it says
+  "This page lists Audit's assessment of each package, without a count of installed copies."
+  instead of "This report has no step-by-step plan for …".
+
+## Rules
+
+- "No known advisories found." stands alone only when every requested project was audited and the
+  search for projects was complete.
+- No zero for something that was not counted. The sentences and the table of copy counts appear
+  only when there is an affected copy. `report.html` shows "Unknown" for a count of zero when a
+  project was not audited.
+- Advisories count by primary ID, each at its strongest severity, as "Other units" counts them.
+- `findings.json`, `remediation.json`, `dependencies.jsonl`, `raw/run.json`, their schemas and the
+  output of `audit query` keep their form. `audit query summary` reads the counts from `digest.md` and
+  accepts one without the table. An older `audit` that reads a new digest without a table reports
+  an invalid file; it reads every other digest.
+
+Not part of this change: the verdict line on the console, and the remediation skill (the owner
+decided that a correct report needs no warning there).
+
+## Acceptance
+
+| ID | Check | Test |
+|---|---|---|
+| AC1 | Every case without counted copies has its text in the verdict and in `Left open`, and no zero | `TestOutcomesWithoutCopies` |
+| AC2 | A covered plan, an incomplete count, a mixed repository and a plan that leaves copies | `TestOutcomesWithCopies` |
+| AC3 | Many projects and long reasons stay short | `TestOutcomesNameFewProjects` |
+| AC4 | `report.html` and `summary.md` say the same, and the page has no zero for an unaudited project | `TestReportsSayWhatWasFound` |
+| AC5 | `audit query summary` reads a digest without the table | `TestOutcomesWithoutCopies` (reads every digest back) |

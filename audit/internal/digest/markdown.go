@@ -129,9 +129,13 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	if h.Revision != "" {
 		audit += " (" + span(h.Revision) + ")"
 	}
+	unit := ""
+	if h.uncounted() {
+		unit = ", except where the text counts advisories and package versions"
+	}
 	w("# Dependency audit digest\n\n")
 	w("%s · generated %s · audit %s · evaluator %s\n", span(FormatID), span(h.GeneratedAt), audit, span(h.Evaluator))
-	w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.\n")
+	w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it%s.\n", unit)
 	w("%s\n", orderLine())
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
@@ -143,7 +147,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 		writeCommands(&b, v, c)
 	}
 	writeSets(&b, views, c)
-	writeLeftOpen(&b, views, c)
+	writeLeftOpen(&b, h, views, c)
 	w("## Not shown\n\n")
 	if len(applied) == 0 {
 		w("- Nothing collapsed by the overflow rules.\n")
@@ -189,13 +193,16 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 				span(p.Dir), codeText(p.Ecosystem), quantity(selected, "affected copy"), scopes["prod"], scopes["dev"], quantity(p.Affected, "affected copy"), p.ByScope["prod"], p.ByScope["dev"], p.Selection.Outside)
 		}
 	}
+	// Rule: the sentences and the table of copy counts are written only when copies were counted,
+	// so a zero there is never a project without a count.
+	writeOutcomes(b, outcomes(h, views), true)
 	split := fmt.Sprintf("%d production, %d development", scopes["prod"], scopes["dev"])
 	if scopes["unknown"] > 0 {
 		split += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
 	}
-	if clauses := h.notComputed(); clauses != "" {
+	if clauses := h.notComputed(); clauses != "" && total > 0 {
 		w("%s in computed projects (%s); %s.\n", quantity(total, "affected copy"), split, clauses)
-	} else {
+	} else if total > 0 {
 		w("%s in %s: %s.\n", quantity(total, "affected copy"), quantity(computed, "project"), split)
 	}
 	planned, rows, likely, lines := 0, 0, 0, 0
@@ -230,8 +237,10 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 			}
 		}
 	}
-	w("Planned: %d cleared by %s. Left: %d in %s. Code change likely: %s.\n", planned, quantity(rows, "row"),
-		total-planned, quantity(lines, "line"), quantity(likely, "row"))
+	if total > 0 {
+		w("Planned: %d cleared by %s. Left: %d in %s. Code change likely: %s.\n", planned, quantity(rows, "row"),
+			total-planned, quantity(lines, "line"), quantity(likely, "row"))
+	}
 	var clauses []string
 	if len(decision) > 0 {
 		clauses = append(clauses, "rows "+strings.Join(decision, "; "))
@@ -239,10 +248,14 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	if len(groups) > 0 {
 		clauses = append(clauses, "left-open groups "+strings.Join(groups, ", "))
 	}
-	if len(clauses) == 0 {
+	hasRows := slices.ContainsFunc(views, func(v view) bool { return len(v.rows) > 0 })
+	if len(clauses) == 0 && (total > 0 || hasRows) {
 		w("Decision set: none.\n\n")
-	} else {
+	} else if len(clauses) > 0 {
 		w("Decision set: %s. Open their records; every other row is complete here.\n\n", strings.Join(clauses, "; "))
+	}
+	if total == 0 {
+		return
 	}
 	unknownBand := false
 	for _, bands := range table {
@@ -369,10 +382,14 @@ func conditions(h Header, views []view) []Condition {
 		}
 		limits = strings.Join(items, "; ") + "."
 	}
+	otherUnits := "Other units, not used below"
+	if h.uncounted() {
+		otherUnits = "Other units"
+	}
 	units := quantity(h.Records, "affected package version") + "; " + quantity(h.Advisories, "advisory") + "; " +
 		quantity(h.AdvisorySets, "advisory ID set") + "; " + quantity(h.Occurrences, "occurrence") + "."
 	for _, c := range []Condition{{Term: "Advisory sources", Text: sources}, {Term: "Usage scan", Text: usageConditions(views) + "."},
-		{Term: "Vendored contents", Text: vendored}, {Term: "Limits", Text: limits}, {Term: "Other units, not used below", Text: units}} {
+		{Term: "Vendored contents", Text: vendored}, {Term: "Limits", Text: limits}, {Term: otherUnits, Text: units}} {
 		c.Sep, c.Plain, c.Project = ": ", c.Text, -1
 		out = append(out, c)
 	}

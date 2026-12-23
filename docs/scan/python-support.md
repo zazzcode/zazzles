@@ -73,9 +73,14 @@ The form of a call does not always say which function is the handler. The scan t
 
 With `app.add_url_rule('/files', view_func=show, schema=Item)` the route is shown without code, because `Item` is the last.
 
-One handler on one path has a route for each method: `app.get('/files', show)` and `app.post('/files', show)` give `GET /files` and `POST /files`.
-The same method again gives no second route. Neither does a call without a method beside one with a method: the first of the two stays.
-A route of a framework with its own reader gets no further method from a line that is known only by its form.
+One handler on one path has a route for each method that the same object registers: `app.get('/files', show)` and `app.post('/files', show)` give
+`GET /files` and `POST /files`. Two rows of one list do too. The same method again gives no second route. Neither does a call without a method
+beside one with a method: the first of the two stays. Limits:
+
+- A line of another object gives no further method, because it is often no route: `cache.delete('/files', show)`, `@limiter.limit('/files', methods=['POST'])`.
+  So `router.get('/files', show)` and `app.post('/files', show)` give one route, the first, also when the first line is the one of the cache.
+- A line of the same object that registers no route can give a wrong method: `app.before_request('/files', show, methods=['POST'])`.
+- A handler that a framework's own reader has on the same full path gets no further method from such a line.
 
 The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
 `include` are known by name, with the prefixes of included files.

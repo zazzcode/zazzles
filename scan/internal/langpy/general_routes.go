@@ -22,10 +22,10 @@ import (
 // known. So each parameter of the handler can hold data from outside, and the entry has
 // the gap framework_unknown. JavaScript has the same rule (langjs/general_routes.go).
 func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRoute, entry string) *generalReader {
-	g := &generalReader{set: s, taken: map[string][]string{}, read: map[string]bool{}, registers: map[string]bool{}, classes: map[string]pythonRoute{}}
+	g := &generalReader{set: s, taken: map[string]takenPath{}, read: map[string]bool{}, registers: map[string]bool{}, classes: map[string]pythonRoute{}}
 	for _, r := range known {
 		// The reader of a framework knows the methods: another line adds none.
-		g.take(pythonDefinition{r.module, r.fn}, r.route.PathPattern, anyMethod)
+		g.take(pythonDefinition{r.module, r.fn}, r.route.PathPattern, []string{anyMethod}, "")
 		g.read[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true
 	}
 	for _, file := range s.files {
@@ -40,6 +40,11 @@ func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRo
 			g.add(p.module, p.node, p.paths, methodsOfCall(p.module, p.node), []generalHandler{{}})
 		}
 	}
+	if room := max(0, maxGeneralRoutes-len(g.routes)-len(g.unread)); len(g.further) > room {
+		g.tooMany(g.further[room].route.Registration)
+		g.further = g.further[:room]
+	}
+	g.routes = append(g.routes, g.further...)
 	// A note that said "this registration is not read" is no longer true.
 	out.Gaps = slices.DeleteFunc(out.Gaps, func(gap analysis.Gap) bool {
 		return (gap.Kind == "python_registration_unresolved" || gap.Kind == "dynamic_path") && g.read["now:"+fmt.Sprintf("%s:%d", gap.At.File, gap.At.StartByte)]
@@ -47,21 +52,34 @@ func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRo
 	return g
 }
 
+// maxGeneralRoutes is the limit of routes that are known by their shape.
+const maxGeneralRoutes = 3333
+
 type generalReader struct {
 	set    *pythonSet
 	routes []pythonRoute
+	// further are the routes of a further method. They come last, so at the limit they take
+	// no place of another handler.
+	further []pythonRoute
 	// unread are the routes whose handler is inherited from a package or stands in one.
 	unread []pythonRoute
 	// classes gives the route of a class that answers requests. A package calls its other
 	// methods too, so a dangerous call in one of them belongs to this route.
 	classes   map[string]pythonRoute
-	taken     map[string][]string // the methods that have an entry, by handler and path
-	read      map[string]bool     // registrations that have been read
-	registers map[string]bool     // what is called by a registration that has been read
+	taken     map[string]takenPath // by handler and path
+	read      map[string]bool      // registrations that have been read
+	registers map[string]bool      // what is called by a registration that has been read
 	later     []unreadCall
 	mounts    []pathMount
 	mountsSet bool
 	full      bool // the limit of routes is reached, and the report says so
+}
+
+// takenPath is a path of a handler that has an entry: its methods, and the object that
+// registered the first one.
+type takenPath struct {
+	methods []string
+	by      string
 }
 
 // unreadCall is a call with a path and something that is not read, such as
@@ -275,30 +293,25 @@ func (g *generalReader) add(m *pythonModule, at *sitter.Node, paths, verbs []str
 			if h.verb != "" {
 				methods = []string{h.verb}
 			}
+			further := false
 			if h.node != nil {
-				var free []string
-				for _, verb := range methods {
-					if g.take(h.pythonDefinition, path, verb) {
-						free = append(free, verb)
-					}
-				}
-				if methods = free; len(methods) == 0 {
+				if methods, further = g.take(h.pythonDefinition, path, methods, g.registrar(m, at, site)); len(methods) == 0 {
 					continue
 				}
 			}
-			if len(g.routes)+len(g.unread) >= 3333 {
-				if !g.full {
-					g.full = true
-					g.set.gaps = append(g.set.gaps, analysis.Gap{Kind: "work_limit", Detail: "more than 3333 routes are known by their shape; the rest is not read", At: parse.Span(m.file, at)})
-				}
+			if !further && len(g.routes)+len(g.unread) >= maxGeneralRoutes {
+				g.tooMany(parse.Span(m.file, at))
 				return
 			}
 			g.read["now:"+site] = true
 			for _, verb := range methods {
 				r := generalRoute(m, at, path, verb, h)
-				if h.node == nil {
+				switch {
+				case h.node == nil:
 					g.unread = append(g.unread, r)
-				} else {
+				case further:
+					g.further = append(g.further, r)
+				default:
 					g.routes = append(g.routes, r)
 				}
 				g.remember(h.owner, r)
@@ -307,16 +320,86 @@ func (g *generalReader) add(m *pythonModule, at *sitter.Node, paths, verbs []str
 	}
 }
 
-// take reports that a handler has no entry yet for a path and a method, and notes that it has
-// one now. A route without a method and one with a method are the same: the first one stays.
-func (g *generalReader) take(d pythonDefinition, path, verb string) bool {
-	key := d.key() + "|" + strings.Trim(path, "/")
-	known := g.taken[key]
-	if len(known) > 0 && (verb == anyMethod || slices.Contains(known, anyMethod) || slices.Contains(known, verb)) {
-		return false
+func (g *generalReader) tooMany(at analysis.Span) {
+	if !g.full {
+		g.full = true
+		g.set.gaps = append(g.set.gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("more than %d routes are known by their shape; the rest is not read", maxGeneralRoutes), At: at})
 	}
-	g.taken[key] = append(known, verb)
-	return true
+}
+
+// take returns the methods that a handler has no entry for on a path yet, and notes them.
+// further says that the path had one before. Then only the object that registered the first
+// adds a method: cache.delete('/a', show) is no route. A route without a method and one with
+// a method are the same: the first one stays.
+func (g *generalReader) take(d pythonDefinition, path string, methods []string, by string) (free []string, further bool) {
+	key := d.key() + "|" + strings.Trim(path, "/")
+	known, further := g.taken[key]
+	if further && known.by != by {
+		return nil, true
+	}
+	known.by = by
+	for _, method := range methods {
+		if len(known.methods) > 0 && (method == anyMethod || slices.Contains(known.methods, anyMethod) || slices.Contains(known.methods, method)) {
+			continue
+		}
+		known.methods, free = append(known.methods, method), append(free, method)
+	}
+	g.taken[key] = known
+	return free, further
+}
+
+// registrar names what a registration is called on: app in app.get and in @app.post,
+// self.app in the methods of one class. Rows have the same one in one list, and calls
+// without an object, Route('/a', show) and kit.Route('/a', show) of a module, when they call
+// the same function. When the code does not say what it is, as in kit.App().get, the
+// registration has a name of its own (site).
+func (g *generalReader) registrar(m *pythonModule, at *sitter.Node, site string) string {
+	if at.Kind() == "decorator" {
+		at = at.NamedChild(0)
+	}
+	if at.Kind() == "tuple" {
+		if p := at.Parent(); p.Kind() == "list" || p.Kind() == "tuple" || p.Kind() == "set" {
+			return fmt.Sprintf("rows %s:%d", m.file, p.StartByte())
+		}
+		return site
+	}
+	object, kind := at.ChildByFieldName("function"), "function "
+	if object.Kind() == "attribute" {
+		of := object.ChildByFieldName("object")
+		if imp, ok := m.imports[pyText(m, of)]; !ok || imp.name != "" { // else import kit: a module
+			object, kind = of, "object "
+		}
+	}
+	root := object
+	for root.Kind() == "attribute" {
+		root = root.ChildByFieldName("object")
+	}
+	if root.Kind() != "identifier" {
+		return site
+	}
+	name, first := pyText(m, object), pyText(m, root)
+	for p := at.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "lambda":
+			return site
+		case "class_definition":
+			if first == "self" {
+				return fmt.Sprintf("%s%s:%d:%s", kind, m.file, p.StartByte(), name)
+			}
+		case "function_definition":
+			if first != "self" && m.localNamesOf(p).others[first] {
+				return fmt.Sprintf("%s%s:%d:%s", kind, m.file, p.StartByte(), name)
+			}
+		}
+	}
+	if q := g.set.qualified(m, name); q != "" {
+		return kind + q
+	}
+	target, key := g.set.resolve(m, name, 0)
+	if target == nil {
+		return site
+	}
+	return kind + target.file + ":" + key
 }
 
 // remember keeps the first route of a class, for the class itself and then for its bases.

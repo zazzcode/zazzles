@@ -68,7 +68,7 @@ func Match(ecosystem, name string, entries []Entry) (Line, bool) {
 		e := readEntry{near: n.near}
 		e.alternatives, e.readable = l.order.alternatives(n.Range)
 		// With as many ranges as names, each range can be for one of the names.
-		if listed := len(nameList.Split(n.Package, -1)); listed > 1 && listed == len(e.alternatives) {
+		if listed := len(listedNames(n.Package)); listed > 1 && listed == len(e.alternatives) {
 			e.alternatives, e.readable = nil, false
 		}
 		e.fixes, e.fixesKnown = l.order.fixes(n.Patched)
@@ -110,13 +110,12 @@ func entriesFor(ecosystem, name string, entries []Entry) []namedEntry {
 		if kind != feed && kind != "other" && kind != "" {
 			continue
 		}
-		if strings.TrimSpace(e.Package) == "" {
+		names := listedNames(e.Package)
+		if len(names) == 0 {
 			near = append(near, namedEntry{e, true})
 			continue
 		}
-		// One field can list several packages.
-		names := nameList.Split(e.Package, -1)
-		if kind == feed && slices.ContainsFunc(names, func(name string) bool { return normalName(ecosystem, strings.TrimSpace(name)) == want }) {
+		if kind == feed && slices.ContainsFunc(names, func(name string) bool { return normalName(ecosystem, name) == want }) {
 			exact = append(exact, namedEntry{e, false})
 		} else if slices.ContainsFunc(names, func(name string) bool { return nearName(ecosystem, want, name) }) {
 			near = append(near, namedEntry{e, true})
@@ -129,6 +128,17 @@ func entriesFor(ecosystem, name string, entries []Entry) []namedEntry {
 }
 
 var nameList = regexp.MustCompile(`[,;&]|\s(?i:and)\s`)
+
+// listedNames returns the names in one field, which can list several packages. Two separators in a
+// row, such as a comma and a line break, hold no name between them.
+func listedNames(written string) (names []string) {
+	for _, name := range nameList.Split(written, -1) {
+		if name = strings.TrimSpace(name); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
 
 // nearName reports that a name, or a word of it, is the package's after removing a trailing slash,
 // an owner prefix and a .js suffix. npm names are lower case; a display name such as Next.js is not.

@@ -73,7 +73,7 @@ func (a answers) silent(w *wanted) bool {
 		r := a[strings.ToLower(name)]
 		return r.State != Checked || slices.ContainsFunc(r.Advisories, func(advisory Advisory) bool {
 			return slices.ContainsFunc(advisory.Entries, func(e Entry) bool {
-				return strings.TrimSpace(e.Package) != "" && len(entriesFor(w.Ecosystem, w.Name, []Entry{e})) > 0
+				return len(listedNames(e.Package)) > 0 && len(entriesFor(w.Ecosystem, w.Name, []Entry{e})) > 0
 			})
 		})
 	})

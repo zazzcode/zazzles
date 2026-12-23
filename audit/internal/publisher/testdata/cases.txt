@@ -705,6 +705,25 @@ entry composer | vendor/a, vendor/b | <1.0.0, <2.0.0 | 1.0.0, 2.0.0
   1.5.0 undecided 2.0.0
   2.0.0 clear -
 
+# The same with two separators in a row: a comma and a line break, or a comma and a word.
+case made-up-separators-1 php vendor/b
+entry composer | vendor/a,;vendor/b | <1.0.0, <2.0.0 | 1.0.0, 2.0.0
+  0.9.0 undecided 2.0.0
+  1.5.0 undecided 2.0.0
+  2.0.0 clear -
+
+case made-up-separators-2 php vendor/b
+entry composer | vendor/a, and vendor/b | <1.0.0, <2.0.0 | 1.0.0, 2.0.0
+  0.9.0 undecided 2.0.0
+  1.5.0 undecided 2.0.0
+  2.0.0 clear -
+
+# Separators without a name count as no name.
+case made-up-no-name php vendor/b
+entry composer | , ; | <2.0.0 | 2.0.0
+  1.5.0 undecided 2.0.0
+  2.0.0 clear -
+
 # Two names and one range.
 case made-up-shared npm b
 entry npm | a and b | >=1.0.0, <2.0.0 | 2.0.0

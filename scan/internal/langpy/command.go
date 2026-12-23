@@ -608,7 +608,7 @@ func (f *pythonFlow) supportedCommandGap(g analysis.Gap, names map[string]bool) 
 		pyWalk(node.ChildByFieldName("body"), func(n *sitter.Node) {
 			switch n.Kind() {
 			case "assignment", "augmented_assignment":
-				if left := n.ChildByFieldName("left"); left != nil {
+				if left := n.ChildByFieldName("left"); left != nil && !declaresOnly(n) {
 					root := left
 					for root != nil && (root.Kind() == "attribute" || root.Kind() == "subscript") {
 						if root.Kind() == "attribute" {

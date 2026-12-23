@@ -217,7 +217,7 @@ func (f *pythonFlow) clientMaker(object *sitter.Node, depth int) ([]analysis.Evi
 			}
 			var value *sitter.Node
 			pyWalk(p, func(n *sitter.Node) {
-				if n.Kind() == "assignment" && pyText(m, n.ChildByFieldName("left")) == "self."+field {
+				if n.Kind() == "assignment" && !declaresOnly(n) && pyText(m, n.ChildByFieldName("left")) == "self."+field {
 					value = n.ChildByFieldName("right")
 				}
 			})

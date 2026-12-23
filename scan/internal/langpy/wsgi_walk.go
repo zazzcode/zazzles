@@ -84,6 +84,9 @@ func (c *wsgiCallback) eval(f *wsgiFrame, n *sitter.Node) wsgiMark {
 			return c.eval(f, parts[0])
 		}
 	case "assignment", "augmented_assignment", "named_expression":
+		if declaresOnly(n) {
+			return wsgiMark{}
+		}
 		return c.assignment(f, n)
 	case "for_statement":
 		c.bindItems(f, n.ChildByFieldName("left"), c.eval(f, n.ChildByFieldName("right")))

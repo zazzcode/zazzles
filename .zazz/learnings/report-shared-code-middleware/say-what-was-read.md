@@ -82,7 +82,8 @@ rate for real code. Note the choice: here a lost route also loses the weakness b
 
 ## Python: one handler, two methods
 
-Comparing the text gave no wrong method in the reviewer's programs. Working out the object did.
+Comparing the text stopped the wrong methods that working out the object still let through. A few calls on the same object stay
+wrong with both.
 
 **The problem.** `app.get('/a', show)` and `app.post('/a', show)` gave only one route.
 

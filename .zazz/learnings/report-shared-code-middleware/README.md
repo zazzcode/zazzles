@@ -3,7 +3,7 @@
 **Verdict (2026-12-23).** Code Scan now shows a weakness in shared code once, at the function that holds it, with every route that
 the scan followed into it. It also finds weaknesses inside middleware and names the line that hands the middleware over. It still
 does **not** say which routes a middleware runs for: we tried to prove it from the code and to ask a model, and both gave wrong
-routes.
+routes. The registration lines on the page come with [PR 518](https://github.com/zazzcode/zazzles/pull/518).
 
 Three words used on these pages:
 
@@ -105,7 +105,8 @@ was filed under a route for a text file.
 
 ## Why it was needed
 
-- **The work was misplaced.** A weak helper was filed under whichever route came first, also one that had nothing to do with it.
+- **The work was misplaced.** A weak helper was filed under one of the routes that reach it, also when that route has another job,
+  such as serving a text file.
 - **It was easy to repair half.** Two weak lines of one function stood in two places. Nothing said that they belong together.
 - **The Agent repeated itself.** The Agent is the part of Zazzles that hands findings to a coding agent for repair. When forty
   routes called one function, it [saw forty tasks](https://github.com/zazzcode/zazzles/pull/361), each with a long copy of the
@@ -137,7 +138,7 @@ was filed under a route for a text file.
 | One card for each function, with all its weak lines | **Accepted** | [One card for each function](one-card-per-function.md) |
 | Give a middleware the routes that its registration line names | **Rejected**: about 15 kinds of wrong routes from four causes | [Why a registration gives no route](registration-gives-no-route.md) |
 | Ask the model which routes a middleware runs for | **Rejected for now**: two paid tests failed | [Asking the model](asking-the-model-for-routes.md) |
-| Show the registration line as a fact, without a conclusion | **Accepted**, after three false sentences were removed | [Facts on the page, not promises](facts-not-promises.md) |
+| Show the registration line as a fact, without a conclusion | **Accepted**, after three false sentences were removed or corrected | [Facts on the page, not promises](facts-not-promises.md) |
 | Accept only the steps that were read, instead of listing dangerous forms | **Accepted as a direction**; the change for JavaScript is open | [Say what was read](say-what-was-read.md) |
 | A new reviewer for each pass, reversed rules, free scans before paid ones | **Accepted** | [How the work was checked](how-it-was-checked.md) |
 | Which routes a middleware runs for | **Open** | [What a next attempt needs](asking-the-model-for-routes.md#what-a-next-attempt-needs) |

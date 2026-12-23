@@ -1,8 +1,8 @@
 # Asking the model which routes a middleware runs for
 
 **Finding (2026-12-22).** The **judge** is the decision model that answers closed questions about a finding. It often knows when a
-middleware runs, but not reliably enough to print a route. Two paid tests with marks set beforehand both failed. In the second, 2
-wrong routes came back with high confidence in both orders of the answers. A higher bar would not have stopped them.
+middleware runs, but not reliably enough to print a route. Two paid tests with marks set beforehand both failed. In the second,
+2 wrong routes came back in both orders of the answers. A higher bar would have stopped them, but also many of the right ones.
 
 ## What we believed
 
@@ -36,7 +36,7 @@ the scoring program were frozen before the first paid request and not changed af
 
 | | First test | Second test |
 |---|---|---|
-| Rows | 54 | 100 new ones: 36 with a right route, 44 hard cases without one, 20 controls |
+| Rows | 54 | 100 new ones: 36 with a right route, 44 hard cases, 20 controls |
 | Paid requests | 106 | 133 |
 | Hard mark | No wrong placement, stable answers | No wrong route in both orders |
 | Result | **Failed** | **Failed**: 2 wrong routes, both JavaScript |
@@ -44,7 +44,7 @@ the scoring program were frozen before the first paid request and not changed af
 
 **First test.** A Symfony service that only runs inside handlers was read as middleware. One answer followed the position of the
 option: when the order was reversed, the model chose the other one. Of four rows from Django settings lists,
-only one was answered well enough to count. We had also built one mark badly. It stayed failed.
+only one was answered right with enough confidence. We had also built one mark badly. It stayed failed.
 
 **Second test.** The two wrong routes:
 
@@ -60,7 +60,10 @@ only one was answered well enough to count. We had also built one mark badly. It
   The small framework behind `shop` goes through its list once, from the top. When the route fails, the loop has already passed
   `showError`. The model said that it runs after the handler.
 
-The confidence was 0.91 to 0.97. Both are sensible guesses from names and habits. The code says otherwise.
+The model was sure *when* they run (0.91 to 0.97) and less sure about the rest (0.70 to 0.90). We counted again afterwards with a
+bar of 0.74 instead of 0.6. Both wrong routes are gone then, but only 13 of the 36 right ones are left, and the mark asked for 22.
+
+Both are sensible guesses from names and habits. The code says otherwise.
 
 ## Why there was no third wording
 
@@ -73,8 +76,8 @@ wrong in 44 hard cases only shows that the true error rate is probably below abo
 ## What a next attempt needs
 
 - **New rows**, written by someone who has not seen these.
-- **More of the framework's code in the request** where the project has it. The loop that passed `showError` was in the project.
-  This is an idea, not a result.
+- **A better way to use the framework's code.** Sending it was not enough: the request with `showError` held the whole loop, and
+  the answer was still wrong.
 - **More rows without a route.** Their number decides how small an error rate the test can show.
 - **The same bar:** no wrong route, marks written first.
 

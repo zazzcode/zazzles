@@ -557,3 +557,57 @@ func TestPNPMRowEditsEveryDeclaringManifest(t *testing.T) {
 		t.Errorf("long folder names: %d edits and %d more of 39", len(rec.Action.Edits), rec.Action.EditsMore)
 	}
 }
+
+// A grandparent step edits every member that declares the grandparent and, for the release it
+// must admit, the declarations of the parent. The parent's come first in action.edits, so the
+// cut takes declarations of the row's own copy, which its name and installed version find. Only
+// when the parent's alone do not fit are some of them cut.
+func TestEditsOfAnotherPackageAreCutLast(t *testing.T) {
+	for _, tc := range []struct{ grandparents, parents, listed int }{
+		{25, 1, 1},
+		{2, 25, capEdits},
+	} {
+		f := newFixture(t)
+		f.project.Ecosystem, f.copies.Ecosystem, f.cand.Ecosystem = model.EcosystemPNPM, model.EcosystemPNPM, model.EcosystemPNPM
+		f.project.Tool = model.Tool{Name: "pnpm", Version: "12.23.0"}
+		f.project.Workspaces = []string{"."}
+		child := loc("zz-p/node_modules/zz-c")
+		f.node(loc("zz-p"), child, "zz-c", "1.0.0", "1.0.0")
+		c := f.affected(child, "zz-c", "1.0.0", "prod", "high")
+		declare := func(dir, name, location string, route ...string) facts.Edge {
+			manifest := dir + "/package.json"
+			f.project.Workspaces = append(f.project.Workspaces, dir)
+			f.declareIn(manifest, name, "1.0.0", "prod", "1.0.0", location)
+			e := f.declared[manifest+"|"+name+"|prod"]
+			c.Paths = append(c.Paths, facts.Route{Manifest: manifest, Name: name, Range: e.Range, Kind: e.Kind, Scope: "prod", Locations: route})
+			c.Members = append(c.Members, facts.MemberReach{Dir: dir, Scope: "prod"})
+			return e
+		}
+		// The parent's manifests sort after the grandparent's.
+		for i := range tc.grandparents {
+			declare(fmt.Sprintf("apps/m-%02d", i), "zz-g", loc("zz-g"), loc("zz-g"), loc("zz-p"), child)
+		}
+		s := step("parent-upgrade", "zz-g", loc("zz-g"), "1.0.0", "1.1.0", "minor")
+		s.Reason = "admits_zz-p 1.1.0"
+		for i := range tc.parents {
+			s.Selectors = append(s.Selectors, declare(fmt.Sprintf("libs/m-%02d", i), "zz-p", loc("zz-p"), loc("zz-p"), child))
+		}
+		f.graph.Edges = append(f.graph.Edges, facts.Edge{From: loc("zz-g"), To: loc("zz-p"), Name: "zz-p", Range: "1.0.0", Kind: "prod"})
+		f.remain(child, "range_excludes", s)
+		a := byID(built(t, f.input()).Records)["dep:apps/m-00/package.json:zz-g"].Action
+		if a == nil {
+			t.Fatal("the grandparent has no action")
+		}
+		listed := 0
+		for i, id := range a.Edits {
+			if strings.HasSuffix(id, ":zz-p") {
+				if listed++; listed != i+1 {
+					t.Errorf("%+v: %s comes after a declaration of the row's own copy", tc, id)
+				}
+			}
+		}
+		if listed != tc.listed || len(a.Edits) != capEdits || len(a.Edits)+a.EditsMore != tc.grandparents-1+tc.parents {
+			t.Errorf("%+v: %d declarations of zz-p in %d edits and %d more", tc, listed, len(a.Edits), a.EditsMore)
+		}
+	}
+}

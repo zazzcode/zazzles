@@ -205,8 +205,10 @@ If an action has no command, check `action.command_reason` in the
 before writing one yourself. `action.edits`, shown as "Also edit" in `digest.md`, lists the
 other declarations the same action changes; edit each of them too. It holds up to 20 of them, and
 `action.edits_more` counts the rest. Find those among the project's other dependency records with
-the same `name` and `installed` version; a declaration under another name (an alias) is not found
-that way, so check the lockfile afterwards.
+the same `name` and `installed` version. Two kinds are not found that way, so check the lockfile
+afterwards: a declaration under another name (an alias), and a declaration of another package.
+Declarations of other packages come first in the list, so one is missing only when they alone do
+not fit.
 
 | Reason | What to do |
 |---|---|

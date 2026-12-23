@@ -336,8 +336,13 @@ what the row names.
 Audit prints no pnpm command, on any pnpm version. A pnpm row has its class, its target and, in
 `action.edits`, every other manifest that declares the copy: pnpm keeps the copy of a manifest
 that is not edited, also when its range admits the target, so each of them needs the edit. The
-list holds up to 20 declarations and `edits_more` counts the rest; those are among the project's
-other dependency records with the same `name` and `installed` version. A row whose class has a command on other package managers gives
+list holds up to 20 declarations and `edits_more` counts the rest. Declarations of another copy,
+such as a parent that must admit the target, come first. The cut declarations of the row's own
+copy are among the project's other dependency records with the same `name` and `installed`
+version, except one under another name (an alias). A declaration of another package is not found that way; it is cut only
+when those of other copies alone do not fit.
+
+A row whose class has a command on other package managers gives
 `template_unverified` as its reason, or `opaque_declaration` for a `catalog:` declaration or one
 from a folder, Git or a URL, or `template_not_implemented` when its action also edits a
 declaration of another package. The

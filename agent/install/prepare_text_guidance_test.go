@@ -86,17 +86,17 @@ func TestInstallPrepareText(t *testing.T) {
 // TestGuidesNameStepZero holds the step in the guides for both kinds of run.
 func TestGuidesNameStepZero(t *testing.T) {
 	for file, order := range map[string][]string{
-		"running-a-remediation.md": {"## Step 0: prepare the project's text", "## Make the tests work first",
+		"../../docs/agent/running-a-remediation.md": {"## Step 0: prepare the project's text", "## Make the tests work first",
 			"## Check runtime support before selecting packages", "## Capture and inspect the baseline"},
-		"scan-remediation-iterative-improvment-guide.md": {"| Prepare the text ([step 0](running-a-remediation.md#step-0-prepare-the-projects-text))",
+		"../../.zazz/docs/scan-remediation-iterative-improvement-guide.md": {"| Prepare the text ([step 0](../../docs/agent/running-a-remediation.md#step-0-prepare-the-projects-text))",
 			"| Establish the baseline | The commit and tree of step 0", "1. Finish [step 0]"},
 	} {
-		text, err := os.ReadFile(filepath.Join("..", "..", "docs", "agent", file))
+		text, err := os.ReadFile(filepath.FromSlash(file))
 		if err != nil {
 			t.Fatal(err)
 		}
 		assertOrder(t, file, string(text), order...)
-		if file == "running-a-remediation.md" {
+		if file == "../../docs/agent/running-a-remediation.md" {
 			assertPhrases(t, file, string(text), "set `base` to the full id of the step 0 commit")
 		}
 	}

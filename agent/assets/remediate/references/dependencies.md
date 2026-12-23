@@ -11,6 +11,8 @@
    inspect, passing the repository so a Yarn project's committed settings are read.
    Read the recommendation evidence at baseline intake, even with zero package findings.
    Record any gaps for the affected project and scope.
+   Then [look up the publishers' own advisories](publisher-advisories.md) for every
+   installed package.
    A missing project, unsupported source or failed detector is an open coverage gap.
 2. Make the [tests work](tests.md) before the first upgrade. Then, for confirmed end of
    life, make the runtime upgrade the first implementation layer for affected work. Use
@@ -27,6 +29,7 @@
    Apply Audit's plan rows as [Apply a plan row](#apply-a-plan-row) says, including
    `remove-unused` rows. For a change of library, or a removal that needs code
    changes, use the [replacement strategy](substitution.md).
+   Check each target against its [publisher's advisories](publisher-advisories.md).
    Check every association against the grant. Prioritize production exposure, severity,
    prerequisites unlocked and shared fixes. Explain exceptions and reserve disjoint work
    for independent workers. Preserve original advisory IDs and track runtime evidence
@@ -62,7 +65,9 @@
    for stacked layers. Reconcile a stacked layer with
    `audit compare --before BASE --after HEAD --parent PARENT --format evidence` and one
    original advisory with `--advisory ID`, or one library with `--library NAME`.
-   A zero registry result remains an observation. Verify the runtime pins and lifecycle
+   A zero registry result remains an observation: repeat the
+   [lookup at the publishers](publisher-advisories.md) on the final head, and report
+   which sources show zero on which date. Verify the runtime pins and lifecycle
    evidence at the final candidate revision. Capture and read its
    recommendation evidence and record any remaining recommendation gaps.
 6. Repeat on each exact published head and the exact integrated commit. Report the
@@ -192,7 +197,7 @@ Use each layer's own capture to check what it cleared and to find what is new.
   take: use that version as the target and record the reason.
 - **A copy or advisory that the baseline did not have:** add it to the plan
   from the newest capture.
-- **The planned target is now affected itself:** take the newest capture's
-  target.
+- **The planned target is now affected itself,** also when only its publisher says
+  so: take the newest capture's target, or the publisher's fixed version.
 - **After a runtime layer:** take the `dependent` rows from the capture on the
   new runtime, as step 2 of the [loop](#unattended-dependency-loop) says.

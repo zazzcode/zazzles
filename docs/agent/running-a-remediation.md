@@ -104,6 +104,11 @@ Exit 0 means the assessment is available, or partial only because the
 recommended runtime line is below a locked minimum. Read its plan and verify
 runtime support, installed clearance and signed eligibility separately.
 
+Audit's sources can lack an advisory that a project has published only in its own
+repository. At the baseline, for each target and on the final head, also
+[look up the publishers' advisories](../../agent/assets/remediate/references/publisher-advisories.md)
+for every installed package. Report which sources show zero, and on which date.
+
 Compare the recorded actions with the native preview and targeted trial.
 Record decisions and unresolved work in the draft. Preserve signed inputs.
 If an authorized enrichment can fill a gap, use a private copy, re-pin
@@ -148,8 +153,8 @@ Any other Yarn project is bound and held: its recommendation evidence is
 `yarn_commands_unverified` and a second reason, `yarn_line_unconfirmed` (the
 Yarn that runs is not known or not confirmed) or `yarn_zero_installs`
 (committed archives or Plug'n'Play code). It carries no recommendation and no
-plan; record it as a capability hold and use Audit's prose next steps in
-`digest.md` by hand. Changes to Yarn's settings files, Plug'n'Play files or
+plan; record it as a capability hold and follow Audit's prose next steps in
+`digest.md`. Changes to Yarn's settings files, Plug'n'Play files or
 the `.yarn` folder need a reviewed design.
 
 Held or admitted, a Yarn project's affected copies stay in the signed

@@ -191,6 +191,8 @@ Never mark ready, enable auto-merge, merge or close a PR.
 - Record the unit's planned estimate and actual counted files with the reason
   for any difference, and its lockfiles, generated outputs, depth and any
   size or depth advisory with its exception, reason and verification.
+- Check that the PR says which sources show zero advisories and on which date,
+  [publishers](publisher-advisories.md) included.
 - Check each proof against step 2 of [behavior and delivery](behavior.md). Do not
   ask for an attack test that is impossible or not allowed. Check that the PR
   names each open [required follow-up](behavior.md#required-follow-up) and the

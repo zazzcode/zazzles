@@ -347,6 +347,9 @@ The file has these sections in this order. Headings and column names are fixed t
    planned, left and the number of rows whose code-change hint is `likely`; one line naming the
    rows and left-open groups of the decision set (below); one table of copies by scope and band.
    The table's `unknown` scope row and `Unknown` band column are shown only when not 0.
+   Without affected copies the count sentences and the table are left out. Paragraphs say what
+   [26](../26-report-open-findings.md) defines: advisories without a plan, what was not audited,
+   or that nothing was found.
 6. `## Run conditions`: a bullet per condition. Scope, tool and version, target revision, lockfile
    path and digest, advisory sources and their fetch status, candidate evaluation (`on`, `off` or
    `limited: <reason>`), copies (`partial (<reasons>)` or `not computed (<reason>)` when not
@@ -358,7 +361,7 @@ The file has these sections in this order. Headings and column names are fixed t
    usage location, a code-change pointer or a note.
 8. `## Refresh set`, `## Parent set` and `## Override set`: one line per package, only when the
    set is not empty.
-9. `## Left open`: one table with one line per residual group and one line per dependency
+9. `## Left open`: the paragraphs of [26](../26-report-open-findings.md), then one table with one line per residual group and one line per dependency
    `residual[]` entry (ID `<dependency ID>#<reason>`), ordered by scope, worst band, copies
    descending, then ID. Every left copy is counted in exactly one line. The `Route` column prints
    the route object of section 7 as `<class> <package>`.

@@ -93,7 +93,7 @@ place of `origin/stage`.
 | Text | Owns |
 |---|---|
 | This skill | The loop over several applications, the list, the discussion, the building order and the next run, for all three parts |
-| [Code Scan pilot guide](../../../../docs/agent/scan-remediation-iterative-improvment-guide.md) | How Code Scan evidence is captured, bound, reconciled, evaluated and repeated, and the pilot on one application at a time |
+| [Code Scan pilot guide](../../../../.zazz/docs/scan-remediation-iterative-improvement-guide.md) | How Code Scan evidence is captured, bound, reconciled, evaluated and repeated, and the pilot on one application at a time |
 | [`remediate` skill](../../../../agent/assets/remediate/SKILL.md) | How an application is remediated |
 
 Code Scan work in a run follows the guide's evidence rules. You apply them; the application agents do not get the guide,

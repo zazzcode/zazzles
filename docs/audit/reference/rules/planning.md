@@ -4,7 +4,7 @@
 
 See [candidate selection](candidates.md#candidate-recommendations) for release eligibility and [reading the digest](../../guides/results.md#read-the-digest) for an example.
 
-[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
+[Plan and next steps](#plan-and-next-steps) · [A parent move that keeps the locked child](#a-parent-move-that-keeps-the-locked-child) · [Steps on the planned graph](#steps-on-the-planned-graph) · [Plan on the combined graph](#plan-on-the-combined-graph) · [Controllers moved together](#controllers-moved-together) · [Vendored copies](#vendored-copies) · [Archive inspection](#archive-inspection) · [Unmet peers](#unmet-peers) · [Change size and refactors](#change-size-and-refactors) · [Highest compatible target](#highest-compatible-target) · [Bounds](#bounds) · [Digest rows](#digest-rows) · [Joint rows](#joint-rows) · [Override commands](#override-commands) · [Yarn commands](#yarn-commands) · [pnpm commands](#pnpm-commands) · [Route preference for a left copy](#route-preference-for-a-left-copy) · [Action classes](#action-classes)
 
 ## Plan and next steps
 
@@ -229,7 +229,8 @@ declarations of a location, for example two workspace members that pin the same 
 one row: the declaration its recommendation names, else the first by manifest path, carries one
 command per edited declaration, its own first, and has no command when any of them has none, so
 its `clears` never counts a declaration its commands leave. A step counts a listed declaration
-of its location only when its range excludes the target; another action or step at the same
+of its location only when its range excludes the target. In a pnpm project every declaration of
+the location counts, because pnpm keeps the locked copy of a manifest that is not edited. Another action or step at the same
 target adds its declarations, a higher one replaces them. A grandparent step that also edits
 the parent's own declaration, so that it admits the parent release the grandparent installs,
 has no command (`template_not_implemented`), because installing the grandparent does not change
@@ -329,6 +330,61 @@ No command, with the class, target and selectors kept:
 Yarn, can change more than the record covers: in the recorded runs Yarn 1 on a Berry project
 rewrote the whole lockfile in the v1 format. Each printed form is the one measured to move only
 what the row names.
+
+## pnpm commands
+
+Audit prints no pnpm command, on any pnpm version. A pnpm row has its class, its target and, in
+`action.edits`, every other manifest that declares the copy: pnpm keeps the copy of a manifest
+that is not edited, also when its range admits the target, so each of them needs the edit. The
+list holds up to 20 declarations and `edits_more` counts the rest. Declarations of another copy,
+such as a parent that must admit the target, come first. The cut declarations of the row's own
+copy are among the project's other dependency records with the same `name` and `installed`
+version, except one under another name (an alias). A declaration of another package is not found that way; it is cut only
+when those of other copies alone do not fit.
+
+A row whose class has a command on other package managers gives
+`template_unverified` as its reason, or `opaque_declaration` for a `catalog:` declaration or one
+from a folder, Git or a URL, or `template_not_implemented` when its action also edits a
+declaration of another package. The
+[pnpm card](../../../../agent/assets/remediate/references/ecosystems/pnpm.md#apply-a-row-without-a-command)
+of the remediation skill has the steps, with a check of the lockfile afterwards.
+
+**Why.** A command belongs in a row only when it does what the row says: the named manifests
+reach the target, every copy the row counts as cleared leaves the lockfile, and no other package
+moves. For pnpm that could not be shown.
+
+- `pnpm add` and `pnpm remove` do more than their arguments say. Each one also brings the whole
+  project in line with its files and resolves peers again. So a command for one row can move a
+  package of another, and a copy the row counts as cleared can stay because something else
+  selects it again.
+- pnpm 11 and 12 differ in where. A copy that a package of another member depends on stays on
+  pnpm 11; a copy that a member has only as an automatically installed peer stays on pnpm 12.
+- A check with the real pnpm (`TestPNPMCommandsIntegration`, run by hand with each version)
+  makes the plan with the real `audit ingest` or `audit run`, runs a printed command alone and
+  in both orders of the rows, and compares manifests, `pnpm-workspace.yaml` and the lockfile
+  with what the row says. On 2026-12-22 and 23 it ran a rule that printed a command only for
+  project shapes it could prove from the capture. Three independent reviews each found
+  further shapes, with several thousand random projects: first what a target release selects
+  again, then peers and project files that differ from the lockfile, then more forms of both.
+- The last forms cannot be seen in what Audit captures today. A release can name a peer only in
+  `peerDependenciesMeta`, which the saved release metadata does not keep. An optional dependency
+  of a locked release that had no matching version when the lockfile was written is in no file
+  of the project. And whether a project is in step with its files is something only pnpm itself
+  answers fully.
+- Until that day pnpm 12 had `pnpm add` and `pnpm remove` for every row. The same check shows
+  those commands wrong in about half of its shapes, largely the same ones as on pnpm 11, so
+  they are withdrawn. A bundle that an earlier build saved still holds them: `audit report`
+  shows a saved bundle as it is, and `audit ingest --raw` makes its plan again without them.
+
+**What a later rule needs.** The peers of every release a plan installs, those named only in
+`peerDependenciesMeta` included; pnpm's own answer that the lockfile is in step with the project
+(`pnpm install --frozen-lockfile` before the command); and a pass of the check, with its random
+shapes, on every pnpm version it prints for. The two command forms that held where their rows
+were right are kept in the code, unconfirmed: `pnpm add --ignore-scripts [-D]
+[-w|--filter ./<dir>] <name>@<target>` and `pnpm remove --config.ignore-scripts=true
+[--filter ./<dir>] <name>`. Scripts are off because `pnpm add` runs the build script of a newly
+installed release that the project allows to build, and pnpm 11 rejects `--ignore-scripts` on
+`remove`.
 
 ## Route preference for a left copy
 

@@ -24,7 +24,7 @@ func checkPythonTool(ctx context.Context, tool CheckedTool, target string) Check
 	tool.target = target
 	hint := InstallHint(tool.name, runtime.GOOS)
 	if tool.Path == "" {
-		tool.Reason = tool.name + " was not found on a trusted absolute PATH; " + hint
+		tool.Reason, tool.Diagnostic = notFound(tool.vars, tool.name, target)
 		return tool
 	}
 	result := tool.pythonInvoke(ctx, nil, []string{"--version"})

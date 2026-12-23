@@ -61,6 +61,9 @@ For a package upgrade, the agent then shows four things:
 - No other copy with the weakness is installed.
 - Normal use of the feature still works.
 
+For a removed or replaced package, it shows that no copy with the weakness is left and that the feature still
+works. For a new runtime, it shows that the application really runs on it.
+
 **Why.** The publisher fixed the code of the package. If the fixed version really runs, that is good
 evidence, but it is not a test of the attack.
 
@@ -81,6 +84,10 @@ checks the versions in the lockfile and looks for new findings. An advisory coun
 audit completed every check, no longer lists it, and the new version is outside the affected range.
 When Audit cannot check certain packages, a fix of a package that it did check still counts. If the search for
 advisories itself failed, nothing counts.
+
+Your main branch can get new commits during the run. If they change no list of packages, no lockfile and no
+runtime version, the first audit still counts, and the agent records both commits. Otherwise it runs Audit on
+the new state of your project.
 
 **Why.** An advisory can be missing from a report because a project was not checked. That does not prove
 that the weakness is gone.

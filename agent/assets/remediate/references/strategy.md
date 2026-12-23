@@ -42,7 +42,7 @@ Test removal of obsolete overrides separately before retaining a refresh.
 Establish a [CI control](ci.md) on the parent and watch every corrected draft.
 
 If the component appears abandoned or no viable release clears the finding,
-compare [library substitution and removal](substitution.md) on the same base.
+[replace the used part or the library](substitution.md#choose-the-replacement).
 
 When a row crosses a major version, [choose the version](#choose-the-major-version-before-you-build-the-stack)
 before you build the stack.

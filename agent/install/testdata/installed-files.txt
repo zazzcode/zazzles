@@ -2,6 +2,7 @@
 .agents/skills/remediate/references/behavior.md
 .agents/skills/remediate/references/ci.md
 .agents/skills/remediate/references/control.md
+.agents/skills/remediate/references/cooldown.md
 .agents/skills/remediate/references/dependencies.md
 .agents/skills/remediate/references/ecosystems/composer.md
 .agents/skills/remediate/references/ecosystems/index.md
@@ -61,6 +62,7 @@
 .zazzles/docs/remediation/references/behavior.md
 .zazzles/docs/remediation/references/ci.md
 .zazzles/docs/remediation/references/control.md
+.zazzles/docs/remediation/references/cooldown.md
 .zazzles/docs/remediation/references/dependencies.md
 .zazzles/docs/remediation/references/ecosystems/composer.md
 .zazzles/docs/remediation/references/ecosystems/index.md
@@ -111,6 +113,7 @@
 .zazzles/docs/remediation/references/tests.md
 .zazzles/docs/remediation/spec-builder.md
 .zazzles/policies/pii-redacted-fields.yaml
+.zazzles/runs/README.md
 .zazzles/settings.yaml
 .zazzles/specs/README.md
 .zazzles/specs/specs-index.md

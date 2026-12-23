@@ -2,7 +2,7 @@
 
 [Dependency Audit](../../README.md) · [Rules index](../../rules.md)
 
-[Timeouts and cancellation](#timeouts-and-cancellation) · [Failures and exit codes](#failures-and-exit-codes) · [Tool versions](#tool-versions) · [Pinned package manager](#pinned-package-manager)
+[Timeouts and cancellation](#timeouts-and-cancellation) · [Failures and exit codes](#failures-and-exit-codes) · [Trusted folders](#trusted-folders) · [Tool versions](#tool-versions) · [Pinned package manager](#pinned-package-manager)
 
 ## Timeouts and cancellation
 
@@ -32,6 +32,23 @@ findings because the gate covers all members.
 
 **Why.** Incomplete coverage takes priority over a threshold hit, and unrated advisories still receive
 review when a gate is configured.
+
+## Trusted folders
+
+Audit runs a tool only when its `PATH` entry is an absolute path outside the audited project and
+only the owner can write to the folder and to the file. A tool in another folder is not used. The
+project then fails with "it is installed, but not used because …". Standard error names the folder
+and, when the file itself is in a folder that passes the check, that folder. The saved reason names
+no local folder. The same message appears for `php` or `node` when Composer or npm cannot start
+because of it.
+
+Example: Composer is in `/opt/homebrew/bin`, which its group can write to. Audit does not use it and
+names `/opt/homebrew/Cellar/composer/<version>/bin`.
+
+**What we recommend.** Follow [Trusted folders](../../install-tools.md#trusted-folders). Do not change
+the rights of a shared folder.
+
+**Why.** An account that can write to the folder could replace the tool that Audit runs.
 
 ## Tool versions
 

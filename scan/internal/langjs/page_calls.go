@@ -66,9 +66,8 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 		page, ok = f.calledPage(texts)
 	}
 	for _, h := range set {
-		// What a call hands to the page that it names is not set for the next page of the object.
-		if !ok && key != "" && h.Name != "" && len(h.Value.deps) > 0 {
-			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: f.transfer(h.Value, "call_argument_dependency", n)})
+		if key != "" && h.Name != "" && len(h.Value.deps) > 0 {
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: page.Page.Span.File, Value: f.transfer(h.Value, "call_argument_dependency", n)})
 		}
 	}
 	if !f.reachesResponse(n, fn, args) {
@@ -81,7 +80,7 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 		}
 	}
 	if ok {
-		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
+		f.recordPage(p, page, f.set.pageSets.Handed(handed, nil, key, since, n.StartByte(), page.Page.Span.File), start)
 	}
 }
 

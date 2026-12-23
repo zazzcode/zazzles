@@ -60,9 +60,16 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 			handed = append(handed, f.handedValue("", a, values[i])...)
 		}
 	}
+	var fixed []string
 	for i, a := range kwNodes {
-		if _, ok := pyLiteral(f.module, a); !ok && a != nil && a.Parent() != nil {
-			handed = append(handed, f.handedValue(pyText(f.module, a.Parent().ChildByFieldName("name")), a, kwValues[i])...)
+		if a == nil || a.Parent() == nil {
+			continue
+		}
+		name := pyText(f.module, a.Parent().ChildByFieldName("name"))
+		if _, ok := pyLiteral(f.module, a); ok {
+			fixed = append(fixed, name)
+		} else {
+			handed = append(handed, f.handedValue(name, a, kwValues[i])...)
 		}
 	}
 	p := pagePlace{at: n}
@@ -82,9 +89,8 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 		page, ok = f.calledPage(texts)
 	}
 	for _, h := range set {
-		// What a call hands to the page that it names is not set for the next page of the object.
-		if !ok && key != "" && h.Name != "" && len(h.Value.deps) > 0 {
-			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: pyTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
+		if key != "" && h.Name != "" && len(h.Value.deps) > 0 {
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: page.Page.Span.File, Value: pyTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
 		}
 	}
 	if !f.reachesResponse(n, fn, nodes, kwNodes) {
@@ -97,7 +103,7 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 		}
 	}
 	if ok {
-		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
+		f.recordPage(p, page, f.set.pageSets.Handed(handed, fixed, key, since, n.StartByte(), page.Page.Span.File), start)
 	}
 }
 
@@ -551,7 +557,7 @@ func (f *pythonFlow) handedValue(name string, a *sitter.Node, v pythonValue) []p
 		}
 	}
 	if v.fields == nil {
-		if text := pyText(f.module, a); a.Kind() == "identifier" && !slices.ContainsFunc(v.deps, func(d pythonDep) bool { return d.dep.Source.Text != text || pyWholeInput(d) }) {
+		if text := pyText(f.module, a); name == "" && a.Kind() == "identifier" && !slices.ContainsFunc(v.deps, func(d pythonDep) bool { return d.dep.Source.Text != text || pyWholeInput(d) }) {
 			return nil
 		}
 		if fields := f.dictFields(a, v); len(fields) > 0 {

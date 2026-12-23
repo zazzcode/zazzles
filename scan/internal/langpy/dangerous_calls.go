@@ -103,9 +103,11 @@ func (s *pythonSet) sensitiveLogCall(m *pythonModule, n *sitter.Node) bool {
 // these calls by the function nearest to them. A call that a route already records is one
 // too: the record of one entry does not stand for the path of another function to it, as
 // do_it(shlex.quote(q)) in a route says nothing of a job that calls do_it(a); the
-// recordPicker leaves out what an existing record covers.
-func (s *pythonSet) dangerousFunctions() (map[string]bool, map[string][]analysis.Span) {
-	holds, sites := map[string]bool{}, map[string][]analysis.Span{}
+// recordPicker leaves out what an existing record covers. named are the functions with a call or a
+// decorator that names a page. Many functions can have one, and a key, a route or a log can have
+// the name too, so they are read last: the number of functions is limited.
+func (s *pythonSet) dangerousFunctions() (holds map[string]bool, sites map[string][]analysis.Span, named map[string]bool) {
+	holds, sites, named = map[string]bool{}, map[string][]analysis.Span{}, map[string]bool{}
 	statements := s.statementNames()
 	for _, file := range s.files {
 		m := s.modules[file]
@@ -124,10 +126,15 @@ func (s *pythonSet) dangerousFunctions() (map[string]bool, map[string][]analysis
 			case "identifier":
 				found = statements[pyText(m, n)]
 			case "argument_list":
-				found = s.namesPage(m, n)
-				for p := n.Parent(); found && p != nil; p = p.Parent() {
+				if !s.namesPage(m, n) {
+					return
+				}
+				for _, key := range enclosingFunctions(m, n) {
+					named[key] = true
+				}
+				for p := n.Parent(); p != nil; p = p.Parent() {
 					if fn := pyField(p.Parent(), "definition"); p.Kind() == "decorator" && fn != nil && fn.Kind() == "function_definition" {
-						holds[pythonDefinition{m, fn}.key()] = true // the function that returns the values
+						named[pythonDefinition{m, fn}.key()] = true // the function that returns the values
 					}
 				}
 			}
@@ -142,7 +149,7 @@ func (s *pythonSet) dangerousFunctions() (map[string]bool, map[string][]analysis
 			}
 		})
 	}
-	return holds, sites
+	return holds, sites, named
 }
 
 // callSite is a call by its place. A record knows where its call starts; a followed call

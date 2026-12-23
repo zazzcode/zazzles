@@ -311,11 +311,13 @@ func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templ
 
 // PageValue is a value on its way to a page, under the name that the page gets it, or "" when that
 // is not known. Alone says that the call gets one value by itself, neither by a name nor as a whole
-// part of the request: no page can name it. V is the value of the reader.
+// part of the request: no page can name it. Page is the file that the call itself names, if any. V is
+// the value of the reader.
 type PageValue[V any] struct {
 	Name  string
 	Value V
 	Alone bool
+	Page  string
 }
 
 // PageSets keeps the values that calls set on an object, for a later call on the same object that
@@ -368,6 +370,22 @@ func (s *PageSets[V]) Any(object string, since, at uint) bool {
 		}
 	}
 	return false
+}
+
+// Handed returns what a call gives to a page: its own values, and what was set on its object before.
+// A call that names a page itself sets values too, because assign('user', { name }) can be a value
+// whose name a page has as well. The call has its record for that page, so the value counts for other
+// pages only. What the call hands over under a name stands for what was set under it before; fixed are
+// the names of its fixed values that own does not have.
+func (s *PageSets[V]) Handed(own []PageValue[V], fixed []string, object string, since, at uint, page string) []PageValue[V] {
+	out := slices.Clone(own)
+	for _, h := range s.Before(object, since, at) {
+		given := func(o PageValue[V]) bool { return o.Name != "" && o.Name == h.Name }
+		if h.Page != page && !slices.ContainsFunc(own, given) && !slices.Contains(fixed, h.Name) {
+			out = append(out, h)
+		}
+	}
+	return out
 }
 
 // Before returns the values that were set on the object before this place and after since, where its

@@ -11,6 +11,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -54,14 +55,19 @@ func (s *moduleSet) functionRoots(out *analysis.AnalysisReport, selected []strin
 	x.pick = newRecordPicker(out, func(entry string) bool { return x.byID[entry] != nil })
 	x.findKnown()
 	calls := x.unreached()
-	open := slices.Clone(calls)
-	for round := 1; len(open) > 0 && round <= maxRootRounds && !x.full; round++ {
-		open = x.up(open, round)
+	// Many functions can have a call that names a page, and a key, a route or a log can have the
+	// name too. The number of functions is limited, so the ways to these calls come last.
+	page := func(c *openCall) bool { return c.page }
+	for _, group := range [][]*openCall{slices.DeleteFunc(slices.Clone(calls), page), slices.DeleteFunc(slices.Clone(calls), func(c *openCall) bool { return !page(c) })} {
+		open := slices.Clone(group)
+		for round := 1; len(open) > 0 && round <= maxRootRounds && !x.full; round++ {
+			open = x.up(open, round)
+		}
+		for _, c := range open {
+			c.cut = fmt.Sprintf("the way up from this call is longer than %d functions", maxRootRounds)
+		}
+		x.unfollowed(group)
 	}
-	for _, c := range open {
-		c.cut = fmt.Sprintf("the way up from this call is longer than %d functions", maxRootRounds)
-	}
-	x.unfollowed(calls)
 	x.finish(calls)
 	if s.valueUses != nil {
 		s.valueUses.search = x // the collection of value uses reads it after the report
@@ -186,6 +192,7 @@ type openCall struct {
 	seen    map[nodeKey]bool
 	way     []originRef // the functions that were looked at, the nearest first
 	reached bool        // a root or a known entry leads to it
+	page    bool        // it is known only by the page that it names
 	// units are the functions read for it: roots and handlers of known entries, as a whole.
 	units []nodeKey
 	// cut says why its way up was not read to its end; "" when it was.
@@ -242,7 +249,7 @@ func (x *rootSearch) unreached() []*openCall {
 				}
 				if sink := parse.NodeAt(m.tree.RootNode(), u.Sink.Span.StartByte, u.Sink.Span.EndByte); sink != nil {
 					if fn := functionAround(sink); fn != nil && x.counts(m, fn, u) {
-						c := &openCall{key: key, place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}, params: dependedParameters(m, fn, u.Dependencies)}
+						c := &openCall{key: key, place: u.Sink.Span, fn: originRef{m: m, n: fn}, at: []originRef{{m: m, n: fn}}, seen: map[nodeKey]bool{}, params: dependedParameters(m, fn, u.Dependencies), page: u.APIModel != nil && u.APIModel.ID == analysispacks.PageCallContract}
 						x.started[key], x.sinks[spanPlace(u.Sink.Span)] = c, true
 						open = append(open, c)
 					}

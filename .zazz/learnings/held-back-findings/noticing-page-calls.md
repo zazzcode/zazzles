@@ -78,12 +78,16 @@ The first two were changed after a look at sample applications that are also cou
 
 ## What the build and its reviews taught
 
-The prototype became `parse/page_calls.go` and one reader for each language ([contract](../../specifications/scan/page-calls.md)). Two reviews found 8 rocks. None was about the idea or the
+The prototype became `parse/page_calls.go` and one reader for each language ([contract](../../specifications/scan/page-calls.md)). Three reviews found 11 rocks. None was about the idea or the
 questions. All were about what stands around the call:
 
 - **A name says "this page", not "this is a render".** Loggers, caches, queues, routes and modules have the names of pages too. `require('./user')` even has the path of one. What helped were signs that need no list of
   packages: a key with a colon is no file, a value without a name has no place in a page, and a file without a place for a value is no answer to a name without an extension.
-- **"Set earlier on the object" mixes pages.** What a call hands to its own page must not count for the next page of the same object. Tests with one page did not show that.
+- **"Set earlier on the object" mixes pages.** `end('mail', ['q' => $q])` and `assign('user', ['name' => $name])` look the same. The first fix let such a call set nothing, and lost the real page of the second. Now it
+  sets its values for other pages, and the later call wins with a value of the same name.
+- **A weak sign must not use up a limit.** A scan reads at most 2,000 functions without a route. Functions that only name a page took the places of functions with an SQL query, in all three languages. The review saw it in PHP only.
+  They are read last now. A new reason to read a function needs a test at the limit.
+- **A fix can take away what the scanner knew.** One fix changed the protection of an output that was right before. Three of the fixes of the second review broke something, so the third round took code back.
 - **One value, one record, needs one place that decides.** Each reader first had its own rule for a page call inside of an output, and each missed other forms. Now `settlePageCalls` reads the finished records.
 - **Guess less around the call.** A rule that told `this.view` from `this.jobs` was written for one review and taken out for the next, because it lost real renders. The question about the operation tells them apart.
 - **A search for each call makes a scan slow.** 4,000 calls on one object took 85 s. What made an object is now looked up once per scope, and the values that were set are listed only for a call that names a page.

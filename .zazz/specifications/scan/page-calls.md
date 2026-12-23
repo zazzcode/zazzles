@@ -51,16 +51,19 @@ Stored values (step 3). Finding the template folder from the names in the other 
    extension, the file also needs a place that writes a value: `settings` is a key before it is the file `settings.xml`. Braces in a style sheet or a script are no such place. The calling file is never its own page. Two texts of one call that each name a page give none.
 4. **Which values count.** A value whose name no shown part of the page uses gives no record, and the request object handed over as it is, is no value. These count, under
    the name that the page gets where that is known:
-   - the arguments of the call. A value that stands there by itself does not count, unless it is a whole part of the request, such as `req.query`: `cache.set('list', q)` hands one
+   - the arguments of the call. A value that stands there by itself, without a name, does not count, unless it is a whole part of the request, such as `req.query`: `cache.set('list', q)` hands one
      value to a key, and a page gets its values by names;
    - what was set earlier on the same object: `view.set('q', q); view.show('list')`. A call with one text and one value only sets a value, also when the text is the name of a page.
-     What was set before the variable got a new object does not count, and what a call hands to the page that it names itself is not set for the next page of the object;
-   - what is handed later to the object that the naming call made: `view('list')->with('q', $q)`, `t = load('list.pt'); t.fill(q=q)`. An object that two calls can have made has no page. Where a later call shows that same page, the later call has the value;
+     So does `assign('user', ['name' => $name])`, which names a page `user.tpl` as well: the call has its own record for that page, and the value counts for the other pages of the object. What
+     was set before the variable got a new object does not count, and a value that the later call hands over itself stands for one of the same name that was set before;
+   - what is handed later to the object that the naming call made: `view('list')->with('q', $q)`, `t = load('list.pt'); t.fill(q=q)`. An object that two calls can have made has no page. Where a later call shows that same page, the later call has the value. In PHP a statement that
+     hands over only fixed values, such as `$view->cacheFor(60)`, shows nothing, and the value stays where it was set;
    - what the handler returns, when a decorator or an attribute of it has the name.
 5. **No second record.** A value that another record of the same call, or of an output of the same page, already has is left out. Two values are the same when they start at
    the same source and the same field of it: two fields of one request object are two values. When the result of the page call reaches an output that has its own record, as in
    `res.send(show('list', { q }))` or `body = show(...); return body`, the record of the output stands and gets the page (`settlePageCalls` in `parse/page_objects.go`, which reads the records alone and knows
-   no language). It is asked both questions then. An output of several page calls gets the page of each. Where the result of a page call goes into another page and no output is recorded, each call keeps its record. A call that the reader records or knows as another operation, such as a database query or a redirect, is no page call.
+   no language). It is asked both questions then. An output of several page calls gets the page of each. Where the result of a page call goes into another page and no output is recorded, each call keeps its record. A static call of PHP keeps
+   its record too: the reader takes its result for its arguments, so the output has a protection of its own, and that stays. A call that the reader records or knows as another operation, such as a database query or a redirect, is no page call.
 6. **What the request shows.** The page with its parts, the settings and helpers that the page uses, the import or the project code of what is called, and the code that names the
    page where that is other code (`page_named_by`). When a limit left out settings or helpers, the record says so and is not sent.
 7. **What cannot render.** Functions of the language and of its standard library, and methods of the objects that they give (`log = logging.getLogger('list')`), are no page calls:
@@ -72,14 +75,15 @@ Stored values (step 3). Finding the template folder from the names in the other 
 10. **Status.** The rules of step 2 decide after `renders_page`. `not_this_operation` at the existing floor gives Not applicable for the record of a page call. For an output
     that a page call feeds it changes nothing: that output was asked about before, without a page. Only when the code sets no content type it is Review. Everything else is Review. Without a model the report says that the code may render the page.
 11. **Requests of other records keep their bytes.**
-12. **A function without a known route** is read when it holds a call that names a page, also one without a value, as in `$page->display('list.tpl')`. A function that stands in the handler of a known route is not: the
+12. **A function without a known route** is read when it holds a call that names a page, also one without a value, as in `$page->display('list.tpl')`. The number of functions that a scan reads is limited, so
+    a function that is read only for the name of a page comes after all others. It never takes the place of one with a dangerous call. A function that stands in the handler of a known route is not: the
     route reads it too, and what a package gives such a function, as the rows of a query, is no request value.
 13. **The run record stays whole.** The names of the files come from the walk that a scan with a run manifest records, so the search for pages adds no limit to it. Without a manifest the search
     lists the folders itself. Neither has a limit on the number of files.
 
 ### What a reader of Java or Go has to do
 
-1. Give `parse.PageTemplates.Called` the fixed texts of a call, of an annotation, or of a `return` that names the view. Put `NamesPage` into the list of calls for which a function without a route is read (rule 12).
+1. Give `parse.PageTemplates.Called` the fixed texts of a call, of an annotation, or of a `return` that names the view. Let `NamesPage` choose functions without a route to read, after all others (rule 12).
 2. Give the values with their names: `model.addAttribute("q", q)` is a value that is set first, `c.HTML(200, "index.tmpl", data)` hands it over.
 3. Make the record as the other readers do: sink kind `analysis.TemplateRender`, content type `unknown`, contract `PageCallContract`, the gap
    `analysis.OperationFromNameGap`, the page source, and the import or the code of what is called. The ID gets the suffix `:page`, because another record can have the same place. The question, the gate and the policy need no change.
@@ -108,7 +112,7 @@ only show that nothing broke. Each set by itself: at least 14 weak places Confir
 An open set is judged again only when a review changes its records or its requests; every such run is added to the count in the results.
 
 After review pass 1 the first set keeps all of its requests. In the second set two requests of `bakery/www/cake.php` became one, so it is judged once more: 24 requests, and up to
-3 more when an answer leaves something open. The pass rule stays. After review pass 2 all requests of both sets keep their bytes, so neither is judged again.
+3 more when an answer leaves something open. The pass rule stays. After review passes 2 and 3 all requests of both sets keep their bytes, so neither is judged again.
 
 ## 3. Acceptance
 

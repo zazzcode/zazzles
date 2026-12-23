@@ -49,7 +49,7 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	if f.report == nil || f.inHandler(n) || len(values) < len(nodes) || n.Kind() == "function_call_expression" && phpBuiltinFunction(f.callName(n)) && f.builtin(strings.TrimPrefix(f.callName(n), `\`)) {
 		return // a function of PHP itself renders no page from a name
 	}
-	if f.languageObject(n) {
+	if f.languageObject(n, maxPageMakers) {
 		return
 	}
 	texts := f.pageTexts(phpField(n, "arguments"))
@@ -80,10 +80,12 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 		page, ok = f.calledPage(texts)
 	}
 	for _, h := range set {
-		// What a call hands to the page that it names is not set for the next page of the object.
-		if !ok && key != "" && h.Name != "" && phpTextFromOutside(h.Value) {
-			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: phpTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
+		if key != "" && h.Name != "" && phpTextFromOutside(h.Value) {
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: page.Page.Span.File, Value: phpTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
 		}
+	}
+	if at := n.Parent(); len(nodes) > 0 && !phpTakesValue(nodes) && at != nil && at.Kind() == "expression_statement" {
+		object = nil // $view->cacheFor(60) only sets something: the value stays at the call that hands it over
 	}
 	if !ok && object != nil {
 		if p.named = f.madeBy(object); p.named != nil {
@@ -92,13 +94,16 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 		}
 	}
 	if ok {
-		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
+		f.recordPage(p, page, f.set.pageSets.Handed(handed, nil, key, since, n.StartByte(), page.Page.Span.File), start)
 	}
 }
 
-// languageObject reports a method of a class of PHP itself, as after $bag = new ArrayObject(): what it
-// does is fixed.
-func (f *phpFlow) languageObject(n *sitter.Node) bool {
+// maxPageMakers bounds the steps from an object to the class that made it.
+const maxPageMakers = 8
+
+// languageObject reports a method of a class of PHP itself, as after $db = new PDO(...), or of an
+// object that such a method gives, as $db->prepare('list'): what it does is fixed.
+func (f *phpFlow) languageObject(n *sitter.Node, depth int) bool {
 	class := phpField(n, "scope") // Name::method(...)
 	if object := phpField(n, "object"); object != nil {
 		if object.Kind() == "variable_name" {
@@ -110,6 +115,9 @@ func (f *phpFlow) languageObject(n *sitter.Node) bool {
 		}
 		for object.Kind() == "parenthesized_expression" {
 			object = object.NamedChild(0)
+		}
+		if depth > 0 && slices.Contains([]string{"member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression"}, object.Kind()) {
+			return f.languageObject(object, depth-1)
 		}
 		if object.Kind() != "object_creation_expression" {
 			return false
@@ -244,40 +252,65 @@ func (f *phpFlow) calleeImports(p pagePlace) []analysis.Evidence {
 	if object := phpField(at, "object"); object != nil {
 		name := phpText(m, object)
 		name = "$" + strings.TrimLeft(name[strings.LastIndexAny(name, ">:")+1:], "$")
-		text = ""
-		phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
-			switch n.Kind() {
-			case "simple_parameter", "property_promotion_parameter":
-				if phpText(m, phpField(n, "name")) == name {
-					text += " " + phpText(m, phpField(n, "type"))
-				}
-			case "property_declaration":
-				for _, w := range strings.Fields(strings.Trim(phpText(m, n), ";")) {
-					if w == name {
-						text += " " + phpText(m, phpField(n, "type"))
-					}
-				}
-			case "assignment_expression":
-				if left := phpText(m, phpField(n, "left")); left == name || strings.HasSuffix(left, "->"+name[1:]) {
-					if made := phpField(n, "right"); made != nil && made.Kind() == "object_creation_expression" {
-						text += " " + phpText(m, phpClassNode(made))
-					}
-				}
-			}
-		})
+		text = f.set.calledNames(m).made[name]
 	}
 	words := strings.FieldsFunc(text, func(r rune) bool { return strings.ContainsRune(` \?|&()`, r) })
 	var out []analysis.Evidence
-	phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
-		if n.Kind() != "namespace_use_declaration" {
-			return
+	for _, imported := range f.set.calledNames(m).imports {
+		if slices.ContainsFunc(words, func(w string) bool { return slices.Contains(imported.words, w) }) {
+			out = append(out, m.evidence("package_import", imported.at))
 		}
-		imported := strings.FieldsFunc(phpText(m, n), func(r rune) bool { return strings.ContainsRune(" \\,{};\n\t", r) })
-		if slices.ContainsFunc(words, func(w string) bool { return slices.Contains(imported, w) }) {
-			out = append(out, m.evidence("package_import", n))
+	}
+	return out
+}
+
+// phpCalledNames says where the names of a file come from. A file can have thousands of page calls,
+// so it is read once.
+type phpCalledNames struct {
+	// made are, by a variable or a property, the types that its declarations and the classes that its
+	// assignments give it.
+	made    map[string]string
+	imports []phpImportLine
+}
+
+type phpImportLine struct {
+	words []string
+	at    *sitter.Node
+}
+
+func (s *phpSet) calledNames(m *phpModule) *phpCalledNames {
+	if known := s.called[m.file]; known != nil {
+		return known
+	}
+	names := &phpCalledNames{made: map[string]string{}}
+	phpWalk(m.tree.RootNode(), func(n *sitter.Node) {
+		switch n.Kind() {
+		case "simple_parameter", "property_promotion_parameter":
+			names.made[phpText(m, phpField(n, "name"))] += " " + phpText(m, phpField(n, "type"))
+		case "property_declaration":
+			for _, w := range strings.Fields(strings.Trim(phpText(m, n), ";")) {
+				if strings.HasPrefix(w, "$") {
+					names.made[w] += " " + phpText(m, phpField(n, "type"))
+				}
+			}
+		case "assignment_expression":
+			if made := phpField(n, "right"); made != nil && made.Kind() == "object_creation_expression" {
+				left := phpText(m, phpField(n, "left"))
+				if at := strings.LastIndex(left, "->"); at >= 0 {
+					left = "$" + left[at+2:] // $this->view
+				}
+				names.made[left] += " " + phpText(m, phpClassNode(made))
+			}
+		case "namespace_use_declaration":
+			words := strings.FieldsFunc(phpText(m, n), func(r rune) bool { return strings.ContainsRune(" \\,{};\n\t", r) })
+			names.imports = append(names.imports, phpImportLine{words, n})
 		}
 	})
-	return out
+	if s.called == nil {
+		s.called = map[string]*phpCalledNames{}
+	}
+	s.called[m.file] = names
+	return names
 }
 
 // pageTexts are the fixed texts of arguments that can name a page: first those of the call, then

@@ -89,7 +89,9 @@ func TestPageCallForms(t *testing.T) {
 		"a log":                       {"show.info('list', q=ARG); return ''", "", ""},
 		"a log of Python":             {"log = logging.getLogger('list'); request.out = log.info('list', {'q': ARG}); return ''", "", ""},
 		"values by themselves":        {"request.out = show.page('list', ARG, request.args['n']); return ''", "", ""},
-		"two pages of one object":     {"p = show.new(); request.a = p.end('mail', q=ARG); request.out = p.end('list', n='fixed'); return ''", "p.end('mail', q=ARG) | web/mail.pt |", pageSource},
+		"two pages of one object":     {"p = show.new(); request.a = p.end('mail', q=ARG); request.out = p.end('list', q='fixed'); return ''", "p.end('mail', q=ARG) | web/mail.pt |", pageSource},
+		"a value named like a page":   {"p = show.new(); p.put('mail', {'n': ARG}); request.out = p.end('list'); return ''", "p.end('list') | web/list.pt |", pageSource},
+		"one page shown two times":    {"p = show.new(); request.a = p.end('list', q=ARG); request.out = p.end('list'); return ''", "p.end('list', q=ARG) | web/list.pt |", pageSource},
 		"set on a page, then shown":   {"p = show.load('list'); p.put('q', ARG); request.out = p.end(); return ''", "p.end() | web/list.pt | app.py show.load('list')", pageSource},
 		"a page that is a function":   {"request.out = show.load('list')(q=ARG); return ''", "show.load('list')(q=ARG) | web/list.pt | app.py show.load('list')", pageSource},
 		"a dictionary made in steps":  {"data = {'n': 1}; data['q'] = ARG; request.out = show.page('list', data); return ''", "show.page('list', data) | web/list.pt |", pageSource},
@@ -163,9 +165,14 @@ func TestPageCallOfAProjectFunction(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 	// What the function gets as a whole is the request, and no value of the page.
-	got, _ = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${request}</p>", "app.py": "import made_up_pages\n\ndef handler(request):\n    request.answer(made_up_pages.show('list', request))\n    request.answer(made_up_pages.show('list', request=request))\n"})
+	got, _ = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q} ${request}</p>", "app.py": "import made_up_pages\n\ndef handler(request):\n    request.answer(made_up_pages.show('list', request))\n"})
 	if len(got) > 0 {
 		t.Errorf("the request itself: %q", got)
+	}
+	// A parameter that is handed over by its name is a value, as in a dictionary.
+	got, _ = pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": "import made_up_pages\n\ndef handler(q):\n    return made_up_pages.show('list', q=q)\n"})
+	if len(got) != 1 {
+		t.Errorf("a parameter by its name: %q", got)
 	}
 }
 
@@ -256,5 +263,29 @@ func TestPageCallThatTheHandlerReturns(t *testing.T) {
 	uses := pageProject(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": pageApp("made_up_pages", "return show.page('list', q=ARG)")})
 	if len(uses) != 1 || uses[0].Sink.Kind != "html_return" || !strings.HasPrefix(shownText(uses[0], analysis.TemplateSource), "web/list.pt") || !strings.Contains(shownText(uses[0], parse.PageCallKind), "show.page(") {
 		t.Errorf("%+v", uses)
+	}
+}
+
+// TestPageFunctionsAreReadLast: many functions that only name a page do not take the place of one
+// with a dangerous call.
+func TestPageFunctionsAreReadLast(t *testing.T) {
+	var many strings.Builder
+	for i := range analysis.MaxFunctionEntries + 3 {
+		fmt.Fprintf(&many, "def a%d(pages, q):\n    return pages.show('list.pt', q=q)\n", i)
+	}
+	root := t.TempDir()
+	writeSource(t, root, "web/list.pt", "<p>{{ q }}</p>")
+	writeSource(t, root, "app.py", "import made_up\n"+many.String())
+	writeSource(t, root, "z.py", "import os\ndef run(c):\n    os.system(c)\n")
+	r, err := Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]int{}
+	for _, u := range r.Uses {
+		kinds[u.Kind]++
+	}
+	if kinds["command_execution_candidate"] != 1 || kinds["xss_candidate"] != analysis.MaxFunctionEntries-1 {
+		t.Errorf("%v", kinds)
 	}
 }

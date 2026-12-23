@@ -26,13 +26,15 @@ const recordsPerCall = 4
 // did not reach (a callback, a thread, a helper beyond the limit) is read in its own
 // function, so that no such call stays silent. It returns the routes that got a record.
 func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[string]pythonRoute, known []pythonRoute, entry string) map[string]bool {
-	holds, sites := s.dangerousFunctions()
-	if len(holds) == 0 {
+	holds, sites, named := s.dangerousFunctions()
+	if len(holds) == 0 && len(named) == 0 {
 		return nil
 	}
 	graph := s.functionUses()
 	uses, reach := graph.uses, graph.leadTo(holds)
-	functions := s.functionsIn(reach)
+	pages := graph.leadTo(named)
+	maps.Copy(pages, reach)
+	functions := s.functionsIn(pages)
 	done := map[string]bool{}
 	for _, r := range known {
 		done[pythonDefinition{r.module, r.fn}.key()] = true
@@ -70,17 +72,21 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 		pick.add(at, tmp, route, phase)
 	}
 	rings := s.rings(functions, graph, done)
-	for _, d := range functions {
-		if entry != "" && entry != d.module.file || done[d.key()] || !rings[d.key()] && !s.isRoot(d, uses[d.key()]) {
-			continue
+	readRoots := func(onlyPages bool) {
+		for _, d := range functions {
+			if reach[d.key()] == onlyPages || entry != "" && entry != d.module.file || done[d.key()] || !rings[d.key()] && !s.isRoot(d, uses[d.key()]) {
+				continue
+			}
+			readOne(d, 0, nil)
 		}
-		readOne(d, 0, nil)
 	}
+	readRoots(false)
 	unread, calls := s.unfollowedCalls(out, sites, graph, done, read, entry)
 	pick.unfollowed = calls
 	for _, d := range unread {
 		readOne(d, 1, []analysis.Gap{{Kind: "work_limit", Detail: "An entry leads to this function, but its value flow did not reach the dangerous call: a callback, a thread, a call that is not resolved, or a helper beyond the limit", At: parse.Span(d.module.file, d.node)}})
 	}
+	readRoots(true)
 	used := pick.commit(out)
 	if left > 0 {
 		out.Gaps = append(out.Gaps, analysis.Gap{Kind: "work_limit", Detail: fmt.Sprintf("%d functions that the project does not call are not read: the limit is %d", left, analysis.MaxFunctionEntries), At: limit})

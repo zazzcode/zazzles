@@ -40,22 +40,21 @@ const phpRootHelperWork = 24
 // The functions that lead to a call known by its words only are read after the others,
 // with what is left of the work: a library has many calls such as $x->get($key).
 func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
-	holds, byWords := s.dangerousFunctions(false), s.dangerousFunctions(true)
-	if len(holds) == 0 && len(byWords) == 0 {
+	var reach [3]map[string]bool // by phpDangerOrder, each with those before it
+	for order := range reach {
+		reach[order] = s.functionUses().leadTo(s.dangerousFunctions(phpDangerOrder(order)))
+		if order > 0 {
+			maps.Copy(reach[order], reach[order-1])
+		}
+	}
+	if len(reach[phpDangerByPage]) == 0 {
 		return
 	}
-	known := s.functionUses().leadTo(holds)
-	reach := s.functionUses().leadTo(byWords)
-	maps.Copy(reach, known)
-	all := s.rootCandidates(entry, reach)
-	var first, later [3][]phpFunction
-	for phase, list := range all {
+	var ordered [3][3][]phpFunction
+	for phase, list := range s.rootCandidates(entry, reach[phpDangerByPage]) {
 		for _, h := range list {
-			if known[h.key()] {
-				first[phase] = append(first[phase], h)
-			} else {
-				later[phase] = append(later[phase], h)
-			}
+			order := slices.IndexFunc(reach[:], func(r map[string]bool) bool { return r[h.key()] })
+			ordered[order][phase] = append(ordered[order][phase], h)
 		}
 	}
 	r := s.forRoots()
@@ -117,10 +116,10 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 			readStop(r.stops[i], from)
 		}
 	}
-	readLists(first)
-	readStops(known)
-	readLists(later)
-	readStops(reach)
+	for order := range ordered {
+		readLists(ordered[order])
+		readStops(reach[order])
+	}
 	// A stopped function that was not read is a gap at that function with the number of calls
 	// where flows stopped: past the bound of work, or outside the entry of the scan. Past the
 	// bound, the gap of the functions that were left out counts them too.

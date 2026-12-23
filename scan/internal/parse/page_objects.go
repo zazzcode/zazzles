@@ -87,9 +87,12 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 			if !later && (pages[j] != "" || out.XSS.ContentType == "unknown") {
 				continue
 			}
+			// The call can be the whole output. Where the reader took the result for the arguments, as
+			// for a static call of PHP, the output says nothing of the page, and both records stay.
+			whole := out.Sink.Span == call.Sink.Span && (later || out.XSS.Protection == "unknown")
 			through := ValueOrigins{}
 			for _, d := range out.Dependencies {
-				if out.Sink.Span == call.Sink.Span || slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Span == call.Sink.Span }) {
+				if whole || slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Span == call.Sink.Span }) {
 					through.Add(d)
 				}
 			}

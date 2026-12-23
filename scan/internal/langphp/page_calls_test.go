@@ -50,7 +50,12 @@ func TestPageCallForms(t *testing.T) {
 		"a value named like the page": {"$p = new Pages(); $p->put('q', $_GET['q']); $p->put('list', $_GET['q']); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
 		"a new object":                {"$p = new Pages(); $p->put('q', $_GET['q']); $p = new Pages(); $p->end('list.tpl');", ""},
 		"values by themselves":        {"shown('list', $_GET['q'], $_GET['n']);", ""},
-		"two pages of one object":     {"$p = new Pages(); $p->end('mail.tpl', ['q' => $_GET['q']]); $p->end('list.tpl', ['n' => 'fixed']);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |"},
+		"two pages of one object":     {"$p = new Pages(); $p->end('mail.tpl', ['q' => $_GET['q']]); $p->end('list.tpl', ['q' => 'fixed']);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |"},
+		"a value named like a page":   {"$p = new Pages(); $p->put('mail', ['n' => $_GET['q']]); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"one page shown two times":    {"$p = new Pages(); $p->end('list.tpl', ['q' => $_GET['q']]); $p->end('list.tpl');", "$p->end('list.tpl', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"set, then something fixed":   {"$p = shown('list'); $p->put('q', $_GET['q']); $p->cacheFor(60); $p->put('n', 'x'); return $p;", "$p->put('q', $_GET['q']) | web/list.tpl | s.php shown('list')"},
+		"shown with a fixed value":    {"$p = shown('list'); $p->put('q', $_GET['q']); $out = $p->end('html');", "$p->end('html') | web/list.tpl | s.php shown('list')"},
+		"an object that PHP gives":    {"$db = new \\PDO('x'); $st = $db->prepare('list'); $st->execute(['q' => $_GET['q']]);", ""},
 		"set on a page, then shown":   {"$p = shown('list'); $p->put('q', $_GET['q']); $p->end();", "$p->end() | web/list.tpl | s.php shown('list')"},
 		"set in a function":           {"function page() { $p = new Pages(); $p->assign('q', $_GET['q']); $p->end('list.tpl'); }", "$p->end('list.tpl') | web/list.tpl |"},
 		"an object of PHP":            {"$bag = new \\ArrayObject(); $bag->offsetSet('list', ['q' => $_GET['q']]); (new \\ArrayObject())->offsetSet('list', ['q' => $_GET['q']]);", ""},
@@ -176,6 +181,13 @@ func TestPageCallEvidence(t *testing.T) {
 	if s := pageShown(uses[0], "package_import"); !strings.Contains(s, "Made\\Up\\Engine") {
 		t.Errorf("import: %s", s)
 	}
+	for _, declared := range []string{"private Engine $pages;", "private $pages; function __construct() { $this->pages = new Engine(); }"} {
+		_, uses = pageCallTexts(t, map[string]string{"web/list.html": "<p>{{ q }}</p>",
+			"src/S.php": "<?php\nnamespace App;\nuse Made\\Up\\Engine;\nuse Made\\Up\\Other;\nclass S {\n  " + declared + "\n  public function s($request) { return $this->pages->fill('list.html', ['q' => $request->query->get('q')]); }\n}\n"})
+		if len(uses) != 1 || !strings.Contains(pageShown(uses[0], "package_import"), "Up\\Engine") || strings.Contains(pageShown(uses[0], "package_import"), "Up\\Other") {
+			t.Errorf("%s: %+v", declared, uses)
+		}
+	}
 }
 
 // TestPageCallSetupLimits: a helper with two definitions is not shown, and a record says when a
@@ -234,10 +246,8 @@ func TestPageCallOfAKnownRender(t *testing.T) {
 // record of the value, with the page and the call that names it.
 func TestPageCallInAnOutput(t *testing.T) {
 	for body, want := range map[string]string{
-		"echo shown('list', ['q' => $_GET['q']]);":                                   "web/list.tpl",
-		"$out = shown('list', ['q' => $_GET['q']]); echo $out;":                      "web/list.tpl",
-		"echo '<b>' . Made\\Up\\Pages::shown('list', ['q' => $_GET['q']]) . '</b>';": "web/list.tpl",
-		"$out = Made\\Up\\Pages::shown('list', ['q' => $_GET['q']]); echo $out;":     "web/list.tpl",
+		"echo shown('list', ['q' => $_GET['q']]);":              "web/list.tpl",
+		"$out = shown('list', ['q' => $_GET['q']]); echo $out;": "web/list.tpl",
 	} {
 		uses := phpAnalyze(t, phpFixture(t, map[string]string{"web/list.tpl": "<p>{$q}</p>", "s.php": "<?php\nuse function Made\\Up\\shown;\n" + body + "\n"}), "").Uses
 		uses = slices.DeleteFunc(uses, func(u analysis.CandidateUse) bool { return u.Kind != "xss_candidate" })
@@ -249,6 +259,51 @@ func TestPageCallInAnOutput(t *testing.T) {
 		if page != want || !strings.Contains(pageShown(uses[0], parse.PageCallKind), "shown('list'") {
 			t.Errorf("%s: page %q, want %q", body, page, want)
 		}
+	}
+}
+
+// TestStaticPageCallInAnOutput: the reader takes the result of a static call for its arguments. The
+// output keeps the protection that this gives it, and the page has a record of its own.
+func TestStaticPageCallInAnOutput(t *testing.T) {
+	for body, protection := range map[string]string{
+		"echo Made\\Up\\Pages::shown('list', ['q' => $_GET['q']]);":                   "raw",
+		"$out = Made\\Up\\Pages::shown('list', ['q' => $_GET['q']]); echo $out;":      "raw",
+		"echo Made\\Up\\Pages::shown('list', ['q' => htmlspecialchars($_GET['q'])]);": "encoded",
+	} {
+		got := map[string]string{}
+		for _, u := range phpAnalyze(t, phpFixture(t, map[string]string{"web/list.tpl": "<p>{$q}</p>", "s.php": "<?php\n" + body + "\n"}), "").Uses {
+			if u.Kind == "xss_candidate" {
+				got[u.Sink.Kind] = u.XSS.Protection
+			}
+		}
+		page := got[analysis.TemplateRender]
+		delete(got, analysis.TemplateRender)
+		if len(got) != 1 || page != "unknown" {
+			t.Errorf("%s: %v, page %q", body, got, page)
+		}
+		for _, p := range got {
+			if p != protection {
+				t.Errorf("%s: the output is %s, want %s", body, p, protection)
+			}
+		}
+	}
+}
+
+// TestPageFunctionsAreReadLast: many functions that only name a page do not take the place of one
+// with a dangerous call.
+func TestPageFunctionsAreReadLast(t *testing.T) {
+	var many strings.Builder
+	for i := range analysis.MaxFunctionEntries + 3 {
+		fmt.Fprintf(&many, "function a%d($p, $q) { return $p->fill('list.tpl', ['q' => $q]); }\nfunction b%d($p) { return $p->fill('list.tpl'); }\n", i, i)
+	}
+	r := phpAnalyze(t, phpFixture(t, map[string]string{"web/list.tpl": "<p>{$q}</p>", "a.php": "<?php\n" + many.String(),
+		"z.php": "<?php\nfunction find($db, $id) { return $db->whereRaw('id = ' . $id); }\nfunction run($c) { system($c); }\n"}), "")
+	kinds := map[string]bool{}
+	for _, u := range r.Uses {
+		kinds[u.Kind] = true
+	}
+	if !kinds["sql_query_candidate"] || !kinds["command_execution_candidate"] || !hasGap(r.Gaps, "work_limit") {
+		t.Errorf("%v", kinds)
 	}
 }
 

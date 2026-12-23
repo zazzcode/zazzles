@@ -37,13 +37,13 @@ var phpDangerousNames = func() map[string]bool {
 var phpDangerousClasses = map[string]bool{"process": true, "binaryfileresponse": true, "redirectresponse": true}
 
 // dangerousFunctions returns the functions that hold a dangerous call, also one inside a
-// closure of theirs: the flow of a function reads its closures too. byWords selects the
-// calls known only by their words, or else the others. A call that a route has a record of
-// counts: the path through another function has records of its own.
-func (s *phpSet) dangerousFunctions(byWords bool) map[string]bool {
+// closure of theirs: the flow of a function reads its closures too. order selects the kind
+// of call. A call that a route has a record of counts: the path through another function has
+// records of its own.
+func (s *phpSet) dangerousFunctions(order phpDangerOrder) map[string]bool {
 	holds := map[string]bool{}
 	for _, d := range s.functionUses().dangerous {
-		if d.byWords != byWords {
+		if d.order != order {
 			continue
 		}
 		for p := d.n.Parent(); p != nil; p = p.Parent() {
@@ -53,6 +53,19 @@ func (s *phpSet) dangerousFunctions(byWords bool) map[string]bool {
 		}
 	}
 	return holds
+}
+
+// phpNamesPage reports a call or an attribute that names a page of the project. The call can be one
+// without a value: a page can have its values from calls before, as in $page->assign('q', $q);
+// $page->display('list.tpl'). An attribute stands at the function that returns the values.
+func (s *phpSet) phpNamesPage(m *phpModule, n *sitter.Node, kind string) bool {
+	switch kind {
+	case "function_call_expression", "member_call_expression", "nullsafe_member_call_expression", "scoped_call_expression":
+		return s.namesPage(m, phpField(n, "arguments"))
+	case "attribute":
+		return s.namesPage(m, phpField(n, "parameters"))
+	}
+	return false
 }
 
 // phpDangerousNode reports an operation that an analyzer of this package can record: a call
@@ -74,17 +87,13 @@ func (s *phpSet) phpDangerousNode(m *phpModule, n *sitter.Node, kind string) (da
 			return true, false
 		}
 		if !phpTakesValue(phpArgs(n)) {
-			// A call known by its words records a value: Cache::get('key') gives none. A page can have
-			// its values from calls before, as in $page->assign('q', $q); $page->display('list.tpl').
-			return s.namesPage(m, phpField(n, "arguments")), true
+			return false, false // a call known by its words records a value: Cache::get('key') gives none
 		}
 		own := phpWords(callee)
-		if kind != "function_call_expression" && phpSQLFragmentWords(own) || s.namedDanger(m, n, callee, own) || s.namesPage(m, phpField(n, "arguments")) {
+		if kind != "function_call_expression" && phpSQLFragmentWords(own) || s.namedDanger(m, n, callee, own) {
 			return true, true
 		}
 		return false, false
-	case "attribute":
-		return s.namesPage(m, phpField(n, "parameters")), true // the function returns the values
 	case "object_creation_expression":
 		name := strings.ToLower(phpText(m, n.NamedChild(0)))
 		if phpDangerousClasses[name[strings.LastIndex(name, `\`)+1:]] {

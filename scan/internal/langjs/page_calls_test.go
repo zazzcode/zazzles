@@ -1,6 +1,7 @@
 package langjs
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -83,7 +84,9 @@ func TestPageCallForms(t *testing.T) {
 		"a cache":                     {"show.set('list', req.query.q); res.locals.old = show.set('list', req.query.q)", "", ""},
 		"set on a page that answers":  {"const p = new show.Page(res); p.set('q', req.query.q); p.set('list', req.query.n); p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
 		"values by themselves":        {"res.view('list', req.query.q, req.query.n)", "", ""},
-		"two pages of one object":     {"const p = show.open(); res.locals.a = p.end('mail', { q: req.query.q }); res.locals.b = p.end('list', { n: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |", "req.query.q"},
+		"two pages of one object":     {"const p = show.open(); res.locals.a = p.end('mail', { q: req.query.q }); res.locals.b = p.end('list', { q: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |", "req.query.q"},
+		"a value named like a page":   {"const p = show.open(); p.put('mail', { n: req.query.n }); res.locals.out = p.end('list')", "p.end('list') | web/list.mst |", "req.query.n"},
+		"one page shown two times":    {"const p = show.open(); res.locals.a = p.end('list', { q: req.query.q }); res.locals.b = p.end('list')", "p.end('list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
 		"set on a page, then shown":   {"const p = show.load('list'); p.set('q', req.query.q); res.locals.out = p.end()", "p.end() | web/list.mst | app.js show.load('list')", "req.query.q"},
 		"a page that is a function":   {"res.locals.out = show.load('list')({ q: req.query.q })", "show.load('list')({ q: req.query.q }) | web/list.mst | app.js show.load('list')", "req.query.q"},
 		"a text in backticks":         {"res.locals.out = show(`list`, { q: req.query.q })", "show(`list`, { q: req.query.q }) | web/list.mst |", "req.query.q"},
@@ -311,5 +314,24 @@ func TestPageCallInAnOutput(t *testing.T) {
 				t.Errorf("%s: %q, want %q", body, got, want)
 			}
 		}
+	}
+}
+
+// TestPageFunctionsAreReadLast: many functions that only name a page do not take the place of one
+// with a dangerous call.
+func TestPageFunctionsAreReadLast(t *testing.T) {
+	maxFunctionRoots = 5
+	defer func() { maxFunctionRoots = analysis.MaxFunctionEntries }()
+	many := "import { made } from 'made-up';\n"
+	for i := range 8 {
+		many += fmt.Sprintf("export const a%d = (pages, q) => pages.show('list', { q });\n", i)
+	}
+	r := scanAll(t, map[string]string{"web/list.mst": "<p>{{{q}}}</p>", "a.js": many, "z.js": "import { exec } from 'child_process';\nconst run = (c) => exec(c);\nconst help = (c) => run(c);\nexport const start = (c) => help(c);\n"})
+	kinds := map[string]int{}
+	for _, u := range r.Uses {
+		kinds[u.Kind]++
+	}
+	if kinds["command_execution_candidate"] != 1 || kinds["xss_candidate"] != 4 {
+		t.Errorf("%v", kinds)
 	}
 }

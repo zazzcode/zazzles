@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -55,9 +56,12 @@ var supportReleases = map[string]map[string]string{
 }
 
 func supportRegistry(asked *[]string) adviceTransport {
+	var mu sync.Mutex
 	return func(req *http.Request) (*http.Response, error) {
 		name := strings.TrimPrefix(req.URL.Path, "/")
+		mu.Lock()
 		*asked = append(*asked, req.URL.String())
+		mu.Unlock()
 		if supportReleases[name] == nil {
 			return noAdvisoryLookup(req)
 		}

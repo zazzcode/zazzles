@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -419,13 +420,13 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 	}
 	limits := slices.Clone(g.lock.Limits)
 	if unreached > 0 {
-		limits = append(limits, fmt.Sprintf("%d locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production", unreached))
+		limits = append(limits, strconv.Itoa(unreached)+model.LimitUnreached)
 	}
 	if g.unlisted > 0 {
-		limits = append(limits, fmt.Sprintf("%d locked packages are not read (exec:, a file: tarball, a local path Audit does not follow, another protocol or a patch without its base); they are not in the inventory", g.unlisted))
+		limits = append(limits, strconv.Itoa(g.unlisted)+model.LimitUnread)
 	}
 	if len(g.sources) > 0 {
-		limits = append(limits, fmt.Sprintf("%d locked packages come from git or a URL; their own dependencies are not followed", len(g.sources)))
+		limits = append(limits, strconv.Itoa(len(g.sources))+model.LimitSources)
 	}
 	if patched := len(slices.DeleteFunc(slices.Clone(g.copies), func(k string) bool { return !g.nodes[k].patched })); patched > 0 {
 		limits = append(limits, fmt.Sprintf("%d patched copies: advisories are matched on the unpatched version", patched))
@@ -463,7 +464,7 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 		libraries = append(libraries, l)
 	}
 	if other > 0 {
-		limits = append(limits, fmt.Sprintf("%d vulnerable packages are not registry copies; their scope and paths are not known", other))
+		limits = append(limits, strconv.Itoa(other)+model.LimitNotRegistry)
 	}
 	libraries = slices.DeleteFunc(libraries, func(l model.Library) bool { return scope != "all" && l.Scope != scope })
 	model.SortLibraries(libraries)

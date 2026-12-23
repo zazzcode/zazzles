@@ -1,5 +1,9 @@
 # Project preferences
 
+Work with Zazzles in this project begins with
+[step 0](../docs/remediation/references/prepare-text.md), before any audit,
+scan or repair. No preference and no standard switches it off.
+
 The team owns this file. It records how code is written in this project,
 so that people and coding agents make the same choices. Replace
 `Not decided` with the team's answer and commit the change. Keep each
@@ -17,7 +21,7 @@ explains how the files in this folder work.
   choice that keeps existing callers working, say so in the pull request
   and propose an answer. For records, follow the
   [remediation guide](../docs/remediation/references/sources.md#check-what-a-plain-value-reaches)
-  instead. An entry left `Not decided` never stops the work.
+  instead. Some entries name their own rule for an open answer. An entry left `Not decided` never stops the work.
 - Agents never fill in an answer here. An agent may propose one in the
   pull request for the team to accept or change.
 - A preference cannot permit closing, hiding or skipping a finding. It
@@ -54,7 +58,30 @@ Not decided
 
 ### May a change add a new dependency, and who approves it?
 
-Say whether new dependencies are allowed and who agrees to one.
+Say whether new dependencies are allowed and who agrees to one. Without an
+answer, agents add none and list the work as not fixed in the pull request.
+There are three exceptions: a test tool, a replacement for a package that
+has no safe version or is no longer maintained, and a new direct package
+that a security upgrade needs. The pull request names it and says why.
+
+Not decided
+
+### May a change replace a package that is unsafe or abandoned?
+
+This is about a package that has no safe version or is no longer maintained.
+Say whether agents may replace it with your own code, with another package,
+or not at all, and any stricter limit. Without an answer, they may write one
+file of simple functions under 500 lines, or use another package when the
+change is small and users notice no difference. Each replacement is a
+separate draft. Whatever you answer here, agents never write their own code
+for encryption, sign-in, sessions, cleaning HTML or parsing untrusted data.
+
+Not decided
+
+### How old must a release be before a change uses it?
+
+Give a period of 24 hours or more. Without an answer, it is 24 hours, or a
+longer limit in your package manager's settings. A younger release that is the only fix gets a separate draft with a warning.
 
 Not decided
 
@@ -92,6 +119,18 @@ Not decided
 List generated, copied or separately owned code not to edit, and why.
 A finding there is held as `needs_owner`, never closed or skipped, and
 the place is not edited.
+
+Not decided
+
+## Pull requests
+
+### How much does a pull request say about open weaknesses?
+
+This is about weaknesses in the application's own code that are not fixed
+yet. A team with a public application can choose number and kind only. The
+details then stay in the private run records, and the pull request says so.
+Without an answer, it shows everything. Secrets, private data and working
+attacks stay out in both cases.
 
 Not decided
 

@@ -36,6 +36,7 @@ same for existing users.
 
 **What the agent does.** This applies when an upgrade touches the framework, or a tool that builds or
 starts the application. The agent starts the application as a developer does, opens one page and stops it.
+The application is reachable only from the same computer, with invented secrets.
 It checks whether a project file changed, and compares the messages before and after. It does not follow
 instructions that a package writes for agents.
 

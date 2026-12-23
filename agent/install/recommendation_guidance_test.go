@@ -37,7 +37,7 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 			"recommendations.md", "draft pr review checklist", "recommendation evidence", "exact published head", "only the owner",
 		}},
 		{"references/recommendations.md", []string{
-			"--remediation-facts", "npm and pnpm", "python", "composer", "--package-freshness", "--inspect-artifacts",
+			"[command for audit](dependencies.md#run-audit)", "npm and pnpm", "python", "composer", "--inspect-artifacts",
 			"optional for exploratory trials", "all and production scopes", "combined capture", "private data",
 			"actual recommendation assessment scope", "--sources", "--offline",
 			"inspect --require-recommendations", "coverage --require-recommendations", "exit 2", "recommendations_available",

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"html/template"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/digest"
 )
 
 // markup builds escaped HTML from plain text and code fragments.
@@ -45,6 +47,11 @@ func inline(s string) template.HTML {
 		}
 	}
 	return template.HTML(b.String())
+}
+
+// outcome is inline for an outcome paragraph, with a link to the recorded limits it points to.
+func outcome(s string) template.HTML {
+	return template.HTML(strings.ReplaceAll(string(inline(s)), digest.LimitsPlace, `<a href="#limits">`+digest.LimitsPlace+`</a>`))
 }
 
 // plain is a line of digest Markdown without its marks, for data attributes.

@@ -58,11 +58,11 @@ func nextNavigationExit(m *sourceModule, n *sitter.Node) bool {
 		return false
 	}
 	fn := n.ChildByFieldName("function")
-	if fn == nil || fn.Kind() != "identifier" || shadowed(n, fn.Utf8Text(m.src), m.src) {
+	if fn == nil || fn.Kind() != "identifier" {
 		return false
 	}
 	imp, ok := m.imports[fn.Utf8Text(m.src)]
-	if !ok || imp.module != "next/navigation" {
+	if !ok || imp.module != "next/navigation" || shadowed(n, fn.Utf8Text(m.src), m.src) {
 		return false
 	}
 	switch imp.name {

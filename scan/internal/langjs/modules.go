@@ -23,6 +23,9 @@ type sourceModule struct {
 	// names is the lazily built index of the names that the file binds; see constant.
 	names *parse.Bindings
 	top   *topNames // see topLevel
+	// claimBody is the function of a function entry while one record of it is assembled; see
+	// functionBody.
+	claimBody analysis.Span
 	// recovered names the byte-preserving grammar workarounds that parsed this module.
 	recovered []string
 	// awaitedCalls are generic calls whose `await` was blanked for parsing.
@@ -164,6 +167,7 @@ type moduleSet struct {
 	packageFiles  map[string]*packageFile
 	contextLimits []analysis.Gap
 	contextFields []string
+	anyMember     bool // see readsInput
 	root          string
 	parsers       *parsers
 	modules       map[string]*sourceModule

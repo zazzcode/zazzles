@@ -60,6 +60,7 @@ and says why.
 **What the agent does.** Many Python projects list only the packages that they use directly. Audit then cannot
 check what those packages bring in. The agent installs your list in a throwaway container without passwords or
 keys, and saves every installed package with its exact version in a separate file.
+In a project of any language that needs a lockfile and has none, it first creates one, in a draft of its own.
 
 **Why.** A package that no list names can hold a weakness that no audit sees. It can also change with every
 installation.

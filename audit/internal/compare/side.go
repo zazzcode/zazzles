@@ -57,6 +57,9 @@ type Project struct {
 	Findings       Evidence
 	// Provided lists package names another locked package replaces or provides (Composer).
 	Provided []string
+	// PublisherClear reports that this side checked the publisher of a package and that its
+	// advisory with one of the IDs leaves the version clear. It is nil without such a check.
+	PublisherClear func(name, version string, ids []string) bool
 	// BranchCommits lists the commits of the packages locked on a branch, whose version stays the
 	// same when the branch moves (Composer). Only the first step of a chain reads it.
 	BranchCommits []string

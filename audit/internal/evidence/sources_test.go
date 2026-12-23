@@ -281,3 +281,32 @@ func TestEvidenceCutOrder(t *testing.T) {
 		t.Errorf("limits %v", cut.Limits)
 	}
 }
+
+// What was answered counts in a run that is offline for the rest, and a project that was never
+// looked up is not partly checked.
+func TestPublisherRow(t *testing.T) {
+	gap := func(ecosystem, reason string) model.PublisherNotChecked {
+		return model.PublisherNotChecked{Ecosystem: ecosystem, Package: "x", Reason: reason}
+	}
+	for _, tc := range []struct {
+		name, status, state string
+		checked             int
+		open                []model.PublisherNotChecked
+		want                string
+	}{
+		{"nothing cached", "audited", "offline", 0, []model.PublisherNotChecked{gap("npm", "offline")}, "missing_input"},
+		{"some cached", "audited", "offline", 1, []model.PublisherNotChecked{gap("npm", "offline")}, "partial"},
+		{"only another ecosystem open", "audited", "offline", 1, []model.PublisherNotChecked{gap("php", "offline")}, "no_matches"},
+		{"no lockfile", "no_lockfile", "partial", 1, []model.PublisherNotChecked{{Project: ".", Ecosystem: "npm", Reason: "project_not_audited"}}, "missing_input"},
+	} {
+		in := runInput([]model.Project{npmProject(tc.status, "")})
+		in.Findings.PublisherAdvisories = &model.PublisherAdvisories{State: tc.state, PackagesChecked: tc.checked, NotChecked: tc.open}
+		e, err := Build(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := row(t, e, ".", "all", "publisher").State; got != tc.want {
+			t.Errorf("%s: %s, want %s", tc.name, got, tc.want)
+		}
+	}
+}

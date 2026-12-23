@@ -26,6 +26,9 @@ type publishers struct {
 	requests []*http.Request
 	// advisories holds the recorded answer of a repository; any other has no advisory.
 	advisories map[string][]byte
+	// osv is OSV's answer for an advisory ID, 404 when nil; down makes GitHub fail.
+	osv  func(id string) (int, []byte)
+	down bool
 }
 
 func (p *publishers) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -38,11 +41,19 @@ func (p *publishers) RoundTrip(req *http.Request) (*http.Response, error) {
 	path := strings.Trim(req.URL.Path, "/")
 	switch req.URL.Host {
 	case "api.github.com":
+		if p.down {
+			return reply(400, "")
+		}
 		name := strings.TrimSuffix(strings.TrimPrefix(path, "repos/"), "/security-advisories")
 		if body, ok := p.advisories[name]; ok {
 			return reply(200, string(body))
 		}
 		return reply(200, "[]")
+	case "api.osv.dev":
+		if p.osv != nil {
+			status, body := p.osv(strings.TrimPrefix(path, "v1/vulns/"))
+			return reply(status, string(body))
+		}
 	case "registry.npmjs.org":
 		name := strings.TrimSuffix(path, "/latest")
 		repository := "npm/" + strings.NewReplacer("@", "", "/", "-").Replace(name)

@@ -141,7 +141,8 @@ func pythonVersionChange(from, to string) string {
 	return "unknown"
 }
 
-func pythonVersionKey(s string) string {
+// PythonVersionKey is one spelling for all equal versions, such as 2.8 and 2.8.0.
+func PythonVersionKey(s string) string {
 	p := pep440.FindStringSubmatch(s)
 	if p == nil {
 		return s

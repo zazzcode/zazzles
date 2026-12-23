@@ -13,6 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/sbom"
 )
@@ -39,7 +40,7 @@ type enrichmentFlags struct {
 
 func (o *enrichmentFlags) bindPublisher(fs *flag.FlagSet) {
 	fs.BoolVar(&o.publisher, "publisher-advisories", false,
-		"read the advisories each installed public package's own GitHub repository publishes (not finished: the answers are only saved in raw/publisher-advisories.json)")
+		"read the advisories each installed public package's own GitHub repository publishes (not finished: the report does not mark them or list what was not checked, and a recommended version can be affected by one)")
 }
 
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
@@ -109,7 +110,9 @@ func (o *enrichmentFlags) validate(stderr io.Writer) bool {
 	return true
 }
 
-func enrichFindings(f *model.Findings, o enrichmentFlags, env Env, rc *runContext, stderr io.Writer) {
+// enrichFindings refreshes the advisory evidence. answers is the saved check with the publishers, nil
+// without one.
+func enrichFindings(f *model.Findings, answers *publisher.Saved, o enrichmentFlags, env Env, rc *runContext, stderr io.Writer) {
 	rc.measure("advisories", func() {
 		client := enrich.NewClient(version, env.vars.Get("NVD_API_KEY"), env.advisoryTransport, env.advisoryClock, env.advisoryWait)
 		rc.advisory = client
@@ -124,7 +127,7 @@ func enrichFindings(f *model.Findings, o enrichmentFlags, env Env, rc *runContex
 			return
 		}
 		enrich.Apply(env.Context, f, cache, o.selected)
-		settleLastAffected(f)
+		settleFixes(f, answers)
 	})
 }
 
@@ -172,7 +175,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if options.pretty && (f.Run == nil || f.Run.Options == nil) {
 			return usage(stderr, "--pretty needs a bundle whose run record holds its options")
 		}
-		enrichFindings(&f, options, env, rc, stderr)
+		enrichFindings(&f, b.publisherAnswers(), options, env, rc, stderr)
 		f.CandidateReport = nil
 		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
@@ -197,7 +200,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return usage(stderr, "--pretty needs a bundle whose run record holds its options")
 		}
 		// A findings-only bundle can be refreshed on its own, like report.
-		enrichFindings(&f, options, env, rc, stderr)
+		enrichFindings(&f, nil, options, env, rc, stderr)
 		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
 		f.Remediation = nil

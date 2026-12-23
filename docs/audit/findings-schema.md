@@ -403,10 +403,40 @@ HTTP and HTTPS URLs without credentials.
 
 A record's `fix` gives `available`, the affected `package` to update when named, and the exact
 version `target` when known. The proposed package may be a parent. `change` is `patch`, `minor`,
-`major`, `unknown` or `none`. Fix `source` is `tool`. `unresolved` lists the first identifiers
-of advisories without an exact tool target for the record. The Composer reader preserves
+`major`, `unknown` or `none`. Fix `source` is `tool`, or `publisher` when an advisory of the
+package's publisher set the target or left no release. `unresolved` lists the first identifiers
+of advisories without an exact tool target for the record, and of publishers' advisories that the
+target does not clear, for a parent upgrade also those of the parent. A publisher's advisory that
+settles no version at all is only in `publisher_advisories.undecided`. The Composer reader preserves
 `affectedVersions` as affected-version evidence and leaves each advisory unresolved for
 enrichment.
+
+### Publisher advisories
+
+With `--publisher-advisories`, Audit also reads the advisories that each installed public package's
+own GitHub repository publishes. An advisory that the audit tool does not report for the installed
+version is added to the record with `source` `publisher`. Its `publisher` object gives the
+`repository`, `published_at` and the `entries` with the range and fix as written. `affected` and
+`patched` or `fix_versions` hold what Audit read from them. When the audit tool reports the same
+advisory for another version or project, `ids` is the tool's list, which can lack the GHSA ID; `url`
+always ends with it.
+
+`publisher_only` is true when OSV does not have the advisory's GHSA ID and false when it has. It is
+absent when OSV was not asked or did not answer. `totals.publisher_only` counts the advisories that
+OSV does not have, by band, and `totals.publisher_not_compared` those without a comparison. Both are
+also part of the other totals.
+
+| `publisher_advisories` | Meaning |
+| --- | --- |
+| absent | The publishers were not checked |
+| `state` | `done` only when every installed package was checked and every advisory decided; else `partial`, `rate_limited`, `failed` or `offline` |
+| `from`, `to` | Times of the oldest and newest answer |
+| `packages`, `packages_checked` | Installed packages from a public registry, and those whose repositories all answered |
+| `repositories`, `repositories_answered` | Repositories to ask, and those that answered |
+| `not_checked[]` | Packages and projects that were not checked, with `reason` and, after a failure, `cause` |
+| `undecided[]` | Advisories whose text does not settle whether they affect an installed version. They are not findings. `every_version` marks a text that settles no version at all |
+
+Do not call a project clean while `not_checked` or `undecided` has rows.
 
 ### Enrichment and ordering
 

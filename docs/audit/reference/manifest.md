@@ -109,7 +109,8 @@ the saved lockfile and `yarn_declarations`. Neither records file content.
 
 `publisher_advisories` is present only on a run or external ingest given `--publisher-advisories`. It
 records the path `raw/publisher-advisories.json` and its SHA-256. That file holds what Audit asked
-and got; no finding is made from it yet.
+and got. A replay makes the same findings from it without a request; see
+[Publisher advisories](../findings-schema.md#publisher-advisories) for the findings.
 
 | Field | Meaning |
 | --- | --- |

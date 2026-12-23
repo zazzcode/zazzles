@@ -6,17 +6,29 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // Installed is one installed version of a project.
 type Installed struct {
 	Project, Ecosystem, Name, Version string
+	// Scope is prod or dev.
+	Scope string
 	// Direct marks a package that a manifest declares; those are asked for first.
 	Direct bool
 	// Public is set only when the copy is proven to come from a public registry.
 	Public bool
 	// Addresses are the repository addresses a Composer lockfile states, best first.
 	Addresses []string
+}
+
+// registryOf names the ecosystem under which a package is saved.
+func registryOf(ecosystem string) string {
+	if model.NodeEcosystem(ecosystem) {
+		return "npm"
+	}
+	return ecosystem
 }
 
 // Fetch asks the publishers of the installed public packages. It sends nothing for the others.
@@ -36,10 +48,7 @@ func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Sa
 			saved.NotPublic = append(saved.NotPublic, Private{in.Project, in.Ecosystem, in.Name, in.Version})
 			continue
 		}
-		ecosystem := in.Ecosystem
-		if ecosystem != "python" && ecosystem != "php" {
-			ecosystem = "npm"
-		}
+		ecosystem := registryOf(in.Ecosystem)
 		w := names[ecosystem+" "+in.Name]
 		if w == nil {
 			w = &wanted{Package: Package{Ecosystem: ecosystem, Name: in.Name}}

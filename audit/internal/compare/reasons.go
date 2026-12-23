@@ -8,17 +8,20 @@ package compare
 
 // Decision reasons that leave an advisory row inconclusive.
 const (
-	ReasonAmbiguousLineage             = "ambiguous_lineage"
-	ReasonAmbiguousReplacement         = "ambiguous_replacement"
-	ReasonAliasConflict                = "alias_conflict"
-	ReasonIdentityAmbiguous            = "identity_ambiguous"
-	ReasonBaselineIncomplete           = "baseline_incomplete"
-	ReasonBeforeUnitUnknown            = "before_unit_unknown"
-	ReasonAfterGraphIncomplete         = "after_graph_incomplete"
-	ReasonAfterUnitUnknown             = "after_unit_unknown"
-	ReasonFeedOmissionSameVersion      = "feed_omission_same_version"
-	ReasonEnvironmentChanged           = "environment_changed"
-	ReasonEnvironmentUnobserved        = "environment_unobserved"
+	ReasonAmbiguousLineage        = "ambiguous_lineage"
+	ReasonAmbiguousReplacement    = "ambiguous_replacement"
+	ReasonAliasConflict           = "alias_conflict"
+	ReasonIdentityAmbiguous       = "identity_ambiguous"
+	ReasonBaselineIncomplete      = "baseline_incomplete"
+	ReasonBeforeUnitUnknown       = "before_unit_unknown"
+	ReasonAfterGraphIncomplete    = "after_graph_incomplete"
+	ReasonAfterUnitUnknown        = "after_unit_unknown"
+	ReasonFeedOmissionSameVersion = "feed_omission_same_version"
+	ReasonEnvironmentChanged      = "environment_changed"
+	ReasonEnvironmentUnobserved   = "environment_unobserved"
+	// ReasonPublisherIncomplete marks an advisory that only a package's publisher reported, on a
+	// side whose check with that publisher does not show the version clear.
+	ReasonPublisherIncomplete          = "publisher_check_incomplete"
 	ReasonReplacedOrProvided           = "replaced_or_provided"
 	ReasonPredicateUnavailable         = "predicate_unavailable"
 	ReasonPredicateUnsupported         = "predicate_unsupported"

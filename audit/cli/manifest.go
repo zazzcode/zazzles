@@ -298,6 +298,9 @@ func (b *bundle) normalize() model.Findings {
 		}
 		f.Projects = append(f.Projects, computed)
 	}
+	if saved := b.publisherAnswers(); saved != nil {
+		b.addPublisherAdvisories(&f, *saved)
+	}
 	return f
 }
 

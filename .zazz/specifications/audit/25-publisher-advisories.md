@@ -137,8 +137,8 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
    alternative without an upper bound, the highest fix of its own entry clears everything after it.
    A fix below an alternative's lower bound never clears that alternative.
 3. **A gap** is `undecided`: the versions past an alternative's upper bound, or past an exactly
-   listed version, and below the entry's lowest fix at or above that bound. A later alternative of
-   the entry that starts before that fix ends the gap.
+   listed version, and below the entry's lowest fix at or above that bound. When a later alternative
+   of the entry starts before that fix, there is no gap.
 4. **Alternatives.** `;` and `||` separate them. A comma, a space or `and` joins one lower and one
    upper bound; when two bounds have the same direction or the joined interval would be empty, a new
    alternative starts.

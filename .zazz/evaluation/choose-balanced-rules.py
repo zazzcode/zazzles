@@ -92,8 +92,8 @@ def known_groups():
         for part in read(f'{app}-key.json').values():
             for r in part if isinstance(part, list) else []:
                 if isinstance(r, dict) and 'id' in r and '-S' not in r['id']:  # -S rows are safe code
-                    kind = r.get('class')
-                    rows[app, r['id']] = group(int(r['cwe'][4:]) if kind == 'other' and r.get('cwe') else kind)
+                    g = group(r.get('class'))  # a class in no group is decided by the CWE, as for the lab
+                    rows[app, r['id']] = group(int(r['cwe'][4:])) if g == 'other' and r.get('cwe') else g
     n = collections.Counter(rows.values())
     for cwe, count in read('django-lab-found-20261222.json')['known_by_cwe'].items():
         n[group(int(cwe))] += count

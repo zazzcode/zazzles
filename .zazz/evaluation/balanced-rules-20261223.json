@@ -1425,13 +1425,13 @@
  },
  "by_group": {
   "input": {
-   "known": 190,
+   "known": 191,
    "semgrep_ce_wide": 90,
    "opengrep_wide": 100,
-   "bearer_extended": 75,
-   "codeql": 68,
-   "codeql_tuned": 73,
-   "any": 134
+   "bearer_extended": 76,
+   "codeql": 69,
+   "codeql_tuned": 74,
+   "any": 135
   },
   "access": {
    "known": 60,
@@ -1443,13 +1443,13 @@
    "any": 2
   },
   "other": {
-   "known": 156,
+   "known": 155,
    "semgrep_ce_wide": 31,
    "opengrep_wide": 31,
-   "bearer_extended": 18,
-   "codeql": 6,
-   "codeql_tuned": 17,
-   "any": 40
+   "bearer_extended": 17,
+   "codeql": 5,
+   "codeql_tuned": 16,
+   "any": 39
   }
  }
 }

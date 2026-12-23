@@ -33,14 +33,14 @@ Known vulnerabilities by what a scanner has to understand, with the balanced rul
 
 | What has to be understood | Known | Semgrep CE | OpenGrep | Bearer | CodeQL, out of the box | CodeQL, tuned | Any of them |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Input reaches a dangerous call: SQL, commands, paths, HTML and similar | 190 | 90 | 100 | 75 | 68 | 73 | 134 |
+| Input reaches a dangerous call: SQL, commands, paths, HTML and similar | 191 | 90 | 100 | 76 | 69 | 74 | 135 |
 | Who may read or change what: access control, mass assignment | 60 | 0 | 0 | 0 | 0 | 2 | 2 |
-| Everything else: settings, secrets, login, exposure, logs, business rules | 156 | 31 | 31 | 18 | 6 | 17 | 40 |
+| Everything else: settings, secrets, login, exposure, logs, business rules | 155 | 31 | 31 | 17 | 5 | 16 | 39 |
 | **Total** | **406** | **121** | **131** | **93** | **74** | **92** | **176** |
 
 - **Half of the known weaknesses are not a dangerous call.** Often something is missing: an owner check, a limit on login attempts, a log entry. There is no line that a
   pattern can match, and only the purpose of the application says that the check should be there. That explains 2 of 60.
-- **On their own ground each finds only about half at best.** Together they find 134 of 190, and none finds more than 100. They miss different ones, because
+- **On their own ground each finds only about half at best.** Together they find 135 of 191, and none finds more than 100. They miss different ones, because
   each knows other frameworks and calls.
 - **Framework knowledge has to be on a list.** Without a rule for how a framework hands over a request, there is no input to follow. Bearer needed new
   rules for Flask, FastAPI and Next.js for this reason, and CodeQL out of the box found none of the 13 in OopsSec Store, a Next.js application.

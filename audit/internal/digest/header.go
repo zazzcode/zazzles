@@ -31,7 +31,9 @@ type Header struct {
 	// Other units, never used for clears or leaves.
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
-	Selection                                      *Selection
+	// Publisher is the check with the packages' own publishers.
+	Publisher PublisherText
+	Selection *Selection
 }
 
 // ProjectHeader is one audited project's state and totals.
@@ -117,6 +119,7 @@ func newHeader(in Input) Header {
 		}
 		h.Projects = append(h.Projects, ph)
 	}
+	h.Publisher = NewPublisherText(f)
 	return h
 }
 

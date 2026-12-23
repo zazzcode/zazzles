@@ -1,0 +1,46 @@
+package digest
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// Names and links are other people's text, long lists are cut with a count, and the collapsed
+// section keeps the verdict.
+func TestPublisherSection(t *testing.T) {
+	advisory := func(id, url string) model.Advisory {
+		return model.Advisory{IDs: []string{id}, Severity: "high", URL: url, Source: model.SourcePublisher, Publisher: &model.PublisherStatement{Repository: "o/r"}}
+	}
+	link := "https://github.com/o/r/security/advisories/GHSA-aaaa-aaaa-aaaa"
+	f := model.Findings{Projects: []model.Project{{Dir: ".", Ecosystem: "npm", Status: "audited"}},
+		PublisherAdvisories: &model.PublisherAdvisories{State: "partial", Packages: 40, PackagesChecked: 20, Undecided: []model.PublisherUndecided{
+			{Project: ".", Ecosystem: "npm", Package: "u`x", Version: "1.0.0", ID: "GHSA-bbbb-bbbb-bbbb", Severity: "low", URL: "javascript:alert(1)"}}}}
+	for i := range 12 {
+		f.Projects[0].Libraries = append(f.Projects[0].Libraries, model.Library{Name: fmt.Sprintf("p%02d\n## x", i), Version: "1.0.0", Advisories: []model.Advisory{advisory("GHSA-aaaa-aaaa-aaaa", link)}})
+		f.PublisherAdvisories.NotChecked = append(f.PublisherAdvisories.NotChecked, model.PublisherNotChecked{Project: ".", Ecosystem: "npm", Package: fmt.Sprintf("n%02d", i), Reason: "no_repository"})
+	}
+	text := NewPublisherText(f)
+	var full, short strings.Builder
+	text.write(&full, false)
+	text.write(&short, true)
+	for _, want := range []string{"](" + link + ")", "2 more package versions", "The package names no repository: `n00`", " and 2 more.", "Undecided. ", "not compared with OSV"} {
+		if !strings.Contains(full.String(), want) {
+			t.Errorf("no %q in:\n%s", want, full.String())
+		}
+	}
+	if strings.Contains(full.String(), "\n## x") || strings.Contains(full.String(), "javascript:") {
+		t.Errorf("another person's text is not contained:\n%s", full.String())
+	}
+	if !strings.Contains(short.String(), "12 public packages not checked, 1 advisory undecided") || strings.Contains(short.String(), "n00") {
+		t.Errorf("collapsed:\n%s", short.String())
+	}
+	var none strings.Builder
+	absent := NewPublisherText(model.Findings{})
+	absent.write(&none, false)
+	if none.Len() > 0 || absent.Complete || !strings.Contains(absent.Verdict, "not checked") {
+		t.Errorf("without the check: %+v %s", absent, none.String())
+	}
+}

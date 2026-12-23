@@ -1,0 +1,86 @@
+package cli
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// The report, the digest and the summary mark what only the publisher lists, name what was not
+// checked, and never call a run without the check clean.
+func TestPublisherReport(t *testing.T) {
+	parallel(t)
+	const id = "GHSA-4232-7jh5-4qqf"
+	texts := func(out string) map[string]string {
+		got := map[string]string{}
+		for _, name := range []string{"report.html", digestName, "summary.md"} {
+			if data := string(get(t, filepath.Join(out, name))); data != "" {
+				got[name] = data
+			}
+		}
+		return got
+	}
+	want := func(name string, got map[string]string, phrases ...string) {
+		t.Helper()
+		for file, text := range got {
+			for _, phrase := range phrases {
+				if !strings.Contains(strings.ReplaceAll(text, "&#39;", "'"), phrase) {
+					t.Errorf("%s, %s: no %q", name, file, phrase)
+				}
+			}
+		}
+	}
+
+	target := filepath.Join(t.TempDir(), "target")
+	npmProject(t, target, "undici", "8.12.4", "")
+	p := recordedPublishers(t)
+	p.releases = map[string][]string{"undici": {"8.12.4", "8.14.1"}}
+	out, _ := ingestPublishers(t, p.env(), target, [][2]string{{"npm", "."}}, "--remediation-facts", "--min-release-age=0")
+	got := texts(out)
+	want("found", got, "Publishers' own advisories: ", " advisories listed by the publisher only, not by OSV.", "1 of 1 public package checked", "publisher only")
+	for _, link := range []string{`<a href="https://github.com/npm/undici/security/advisories/` + id + `">publisher only</a>`, `<h3 id="publisher-check">`,
+		"From the publisher: ", `<span class="flag">publisher only</span> · <a href="https://github.com/npm/undici/security/advisories/` + id, "What this check can miss",
+		"range as written <code>&gt;= 8.12.0, &lt; 8.14.1</code>"} {
+		if !strings.Contains(got["report.html"], link) {
+			t.Errorf("report.html: no %q", link)
+		}
+	}
+	for _, name := range []string{digestName, "summary.md"} {
+		if !strings.Contains(got[name], "## Publisher advisories") || !strings.Contains(got[name], "fix `8.14.1`") {
+			t.Errorf("%s: no list of the publisher's advisories", name)
+		}
+	}
+
+	// marked 4.0.9 has two undecided advisories and no finding.
+	target = filepath.Join(t.TempDir(), "target")
+	npmProject(t, target, "marked", "4.0.9", "")
+	out, _ = ingestPublishers(t, recordedPublishers(t).env(), target, [][2]string{{"npm", "."}})
+	want("undecided", texts(out), "The check is not complete: 2 advisories undecided", "GHSA-rrrm-qjm4-v8hf")
+	if text := texts(out)["report.html"]; !strings.Contains(text, "Not every package was checked with its own publisher.") {
+		t.Error("report.html: an empty scope has no note")
+	}
+
+	// Without an answer, and without the check, nothing reads as none.
+	p = recordedPublishers(t)
+	p.down = true
+	out, _ = ingestPublishers(t, p.env(), target, [][2]string{{"npm", "."}})
+	want("failed", texts(out), "Publishers' own advisories: not checked: 1 public package not checked.", "marked")
+	out = filepath.Join(t.TempDir(), "out")
+	input := filepath.Join(target, "audit.json")
+	expect(t, 0, ownEnv(t, recordedPublishers(t).env()), "ingest", "--target", target, "--out", out, "--sources", "osv", "--npm-all", input, "--npm-prod", input)
+	want("absent", texts(out), "Publishers' own advisories: not checked.", "not checked (")
+	if text := texts(out)["report.html"]; !strings.Contains(text, "The packages' own publishers were not asked.") && !strings.Contains(text, "The packages&#39; own publishers were not asked.") {
+		t.Error("report.html: an empty scope has no note without the check")
+	}
+
+	// A project with private packages only had nobody to ask. That is no failure.
+	put(t, filepath.Join(target, ".npmrc"), []byte("registry=https://npm.example.com/\n"))
+	out, private := ingestPublishers(t, recordedPublishers(t).env(), target, [][2]string{{"npm", "."}})
+	if check := bundleFindings(t, out).PublisherAdvisories; check.State != "nothing_to_ask" || len(check.NotChecked) != 1 {
+		t.Errorf("private packages only: %+v", check)
+	}
+	want("private", texts(out), "There was nobody to ask, because no installed package is proven public: 1 package not proven public.")
+	if !strings.Contains(private.stderr, "nothing to ask, 1 installed not proven public") || strings.Contains(private.stderr, "failed") {
+		t.Errorf("notice: %s", private.stderr)
+	}
+}

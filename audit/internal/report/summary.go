@@ -102,6 +102,7 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut, block string) stri
 		b.WriteString(p.Table)
 	}
 	b.WriteString(s.LeftOpen)
+	b.WriteString(s.Publisher)
 	summaryCoverage(&b, f)
 	b.WriteString(block)
 	var omitted []string
@@ -136,6 +137,8 @@ func summaryWithoutDigest(f model.Findings, e *evidence.Evidence) string {
 	var b strings.Builder
 	summaryTitle(&b, f)
 	b.WriteString("## Verdict\n\nNo digest for this bundle, so affected copies and actions are not stated. `report.html` lists the findings.\n\n")
+	publishers := digest.NewPublisherText(f)
+	b.WriteString(publishers.Verdict + "\n\n")
 	b.WriteString("## Run conditions\n\n")
 	if notice := runOptionsNotice(f); notice != "" {
 		b.WriteString("- " + notice + "\n")
@@ -150,6 +153,7 @@ func summaryWithoutDigest(f model.Findings, e *evidence.Evidence) string {
 	if f.AdvisoryDetails == "offline" {
 		b.WriteString("- Advisory detail: not fetched (offline).\n")
 	}
+	b.WriteString("- " + digest.PublisherTerm + ": " + publishers.Condition + "\n")
 	b.WriteString("- Limits: " + limitsText(f.Limits) + ".\n\n")
 	summaryThreshold(&b, f, nil)
 	summaryCoverage(&b, f)

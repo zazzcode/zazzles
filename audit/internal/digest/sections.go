@@ -8,7 +8,9 @@ import "strings"
 // keep each record's own ID.
 type Sections struct {
 	Verdict, Conditions, Order, LeftOpen, MemberTables string
-	Projects                                           []ProjectSection
+	// Publisher is the section on the publishers' own advisories, empty without the check.
+	Publisher string
+	Projects  []ProjectSection
 	// Items are the run conditions as structured values.
 	Items []Condition
 	// Left are the Left open lines shown, in order.
@@ -148,6 +150,9 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	b.Reset()
 	writeLeftTable(&b, shown, len(all))
 	out.LeftOpen = b.String()
+	b.Reset()
+	h.Publisher.write(&b, c.publisher || cut.Level >= CollapseDevelopment)
+	out.Publisher = b.String()
 	out.NotShown = s.applied
 	out.OverCap = len(s.data) > DigestLimit
 	return out

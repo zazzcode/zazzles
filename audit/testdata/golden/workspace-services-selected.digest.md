@@ -1,7 +1,7 @@
 # Dependency audit digest
 
 `zazzles.audit.digest/v1` · generated `2026-11-29T12:00:00Z` · audit `dev` · evaluator `none`
-Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
+Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it, except where it names advisories.
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
@@ -11,6 +11,8 @@ Selection for `.` (pnpm): **2 affected copies** (1 production, 1 development). W
 2 affected copies in 1 project: 1 production, 1 development.
 Planned: 0 cleared by 0 rows. Left: 2 in 2 lines. Code change likely: 0 rows.
 Decision set: left-open groups `res:.:shared:zz-private`, `res:.:shared:zz-shared`. Open their records; every other row is complete here.
+
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
 
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -22,6 +24,7 @@ Decision set: left-open groups `res:.:shared:zz-private`, `res:.:shared:zz-share
 - Scope `all`.
 - Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:1f31f197`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off). Selection: `apps/a`. Closure: `apps/a`, `libs/common`.
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 7 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `. (pnpm): package manager's own packages: 1 advisories, not attributed to the project`; `. (pnpm): package-manager lockfile document present; its packages are not audited`.

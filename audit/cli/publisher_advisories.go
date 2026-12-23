@@ -76,6 +76,9 @@ func (b *bundle) capturePublisherAdvisories(f *model.Findings, detail enrichment
 // publisherNotice says how far the check came.
 func publisherNotice(c model.PublisherAdvisories, keyed bool) string {
 	text := fmt.Sprintf("Publisher advisories: %s, %d of %s checked", c.State, c.PackagesChecked, plural(c.Packages, "public package"))
+	if c.State == publisher.NothingToAsk {
+		text = "Publisher advisories: nothing to ask"
+	}
 	private, projects := 0, 0
 	for _, n := range c.NotChecked {
 		if n.Package == "" {

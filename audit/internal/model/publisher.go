@@ -88,6 +88,21 @@ func (a Advisory) PublisherOnly() *bool {
 	return nil
 }
 
+// PublisherMark is the words that mark a publisher's advisory in the text outputs, and empty for
+// another source.
+func (a Advisory) PublisherMark() string {
+	only := a.PublisherOnly()
+	switch {
+	case a.Source != SourcePublisher:
+		return ""
+	case only == nil:
+		return "from the publisher, not compared with OSV"
+	case *only:
+		return "publisher only"
+	}
+	return "from the publisher"
+}
+
 // ToolLibraries returns the libraries without the advisories that come from publishers only.
 func ToolLibraries(libraries []Library) []Library {
 	out := slices.Clone(libraries)

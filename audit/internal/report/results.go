@@ -57,6 +57,7 @@ type change struct {
 	Packages                             []libraryRef
 	Flags, Attributions, Related         []string
 	Requires                             []stepLink
+	Publisher                            []*advisoryBlock
 	Refactor                             bool
 }
 
@@ -313,6 +314,9 @@ func (ch *change) includeAdvisories(items []*advisoryBlock) {
 	for _, a := range items {
 		if !slices.Contains(ch.Related, a.ID) {
 			ch.Related = append(ch.Related, a.ID)
+			if a.Publisher != nil {
+				ch.Publisher = append(ch.Publisher, a)
+			}
 		}
 	}
 }

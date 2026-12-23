@@ -1,7 +1,7 @@
 # Dependency audit digest
 
 `zazzles.audit.digest/v1` · generated `2026-11-29T12:00:00Z` · audit `dev` · evaluator `13`
-Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
+Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it, except where it names advisories.
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
@@ -10,6 +10,8 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 3 affected copies in 1 project: 3 production, 0 development.
 Planned: 3 cleared by 2 rows. Left: 0 in 0 lines. Code change likely: 0 rows.
 Decision set: none.
+
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
 
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -21,6 +23,7 @@ Decision set: none.
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:6dc58e8e`. Candidate evaluation: on. Copies: partial (unresolved_dependency). Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` not bound by the project; evaluated on `26.x`; target `26.x` (`newest_maintained`; fallback `24.x`).
 - Advisory sources: `OSV` `not_applicable`.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `. (npm): npm dependency graph skipped 1 missing or unsupported edges`.

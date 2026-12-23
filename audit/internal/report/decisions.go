@@ -264,7 +264,7 @@ func conditions(f model.Findings, h digest.Header, sections digest.Sections) []c
 	for _, c := range sections.Items {
 		// Rule: the project's release-age sentence is left to the release-age block of the same
 		// section; the term and text come from the digest's structured conditions.
-		limits := c.Term == "Advisory sources" && sourcesLimitTrust(h) || c.Project >= 0 && projectLimitsTrust(h.Projects[c.Project]) ||
+		limits := c.Term == "Advisory sources" && sourcesLimitTrust(h) || c.Term == digest.PublisherTerm && !h.Publisher.Complete || c.Project >= 0 && projectLimitsTrust(h.Projects[c.Project]) ||
 			c.Project < 0 && limitsTrust(c.Term, c.Plain)
 		term, text := c.Term, c.Plain
 		if c.Project >= 0 {

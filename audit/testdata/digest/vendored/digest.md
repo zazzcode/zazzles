@@ -1,7 +1,7 @@
 # Dependency audit digest
 
 `zazzles.audit.digest/v1` · generated `2026-12-08T00:00:00Z` · audit `dev` · evaluator `5`
-Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
+Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it, except where it names advisories.
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
@@ -10,6 +10,8 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 12 affected copies in 1 project: 8 production, 4 development.
 Planned: 5 cleared by 5 rows. Left: 7 in 6 lines. Code change likely: 0 rows.
 Decision set: rows 5, 6, 7, 8, 9, 10; left-open groups `res:.:vendored:zz-arc`, `res:.:vendored:zz-bind`, `res:.:vendored:zz-cov`, `res:.:vendored:zz-own`, `res:.:vendored:zz-pm`. Open their records; every other row is complete here.
+
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
 
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -21,6 +23,7 @@ Decision set: rows 5, 6, 7, 8, 9, 10; left-open groups `res:.:vendored:zz-arc`, 
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured.
 - Advisory sources: none selected.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 9 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.

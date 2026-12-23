@@ -71,7 +71,7 @@
 <p class="sub">Advisories by severity · {{template "counts" .Counts}}</p>
 {{$id := printf "dependencies-%d-%s" $i .Scope}}
 {{template "dependencyTable" (table $i $id .Libraries)}}
-{{else}}<p class="sub">{{if eq $p.Status "audited"}}No vulnerable dependencies found in this scope.{{else}}No findings from completed inputs in this scope.{{end}}</p>{{end}}
+{{else}}<p class="sub">{{if eq $p.Status "audited"}}No vulnerable dependencies found in this scope.{{template "publisherNote" (publisherCheck $.Findings)}}{{else}}No findings from completed inputs in this scope.{{end}}</p>{{end}}
 </section>{{end}}
 {{with abandoned $p.Libraries}}
 <section class="dependency-group" aria-labelledby="abandoned-{{$i}}"><h4 class="dependency-heading" id="abandoned-{{$i}}" data-category="abandoned-package">Abandoned packages</h4>
@@ -107,6 +107,7 @@
 <section class="scope" id="limits" data-section="coverage"><h2>Coverage and limits</h2>
 <h3>Project status</h3>{{$unaudited := unaudited .Projects}}<ul>{{range $i, $p := $unaudited}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $unaudited) listCap}} more</summary><ul>{{end}}<li>{{$p.Dir}} · {{$p.Ecosystem}} · {{$p.Status}} · {{$p.Reason}}</li>{{end}}</ul>{{if gt (len $unaudited) listCap}}</details>{{end}}
 <h3>Scope and limits</h3><p>Scope: {{.Scope}}. Reachability was not assessed. An empty report is not a safety verdict.</p>{{$limits := capStrings .Limits}}<ul>{{range $limits.Shown}}<li>{{.}}</li>{{end}}</ul>{{with $limits.Rest}}<details><summary>{{quantity (len .) "more limit"}}</summary><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
+{{template "publisherCheck" (publisherCheck .Findings)}}
 {{with .CandidateReport}}<details><summary>Assessment details</summary>
 {{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{statusLabel .Candidates}}{{if .Reasons}} · {{range $i, $reason := .Reasons}}{{if $i}}, {{end}}{{candidateReasonLabel $reason}}{{end}}{{end}}</p>{{end}}{{end}}
 {{if .UnknownReasons}}<ul>{{range $reason, $count := .UnknownReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
@@ -208,7 +209,7 @@
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="{{$detailsID}}"><summary>{{pluralize (len .Advisories) "advisory" "advisories"}} · {{quantity .PathCount "path"}}</summary>
 <h5>Advisories</h5>
-<ul class="advisory-list">{{range libraryAdvisories .}}<li><a href="#{{.Anchor}}">{{.ID}}</a> · <span class="advisory-severity">{{.Band}}</span>{{with .Title}} · {{.}}{{end}}</li>{{end}}</ul>
+<ul class="advisory-list">{{range libraryAdvisories .}}<li><a href="#{{.Anchor}}">{{.ID}}</a> · <span class="advisory-severity">{{.Band}}</span>{{with .Title}} · {{.}}{{end}}{{template "publisherMark" .Publisher}}</li>{{end}}</ul>
 {{with paths .}}{{if .Shortest}}<section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of {{quantity (add (len .All) .More) "path"}}: <code>{{.Shortest}}</code></p>
 <details><summary>All paths</summary><ul>{{range .All}}<li><code>{{.}}</code></li>{{end}}</ul>{{if .More}}<p>{{quantity .More "more path"}} in <code>findings.json</code>.</p>{{end}}</details></section>{{end}}{{end}}
@@ -284,6 +285,8 @@
 <h4>{{.ID}}</h4>
 {{with .Aliases}}<p class="sub">Aliases: {{join . ", "}}</p>{{end}}
 <p><strong class="advisory-severity">{{.Band}}</strong> · {{.Title}}{{with .Score}} · {{.}}{{end}}{{if .Exploited}} · <span class="flag">known exploited</span>{{end}}{{with .EPSS}} · EPSS {{.}}{{end}}</p>
+{{- with .Publisher}}
+<p class="advisory-publisher"><span class="flag">{{.Mark}}</span> · <a href="{{.URL}}">{{.Repository}}</a>{{with .Published}} · published {{.}}{{end}}{{range .Entries}} · range as written <code>{{.Range}}</code>{{with .Patched}}, fix <code>{{.}}</code>{{end}}{{end}}</p>{{end}}
 {{with .Description}}<p class="advisory-description">{{.}}</p>{{end}}
 {{if or .CWEs .Functions}}<p class="advisory-weakness">Weakness: {{template "cwes" .CWEs}}{{with .Functions}}· Affected functions: {{range $i, $n := .}}{{if $i}}, {{end}}<code>{{$n}}</code>{{end}}{{end}}</p>{{end}}
 {{with .Patch}}<div class="advisory-patch"><p><strong>Version to patch</strong></p>{{range .Sources}}<p>{{.}}</p>{{end}}{{range .Warnings}}<p class="warning">{{.}}</p>{{end}}
@@ -321,6 +324,13 @@
 </details>
 {{end -}}
 {{define "overviewRow"}}{{$p := .P}}<tr><td><a href="#project-{{.I}}-{{$p.Ecosystem}}">{{$p.Dir}}</a></td><td>{{$p.Name}}</td><td>{{$p.Language}}</td><td>{{$p.Tool.Name}} {{$p.Tool.Version}}</td><td>{{$p.Status}}</td><td>{{if or (eq $p.Status "audited") $p.Libraries}}{{template "counts" (projectCounts $p)}}{{else}}—{{end}}</td><td>{{if or (eq $p.Status "audited") $p.Libraries}}{{fixes $p.Libraries}}{{else}}—{{end}}</td></tr>{{end -}}
+{{define "publisherMark"}}{{with .}} · <a href="{{.URL}}">{{.Mark}}</a>{{end}}{{end -}}
+{{define "publisherNote"}}{{if not .Complete}} {{.Short}} <a href="#publisher-check">Publisher advisories</a>.{{end}}{{end -}}
+{{define "publisherNames"}}{{range $i, $n := .}}{{if $i}}, {{end}}<code>{{$n}}</code>{{end}}{{end -}}
+{{define "publisherCheck"}}<h3 id="publisher-check">Publisher advisories</h3><p>{{.Verdict}}</p>{{if .Asked}}<p>{{.Condition}}</p>
+{{with .NotChecked}}<h4>Not checked</h4><ul>{{range .}}<li>{{.Reason}} ({{len .Names}}): {{$names := capStrings .Names}}{{template "publisherNames" $names.Shown}}{{with $names.Rest}}<details><summary>{{len .}} more</summary>{{template "publisherNames" .}}</details>{{end}}</li>{{end}}</ul>{{end}}
+{{with .Undecided}}<h4>Undecided</h4><p>The publisher's text does not settle whether the installed version is affected. Read the advisory.</p><ul>{{$rows := .}}{{range $i, $u := .}}{{if eq $i listCap}}</ul><details><summary>{{quantity (sub (len $rows) listCap) "more match"}}</summary><ul>{{end}}<li><code>{{$u.Package}} {{$u.Version}}</code> · {{$u.Project}} · {{$u.Severity}} · <a href="{{$u.URL}}">{{$u.ID}}</a>{{range $u.Entries}} · range as written <code>{{.Range}}</code>{{with .Patched}}, fix <code>{{.}}</code>{{end}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
+<h4>What this check can miss</h4><ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end -}}
 {{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}</li>{{end -}}
 
 {{define "runtimeRows"}}<div class="scroll"><table class="runtime-lifecycle"><thead><tr><th>Affected root</th><th>Runtime</th><th>Environment</th><th>Declaration source</th><th>Status</th><th>End</th><th>Suggested line</th><th>Evaluation runtime</th><th><abbr title="Blockers: what stops a move to the suggested line. Gaps: evidence Audit could not verify for this row.">Blockers /<br>gaps</abbr></th></tr></thead><tbody>

@@ -295,6 +295,7 @@ func TestPublisherRow(t *testing.T) {
 		want                string
 	}{
 		{"nothing cached", "audited", "offline", 0, []model.PublisherNotChecked{gap("npm", "offline")}, "missing_input"},
+		{"private packages only", "audited", "nothing_to_ask", 0, []model.PublisherNotChecked{{Project: ".", Ecosystem: "npm", Package: "x", Reason: "not_public"}}, "missing_input"},
 		{"some cached", "audited", "offline", 1, []model.PublisherNotChecked{gap("npm", "offline")}, "partial"},
 		{"only another ecosystem open", "audited", "offline", 1, []model.PublisherNotChecked{gap("php", "offline")}, "no_matches"},
 		{"no lockfile", "no_lockfile", "partial", 1, []model.PublisherNotChecked{{Project: ".", Ecosystem: "npm", Reason: "project_not_audited"}}, "missing_input"},

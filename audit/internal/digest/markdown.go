@@ -40,6 +40,7 @@ func cell(s string) string { return strings.ReplaceAll(span(s), "|", "\\|") }
 type collapse struct {
 	devNone, devNoCommand, setLines, devLeft, devNotes bool
 	devCommands                                        bool
+	publisher                                          bool
 }
 
 // view is the records of one project, indexed for rendering.
@@ -73,6 +74,7 @@ func settle(h Header, records []Record) settled {
 	var c collapse
 	data := render(h, views, c, nil)
 	steps := []func(*collapse){
+		func(c *collapse) { c.publisher = true },
 		func(c *collapse) { c.devNone = true }, func(c *collapse) { c.devNoCommand = true },
 		func(c *collapse) { c.setLines = true }, func(c *collapse) { c.devLeft = true },
 		func(c *collapse) { c.devNotes = true },
@@ -131,7 +133,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	}
 	w("# Dependency audit digest\n\n")
 	w("%s · generated %s · audit %s · evaluator %s\n", span(FormatID), span(h.GeneratedAt), audit, span(h.Evaluator))
-	w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.\n")
+	w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it, except where it names advisories.\n")
 	w("%s\n", orderLine())
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
@@ -144,6 +146,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	}
 	writeSets(&b, views, c)
 	writeLeftOpen(&b, views, c)
+	h.Publisher.write(&b, c.publisher)
 	w("## Not shown\n\n")
 	if len(applied) == 0 {
 		w("- Nothing collapsed by the overflow rules.\n")
@@ -244,6 +247,7 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	} else {
 		w("Decision set: %s. Open their records; every other row is complete here.\n\n", strings.Join(clauses, "; "))
 	}
+	w("%s\n\n", h.Publisher.Verdict)
 	unknownBand := false
 	for _, bands := range table {
 		unknownBand = unknownBand || bands["unknown"] > 0
@@ -371,7 +375,7 @@ func conditions(h Header, views []view) []Condition {
 	}
 	units := quantity(h.Records, "affected package version") + "; " + quantity(h.Advisories, "advisory") + "; " +
 		quantity(h.AdvisorySets, "advisory ID set") + "; " + quantity(h.Occurrences, "occurrence") + "."
-	for _, c := range []Condition{{Term: "Advisory sources", Text: sources}, {Term: "Usage scan", Text: usageConditions(views) + "."},
+	for _, c := range []Condition{{Term: "Advisory sources", Text: sources}, {Term: PublisherTerm, Text: h.Publisher.Condition}, {Term: "Usage scan", Text: usageConditions(views) + "."},
 		{Term: "Vendored contents", Text: vendored}, {Term: "Limits", Text: limits}, {Term: "Other units, not used below", Text: units}} {
 		c.Sep, c.Plain, c.Project = ": ", c.Text, -1
 		out = append(out, c)

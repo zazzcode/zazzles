@@ -222,7 +222,9 @@ func TestRunState(t *testing.T) {
 		{packages(), false, "done"}, {packages(Checked), false, "done"}, {packages(Checked), true, "partial"},
 		{gap, false, "partial"}, {private, false, "partial"}, {packages(Checked, NoRepository), false, "partial"},
 		{packages(Checked, Failed), false, "partial"}, {packages(NoRepository, Failed), false, Failed},
-		{packages(NoAccess), false, Failed}, {Saved{NotPublic: []Private{{}}}, false, Failed}, {Saved{Gaps: []Gap{{}}}, false, Failed},
+		{packages(NoAccess), false, Failed}, {Saved{NotPublic: []Private{{}}}, false, NothingToAsk}, {Saved{Gaps: []Gap{{}}}, false, Failed},
+		{Saved{NotPublic: []Private{{}}, Gaps: []Gap{{Reason: InventoryPartial}}}, false, NothingToAsk},
+		{Saved{NotPublic: []Private{{}}, Gaps: []Gap{{Reason: ProjectNotAudited}}}, false, Failed},
 		{packages(Checked, Failed, RateLimited), false, RateLimited}, {packages(Failed, RateLimited, Offline), false, Offline},
 	} {
 		if got := tc.saved.State(tc.undecided); got != tc.want {

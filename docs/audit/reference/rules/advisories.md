@@ -4,7 +4,7 @@
 
 ## Advisory enrichment
 
-[Four public advisory sources](#four-public-advisory-sources) · [Source provenance](#source-provenance) · [CVSS ordering and the CI gate](#cvss-ordering-and-the-ci-gate) · [Known exploitation and EPSS](#known-exploitation-and-epss) · [Missing advisory evidence](#missing-advisory-evidence) · [Mechanisms, functions, and NVD links](#mechanisms-functions-and-nvd-links) · [Exact fixed releases](#exact-fixed-releases) · [Offline and cached results](#offline-and-cached-results) · [NVD access and retries](#nvd-access-and-retries)
+[Four public advisory sources](#four-public-advisory-sources) · [Publishers' own advisories](#publishers-own-advisories) · [Source provenance](#source-provenance) · [CVSS ordering and the CI gate](#cvss-ordering-and-the-ci-gate) · [Known exploitation and EPSS](#known-exploitation-and-epss) · [Missing advisory evidence](#missing-advisory-evidence) · [Mechanisms, functions, and NVD links](#mechanisms-functions-and-nvd-links) · [Exact fixed releases](#exact-fixed-releases) · [Offline and cached results](#offline-and-cached-results) · [NVD access and retries](#nvd-access-and-retries)
 
 ### Four public advisory sources
 
@@ -20,6 +20,61 @@ without sending target files, package names, or versions. A project in which the
 tool found no advisory sends no identifier, so the run conditions state each source as `none to
 look up: no advisories found`, which does not limit trust; `no captured advisory lookups` remains
 for a project that was not audited or whose lookups were not recorded.
+
+### Publishers' own advisories
+
+The people who publish a package often announce a security problem in their own GitHub repository
+first. The public databases can list it days later, or never. An audit in between says that the
+package has no known advisory.
+
+With `--publisher-advisories`, Audit asks the repository behind every installed public package,
+direct and transitive, for its published advisories. It covers npm, pnpm, Yarn, Python and PHP.
+
+**Example.** A project has `urllib3` 2.8.0. The audit tool reports nothing. The `urllib3` repository
+lists a high advisory for 2.8.0 that 2.8.1 fixes. Audit adds the finding, marks it `publisher only`
+with a link to the publisher's page, and names 2.8.1 as the fix. It counts for `--fail-on` like any
+other finding.
+
+The report, the digest and the summary mark each such advisory:
+
+| Mark | Meaning |
+|---|---|
+| `publisher only` | OSV does not have this advisory |
+| `from the publisher` | OSV has it too, but the audit tool did not report it for this version |
+| `from the publisher, not compared with OSV` | OSV was not asked or did not answer |
+
+The verdict and the run conditions say how far the check came:
+
+| State | Meaning |
+|---|---|
+| Complete | Every installed package was checked and every advisory could be decided |
+| Not complete | Some were checked. The rest is listed with a reason |
+| Stopped by GitHub's rate limit | A later run goes on from the shared cache |
+| Failed | The network was allowed, but no package could be checked |
+| Offline | `--offline`, and at least one package had no saved answer |
+| Nobody to ask | No installed package is proven to come from a public registry. This is no failure |
+| Not checked | The flag was not used, or the results are from before the check existed |
+
+**"Not checked" is not "none".** A package without a check can have an advisory that nobody showed you.
+*Coverage and limits* in `report.html` names every such package with its reason, and what a complete
+check can still miss. *Undecided* means that the publisher's text does not settle whether your
+version is affected.
+
+Audit does not recommend a release that a publisher's advisory covers. One case stays: when the audit
+tool's own fix is an upgrade of a parent package, that version is shown with the advisories it
+leaves open.
+
+**What leaves the machine.** Public package names go to `registry.npmjs.org` and `pypi.org` to find the
+repository. Public repository names, and for some packages the public package name, go to
+`api.github.com`. Versions, private names, your code and your project's name are not sent. A package that is
+not proven public is never asked about.
+
+**What we recommend.** Use the flag when you plan updates, and again after them. Read the undecided
+advisories yourself. For more than about 60 repositories, set `ZAZZLES_AUDIT_GITHUB_TOKEN` to a GitHub
+token without any permission: GitHub answers 60 requests an hour without a token and 5,000 with one.
+
+**Why.** The publisher knows first. Naming what was not checked keeps a short list from looking like a
+clean one.
 
 ### Source provenance
 

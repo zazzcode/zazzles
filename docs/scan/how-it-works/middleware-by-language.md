@@ -2,7 +2,7 @@
 
 [How Code Scan works](../how-it-works.md) · [The routes of a middleware](middleware-routes.md) · Next: [Following values](following-values.md)
 
-**In each language Code Scan saves the lines that hand over a function of the project. The form of such a line does not say when the function
+**In each language Code Scan saves lines that hand over a function of the project, but not every one. The form of such a line does not say when the function
 runs.** This page lists the forms that are saved and those that are not. The scan looks for weaknesses inside the function whether its line is
 saved or not, but [some HTML is missed](#html-that-is-missed).
 
@@ -20,8 +20,11 @@ object, as in `app.use(check)`. A tie is not a call: Express runs `app.use(check
 **The result of a call:** a weakness in the returned function stands under its own entry, `(no name)` with file and line when it has no name.
 The report says there: "Registered function `limit()`, its result handed to `app`".
 
-**Only counted:** a line on an object that the function gets as a parameter, as in `function init (app) { app.use(audit) }`, when no route is
-registered on it there. A value that leads to no function, such as `cors()`, is counted when another line on the object is saved.
+**A line on a parameter,** as in `function init (app) { app.use(audit) }`, is saved when the project calls `init(app)` by that name and this `app`
+has a route or another saved line. The report then says "Routes: not established". Otherwise it names no line, as with `mw.init(app)`,
+`require('./init')(app)` or a second function between the two. A command in `audit` is found in both cases.
+
+**Only counted:** a value that leads to no function, such as `cors()`, is counted when another line on the object is saved.
 
 ## HTML that is missed
 

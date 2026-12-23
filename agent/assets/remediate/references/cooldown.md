@@ -2,7 +2,7 @@
 
 A release that is a few hours old can be harmful, and nobody has noticed yet. So take
 no release that is younger than the cooldown period: 24 hours, or longer when the
-project sets a longer one.
+project's preferences or its package manager settings say so.
 
 ## Set the limit for every command that chooses versions
 

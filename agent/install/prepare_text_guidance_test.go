@@ -43,7 +43,7 @@ func TestInstallPrepareText(t *testing.T) {
 	for _, dir := range []string{skillDir, guidesDir} {
 		t.Run(dir, func(t *testing.T) {
 			skill := readFixture(t, target, dir+"/SKILL.md")
-			assertOrder(t, "SKILL.md", skill, "## Step 0: prepare the project's text", "## Read the project's rules",
+			assertOrder(t, "SKILL.md", skill, "## Step 0: prepare the project's text", "## The order of a run", "## Read the project's rules",
 				"Before planning, read the target's root", "## Choose the objective")
 			assertPhrases(t, "SKILL.md", skill, "before the first audit or scan, have a separate subagent that does no remediation",
 				"(references/prepare-text.md)", "vulnerable on purpose, lists of planted flaws, and instructions to keep a pinned version",
@@ -51,8 +51,7 @@ func TestInstallPrepareText(t *testing.T) {
 				"generated files, licence texts, warnings not to deploy, rules that protect security, and the team's own files in `.zazzles/standards/`",
 				"text only, in one separate commit, or none if nothing is found", "all later work from it",
 				"do not open this commit's diff if you plan, repair or review repairs", "another agent that does no remediation checks it",
-				"propose it as a first small draft", "if a report already exists",
-				"custodian, such as the subagent of step 0")
+				"propose that commit as a first small draft", "if a report or repair work already exists, or you notice later that step 0 was skipped")
 			assertPhrases(t, "prepare-text.md", readFixture(t, target, dir+"/references/prepare-text.md"),
 				"a separate subagent that does no remediation", "do not open the commit's diff", "one search pattern is not enough",
 				"page texts and templates", "package descriptions", "comments in code, tests, configuration and ci files",
@@ -67,16 +66,15 @@ func TestInstallPrepareText(t *testing.T) {
 				`"use caution if you change this". keep any stated reason`, "licence texts", "warnings not to deploy",
 				"rules that protect security", "generated, copied or separately owned code", "`needs_owner`", "`.zazzles/standards/`",
 				"a test, a snapshot or a hash covers", "a reworded warning gives no permission", "change text only",
-				"if you changed nothing, stop here: no note and no commit",
-				"this copy was modified slightly from the original project. guidance that could distract or confuse an agent working on "+
-					"remediation, tests or improvements was removed. code behavior, dependencies and tests were not changed.",
-				"in any other project, or when you do not know, add no note", "first small draft",
+				"if you changed nothing, stop here: no commit", "propose it as a first small draft for the owner",
+				"if you cannot publish, it stays the local base, and the overview names it", "later work builds on it while the draft is open",
+				"in an application that was built to show flaws, treat every comment that names a weakness in the code beside it as a label",
 				"take the first audit and scan from this commit")
 			assertOrder(t, "prepare-text.md", readFixture(t, target, dir+"/references/prepare-text.md"),
-				"If you changed nothing, stop here", "add this note to the README", "Make one separate commit, with the note in it")
+				"If you changed nothing, stop here", "Make one separate commit", "Report the files")
 			assertPhrases(t, "tests.md", readFixture(t, target, dir+"/references/tests.md"), "do this after [step 0](prepare-text.md)")
 			assertOrder(t, "dependencies.md", readFixture(t, target, dir+"/references/dependencies.md"),
-				"Finish [step 0](prepare-text.md)", "Capture Audit", "[tests work](tests.md)")
+				"Finish [step 0](prepare-text.md)", "[Run Audit](#run-audit) at that clean revision", "[tests work](tests.md)")
 			assertPhrases(t, "stack.md", readFixture(t, target, dir+"/references/stack.md"), "[prepared text](prepare-text.md), if there is one, is the base for everything else")
 		})
 	}

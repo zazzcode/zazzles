@@ -22,7 +22,7 @@ func TestInstallTestsFirst(t *testing.T) {
 		file string
 		want []string
 	}{
-		{"SKILL.md", []string{"[working tests](references/tests.md) come before it", "no package upgrade does, except the test tool's", "[working tests first](references/tests.md)"}},
+		{"SKILL.md", []string{"[working tests](references/tests.md), a needed", "come before it. no package upgrade that depends on the runtime does, except the test tool's", "[working tests first](references/tests.md)"}},
 		{"references/dependencies.md", []string{"make the [tests work](tests.md) before the first upgrade", "or on the last of the [tests and removals drafts](stack.md#choose-review-units) when there is one"}},
 		{"references/stack.md", []string{"put [working tests](tests.md) first", "or when sibling drafts follow", "that layer is the tests draft", "that draft is then the base for the runtime layer"}},
 		{"references/runtimes.md", []string{"after the [tests work](tests.md)", "or on the last of the [tests and removals drafts](stack.md#choose-review-units) when there is one"}},
@@ -32,7 +32,7 @@ func TestInstallTestsFirst(t *testing.T) {
 		{"references/tests.md", []string{
 			"indexed standards for tests say (starters `.zazzles/standards/writing-tests.md`", "repair the setup without changing application code",
 			"every later draft builds on the first one", "succeeds with zero tests counts as no tests", "change no application code",
-			"the new suite must fail", "upgrade the tool and the runtime in the same draft", "base the independent units on it too", "on the old version, before any upgrade",
+			"the new suite must fail", "upgrade the tool and the runtime in the same draft", "base the independent units on it too. in that case the removals of unused packages come first", "if no test runs there, they come directly after this draft", "on the old version, before any upgrade",
 			"cover only the code that uses a package that will change", "missing, empty and wrong-typed input",
 			"what the application does today", "every later draft must be able to run these tests",
 			"on the base or the original base, use this draft", "before it removes or upgrades anything",

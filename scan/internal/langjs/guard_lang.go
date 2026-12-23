@@ -81,18 +81,25 @@ func (m *sourceModule) nodeProcessExit(call *sitter.Node) bool {
 }
 
 // jsHelperCallSites lists the calls to a locally declared helper made from the
-// supplied handler bodies of the same module, excluding the helper itself.
+// supplied handler bodies of the same module, or from the function of a function entry,
+// excluding the helper itself.
 func jsHelperCallSites(m *sourceModule, context []analysis.Evidence, helper *sitter.Node) []*sitter.Node {
 	name := localFunctionName(m, helper)
 	if name == "" {
 		return nil
 	}
 	var sites []*sitter.Node
+	bodies := []analysis.Span{m.claimBody}
 	for _, e := range context {
-		if e.Kind != "handler" && e.Kind != "path_handler" {
+		if e.Kind == "handler" || e.Kind == "path_handler" {
+			bodies = append(bodies, e.Span)
+		}
+	}
+	for _, at := range bodies {
+		if at.File != m.file {
 			continue
 		}
-		if body := parse.NodeAt(m.tree.RootNode(), e.Span.StartByte, e.Span.EndByte); body != nil && e.Span.File == m.file {
+		if body := parse.NodeAt(m.tree.RootNode(), at.StartByte, at.EndByte); body != nil {
 			walkCalls(body, func(c *sitter.Node) {
 				if fn := c.ChildByFieldName("function"); fn != nil && fn.Kind() == "identifier" && fn.Utf8Text(m.src) == name && !(c.StartByte() >= helper.StartByte() && c.EndByte() <= helper.EndByte()) {
 					sites = append(sites, c)

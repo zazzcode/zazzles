@@ -68,6 +68,25 @@ dependency audit does not assess source-code reachability. The usage scan is a h
 whether project files reference a declared dependency, at three levels (`referenced`,
 `not-found`, `inconclusive`); it does not show that vulnerable code is or is not reached.
 
+**A clean result names what Audit could not check.** After "No known advisories found." the reports
+add the most important of these reasons for the clean projects, and how many more there are:
+
+1. With `--scope dev`: Audit does not know the scope of some packages, such as all packages of a
+   `uv.lock`. It counts them as production packages, so their advisories are not in the result.
+2. A requirements file has no list of what its packages bring in. Audit checks only the listed ones.
+3. An `osv-scanner.toml` can tell OSV-Scanner to ignore packages or advisories.
+4. `yarn.lock` holds packages from a source that Audit does not read.
+5. `package.json` declares packages that Audit does not find in `yarn.lock`.
+6. Requirements files were skipped because a lockfile is present.
+7. With `--scope prod`: Audit does not follow what a git or URL package in `yarn.lock` brings in. If
+   otherwise only development packages need the same package, Audit counts it as a development
+   package, so its advisories are not in the result.
+
+Example, for a `requirements.txt` that lists only `flask`: "No known advisories found. Not checked:
+the packages that the listed ones bring in, if the requirements files do not list them." Audit does
+not know whether the file is complete, so a complete file gets the same sentence. Limits that are not
+about coverage, such as an untested tool version, stay in the list of limits only.
+
 **What we recommend.** Read coverage and limits before treating an empty report as evidence about the project.
 
 **Why.** The advisory result covers the dependencies and tool data available to that run.

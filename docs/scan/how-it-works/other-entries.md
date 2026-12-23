@@ -173,7 +173,9 @@ What a model sends to a tool can come from a web page or a document that the mod
 - a value that the constructor of a class sets, that is changed under a condition (`if (!ok(job.cmd)) job.cmd = 'ls'`), or whose method gets a
   callback (`job.list.forEach(check)`);
 - a value that reaches the call as the result of a method whose code was not read: `exec('ls ' + job.list.join(' '))`. The scanner has no list
-  of harmless methods; only `trim`, `slice`, `substring`, `substr` and `replace` are followed.
+  of harmless methods; only `trim`, `slice`, `substring`, `substr` and `replace` are followed;
+- a value that reaches the call as the result of a function that comes with it (`const { load } = job; exec(load('x'))`), of `new`, also
+  `fetch(new URL(job.url))`, of `yield`, of `String(...)` or of a copy through JSON.
 
 **Not found:**
 

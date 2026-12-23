@@ -108,6 +108,21 @@ func TestJSFunctionEntryWithUnreadCode(t *testing.T) {
 				t.Fatalf("got %s: %+v", got, u.Assessment)
 			}
 		})
+		for name, source := range map[string]string{
+			"a function as a parameter":             "function job (m, load) { " + fmt.Sprintf(f.call, "load().cmd") + " }",
+			"a function in a destructured argument": "function job ({ load }) { " + fmt.Sprintf(f.call, "load().cmd") + " }",
+			"a function in a helper":                "function run (v) { const { load } = v; " + fmt.Sprintf(f.call, "load('x').cmd") + " }\nfunction job (m) { run(m) }",
+			"a value that the caller sends":         "function * job (m) { const c = yield m.a; " + fmt.Sprintf(f.call, "c") + " }",
+		} {
+			for _, unread := range []string{"cannot_tell", "value_unchanged"} {
+				t.Run(f.kind+"/"+name+"/"+unread, func(t *testing.T) {
+					u := functionEntryStatus(t, source+"\non(job)\n", f.kind, "unsafe", unread)
+					if got := u.Assessment.FindingStatus; got != "needs_evidence" {
+						t.Fatalf("got %s: %+v", got, u.Assessment)
+					}
+				})
+			}
+		}
 		for name, body := range map[string]string{
 			"a method of the value":       fmt.Sprintf(f.call, "m.a.clean()"),
 			"a method of a member":        "const { a } = m; " + fmt.Sprintf(f.call, "a.clean()"),
@@ -116,6 +131,12 @@ func TestJSFunctionEntryWithUnreadCode(t *testing.T) {
 			"a variable written":          "let a = m.a; if (m.b) a = 'x'; " + fmt.Sprintf(f.call, "a"),
 			"a part added":                "let a = m.a; if (m.b) a += 'x'; " + fmt.Sprintf(f.call, "a"),
 			"a member read by a name":     "clean(m.b); const k = 'b'; m.d = m[k]; " + fmt.Sprintf(f.call, "m.d.e"),
+			"a function of the value":     "const { load } = m; " + fmt.Sprintf(f.call, "load('x').cmd"),
+			"a method in a variable":      "const f = m.a.clean; " + fmt.Sprintf(f.call, "f()"),
+			"a method text in a variable": "const a = m.a; " + fmt.Sprintf(f.call, "a.toString()"),
+			"a class that gets the value": fmt.Sprintf(f.call, "new pkg.Clean(m.a).value"),
+			"a class before a variable":   "const c = new pkg.Clean(m.a); " + fmt.Sprintf(f.call, "c.value"),
+			"a long way to a function":    "let c = m.a" + strings.Repeat(" + 'x'", 70) + "; c = new pkg.Clean(c); " + fmt.Sprintf(f.call, "c"),
 			"a check of each part":        "m.a.split(',').forEach((x) => { if (!clean(x)) throw 1 }); " + call,
 			"a call beside a copy":        "const { a } = m; clean(m.a); " + fmt.Sprintf(f.call, "a"),
 			"a call that gets the parent": "clean(m.d); " + fmt.Sprintf(f.call, "m.d.a"),

@@ -21,7 +21,8 @@ type claimBody struct {
 
 // functionBody returns the body of the function that the project does not call, as the
 // handler of a route is the body that a claim reads. It returns nil for every other entry,
-// when a part of the way to the operation stands in another function (direct), when the
+// when a part of the way to the operation stands in another function (direct), when a step of
+// the value on that way is of a kind that is not read (stepsRead), when the
 // value is changed or read in a way that is not followed (unfollowed), and when a statement
 // of the body is not understood (controlContextAnchored): such a record keeps its missing
 // control flow, so no answer makes it a finding.
@@ -35,7 +36,7 @@ func (s *moduleSet) functionBody(u *analysis.CandidateUse, entry analysis.EntryP
 		return nil
 	}
 	b := &claimBody{m: m, fn: fn, body: fn.ChildByFieldName("body")}
-	if !b.direct(s, u) || b.unfollowed(s, u) {
+	if !b.direct(s, u) || !s.stepsRead(u) || b.unfollowed(s, u) {
 		return nil
 	}
 	at := parse.Span(m.file, b.body)
@@ -90,6 +91,47 @@ func (b *claimBody) direct(s *moduleSet, u *analysis.CandidateUse) bool {
 		}
 	}
 	return found
+}
+
+// readSteps are the kinds of steps (analysis.Dependency.Transfers) that a value of a function
+// entry may take to the operation: syntax of the language, whose meaning is known. A call is
+// the one other kind, because unreadResults names it unless its result is followed. Each kind
+// that is not here, also one that is added later, keeps the record in Review.
+var readSteps = map[string]bool{
+	"assignment": true, "await": true, "conditional_value": true, "field_projection": true,
+	"parameter_binding": true, "property_read": true, "return_value": true,
+	branchTruePrecondition: true, branchFalsePrecondition: true,
+	"call_argument_dependency": true,
+}
+
+// readExpressions are the nodes that a step of the kind expression may have. The kind covers
+// each node that has no kind of its own, also new Clean(m.a) and yield, which run other code.
+var readExpressions = map[string]bool{
+	"array": true, "pair": true, "spread_element": true, "parenthesized_expression": true,
+	"binary_expression": true, "unary_expression": true, "sequence_expression": true,
+	"template_string": true, "template_substitution": true,
+	"as_expression": true, "satisfies_expression": true, "non_null_expression": true,
+}
+
+// stepsRead reports that each step of each value between the entry and the operation is of a
+// kind that is read. A value with more steps than the flow keeps has the gap transfer_limit.
+func (s *moduleSet) stepsRead(u *analysis.CandidateUse) bool {
+	for _, d := range u.Dependencies {
+		for _, t := range d.Transfers {
+			if readSteps[t.Kind] {
+				continue
+			}
+			m := s.modules[t.Span.File]
+			if t.Kind != "expression" || m == nil {
+				return false
+			}
+			n := parse.NodeAt(m.tree.RootNode(), t.Span.StartByte, t.Span.EndByte)
+			if n == nil || !readExpressions[n.Kind()] {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // insideFunction reports a function that is written inside another one, also as the method of

@@ -146,8 +146,8 @@ What a policy compares:
 - **Roles.** Evidence must exist for the roles of the record, of the selected components and of the policy itself. A missing role
   is a blocking gap.
   The control flow of a JavaScript record comes from the handler of its entry, and under a `function` entry from the body of the function (`functionBody` in
-  `langjs/function_claims.go`). That body must hold the operation, or the call of the helper on the way to it, and get the value itself, and every statement
-  of it must be followed. In a callback, in a function inside another one, for a field that the constructor sets, and after a write of the value under a condition the
+  `langjs/function_claims.go`). That body must hold the operation, or the call of the helper on the way to it, and get the value itself, every statement
+  of it must be followed, and every step of the value must be of a kind in the closed list `readSteps` there. In a callback, in a function inside another one, for a field that the constructor sets, and after a write of the value under a condition the
   record keeps its missing control flow. A template record and a query with a driver contract (`langjs/checks.go`) do not get
   it under a `function` entry, so they stay in Review.
 - **Answers against facts.** An answer that contradicts a recorded fact gives Review with a gap whose kind ends in

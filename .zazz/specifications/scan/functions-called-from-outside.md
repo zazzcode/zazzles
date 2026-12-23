@@ -171,9 +171,12 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    get the value. A call whose code is not known is asked about ([unread helper functions](unread-helper-functions.md)). The function itself must hold
    the operation, or the call of the helper on the way to it, and get the value. When it does not (a callback, a function inside another one, a field that the
    constructor sets), when a statement of the body is not followed, when the value or a member of it is written under a condition, or when a method of the value gets a
-   callback (`m.list.forEach(...)`), the record keeps its missing control flow and stays in Review. Two kinds of unread calls count:
+   callback (`m.list.forEach(...)`), the record keeps its missing control flow and stays in Review. The same holds unless each step of the value to the operation is of a
+   kind in a closed list (`readSteps` in `langjs/function_claims.go`): syntax of the language, and calls, which the next sentence covers. The result of `load()` after
+   `const { load } = m`, of `new Clean(m.a)` or of `yield`, and a kind of step that is added later, are not in it. Two kinds of unread calls count:
    a call whose arguments hold the value, a part of it, its parent or a plain copy (`const c = m.a`), and a call whose result goes on to the operation, also as a method of the
-   value (`m.a.clean()`, `m.list.join(' ')`), in the function, inside the operation or in a helper on the way. The rest is as in a route. This holds for command, path, SSRF, code, deserialization and redirect; see the known limits.
+   value (`m.a.clean()`, `m.list.join(' ')`), in the function, inside the operation or in a helper on the way. The gap
+   touches the path through the call; a value that the operation also reads beside the result is not held back (first limit below). The rest is as in a route. This holds for command, path, SSRF, code, deserialization and redirect; see the known limits.
 8. **The model follows where the scanner cannot.** A dangerous call that no entry reaches and whose value is not fixed in the code becomes a record too, under the function
    that holds it or under the file. It gets the family's question and the same second question, put to the value: "Who can set the value that this call receives?", with the same four answers and the status table of rule 7.
    Go sends the call, its function and the definitions that they use. This settles `this.ctx.query.d` of a base class from a package, a store for the request, and a value that is kept and used later,
@@ -247,10 +250,13 @@ language link here and keep only their own limits.
   A prototype write has its control flow, but the gap `key_control_unknown` (`langjs/pollution.go`) stays, which the same code in a route does not have.
 
 - **Some unread checks do not keep a record in Review, in a function as in a route:**
+  - a call that gets the value, when the operation also reads the value directly beside its result: `const n = must(m.a); exec('ls ' + n + ' ' + m.a)`, `exec(ok(m.a) && 'ls ' + m.a)`;
   - a check in a helper whose result does not go on to the operation: `check(m.a)`, when `check` calls the unread `ok(v)`;
   - a check of a variable that is no plain copy: `let c; c = m.a; ok(c)`, or `ok(c)` after `const c = m.a || ''`, `const c = { a: m.a }` or `const c = m.a as string`;
   - a check of each item in a loop, or after a spread: `[...m.list].forEach(ok)`;
-  - `new Check(m.a)`, a method of the value whose result is not used (`m.a.check()`), and a default parameter (`(m, a = clean(m.a))`);
+  - a method of the value whose result does not go on to the operation: `m.a.check()`, or one that only decides, such as `m.a.ok() && exec('ls ' + m.a)` or
+    `const y = m.valid(); if (!y) return` (`if (!m.a.ok()) return` is recorded as a guard);
+  - `new Check(m.a)` whose result does not go on to the operation, and a default parameter (`(m, a = clean(m.a))`);
   - every call after the first `.query(...)` or `insertOne(...)` of the function.
 
   A guard two helpers before the operation, or before a helper in another file, is shown but not recorded as a guard.

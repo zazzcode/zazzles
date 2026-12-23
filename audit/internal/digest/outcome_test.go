@@ -274,9 +274,10 @@ func TestConsoleLineWithoutCopies(t *testing.T) {
 			{Dir: "c", Ecosystem: "python", State: stateNoCopies, outcome: projectOutcome{status: "failed", advisories: map[string]string{"x": "high"}}},
 			{Dir: "d", Ecosystem: "yarn", State: stateNoCopies, Reason: "companion_limit", outcome: projectOutcome{status: "audited"}},
 			{Dir: "e", Ecosystem: "php", State: stateNoCopies, Reason: "not_requested", outcome: projectOutcome{status: "excluded"}},
+			{Dir: "f", Ecosystem: "python", State: stateNoCopies, outcome: projectOutcome{status: "failed", some: true}},
 		}}.ConsoleLine(nil, "out/digest.md"),
 			"1 affected copy in computed projects (1 prod): 0 planned in 0 rows, 1 left; `a` (php): 1 advisory, copies not counted; `b` (npm) not audited; " +
-				"`c` (python): 1 advisory, copies not counted, not fully audited; `d` (yarn): no known advisories, copies not counted (companion_limit). See out/digest.md"},
+				"`c` (python): 1 advisory, copies not counted, not fully audited; `d` (yarn): no known advisories, copies not counted (companion_limit); `f` (python): no known advisories, copies not counted, not fully audited. See out/digest.md"},
 		// Copies were read, but the audit failed or no copy could be matched to the advisory.
 		{Header{Projects: []ProjectHeader{{Dir: ".", Ecosystem: "npm", State: 1, outcome: projectOutcome{status: "failed", reason: "npm audit timed out"}}}}.ConsoleLine(nil, "out/digest.md"),
 			"Not audited: `npm audit timed out`. This is not a clean result. See out/digest.md"},

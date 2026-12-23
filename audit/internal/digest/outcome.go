@@ -468,7 +468,7 @@ func (h Header) uncountedClauses() string {
 			continue
 		}
 		clause := projectNames([]ProjectHeader{p})
-		if p.NothingChecked() {
+		if p.NothingChecked() && !p.outcome.some {
 			clauses = append(clauses, clause+" not audited")
 			continue
 		}

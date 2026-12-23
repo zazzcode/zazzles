@@ -21,7 +21,7 @@ func TestHelp(t *testing.T) {
 	}
 	for _, command := range commands {
 		got := expect(t, 0, testEnv(), command, "--help")
-		if !strings.Contains(strings.ToLower(got.stdout), "usage") || got.stderr != "" {
+		if !strings.Contains(strings.ToLower(got.stdout), "usage") || strings.Contains(got.stdout, `"error"`) || got.stderr != "" {
 			t.Errorf("audit %s --help: %+v", command, got)
 		}
 	}

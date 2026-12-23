@@ -55,6 +55,11 @@ paid test of 300 requests passes, with its rule written before. The same test co
 weak one. On the 19 applications about 920 calls would be open, against 1,581 requests today. In a sample of 60, a value from outside arrives
 in 4. No answer of the model to such a question was measured yet.
 
+**The rule of that test, for each of the two questions:** at least 31 of 34 lost programs found, at most 3 of 34 harmless twins marked, at least
+18 of 20 weak functions of the sample applications with the right line, at most 2 of 20 safe ones marked, and all but one of 44 repeated
+requests answered the same. The programs, and what each should give, are in
+[issue 605](https://github.com/zazzcode/zazzles/issues/605).
+
 This is also why the rule for HTML that a function returns was
 [stopped](../tried-and-dropped.md#finding-the-weak-code): it is one more rule that recognizes a weakness by its shape.
 
@@ -67,4 +72,5 @@ This is also why the rule for HTML that a function returns was
 - **The 920 calls come from a rough list,** and the OpenGrep numbers from one run, with rules by the same agent. Nobody repeated either.
 - **Not covered:** functions that no route calls, values that pass through several files, and weaknesses without a dangerous call, such as a missing
   check of the owner.
-- The programs are kept outside the repository. Making them a test is the first proposed step.
+- The programs are not in the repository. Their generators are in [issue 605](https://github.com/zazzcode/zazzles/issues/605). Making them a
+  test is the first proposed step.

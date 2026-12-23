@@ -136,6 +136,9 @@ func TestNPMInstall(t *testing.T) {
 	delete(install, "node_modules/uses/node_modules/loop/node_modules/bad")
 	install["node_modules/app"] = "->.."
 	c.write(t, install)
+	if err := os.MkdirAll(filepath.Join(c.dir, "node_modules/.cache/empty"), 0700); err != nil {
+		t.Fatal(err)
+	}
 	l := c.list(t)
 	if !l.Complete || len(l.Reasons) != 0 {
 		t.Fatalf("incomplete: %v", l.Reasons)

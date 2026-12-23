@@ -1,0 +1,47 @@
+# Before an upgrade
+
+[How the remediation agent works](../README.md) · [Packages and runtimes](README.md)
+
+## Make the tests work first
+
+**What the agent does.** It runs your tests on the unchanged application. It checks that they really run,
+that a wrong value makes them fail and that they cover the code that an upgrade touches. It repairs the
+test setup or adds the missing tests before the first upgrade. If your test tool does not run on the new
+runtime, the agent upgrades that tool first.
+
+**Why.** "All tests pass" means nothing when no test runs. Without working tests, nobody can see what an
+upgrade broke.
+
+**Example.** An application has no tests. The agent adds a few on the old version: the application
+starts, sign-in works, the main pages answer and a forbidden request is refused.
+
+**In the pull request.** New tests are in the first upgrade's draft, as a commit of their own, or in a
+draft before it. A test that already failed is named and explained. It is not deleted or skipped.
+
+**Can you change it?** You decide how tests are written, with your preferences and your
+[standard for writing tests](../../../agent/install/standards/writing-tests.md). You cannot switch off
+the step.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/tests.md)
+
+## Upgrade an old runtime first
+
+**What the agent does.** It checks your Node.js, Python and PHP versions in every run, even when Audit
+found no weak package. A version that gets no more security fixes is upgraded before the packages that
+depend on it. Other package upgrades do not wait for this. The agent uses the version that Audit
+suggests.
+
+**Why.** A runtime without support gets no more security fixes. It also decides which package versions
+can be installed.
+
+**Example.** Your image uses a Node.js version that is out of support. The agent moves the image, the
+hosted checks and the version files together. Then it chooses the packages that need the newer version.
+
+**In the pull request.** You see the old and the new version, the dates when support ends and the tests on the
+new version. If the agent took another version than Audit suggested, it gives the reason.
+
+**Can you change it?** You cannot switch off the check. If your hosting supports only some versions, write
+that in your project's instructions. The agent can then take Audit's second choice and record why.
+
+[How Audit judges runtimes](../../audit/reference/rules/lifecycle.md) ·
+[Instructions for the agent](../../../agent/assets/remediate/references/runtimes.md)

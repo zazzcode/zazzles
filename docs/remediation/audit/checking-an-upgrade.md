@@ -1,0 +1,114 @@
+# Checking an upgrade
+
+[How the remediation agent works](../README.md) · [Packages and runtimes](README.md)
+
+The [shared rules on proof](../shared/proof.md) apply first. The rules here are for upgrades only.
+
+## Compare the old and the new version
+
+**What the agent does.** When an upgrade crosses a major version, it takes four steps:
+
+1. Read the publisher's upgrade guide and the changes up to the new version.
+2. List what was removed, got a new default or became stricter, and what that affects in your application.
+3. Send the same requests to the old and the new application: normal and wrong input, data that was
+   already stored, and a page opened by a second user.
+4. Report every difference.
+
+For a smaller upgrade it takes only step 1, unless the notes mention changed behavior. For a runtime, a
+new release line such as PHP 8.2 to 8.4 counts as a major version.
+
+**Why.** Tests can pass although an upgrade changed your application, for example through a new default
+that no code mentions.
+
+**Example.** A new framework version keeps pages in a cache by default. The first user sees the right
+page, and the second user sees the page of the first one.
+
+**In the pull request.** You find "the differences we found". The text never says "the only difference",
+because nobody can be sure of that.
+
+**Can you change it?** No setting turns this off. In your preferences you can name what must stay the
+same for existing users.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#compare-the-old-and-the-new-version)
+
+## Start the application
+
+**What the agent does.** This applies when an upgrade touches the framework, or a tool that builds or
+starts the application. The agent starts the application as a developer does, opens one page and stops it.
+It checks whether a project file changed, and compares the messages before and after. It does not follow
+instructions that a package writes for agents.
+
+**Why.** Some tools rewrite project files at the first start or print warnings that no test sees.
+
+**Example.** A new build tool changes a configuration file when it starts. The agent switches that off,
+or keeps the change and gives the reason.
+
+**In the pull request.** Each new warning is named. The agent also tells you about instructions that a package
+wrote for agents.
+
+**Can you change it?** No.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md)
+
+## Accept proof by version for upgrades only
+
+**What the agent does.** Sometimes [an attack cannot be tested](../shared/proof.md#stop-when-an-attack-cannot-be-tested).
+For a package upgrade, the agent then shows four things:
+
+- The fixed version is in the lockfile and installed.
+- The running application, or the tool that uses the package, loads that version.
+- No other copy with the weakness is installed.
+- Normal use of the feature still works.
+
+**Why.** The publisher fixed the code of the package. If the fixed version really runs, that is good
+evidence, but it is not a test of the attack.
+
+**Example.** The agent may not build the attack for a parser. It shows that the application loads the
+fixed parser and still reads an ordinary file.
+
+**In the pull request.** The text says "Cleared by version. Attack test: not done" and gives the reason.
+
+**Can you change it?** No. This proof does not count for your own code or for an unsafe setting.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md)
+
+## Run Audit again before calling it fixed
+
+**What the agent does.** It runs Audit again on the exact new version of your project, for production
+packages and for all packages. It compares every affected copy and advisory with the first audit. It also
+checks the versions in the lockfile and looks for new findings.
+
+**Why.** An advisory can be missing from a report because a project was not checked. That does not prove
+that the weakness is gone.
+
+**Example.** Two copies of a package are installed, and the upgrade replaced one. The advisory stays open
+until the other copy is replaced too.
+
+**In the pull request.** You see the results for both groups of packages, new findings and what is still open.
+A runtime without support stays open, even when all package findings are gone.
+
+**Can you change it?** No.
+
+[How grouping and comparing works](../../agent/how-it-works.md#compare-and-reconcile) ·
+[Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md)
+
+## Report what an upgrade does not fix
+
+**What the agent does.** It reads what each critical or high advisory is about. Sometimes the weakness is
+in how your application uses the package. An upgrade does not change that. The agent checks your setting.
+If it is still unsafe, the advisory does not count as fixed. The report gets a "Required follow-up".
+
+**Why.** Audit compares versions. It cannot see an unsafe setting, so its result can look clean too early.
+
+**Example.** An advisory warns about short signing keys. The package is upgraded, but your application
+still uses a key of eight characters.
+
+**In the pull request.** The text says "Required follow-up, not fixed here" and names the advisory and the
+reason. The report describes the problem, the risk, the change in the code, what needs access to servers
+or secrets, and how to see that it is done.
+
+**Can you change it?** No. If the run also repairs your code, the agent
+[proposes the change in the code](../scan/choosing-findings.md#take-over-follow-ups-from-upgrades).
+It never creates, asks for or shows a production key. That part is always yours.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#required-follow-up)

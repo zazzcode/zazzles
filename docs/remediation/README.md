@@ -1,0 +1,125 @@
+# How the remediation agent works
+
+[Zazzles documentation](../README.md) · [Install and run it](../agent/README.md) · [Audit rules](../audit/rules.md)
+
+The remediation agent is your own coding agent, working with the `remediate` skill that Zazzles
+installs in your project. It fixes what Zazzles found and proposes each fix as a draft pull request.
+You decide what is merged.
+
+These pages explain its rules: what it does, why, what you see in a pull request and what you can
+change. To install or run it, or to look up commands and file formats, open the
+[Remediation framework](../agent/README.md) guides.
+
+## Two kinds of findings
+
+| The finding | Comes from | Open |
+|---|---|---|
+| A package with a known weakness, or a Node.js, Python or PHP version that gets no more security fixes | Dependency Audit | [Fix packages and runtimes](audit/README.md) |
+| A weakness in the code that your team wrote | Code Scan | [Fix your own code](scan/README.md) |
+
+The two are fixed in different ways, so each has its own rules. The [shared rules](shared/README.md)
+apply to both.
+
+## From start to end
+
+1. The agent prepares the project's texts and reads your team's rules.
+2. It fixes runtimes and packages first. An upgrade can change the code that a finding is in.
+3. It takes a new Code Scan of the upgraded application and repairs the application's own code.
+4. It proves each change, has it reviewed by another agent and proposes it as a draft.
+5. It reports what is fixed, what is still open and why.
+
+You can also ask for only one kind of work. Then the agent skips the other part.
+
+## Words used here
+
+| Word | Meaning |
+|---|---|
+| Advisory | A public notice that some versions of a package have a weakness |
+| Draft | A pull request that is marked as not ready to merge |
+| Decision model | An AI model that Code Scan can ask about code that its own rules cannot settle |
+| Hosted checks | Tests and other checks that run automatically on a pull request, also called CI |
+| Lockfile | The file that records the exact version of each installed package |
+| Runtime | The program that runs your application: Node.js, Python or PHP |
+| Major version | The first part of a version number. A new one can break existing code |
+| Owner | The person in your team who decides about the pull requests |
+
+## Rules at a glance
+
+Each group follows the order in which things happen.
+
+### Shared rules
+
+| Rule | In short |
+|---|---|
+| [Prepare the project's texts](shared/before-a-change.md#prepare-the-projects-texts) | Text that calls a weakness intentional is removed before the first audit or scan. |
+| [Follow the project's own rules](shared/before-a-change.md#follow-the-projects-own-rules) | Your team's rules decide how a fix is written. They cannot make a weakness acceptable. |
+| [Write a design for a large change](shared/before-a-change.md#write-a-design-for-a-large-change) | A change to shared behavior gets a reviewed design before any code. |
+| [Search for everything the change touches](shared/before-a-change.md#search-for-everything-the-change-touches) | Related packages, tests and documents change together with the code. |
+| [Run the same test before and after](shared/proof.md#run-the-same-test-before-and-after) | The test must fail on the old code and pass on the new code. |
+| [Show what stopped the attack](shared/proof.md#show-what-stopped-the-attack) | A status code such as 500 is not proof. |
+| [Test every new limit](shared/proof.md#test-every-new-limit) | The application must survive input over a new limit. |
+| [Stop when an attack cannot be tested](shared/proof.md#stop-when-an-attack-cannot-be-tested) | The agent does not look for a way around a refusal. |
+| [Keep each pull request small](shared/pull-requests.md#keep-each-pull-request-small) | One topic for each draft. A draft builds on another one only when it needs it. |
+| [Offer two solutions only when both are good](shared/pull-requests.md#offer-two-solutions-only-when-both-are-good) | Each solution gets its own draft, with a comparison and a recommendation. |
+| [Never weaken a check to get a green result](shared/pull-requests.md#never-weaken-a-check-to-get-a-green-result) | A failing check is explained and repaired, not skipped. |
+| [Have every change reviewed](shared/pull-requests.md#have-every-change-reviewed) | Another agent reviews the final version of each draft. |
+| [Leave every decision to merge to you](shared/pull-requests.md#leave-every-decision-to-merge-to-you) | The agent opens drafts only. It never marks one ready, merges or closes it. |
+| [Say what is still open](shared/pull-requests.md#say-what-is-still-open) | A problem stops only the work that depends on it, and it is reported. |
+
+### Packages and runtimes
+
+| Rule | In short |
+|---|---|
+| [Make the tests work first](audit/before-an-upgrade.md#make-the-tests-work-first) | Working tests come before the first upgrade. |
+| [Upgrade an old runtime first](audit/before-an-upgrade.md#upgrade-an-old-runtime-first) | A runtime without security fixes is upgraded before the packages that depend on it. |
+| [Follow one plan](audit/choosing-an-upgrade.md#follow-one-plan) | Audit's plan guides the work, and each step is tried before it is accepted. |
+| [Remove a package that nothing uses](audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses) | A package goes only after a search confirms that nothing uses it. |
+| [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the version that is supported longer. |
+| [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | A successful installation does not prove that a forced version works. |
+| [Compare options when no release helps](audit/choosing-an-upgrade.md#compare-options-when-no-release-helps) | The agent compares removing, replacing and rewriting what the package does. |
+| [Compare the old and the new version](audit/checking-an-upgrade.md#compare-the-old-and-the-new-version) | Four steps find what an upgrade changed in your application. |
+| [Start the application](audit/checking-an-upgrade.md#start-the-application) | After a framework upgrade, the agent starts the application as a developer does. |
+| [Accept proof by version for upgrades only](audit/checking-an-upgrade.md#accept-proof-by-version-for-upgrades-only) | When an attack cannot be tested, the loaded version is checked instead. |
+| [Run Audit again before calling it fixed](audit/checking-an-upgrade.md#run-audit-again-before-calling-it-fixed) | A missing advisory alone proves nothing. |
+| [Report what an upgrade does not fix](audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix) | An unsafe use of a package stays open as a required follow-up. |
+
+### Your own code
+
+| Rule | In short |
+|---|---|
+| [Work in the order of the report](scan/choosing-findings.md#work-in-the-order-of-the-report) | The repair that helps the most routes comes first. |
+| [Look into open questions](scan/choosing-findings.md#look-into-open-questions) | For some Review findings the agent decides whether a repair is needed. |
+| [Take over follow-ups from upgrades](scan/choosing-findings.md#take-over-follow-ups-from-upgrades) | A required follow-up gets its own draft. |
+| [Check that the weakness is real](scan/repairing-code.md#check-that-the-weakness-is-real) | The agent tries a harmless input on the old code first. |
+| [Find every caller](scan/repairing-code.md#find-every-caller) | One repair can affect many routes. Each one is checked. |
+| [Repair shared code once](scan/repairing-code.md#repair-shared-code-once) | Shared code is repaired in its own draft, before the code that calls it. |
+| [Check what an ordinary request can reach](scan/repairing-code.md#check-what-an-ordinary-request-can-reach) | A repair is not finished while one user can read another user's data. |
+| [Keep ordinary input working](scan/repairing-code.md#keep-ordinary-input-working) | A repair must not refuse input that your application uses. |
+| [Stop after three failed attempts](scan/repairing-code.md#stop-after-three-failed-attempts) | The agent undoes its change and asks the owner. |
+| [End with one of three results](scan/checking-a-repair.md#end-with-one-of-three-results) | Repaired, no change needed, or a question for the owner. |
+| [Scan again](scan/checking-a-repair.md#scan-again) | The same place is scanned again after the repair. |
+| [Call it fixed only after an independent check](scan/checking-a-repair.md#call-it-fixed-only-after-an-independent-check) | A finding that disappears is not closed by that alone. |
+
+## What you can change
+
+- **Team preferences.** `.zazzles/standards/project-preferences.md` in your project says how your team
+  writes code. An entry marked `Not decided` never stops the work.
+- **Standards.** The other files in `.zazzles/standards/` hold rules for one topic, such as tests or
+  database queries. You can edit them and add your own.
+- **Your project's instructions.** The agent also follows your contribution guide and your agent
+  instructions, also when they are stricter than these rules.
+
+[How to customize the rules](../agent/installing.md#customize-remediation-policy) has the details. No
+setting can hide a finding or switch off the proof.
+
+## When these rules do not apply in full
+
+- **Packages.** The rules cover npm, pnpm and most Yarn 1 and Yarn 4 projects. Work on Python and PHP
+  packages needs supervision: the agent tests and proposes changes, but Zazzles cannot confirm the
+  result in the same way. Read the [coverage limits](../agent/how-it-works.md#coverage-limits).
+- **Signed results.** Zazzles has steps in which each participant signs the result. They do not work
+  with an ordinary Audit run yet, so the agent reports its result
+  [as unsigned](../agent/running-a-remediation.md#signed-steps-and-a-real-capture).
+
+The exact instructions that the agent reads are in the
+[installed skill](../../agent/assets/remediate/SKILL.md).

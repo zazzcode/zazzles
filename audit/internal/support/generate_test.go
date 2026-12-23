@@ -349,6 +349,53 @@ func TestPublisherEnded(t *testing.T) {
 	}
 }
 
+// TestLeftOutLines checks a package that has none of its product's lines: it gets no date, also
+// after the snapshot was saved and read again.
+func TestLeftOutLines(t *testing.T) {
+	const purl = "pkg:npm/%40fortawesome/fontawesome-svg-core"
+	before := leftOut[purl]
+	t.Cleanup(func() { leftOut[purl] = before })
+	every := before
+	every.lines = []string{"1", "2", "3", "4", "5", "6", "7"}
+	leftOut[purl] = every
+	data, err := generate(os.DirFS(sourcesDir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		s, err := Load(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := s.Lookup(Installed{Ecosystem: "npm", Name: "@fortawesome/fontawesome-svg-core", Version: "1.2.36", Release: true, Public: true}, mustDay("2026-12-23"))
+		if got != unknown("line_not_listed") {
+			t.Errorf("got %+v", got)
+		}
+		data = s.Bytes()
+	}
+}
+
+// TestRetrieved checks that the snapshot is as old as the source that was read first, so that
+// refreshing only one source does not make it look new.
+func TestRetrieved(t *testing.T) {
+	for _, c := range []struct{ file, old, changed string }{
+		{"publishers.json", `"checked": "2026-12-23"`, `"checked": "2026-12-22"`},
+		{"sources.json", `"retrieved": "2026-12-23"`, `"retrieved": "2026-12-22"`},
+	} {
+		data, err := generate(changedSources(t, c.file, c.old, c.changed, c.file == "sources.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := Load(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s.Retrieved != "2026-12-22" {
+			t.Errorf("%s: retrieved %s", c.file, s.Retrieved)
+		}
+	}
+}
+
 func TestGenerateRejects(t *testing.T) {
 	for _, c := range []struct {
 		name, file, old, new, want string

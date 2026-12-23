@@ -83,7 +83,7 @@
           "type": "string"
         },
         "lines": {
-          "description": "Ranges of product lines the package has, each the first and the last line. Absent, the package has every line.",
+          "description": "Ranges of product lines the package has, each the first and the last line. Absent, the package has every line; empty, it has none.",
           "type": "array",
           "items": {
             "type": "array",

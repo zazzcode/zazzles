@@ -56,10 +56,11 @@ type Product struct {
 }
 
 // Package is a package URL that a source states for the product. Lines lists the ranges of
-// product lines the package has, as inclusive first and last lines; absent, it has all.
+// product lines the package has, as inclusive first and last lines; absent, it has all, and
+// empty, it has none.
 type Package struct {
 	PURL  string      `json:"purl"`
-	Lines [][2]string `json:"lines,omitempty"`
+	Lines [][2]string `json:"lines,omitzero"`
 }
 
 // Line is one release line. Until is its last day or month with security fixes, and Ended marks

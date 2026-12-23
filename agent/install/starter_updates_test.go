@@ -111,7 +111,7 @@ func TestRunsReadme(t *testing.T) {
 	assertAbsent(t, dir, readme)
 	invoke(t, source, dir, "install", "--detected")
 	requirePhrases(t, "readme", normalizedGuide(readFixture(t, dir, readme)), "git ignores this folder", "do not commit it",
-		"`audit-before/`", "`remediation-log.md`", "`review/`", "delete nothing during a run", "`.zazzles/ephemeral/`")
+		"`audit-before/`", "`remediation-log.md`", "`review/`", "delete nothing during a run", "keep `review/` as long as you work on code scan findings", "`.zazzles/ephemeral/`")
 	assertLayoutVisibility(t, dir, readme, true)
 
 	const edited = "# Our own note\n"

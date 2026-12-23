@@ -135,14 +135,13 @@ func applyInterpreterPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 			effective = false
 		}
 	}
-	if family == "redirect" && raw && control == "unknown" && senderChoosesStart(a) {
-		// The request leaves this decision to the question about the start.
-		control = "path_only"
-	}
 	if followed && senderChoosesStart(a) {
 		// The family can answer unknown because of the span that the scanner did not follow. The
 		// two questions about it settle the claim: the value passes the span without a check
 		// that limits it, and the sender chooses the start of the destination.
+		if control == "unknown" {
+			control = "path_only"
+		}
 		if restriction == "unknown" {
 			restriction = "none"
 		}

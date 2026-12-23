@@ -128,7 +128,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		}
 		search.osv = candidateOSV(project)
 		search.exactFixes = candidateExactFixes(project)
-		search.advisoryOSV = candidateAdvisoryOSV(project)
+		search.advisoryOSV = candidateAdvisoryOSV(project, search.policy)
 		search.keepTagRanges = project.Ecosystem == "python"
 		*result.EdgeGaps = search.edgeGaps(project)
 		for _, gap := range *result.EdgeGaps {

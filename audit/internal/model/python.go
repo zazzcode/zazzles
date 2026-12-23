@@ -33,6 +33,9 @@ type PythonFixEvidence struct {
 	Intervals  []PythonInterval
 	Affected   []string
 	Incomplete bool
+	// NoRange is set when a part of the tool's evidence gives no version range that can be read.
+	// Commits or a list of versions beside a readable version range do not set it.
+	NoRange bool
 }
 
 func (r PythonInterval) contains(version string) (bool, bool) {
@@ -101,6 +104,7 @@ func mergePythonAdvisory(a, b Advisory) Advisory {
 			Intervals:  append(slices.Clone(a.PythonFix.Intervals), b.PythonFix.Intervals...),
 			Affected:   append(slices.Clone(a.PythonFix.Affected), b.PythonFix.Affected...),
 			Incomplete: a.PythonFix.Incomplete || b.PythonFix.Incomplete,
+			NoRange:    a.PythonFix.NoRange || b.PythonFix.NoRange,
 		}
 	} else if a.PythonFix == nil {
 		a.PythonFix = b.PythonFix
@@ -136,12 +140,12 @@ func pythonMinimum(a Advisory, installed string) string {
 }
 
 func pythonAffected(e *PythonFixEvidence, candidate string) bool {
-	if e == nil {
-		return false
-	}
-	if e.Incomplete {
-		return true
-	}
+	return e != nil && (e.Incomplete || e.Holds(candidate))
+}
+
+// Holds reports whether a captured interval or listed version holds the candidate. It orders a
+// prerelease within an interval, while a specifier such as <2.0 leaves out 2.0rc1.
+func (e *PythonFixEvidence) Holds(candidate string) bool {
 	for _, interval := range e.Intervals {
 		if affected, known := interval.contains(candidate); affected || !known {
 			return true

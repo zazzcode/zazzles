@@ -165,6 +165,10 @@ only the baseline.
 | `+common_predicate` | Both runs provide the affected range, for example because a second unit still reports the advisory after the change. |
 | `+before_predicate` | The baseline provides the range. A live feed may stop reporting an advisory once the last affected version is upgraded. |
 
+The Python audit tools report no range. When they name no fixed release above the installed version, Audit takes the
+range from the OSV records of the advisory and all its aliases, such as `<=2.10.1`, when it
+has an end.
+
 For `+before_predicate`, the version must have changed to a non-prerelease outside
 the baseline range. Detection must be complete and comparable on both sides with
 the same detector version. The changed state must omit the advisory or report
@@ -174,7 +178,9 @@ range expansion could invalidate this conclusion.
 The row records `successor_outside_before_predicate`. A met objective relying on
 such a clear carries `before_predicate_clears`. When the evidence is insufficient,
 check for `inconclusive` reasons such as `detector_version_changed`,
-`prerelease_successor` or `predicate_changed`.
+`prerelease_successor` or `predicate_changed`. An upgrade to a Composer version
+with a suffix such as `-beta1` or `-p3`, or to a branch, is `predicate_unsupported`.
+An upgrade from such a version to a plain release can still clear.
 
 ### Objective
 

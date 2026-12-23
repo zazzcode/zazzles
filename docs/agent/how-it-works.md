@@ -193,7 +193,8 @@ says. By default it applies override rows, and removes a dependency that
 nothing in code, scripts, configuration or CI references, without an owner
 decision; trials and review still check both, and an override's trial
 exercises the callers of each dependent whose range it replaces and confirms
-clearance by recapture. Only the size of a refactor waits for the owner.
+clearance by recapture. Only the size of a refactor is a question for the
+owner. The agent asks it in the pull request and does not wait for the answer.
 Stricter project instructions take precedence.
 
 If upgrading requires caller or runtime changes, open design work with a caller

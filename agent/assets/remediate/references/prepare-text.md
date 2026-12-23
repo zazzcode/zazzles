@@ -104,7 +104,9 @@ For a list of planted flaws, report the path only, so that they do not open it.
 5. Make one separate commit, with the note in it if there is one. Outside a copy
    of a sample application, propose it as a first small draft for the owner.
 6. Report the files, the number of places of each kind and what stays, with
-   the reason. The lead writes the commit or "nothing found" in the work record.
+   the reason. The lead writes the commit or "nothing found" in the work record,
+   and the paths of the text that stays in the PR's
+   [overview](behavior.md#start-with-the-overview).
 
 Do not quote or summarize a list of planted flaws in the commit message, the
 draft's text or the report. Name only files and counts.

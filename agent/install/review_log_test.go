@@ -33,7 +33,7 @@ var reviewRules = map[string]string{
 	"only the owner":     "Only the owner answers a question.",
 	"owner's own words":  "Enter an answer only with the owner's own words for that item.",
 	"report at the end":  "At the end of every unattended run the lead writes `review report`, also when nothing is waiting.",
-	"lost log":           "When a log existed and is missing, stop and ask the owner.",
+	"lost log":           "When a log is damaged, or existed and is missing, stop the Code Scan work, put the question in the overview and continue other work.",
 	"never first_log":    "Never start a new one as `first_log` then.",
 	"answer per item":    "A question needs an answer per item, or one sentence that names several",
 	"verifier records":   "The verifier records each result with `review record` and `verified`",

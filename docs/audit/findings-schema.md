@@ -310,8 +310,12 @@ interpreter executable does not identify it. External ingest records historical 
 without assuming the current interpreter ran the saved audit.
 
 Each `python_inputs` item has a project-relative `source`, `scope` (`prod`, `dev`, or `all`
-for a lockfile), and `status` (`audited`, `unpinned`, or `failed`). Incomplete inputs carry a
-`reason`. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
+for a lockfile), and `status` (`audited`, `partial`, `unpinned`, or `failed`). Incomplete inputs carry a
+`reason`. `partial` means that Audit checked the exact pins and left out the lines in `not_audited`.
+Each of these has a `file`, a `line`, a `kind` (`vcs`, `url`, `path`, `unpinned`, `constraint`, `include` or
+`unsupported`) and, when known, the `package` and a public code `host`. These fields never copy a URL or path. The original file
+stays complete under `raw/`, so review raw evidence before sharing it.
+An `unpinned` or `failed` input can list lines too. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
 saved JSON when available. Both references use evidence `path`, `sha256`, and `scope`.
 A failed Python project can still have findings from completed inputs. The run exits 3 when
 coverage is incomplete.
@@ -400,10 +404,11 @@ enriched findings, including failed or skipped lookups.
 | `status` | One field for each source. Values are `fetched`, `not_found`, `not_applicable`, `failed`, or `skipped`, and `cached` for a lookup an offline run answered from the shared cache. The optional `reasons` map names a failed source or source and public identifier. |
 | `cve_status` | Per-`cve` status for `nvd`, `kev`, and `epss`. |
 | `tool_fix` | Original tool fix object when enrichment removes an unresolved advisory or changes the selected target. The enriched `fix.source` shows `tool`, `osv`, or `nvd`. |
+| `fix.above_last_affected` | Advisories without a fixed release that the target settles, because it is above the last version their OSV ranges affect: `id` and that version as `last_affected`. They are no longer in `fix.unresolved`. |
 
 | Source fields | Meaning |
 | --- | --- |
-| OSV `id`, `affected`, `ecosystem`, `package`, `versions` | Public OSV ID and matching package entries. Each `ranges` entry has a `type`, optional `repo`, and `events` with `introduced`, `fixed`, `last_affected`, or `limit`. |
+| OSV `id`, `affected`, `ecosystem`, `package`, `versions` | Public OSV ID and matching package entries. Each `ranges` entry has a `type`, optional `repo`, and `events` with `introduced`, `fixed`, `last_affected`, or `limit`. When the record names no fixed release for the installed version, Audit also reads the records of the aliases: `alias_records` lists them, and an entry from one names it in `record`. |
 | NVD `cve`, `url`, `analysis_status`, `published`, `last_modified`, `fixed_release` | The matched CVE, its canonical detail link, status and dates. An explicit release can carry `version` and `source_field`. |
 | `mechanism`, `affected_symbols` | Source description `text` and `source_field`, and explicitly named functions with `name`, `source_field`, and optional NVD `provider`. |
 | `cvss`, `cwe`, `references` | Score entries have `version`, `base_score` when available, `severity`, `vector`, and `source`. Reference entries contain `url` and optional `type` or `tags`. |

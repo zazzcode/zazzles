@@ -454,6 +454,14 @@ func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun) 
 		for _, a := range l.Advisories {
 			adv := compare.Advisory{IDs: a.IDs, Severity: a.Severity, Affected: a.Affected,
 				FixVersions: a.FixVersions, Source: a.Source, Title: a.Title, URL: a.URL}
+			if adv.Affected == "" && a.Source == run.PipAudit && !slices.ContainsFunc(a.FixVersions, func(fix string) bool {
+				order, known := model.ComparePythonVersions(fix, l.Version)
+				return !known || order > 0
+			}) {
+				// pip-audit gives no range. Without a later fixed release, only OSV says where it ends.
+				// OSV-Scanner has its own range, but findings.json does not hold it.
+				adv.Affected = facts.PythonAdvisoryRange(versionPolicy(p.Ecosystem), everyAliasRead(p.Ecosystem, l, a))
+			}
 			if a.Ordering != nil {
 				adv.Band = a.Ordering.Band
 			}

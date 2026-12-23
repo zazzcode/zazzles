@@ -78,6 +78,7 @@ func (b *bundle) replay() (model.Findings, error) {
 	if err != nil {
 		return model.Findings{}, err
 	}
+	keepPythonEvidence(f, &final)
 	if migrateLimits {
 		limits := slices.Clone(f.Limits)
 		for _, limit := range final.Limits {
@@ -98,6 +99,27 @@ func (b *bundle) replay() (model.Findings, error) {
 		return model.Findings{}, err
 	}
 	return b.restoreCopies(final)
+}
+
+// keepPythonEvidence gives saved findings the ranges a Python audit tool reported. They are read
+// from its raw output, because findings.json does not hold them.
+func keepPythonEvidence(raw model.Findings, saved *model.Findings) {
+	for i, p := range saved.Projects {
+		for _, l := range p.Libraries {
+			for _, from := range raw.Projects[i].Libraries {
+				if from.Name != l.Name || from.Version != l.Version {
+					continue
+				}
+				for j := range l.Advisories {
+					for _, a := range from.Advisories {
+						if slices.Equal(a.IDs, l.Advisories[j].IDs) {
+							l.Advisories[j].PythonFix = a.PythonFix
+						}
+					}
+				}
+			}
+		}
+	}
 }
 
 // Recompute the entire historical base from the saved tool and lockfile bytes.

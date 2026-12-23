@@ -498,8 +498,8 @@ func TestPacketV2SelectCards(t *testing.T) {
 	delete(plain, "shared_code")
 	without := writeScanPair(t, scanJSON(t, plain), nil)
 	refusedSelections(t, []refusedSelection{
-		{"two selectors", withField(packetV2Request(missing, "card_ids", many...), "work_ids", work), "invalid_schema: select with exactly one of work_ids, entry_ids or card_ids"},
-		{"no selector", map[string]any{"schema": packetV2SchemaID, "capture": intakeRequest(dir)}, "invalid_schema: select with exactly one of work_ids, entry_ids or card_ids"},
+		{"two selectors", withField(packetV2Request(missing, "card_ids", many...), "work_ids", work), "invalid_schema: select with exactly one of work_ids, entry_ids, card_ids, registration_ids or protection_ids"},
+		{"no selector", map[string]any{"schema": packetV2SchemaID, "capture": intakeRequest(dir)}, "invalid_schema: select with exactly one of work_ids, entry_ids, card_ids, registration_ids or protection_ids"},
 		{"0 IDs", packetV2Request(missing, "card_ids", []string{}...), "size_limit: card_ids: give 1 to 256 IDs"},
 		{"257 IDs", packetV2Request(missing, "card_ids", many...), "size_limit: card_ids: give 1 to 256 IDs"},
 		{"unsorted", packetV2Request(missing, "card_ids", many[1], many[0]), "invalid_schema: card_ids: IDs must be sorted and distinct"},
@@ -560,7 +560,7 @@ func TestPacketV2SelectPages(t *testing.T) {
 		{"cursor of another report", withField(packetV2Request(intakeRequest(dir), "card_ids", notify.cardID()), "cursor", foreign), "invalid_schema: cursor belongs to another report or selection"},
 		{"no cursor of ours", withField(packetV2Request(intakeRequest(big), "card_ids", notify.cardID()), "cursor", "e30"), "invalid_schema: cursor belongs to another report or selection"},
 		{"entry of 257 items", packetV2Request(intakeRequest(widePair), "entry_ids", builtEntryID(0)), "size_limit: entry_ids: the selection holds 257 items; at most 256 can be selected"},
-		{"cursor with work IDs", withField(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "cursor", foreign), "invalid_schema: cursor: only card_ids is paged"},
+		{"cursor with work IDs", withField(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "cursor", foreign), "invalid_schema: cursor: only card_ids, registration_ids and protection_ids are paged"},
 	})
 }
 
@@ -602,7 +602,7 @@ func refusedSelections(t *testing.T, cases []refusedSelection) {
 			if code != 1 || stdout != "" || !strings.Contains(stderr, tc.message) {
 				t.Errorf("exit %d, stdout %d bytes, stderr %q; want %q", code, len(stdout), stderr, tc.message)
 			}
-			for _, key := range []string{"card_ids", "work_ids", "entry_ids", "cursor"} {
+			for _, key := range []string{"card_ids", "work_ids", "entry_ids", "registration_ids", "protection_ids", "cursor"} {
 				raw, _ := json.Marshal(tc.request[key])
 				var values []string
 				if json.Unmarshal(raw, &values) != nil {

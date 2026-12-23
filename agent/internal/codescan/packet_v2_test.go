@@ -2,6 +2,7 @@ package codescan
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,7 +16,7 @@ import (
 func packetContextOf(t *testing.T, findings []byte, selected ...int) *packetContext {
 	t.Helper()
 	c, prose := loadTestCapture(t, findings)
-	return newPacketContext(newPacketIndex(c, nil, nil), mustHomeIndex(t, c, prose), nil, selected, nil)
+	return newPacketContext(newPacketIndex(c, nil, nil), mustHomeIndex(t, c, prose), nil, packetSelection{records: selected})
 }
 
 // TestPacketContextLimits holds the limits of context: a selected record and
@@ -244,6 +245,41 @@ func TestPacketCursor(t *testing.T) {
 		if decodeCursor(tc[0], tc[1], tc[2], tc[3], &last) {
 			t.Errorf("a cursor with another %s is taken", name)
 		}
+	}
+}
+
+// TestPacketPage holds the pages of a selection: 256 records are one page without a cursor, a
+// cursor at the last record names no page, and a cursor holds for its own selector only, also
+// when the IDs are the same.
+func TestPacketPage(t *testing.T) {
+	c := capture{findingsDigest: "report"}
+	for n := range 257 {
+		c.items = append(c.items, Item{WorkID: fmt.Sprintf("work-%03d", n)})
+	}
+	ids := []string{"line"}
+	page := func(records int, key string, cursor *string) (packetSelection, error) {
+		s := packetSelection{}
+		for n := range records {
+			s.records = append(s.records, n)
+		}
+		return s.page(c, key, ids, cursor)
+	}
+	if one, err := page(256, "protection_ids", nil); err != nil || len(one.records) != 256 || one.cursor != nil {
+		t.Errorf("256 records give a page of %d with the cursor %v, %v", len(one.records), one.cursor, err)
+	}
+	first, err := page(257, "protection_ids", nil)
+	if err != nil || len(first.records) != 256 || first.cursor == nil {
+		t.Fatalf("257 records give a page of %d with the cursor %v, %v", len(first.records), first.cursor, err)
+	}
+	if last, err := page(257, "protection_ids", first.cursor); err != nil || !slices.Equal(last.records, []int{256}) || last.cursor != nil {
+		t.Errorf("the second page is %v with the cursor %v, %v", last.records, last.cursor, err)
+	}
+	if _, err := page(257, "registration_ids", first.cursor); err != errForeignCursor {
+		t.Errorf("a cursor of another selector with the same IDs gives %v", err)
+	}
+	end := encodeCursor("c1", c.findingsDigest, selectionDigest("protection_ids", ids), c.items[256].WorkID)
+	if _, err := page(257, "protection_ids", &end); err != errForeignCursor {
+		t.Errorf("a cursor at the last record gives %v", err)
 	}
 }
 

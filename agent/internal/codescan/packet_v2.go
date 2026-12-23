@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -24,25 +25,48 @@ type packetRequestV2 struct {
 	WorkIDs  []string        `json:"work_ids,omitempty"`
 	EntryIDs []string        `json:"entry_ids,omitempty"`
 	CardIDs  []string        `json:"card_ids,omitempty"`
-	Cursor   *string         `json:"cursor,omitempty"`
+	// RegistrationIDs are lines that name a function, ProtectionIDs access lines.
+	RegistrationIDs []string `json:"registration_ids,omitempty"`
+	ProtectionIDs   []string `json:"protection_ids,omitempty"`
+	Cursor          *string  `json:"cursor,omitempty"`
 }
 
-// selector returns the key and the IDs of the one selector of a request.
-func (r packetRequestV2) selector() (string, []string) {
-	switch {
-	case r.WorkIDs != nil:
-		return "work_ids", r.WorkIDs
-	case r.EntryIDs != nil:
-		return "entry_ids", r.EntryIDs
+// selector returns the key and the IDs of the one selector of a request, and how many
+// selectors it has.
+func (r packetRequestV2) selector() (key string, ids []string, given int) {
+	for _, s := range []struct {
+		key string
+		ids []string
+	}{{"work_ids", r.WorkIDs}, {"entry_ids", r.EntryIDs}, {"card_ids", r.CardIDs}, {"registration_ids", r.RegistrationIDs}, {"protection_ids", r.ProtectionIDs}} {
+		if s.ids != nil {
+			key, ids = s.key, s.ids
+			given++
+		}
 	}
-	return "card_ids", r.CardIDs
+	return key, ids, given
+}
+
+// packetSelection is what a request selects: records in work ID order, entries that the
+// response names without a record, and the cursor of the next page.
+type packetSelection struct {
+	records []int
+	empty   []string
+	cursor  *string
+	// emptyOmitted counts the entries without a record that no page names. Only a selection
+	// by access line has it.
+	emptyOmitted *int
+	// lines are the requested lines that name a function, by position among the saved ones,
+	// and access the requested access lines.
+	lines  []int
+	access map[string]*accessLine
 }
 
 type packetResponseV2 struct {
 	packetResponse
 	contextTables
-	Items      []packetItemV2
-	NextCursor *string
+	Items               []packetItemV2
+	NextCursor          *string
+	WithoutItemsOmitted *int
 }
 
 // packetItemV2 is one selected item. Every location is an index into
@@ -172,17 +196,17 @@ func packetV2Result(req packetRequestV2, request Request, c capture, prose map[s
 	if err != nil {
 		return packetResponseV2{}, err
 	}
-	selected, empty, cursor, err := selectPacketRecords(c, homes, req)
+	selection, err := selectPacketRecords(c, homes, req)
 	if err != nil {
 		return packetResponseV2{}, err
 	}
-	result := packetResponseV2{NextCursor: cursor}
+	result := packetResponseV2{NextCursor: selection.cursor, WithoutItemsOmitted: selection.emptyOmitted}
 	var judgments []intakeJudgment
 	result.packetResponse, judgments = packetHeader(c, intake)
-	result.EntriesWithoutItem = empty
+	result.EntriesWithoutItem = selection.empty
 	result.SharedCodeRecorded, result.SharedCodeNotes = c.report.SharedCode != nil, sharedNotes(c.report)
 	x := newPacketIndex(c, intake.Holds, judgments)
-	for _, record := range selected {
+	for _, record := range selection.records {
 		p := x.facts(c.items[record], prose[c.items[record].FindingID])
 		if err := b.add(1 + len(p.Evidence) + len(p.ModelAnswers) + len(p.Holds)); err != nil {
 			return packetResponseV2{}, err
@@ -190,7 +214,10 @@ func packetV2Result(req packetRequestV2, request Request, c capture, prose map[s
 		result.Packets = append(result.Packets, p)
 	}
 	result.AnswerMeanings = responseAnswerMeanings(result.Packets)
-	err = newPacketContext(x, homes, access, selected, empty).fill(&result, b)
+	err = newPacketContext(x, homes, access, selection).fill(&result, b)
+	if selection.access != nil {
+		result.SharedCodeNotes = append(result.SharedCodeNotes, accessLineNote)
+	}
 	result.SharedCodeNotes = append(result.SharedCodeNotes, registrationNotes(result.Registrations)...)
 	return result, err
 }
@@ -207,16 +234,10 @@ func readPacketRequestV2(raw []byte, b *budget) (packetRequestV2, Request, error
 	if err := checkExactKeys(raw, reflect.TypeFor[packetRequestV2](), true); err != nil {
 		return req, capture, err
 	}
-	selectors := 0
-	for _, ids := range [][]string{req.WorkIDs, req.EntryIDs, req.CardIDs} {
-		if ids != nil {
-			selectors++
-		}
+	key, ids, given := req.selector()
+	if given != 1 {
+		return req, capture, errors.New("invalid_schema: select with exactly one of work_ids, entry_ids, card_ids, registration_ids or protection_ids")
 	}
-	if selectors != 1 {
-		return req, capture, errors.New("invalid_schema: select with exactly one of work_ids, entry_ids or card_ids")
-	}
-	key, ids := req.selector()
 	if len(ids) == 0 || len(ids) > maxPacketItems {
 		return req, capture, fmt.Errorf("size_limit: %s: give 1 to %d IDs", key, maxPacketItems)
 	}
@@ -227,62 +248,78 @@ func readPacketRequestV2(raw []byte, b *budget) (packetRequestV2, Request, error
 	return req, capture, err
 }
 
-// selectPacketRecords returns the selected records in work ID order, the
-// selected entries that have none, and the cursor of the next page. Only a
-// selection by card comes in pages.
-func selectPacketRecords(c capture, h *homeIndex, req packetRequestV2) ([]int, []string, *string, error) {
-	key, ids := req.selector()
-	empty := []string{}
-	var selected []int
+// selectPacketRecords returns what a request selects. A selection by card or by line comes
+// in pages.
+func selectPacketRecords(c capture, h *homeIndex, req packetRequestV2) (packetSelection, error) {
+	key, ids, _ := req.selector()
+	out := packetSelection{empty: []string{}}
 	switch key {
 	case "work_ids":
 		for n, id := range ids {
 			record, ok := slices.BinarySearchFunc(c.items, id, func(item Item, id string) int { return strings.Compare(item.WorkID, id) })
 			if !ok {
-				return nil, nil, nil, fmt.Errorf("invalid_schema: work_ids: unknown work item at index %d", n)
+				return out, fmt.Errorf("invalid_schema: work_ids: unknown work item at index %d", n)
 			}
-			selected = append(selected, record)
+			out.records = append(out.records, record)
 		}
 	case "entry_ids":
-		found := map[string]bool{}
+		wanted := map[string]bool{}
 		for n, id := range ids {
 			if _, ok := c.index.entries[id]; !ok {
-				return nil, nil, nil, fmt.Errorf("invalid_schema: entry_ids: unknown entry at index %d", n)
+				return out, fmt.Errorf("invalid_schema: entry_ids: unknown entry at index %d", n)
 			}
+			wanted[id] = true
 		}
-		for record, item := range c.items {
-			if _, ok := slices.BinarySearch(ids, item.EntryID); ok {
-				selected = append(selected, record)
-				found[item.EntryID] = true
-			}
-		}
-		for _, id := range ids {
-			if !found[id] {
-				empty = append(empty, id)
-			}
-		}
+		out.takeEntries(c, wanted)
 	case "card_ids":
 		if !h.recorded {
-			return nil, nil, nil, errors.New("invalid_schema: card_ids: this report records no cards for this build")
+			return out, errors.New("invalid_schema: card_ids: this report records no cards for this build")
 		}
 		for n, id := range ids {
 			item, ok := h.items[recordHome{item: repairCard, id: id}]
 			if !ok {
-				return nil, nil, nil, fmt.Errorf("invalid_schema: card_ids: unknown card at index %d", n)
+				return out, fmt.Errorf("invalid_schema: card_ids: unknown card at index %d", n)
 			}
-			selected = append(selected, h.repair[item].records...)
+			out.records = append(out.records, h.repair[item].records...)
 		}
-		slices.Sort(selected)
-		page, cursor, err := pageOfCards(c, ids, selected, req.Cursor)
-		return page, empty, cursor, err
+		return out.page(c, key, ids, req.Cursor)
+	case "registration_ids":
+		if err := out.takeRegistrations(c, ids); err != nil {
+			return out, err
+		}
+		return out.page(c, key, ids, req.Cursor)
+	case "protection_ids":
+		if err := out.takeAccessLines(c, ids); err != nil {
+			return out, err
+		}
+		if req.Cursor != nil { // the first page names the entries without a record
+			out.empty = []string{}
+		}
+		return out.page(c, key, ids, req.Cursor)
 	}
-	if len(selected) > maxPacketItems {
-		return nil, nil, nil, fmt.Errorf("size_limit: %s: the selection holds %d items; at most %d can be selected", key, len(selected), maxPacketItems)
+	if len(out.records) > maxPacketItems {
+		return out, fmt.Errorf("size_limit: %s: the selection holds %d items; at most %d can be selected", key, len(out.records), maxPacketItems)
 	}
 	if req.Cursor != nil {
-		return nil, nil, nil, errors.New("invalid_schema: cursor: only card_ids is paged")
+		return out, errors.New("invalid_schema: cursor: only card_ids, registration_ids and protection_ids are paged")
 	}
-	return selected, empty, nil, nil
+	return out, nil
+}
+
+// takeEntries adds every record of the wanted entries, and names those that have none.
+func (s *packetSelection) takeEntries(c capture, wanted map[string]bool) {
+	found := map[string]bool{}
+	for record, item := range c.items {
+		if wanted[item.EntryID] {
+			s.records = append(s.records, record)
+			found[item.EntryID] = true
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(wanted)) {
+		if !found[id] {
+			s.empty = append(s.empty, id)
+		}
+	}
 }
 
 func encodePacketV2(result packetResponseV2, limit int) ([]byte, error) {
@@ -300,6 +337,9 @@ func encodePacketV2(result packetResponseV2, limit int) ([]byte, error) {
 	field("context_complete", result.ContextComplete)
 	responseTable(b, "entries", result.Entries)
 	field("entries_without_items", result.EntriesWithoutItem)
+	if result.WithoutItemsOmitted != nil {
+		field("entries_without_items_omitted", *result.WithoutItemsOmitted)
+	}
 	responseTable(b, "functions", result.Functions)
 	field("functions_recorded", result.FunctionsRecorded)
 	responseTable(b, "groups", result.Groups)
@@ -347,28 +387,29 @@ func responseTable[T any](b *responseBuffer, name string, rows []T) {
 	responseRows(b, rows)
 }
 
-// pageOfCards returns the page of a selection by card that a cursor names,
-// the first without one, and the cursor of the page after it.
-func pageOfCards(c capture, ids []string, selected []int, cursor *string) ([]int, *string, error) {
-	selection := selectionDigest("card_ids", ids)
+// page cuts a selection to the page that a cursor names, the first without one, and gives
+// the cursor of the page after it.
+func (s packetSelection) page(c capture, key string, ids []string, cursor *string) (packetSelection, error) {
+	slices.Sort(s.records)
+	selection := selectionDigest(key, ids)
 	start := 0
 	if cursor != nil {
 		var last string
 		at, found := 0, false
 		if decodeCursor(*cursor, "c1", c.findingsDigest, selection, &last) {
-			at, found = slices.BinarySearchFunc(selected, last, func(n int, id string) int { return strings.Compare(c.items[n].WorkID, id) })
+			at, found = slices.BinarySearchFunc(s.records, last, func(n int, id string) int { return strings.Compare(c.items[n].WorkID, id) })
 		}
-		if !found || at+1 >= len(selected) {
-			return nil, nil, errForeignCursor
+		if !found || at+1 >= len(s.records) {
+			return s, errForeignCursor
 		}
 		start = at + 1
 	}
-	if len(selected)-start <= maxPacketItems {
-		return selected[start:], nil, nil
+	if s.records = s.records[start:]; len(s.records) > maxPacketItems {
+		s.records = s.records[:maxPacketItems]
+		next := encodeCursor("c1", c.findingsDigest, selection, c.items[s.records[maxPacketItems-1]].WorkID)
+		s.cursor = &next
 	}
-	page := selected[start : start+maxPacketItems]
-	next := encodeCursor("c1", c.findingsDigest, selection, c.items[page[len(page)-1]].WorkID)
-	return page, &next, nil
+	return s, nil
 }
 
 var errForeignCursor = errors.New("invalid_schema: cursor belongs to another report or selection")

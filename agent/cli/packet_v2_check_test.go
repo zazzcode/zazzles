@@ -269,10 +269,12 @@ func (c packetV2Check) checkCounts() {
 }
 
 // checkComplete holds context_complete to the omitted counts of every list. The entries of a
-// line and of an object have only their own number.
+// line, also an access line, and of an object have only their own number.
 func (c packetV2Check) checkComplete() {
 	c.t.Helper()
 	cut, _ := c.doc["registrations_omitted"].(float64)
+	idle, _ := c.doc["entries_without_items_omitted"].(float64)
+	cut += idle
 	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "registration_context"} {
 		for _, row := range tableRows(c.doc, table) {
 			for key, v := range row {
@@ -299,6 +301,9 @@ func (c packetV2Check) checkProtections() {
 	for _, row := range tableRows(c.doc, "protections") {
 		if want := prefixedHash("prot:v1:", "protection", row["path"], row["sha256"], row["start_byte"], row["end_byte"]); row["id"] != want {
 			c.t.Errorf("protection ID %v is not that of its row", row["id"])
+		}
+		if total, ok := row["entries_total"].(float64); ok && int(total) != len(row["entries"].([]any))+int(row["entries_omitted"].(float64)) {
+			c.t.Errorf("protection %v: its entries do not add up", row["id"])
 		}
 		for _, v := range row["entries"].([]any) {
 			id := v.(map[string]any)["entry_id"].(string)

@@ -68,8 +68,8 @@ case is answered by this rule, never by a new case. Today's query interface stay
 the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry
 ([navigate and query privately](../../../docs/agent/code-scan-evidence.md#navigate-and-query-privately)),
 and packets by `work_ids` or `entry_ids`. This step adds the selector `card_ids` and the
-`scan-index` command, which lists cards. [07](07-middleware-report.md#4-decisions) adds no
-selector and no index kind.
+`scan-index` command, which lists cards. [07](07-middleware-report.md#4-decisions) adds the
+selectors `registration_ids` and `protection_ids` and no index kind.
 
 **A protection is never a blanket.** It holds for some attacks and not others. Each record
 shows its own saved protection answer for its own claim, and a record has one primary type, so the
@@ -267,7 +267,8 @@ installed guides keep every sentence that the existing install tests pin.
   order: steps 1 to 3 on the selector's form, then the capture's own errors as today, then
   steps 4 and 5. Each v2 text keeps its class prefix, as every Agent error does, and names a
   position, never a value from the request:
-  1. one selector key only: `invalid_schema: select with exactly one of work_ids, entry_ids or card_ids`;
+  1. one selector key only: `invalid_schema: select with exactly one of work_ids, entry_ids, card_ids, registration_ids
+     or protection_ids` (the last two from 07);
   2. 1 to 256 IDs: `size_limit: card_ids: give 1 to 256 IDs`;
   3. sorted and distinct: `invalid_schema: card_ids: IDs must be sorted and distinct`;
   4. a report of this build without `shared_code`: `invalid_schema: card_ids: this report
@@ -281,7 +282,7 @@ installed guides keep every sentence that the existing install tests pin.
   `work_ids` and `entry_ids` in v2, steps 1 to 4 hold with their own key, then the limit:
   `size_limit: work_ids: the selection holds N items; at most 256 can be selected` (and the
   same for `entry_ids`), today's limit and meaning. A `cursor` with them is rejected:
-  `invalid_schema: cursor: only card_ids is paged`. v1 keeps its own texts byte for byte. **A selection of more than 256
+  `invalid_schema: cursor: only card_ids, registration_ids and protection_ids are paged`. v1 keeps its own texts byte for byte. **A selection of more than 256
   items comes in pages**, as the index does: the response holds the first 256 selected items
   in work-ID order and `next_cursor`, and the next request repeats the selector with
   `cursor`. Each page is a complete response with its own context and limits. The cursor is
@@ -759,3 +760,6 @@ a count, so `count_sources` has no value `ties` or `model` and `entry_sources` s
 2026-12-23 · [07](07-middleware-report.md#4-decisions) builds no selector by registration or protection line, no index
 kind for them and no protection line with the source `registration`. Sections 0 and 4 no longer announce them, and the
 cursor message names `card_ids` only.
+
+2026-12-23 · [07](07-middleware-report.md#4-decisions) builds the selectors `registration_ids` and `protection_ids` after
+all (owner decision 17). Section 0 says so, and the two refusals that list selectors name them. The index gets no kind.

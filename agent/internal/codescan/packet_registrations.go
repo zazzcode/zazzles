@@ -9,6 +9,8 @@ package codescan
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"maps"
 	"slices"
 )
@@ -98,6 +100,36 @@ type packetRegistered struct {
 	RecordsOmitted     int            `json:"records_omitted"`
 }
 
+// takeRegistrations selects the records inside the functions that the named lines name. A
+// function without a record selects nothing and is context.
+func (s *packetSelection) takeRegistrations(c capture, ids []string) error {
+	reg := c.index.cards.registered
+	if reg == nil || len(reg.rows) == 0 {
+		return errors.New("invalid_schema: registration_ids: this report records no registered functions")
+	}
+	at := make(map[string]int, len(reg.rows))
+	for n, row := range reg.rows {
+		at[row.id] = n
+	}
+	inside := map[string]bool{}
+	for n, id := range ids {
+		row, ok := at[id]
+		if !ok {
+			return fmt.Errorf("invalid_schema: registration_ids: unknown registration at index %d", n)
+		}
+		s.lines = append(s.lines, row)
+		for _, use := range reg.definitions[reg.rows[row].def].records {
+			inside[use] = true
+		}
+	}
+	for record, item := range c.items {
+		if inside[item.UseID] {
+			s.records = append(s.records, record)
+		}
+	}
+	return nil
+}
+
 // registrationNotes are the sentences that a packet v2 adds, none for a report without
 // registered functions.
 func registrationNotes(rows []packetRegistration) []string {
@@ -145,8 +177,9 @@ func (p *packetContext) lineEntries(ids []string, room *int) packetLineEntries {
 	return out
 }
 
-// fillRegistrations lists the rows whose entries hold a selected or requested entry and
-// every row of the definitions around the selected items and the listed cards, then the
+// fillRegistrations lists the requested rows, the rows whose entries hold a selected or
+// requested entry and every row of the definitions that a requested row names or that stand
+// around the selected items and the listed cards, then the
 // objects of these rows and entries, and the definitions.
 func (p *packetContext) fillRegistrations(items []packetItemV2) {
 	reg, t := p.c.index.cards.registered, &p.tables
@@ -161,6 +194,9 @@ func (p *packetContext) fillRegistrations(items []packetItemV2) {
 		} else {
 			left[row] = true
 		}
+	}
+	for _, row := range p.lines { // before any other row, so that no limit cuts one
+		take(row)
 	}
 	byEntry := map[string][]int{}
 	for n, row := range reg.rows {
@@ -188,6 +224,9 @@ func (p *packetContext) fillRegistrations(items []packetItemV2) {
 		}
 		raw, _ := json.Marshal(reg.definitions[list[0]].id)
 		return raw
+	}
+	for _, row := range p.lines {
+		in(reg.rows[row].def)
 	}
 	for n := range items {
 		if d, ok := reg.in[items[n].UseID]; ok {

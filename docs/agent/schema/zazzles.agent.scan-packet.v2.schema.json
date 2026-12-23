@@ -97,9 +97,25 @@
           "uniqueItems": true,
           "description": "Bytewise ascending card IDs of this report. Every item of each card is selected, in pages of 256."
         },
-        "cursor": {"$ref": "#/$defs/cursor", "description": "next_cursor of the page before, with the same card_ids."}
+        "registration_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/registrationID"},
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "description": "Bytewise ascending registrations[].id values of this report. Every item inside the functions that these lines name is selected, in pages of 256. A function without an item gives its context only."
+        },
+        "protection_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/protectionID"},
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "description": "Bytewise ascending protections[].id values of this report. Every item of the entries for which one of these access lines is recorded is selected, in pages of 256. It does not say that a line protects an item."
+        },
+        "cursor": {"$ref": "#/$defs/cursor", "description": "next_cursor of the page before, with the same card_ids, registration_ids or protection_ids."}
       },
-      "oneOf": [{"required": ["work_ids"]}, {"required": ["entry_ids"]}, {"required": ["card_ids"]}]
+      "oneOf": [{"required": ["work_ids"]}, {"required": ["entry_ids"]}, {"required": ["card_ids"]}, {"required": ["registration_ids"]}, {"required": ["protection_ids"]}]
     },
     "home": {
       "oneOf": [
@@ -610,7 +626,10 @@
           },
           "minItems": 1
         },
-        "work_ids": {"$ref": "#/$defs/workIDs"}
+        "work_ids": {"$ref": "#/$defs/workIDs"},
+        "entries_total": {"$ref": "#/$defs/count", "description": "Only on a line named in protection_ids, as the next two: every entry of the report for which the line is recorded."},
+        "entries_omitted": {"$ref": "#/$defs/count", "description": "Those of them that this response does not list in entries, for example because they are on another page. This does not make context_complete false."},
+        "entries_not_established": {"$ref": "#/$defs/count", "description": "Entries of the report with an access source that has no usable range, for which this line is not recorded: whether it runs for them is not established. Not selected."}
       }
     },
     "placement": {
@@ -733,8 +752,9 @@
         "holds": {"type": "array", "items": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/captureHold"}},
         "judgment_ledger": {"enum": ["present", "absent"]},
         "unassessed": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/unassessed"},
-        "entries_without_items": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "maxItems": 256, "uniqueItems": true},
-        "context_complete": {"type": "boolean", "description": "False when this response leaves out a row of any list, with one exception: the entries of a line in registrations or of an object have only their own entries_omitted. Each cut list says how many it left out."},
+        "entries_without_items": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "maxItems": 256, "uniqueItems": true, "description": "Requested entries without an item. For protection_ids, entries of the requested lines without an item, on the first page only and at most 256, with one of each requested line that has any."},
+        "entries_without_items_omitted": {"$ref": "#/$defs/count", "description": "Only in a response for protection_ids, the same on every page: entries of the requested lines without an item that no page names. When it is not 0, context_complete is false on every page."},
+        "context_complete": {"type": "boolean", "description": "False when this response leaves out a row of any list, with one exception: the entries of a line in registrations or protections or of an object have only their own entries_omitted. Each cut list says how many it left out."},
         "next_cursor": {"$ref": "#/$defs/cursor", "description": "Null on the last page."},
         "packets": {"type": "array", "items": {"$ref": "#/$defs/packet"}, "maxItems": 256},
         "members": {"type": "array", "items": {"$ref": "#/$defs/member"}},
@@ -750,7 +770,7 @@
           "type": "array",
           "items": {"type": "string", "minLength": 1},
           "minItems": 1,
-          "description": "Fixed sentences: the limits of the shared places, or that the report records none."
+          "description": "Fixed sentences: the limits of the shared places, or that the report records none, and what the registered functions and a selection by access line mean."
         },
         "cards_recorded": {"type": "boolean", "description": "False for a report without cards. Homes are then unknown, except those of settings."},
         "functions_recorded": {"type": "boolean"},
@@ -769,7 +789,7 @@
           "description": "Each distinct trigger of the items' holds once, whole, in order of first use. A hold names its triggers by position."
         },
         "registrations": {
-          "description": "The saved lines that name a function for a selected or requested entry, and every line of the registered functions around the selected items and listed cards. Null when the report has no registered functions.",
+          "description": "The saved lines that name a function for a selected or requested entry, and every line of the registered functions around the selected items and listed cards and of those that registration_ids names. Null when the report has no registered functions.",
           "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/registration"}, "maxItems": 1024}]
         },
         "registrations_omitted": {"$ref": "#/$defs/nullableCount", "description": "Lines that belong in registrations and were left out for size, past 1,024. context_complete is then false. Null when registrations is null."},

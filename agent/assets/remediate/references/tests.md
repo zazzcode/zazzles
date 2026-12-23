@@ -22,7 +22,8 @@ and repair the setup without changing application code. Record tests that
 already fail. Do not delete or skip them.
 
 Save the log of every test run on the old application, also of failed runs, with
-the commit and each setting that differs from the project's own.
+the commit and each setting that differs from the project's own. Keep the logs
+with your private run records, not in the project.
 
 - If tests fail at the start, find the cause first. Compare with the new version
   only after one passing run with the same settings.

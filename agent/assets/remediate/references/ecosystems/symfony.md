@@ -10,7 +10,9 @@ only approved plugins. Keep recipe and caller changes explicit. Follow the
 for deprecations and major upgrades.
 
 For a major upgrade, run these commands on both versions in the production
-environment (`APP_ENV=prod APP_DEBUG=0`) and compare the output:
+environment (`APP_ENV=prod APP_DEBUG=0`) and compare the output. Start with
+`php bin/console cache:clear` on each version: with an old cache, some of the
+others fail or show the old state.
 
 - `php bin/console debug:config`, then `debug:config NAME` for each bundle it lists;
 - `php bin/console debug:container` and `debug:container --parameters`;

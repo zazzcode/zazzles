@@ -187,6 +187,9 @@ Use each layer's own capture to check what it cleared and to find what is new.
 - **Same copy, another class or target:** keep the plan. Change it only if the
   row's trial fails, leaves a copy affected, or the capture shows a fact that
   the choice did not consider. Record both proposals and the reason.
+- **A later small fix of the planned line** that
+  [the comparison](behavior.md#compare-the-old-and-the-new-version) tells you to
+  take: use that version as the target and record the reason.
 - **A copy or advisory that the baseline did not have:** add it to the plan
   from the newest capture.
 - **The planned target is now affected itself:** take the newest capture's

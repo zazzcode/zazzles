@@ -1545,7 +1545,7 @@
           ]
         },
         "package": {
-          "description": "The declared package name or, without one, the source repository's name.",
+          "description": "The declared package name or, without one, the name of its repository on a public code host.",
           "type": "string"
         },
         "host": {

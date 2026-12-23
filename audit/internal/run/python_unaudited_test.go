@@ -15,7 +15,8 @@ func TestUnauditedLine(t *testing.T) {
 		"git+https://github.com/dolevf/flask-sockets@master":               "vcs flask-sockets github.com",
 		"git+https://github.com/o/repo.git@feature/x#egg=Real.Name&a=b":    "vcs Real.Name github.com",
 		"-e git+ssh://git@gitlab.com/o/repo.git#egg=pkg[extra]":            "vcs pkg gitlab.com",
-		"--editable=git+https://user:s3cret@git.corp.example/o/tool.git":   "vcs tool ",
+		"--editable=git+https://user:s3cret@git.corp.example/o/tool.git":   "vcs  ",
+		"git+ssh://user:12/s3cret@git.corp.example/o/tool.git":             "vcs  ",
 		"git+git@github.com:o/repo.git":                                    "vcs  ",
 		"requests[socks] @ git+https://github.com/psf/requests@main":       "vcs requests github.com",
 		"foo @ https://github.com/o/foo/archive/v1.zip ; os_name=='posix'": "url foo github.com",
@@ -31,12 +32,12 @@ func TestUnauditedLine(t *testing.T) {
 		"foo-1.0.tar.gz":                                                   "path  ",
 		"flask":                                                            "unpinned flask ",
 		"flask[async]>=2,<3 ; python_version>'3'":                          "unpinned flask ",
-		"Flask==2.*":                                                       "unpinned Flask ",
-		"requests==1,==2":                                                  "unpinned requests ",
-		"foo==1.0 --config-settings=a=b":                                   "unsupported foo ",
-		"foo===1.0":                                                        "unsupported foo ",
-		"--no-binary :all:":                                                "unsupported  ",
-		"${SECRET}":                                                        "unsupported  ",
+		"Flask==2.*":                     "unpinned Flask ",
+		"requests==1,==2":                "unpinned requests ",
+		"foo==1.0 --config-settings=a=b": "unsupported foo ",
+		"foo===1.0":                      "unsupported foo ",
+		"--no-binary :all:":              "unsupported  ",
+		"${SECRET}":                      "unsupported  ",
 	} {
 		got := unauditedLine("requirements.txt", 3, line, false)
 		if s := got.Kind + " " + got.Package + " " + got.Host; s != want || !got.Valid() {

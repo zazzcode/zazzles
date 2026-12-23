@@ -34,7 +34,7 @@ type UnauditedLine struct {
 	Line int    `json:"line"`
 	Kind string `json:"kind"`
 	// Package is the name the line declares or, for a source repository without one, the
-	// repository's name.
+	// repository's name on a public code host.
 	Package string `json:"package,omitempty"`
 	Host    string `json:"host,omitempty"`
 }

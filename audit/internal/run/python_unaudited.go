@@ -55,8 +55,9 @@ func unauditedLine(file string, number int, line string, constraint bool) model.
 			if match := eggName.FindStringSubmatch(u.Fragment); name == "" && match != nil {
 				name = match[1]
 			}
-			if name == "" && repository {
-				// Without a declared name, a repository's own name stands for the package.
+			if name == "" && repository && out.Host != "" {
+				// Without a declared name, a repository on a public code host names the package. With
+				// another host, a password with an unescaped slash could pass for the repository.
 				location, _, _ := strings.Cut(u.Path, "@")
 				name = strings.TrimSuffix(path.Base(location), ".git")
 			}

@@ -318,12 +318,14 @@ func TestSupportPython(t *testing.T) {
 		public bool
 		reason string
 	}{
-		"requirements":                  {requirements, true, ""},
-		"requirements, other pip index": {requirements, false, "source_not_public"},
-		"requirements, index line":      {map[string]string{"requirements.txt": "--index-url https://pypi.internal.example/simple\nDjango==5.2\n"}, true, "source_not_public"},
-		"pdm, default source":           {pdm(project), true, ""},
-		"pdm without the flag":          {pdm(project), true, ""},
-		"pdm, private source":           {pdm(project + "[[tool.pdm.source]]\nname = \"private\"\nurl = \"https://pypi.internal.example/simple\"\n"), true, "source_not_public"},
+		"requirements":                                {requirements, true, ""},
+		"requirements, other pip index":               {requirements, false, "source_not_public"},
+		"requirements, index line":                    {map[string]string{"requirements.txt": "--index-url https://pypi.internal.example/simple\nDjango==5.2\n"}, true, "source_not_public"},
+		"requirements, index after a byte order mark": {map[string]string{"requirements.txt": "\ufeff--index-url https://pypi.internal.example/simple\nDjango==5.2\n"}, true, "source_not_public"},
+		"requirements, byte order mark":               {map[string]string{"requirements.txt": "\ufeffDjango==5.2\n"}, true, ""},
+		"pdm, default source":                         {pdm(project), true, ""},
+		"pdm without the flag":                        {pdm(project), true, ""},
+		"pdm, private source":                         {pdm(project + "[[tool.pdm.source]]\nname = \"private\"\nurl = \"https://pypi.internal.example/simple\"\n"), true, "source_not_public"},
 		"requirements, uv index setting": {map[string]string{"requirements.txt": "Django==5.2\n",
 			"pyproject.toml": "[tool.uv]\nindex-url = \"https://pypi.internal.example/simple\"\n"}, true, "source_not_public"},
 		"requirements, uv pip setting": {map[string]string{"requirements.txt": "Django==5.2\n",
@@ -603,4 +605,29 @@ func TestSupportIndexAboveProject(t *testing.T) {
 	check(true)
 	put(t, filepath.Join(top, "pyproject.toml"), []byte("[[tool.uv.index]]\nurl = \"https://pypi.internal.example/simple\"\n"))
 	check(false)
+}
+
+// TestSupportPythonFixSpelling: the finding has the normal form of the pinned version.
+func TestSupportPythonFixSpelling(t *testing.T) {
+	policy := func(installed, reported string) []model.ProposedVersion {
+		l := &supportList{project: model.Project{Ecosystem: "python", Libraries: []model.Library{{Name: "certifi", Version: reported,
+			Fix: model.Fix{Target: "2022.12.7"}}}}, rows: []supportRow{{PackageSupport: model.PackageSupport{Name: "certifi", Version: installed}}}}
+		l.fixes()
+		return l.rows[0].Proposed
+	}
+	if got := policy("2022.06.15", "2022.6.15"); len(got) != 1 || got[0].Version != "2022.12.7" || got[0].Role != model.ProposedFix {
+		t.Errorf("proposed %+v", got)
+	}
+	if got := policy("2021.5.30", "2022.6.15"); len(got) != 0 {
+		t.Errorf("another version got the fix: %+v", got)
+	}
+}
+
+func TestKnownPinLines(t *testing.T) {
+	for line, want := range map[string]bool{"Django==5.2": true, "# note": true, "-e ./local": true, "--require-hashes": true,
+		"--index-url https://pypi.org/simple": true, "--new-index https://pypi.internal.example/simple": false, "\ufeff--index-url x": false} {
+		if knownPinLines([]byte("requests==2.32.3\n"+line+"\n")) != want {
+			t.Errorf("%q: want %v", line, want)
+		}
+	}
 }

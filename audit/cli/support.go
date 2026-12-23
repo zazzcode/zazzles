@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -241,9 +243,9 @@ func (l *supportList) collectPython(pr projectRun) string {
 		if !run.PythonLock(entry.Source) {
 			sources := make([][]byte, 0, len(entry.Sources))
 			for _, source := range entry.Sources {
-				sources = append(sources, l.bundle.Raw[source.Raw.Path])
+				sources = append(sources, bytes.TrimPrefix(l.bundle.Raw[source.Raw.Path], []byte("\xef\xbb\xbf")))
 			}
-			public = public && freshness.PinSourcesPublic(sources)
+			public = public && !slices.ContainsFunc(sources, func(data []byte) bool { return !knownPinLines(data) }) && freshness.PinSourcesPublic(sources)
 		}
 		graph := python.CopyGraphForProjection(entry.Source, l.bundle.Raw[entry.Snapshot.Path], declarations.Manifest,
 			declarations.Workspaces, public, l.project.Markers, entry.Scope)
@@ -274,6 +276,19 @@ func (l *supportList) collectPython(pr projectRun) string {
 		}
 	}
 	return reason
+}
+
+// knownPinLine matches the lines of a requirements file that cannot name an unread package index:
+// comments, pins, local paths, hashes, includes, and an index address, which PinSourcesPublic judges.
+var knownPinLine = regexp.MustCompile(`^(?:#|[A-Za-z0-9]|\.{0,2}/|--hash[= ]|--require-hashes$|(?:-r|-c|-e|-i|--requirement|--constraint|--editable|--index-url)[ \t=])`)
+
+// knownPinLines reports whether every line has a known form. Any other line is no proof that the
+// packages come from the public index.
+func knownPinLines(data []byte) bool {
+	return !slices.ContainsFunc(run.ConfigLines(data), func(line string) bool {
+		line = strings.TrimSpace(line)
+		return line != "" && !knownPinLine.MatchString(line)
+	})
 }
 
 func pythonScope(group, input string) string {
@@ -423,6 +438,10 @@ func (l *supportList) fixes() {
 	below := func(row supportRow, target string) bool {
 		return policy.Valid(row.Version) && policy.Valid(target) && policy.Compare(row.Version, target) < 0
 	}
+	// pip-audit writes a Python version in its normal form: 2022.6.15 for a pin of 2022.06.15.
+	same := func(a, b string) bool {
+		return a == b || l.project.Ecosystem == "python" && policy.Valid(a) && policy.Valid(b) && policy.Compare(a, b) == 0
+	}
 	for _, library := range l.project.Libraries {
 		if library.Fix.Target == "" {
 			continue
@@ -432,7 +451,7 @@ func (l *supportList) fixes() {
 		})
 		for i, row := range l.rows {
 			if library.Fix.Package == row.Name && library.Fix.Package != library.Name && (!upgrades || below(row, library.Fix.Target)) ||
-				(library.Fix.Package == "" || library.Fix.Package == library.Name) && library.Name == row.Name && library.Version == row.Version {
+				(library.Fix.Package == "" || library.Fix.Package == library.Name) && library.Name == row.Name && same(row.Version, library.Version) {
 				l.propose(i, library.Fix.Target, model.ProposedFix)
 			}
 		}

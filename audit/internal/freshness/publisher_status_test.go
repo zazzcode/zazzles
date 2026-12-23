@@ -3,6 +3,7 @@ package freshness
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -64,5 +65,30 @@ func TestReadPublisherStatus(t *testing.T) {
 	limited.ReadPublisherStatus(context.Background(), []string{"a/plain", "b/next"})
 	if got := limited.Snapshot().PublisherStatus; got["a/plain"].Reason != "" || got["b/next"].Reason != "metadata_limit" {
 		t.Errorf("with one lookup left: %+v", got)
+	}
+}
+
+// A registry that does not answer holds the run only for the time bound; what is left is unknown.
+func TestReadPublisherStatusTimeBound(t *testing.T) {
+	saved := publisherStatusTime
+	publisherStatusTime = 20 * time.Millisecond
+	t.Cleanup(func() { publisherStatusTime = saved })
+	c := NewCandidateClient(time.Now(), false, stubTransport(func(r *http.Request) (*http.Response, error) {
+		<-r.Context().Done()
+		return nil, r.Context().Err()
+	}))
+	var names []string
+	for i := range 12 {
+		names = append(names, fmt.Sprintf("vendor/package-%d", i))
+	}
+	start := time.Now()
+	c.ReadPublisherStatus(context.Background(), names)
+	if spent := time.Since(start); spent > 5*time.Second {
+		t.Errorf("the requests took %s", spent)
+	}
+	for _, name := range names {
+		if got := c.Snapshot().PublisherStatus[name]; got.Reason != "metadata_timeout" {
+			t.Errorf("%s: %+v", name, got)
+		}
 	}
 }

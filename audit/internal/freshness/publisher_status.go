@@ -3,6 +3,7 @@ package freshness
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
@@ -15,6 +16,10 @@ type PublisherStatus struct {
 }
 
 var publisherStatusReasons = []string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_timeout"}
+
+// publisherStatusTime bounds the wall time of these requests in one project, so a registry that
+// does not answer cannot hold a run. Every package without an answer by then is unknown.
+var publisherStatusTime = 2 * time.Minute
 
 // ReadPublisherStatus reads the current abandonment of public Composer packages. It runs after
 // the evaluation, so its requests never take a lookup from a recommendation. A document that the
@@ -40,6 +45,8 @@ func (c *CandidateClient) ReadPublisherStatus(ctx context.Context, names []strin
 		asked, addresses = append(asked, name), append(addresses, "https://"+Packagist+"/p2/"+name+".json")
 	}
 	start := c.clock()
+	ctx, stop := context.WithTimeout(ctx, publisherStatusTime)
+	defer stop()
 	results, statuses := make([]registryResult, len(asked)), make([]PublisherStatus, len(asked))
 	c.registry.each(ctx, addresses, func(i int, result registryResult) {
 		statuses[i] = packagistStatus(result.body, asked[i])

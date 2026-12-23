@@ -159,7 +159,8 @@ Packagist. Example: a package was abandoned last month, and its lock entry is tw
 lists it, and the report says "Abandoned on Packagist. composer.lock does not say so". If there is
 no answer, for example because a request fails or the run is offline, the status is `unknown`, never "not abandoned": the report says that the mark comes from
 `composer.lock`, and a limit names how many packages have no answer. This takes one request per
-locked public package, and an answer is reused for up to 24 hours.
+locked public package, and an answer is reused for up to 24 hours. The requests
+of one project stop after two minutes.
 
 **What we recommend.** Plan a replacement. Consider the publisher's suggested package when one is available.
 

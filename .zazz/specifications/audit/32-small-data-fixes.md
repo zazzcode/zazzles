@@ -22,7 +22,8 @@ then says `remove-unused` instead of an update.
   scope. The requests run after the evaluation, so they take no lookup from a recommendation. The
   answers are saved with the candidate inputs. Two optional fields, `packagist` and `not_in_lock`,
   say who marks the package. The replacement from the lock file wins. A failed request is `unknown`,
-  and a limit counts the packages without an answer. `audit enrich` replaces the saved answers, or
+  and a limit counts the packages without an answer. The requests of one project stop after two
+  minutes; what is left is `unknown`. `audit enrich` replaces the saved answers, or
   drops them without `--remediation-facts`. A package that only Packagist marks is one more package
   record in `counts.libraries`; it changes no advisory count, total or exit code.
 - **Yarn:** the `bin:` block counts from lockfile metadata 8 (Yarn 4), for registry packages and

@@ -70,13 +70,12 @@ of today.
   class (`View.as_view()`), each method named for an HTTP verb (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, as the HTTP standard
   names them, in any case) is the handler of that verb. A framework line may name a prefix for such methods (Falcon: `on_`). A verb
   method that the class inherits from the package gives an entry with the gap `handler_in_package` and no body.
-- **More than one callable in a call** (Python and PHP, one function: `parse.ChooseHandler`). The handler is the one whose argument name or
-  array key is `handler`, else one by position (Python the last, PHP the first), else the only one under other names. No other word counts:
-  `view` and `endpoint` mean a template or the name of a route as often. One function under two names is one, and a Python class that answers no
-  request does not count beside a function that does. A part under `handler`, or by position without a function by position, that can be the
-  handler and is not read ends the search, so a guard under a name does not take its route. An unread value under any other name is an option.
-  Inside one PHP array the functions under other names count by their depth: the nearest first, and a deeper one only when neither a
-  function nor an unread value stands nearer. The arguments of the call itself stand side by side. Python does not look for functions in a dictionary or a list beside the path.
+- **More than one callable in a call** (Python and PHP, one order: `parse.HandlerRankOf`). The handler is the one whose argument name or
+  array key is `handler`, in PHP at any depth of an array; else one by position (Python the last, PHP the first); else one under another name
+  (Python the last, PHP the first). No other word counts: `view` and `endpoint` mean a template or the name of a route as often. When this
+  gives a Python class without a method for a request, the last callable of the call counts instead. A part that is not read does not
+  count, so a guard can still take the route of a handler that is not read: a wrong route keeps more findings than no route, because returned
+  HTML, and in PHP a request to an address from outside, are found only under a route.
 - A wrapper or decorator from the project is followed. A wrapper or decorator from a package that receives the handler as its only
   function argument gives an entry with the handler's body and the gap `handler_wrapper_unknown`. Its records are never Protected
   because of the wrapper.
@@ -304,3 +303,4 @@ middleware ran. No new connector is added. The fixed registry name in WSGI is go
 - 2026-12-15 · Drafted.
 - 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.
 - 2026-12-22 · 4.3 says which of several callables in one call is the handler: a guard under a name took the route.
+- 2026-12-23 · 4.3: the smaller rule; a part that is not read no longer takes the route away, because that lost findings.

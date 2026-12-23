@@ -38,20 +38,23 @@ A route is also found by the form of the code, whatever the framework is called:
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
 | A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
 
-A call can hold more than one function. The handler is the one whose argument name or array key is `handler`, else the first without a name, else the
-only one under other names: `show` in `$app->get('/files', guard: 'audit', handler: 'show')`. When the handler is not read, such as a method of a
-package or an unknown variable, a function under another name does not get the route. The rule is the one of
-[Python](python-support.md#which-function-is-the-handler).
+A call can hold more than one function. The handler is then, in this order:
 
-Functions stand at different depths when an array holds options of options. Inside one array the nearest count first: `show` in
-`['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`. A function that stands deeper counts only when no function and no
-unread value stands nearer. The arguments of the call itself stand side by side: `options: ['uses' => 'show'], guard: 'check'` names no handler.
-Limits:
+1. The function under the argument name or array key `handler`, at any depth of an array: `show` in `$app->get('/files', guard: 'audit', handler: 'show')`.
+2. The first function without a name or key: `show` in `$app->get('/files', 'show', guard: 'audit')`.
+3. The first function under any other name or key: `show` in `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`.
 
-- Two different functions at one depth name no handler: `['uses' => 'Files@show', 'before' => 'check']`. The dangerous calls of `show` are then
-  found under the function.
-- An unread value under another name than `handler` is an option: in `['callback' => $unknown, 'before' => 'check']` the scan takes `check`.
-- In `['options' => ['uses' => 'show'], 'guard' => 'check']` the scan takes `check`, the nearer one.
+A value that the scan does not read as a function does not count. A function that is not the handler has no route of its own. A command, SQL or a
+file path in it is found [under the function](#functions-without-a-route). HTML that it returns, and a request to an address from outside with
+`file_get_contents($url)`, are not found, because they need a route.
+
+The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
+
+- `check` has the name `handler`, or a deeper one has: `$app->get('/files', 'show', handler: 'check')`,
+  `['callback' => 'show', 'errors' => ['handler' => 'check']]`.
+- `check` has no name and the handler has another one: `$app->get('/files', 'check', view: 'show')`, `['callback' => 'show', ['x' => 'check']]`.
+- The handler is not read: `['callback' => $unknown, 'args' => ['id' => ['validate_callback' => 'check']]]`.
+- Both have another name and `check` is the first: `['before' => 'check', 'uses' => 'show']`.
 
 A closure that only registers routes is the body of a group, not the handler of a route. The exact rule and its limits:
 [a closure that only registers routes](how-it-works/entries.md#php-route-groups).

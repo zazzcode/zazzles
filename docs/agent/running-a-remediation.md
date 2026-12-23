@@ -621,10 +621,12 @@ detail row. A renamed copy can still be affected. Treat `ambiguous`,
 and reasons. The original target decisions are in `comparison.parts`.
 When a package is installed several times, Audit cannot always pair its old
 copies with the new ones. Such an association stays inconclusive and is not
-counted as cleared. `unpaired_copies` gives the reason for each such row: how
-many copies stayed unpaired before and after, the versions read from the
+counted as cleared. `unpaired_copies` gives the reason for each such row: the
+number of copies in the row before and after, the versions read from the
 changed lockfile (`versions_after`), the affected range as first reported, and
-`locked_copies_affected`:
+`locked_copies_affected`. A new copy that Audit can show to be outside the
+range counts as a new installation and is not in the row. A row with one copy
+on each side has no entry.
 
 - `none`: no version in `versions_after` is in the range shown. This is no
   proof of a repair. The list can miss installed copies, for example inside

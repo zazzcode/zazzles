@@ -77,7 +77,11 @@ making changes, including both dependency scopes and their original advisory IDs
   steps down. The fallback has at least 12 months of security support and its own
   impact. Use the fallback only for a recorded reason, such as the framework's
   supported runtime range, unrelated platform changes or a deployment constraint.
-  Review the fallback's impact before choosing it. A Python fallback projection with
+  Before you take the fallback, check the maintained lines between the target and the
+  fallback, newest first. Take the first one that the reason does not exclude, and
+  record why. Record until when each line gets security fixes, or "unknown". The
+  publisher's own date wins.
+  Review the impact of the chosen line first. A Python fallback projection with
   blockers or uncertain evidence needs review before use. Hold dependent work while resolving blockers on
   the proposed line. A diagnostic target with `every_maintained_line_excluded`
   or `no_compatible_maintained_line` needs its runtime constraints resolved first.

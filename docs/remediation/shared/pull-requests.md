@@ -121,7 +121,8 @@ private report gets lost. One open question should not stop the whole run.
 the draft lists the open one under "Not fixed, and why", with what it needs from you.
 
 **In the pull request.** Each draft covers its own part. The last draft covers the whole run and links the
-others. A run without any draft opens an issue with the same tables, if it is allowed to.
+others. A run without any draft opens an issue with the same tables, if it is allowed to. That is also what
+happens when the server refuses the branches. The agent never goes around such a refusal.
 
 **Can you change it?** You can answer the open question or give the missing permission. The overview itself
 cannot be switched off.

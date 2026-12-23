@@ -32,6 +32,9 @@ depend on it. Other package upgrades do not wait for this. The agent uses the ve
 suggests. It runs Audit on the new runtime before it changes a package that depends on it, so the effect of
 the runtime and the effect of the packages stay apart.
 
+If your project cannot use that version, the agent takes the next lower one that still gets security fixes and
+says why.
+
 In a Python project, it first installs your old packages on the new Python version. It moves only the packages
 that fail there.
 
@@ -46,8 +49,8 @@ new version. If the agent took another version than Audit suggested, it gives th
 
 **Can you change it?** You cannot switch off the check. An old version with longer support from a vendor
 counts as supported only with dated proof for exactly your version. If your hosting supports only some
-versions, write that in your project's instructions. The agent can then take Audit's second choice and
-record why.
+versions, write that in your project's instructions. The agent then takes the next lower one that fits
+and says why.
 
 [How Audit judges runtimes](../../audit/reference/rules/lifecycle.md) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/runtimes.md)

@@ -4,9 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"maps"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -118,6 +116,9 @@ func partlyAudited(p model.Project) bool {
 func (b bundle) installedPackages(i int, scope string) (installed []publisher.Installed, complete bool) {
 	p := b.Manifest.Projects[i].Project
 	complete = true
+	// Requirements files belong together: a file that others include is an input of its own, and the
+	// index or git line can be in the other file. A name that one input does not prove is not public.
+	unproven := map[string]bool{}
 	for _, in := range b.inventoryInputs(i, scope) {
 		packages, missing, err := sbom.Inventory(in, scope)
 		if err != nil || in.Data == nil {
@@ -136,7 +137,13 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 		rows := append(packages, known.unlisted...)
 		own, covered := b.coversLock(i, in, rows, known.public, scope == "dev" && allProd)
 		complete = complete && covered
+		for _, name := range known.elsewhere {
+			unproven[name] = true
+		}
 		for _, row := range rows {
+			if p.Tool.Name == run.PipAudit && !known.public[row.Name+"@"+row.Version] {
+				unproven[row.Name] = true
+			}
 			if scope == "prod" && row.Scope == "dev" && !allProd || scope == "dev" && row.Scope != "dev" {
 				continue
 			}
@@ -152,6 +159,9 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 				Direct: known.direct[key], Public: known.public[key], Addresses: known.addresses[row.Name]})
 		}
 	}
+	for n := range installed {
+		installed[n].Public = installed[n].Public && !unproven[installed[n].Name]
+	}
 	return installed, complete
 }
 
@@ -163,6 +173,9 @@ type provenance struct {
 	// unlisted are Python packages that the inventory can leave out: pins with extras, and
 	// packages whose marker excludes them or needs an unknown interpreter.
 	unlisted []model.LockedPackage
+	// elsewhere names the packages that a requirements line installs from git, a URL or a path. pip
+	// accepts a pin beside such a line, and uses the line.
+	elsewhere []string
 }
 
 func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage) provenance {
@@ -182,7 +195,6 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 		return out
 	}
 	var graph facts.Graph
-	var notAudited []model.UnauditedLine
 	switch in.Ecosystem {
 	case "php":
 		if pr.Composer == nil {
@@ -202,7 +214,11 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 		if pr.Project.Tool.Name == run.PipAudit {
 			at := slices.IndexFunc(pr.Python, func(e pythonRun) bool { return e.Source == in.Source && e.Scope == in.Scope })
 			defaults = defaults && b.pinsPublic(pr.Python[at])
-			notAudited = pr.Python[at].NotAudited
+			for _, line := range pr.Python[at].NotAudited {
+				if slices.Contains([]string{model.LineVCS, model.LineURL, model.LinePath}, line.Kind) {
+					out.elsewhere = append(out.elsewhere, model.PythonPackage(line.Package))
+				}
+			}
 		}
 		read := python.CopyGraphForProjection(in.Source, in.Data, declarations.Manifest, declarations.Workspaces, defaults, in.Markers, in.Scope)
 		graph = read.Graph
@@ -223,14 +239,6 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 	for _, node := range graph.Nodes {
 		key := node.Name + "@" + node.Version
 		out.public[key] = out.public[key] || node.Public
-	}
-	// pip accepts a pin beside a line that installs the package from elsewhere, and uses that line.
-	for _, line := range notAudited {
-		if slices.Contains([]string{model.LineVCS, model.LineURL, model.LinePath}, line.Kind) {
-			maps.DeleteFunc(out.public, func(key string, _ bool) bool {
-				return strings.HasPrefix(key, model.PythonPackage(line.Package)+"@")
-			})
-		}
 	}
 	for _, edge := range graph.Edges {
 		if node, found := graph.Nodes[edge.To]; found && edge.From == "" {

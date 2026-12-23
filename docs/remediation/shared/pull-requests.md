@@ -6,7 +6,8 @@
 
 **What the agent does.** It plans the drafts before it writes code. Each draft has one topic, installs
 and passes its checks alone. A draft builds on another one only when it needs that change. Independent
-changes stand side by side.
+changes stand side by side. Each draft opens as soon as its part is done, in your project's own
+repository and nowhere else.
 
 **Why.** A small change can be reviewed carefully and undone alone.
 
@@ -57,7 +58,8 @@ open.
 ## Have every change reviewed
 
 **What the agent does.** Another agent, which did not write the change, reviews the exact draft and its
-evidence. The first agent fixes the findings. The final version is reviewed again.
+evidence. The first agent fixes the findings. The final version is reviewed again. After four rounds that still find
+problems, the agent stops work on that draft.
 
 **Why.** The author of a change easily misses its mistakes.
 
@@ -65,12 +67,30 @@ evidence. The first agent fixes the findings. The final version is reviewed agai
 again. The reviewer then looks at the new version.
 
 **In the pull request.** A new draft can still be waiting for its review. Open checks and problems are
-listed. The review reports are kept with the agent's private records of the run, so ask for them if you want
+listed. If no other agent could review it, the draft says so. The review reports are kept with the agent's private records of the run, so ask for them if you want
 to read them.
 
 **Can you change it?** You can add your own reviewers and rules. The agent does not drop its own review.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/stack.md#publish-and-maintain)
+
+## Call in a stronger model when the work is stuck
+
+**What the agent does.** When a check fails again after two different attempts, a review keeps finding problems or a
+design question stays open, the agent may ask a stronger model of the same vendor. That model works with the same
+permissions and limits.
+
+**Why.** A fresh and stronger look often costs less than more attempts of the same kind.
+
+**Example.** Two different changes did not make a test pass. The stronger model gets the facts and both attempts, and
+finds that the cause is in another file.
+
+**In the pull request.** The draft says when a stronger model was used and why. If it did not help, the finding is
+listed as not fixed.
+
+**Can you change it?** Your project's instructions can say which models may be used.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/recovery.md#call-in-a-stronger-model)
 
 ## Keep secrets out
 
@@ -125,6 +145,7 @@ others. A run without any draft opens an issue with the same tables, if it is al
 happens when the server refuses the branches. The agent never goes around such a refusal.
 
 **Can you change it?** You can answer the open question or give the missing permission. The overview itself
-cannot be switched off.
+cannot be switched off. If your pull requests are public, your preferences can limit what it says about open
+weaknesses in your own code to their number and kind.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#start-with-the-overview)

@@ -2,7 +2,7 @@ package langjs
 
 import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
@@ -70,25 +70,37 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 		} else {
 			chain, chainGaps = s.chainEvidence(&scoped, check)
 		}
+		// The function of a function entry is read as the handler of a route is. A template
+		// record does not get this yet.
+		var function *claimBody
+		if h.kind != analysispacks.TemplateKind {
+			function = s.functionBody(u, entry, h.chainGapCovered)
+		}
+		if function != nil {
+			code, unread := function.helpers(s, u)
+			chain, chainGaps = append(chain, code...), append(chainGaps, unread...)
+			function.m.claimBody = function.shown.Span
+		}
 		chainGaps = s.withoutTransportOnlyGaps(chainGaps)
 		blockers := []analysis.Gap{}
 		for _, g := range append(append([]analysis.Gap{}, chainGaps...), s.contextLimits...) {
 			// The operation itself receives the request value; that is the claim, not a missing helper.
-			if g.Kind == "input_helper_unresolved" && g.At.File == u.Sink.Span.File && g.At.StartByte >= u.Sink.Span.StartByte && g.At.EndByte <= u.Sink.Span.EndByte {
+			// For a function entry a call inside the operation is a missing helper.
+			if g.Kind == "input_helper_unresolved" && (function == nil || g.At == u.Sink.Span) && g.At.File == u.Sink.Span.File && g.At.StartByte >= u.Sink.Span.StartByte && g.At.EndByte <= u.Sink.Span.EndByte {
 				continue
 			}
-			if h.chainGapCovered != nil && h.chainGapCovered(u, g) {
+			if h.chainGapCovered != nil && (function == nil || !function.holdsBack(s, g)) && h.chainGapCovered(u, g) {
 				continue
 			}
 			blockers = append(blockers, g)
 		}
 
-		// Control flow of the supplied handlers.
+		// Control flow of the supplied handlers, or of the function of a function entry.
 		controlComplete := false
 		var complete []analysis.Evidence
 		extra := map[string][]analysis.Evidence{"invoked_callable": nil}
 		for _, e := range u.Context {
-			if e.Kind != "handler" {
+			if e.Kind != "handler" && (function == nil || e != function.shown) {
 				continue
 			}
 			module := s.modules[e.Span.File]
@@ -124,7 +136,7 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 		u.Context = append(u.Context, chain...)
 		coverage := []analysis.Gap{}
 		for _, g := range u.Gaps {
-			if h.gapCovered(u, g, controlComplete, complete, transforms, extra) {
+			if h.gapCovered(u, g, controlComplete && (function == nil || function.holds(g)), complete, transforms, extra) {
 				coverage = append(coverage, g)
 			} else {
 				blockers = append(blockers, g)
@@ -150,6 +162,9 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 			c.ModelFacts = append(c.ModelFacts, "supported_transfer: "+t.Text+" at "+t.Span.File)
 		}
 		h.finish(u, c, guards, guardIndex)
+		if function != nil {
+			function.m.claimBody = analysis.Span{}
+		}
 		u.Completeness = c
 		u.APIModel = h.contract(u)
 		u.Gaps = append(append([]analysis.Gap{}, u.Gaps...), c.Blockers...)

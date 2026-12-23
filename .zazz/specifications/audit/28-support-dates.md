@@ -224,8 +224,8 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
   gets no support fields (`TestSupportReplay`).
 - [ ] A7: The package makes no request and has no import that could (`TestNoNetwork`).
 - [ ] A8: `newest` skips a release that is too new, deprecated, yanked or a prerelease, and names 16.x
-  beside a 15.x target. On 2026-12-23 it names a 7.x beside `mongodb` 2.2, not 8.0.0, which was two days
-  old. It names a release whose line is not listed yet, is absent when the target is on the newest line,
+  beside a 15.x target. At 2026-12-23T12:00Z it names 8.0.0, published on 2026-12-21, beside `mongodb` 2.2
+  with the default release age of one day, and a 7.x with one of seven days. It names a release whose line is not listed yet, is absent when the target is on the newest line,
   and gives each `newest_reason`. For Python and PHP it has no `published` (`TestSupportNewest`).
 - [ ] A9: The digest and both reports show the dates, the warning, "unknown", a stale snapshot and a
   newest release that ends before the target; an older bundle says "not recorded" (`TestSupportReport`).

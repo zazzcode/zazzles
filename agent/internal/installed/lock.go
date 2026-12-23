@@ -20,7 +20,9 @@ type lockEntry struct {
 	name, version, location string
 	bundler, folder, target string
 	optional                bool
-	bundles                 []string
+	// registry is false for a folder or Git source, whose version Audit does not ask about.
+	registry bool
+	bundles  []string
 }
 
 func readLock(manager string, raw []byte) ([]lockEntry, error) {
@@ -56,7 +58,8 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 		if !ok {
 			continue
 		}
-		e := lockEntry{name: name, version: p.Version, location: location, optional: p.Optional}
+		e := lockEntry{name: name, version: p.Version, location: location, optional: p.Optional,
+			registry: !p.Link && !strings.HasPrefix(p.Resolved, "file:") && !strings.HasPrefix(p.Resolved, "git")}
 		if p.Name != "" {
 			e.name = p.Name
 		}
@@ -123,10 +126,10 @@ func readPNPM(raw []byte) ([]lockEntry, error) {
 		if index <= 0 {
 			return nil, fmt.Errorf("pnpm-lock.yaml has an unsupported package key %q", clean(key))
 		}
-		e := lockEntry{name: key[:index], version: key[index+1:], folder: p.Resolution.Directory, optional: optional[key]}
+		e := lockEntry{name: key[:index], version: key[index+1:], folder: p.Resolution.Directory, optional: optional[key], registry: true}
 		if strings.ContainsAny(e.version, ":/") {
 			// A folder, archive or Git source: pnpm may write the version beside it.
-			e.version = p.Version
+			e.version, e.registry = p.Version, false
 		}
 		if !p.Bundled.IsZero() {
 			var value any

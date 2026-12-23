@@ -64,6 +64,8 @@ type Result struct {
 	Context               *Context    `json:"context,omitempty"`
 	afterTransitions      map[afterCopy][]afterTransition
 	unpaired              []detailRow
+	saved                 []SavedAdvisory
+	savedErr              error
 }
 
 // CurrentTransition describes an intake association's link to the whole Audit detail.
@@ -290,6 +292,7 @@ func (c *comparator) receipt(o objective, pin ObjectivePin, context *Context) (R
 		Parts: c.parts, Context: context, Cleared: []string{}, Holds: []string{},
 		afterTransitions: c.first.afterTransitions, unpaired: c.first.unpaired,
 	}
+	r.saved, r.savedErr = savedAdvisories(c.pair)
 	var union []string
 	targetedRows := map[string]bool{}
 	holds := append(r.Holds, c.holds...)

@@ -610,8 +610,8 @@ package. Inspect the installed tree and exercise the affected callers too.
 | State | Interpretation |
 |---|---|
 | `unchanged_control` | The tree or lock inventory stayed the same. It demonstrates no upgrade. |
-| `findings_present` | Current associations remain. Review new, remaining and inconclusive transitions. |
-| `inconclusive` | The evidence cannot explain every original association or affected version. |
+| `findings_present` | Current associations remain, or an install holds an affected copy (`installed_affected`). Review new, remaining and inconclusive transitions. |
+| `inconclusive` | The evidence cannot explain every original association or affected version, or an installed copy cannot be judged (`installed_unknown`). |
 | `observed_zero` | No current findings were observed and the original affected versions left the checked locks. |
 
 Inspect `current_associations` for the exact project, copy, advisory, scope
@@ -633,7 +633,8 @@ side, has an entry.
   proof of a repair. The list can miss installed copies, for example inside
   another package, behind a linked folder or from outside a registry. The
   advisory can have more ranges than the one shown, and another advisory can
-  affect a listed version. Check the installed tree.
+  affect a listed version. [List an install](#list-what-an-install-contains)
+  to settle it.
 - `some`: a listed version is in the range, or the changed capture still reports
   this advisory for a copy of the package. When it is no longer reported, check
   whether the advisory has corrected its range since the first capture.
@@ -697,14 +698,32 @@ names it, copies in the application's own source, and files that install
 scripts download. The list also does not show whether the application loads a
 copy.
 
-`outcome` does not read this list yet. When it leaves an `unpaired_copies` row
-open, list an install of the changed commit and look up every entry of that
-package in `packages`. Audit asked about each version that the changed lockfile
-also has: its answer is in the changed capture, and can be that the version is
-affected. It did not ask about any other version, or about an entry without
-one: look up its advisories, or report the copy with its path as open. When
-`complete` is false, or `not_installed` has the package or one that bundles it,
-a copy can be missing from the list: keep the row open.
+Give the list to `outcome`, one for each project:
+
+```sh
+"$tool" outcome "$repo" "$work/baseline.json" "$work/candidate.json" "$work/installed.json" > "$work/result.json"
+jq '{state, cleared, original, cleared_by_installed, installed_affected, installed_unknown,
+     unpaired_copies}' "$work/result.json"
+```
+
+The list must be about the changed commit and its lockfile; `outcome` refuses
+any other. It then adds:
+
+- `cleared_by_installed`: associations that Audit could not pair, and that the
+  list settles. The list is complete, and no installed copy of the package is in
+  a range that either capture saved. They count in `cleared`.
+- `installed_affected`: installed copies in an affected range that the changed
+  lockfile does not show, with their paths. They are open, also when `cleared`
+  equals `original`, and `state` is `findings_present`.
+- `installed_unknown`: installed copies that cannot be judged, with path and
+  reason: no version, no name, or a version that is not in the changed lockfile,
+  so that Audit did not ask the registry about it. `state` is then at best
+  `inconclusive`. Look up the advisories for such a copy, or report it with its
+  path as open. What was cleared for other copies stays cleared.
+- `installed_reason` in an `unpaired_copies` row that stays open: the first
+  thing that kept the list from settling it.
+
+Without a list, unpaired associations stay undecided.
 
 ## Compare native and targeted trials
 

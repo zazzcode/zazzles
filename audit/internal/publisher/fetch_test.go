@@ -131,6 +131,17 @@ func TestPublisherStates(t *testing.T) {
 			}
 			return reply(200, first, "Link", next)
 		}, "done", Checked, "", 2, 19},
+		{"pages overlap", func(req *http.Request) *http.Response {
+			if later(req) {
+				return reply(200, advisories)
+			}
+			return reply(200, first, "Link", next)
+		}, "done", Checked, "", 2, 19},
+		{"draft", func(*http.Request) *http.Response {
+			return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"draft","vulnerabilities":[]}]`)
+		}, "done", Checked, "", 1, 0},
+		{"too large", func(*http.Request) *http.Response { return reply(200, "[]"+strings.Repeat(" ", maxBody)) },
+			Failed, Failed, "unrecognized response", 1, 0},
 		{"second page fails", func(req *http.Request) *http.Response {
 			if later(req) {
 				return reply(500, "")
@@ -284,6 +295,76 @@ func TestTimeLimit(t *testing.T) {
 	}
 }
 
+// Every answer of the npm registry gives a repository or the reason why there is none. Both are
+// cached, a failure is not.
+func TestNPMAddress(t *testing.T) {
+	for _, tc := range []struct {
+		name, body    string
+		status        int
+		state, cause  string
+		cached        bool
+		cachedOffline string
+	}{
+		{"object", `{"name":"@a/pkg","repository":{"url":"git+https://github.com/a/pkg.git"}}`, 200, Checked, "", true, Checked},
+		{"short form", `{"name":"@a/pkg","repository":"github:a/pkg"}`, 200, Checked, "", true, Checked},
+		{"no repository", `{"name":"@a/pkg"}`, 200, NoRepository, "", true, NoRepository},
+		{"elsewhere", `{"name":"@a/pkg","repository":"gitlab:a/pkg"}`, 200, NotOnGitHub, "", true, NotOnGitHub},
+		{"unknown package", "", 404, NoRepository, "", true, NoRepository},
+		{"another package", `{"name":"other","repository":"a/pkg"}`, 200, Failed, "unrecognized response", false, Offline},
+		{"refused", "", 403, Failed, "HTTP 403", false, Offline},
+		{"limit used up", "", 429, RateLimited, "", false, Offline},
+	} {
+		lookups := 0
+		s := &stub{reply: func(req *http.Request) *http.Response {
+			if req.URL.Host != "registry.npmjs.org" {
+				return reply(200, "[]")
+			}
+			lookups++
+			if req.URL.EscapedPath() != "/@a%2Fpkg/latest" {
+				t.Errorf("%s: asked for %s", tc.name, req.URL)
+			}
+			return reply(tc.status, tc.body)
+		}}
+		store, err := cachedir.Open(t.TempDir(), func() time.Time { return started }, map[string]time.Duration{cachedir.Publisher: time.Hour, cachedir.Repository: time.Hour})
+		if err != nil {
+			t.Fatal(err)
+		}
+		o := options(s)
+		o.Store = store
+		installed := []Installed{{Ecosystem: "npm", Name: "@a/pkg", Version: "1.0.0", Public: true}}
+		if p := Fetch(context.Background(), o, installed, nil).Packages[0]; p.State != tc.state || p.Cause != tc.cause {
+			t.Errorf("%s: %+v", tc.name, p)
+		}
+		Fetch(context.Background(), o, installed, nil)
+		if (lookups == 1) != tc.cached {
+			t.Errorf("%s: %d lookups in two runs", tc.name, lookups)
+		}
+		o.Offline = true
+		if p := Fetch(context.Background(), o, installed, nil).Packages[0]; p.State != tc.cachedOffline {
+			t.Errorf("%s offline: %+v", tc.name, p)
+		}
+	}
+}
+
+// The first address on GitHub counts, and packages of one repository share one lookup, however its
+// name is written.
+func TestSharedRepository(t *testing.T) {
+	s := &stub{reply: func(*http.Request) *http.Response { return reply(200, "[]") }}
+	php := func(name string, addresses ...string) Installed {
+		return Installed{Ecosystem: "php", Name: name, Version: "1.0.0", Public: true, Addresses: addresses}
+	}
+	saved := Fetch(context.Background(), options(s), []Installed{php("a/one", "https://gitlab.com/a/one", "https://github.com/A/Repo"),
+		php("a/two", "https://github.com/a/repo.git"), php("a/three", "https://gitlab.com/a/three")}, nil)
+	var states []string
+	for _, p := range saved.Packages {
+		states = append(states, p.State)
+	}
+	if !slices.Equal(states, []string{Checked, NotOnGitHub, Checked}) || len(saved.Repositories) != 1 || len(s.requests) != 1 {
+		t.Fatalf("%v, %d repositories, %d requests", states, len(saved.Repositories), len(s.requests))
+	}
+	roundTrip(t, saved)
+}
+
 // The token goes to the GitHub API only, and an answer that holds it is not kept.
 func TestToken(t *testing.T) {
 	const token = "made_up_token"
@@ -303,6 +384,13 @@ func TestToken(t *testing.T) {
 	saved := Fetch(context.Background(), o, []Installed{{Ecosystem: "yarn", Name: "undici", Version: "8.0.0", Public: true}}, nil)
 	if p := saved.Packages[0]; p.State != Failed || p.Ecosystem != "npm" || !saved.Keyed {
 		t.Fatalf("%+v", p)
+	}
+	unread := options(&stub{reply: func(*http.Request) *http.Response {
+		return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","other":"made_up_token"}]`)
+	}})
+	unread.Token = token
+	if p := Fetch(context.Background(), unread, one("urllib3"), nil).Packages[0]; p.State != Failed {
+		t.Errorf("an answer with the token in another field: %+v", p)
 	}
 	for _, req := range s.requests {
 		if sent := req.Header.Get("Authorization") != ""; sent != (req.URL.Host == "api.github.com") {

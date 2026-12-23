@@ -113,7 +113,10 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 		})
 		var own map[string]bool
 		if in.Ecosystem == "python" {
-			own = python.OwnProjects(in.Data)
+			var local bool
+			own, local = python.OwnProjects(in.Data)
+			// These lockfiles do not say which packages are for development only.
+			complete = complete && local && (scope != "dev" || in.Source != "uv.lock" && in.Source != "pylock.toml")
 		}
 		known := b.provenance(i, in, packages)
 		complete = complete && known.complete

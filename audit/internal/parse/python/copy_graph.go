@@ -317,16 +317,21 @@ type FlatEntry struct {
 }
 
 // FlatComplete reports whether FlatEntries lists every entry of a flat input. A git or path entry
-// of a Pipfile.lock has no release, and a pin can have a marker that is not read.
+// of a Pipfile.lock has no release, a group beside default and develop is not read, and a pin can
+// have a marker that is not read.
 func FlatComplete(input string, data []byte) bool {
 	entries := 0
 	switch input {
 	case "uv.lock", "poetry.lock", "pdm.lock", "pylock.toml":
 		return true
 	case "Pipfile.lock":
-		_, groups, _ := decodePipenv(data)
-		for _, group := range groups {
-			entries += len(group.packages)
+		var groups map[string]map[string]json.RawMessage
+		if json.Unmarshal(data, &groups) != nil {
+			return false
+		}
+		delete(groups, "_meta")
+		for _, packages := range groups {
+			entries += len(packages)
 		}
 	default:
 		for line := range strings.Lines(string(data)) {

@@ -37,20 +37,30 @@ func WorkspaceDeclarations(lock, root []byte) []string {
 	return sorted[:min(len(sorted), 128)]
 }
 
-// OwnProjects returns name@version of the projects a lockfile installs from the checkout itself, as
-// uv.lock lists the root and its workspace members.
-func OwnProjects(data []byte) map[string]bool {
+// OwnProjects returns name@version of the application's own projects in uv.lock, which are the root
+// and its workspace members. complete is false when another local package has no version, because
+// the graph leaves it out.
+func OwnProjects(data []byte) (own map[string]bool, complete bool) {
 	var lock lockInput
-	own := map[string]bool{}
+	own, complete = map[string]bool{}, true
 	if toml.Unmarshal(data, &lock) != nil {
-		return own
+		return own, complete
+	}
+	members := map[string]bool{}
+	for _, name := range lock.Manifest.Members {
+		members[model.PythonPackage(name)] = true
 	}
 	for _, entry := range append(lock.Package, lock.Packages...) {
-		if workspaceLocation(entry) != "" {
-			own[model.PythonPackage(entry.Name)+"@"+entry.Version] = true
+		if entry.Source == nil || entry.Source.Editable == "" && entry.Source.Virtual == "" {
+			continue
+		}
+		if name := model.PythonPackage(entry.Name); members[name] || workspaceLocation(entry) == "." {
+			own[name+"@"+entry.Version] = true
+		} else if !model.IsPythonVersion(entry.Version) {
+			complete = false
 		}
 	}
-	return own
+	return own, complete
 }
 
 func workspaceLocation(entry lockEntry) string {

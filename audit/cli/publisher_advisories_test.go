@@ -250,7 +250,7 @@ func checkInputs(t *testing.T, env Env, files map[string]string, args ...string)
 
 // A flat Python input can hold pins the copy graph leaves out: with extras, or with a marker that
 // needs an unknown interpreter. They are looked up. An entry that is no registry package leaves a
-// gap, also in an npm lockfile.
+// gap, also in an npm lockfile. So does a scope or a group of packages that is not read.
 func TestPublisherUnlistedEntries(t *testing.T) {
 	parallel(t)
 	const clean = `{"dependencies":[],"fixes":[]}`
@@ -261,34 +261,68 @@ func TestPublisherUnlistedEntries(t *testing.T) {
 				"node_modules/lib":{"resolved":"` + lib + `","link":true},"` + lib + `":{"version":"1.0.0"},
 				"node_modules/ms":{"version":"2.1.3","resolved":"https://registry.npmjs.org/ms/-/ms-2.1.3.tgz"}}}`}
 	}
+	uv := func(entries string) map[string]string {
+		return map[string]string{"a.json": `{"results":[]}`, "uv.lock": "version = 1\n" + entries + `
+			[[package]]
+			name = "idna"
+			version = "3.7"
+			source = { registry = "https://pypi.org/simple" }
+			[[package]]
+			name = "app"
+			version = "0.1.0"
+			source = { virtual = "." }`}
+	}
+	const vendored = `
+			[manifest]
+			members = ["app", "lib"]
+			[[package]]
+			name = "lib"
+			version = "1.0.0"
+			source = { editable = "lib" }
+			[[package]]
+			name = "six"
+			source = { editable = "vendor/six" }`
 	for _, tc := range []struct {
-		name  string
-		files map[string]string
-		args  []string
-		want  string
-		gap   bool
+		name      string
+		files     map[string]string
+		args      []string
+		want      string
+		gap       bool
+		notPublic int
 	}{
 		{"requirements", map[string]string{"requirements.txt": "idna==3.7\nuvicorn[standard]==0.30.0\ncolorama==0.4.6 ; sys_platform == 'win32'\n", "a.json": clean},
-			[]string{"--pip-all", ".=a.json"}, "colorama idna uvicorn", false},
+			[]string{"--pip-all", ".=a.json"}, "colorama idna uvicorn", false, 0},
 		{"empty input", map[string]string{"requirements-dev.txt": "# none\n", "requirements.txt": "idna==3.7\n", "a.json": clean},
-			[]string{"--pip-all", ".::requirements-dev.txt=a.json", "--pip-all", ".::requirements.txt=a.json"}, "idna", false},
+			[]string{"--pip-all", ".::requirements-dev.txt=a.json", "--pip-all", ".::requirements.txt=a.json"}, "idna", false, 0},
 		{"unreadable marker", map[string]string{"requirements.txt": "idna==3.7\nsix==1.16.0 ; a:b\n", "a.json": clean},
-			[]string{"--pip-all", ".=a.json"}, "idna", true},
+			[]string{"--pip-all", ".=a.json"}, "idna", true, 0},
 		{"Pipfile.lock", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
 			"default":{"idna":{"version":"==3.7","index":"pypi","markers":"python_version >= '3.5'"},"requests":{"version":"==2.32.0","extras":["socks"]}},"develop":{}}`},
-			[]string{"--osv-python", ".=a.json"}, "idna requests", false},
+			[]string{"--osv-python", ".=a.json"}, "idna requests", false, 0},
 		{"Pipfile.lock with git", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
 			"default":{"idna":{"version":"==3.7"},"own":{"git":"https://git.example.com/own.git","ref":"abc"}},"develop":{}}`},
-			[]string{"--osv-python", ".=a.json"}, "idna", true},
-		{"npm link", npm("lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true},
-		{"npm link outside", npm("../lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true},
+			[]string{"--osv-python", ".=a.json"}, "idna", true, 0},
+		{"Pipfile.lock with another group", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
+			"default":{"idna":{"version":"==3.7"}},"develop":{},"docs":{"sphinx":{"version":"==8.0.0"}}}`},
+			[]string{"--osv-python", ".=a.json"}, "idna", true, 0},
+		{"another index", map[string]string{"requirements.txt": "--extra-index-url https://pypi.example.com/simple\nown==1.0.0\n", "a.json": clean},
+			[]string{"--pip-all", ".=a.json"}, "", false, 1},
+		{"Pipfile.lock with another index", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true},
+			{"name":"own","url":"https://pypi.example.com/simple","verify_ssl":true}]},"default":{"own":{"version":"==1.0.0","index":"own"},"idna":{"version":"==3.7","index":"pypi"},"open":{"version":"==1.0.0"}},"develop":{}}`},
+			[]string{"--osv-python", ".=a.json"}, "idna", false, 2},
+		{"uv", uv(""), []string{"--osv-python", ".=a.json"}, "idna", false, 0},
+		{"uv vendored", uv(vendored + "\nversion = \"1.16.0\""), []string{"--osv-python", ".=a.json"}, "idna", false, 1},
+		{"uv vendored without version", uv(vendored), []string{"--osv-python", ".=a.json"}, "idna", true, 0},
+		{"uv dev scope", uv(""), []string{"--osv-python", ".=a.json", "--scope=dev"}, "", true, 0},
+		{"npm link", npm("lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true, 0},
+		{"npm link outside", npm("../lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true, 0},
 	} {
 		saved, _ := checkInputs(t, (&publishers{}).env(), tc.files, tc.args...)
 		var names []string
 		for _, p := range saved.Packages {
 			names = append(names, p.Name)
 		}
-		if got := strings.Join(names, " "); got != tc.want || (len(saved.Gaps) > 0) != tc.gap || len(saved.NotPublic) != 0 {
+		if got := strings.Join(names, " "); got != tc.want || (len(saved.Gaps) > 0) != tc.gap || len(saved.NotPublic) != tc.notPublic {
 			t.Errorf("%s: %s, not public %v, gaps %v", tc.name, got, saved.NotPublic, saved.Gaps)
 		}
 	}

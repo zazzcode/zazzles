@@ -22,6 +22,8 @@ const (
 	// PublishedElsewhere is a package that GitHub's database has advisories for, although no advisory
 	// of the repositories asked names it.
 	PublishedElsewhere = "published_elsewhere"
+	// NothingToAsk is the state of a run in which no installed package is proven public.
+	NothingToAsk = "nothing_to_ask"
 )
 
 var (

@@ -118,7 +118,7 @@ and got. A replay makes the same findings from it without a request; see
 | `packages[]` | Each public package with the `repositories` asked and its `state`: `checked`, or the reason why not, with a short `cause` for a failure. When no advisory of its repositories names it, Audit asks GitHub's Advisory Database where the known advisories were published and asks there too; `published_elsewhere` means that the database has advisories for it, but no repository that was asked names it |
 | `repositories[]` | Each repository with `state`, `fetched_at` and the published advisories that concern the installed packages, with ranges and fixes as the publisher wrote them |
 | `not_public[]` | Installed versions not proven to come from a public registry. No request was made for them |
-| `gaps[]` | Projects that were not audited, or whose lockfile holds entries that are not listed |
+| `gaps[]` | Projects that were not audited, or whose lockfile or requirements hold entries that were not checked |
 
 Without the token GitHub answers 60 requests an hour. Give a token without any permission. Audit
 sends it to `api.github.com` only, and does not read `GITHUB_TOKEN` or `GH_TOKEN`.

@@ -212,10 +212,11 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 			toolPackages = append(toolPackages, name)
 		}
 		i := slices.IndexFunc(statements[name], func(s *toolStatement) bool {
-			return s.affected == a.Affected && s.patched == a.Patched && slices.Equal(s.fixVersions, a.FixVersions)
+			return s.publisher == (a.Source == model.SourcePublisher) && s.affected == a.Affected && s.patched == a.Patched && slices.Equal(s.fixVersions, a.FixVersions)
 		})
 		if i < 0 {
-			statements[name] = append(statements[name], &toolStatement{affected: a.Affected, patched: a.Patched, fixVersions: a.FixVersions})
+			statements[name] = append(statements[name], &toolStatement{affected: a.Affected, patched: a.Patched, fixVersions: a.FixVersions,
+				publisher: a.Source == model.SourcePublisher})
 			i = len(statements[name]) - 1
 		}
 		if s := statements[name][i]; !slices.Contains(s.versions, o.library.Version) {
@@ -235,7 +236,11 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 				v.ranges[name] = append(v.ranges[name], affectedRange{text: model.CleanText(s.affected), tool: s.affected})
 			}
 			var m markup
-			m.text("Audit tool (")
+			if s.publisher {
+				m.text("Publisher (")
+			} else {
+				m.text("Audit tool (")
+			}
 			if each {
 				versions := make([]string, len(s.versions))
 				for i, version := range s.versions {
@@ -266,9 +271,10 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 	return lines, v
 }
 
-// toolStatement is one audit tool statement of an advisory for a package, and the locked
-// versions of the package it was made for.
+// toolStatement is one statement of the audit tool, or of the package's publisher, of an advisory
+// for a package, and the locked versions of the package it was made for.
 type toolStatement struct {
+	publisher         bool
 	affected, patched string
 	fixVersions       []string
 	versions          []string

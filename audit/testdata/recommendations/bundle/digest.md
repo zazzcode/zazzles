@@ -11,6 +11,8 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 Planned: 3 cleared by 2 rows. Left: 0 in 0 lines. Code change likely: 0 rows.
 Decision set: none.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 0 | 3 | 0 | 0 | 3 |
@@ -21,6 +23,7 @@ Decision set: none.
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:6dc58e8e`. Candidate evaluation: on. Copies: partial (unresolved_dependency). Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` not bound by the project; evaluated on `26.x`; target `26.x` (`newest_maintained`; fallback `24.x`).
 - Advisory sources: `OSV` `not_applicable`.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `. (npm): npm dependency graph skipped 1 missing or unsupported edges`.
@@ -56,7 +59,7 @@ Information only: it changes no target. All dates: `projects[].support` in `find
 
 ## Left open
 
-The plan covers all 3 affected copies that Audit could count. The count is incomplete: some copies could not be checked (`unresolved_dependency`). Nothing has been changed yet. Run Audit again after the work to confirm.
+The plan covers all 3 affected copies that Audit could count. The count is incomplete: some copies could not be checked (`unresolved_dependency`). Nothing has been changed yet. Run Audit again after the work to confirm. The packages' own publishers were not asked.
 
 ## Not shown
 

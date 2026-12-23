@@ -11,6 +11,8 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 Planned: 6 cleared by 4 rows. Left: 3 in 3 lines. Code change likely: 1 row.
 Decision set: rows 5, 6, 7; left-open groups `res:.:shared:zz-shared`. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 1 | 2 | 2 | 0 | 5 |
@@ -21,6 +23,7 @@ Decision set: rows 5, 6, 7; left-open groups `res:.:shared:zz-shared`. Open thei
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured.
 - Advisory sources: none selected.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 12 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.

@@ -429,7 +429,7 @@ also part of the other totals.
 | `publisher_advisories` | Meaning |
 | --- | --- |
 | absent | The publishers were not checked |
-| `state` | `done` only when every installed package was checked and every advisory decided; else `partial`, `rate_limited`, `failed` or `offline` |
+| `state` | `done` only when every installed package was checked and every advisory decided; else `partial`, `rate_limited`, `failed`, `offline`, or `nothing_to_ask` when no installed package is proven public |
 | `from`, `to` | Times of the oldest and newest answer |
 | `packages`, `packages_checked` | Installed packages from a public registry, and those whose repositories all answered, without the ones that are `published_elsewhere` |
 | `repositories`, `repositories_answered` | Repositories to ask, and those that answered |

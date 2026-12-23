@@ -21,6 +21,7 @@ Then read `publisher_advisories` in `findings.json`:
 |---|---|
 | `done` | Every installed package was checked. Skip the steps below. |
 | `partial` | Do the steps below only for the packages in `not_checked` and the advisories in `undecided`. An entry without a package name stands for its whole project. Never look up a package with the reason `not_public`. |
+| `nothing_to_ask` | No package is proven to be public. Look up none, and list them as not checked. |
 | Any other, or no such object | Do the steps below for every package. |
 
 Audit counts these advisories in its totals. Where `advisories[].publisher_only` is

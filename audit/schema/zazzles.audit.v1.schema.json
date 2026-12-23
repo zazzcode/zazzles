@@ -3414,7 +3414,8 @@
             "partial",
             "rate_limited",
             "failed",
-            "offline"
+            "offline",
+            "nothing_to_ask"
           ]
         },
         "from": {

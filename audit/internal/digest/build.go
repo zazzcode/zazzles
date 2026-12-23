@@ -210,5 +210,9 @@ func (h Header) ConsoleLine(records []Record, path string) string {
 		line = fmt.Sprintf("%s in computed projects (%d prod): %d planned in %s, %d left; %s.",
 			quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned, clauses) + scopeNote(h.Scope)
 	}
+	// With nothing left, the line would read as complete.
+	if note := h.Publisher.Note(); affected == planned && note != "" {
+		line += " " + note
+	}
 	return line + " See " + path
 }

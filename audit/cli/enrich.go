@@ -40,7 +40,7 @@ type enrichmentFlags struct {
 
 func (o *enrichmentFlags) bindPublisher(fs *flag.FlagSet) {
 	fs.BoolVar(&o.publisher, "publisher-advisories", false,
-		"read the advisories each installed public package's own GitHub repository publishes (not finished: the report does not mark them or list what was not checked)")
+		"read the advisories each installed public package's own GitHub repository publishes")
 }
 
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {

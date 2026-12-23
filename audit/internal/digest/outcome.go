@@ -95,9 +95,15 @@ func (h Header) incomplete() bool {
 
 func (h Header) uncounted() bool { return slices.ContainsFunc(h.Projects, ProjectHeader.uncounted) }
 
+// countsAdvisories reports whether the text counts advisories beside affected copies.
+func (h Header) countsAdvisories() bool {
+	return h.uncounted() || len(h.Publisher.Found) > 0 || len(h.Publisher.Undecided) > 0
+}
+
 // outcomes says, for the whole report, which advisories have no plan, whether the plan covers
 // every counted copy, what was not audited, and that nothing was found. Rule: "No known
-// advisories found" stands alone only when every requested project was audited.
+// advisories found" stands alone only when every requested project was audited and every package was
+// checked with its own publisher.
 func outcomes(h Header, views []view) []Outcome {
 	var requested, open, unaudited []ProjectHeader
 	var clean []ProjectHeader
@@ -122,7 +128,12 @@ func outcomes(h Header, views []view) []Outcome {
 	if len(open) > 0 {
 		out = append(out, uncountedOutcome(h, open, several))
 	}
-	out = append(out, plannedOutcomes(h, views, several)...)
+	planned := plannedOutcomes(h, views, several)
+	// These read as complete too. One sentence with the note is enough.
+	if note := h.Publisher.Note(); len(clean) == 0 && len(planned) > 0 && note != "" {
+		planned[len(planned)-1].Found += " " + note
+	}
+	out = append(out, planned...)
 	if len(unaudited) > 0 {
 		out = append(out, Outcome{Found: unauditedText(unaudited, several)})
 	}
@@ -141,6 +152,9 @@ func outcomes(h Header, views []view) []Outcome {
 		out = append(out, Outcome{Found: cleanText(h, excluded, "the "+pluralWas(len(clean), "project that was", "projects that were")+" audited") + notChecked(h, clean, several)})
 	case len(clean) > 0:
 		out = append(out, Outcome{Found: cleanText(h, excluded, pluralWas(len(clean), "other project", "other projects")) + notChecked(h, clean, several)})
+	}
+	if note := h.Publisher.Note(); len(clean) > 0 && note != "" {
+		out[len(out)-1].Found += " " + note
 	}
 	return out
 }

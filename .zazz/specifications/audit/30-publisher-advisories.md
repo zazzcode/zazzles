@@ -39,7 +39,13 @@ configured registry must be public too (`PublicRegistryFor`), for Python the pub
 Today the first is captured after `normalize()` and the second only with `--remediation-facts`;
 with the flag both are captured in every run, before the lookups. A package that is not proven
 public is never looked up and is listed as `not_public`. A project whose audit gave no records
-(failed, no lockfile, unsupported) is not looked up; it is listed as `project_not_audited`.
+(failed, no lockfile, unsupported) is not looked up; it is listed as `project_not_audited`. A Python
+project in which only some requirement lines could not be audited is looked up for its other packages
+and listed as `inventory_incomplete`. The requirements files of a project count
+together: when one names another index, or has an include or an option that Audit could not read, no
+package of the project's requirements files is proven public, because a compiled or included file does not repeat the index.
+Neither is a pinned package when another line that names it installs it from a source repository, a
+URL or a path. With `--scope prod`, development requirements files are not read and prove nothing.
 
 **From package to repository**, one address per package name:
 
@@ -134,11 +140,12 @@ One state for the run and one for each package. No state but `checked` reads as 
 | `partial` | Some were checked. What was not checked or not decided is listed |
 | `rate_limited` | The limit stopped the check; the counts say how far it came |
 | `failed` | Nothing could be checked although the network was allowed |
+| `nothing_to_ask` | Every project was audited, at least in part, and no installed package is proven public. This is no failure. The packages are listed as `not_public` |
 | `offline` | `--offline`, and at least one package had no saved answer |
 | `not_requested` | The flag was not given. The object is then absent, as in every older bundle, and reads as "not checked" |
 
-When several apply, the order is `offline`, `rate_limited`, `failed`, `partial`, `done`; `failed` only
-when no package was checked.
+When several apply, the order is `offline`, `rate_limited`, `nothing_to_ask`, `failed`, `partial`,
+`done`; `failed` only when no package was checked.
 
 | Package reason | Meaning |
 |---|---|
@@ -149,7 +156,7 @@ when no package was checked.
 | `no_access` | 401, 403 or 451 without a used-up limit |
 | `rate_limited`, `offline`, `failed` | As above; `failed` carries a short cause |
 | `project_not_audited` | On a project, without a package name; see section 3 |
-| `inventory_incomplete` | On a project: its lockfile has entries that are no registry package or could not be read |
+| `inventory_incomplete` | On a project: its lockfile or requirements have entries that are no registry package, could not be read or were not audited |
 
 An advisory that cannot be decided for an installed version is `undecided`: listed with package,
 version, ID, severity, link and the original text. It is no finding and not clean. Section 5 says
@@ -261,7 +268,8 @@ would block every version; the report says so.
   `publisher_advisories.undecided[]` only.
   When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
   `unresolved`; the parent's target is checked against the parent's own advisories. The rule runs in
-  `normalize()` and again after `fillFixes`, whose original stays in `tool_fix`. `audit enrich` on a
+  `normalize()` and again after `fillFixes`, whose original stays in `tool_fix`. The
+  final target is then held against the last affected versions of the other advisories. `audit enrich` on a
   folder with only `findings.json` applies it with the advisories in the records.
 - **NVD guard.** The rule that takes no fix from NVD text for Composer looks at the project's
   ecosystem, no longer at the advisory's source, so that it holds for publisher advisories too.
@@ -302,18 +310,21 @@ OSV-style intervals have no exclusive lower bound, so `>2` also rejects 2 itself
 | 4 Findings, totals, fix, evidence, queries, compare | `audit-publisher-findings` | slice 3 | 40 | Saved answers | A1, A2, A4, A5, A9, A11; old bundles keep their bytes |
 | 4b Empty lists and lists of names | `audit-publisher-elsewhere` | slice 4 | 14 | Findings | A6 for empty lists; no request with a name that is not public |
 | 5 Targets and plan | `audit-publisher-targets` | slice 4b | 12 | Findings | A3 in all ecosystems |
-| 6 Report text and guides | `audit-publisher-report` | slice 5 | 25 | #525 merged to `stage`, or merged into this branch once reviewed | Verdict, run conditions, actions, marks, limits |
+| 6 Report text and guides | `audit-publisher-report` | slice 5 | 25 | Targets | Verdict, run conditions, actions, marks, limits |
 
 Slice 3 owns the change of the run manifest: it saves the answers and writes nothing to
 `findings.json`. Slice 4 owns the findings and evidence schemas. Until slice 6 the flag's help
 text says that the check is not finished: after slice 3 answers are only
 saved, after slice 4 a covered release can still be an evaluated target, and after slice 5 the
-report shows the findings without the mark and the list of unchecked packages.
+report shows the findings without the mark and the list of unchecked packages. Slice 6 removes that text.
 
-The report text of slice 6: the verdict gets its own line for `publisher only`; run conditions
+The report text of slice 6, in `report.html`, `digest.md` and `summary.md`: the verdict always gets its own
+line, which without the check says "not checked"; run conditions
 name repositories, packages not checked and the time; actions, affected packages and advisories
 carry the mark and the link; advisories without a fix are left open; coverage and limits list the
-packages not checked with their reasons.
+packages not checked with their reasons. When the check is absent or not complete, "No known advisories
+found", "The plan covers all …" and "No affected copy is in the selection" say so in the same paragraph,
+or once in the last of them.
 
 ## 9. Acceptance
 
@@ -339,7 +350,8 @@ All with recorded answers and no live network.
 - [ ] A6: A package without a readable source is listed, and no text calls the result clean without
   that note. `symfony/http-foundation` is checked with `symfony/symfony` (`TestPublisherMap`). A package
   that no list names is checked where its known advisories were published, or is
-  `published_elsewhere` (`TestOrigins`, `TestOriginsOfUnnamed`, `TestOriginQuestions`).
+  `published_elsewhere` (`TestOrigins`, `TestOriginsOfUnnamed`, `TestOriginQuestions`). The three text outputs say so
+  (`TestPublisherReport`, `TestPublisherSection`).
 - [ ] A7: No request is made for a package that is not public. The token appears in no file, no
   output and no request but those to `api.github.com` (`TestPublisherPrivacy`).
 - [ ] A8: Rate limit, offline, 404, 403, redirect, second page and broken answer each give their
@@ -354,13 +366,13 @@ All with recorded answers and no live network.
 **Out of scope:** repositories outside GitHub, private packages, other advisory pages of a
 publisher, packages that an upgrade newly brings in, and the remediation skill.
 
-## 10. Questions for the owner
+## 10. Choices
 
-What is built does not depend on the answers.
+Settled for this stack; Q5 is a separate issue.
 
-| Question | Built now | Recommendation |
+| Question | Built | Why, and what is next |
 |---|---|---|
-| Q1: Should the check run by default? | Only with `--publisher-advisories`, because the issue calls it optional and it adds requests to GitHub and, for Node, one per package to the npm registry | Switch it on by default after the live check, since a project that does not ask still gets "no known advisories" |
+| Q1: Should the check run by default? | Only with `--publisher-advisories`, because the issue calls it optional and it adds requests to GitHub and, for Node, one per package to the npm registry | It stays optional, as #523 says. The installed skill will use the flag. A run without it says "not checked" |
 | Q2: Which token variable? | A separate `ZAZZLES_AUDIT_GITHUB_TOKEN` | Keep it separate |
 | Q3: Where do npm addresses come from? | The npm registry, one request per name | Keep it. deps.dev answers many packages in one request, but it is a new receiver of package names and versions and that call is an alpha version |
 | Q4: Should an unfinished check fail the run? | No. The exit code stays as it is; the state says what is missing | Keep it. A rate limit is no fault of the project |

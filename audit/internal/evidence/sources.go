@@ -226,6 +226,8 @@ func (s sourceBuilder) publisherRow(p model.Project, scope string, check model.P
 		v = status
 	case check.State == "offline" && check.PackagesChecked == 0:
 		v = verdict{stateMissingInput, "skipped_offline", stepEnableSource}
+	case check.State == "nothing_to_ask":
+		v = verdict{stateMissingInput, "no_public_packages", stepProvideInput}
 	case check.State == "failed" || check.State == "rate_limited" && check.PackagesChecked == 0:
 		v = verdict{stateFailed, "lookup_failed", stepRerunSource}
 	case open:

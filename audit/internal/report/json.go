@@ -126,7 +126,7 @@ func validPublisherAdvisories(f model.Findings) bool {
 			})
 		})
 	}
-	if !slices.Contains([]string{"done", "partial", "rate_limited", "failed", "offline"}, c.State) || c.NotChecked == nil || c.Undecided == nil ||
+	if !slices.Contains([]string{"done", "partial", "rate_limited", "failed", "offline", "nothing_to_ask"}, c.State) || c.NotChecked == nil || c.Undecided == nil ||
 		c.State == "done" && len(c.NotChecked)+len(c.Undecided) > 0 {
 		return false
 	}

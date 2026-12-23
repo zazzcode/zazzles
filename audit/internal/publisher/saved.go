@@ -235,6 +235,8 @@ func (s Saved) State(undecided bool) string {
 		return Offline
 	case open[RateLimited]:
 		return RateLimited
+	case len(s.Packages) == 0 && len(s.NotPublic) > 0 && !slices.ContainsFunc(s.Gaps, func(g Gap) bool { return g.Reason == ProjectNotAudited }):
+		return NothingToAsk
 	case checked == 0 && incomplete:
 		return Failed
 	case incomplete || undecided:

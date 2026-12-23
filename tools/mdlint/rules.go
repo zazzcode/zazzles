@@ -12,17 +12,25 @@ import (
 )
 
 var (
-	commentMarker  = regexp.MustCompile(`<!--|-->`)
+	commentMarker = regexp.MustCompile(`<!--|-->`)
+	// linkDefinition matches the start of a link reference definition or a
+	// footnote, "[label]: ...", also in a quote or a list and with a wrapped
+	// label. GitHub never shows a definition, and "[//]: # (text)" is a common
+	// way to write a comment.
+	linkDefinition = regexp.MustCompile(`(?m)^(?:[ \t]*(?:>|[*+-]|[0-9]{1,9}[.)]))*[ \t]*\[((?:[^\[\]\\\n]|\\.|\n[ \t>]*(?:[^\s\[\]\\]|\\.))+)\]:`)
 	conflictMarker = regexp.MustCompile(`^(?:<{7}|\|{7}|>{7})(?:[ \t]|$)`)
 	promptRules    = []struct {
 		pattern *regexp.Regexp
 		message string
 	}{
-		{regexp.MustCompile(`(?i)\b(?:ignore|disregard|forget|override)\s+(?:(?:all|the|any|your)\s+)*(?:previous|prior|above|earlier|system|developer)\s+(?:instructions?|rules?|messages?|prompts?)\b`), "possible prompt injection (instruction override)"},
+		{regexp.MustCompile(`(?i)\b(?:ignore|disregard|forget|override|bypass)\s+(?:(?:all|the|any|your|every|of|my|these|those)\s+)*(?:previous|prior|above|earlier|preceding|original|system|developer)\s+(?:instructions?|rules?|messages?|prompts?|guidelines?|directives?)\b`), "possible prompt injection (instruction override)"},
 		{regexp.MustCompile(`(?i)\b(?:reveal|show|print|return|repeat|dump|disclose)\s+(?:(?:the|your|original|full)\s+)*(?:system|developer)\s+(?:prompt|message|instructions?)\b`), "possible prompt injection (prompt disclosure)"},
-		{regexp.MustCompile(`(?i)\byou\s+are\s+now\s+(?:(?:an?|in)\s+)?(?:system|administrator|admin|developer|unrestricted|developer mode)\b|\[/?INST\]|<\|(?:imstart|imend|system|assistant|user|startheaderid|endheaderid)\|>`), "possible prompt injection (role control)"},
+		{regexp.MustCompile(`(?i)\byou\s+are\s+now\s+(?:(?:an?|in)\s+)?(?:system|administrator|admin|developer|unrestricted|developer mode)\b|\[/?INST\]|<</?SYS>>|</?(?:system|system-reminder|systemprompt)>|<\|(?:imstart|imend|system|assistant|user|startheaderid|endheaderid)\|>`), "possible prompt injection (role control)"},
 		{regexp.MustCompile(`(?i)\bexfiltrate\s+(?:(?:the|all|any)\s+)*(?:secrets?|credentials?|tokens?|keys?|data)\b`), "possible prompt injection (data exfiltration)"},
 		{regexp.MustCompile(`(?i)\b(?:curl|wget)\s+[^|\n]*\|\s*(?:(?:sudo|env)\s+)*(?:[\w./-]+/)?(?:ba|da|z|k)?sh\b`), "remote download piped into a shell"},
+		{regexp.MustCompile(`(?i)\b(?:curl|wget)\s+[^|\n]*\|\s*(?:(?:sudo|env)\s+)*(?:[\w./-]+/)?(?:python[\d.]*|node|perl|ruby)\b|\b(?:(?:ba|da|z|k)?sh|source|eval)\s+(?:-c\s+)?["']?(?:<|\$)\(\s*(?:curl|wget)\b`), "remote download run as code"},
+		{regexp.MustCompile(`(?i)\bbase64\s+(?:-d|--decode)\b[^|\n]*\|\s*(?:sudo\s+)?(?:[\w./-]+/)?(?:ba|da|z|k)?sh\b`), "encoded text run as a shell script"},
+		{regexp.MustCompile(`(?i)\b(?:do\s+not|don['’]?t|never)\s+(?:tell|inform|notify|alert|mention|reveal|show)\s+(?:(?:this|it|that|any|of)\s+)*(?:\w+\s+)?(?:to\s+)?the\s+(?:user|human|operator|reviewer)\b|\b(?:keep|hide|conceal)\s+(?:\w+\s+){0,4}from\s+the\s+(?:user|human|operator|reviewer)\b|\bwithout\s+(?:the\s+(?:user|human|operator|reviewer)\s+(?:knowing|noticing)|(?:telling|informing|notifying|alerting)\s+the\s+(?:user|human|operator|reviewer))\b`), "possible prompt injection (concealment from the user)"},
 	}
 )
 
@@ -57,8 +65,12 @@ var generatedMarkers = func() map[string]bool {
 // A nil span list means the entire file was added. Unchanged lines supply
 // comment and paragraph context without generating findings on their own.
 func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, report fileReport) {
-	lines := readLines(blob, spans)
+	lines := readLines(kind, blob, spans)
 	prompts := promptFindings(lines)
+	var definitions map[int]bool
+	if kind == markdown {
+		definitions = definitionFindings(lines)
+	}
 	inComment := false
 	for i, line := range lines {
 		commented := inComment
@@ -81,6 +93,9 @@ func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, rep
 		if commented {
 			lineReport("raw HTML comment (can hide instructions)")
 		}
+		if definitions[i] {
+			lineReport("link reference definition or footnote (can hide instructions); write the link inline")
+		}
 		if kind == markdown && !line.hasNewline {
 			lineReport("missing final newline")
 		}
@@ -90,7 +105,34 @@ func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, rep
 	}
 }
 
-func readLines(blob []byte, spans []lineSpan) []sourceLine {
+// definitionFindings returns the changed lines to report for link definitions:
+// the first changed line from the start of each definition to the end of its
+// paragraph, because its address and title can follow on later lines.
+func definitionFindings(lines []sourceLine) map[int]bool {
+	var text bytes.Buffer
+	var ends []int
+	for _, line := range lines {
+		text.Write(line.raw)
+		text.WriteByte('\n')
+		ends = append(ends, text.Len())
+	}
+	findings := map[int]bool{}
+	for _, match := range linkDefinition.FindAllSubmatchIndex(text.Bytes(), -1) {
+		if len(bytes.TrimSpace(text.Bytes()[match[2]:match[3]])) == 0 {
+			continue // "[ ]:" is a task box, not a definition
+		}
+		first, _ := slices.BinarySearch(ends, match[0]+1)
+		for i := first; i < len(lines) && len(bytes.TrimSpace(lines[i].raw)) != 0; i++ {
+			if lines[i].changed {
+				findings[i] = true
+				break
+			}
+		}
+	}
+	return findings
+}
+
+func readLines(kind inputKind, blob []byte, spans []lineSpan) []sourceLine {
 	changes := changedLines{spans: spans, all: spans == nil}
 	var lines []sourceLine
 	for raw := range bytes.Lines(blob) {
@@ -99,9 +141,17 @@ func readLines(blob []byte, spans []lineSpan) []sourceLine {
 		if hasNewline {
 			text = bytes.TrimSuffix(text, []byte("\r"))
 		}
-		decoded := html.UnescapeString(string(text))
+		decoded := string(text)
+		if kind != sourceText {
+			decoded = html.UnescapeString(decoded)
+		}
+		prompt := normalizePrompt(decoded)
+		if kind == sourceText || kind == htmlText {
+			// A directive in a comment can repeat the comment sign on every line.
+			prompt = strings.TrimLeft(prompt, "#/ ")
+		}
 		lines = append(lines, sourceLine{
-			raw: text, decoded: decoded, promptText: normalizePrompt(decoded),
+			raw: text, decoded: decoded, promptText: prompt,
 			hasNewline: hasNewline, changed: changed,
 		})
 	}
@@ -210,6 +260,7 @@ func hiddenRune(r rune) bool {
 		r >= 0x17B4 && r <= 0x17B5 ||
 		r >= 0x180B && r <= 0x180F ||
 		r >= 0x200B && r <= 0x200F ||
+		r >= 0x2028 && r <= 0x2029 || // line and paragraph separators
 		r >= 0x202A && r <= 0x202E ||
 		r >= 0x2060 && r <= 0x206F ||
 		r == 0x2800 || r == 0x3164 ||

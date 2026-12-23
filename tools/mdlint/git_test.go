@@ -128,7 +128,8 @@ func TestLintFileKind(t *testing.T) {
 		"file.txt": plainText, "file.TEXT": plainText, "file.LOG": plainText,
 		"file.json": jsonText, "file.JSONL": jsonText, "file.ndjson": jsonText, "file.sarif": jsonText,
 		"guide.md.backup": unsupported, "file.cursorrules": unsupported,
-		"file.yaml": unsupported, "report.html": unsupported,
+		"file.py": sourceText, "file.SH": sourceText, "file.bash": sourceText, "file.yaml": sourceText, "file.yml": sourceText,
+		"report.html": htmlText, "report.HTM": htmlText, "file.go": unsupported, "file.js": unsupported,
 	} {
 		if actual := kindForPath(name); actual != want {
 			t.Errorf("%q: kind = %d, want %d", name, actual, want)

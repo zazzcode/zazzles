@@ -254,6 +254,15 @@ gives Not applicable; in a judged record `unknown`, a weaker answer or no answer
 practice of raw HTML output. When the value is HTML, the XSS questions decide, and the record is never Protected. A record
 that was not judged, or whose judging failed, keeps the Poor practice of the scanner rule, as without a model.
 
+A function that the project does not call, such as a middleware or a hook, has no route. In Python and PHP a text that it
+returns gives a record under the same contract when a string literal holds a tag and the text holds a value read from a
+request that no escape made safe ([Python](../python-support.md#functions-without-a-route),
+[PHP](../php-support.md#functions-without-a-route)). Its gap `returned_text_unread` says that the use of the text was not
+read. The scanner's own rule leaves such a record in Review. It gets the same closed question, whose first sentence says
+that a function returns the text; `writes_html` gives it the status that a route has. In JavaScript and TypeScript
+`new Response(html, ...)` and `new NextResponse(html, ...)` with the literal type `text/html` give a record in such a
+function too, as in a route; there a type that the scanner does not know gives none.
+
 Finite Express table registrations and local literal-argument handler factories retain separate
 closure/control contexts. A factory's encoded branch cannot protect a raw sibling registration.
 Bounded generated Flask/FastAPI handlers also resolve source-backed registry names before evaluating

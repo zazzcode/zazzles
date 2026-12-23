@@ -354,9 +354,10 @@ func (f *phpFlow) recordedAt(n *sitter.Node) bool {
 }
 
 // returnedHTML records the text with markup that the handler of a route returns. Most
-// frameworks send such a text as HTML.
+// frameworks send such a text as HTML. In a function that the project does not call, the
+// text has to hold a value read from a request (returned_html.go).
 func (f *phpFlow) returnedHTML(n *sitter.Node, v phpValue) {
-	if !f.general || f.depth > 0 || f.include > 0 || f.entry.HTTP == nil || f.report == nil || len(v.deps) == 0 {
+	if !f.general || f.depth > 0 || f.include > 0 || f.report == nil || len(v.deps) == 0 || f.entry.HTTP == nil && (f.entry.Function == nil || !holdsRequest(v)) {
 		return
 	}
 	switch n.Kind() {
@@ -368,7 +369,10 @@ func (f *phpFlow) returnedHTML(n *sitter.Node, v phpValue) {
 	default:
 		return
 	}
-	f.markupUse(n, n, v) // the entry says framework_unknown
+	if f.entry.HTTP == nil {
+		v.gaps = append(slices.Clip(v.gaps), analysis.ReturnedTextGap(parse.Span(f.module.file, n)))
+	}
+	f.markupUse(n, n, v) // the entry says framework_unknown or function_origin_unread
 }
 
 func (f *phpFlow) markupUse(at, node *sitter.Node, v phpValue) bool {

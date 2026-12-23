@@ -41,21 +41,27 @@ func (c *Client) withNamedQuestion(payload []byte, use analysis.CandidateUse) ([
 	}
 	id := use.APIModel.ID
 	code := map[string]string{"at": fmt.Sprintf("%s:%d", use.Sink.Span.File, use.Sink.Span.StartLine), "code": shortText(use.Sink, maxNamedCode)}
-	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id, frameworkUnknown(use)), analysispacks.NamedOperationChoices(id))
+	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id, namedBasis(use)), analysispacks.NamedOperationChoices(id))
 }
 
-// frameworkUnknown reports a record whose route is known by its form only.
-func frameworkUnknown(use analysis.CandidateUse) bool {
-	return slices.ContainsFunc(analysis.UnreadAround(use), func(g analysis.Gap) bool { return g.Kind == "framework_unknown" })
+// namedBasis is how the scanner knows the operation of the record.
+func namedBasis(use analysis.CandidateUse) analysispacks.NamedBasis {
+	switch {
+	case slices.ContainsFunc(analysis.UnreadAround(use), func(g analysis.Gap) bool { return g.Kind == "framework_unknown" }):
+		return analysispacks.ByItsRoute
+	case analysis.ReturnsUnreadText(use):
+		return analysispacks.ByItsReturn
+	}
+	return analysispacks.ByItsName
 }
 
 // namedHTML reports a record of HTML known by a name whose request says how the scanner
-// knows it: by its route (framework_unknown) or by a call named after a response.
-func namedHTML(use analysis.CandidateUse) (named, unknown bool) {
+// knows it.
+func namedHTML(use analysis.CandidateUse) (named bool, by analysispacks.NamedBasis) {
 	if use.APIModel == nil || use.APIModel.ID != analysispacks.NamedHTMLContract {
-		return false, false
+		return false, analysispacks.ByItsName
 	}
-	return true, frameworkUnknown(use)
+	return true, namedBasis(use)
 }
 
 // namedResolution records the answer, with its probability when the provider sends one.
@@ -66,10 +72,12 @@ func (c *Client) namedResolution(use analysis.CandidateUse, data []byte, answers
 		return nil
 	}
 	r := analysis.Resolution{Question: namedQuestion, QuestionVersion: analysispacks.NamedOperationVersion, Answer: choice, Provider: c.provider, Model: model}
-	// The blocker is that the operation is known by its name, when it is; else the first
-	// other limit, such as a framework that is not known.
+	// The blocker is that the operation is known by its name, or that the use of the returned
+	// text was not read, when it is; else the first other limit, such as a framework that is not known.
 	if limits := analysis.UnreadAround(use); len(limits) > 0 {
-		i := max(0, slices.IndexFunc(limits, func(g analysis.Gap) bool { return g.Kind == analysis.OperationFromName }))
+		i := max(0, slices.IndexFunc(limits, func(g analysis.Gap) bool {
+			return g.Kind == analysis.OperationFromName || g.Kind == analysis.ReturnedTextUnread
+		}))
 		r.Blocker = &limits[i]
 	}
 	if p, ok := c.choiceProbability(data, namedQuestion, choice); ok {

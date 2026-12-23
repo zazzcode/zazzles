@@ -4,7 +4,7 @@
 
 **In each language Code Scan saves lines that hand over a function of the project, but not every one. The form of such a line does not say when the function
 runs.** This page lists the forms that are saved and those that are not. The scan looks for weaknesses inside the function whether its line is
-saved or not, but [some HTML is missed](#html-that-is-missed).
+saved or not. Of the HTML that it returns, [some forms are not found](#html-that-a-middleware-returns).
 
 A saved line can be **tied** to entries: to the route that it belongs to, as in `app.get('/a', check, show)`, or else to all routes on the same
 object, as in `app.use(check)`. A tie is not a call: Express runs `app.use(check)` only for later routes, the tie has all.
@@ -26,18 +26,27 @@ The report says there: "Registered function `limit()`, its result handed to `app
 
 **Only counted:** a value that leads to no function, such as `cors()`, is counted when another line on the object is saved.
 
-## HTML that is missed
+<a id="html-that-is-missed"></a>
+
+## HTML that a middleware returns
+
+A middleware can answer the request itself, for example with an error page. In Python and PHP the scan finds the HTML in the text that it
+returns when the text holds **markup and a value read from the request**: `return '<b>' + request.args['x']`. A plain parameter is not enough,
+because `def badge(name): return '<b>' + name` is a helper. In JavaScript and TypeScript it finds a response that says it is HTML.
+
+Whether the server sends a returned text was not read (gap `returned_text_unread`). So without a model the result is Review. With a model, the
+scan asks whether the text is sent as HTML.
 
 We ran each form twice, as middleware and as the handler of a route, with a value `x` of the request:
 
-| | Found in both | Found in the route, **missed in middleware** |
+| | Found in both | Found in neither |
 |---|---|---|
-| JavaScript, TypeScript | Express `res.send(html)`, `res.write(html)`, `res.end(html)` | Next.js `middleware.ts`: `new Response(html, ...)`, `new NextResponse(html, ...)` |
-| Python | FastAPI `HTMLResponse(html)`, Django `HttpResponse(html)` | Flask: a returned `'<b>' + x`, an f-string, `(html, 403)`, `Response(html)`, `make_response(html)`. Django: `HttpResponseForbidden(html)` |
-| PHP | `echo $html`, `new Response($html)` | A returned `'<b>' . $x`, `"<b>$x</b>"` or `sprintf('<b>%s</b>', $x)` |
+| JavaScript, TypeScript | `res.send(html)`, `res.write(html)`, `res.end(html)`; in a `middleware.ts`, `new Response(html, ...)` and `new NextResponse(html, ...)` with the type `text/html` | A returned text, `ctx.body = html` and `c.html(html)`, run with Fastify, Koa and Hono ([issue 269](https://github.com/zazzcode/zazzles/issues/269)) |
+| Python | A returned `'<b>' + x`, an f-string, `(html, 403)`, `Response(html)`, `make_response(html)`, `HTMLResponse(html)`, `HttpResponse(html)`, `HttpResponseForbidden(html)` | `resp.set_data(html)`, `abort(403, html)`, a `lambda` that returns HTML |
+| PHP | `echo $html`, `new Response($html)`, a returned `'<b>' . $x`, `"<b>$x</b>"` or `sprintf('<b>%s</b>', $x)` | The result of a helper that is returned as it is, `return page($x)` |
 
-Also missed in PHP middleware: the request to another server in `file_get_contents($_GET['u'])`. Only its file path is recorded. With
-`$_GET['url']`, or with `'http://' .` before the value, both are. Other forms were not run.
+**Found only in a route,** in Python and PHP: a returned text whose value is a plain parameter, such as `name` in `def show(name)`. In a route it
+comes from the address. Other forms were not run.
 
 ## JavaScript and TypeScript
 
@@ -62,7 +71,7 @@ Also missed in PHP middleware: the request to another server in `file_get_conten
 
 - **In a call with a path, the first function is the handler,** unless it stands under a named argument. With `$app->get('/a', 'audit', 'show')`
   the weakness of `audit` stands under `GET /a` with no line, and a command, SQL or a file path in `show` under `show` itself. HTML that
-  `show` returns is missed, as in middleware.
+  `show` returns is found there when it holds a value read from the request.
 - **A route that a mark registers is on no object.** `$app->add(...)` beside `$app->registerControllers([Shop::class])` is tied to no route of
   `Shop`.
 - **Not read as a route:** `$app->mount('/reports', Reports::class)` ([issue 272](https://github.com/zazzcode/zazzles/issues/272)).

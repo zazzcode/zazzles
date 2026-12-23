@@ -59,19 +59,24 @@ const FetchResponseLibrary = "fetch-response"
 const NamedHTMLContract = "unknown-framework-html-v1"
 
 // The first sentence of NamedHTMLContract: namedHTMLUnknownLead for a record whose route is
-// known by its form only (the gap framework_unknown), namedHTMLByNameLead for one where a
-// call named after a response gets the markup.
+// known by its form only (ByItsRoute), namedHTMLByNameLead for one where a call named after
+// a response gets the markup, namedHTMLReturnedLead for a text that a function returns.
 const (
 	namedHTMLUnknownLead = "The handler of a framework that the scanner does not know returns text with HTML markup, or hands it to a response."
 	namedHTMLByNameLead  = "A call named after a response gets text with HTML markup."
+
+	namedHTMLReturnedLead = "A function that the project does not call returns text with HTML markup."
 )
 
 // NamedHTMLText gives a text that holds the contract of NamedHTMLContract the first
 // sentence that fits the record, as NamedOperationInstructions chooses the basis. The
 // record keeps its own contract; only its request says it so. Other texts are unchanged.
-func NamedHTMLText(text string, frameworkUnknown bool) string {
-	if frameworkUnknown {
+func NamedHTMLText(text string, by NamedBasis) string {
+	switch by {
+	case ByItsRoute:
 		return text
+	case ByItsReturn:
+		return strings.Replace(text, namedHTMLUnknownLead, namedHTMLReturnedLead, 1)
 	}
 	return strings.Replace(text, namedHTMLUnknownLead, namedHTMLByNameLead, 1)
 }

@@ -19,7 +19,7 @@ import (
 // non-HTML responses keep their existing flow.
 func (f *flow) webResponseConstructor(n *sitter.Node) (value, bool) {
 	ctor, args := n.ChildByFieldName("constructor"), n.ChildByFieldName("arguments")
-	if f.web == nil || f.client != nil || ctor == nil || ctor.Kind() != "identifier" || args == nil || args.NamedChildCount() == 0 {
+	if f.web == nil && f.outside == nil || f.client != nil || ctor == nil || ctor.Kind() != "identifier" || args == nil || args.NamedChildCount() == 0 {
 		return value{}, false
 	}
 	binding, ok := f.webResponseBinding(n, ctor)
@@ -88,6 +88,9 @@ func (f *flow) webResponseConstructor(n *sitter.Node) (value, bool) {
 				mapGap = &g
 			}
 		}
+	}
+	if f.web == nil && contentType == "unknown" {
+		contentType = "" // a function that is no route: only a response that says it is HTML
 	}
 	if !limited && (contentType == "unknown" || contentType == "text/html" || contentType == "application/xhtml+xml") {
 		evidence := []analysis.Evidence{binding}

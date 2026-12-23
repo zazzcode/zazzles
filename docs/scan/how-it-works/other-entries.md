@@ -240,7 +240,6 @@ What a model sends to a tool can come from a web page or a document that the mod
 - A loop variable of a `while` with `:=` (`while (line := f.readline()):`) and a loop target that is an attribute or
   an item (`for s.c in items`, `for d['c'] in items`) do not carry the sources of the loop.
 - A name that a text builds from `'_'` alone (`getattr(self, '_' + action)`) does not keep a private function.
-- HTML that a Flask application made inside a function returns as text.
 - `marshal.loads` and the name of an archive given to `zipfile.ZipFile`.
 
 ### PHP

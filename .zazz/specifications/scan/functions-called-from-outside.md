@@ -193,6 +193,18 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    [issue 318](https://github.com/zazzcode/zazzles/issues/318). At most 32 callers of one function are read on the way up from a call, and at most 8 functions; a
    record of that call under its own function says why, with the number of callers, and the gap of rule 3 counts the callers left out. Scan time grows by at most a
    quarter.
+10. **HTML that a function returns** (owner, 2026-12-23: fix the HTML that a middleware returns, in Python and PHP). A `return` is no dangerous call, so rule 1 never starts
+   there. In Python and PHP a function that the project does not call also gets a record of the contract `unknown-framework-html-v1` when it returns a text whose string literals
+   hold a tag and that holds a value read from a request, unless an escape or a number made that value safe.
+   - A value read from a request: what the reader of a known request object gives (`request.args`, `$_GET`), or a step below a parameter or a field whose name or type says
+     request (`req.query['x']`, `$e->getRequest()->get('x')`). No framework and no hook is named. A parameter by itself does not count: `def badge(name): return '<b>' + name` is a helper.
+   - A function that the project calls and hands to nobody is no such function. A function that a route reads keeps the record of the route only.
+   - These functions are read last, after those that lead to a dangerous call, so they take no place of one below the limits of rule 9. Only a function that leads to a tag and to
+     the name of a request in the text of the code is read.
+   - Whether the text is sent is not known. The gap `returned_text_unread` says so, the scanner's own rule leaves the record in Review, and the question
+     `resolve_named_operation` decides as for a route of an unknown framework. Its first sentence and the first one of the contract say that a function returns the text.
+   - PHP: `file_get_contents` and the other file functions ask SSRF for the same values, when the value stands first in the operand. A file that the request uploads is no address.
+   - JavaScript and TypeScript: `new Response(body, init)` and `NextResponse` with the literal type `text/html` are recorded in such a function as in a route.
 
 ## Saved form
 
@@ -270,7 +282,8 @@ language link here and keep only their own limits.
 
 ## Out of scope
 
-- Checks without a dangerous call: login, authorization, field validation, HTML answers of an unknown framework ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
+- Checks without a dangerous call: login, authorization, field validation ([issue 269](https://github.com/zazzcode/zazzles/issues/269)). HTML that a
+  function returns without a value read from a request: most such functions are helpers (rule 10).
 - A function that only code at the top of a file calls, with a value from outside (`run(process.argv[2])`), in JavaScript and PHP
   ([issue 317](https://github.com/zazzcode/zazzles/issues/317)). Python makes it a root.
 
@@ -294,6 +307,9 @@ language link here and keep only their own limits.
 8. `docs/scan/how-it-works.md` has the sections above for what is built, and a test scans each of its examples and compares route, record and gap.
 9. Paid check with `gemini-decision-1`, the standard model, at most 100 requests, rule fixed before: the 12 forms and the AI tool in `juice-shop/routes/chat.ts` are Confirmed or Review, none Not Applicable; no
    noise form is Confirmed; the family's own answers on known unsafe forms do not change with the question added.
+10. Rule 10: each form as a middleware and as a helper that differs in one thing (`TestReturnedHTMLOfAFunction`, Python and PHP; `TestURLOpenOfARequestValue`;
+   `TestHTMLResponseOfAFunction`), the request and the status (`TestReturnedTextOfAFunction`), and 4,000 functions that return markup (`TestReturnedHTMLAtTheLimit`).
+   On the 19 applications no record and no request changes.
 
 ## Measured before building
 

@@ -41,7 +41,8 @@ const phpRootHelperWork = 24
 // with what is left of the work: a library has many calls such as $x->get($key).
 func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 	holds, byWords := s.dangerousFunctions(false), s.dangerousFunctions(true)
-	if len(holds) == 0 && len(byWords) == 0 {
+	answers := s.returnsMarkup()
+	if len(holds) == 0 && len(byWords) == 0 && len(answers) == 0 {
 		return
 	}
 	known := s.functionUses().leadTo(holds)
@@ -121,6 +122,9 @@ func (s *phpSet) functionRoots(out *analysis.AnalysisReport, entry string) {
 	readStops(known)
 	readLists(later)
 	readStops(reach)
+	// Last, so that no helper for markup takes the place of a dangerous call at the limit.
+	maps.DeleteFunc(answers, func(key string, _ bool) bool { return reach[key] })
+	readLists([3][]phpFunction{s.rootCandidates(entry, answers)[0]})
 	// A stopped function that was not read is a gap at that function with the number of calls
 	// where flows stopped: past the bound of work, or outside the entry of the scan. Past the
 	// bound, the gap of the functions that were left out counts them too.

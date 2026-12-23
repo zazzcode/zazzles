@@ -244,10 +244,10 @@ func (c *Client) familyPayload(use analysis.CandidateUse, compact, resolve bool)
 	if err != nil {
 		return nil, err
 	}
-	named, unknown := namedHTML(use)
+	named, by := namedHTML(use)
 	if named {
 		model := *wired.APIModel
-		model.Semantics = analysispacks.NamedHTMLText(model.Semantics, unknown)
+		model.Semantics = analysispacks.NamedHTMLText(model.Semantics, by)
 		wired.APIModel = &model
 	}
 	bundle := wireBundle(wired)
@@ -296,7 +296,7 @@ func (c *Client) familyPayload(use analysis.CandidateUse, compact, resolve bool)
 		guidance = &selected.Guidelines
 		if named {
 			text := *guidance
-			text.Body = analysispacks.NamedHTMLText(text.Body, unknown)
+			text.Body = analysispacks.NamedHTMLText(text.Body, by)
 			guidance = &text
 		}
 	}

@@ -5,9 +5,10 @@ import "slices"
 // AroundHandler reports a limit that says: the code around the handler was not read.
 // framework_unknown is a route that is known by its shape only, unresolved_wrapper a
 // handler inside a function that is not read, function_origin_unread a function that the
-// project does not call. operation_from_name is an operation that is known by its name only.
+// project does not call. operation_from_name is an operation that is known by its name only,
+// returned_text_unread a text that such a function returns.
 func AroundHandler(g Gap) bool {
-	return g.Kind == "framework_unknown" || g.Kind == "unresolved_wrapper" || g.Kind == FunctionOriginGap || g.Kind == OperationFromName
+	return g.Kind == "framework_unknown" || g.Kind == "unresolved_wrapper" || g.Kind == FunctionOriginGap || g.Kind == OperationFromName || g.Kind == ReturnedTextUnread
 }
 
 // OperationFromName is the kind of the gap of OperationFromNameGap.

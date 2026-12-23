@@ -90,7 +90,7 @@ func (f *phpFlow) opensURL(nodes []*sitter.Node, v phpValue) bool {
 		}
 	}
 	return address(text) || slices.ContainsFunc(deps, func(d phpDep) bool {
-		return d.container == "http.value" || address(d.dep.Source.Text)
+		return d.container == "http.value" || phpFromRequest(d) && !phpUploadedFile(d) || address(d.dep.Source.Text)
 	})
 }
 

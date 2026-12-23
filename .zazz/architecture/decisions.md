@@ -81,8 +81,8 @@ A request that fails for good, or a judge that stops, also leaves the record una
 `applyPolicy` first looks at the contract (native MongoDB calls, SQL text with no driver contract), then at the kind. Every policy
 starts in Review. It stays there unless a rule for another status holds, and the last branch is always Review.
 
-Four gaps say that something around the dangerous call was not read: `framework_unknown`, `unresolved_wrapper`, `function_origin_unread`
-and `operation_from_name`, an operation of a package that is known by its name only. `judgeUnreadAround` takes them out of the
+Five gaps say that something around the dangerous call was not read: `framework_unknown`, `unresolved_wrapper`, `function_origin_unread`,
+`operation_from_name`, an operation of a package that is known by its name only, and `returned_text_unread`, markup that a function returns which the project does not call. `judgeUnreadAround` takes them out of the
 blockers, so the record is sent and an unsafe answer can be a Confirmed vulnerability. `applyPolicy` then turns Protected into Review.
 
 `operation_from_name` and `framework_unknown` can also mean that the dangerous call itself is known by a name or a form only.
@@ -93,7 +93,8 @@ status. `not_this_operation` with a probability of at least 0.95 (`documentProte
 operation". Every other answer, a weaker one or a response without this answer turns Confirmed vulnerability, Poor practice and Protected into Review. A poor practice that a scanner rule
 gave follows the same outcome in `describe` when the record was judged: the rule took the code for the operation, so it stands only when the answer says it is
 (`analysispacks.NamedOperationOutcome`, which `applyNamedOperation` reads too). A record that was not judged, or whose assessment failed, has no outcome
-and keeps the rule's poor practice, as every record without a model does. Other records keep their requests.
+and keeps the rule's poor practice, as every record without a model does. With `returned_text_unread` the rule gives no poor practice before the model answers that the
+text is written as HTML (`describeXSS`). Other records keep their requests.
 
 `input_helper_unresolved` says that a call gets the request value and that the scanner did not follow what the call does with it. When it would fix the
 outcome, it is a limit in the same way (`unread_helper.go`): the record is sent, an unsafe answer can be a Confirmed vulnerability, and Protected becomes Review.

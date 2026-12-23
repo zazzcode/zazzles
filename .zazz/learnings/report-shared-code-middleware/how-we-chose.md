@@ -114,9 +114,9 @@ the weak line. What we gave up for it, and what we would not give up, is on the 
 
 - **Work thrown away.** PR 510 was closed without a merge, and several rules were built and removed. The two tests took 239 paid requests and led to no
   feature.
-- **We looked at routes and overlooked a weakness.** HTML that a middleware returns [can be
-  missed](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-is-missed). The gap is older than this work, and a reviewer who read the
-  new user guide like a newcomer found it on 2026-12-23.
+- **We looked at routes and overlooked a weakness.** HTML that a middleware returned was missed. The gap was older than this work, and a
+  reviewer who read the new user guide like a newcomer found it on 2026-12-23. It was fixed the same day
+  ([what is found now, and what is not](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-a-middleware-returns)).
 - **Little real material.** Of 19 applications, one has real middleware with a weakness on a saved line. The other evidence is small programs.
 - **Not solved:** checks that are missing on a route. [Later steps](the-weak-line.md#what-this-means-for-later-work) need lines that the scan
   does not save today.

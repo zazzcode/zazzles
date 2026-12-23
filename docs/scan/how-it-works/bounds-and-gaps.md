@@ -34,7 +34,8 @@ can, the number that was left out. A gap is never counted as protection.
 - **A weakness without a dangerous call.** A missing login or a missing check of an owner has no such call. These checks need a route whose
   framework has a reader ([issue 269](https://github.com/zazzcode/zazzles/issues/269)).
 - **Fewer kinds below a function that nobody calls.** A field without a check, a log line or the HTML of an answer gives no record or fewer
-  records there than below a route.
+  records there than below a route. HTML that the function returns needs a value read from a request
+  ([Python](../python-support.md#functions-without-a-route), [PHP](../php-support.md#functions-without-a-route)).
 - **Code that is built while the program runs,** such as a function whose name is put together from text.
 - **Code inside packages.** Only your project is read.
 - **Rare ways to write a route.** The dangerous call is then usually still found under the function instead of the route. The

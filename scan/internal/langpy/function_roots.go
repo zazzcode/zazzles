@@ -27,7 +27,8 @@ const recordsPerCall = 4
 // function, so that no such call stays silent. It returns the routes that got a record.
 func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[string]pythonRoute, known []pythonRoute, entry string) map[string]bool {
 	holds, sites := s.dangerousFunctions()
-	if len(holds) == 0 {
+	markup, request := s.returnsMarkup()
+	if len(holds) == 0 && (len(markup) == 0 || len(request) == 0) {
 		return nil
 	}
 	graph := s.functionUses()
@@ -44,6 +45,7 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 	read := map[string]bool{}
 	left := 0
 	var limit analysis.Span
+	alone := false // a method of a class with a route is read as a function, not for that route
 	readOne := func(d pythonDefinition, phase int, extra []analysis.Gap) {
 		if len(read) >= analysis.MaxFunctionEntries {
 			if left++; left == 1 {
@@ -53,7 +55,7 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 		}
 		read[d.key()] = true
 		at := parse.Span(d.module.file, d.node)
-		tmp, route := s.readSafely(d, graph, classes, extra, false)
+		tmp, route := s.readSafely(d, graph, classes, extra, alone)
 		if use := uses[d.key()]; route != "" && use != nil && len(use.calls) > 0 {
 			// A method of a class with a route that the project calls itself, as a view calls
 			// self._export('csv'): what the request brings in it belongs to the route, but its
@@ -79,6 +81,18 @@ func (s *pythonSet) functionRoots(out *analysis.AnalysisReport, classes map[stri
 	pick.unfollowed = calls
 	for _, d := range unread {
 		readOne(d, 1, []analysis.Gap{{Kind: "work_limit", Detail: "An entry leads to this function, but its value flow did not reach the dangerous call: a callback, a thread, a call that is not resolved, or a helper beyond the limit", At: parse.Span(d.module.file, d.node)}})
+	}
+	// Last, so that no helper for markup takes the place of a dangerous call at the limit.
+	answers := graph.leadTo(markup)
+	request = graph.leadTo(request)
+	maps.DeleteFunc(answers, func(key string, _ bool) bool {
+		return !request[key] || reach[key] || done[key]
+	})
+	alone = true
+	for _, d := range s.functionsIn(answers) {
+		if (entry == "" || entry == d.module.file) && s.isRoot(d, uses[d.key()]) {
+			readOne(d, 0, nil)
+		}
 	}
 	used := pick.commit(out)
 	if left > 0 {
@@ -337,7 +351,7 @@ func (p *recordPicker) covered(f foundRecord, taken []foundRecord) bool {
 			return true
 		}
 	}
-	return false
+	return analysis.ReturnsUnreadText(f.use) && p.inRoute(f)
 }
 
 // carries reports a record whose values start in the function of the found one and that

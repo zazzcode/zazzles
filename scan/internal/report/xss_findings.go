@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func describeXSS(u analysis.CandidateUse, f *analysis.Finding) {
@@ -41,6 +42,11 @@ func describeXSS(u analysis.CandidateUse, f *analysis.Finding) {
 	}
 	switch x.Protection {
 	case "raw", "ineffective":
+		if analysis.ReturnsUnreadText(u) && (u.APIModel == nil || analysispacks.NamedOperationOutcome(u.APIModel.ID, u.Assessment) != analysispacks.NamedOperationHolds) {
+			f.Title = "A function returns markup with request data; whether it is sent needs review"
+			f.Summary = "A function that the project does not call returns text with HTML markup and a request value without established context-appropriate encoding. What its caller does with the text was not read: a middleware or a hook can send it as the response. If it is sent as HTML, correct the output construction."
+			return
+		}
 		f.RecordType, f.Status = "finding", "poor_practice"
 		f.Title = "Untrusted data reaches raw HTML output"
 		f.Summary = "A source-backed input flow reaches a verified rendering sink without established context-appropriate encoding or effective sanitization. Correct the output construction; runtime exploit confirmation is separate."

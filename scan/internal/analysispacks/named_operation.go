@@ -29,7 +29,23 @@ type namedOperation struct {
 	// knownFramework is the basis of a record of a framework that the scanner knows, when
 	// it differs from basis, which then says that the framework is not known.
 	knownFramework string
+	// returnedText is the basis of a text that a function returns which the project does not
+	// call (analysis.ReturnedTextGap).
+	returnedText string
 }
+
+// NamedBasis is how the scanner knows the operation of a record. It chooses the sentences
+// that the request says about it.
+type NamedBasis int
+
+const (
+	// ByItsName: a call has the name of the operation.
+	ByItsName NamedBasis = iota
+	// ByItsRoute: the route is known by its form only (the gap framework_unknown).
+	ByItsRoute
+	// ByItsReturn: a function that the project does not call returns the text.
+	ByItsReturn
+)
 
 // namedOperations are the contracts whose operation is known by a name only. Each one
 // is shared by every language, except php-named-file-v1, which is PHP's until a second
@@ -52,6 +68,7 @@ var namedOperations = map[string]namedOperation{
 	NamedHTMLContract: {
 		basis:          "The handler belongs to a framework that the scanner does not know. The scanner took this value for HTML output because the handler returns it or hands it to a response, and it holds markup or the response has HTML in its name; the code of the framework was not read.",
 		knownFramework: "The scanner took this value for HTML because a call named after a response gets it and it holds markup; the code of that call was not read.",
+		returnedText:   "The scanner took this value for HTML because a function that the project does not call returns it and it holds markup; what the caller of the function does with the returned text was not read.",
 		question:       "Is this value written to the HTTP response as HTML that the browser renders?",
 		is:             "writes_html",
 		isText:         "The value becomes the body of a response that the browser renders as HTML: the framework sends text as HTML, or the source sets an HTML content type.",
@@ -72,15 +89,17 @@ func NamedOperation(contract string) bool {
 	return ok
 }
 
-// NamedOperationInstructions returns the question of a contract. frameworkUnknown is a
-// record whose route is known by its form only (the gap framework_unknown).
-func NamedOperationInstructions(contract string, frameworkUnknown bool) string {
+// NamedOperationInstructions returns the question of a contract.
+func NamedOperationInstructions(contract string, by NamedBasis) string {
 	op, ok := namedOperations[contract]
 	if !ok {
 		return ""
 	}
 	basis := op.basis
-	if !frameworkUnknown && op.knownFramework != "" {
+	switch {
+	case by == ByItsReturn && op.returnedText != "":
+		basis = op.returnedText
+	case by != ByItsRoute && op.knownFramework != "":
 		basis = op.knownFramework
 	}
 	return "named_operation is the code that this record is about. " + basis + " " + op.question +

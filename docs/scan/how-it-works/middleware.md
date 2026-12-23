@@ -2,8 +2,8 @@
 
 [How Code Scan works](../how-it-works.md) · [Shared code](shared-code.md) · Next: [The routes of a middleware](middleware-routes.md)
 
-**Code Scan looks for weaknesses inside middleware too, although no code of the project calls the function.** Some HTML is missed
-([limits](#limits)). A weakness usually stands under the function itself, not under a route. The report also names the line that hands the function
+**Code Scan looks for weaknesses inside middleware too, although no code of the project calls the function.** Some HTML that it
+returns is not found ([limits](#limits)). A weakness usually stands under the function itself, not under a route. The report also names the line that hands the function
 over, if it was saved.
 
 Middleware is a function that one line gives to a server, and the server runs it: a login check, a request logger, a guard named in a
@@ -55,9 +55,8 @@ and `app.use(audit)` the report names only `USE /shop`. A login check without a 
 
 - **A route without a finding can still have a weakness in its middleware.** Look at the entries of the kind **Function** too, and in
   Express at `USE`.
-- **HTML that middleware returns can be missed,** although the same code in a route is found: a returned text in Python and PHP, and
-  `new Response(html, ...)` in a Next.js `middleware.ts`. So is one form of a PHP request to another server. Read such functions yourself
-  ([the forms that we ran](middleware-by-language.md#html-that-is-missed)).
+- **Not all HTML that middleware returns is found.** In Python and PHP the text must hold a value read from the request. Some forms are not
+  found at all, in a route neither ([the forms that we ran](middleware-by-language.md#html-that-a-middleware-returns)).
 - **Under the function itself a result is never Protected,** because how the function is called was not read. An unsafe call can be a Confirmed
   vulnerability when the model also says that its values [come from outside](following-values.md#who-can-set-the-values-of-a-function).
 - **The code of a package is not read.** Middleware from a package, such as `app.use(cors())`, is not shown in the report.

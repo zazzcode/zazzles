@@ -58,8 +58,8 @@ the rule gives a class that has no method for a request, the last function or cl
 `app.post('/files', Item, view_func=show)` gives `show`.
 
 A function that is not the handler, such as `audit`, has no route of its own. A command, SQL or a file path in it is found
-[under the function](#functions-without-a-route). Most HTML that it returns is not found, because that needs a route
-([the forms](how-it-works/middleware-by-language.md#html-that-is-missed)).
+[under the function](#functions-without-a-route), and so is HTML that it returns with a value read from the request
+([the forms](how-it-works/middleware-by-language.md#html-that-a-middleware-returns)).
 
 The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
 
@@ -124,6 +124,15 @@ kind `function`, for example `function Query.files (schema.py:7)`, and the gap `
 decision model is asked who can set the values that the dangerous call of the record receives
 ([question](findings-schema.md)). Each parameter can hold data from outside, and so can a value that the
 constructor keeps (`self.host = host`) and a parameter of the function around a nested function.
+
+HTML that such a function returns has a record when the text holds markup and a value that is read from a request:
+`return '<b>' + request.args['x']`, `(html, 403)`, `Response(html)` or `make_response(html)` in a hook of
+`app.before_request`. A value counts when it comes from the request object of the framework (`request.args`), from a
+parameter whose name or type says request, or from a step below such a name (`event.request.args`). A plain parameter
+does not count, because `def badge(name): return '<b>' + name` is a helper. Whether the returned text is sent was not
+read (gap `returned_text_unread`), so without a model the record is Review, and the decision model is asked whether the
+text is written to the response as HTML. No record: `resp.set_data(html)`, `abort(403, html)`, a `lambda`, and a
+function that the project calls and hands to nobody.
 
 A `lambda` that a function returns, such as the hook of `app.before_request(require_role('admin'))` with
 `def require_role(role): return lambda: ...`, is recorded under the entry `require_role`, the function that the project

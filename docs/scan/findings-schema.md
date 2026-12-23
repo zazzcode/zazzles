@@ -890,6 +890,8 @@ The entry claims no path and no method. `entries[].function` describes the entry
 [function around an operation](#function-around-an-operation) of a use is another record.
 
 - The entry and its records carry the gap `function_origin_unread`, so none of them is Protected.
+- A record of HTML that such a function returns also carries the gap `returned_text_unread`: what the caller does with the text was not read, so it is
+  Review unless the model answers that the text is written as HTML.
 - A judged record has one more item in `assessment.resolutions`, with the question `resolve_function_origin`: who can set the values that the
   dangerous call receives. `outside` keeps the status of the weakness. `operator` and `project_code_only` give Not applicable with the reason, when the weakness needs a value from outside
   (an injection, for example) and the request showed the values; the reason of the weakness follows the closing sentence. For another weakness, such as an exposed page or a password hash, they keep its status as `outside` does.

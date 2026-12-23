@@ -34,9 +34,9 @@ Shared code is different. The project calls the function itself, so the scan can
 read the calls.
 
 **What gets a middleware repaired** is the weakness and the name of the function. The repair is made once, there, and a list of routes does not
-say what to repair. So the search for routes ended, and the work goes into finding the weakness. A gap from the same day shows the difference: HTML that a
-middleware returns [can be missed](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-is-missed). In Python and PHP the cause is
-two conditions in our own code. The fix is being built, and it is a small patch, not another attempt at routes.
+say what to repair. So the search for routes ended, and the work goes into finding the weakness. A gap found on the same day shows the difference: HTML that
+a middleware returned was missed, although the same code in a route was found. In Python and PHP the cause was two conditions in our own code. It was
+fixed the same day with a small change, not another attempt at routes ([what is found now](../../../docs/scan/how-it-works/middleware-by-language.md#html-that-a-middleware-returns)).
 
 ## Verdicts
 

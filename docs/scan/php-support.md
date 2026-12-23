@@ -46,8 +46,8 @@ A call can hold more than one function. The handler is then, in this order:
 3. The first function under any other name or key: `show` in `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`.
 
 A value that the scan does not read as a function does not count. A function that is not the handler has no route of its own. A command, SQL or a
-file path in it is found [under the function](#functions-without-a-route). HTML that it returns as text is not found, because
-that needs a route, and `file_get_contents($_GET['u'])` gives only the file path ([the forms](how-it-works/middleware-by-language.md#html-that-is-missed)).
+file path in it is found [under the function](#functions-without-a-route), and so are HTML that it returns with a value read from the request
+([the forms](how-it-works/middleware-by-language.md#html-that-a-middleware-returns)) and a request to an address from the request, `file_get_contents($_GET['u'])`.
 
 The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
 
@@ -88,6 +88,16 @@ model is asked who can set the values that the dangerous call of the record rece
 ([question](findings-schema.md)). Each parameter can hold data from outside, and so can a value that the
 constructor takes, and a value that a closure takes with `use ($x)` from a function around it that the project does
 not call (`return function (App $app, array $settings) { ... }`).
+
+HTML that such a function returns has a record when the text holds markup and a value that is read from a request:
+`return '<b>' . $_GET['x']`, `"<b>$x</b>"` or `sprintf('<b>%s</b>', $x)` in a class of `$app->add(...)`. A value counts
+when it comes from a superglobal, from `request()` or `$this->request`, or from a step below a parameter whose name or
+type says request (`$req->query('x')`, `ServerRequestInterface $r`). A plain parameter does not count, because
+`function badge($name) { return '<b>' . $name; }` is a helper. Whether the returned text is sent was not read (gap
+`returned_text_unread`), so without a model the record is Review, and the decision model is asked whether the text is
+written to the response as HTML. No record: a call of a helper that is returned as it is (`return page($_GET['x'])`),
+in a route too, and a function that the project calls and hands to nobody. `file_get_contents`, `fopen` and the other
+file functions ask SSRF beside the file path for the same values, when the value stands first in the address.
 
 A closure that a function returns, such as the middleware of `$app->add(auth())`, is such an entry, `(no name)` with its
 file and line. Its code is a function of its own: [Shared code and middleware](interpreting-results.md#shared-code) and

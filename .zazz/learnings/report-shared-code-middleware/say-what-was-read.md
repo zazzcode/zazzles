@@ -88,7 +88,7 @@ routes.
 | **The smallest rule** | **26** | 1 | 14 |
 
 It is still wrong in 14, and 13 of those were wrong before too. The programs were written to break the rule, so this is no error
-rate for real code. Note the choice: here a lost route can lose the weakness behind it, such as HTML that the handler returns, so fewer
+rate for real code. Note the choice: here a lost route can lose the weakness behind it, such as HTML that the handler returns from a plain parameter, so fewer
 wrong routes did not win. For [middleware](registration-gives-no-route.md) a named route finds nothing more, and there the wrong route decides
 ([the tradeoff](tradeoffs.md#why-a-handler-is-held-to-a-lower-bar)).
 

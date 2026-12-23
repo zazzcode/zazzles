@@ -158,7 +158,8 @@ Put this near the top, after one or two sentences on what the draft does:
   List every other item as not fixed, with its state: repaired but not yet verified,
   a question for the owner, or already safe, with the proof.
 - If the team's [preferences](project-settings.md#set-team-preferences) ask for less detail
-  about open weaknesses in the application's own code, give only their number and kind.
+  about open weaknesses in the application's own code, give only their number and kind, in
+  the whole PR and also for a [required follow-up](#required-follow-up) in that code.
   Say that the details are in the private run records. Everything else stays.
 - A draft that is not meant to fix a finding, such as the prepared text or the tests,
   says so in one sentence instead of the tables.

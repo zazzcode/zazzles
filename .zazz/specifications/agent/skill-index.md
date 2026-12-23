@@ -36,7 +36,7 @@ show each repair in detail for the agent. The team needs the rules.
 every project, and a wrong one hides the file.
 
 **Decision.** Without an answer, a new dependency is not added, except a test tool and a replacement for a package that has no
-safe version. **Why.** The owner decided on both exceptions separately.
+safe version or is no longer maintained. **Why.** The owner decided on both exceptions separately.
 
 ## 5. Acceptance criteria
 

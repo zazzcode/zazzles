@@ -70,8 +70,9 @@ If the stack has a runtime upgrade, capture that layer before you change any pac
 on top of it, and use this capture as `PARENT`. The output then has three comparisons, named
 by `role`. `full_stack` can say `unverified` with `environment_changed` for every
 advisory, because the runtime changed. If its row says `remediated`, that is settled. If
-its reasons name a step, such as `first_step_incomplete`, first correct what they name.
-Otherwise read the two steps. The advisory is fixed when both are true:
+its reasons name a step, such as `first_step_incomplete`, correct what they name where you
+can and compare again. If the row stays `unverified`, read the two steps. The advisory is
+fixed when both are true:
 
 - `parent_step`, from the baseline to the runtime layer, says `open`, and
   `tracking.libraries[]` shows the same package version before and after.

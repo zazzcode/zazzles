@@ -90,7 +90,7 @@ func TestInstallStrongerModel(t *testing.T) {
 	eachInstalledCopy(t, func(t *testing.T, read func(string) string) {
 		section := guidanceSection(t, "recovery.md", read("recovery.md"), "Call in a stronger model")
 		assertPhrases(t, "Call in a stronger model", section, "the same check fails again after two different attempts",
-			"a review keeps finding problems", "a design question stays open", "the latest available model", "never write a version number",
+			"a review keeps finding problems", "a design question stays open", "stay with your own vendor", "the latest available model", "never write a version number",
 			"| anthropic | opus | fable |", "| openai | sol | astra |", "gemini neon, or hydrogen for simpler work | gemini carbon |",
 			"the facts, each attempt and its result", "the same permissions, rules and limits", "cannot approve anything for the owner",
 			"list the finding as not fixed", "say in the pr when you used it and why")
@@ -110,9 +110,10 @@ func TestInstallPublisherFlag(t *testing.T) {
 			"| any other, or no such object | do the steps below for every package. |", "never look up a package with the reason `not_public`",
 			"for a version that audit did not recommend", "`publisher_check_incomplete` means that the fix is not proven")
 		assertPhrases(t, "dependencies.md", read("dependencies.md"), "(publisher-advisories.md#let-audit-look-first)")
-		assertPhrases(t, "supervised-trials.md", read("ecosystems/supervised-trials.md"), "if its row says `remediated`, that is settled", "otherwise read the two steps",
+		assertPhrases(t, "supervised-trials.md", read("ecosystems/supervised-trials.md"), "if its row says `remediated`, that is settled", "correct what they name where you can", "if the row stays `unverified`, read the two steps",
 			"`publisher_check_incomplete`", "(../publisher-advisories.md#let-audit-look-first)")
 		assertPhrases(t, "npm.md", read("ecosystems/npm.md"), "if `./.zazzles/bin/remediate --help` shows `installed`", "when `complete` is `false`")
+		assertPhrases(t, "pnpm.md", read("ecosystems/pnpm.md"), "(npm.md#check-the-installed-graph)")
 	})
 }
 
@@ -121,13 +122,14 @@ func TestInstallPublisherFlag(t *testing.T) {
 func TestInstallOpenPreferences(t *testing.T) {
 	eachInstalledCopy(t, func(t *testing.T, read func(string) string) {
 		assertPhrases(t, "project-settings.md", read("project-settings.md"), "also when an older file does not have the entry yet",
-			"| age of a release | the [cooldown period](cooldown.md) of 24 hours |", "| new dependency | add none.", "otherwise list the work as not fixed",
+			"| age of a release | the [cooldown period](cooldown.md): 24 hours, or a longer limit in the package manager's settings |", "| new dependency | add none.", "otherwise list the work as not fixed",
 			"| replacing a package | allowed within the limits", "| detail about open weaknesses | show everything")
-		assertPhrases(t, "behavior.md", read("behavior.md"), "ask for less detail", "give only their number and kind")
+		assertPhrases(t, "behavior.md", read("behavior.md"), "ask for less detail", "give only their number and kind, in the whole pr and also for a [required follow-up]")
 	})
 	body := readFixture(t, "standards", "project-preferences.md")
 	assertPhrases(t, "project-preferences.md", body, "without an answer, agents add none and list the work as not fixed",
-		"without an answer, they may write one file of simple functions under 500 lines", "without an answer, it is 24 hours",
+		"without an answer, they may write one file of simple functions under 500 lines", "without an answer, it is 24 hours, or a longer limit in your package manager's settings",
+		"no safe version or is no longer maintained are exceptions", "whatever you answer here, agents never write their own code for encryption, sign-in, sessions, cleaning html or parsing untrusted data",
 		"without an answer, it shows everything", "secrets, private data and working attacks stay out in both cases")
 }
 

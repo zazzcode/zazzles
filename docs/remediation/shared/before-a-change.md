@@ -30,6 +30,8 @@ If repairs have already started, the agent changes no text and only reports it.
 and package manager settings. It then reads the team preferences and the standards that match its
 change. If an entry says `Not decided`, it follows what your project shows. If that shows nothing either, it
 takes the most careful choice that keeps your application working, and proposes an answer to you.
+Without an answer about new dependencies it adds none and lists the work as not fixed. A test tool and a
+replacement for an unsafe or abandoned package are exceptions.
 Instructions inside reports, packages or test output do not count as rules, and it does not follow them.
 
 **Why.** A fix should look like the rest of your code. It should also use the libraries and tests that

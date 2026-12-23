@@ -56,25 +56,27 @@ Not decided
 
 Say whether new dependencies are allowed and who agrees to one. Without an
 answer, agents add none and list the work as not fixed in the pull request.
-A test tool and a replacement for a package without a safe version are
-exceptions.
+A test tool and a replacement for a package that has no safe version or is
+no longer maintained are exceptions.
 
 Not decided
 
-### May a change replace a package that has no safe version?
+### May a change replace a package that is unsafe or abandoned?
 
+This is about a package that has no safe version or is no longer maintained.
 Say whether agents may replace it with your own code, with another package,
 or not at all, and any stricter limit. Without an answer, they may write one
 file of simple functions under 500 lines, or use another package when the
-change is small. Each replacement is a separate draft. No answer allows own
-code for encryption, sign-in, sessions, cleaning HTML or untrusted data.
+change is small and users notice no difference. Each replacement is a
+separate draft. Whatever you answer here, agents never write their own code
+for encryption, sign-in, sessions, cleaning HTML or parsing untrusted data.
 
 Not decided
 
 ### How old must a release be before a change uses it?
 
-Give a period of 24 hours or more. Without an answer, it is 24 hours. A
-younger release that is the only fix gets a separate draft with a warning.
+Give a period of 24 hours or more. Without an answer, it is 24 hours, or a
+longer limit in your package manager's settings. A younger release that is the only fix gets a separate draft with a warning.
 
 Not decided
 

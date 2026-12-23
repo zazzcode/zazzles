@@ -25,8 +25,8 @@ Do this when the same check fails again after two different attempts, a review k
 finding problems, or a design question stays open. The stronger model may
 advise, review or do the work.
 
-Use the latest available model of the family. Never write a version number into a plan or
-a PR.
+Stay with your own vendor, and use the latest available model of the family. Never write a
+version number into a plan or a PR.
 
 | Vendor | Usual model | Stronger model |
 |---|---|---|

@@ -54,7 +54,7 @@ have the entry yet:
 
 | Entry | Without an answer |
 |---|---|
-| Age of a release | The [cooldown period](cooldown.md) of 24 hours |
+| Age of a release | The [cooldown period](cooldown.md): 24 hours, or a longer limit in the package manager's settings |
 | New dependency | Add none. Exceptions: a [test tool](tests.md) and a [replacement](substitution.md#choose-the-replacement). Otherwise list the work as not fixed |
 | Replacing a package | Allowed within the limits of the [replacement strategy](substitution.md#choose-the-replacement) |
 | Detail about open weaknesses | Show everything, as the [overview](behavior.md#start-with-the-overview) says |

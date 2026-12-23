@@ -149,7 +149,8 @@ review.
 ## Halt conditions
 
 Challenges go through the dialog in step 6. The situations below need an answer before the
-affected work goes on, so raise each one as soon as it appears. Stop and ask the owner when:
+affected work goes on, so raise each one as soon as it appears: post the question on the pull request with the finding that it
+holds, resolve the other findings, and if nobody answers, end with your report. Stop that finding and ask the owner when:
 
 - the fix needs a paid or live run that no standing authorization covers;
 - the only way to do the work is to switch a checkout another session is using;

@@ -13,19 +13,25 @@ import (
 //
 //   - check(x): the one function check of this file or of the file it is imported from;
 //   - links.check(x), where links is an imported file: its one function check;
-//   - ledger.touch(x), where the one assignment of ledger in this file constructs a class of
-//     the project: that class, when it defines touch itself.
+//   - ledger.touch(x), where the one assignment of ledger in the function around the call, or
+//     else in this file, constructs a class of the project: that class, when it defines touch
+//     itself;
+//   - Ledger(y).touch(x): the same for the class constructed in the call.
 //
 // Everything else gives nothing. A function that only shares its name with the called one, as
 // one of a package does, must never be shown as its code. How an import, an assignment and a
 // class look is language knowledge; a language that is not here resolves nothing.
-func (s *snapshot) calledCode(callee, file string) (analysis.Evidence, bool) {
+func (s *snapshot) calledCode(callee, file string, at int) (analysis.Evidence, bool) {
 	language := filepath.Ext(file)
 	src, ok := s.source(file)
 	if !ok || !definitionLanguages[language] {
 		return analysis.Evidence{}, false
 	}
 	callee = strings.ReplaceAll(strings.TrimPrefix(callee, "await "), "->", ".")
+	callee = bracketedReceiver.ReplaceAllString(callee, "$1$2")
+	if m := constructedReceiver.FindStringSubmatch(callee); m != nil && (language == ".py" || m[1] != "") && balanced(m[3]) {
+		return s.method(m[2], m[4], file, src)
+	}
 	receiver, name, member := strings.Cut(callee, ".")
 	if !member {
 		if !bareName.MatchString(callee) {
@@ -45,16 +51,72 @@ func (s *snapshot) calledCode(callee, file string) (analysis.Evidence, bool) {
 		}
 		return one(in)
 	}
-	class := constructedClass(src, receiver, language)
+	class := constructedClass(functionAround(src, at, language), receiver, language)
+	if class == "" {
+		class = constructedClass(src, receiver, language)
+	}
 	if class == "" {
 		return analysis.Evidence{}, false
 	}
+	return s.method(class, name, file, src)
+}
+
+// method returns the class that a name means in file, when the class defines the method itself.
+func (s *snapshot) method(class, name, file, src string) (analysis.Evidence, bool) {
+	language := filepath.Ext(file)
 	def, ok := s.oneOf(s.classes(class, language), class, file, src)
 	if !ok || len(methodPattern(name, language).FindAllString(def.Text, -1)) != 1 {
 		return analysis.Evidence{}, false
 	}
 	return def, true
 }
+
+// constructedReceiver is Name(...).method, with new where the language has it.
+// bracketedReceiver is (new Name(...)).method.
+var constructedReceiver = regexp.MustCompile(`^(new\s+)?([A-Za-z_$][\w$]*)\((.*)\)\s*\.\s*([A-Za-z_$][\w$]*)$`)
+
+var bracketedReceiver = regexp.MustCompile(`^\(\s*(new\s.*\))\s*\)(\s*\.\s*[\w$]+)$`)
+
+// balanced reports arguments that close every bracket they open, and no other one.
+func balanced(text string) bool {
+	depth := 0
+	for _, c := range text {
+		switch c {
+		case '(':
+			depth++
+		case ')':
+			if depth--; depth < 0 {
+				return false
+			}
+		}
+	}
+	return depth == 0
+}
+
+// functionAround returns the source from the last line before at that starts a function to the
+// next one that does: the function around the call, or less of it. Two handlers of one file
+// can use the same name for different objects.
+func functionAround(src string, at int, language string) string {
+	starts := functionStart
+	if language == ".py" {
+		starts = pyFunctionStart
+	}
+	from, to := 0, len(src)
+	for _, loc := range starts.FindAllStringIndex(src, -1) {
+		if loc[0] <= at {
+			from = loc[0]
+		} else {
+			to = loc[0]
+			break
+		}
+	}
+	return src[from:to]
+}
+
+var (
+	pyFunctionStart = regexp.MustCompile(`(?m)^[ \t]*(?:async[ \t]+)?def[ \t]`)
+	functionStart   = regexp.MustCompile(`(?m)^.*(?:\b(?:function|fn)\b|=>).*$`)
+)
 
 var bareName = regexp.MustCompile(`^[A-Za-z_$][\w$]*$`)
 

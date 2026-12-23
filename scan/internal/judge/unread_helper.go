@@ -116,7 +116,7 @@ func attachUnreadHelpers(ctx context.Context, report *analysis.AnalysisReport, o
 				continue
 			}
 			u.Context = append(u.Context, call)
-			def, ok := snap.calledCode(calleeOf(call.Text), g.At.File)
+			def, ok := snap.calledCode(calleeOf(call.Text), g.At.File, g.At.StartByte)
 			if !ok || shows(u.Context, def.Span) {
 				continue
 			}

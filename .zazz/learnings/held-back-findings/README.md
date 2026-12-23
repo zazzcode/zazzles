@@ -18,8 +18,9 @@ Between the two stands a gate. When the scanner cannot follow something on the w
 which no question exists fixes the status as Review, and **the model is never asked**. The gate is careful on purpose: without the missing code, an answer
 could be a guess. But the missing piece was often harmless, or stood in another file of the same project.
 
-**What the user sees.** The finding is in the report, as Review. Nothing says that no one looked at the code. A weakness that anybody
-can see in two lines stands beside safe code with the same status, and a person has to sort them. In a scan of the Django sample on
+**What the user sees.** The finding is in the report, as Review. Its details and a limitation of the
+report say that no request was sent, but the status is the same as for safe code beside it. A person has to sort them, also when anybody could see
+the weakness in two lines. In a scan of the Django sample on
 2026-12-22, 55 of 127 findings outside input validation were never sent. Issue 291 counted 116 such records in 14 sample applications.
 
 The three forms that the steps of the issue cover, in shortened code:

@@ -103,7 +103,7 @@ was filed under a route for a text file.
 - A status for each weakness. Repairing one does not close the other, and each caller keeps its own result.
 - An order of repair: the more serious results first, then the places that more entries reach.
 - For a function handed over by a line that was saved: that line, the object it is handed to, and any problem inside.
-- For the Agent: shared code once, with its callers. The lines that hand a function over come with
-  [PR 591](https://github.com/zazzcode/zazzles/pull/591), an open draft.
+- For the Agent: shared code once, with its callers, and the lines that hand a function over
+  ([PR 591](https://github.com/zazzcode/zazzles/pull/591)).
 
 What it does not give is on [the page about the tradeoffs](tradeoffs.md).

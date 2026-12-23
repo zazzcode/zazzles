@@ -88,9 +88,9 @@ State on 2026-12-23. Passes are counted from PR 493 to 519, the work of the nigh
 | [517](https://github.com/zazzcode/zazzles/pull/517) | One Python handler on one path keeps a route for each method | Merged | 3 |
 | [518](https://github.com/zazzcode/zazzles/pull/518) | Shows the lines on the page, as facts | Merged | 3, not the last commit, which changed only words |
 | [519](https://github.com/zazzcode/zazzles/pull/519) | Two tests no longer fail now and then | Merged | 2 |
-| [591](https://github.com/zazzcode/zazzles/pull/591) | The Agent gets the lines that hand a function over | Open draft |  |
-| [592](https://github.com/zazzcode/zazzles/pull/592) | The user guide on middleware and shared code, on four pages | Open draft |  |
-| [596](https://github.com/zazzcode/zazzles/pull/596) | These pages: how we chose, and the tradeoffs | Open draft |  |
+| [591](https://github.com/zazzcode/zazzles/pull/591) | The Agent gets the lines that hand a function over | Merged | 4 |
+| [592](https://github.com/zazzcode/zazzles/pull/592) | The user guide on middleware and shared code, on four pages | Merged before these pages | 4 |
+| [596](https://github.com/zazzcode/zazzles/pull/596) | These pages: how we chose, and the tradeoffs | This one | 4 |
 
 ## Read more
 

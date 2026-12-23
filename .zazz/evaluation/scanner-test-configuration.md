@@ -152,7 +152,8 @@ out audit queries and test folders.
   | vuln-django-play-plus | 46 (8) | 49 (12) |
   | BenchmarkPython | 239 (156), score 22.1 | 256 (184), score 20.9 |
 
-  Juice Shop, OopsSec Store and capital do not change. On BenchmarkPython the added false positives outweigh the added detections, so
+  The false positives of vulnapp-python and vuln-django-play-plus in this table are only those on code that the key lists as safe, not
+  [the full count](scanner-runs-20261222.md#false-positive-review). The detections of Juice Shop, OopsSec Store and capital do not change. On BenchmarkPython the added false positives outweigh the added detections, so
   **the published score of tuned CodeQL is 1.2 lower than that of the Security Lab's configuration alone.**
 
 **CodeQL cannot analyze PHP**, so DVWA and VulnerableSymfony have no result.
@@ -175,8 +176,8 @@ out audit queries and test folders.
 
 ## Not checked
 
-- **False positives of these runs were not reviewed**, except against the listed safe places of the three Python
-  applications and OWASP's safe cases.
+- **The false positives were reviewed by AI agents that read the source.** Nothing was run, and only the first four applications had a second
+  reading. [How it was checked](scanner-runs-20261222.md#false-positive-review).
 - **One operator.** One agent (Claude Opus 5.6) led the runs and the scoring. The Python keys were written by a separate agent
   that was given no scanner result. While searching public write-ups it saw one scanner rule name, for `CAP-08`, after it had
   found that row.

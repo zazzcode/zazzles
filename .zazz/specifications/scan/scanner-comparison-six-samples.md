@@ -6,7 +6,8 @@
 - **Owner decisions, same day:** run CodeQL on GitHub in public copies of the applications. Show the other scanners in their
   best light: publish only tuned results for Semgrep CE, OpenGrep and Bearer, and both setups for CodeQL. Leave out OpenGrep's own
   rules. Code Scan's numbers are added later. Show each score as detected (false positives).
-  Add OWASP BenchmarkPython with its own table and discussion.
+  Add OWASP BenchmarkPython with its own table and discussion, and as a row of the main table.
+  Count false positives for every application, and confirm each result outside a key in the source before it counts.
 - **Builds on** [the comparison of 2026-11-24](juiceshop-nextjs-hardening-2.md), its
   [counting rules](../../evaluation/comparison-results.md#counting-rules) and the
   [sample reference policy](../../../docs/samples/reference-policy.md).
@@ -40,7 +41,7 @@ the [test configuration](../../evaluation/scanner-test-configuration.md).
 | AC7 | The results table says that CodeQL cannot analyze PHP |
 | AC8 | Bearer and OpenGrep each have a how-to guide whose commands were run |
 | AC9 | The test configuration gives versions, rule sources, options, lost files and decisions made by hand |
-| AC10 | True and false positives are shown together where a key lists safe code, and the documents say where they were not measured |
+| AC10 | True and false positives are shown together for every application. Each result outside a key has a verdict, a reason and a proof line from the source, and the documents describe the review and its limits |
 
 ## Pull request
 

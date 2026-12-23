@@ -421,14 +421,15 @@ func TestLongIDsWrap(t *testing.T) {
 }
 
 // TestPrintOpensClosedParts: print shows what is inside Coverage &
-// limitations and Run settings, the lists nested in them included.
+// limitations and Run settings, the lists nested in them included, and the rosters of the
+// registered functions when the reader opened that part.
 func TestPrintOpensClosedParts(t *testing.T) {
 	var open []string
 	for _, m := range regexp.MustCompile(`@media print\{([^{}]+)\{content-visibility:visible;block-size:auto\}\}`).FindAllStringSubmatch(htmlSource, -1) {
 		open = append(open, strings.Split(m[1], ",")...)
 	}
 	slices.Sort(open)
-	if want := []string{"#coverage details::details-content", "#coverage::details-content", "#run-settings details::details-content", "#run-settings::details-content"}; !slices.Equal(open, want) {
+	if want := []string{"#coverage details::details-content", "#coverage::details-content", "#registered-functions[open] details::details-content", "#run-settings details::details-content", "#run-settings::details-content"}; !slices.Equal(open, want) {
 		t.Errorf("print opens %q, want %q", open, want)
 	}
 	// Every nested list of the two parts stands inside them.

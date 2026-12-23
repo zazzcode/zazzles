@@ -456,3 +456,133 @@ case made-up-38 python pkg
 entry pip | pkg | <1.2.0, <2.1.0 | 1.2.0, 2.1.0
   1.3.0 clear -
   2.0.0.dev1 affected 2.1.0
+
+# The range ends above a fix of the same minor version, so the fix does not settle the rest.
+case made-up-39 npm pkg
+entry npm | pkg | <1.5.9 | 1.5.3
+  1.5.2 affected -
+  1.5.4 undecided -
+  1.5.9 clear -
+
+# The same in one major version: only the first range is fixed.
+case made-up-40 npm pkg
+entry npm | pkg | <1.2.0 | 1.2.0
+entry npm | pkg | <1.4.0 | 
+  1.1.0 affected 1.2.0
+  1.2.5 clear -
+  1.3.0 undecided -
+  1.4.0 clear -
+
+# The range includes the release after a fixed pre-release.
+case made-up-41 npm pkg
+entry npm | pkg | <=1.3.0 | 1.3.0-beta.2
+  1.2.0 affected -
+  1.3.0 undecided -
+
+# A short upper bound means its version when bounds are joined.
+case made-up-42 npm pkg
+entry npm | pkg | <=2, >=2.1.0 | 
+  1.0.0 affected -
+  2.0.0 affected -
+  2.0.5 undecided -
+  2.2.0 affected -
+
+# A hyphen and a number after a version may be a range.
+case made-up-43 python pkg
+entry pip | pkg | 1.0-2 | 
+  1.5 undecided -
+
+# A number no version has among the fixes of an unreadable range.
+case made-up-44 npm pkg
+entry npm | pkg | see the text | 2.0.0, 9999999999.x
+  2.1.0 undecided -
+
+# A range that ends in another major version does not support a fix.
+case made-up-45 npm pkg
+entry npm | pkg | <1.2.0, <3.0.0 | 1.2.0, 2.5.1, 3.0.0
+  2.5.2 clear -
+  2.6.0 undecided 3.0.0
+
+# One entry's fix cannot be read, so the other's does not settle the unreadable range.
+case made-up-46 npm pkg
+entry npm | pkg | see the text | 2.0.0
+entry npm | pkg | see the text | 3.0.0 or later
+  2.1.0 undecided -
+
+# Another entry's fix settles a gap.
+case made-up-47 npm pkg
+entry npm | pkg | <=1.5.0 | 2.0.0
+entry npm | pkg | <=1.5.0 | 1.5.2
+  1.5.1 undecided 1.5.2
+  1.5.3 clear -
+
+# Words in place of the fix of an open range.
+case made-up-48 npm pkg
+entry npm | pkg | >=1.0.0 | contact us
+  0.9.0 clear -
+  1.5.0 undecided -
+
+# A fix does not clear the range that starts with it, also in one entry.
+case made-up-49 npm pkg
+entry npm | pkg | <2.0.0, >=2.0.0 <2.1.0 | 2.0.0, 2.1.0
+  1.0.0 affected 2.1.0
+  2.0.5 affected 2.1.0
+
+# A range that starts in an older major version takes the fix of another entry.
+case made-up-50 npm pkg
+entry npm | pkg | >=1.5.0, <3.0.0 | 3.0.0
+entry npm | pkg | <2.2.0 | 2.2.0
+  1.4.0 affected 2.2.0
+  2.5.0 clear -
+
+# An exact version stays affected on the line of a placeholder.
+case made-up-51 npm pkg
+entry npm | pkg | 16.3.1 | 16.3.?
+  16.3.1 affected -
+  16.3.2 undecided -
+  16.4.0 clear -
+
+# Text beside a fix that lies outside the range: it is still not named.
+case made-up-52 npm pkg
+entry npm | pkg | <1.2.0 | 1.2.0 or the next one
+  1.1.0 affected -
+  1.2.0 clear -
+
+# The right name in no known ecosystem.
+case made-up-53 npm pkg
+entry other | pkg | <2.0.0 | 2.0.0
+  1.0.0 undecided 2.0.0
+
+# The owner before the name.
+case GHSA-5r9g-qh6m-jxff npm undici
+entry npm | nodejs/undici | >=2.0.0 < 5.19.1 | 5.19.1
+  5.19.0 undecided 5.19.1
+  5.19.1 clear -
+
+# A scope is part of an npm name.
+case made-up-54 npm pkg
+entry npm | @other/pkg | <2.0.0 | 2.0.0
+  none
+
+# An exact Python version.
+case made-up-55 python pkg
+entry pip | pkg | 2.8.0 | 2.8.1
+  2.8.0 affected 2.8.1
+  2.8.1 clear -
+
+# A wildcard in a lower bound.
+case made-up-56 npm pkg
+entry npm | pkg | >1.x | 
+  1.2.0 undecided -
+  2.2.0 affected -
+
+# An open range whose fix is an exclusive bound.
+case made-up-57 npm pkg
+entry npm | pkg | >=1.0.0 | >1.2.3
+  1.1.0 undecided -
+  2.0.0 undecided -
+
+# Numbers no version has, in a range.
+case made-up-58 python pkg
+entry pip | pkg | <99999999999999999999 | 
+  1.0 undecided -

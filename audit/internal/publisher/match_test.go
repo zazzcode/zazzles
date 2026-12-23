@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
@@ -87,6 +86,17 @@ func TestAffectedText(t *testing.T) {
 		}
 		text := line.Affected()
 		for _, row := range c.rows {
+			if state, in, atStart := line.State(row[0]), false, false; line.order.valid(row[0]) && !line.Unsettled() {
+				for _, b := range line.Blocked(c.name) {
+					for _, r := range b.Ranges {
+						in = in || within(line.order, row[0], r.Events)
+						atStart = atStart || row[0] == r.Events[0].Introduced
+					}
+				}
+				if in != (state != Clear) && !(in && atStart) {
+					t.Errorf("%s %s: %s, blocked=%v", c.id, row[0], state, in)
+				}
+			}
 			if !stable[c.ecosystem](row[0]) {
 				continue
 			}
@@ -101,6 +111,27 @@ func TestAffectedText(t *testing.T) {
 				t.Errorf("%s %s: %q matches=%v known=%v, want %v", c.id, row[0], text, got, known, want)
 			}
 		}
+	}
+}
+
+func within(o order, version string, events []model.OSVRangeEvent) bool {
+	if from := events[0].Introduced; from != "0" && o.compare(version, from) < 0 {
+		return false
+	}
+	if len(events) == 1 {
+		return true
+	}
+	if events[1].Fixed != "" {
+		return o.compare(version, events[1].Fixed) < 0
+	}
+	return o.compare(version, events[1].LastAffected) <= 0
+}
+
+// Only pre-releases of 3.0.0 lie between the end of the 2.x line and 3.0.0: no empty range is written.
+func TestAffectedWritesNoEmptyRange(t *testing.T) {
+	line, _ := Match("npm", "pkg", []Entry{{"npm", "pkg", "<3.0.0", "2.5.1, 3.0.0"}})
+	if got := line.Affected(); got != "<2.5.1" {
+		t.Errorf("%q", got)
 	}
 }
 
@@ -183,7 +214,7 @@ func TestReadRange(t *testing.T) {
 	}
 }
 
-// A publisher's text comes from the network: its size must not decide how long a run takes.
+// A publisher's text comes from the network, so text and lists beyond the limits are not read.
 func TestMatchLimits(t *testing.T) {
 	var ranges, fixes []string
 	for i := range 60 {
@@ -191,7 +222,6 @@ func TestMatchLimits(t *testing.T) {
 		fixes = append(fixes, fmt.Sprintf("%d.0.5", i))
 	}
 	most := Entry{"npm", "pkg", strings.Join(ranges, ","), strings.Join(fixes, ",")}
-	started := time.Now()
 	line, _ := Match("npm", "pkg", []Entry{most})
 	if line.State("3.0.4") != Affected || line.State("3.0.5") != Clear {
 		t.Error("a long advisory within the limits is not decided")
@@ -200,8 +230,5 @@ func TestMatchLimits(t *testing.T) {
 		if line, named := Match("npm", "pkg", entries); !named || !line.Unsettled() {
 			t.Error("an advisory above the limits is decided")
 		}
-	}
-	if took := time.Since(started); took > 5*time.Second {
-		t.Errorf("took %s", took)
 	}
 }

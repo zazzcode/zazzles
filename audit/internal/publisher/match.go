@@ -60,7 +60,7 @@ func Match(ecosystem, name string, entries []Entry) (Line, bool) {
 	var read []readEntry
 	count := len(named)
 	for _, n := range named {
-		if len(n.Range) > textLimit || len(n.Patched) > textLimit {
+		if count > versionLimit || len(n.Range) > textLimit || len(n.Patched) > textLimit {
 			count = versionLimit + 1
 			break
 		}
@@ -207,6 +207,9 @@ func (l Line) Affected() string {
 		if p.from.version != "" && p.from.version == p.to.version {
 			out = append(out, equal+p.from.version)
 			continue
+		}
+		if from := l.shown(p.from.version); from != "" && from == l.shown(p.to.version) {
+			continue // only pre-releases of one version, which the text cannot say
 		}
 		var bounds []string
 		if p.from.version != "" {

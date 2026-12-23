@@ -21,7 +21,7 @@ type (
 		low, high          int // the first rank inside, and the first one past it
 		lowVersion         int
 		highVersion        int
-		openLow, open      bool // no lower bound, no upper bound
+		open               bool // no upper bound
 		exact              bool
 		doubtful, doubtEnd int
 	}
@@ -104,8 +104,8 @@ func (o order) decide(read []readEntry) []part {
 }
 
 func rankRange(alt alternative, rank func(string) int) rankedRange {
-	r := rankedRange{low: -1, lowVersion: -1, high: math.MaxInt, highVersion: math.MaxInt, openLow: alt.low == "", open: alt.high == "", exact: alt.exact}
-	if !r.openLow {
+	r := rankedRange{low: -1, lowVersion: -1, high: math.MaxInt, highVersion: math.MaxInt, open: alt.high == "", exact: alt.exact}
+	if alt.low != "" {
 		r.lowVersion = rank(alt.low)
 		r.low = r.lowVersion
 		if alt.lowOut {
@@ -130,13 +130,11 @@ func rankRange(alt alternative, rank func(string) int) rankedRange {
 
 // linkFixes relates the readable fixes of all entries to one another and to the ranges.
 func (a *advisory) linkFixes() {
-	for i, e := range a.entries {
+	for _, e := range a.entries {
 		if !e.fixesKnown {
 			continue
 		}
-		for _, f := range a.entries[i].fixes {
-			a.fixes = append(a.fixes, f)
-		}
+		a.fixes = append(a.fixes, e.fixes...)
 	}
 	for i := range a.fixes {
 		f := &a.fixes[i]
@@ -147,7 +145,7 @@ func (a *advisory) linkFixes() {
 		}
 		for _, e := range a.entries {
 			for _, r := range e.ranges {
-				f.supported = f.supported || !r.open && r.highVersion <= f.at && r.highVersion >= f.majorStart
+				f.supported = f.supported || r.highVersion <= f.at && r.highVersion >= f.majorStart
 			}
 		}
 	}
@@ -198,7 +196,7 @@ func (a advisory) inRange(at int, r rankedRange, entry int) State {
 	if !e.fixesKnown && (reached || r.open && len(e.fixes) == 0) {
 		return Undecided
 	}
-	if r.open && e.fixesKnown && reached && !slices.ContainsFunc(e.fixes, func(f rankedFix) bool { return at < f.at }) {
+	if r.open && reached && !slices.ContainsFunc(e.fixes, func(f rankedFix) bool { return at < f.at }) {
 		return Clear
 	}
 	state := a.fixed(at, r, entry)
@@ -218,17 +216,19 @@ func (a advisory) inGap(at int, r rankedRange, e rankedEntry) bool {
 		}
 	}
 	return next != math.MaxInt && at < next && !slices.ContainsFunc(e.ranges, func(other rankedRange) bool {
-		return !other.openLow && other.lowVersion >= r.highVersion && other != r && other.lowVersion < next
+		return other.lowVersion >= r.highVersion && other != r && other.lowVersion < next
 	})
 }
 
 // fixed applies the advisory's fixes to a place inside a range or in its gap. A fix at or below
 // the start of the range never clears it. When the range starts in the fix's own major version,
-// it says something about that line, and only the fixes of its own entry count.
+// it says something about that line, and only the fixes of its own entry count. A range that ends
+// later in a release line than the fix keeps the rest of that line open.
 func (a advisory) fixed(at int, r rankedRange, entry int) State {
 	usable := func(f rankedFix) bool {
-		return f.at > r.lowVersion && (f.entry == entry || r.openLow || r.lowVersion < f.majorStart)
+		return f.at > r.lowVersion && (f.entry == entry || r.lowVersion < f.majorStart)
 	}
+	settles := func(f rankedFix, lineEnd int) bool { return r.highVersion <= f.at || r.highVersion >= lineEnd }
 	result := Affected
 	for _, f := range a.fixes {
 		if !usable(f) {
@@ -240,7 +240,8 @@ func (a advisory) fixed(at int, r rankedRange, entry int) State {
 		case at < f.at || at >= f.majorEnd:
 		case at == f.at && r.highVersion == f.at && at < r.high:
 			return Undecided // the range ends with the fix itself
-		case at < f.minorEnd && !f.nextInMinor, f.highest && f.supported:
+		case at < f.minorEnd && !f.nextInMinor && settles(f, f.minorEnd),
+			f.highest && f.supported && settles(f, f.majorEnd):
 			result = Clear
 		case at < f.minorEnd || f.highest:
 			result = min(result, Undecided)

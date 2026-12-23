@@ -33,7 +33,7 @@ var (
 	wildcard   = regexp.MustCompile(`^([0-9]+)(?:\.([0-9]+))?((?:\.[xX*?])+)$`)
 	preRelease = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+){0,3})[-_.]?(?i:alpha|beta|a|b|rc|dev)[-_.]?[0-9]*$`)
 	longNumber = regexp.MustCompile(`^[0-9.!]*[0-9]{10}`)
-	joined     = regexp.MustCompile(`^[0-9.]+-[0-9]+\.[0-9]`) // 1.0.0-2.0.0 without spaces is no pre-release
+	joined     = regexp.MustCompile(`^[0-9.]+-(?:[1-9][0-9]*$|[0-9]+\.[0-9])`) // 1.0.0-2.0.0 may be a range
 	noFix      = regexp.MustCompile(`(?i)^\s*(?:-+|n/?a|none(?: yet)?|no (?:fix|patch)[a-z ]*|not (?:yet )?(?:fixed|patched|available)|unfixed|unpatched|unknown|pending|tb[ad])\s*\.?\s*$`)
 	shortForm  = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)?$`)
 )
@@ -41,7 +41,7 @@ var (
 // version completes a written version for its ecosystem, or returns "". pre reports a Composer
 // pre-release, whose base release is returned: Audit orders only Composer's stable releases.
 func (o order) version(raw string) (version string, pre bool) {
-	if longNumber.MatchString(raw) || o.lowest == "-0" && joined.MatchString(raw) {
+	if longNumber.MatchString(raw) || joined.MatchString(raw) {
 		return "", false
 	}
 	if o.valid(raw) {
@@ -132,9 +132,6 @@ func (o order) alternatives(text string) ([]alternative, bool) {
 	}
 	var out []alternative
 	for _, part := range orWord.Split(text, -1) {
-		if strings.TrimSpace(part) == "" {
-			continue
-		}
 		tokens, ok := o.tokens(part)
 		if !ok {
 			return nil, false
@@ -160,8 +157,12 @@ func (o order) join(tokens []token) []alternative {
 		if a.low == "" || a.high == "" {
 			return false
 		}
-		n := o.compare(a.low, a.high)
-		return n > 0 || n == 0 && (a.lowOut || !a.highIn)
+		high, highIn := a.high, a.highIn
+		if a.doubtful.after {
+			high, highIn = a.doubtful.version, true // "<= 2" means 2.0.0
+		}
+		n := o.compare(a.low, high)
+		return n > 0 || n == 0 && (a.lowOut || !highIn)
 	}
 	add := func(set func(*alternative) bool) {
 		next := open
@@ -236,6 +237,7 @@ func (o order) fixes(text string) (out []fix, known bool) {
 		for _, field := range splitFixes(part) {
 			if m := wildcard.FindStringSubmatch(strings.TrimLeft(field, ">= v")); m != nil {
 				tokens, ok := o.tokens(">=" + strings.TrimLeft(field, ">= v"))
+				known = known && ok
 				if ok && len(tokens) == 1 {
 					out = append(out, fix{at: tokens[0].end, from: tokens[0].start})
 				}

@@ -17,7 +17,7 @@ func TestSupportKeepsReferences(t *testing.T) {
 	plain := built(t, in)
 	longest := model.Support{Status: model.SupportSupported, Line: strings.Repeat("1", 40), Until: "2030-01-31",
 		Source: "https://" + strings.Repeat("s", 300), Checked: "2026-12-23"}
-	in.Support = func(int, string, string, string) model.Support { return longest }
+	in.Support = func(int, string, string) model.Support { return longest }
 	dated := built(t, in)
 	over := false
 	for i := range dated.Records {
@@ -76,11 +76,11 @@ func TestSupportRecordLimit(t *testing.T) {
 // dates, looked up for the dependency's own location.
 func TestSupportOfRecord(t *testing.T) {
 	in := projectedFixture(t, false).input()
-	in.Support = func(_ int, location, name, version string) model.Support {
-		return model.Support{Status: model.SupportUnknown, Line: path.Base(location) + "|" + name + "|" + version}
+	in.Support = func(_ int, location, version string) model.Support {
+		return model.Support{Status: model.SupportUnknown, Line: path.Base(location) + "|" + version}
 	}
 	r := byID(built(t, in).Records)["dep:package.json:zz-runner"]
-	prefix := "zz-runner|zz-runner|"
+	prefix := "zz-runner|"
 	if r.Support == nil || r.Support.Installed.Line != prefix || r.Support.Target == nil || r.Support.Target.Line != prefix+"3.0.0" {
 		t.Fatalf("support %+v", r.Support)
 	}

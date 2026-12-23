@@ -222,7 +222,8 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
 ## 9. Acceptance
 
 - [ ] A1: At 2026-12-23, `next` 13 is `ended` (2024-12-21), 15.5.31 is `ending` (2027-01-31, source
-  nextjs.org) and 16.4.6 is `ending` (2027-10-22), each with source and date (`TestSupportNext`).
+  nextjs.org) and 16.4.6 is `ending` (2027-10-22), each with source and date (`TestSupportNext`,
+  `TestSupportRecords`, `TestSupportRecordAlternative`).
 - [ ] A2: Before, on and after an end day, an end month and the twelve-month limit the status is as in
   section 5, in UTC (`TestStatus`).
 - [ ] A3: `mongodb` and `react-dom` on npm are `no_policy`. `symfony/http-foundation` 5.4 ends 2029-02
@@ -234,7 +235,7 @@ After slices 3 and 4 the data is in the files and the reports do not mention it 
   name, a duplicate package or a malformed date fails (`TestSnapshotGenerated`, `TestGenerateRejects`).
 - [ ] A5: Recommendations, targets, order, counts, requests, candidate inputs and exit code are the same
   with and without the snapshot. A record at the size limit keeps its references
-  (`TestSupportChangesNoTarget`).
+  (`TestSupportChangesNoTarget`, `TestSupportKeepsReferences`).
 - [ ] A6: A replay after an end day has passed, and with another snapshot in the binary, gives the same
   support objects, though `generated_at` is new. A changed saved snapshot is refused. An older bundle
   gets no support fields, and `audit enrich` without `raw/` removes them. Without `--remediation-facts`,

@@ -54,7 +54,7 @@ Action records can also include `other_members` when a workspace selection appli
 | `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |
-| `support` | `installed`, and `target` when the record has one; each entry of `alternatives` has its own `support`. The fields are those of the [support dates](../findings-schema.md#support-dates) in `findings.json`. Without `support`, the bundle did not record the dates |
+| `support` | `installed`, and `target` when the record has one; each entry of `alternatives` has its own `support`. A dependency that a `set` updates has no `target`; `projects[].support.packages[].proposed` in `findings.json` has the date of its new version. The fields are those of the [support dates](../findings-schema.md#support-dates) in `findings.json`. Without `support`, the bundle did not record the dates |
 
 ### Reading shortened records
 

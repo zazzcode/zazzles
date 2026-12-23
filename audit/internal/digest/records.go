@@ -101,7 +101,7 @@ func (b *projectBuilder) addSupport(records []Record) {
 		}
 		s := b.deps[rec.ID].subject
 		lookup := func(version string) *model.Support {
-			found := b.in.Support(b.index, s.location, s.name, version)
+			found := b.in.Support(b.index, s.location, version)
 			return &found
 		}
 		rec.Support = &RecordSupport{Installed: lookup("")}

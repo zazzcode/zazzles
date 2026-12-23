@@ -24,8 +24,8 @@ import (
 func (s *pythonSet) generalRoutes(out *analysis.AnalysisReport, known []pythonRoute, entry string) *generalReader {
 	g := &generalReader{set: s, taken: map[string]takenPath{}, read: map[string]bool{}, registers: map[string]bool{}, classes: map[string]pythonRoute{}}
 	for _, r := range known {
-		// The reader of a framework knows the methods: another line adds none.
-		g.take(pythonDefinition{r.module, r.fn}, r.route.PathPattern, []string{anyMethod}, "")
+		// The reader of a framework knows the methods: without an object no other line adds one.
+		g.take(pythonDefinition{r.module, r.fn}, r.route.PathPattern, []string{r.route.Method}, "")
 		g.read[fmt.Sprintf("%s:%d", r.route.Registration.File, r.route.Registration.StartByte)] = true
 	}
 	for _, file := range s.files {
@@ -299,7 +299,7 @@ func (g *generalReader) add(m *pythonModule, at *sitter.Node, paths, verbs []str
 					continue
 				}
 			}
-			if !further && len(g.routes)+len(g.unread) >= maxGeneralRoutes {
+			if len(g.routes)+len(g.unread) >= maxGeneralRoutes {
 				g.tooMany(parse.Span(m.file, at))
 				return
 			}
@@ -358,16 +358,13 @@ func (g *generalReader) registrar(m *pythonModule, at *sitter.Node, site string)
 		at = at.NamedChild(0)
 	}
 	if at.Kind() == "tuple" {
-		if p := at.Parent(); p.Kind() == "list" || p.Kind() == "tuple" || p.Kind() == "set" {
-			return fmt.Sprintf("rows %s:%d", m.file, p.StartByte())
-		}
-		return site
+		return fmt.Sprintf("rows %s:%d", m.file, at.Parent().StartByte())
 	}
-	object, kind := at.ChildByFieldName("function"), "function "
+	object := at.ChildByFieldName("function")
 	if object.Kind() == "attribute" {
 		of := object.ChildByFieldName("object")
 		if imp, ok := m.imports[pyText(m, of)]; !ok || imp.name != "" { // else import kit: a module
-			object, kind = of, "object "
+			object = of
 		}
 	}
 	root := object
@@ -384,22 +381,22 @@ func (g *generalReader) registrar(m *pythonModule, at *sitter.Node, site string)
 			return site
 		case "class_definition":
 			if first == "self" {
-				return fmt.Sprintf("%s%s:%d:%s", kind, m.file, p.StartByte(), name)
+				return fmt.Sprintf("%s:%d:%s", m.file, p.StartByte(), name)
 			}
 		case "function_definition":
 			if first != "self" && m.localNamesOf(p).others[first] {
-				return fmt.Sprintf("%s%s:%d:%s", kind, m.file, p.StartByte(), name)
+				return fmt.Sprintf("%s:%d:%s", m.file, p.StartByte(), name)
 			}
 		}
 	}
 	if q := g.set.qualified(m, name); q != "" {
-		return kind + q
+		return q
 	}
 	target, key := g.set.resolve(m, name, 0)
 	if target == nil {
 		return site
 	}
-	return kind + target.file + ":" + key
+	return target.file + ":" + key
 }
 
 // remember keeps the first route of a class, for the class itself and then for its bases.

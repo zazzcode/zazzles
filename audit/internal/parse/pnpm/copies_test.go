@@ -137,3 +137,27 @@ func TestPlainLock(t *testing.T) {
 		}
 	}
 }
+
+// Every peer of a locked package is resolved inside its range; only an optional one may be missing.
+func TestPeersMet(t *testing.T) {
+	lock := func(peers, meta, snapshot string) string {
+		return "lockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  zz-o@1.0.0:\n    resolution: {integrity: sha512-zz}\n" + peers + meta +
+			"  zz-p@1.1.0:\n    resolution: {integrity: sha512-zz}\nsnapshots:\n" + snapshot + "  zz-p@1.1.0: {}\n"
+	}
+	const resolved = "  zz-o@1.0.0(zz-p@1.1.0):\n    dependencies:\n      zz-p: 1.1.0\n"
+	for name, tc := range map[string]struct {
+		lock string
+		want bool
+	}{
+		"no peers":              {lock("", "", "  zz-o@1.0.0: {}\n"), true},
+		"resolved in range":     {lock("    peerDependencies:\n      zz-p: ^1.0.0\n", "", resolved), true},
+		"resolved out of range": {lock("    peerDependencies:\n      zz-p: ~1.0.0\n", "", resolved), false},
+		"missing":               {lock("    peerDependencies:\n      zz-p: ^1.0.0\n", "", "  zz-o@1.0.0: {}\n"), false},
+		"optional and missing":  {lock("    peerDependencies:\n      zz-p: ^1.0.0\n", "    peerDependenciesMeta:\n      zz-p:\n        optional: true\n", "  zz-o@1.0.0: {}\n"), true},
+		"not YAML":              {"\t{", false},
+	} {
+		if got := PeersMet([]byte(tc.lock)); got != tc.want {
+			t.Errorf("%s: met %v, want %v", name, got, tc.want)
+		}
+	}
+}

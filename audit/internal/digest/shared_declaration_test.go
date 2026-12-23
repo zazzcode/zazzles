@@ -94,8 +94,9 @@ func TestSharedDeclarationCommands(t *testing.T) {
 	plain := func(f *fixture) Input { return f.input() }
 	pnpm := func(f *fixture) Input {
 		f.project.Tool = model.Tool{Name: "pnpm", Version: "12.23.0"}
+		// The capture found a plain pnpm configuration, and the target requires nothing.
+		f.packages["zz-shared"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.3": {RequirementsKnown: true}}}
 		in := f.input()
-		// The capture found a plain pnpm configuration.
 		in.Projects[0].PNPM = &PNPMFacts{}
 		return in
 	}

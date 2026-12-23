@@ -333,10 +333,11 @@ what the row names.
 
 ## pnpm commands
 
-A copy leaves a pnpm lockfile when nothing selects it any more. So Audit prints a pnpm command
-only when the capture shows that the command rewrites every selector of the row's own copy and of
-every copy the row counts as cleared. The rule lists what is proven and never what is dangerous:
-a form it does not know has no command.
+A copy leaves a pnpm lockfile when nothing selects it any more, and pnpm selects a locked copy
+again whenever a range admits it. So Audit prints a pnpm command only when the capture shows
+that the command rewrites every selector of the row's own copy and of every copy the row counts
+as cleared, and that it selects nothing else anew. The rule lists what is proven and never what
+is dangerous: a form it does not know has no command.
 
 | Template | pnpm 11 and 12 |
 | --- | --- |
@@ -344,26 +345,39 @@ a form it does not know has no command.
 | Remove (`remove-unused`) | `pnpm remove --config.ignore-scripts=true [--filter ./<dir>] <name>` |
 | Refresh set, override set | none |
 
-A row gets its commands when all four conditions hold. Anything unknown fails a condition.
+A row gets its commands when all five conditions hold. Anything unknown fails a condition.
 
 1. **Plain project.** The capture found only configuration that the check covers: in
-   `pnpm-workspace.yaml` only `packages`, `overrides`, `allowBuilds`, `onlyBuiltDependencies`,
-   `ignoredBuiltDependencies`, `minimumReleaseAge` and `minimumReleaseAgeExclude`; no setting in
-   an `.npmrc`; no `.pnpmfile`; no `pnpm`, `overrides` or `resolutions` field in the root
-   manifest; a lockfile with only its standard sections, its two default settings and every
-   edge resolved. A capture from an earlier build records none of this.
+   `pnpm-workspace.yaml` only `packages`, `overrides` with version ranges as values,
+   `allowBuilds`, `onlyBuiltDependencies`, `ignoredBuiltDependencies`, `minimumReleaseAge` and
+   `minimumReleaseAgeExclude`; no setting in an `.npmrc`; no `.pnpmfile`; no
+   `pnpm-workspace.yaml` or `.pnpmfile` in a folder above the project; no `pnpm`, `overrides` or
+   `resolutions` field in the root manifest; manifests whose declarations are the lockfile's; a
+   lockfile with only its standard sections, its two default settings, every edge resolved and
+   every peer that is not optional installed inside its range.
+   A capture from an earlier build records none of this.
 2. **Plain declarations.** Each declaration the row edits is in `dependencies`,
-   `devDependencies` or `optionalDependencies`, its range is an exact version or one with `^` or
-   `~`, its manifest does not also list the name as a peer, and its member folder is one plain
-   word. The row edits every manifest that declares the copy, because pnpm keeps the copy of a
-   manifest that is not edited.
+   `devDependencies` or `optionalDependencies` and in only one of them, its range is an exact
+   version or one with `^` or `~`, its manifest does not also list the name as a peer, and its
+   member folder is one plain word without `..`. The row edits every manifest that declares the
+   copy, because pnpm keeps the copy of a manifest that is not edited.
 3. **Only holder.** With the edited declarations taken out of the lock graph, the row's own copy
    and every copy it counts as cleared are unreachable. A peer edge onto the own copy does not
    count when every manifest that reaches the peer's owner is one the row edits: such a peer
-   follows the declaration. No override names one of these packages.
-4. **No later holder.** No release that another row installs can come to depend on one of these
-   packages, directly or through a package it would install fresh. A peer on the row's own
-   package is accepted as in condition 3. Release metadata that is not known fails.
+   follows the declaration. No override names one of these packages. For an install, the
+   lockfile has no other copy of the package's name: `pnpm add` moves such a copy too where its
+   range admits the target.
+4. **Nothing selects them again.** No release that the plan installs selects one of these
+   copies: not the row's own target, and not the release of another row, which can run first.
+   Audit follows what each release requires, with the overrides applied. A requirement that a
+   locked copy satisfies selects that copy and everything the lock graph reaches from it. Any
+   other requirement installs a release fresh, and every known release in its range is
+   followed. A peer of another row's release on the row's own package is accepted as in
+   condition 3. Release metadata that is not known fails.
+5. **Nothing else moves.** The row's own target installs fresh only packages of which the
+   lockfile has no other copy, and only releases at least as old as the project's minimum
+   release age: pnpm refuses a younger one, or writes an exception for it into
+   `pnpm-workspace.yaml`.
 
 - **Scripts off.** `pnpm add` runs the build script of a newly installed release that the
   project allows to build, and `pnpm remove` builds what is not built yet. pnpm 11 rejects
@@ -390,10 +404,17 @@ copy that a member has only as an automatically installed peer stays on pnpm 12.
 (`TestPNPMCommandsIntegration`, run by hand with each version) now makes the plan with the real
 `audit ingest` or `audit run`, runs each printed command with the real pnpm, alone and in both
 orders, and compares manifests, `pnpm-workspace.yaml` and the lockfile with what the row says.
+It also makes project shapes at random. The first review of the rule found its cases that way:
+a target whose new dependency depends back on the old copy, another row's release that takes a
+locked package which holds the copy, and a target that moves a package locked for something
+else. Conditions 4 and 5 come from them.
 
-**What the rule cannot see.** Configuration outside the project, such as the user's own pnpm
-configuration and environment variables, and pnpm releases other than 11.25.0 and 12.23.0,
-which the check ran on.
+**What a command still changes beside its row.** What the target release itself requires: the
+packages it installs fresh, and the old copy's own dependencies that nothing else uses, which
+leave the lockfile.
+
+**What the rule cannot see.** The user's own pnpm and npm configuration and environment
+variables, and pnpm releases other than 11.25.0 and 12.23.0, which the check ran on.
 
 ## Route preference for a left copy
 

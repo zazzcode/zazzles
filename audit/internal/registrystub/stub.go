@@ -41,6 +41,10 @@ type Release struct {
 	Peers map[string]string
 	// Scripts are its lifecycle scripts.
 	Scripts map[string]string
+	// Optional are its optionalDependencies.
+	Optional map[string]string
+	// Hours, when set, is how long ago the release was published; otherwise it is years old.
+	Hours int
 }
 
 // Registry serves packuments and tarballs of the published releases, and records any
@@ -240,6 +244,9 @@ func packTarball(name string, release Release) []byte {
 	if len(release.Scripts) > 0 {
 		fields["scripts"] = release.Scripts
 	}
+	if len(release.Optional) > 0 {
+		fields["optionalDependencies"] = release.Optional
+	}
 	manifest, _ := json.Marshal(fields)
 	var buf bytes.Buffer
 	gz, _ := gzip.NewWriterLevel(&buf, gzip.NoCompression)
@@ -315,8 +322,15 @@ func (r *Registry) serve(w http.ResponseWriter, req *http.Request) {
 		if len(release.Scripts) > 0 {
 			entry["scripts"], entry["hasInstallScript"] = release.Scripts, true
 		}
+		if len(release.Optional) > 0 {
+			entry["optionalDependencies"] = release.Optional
+		}
 		versions[release.Version] = entry
 		times[release.Version] = fmt.Sprintf("2020-01-%02dT00:00:00.000Z", i+1)
+		if release.Hours > 0 {
+			times[release.Version] = time.Now().Add(-time.Duration(release.Hours) * time.Hour).UTC().Format("2006-01-02T15:04:05.000Z")
+			times["modified"] = times[release.Version]
+		}
 		if latest == "" || model.CompareVersions(release.Version, latest) > 0 {
 			latest = release.Version
 		}

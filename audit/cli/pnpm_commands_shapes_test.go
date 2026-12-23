@@ -4,7 +4,10 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
+	"math/rand/v2"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/registrystub"
@@ -27,6 +30,11 @@ type pnpmShape struct {
 	// pin lets pnpm manage its own version: the stub then serves the running pnpm, which the
 	// project pins as {pnpm}, and pnpm 12 writes a second lockfile document for it.
 	pin bool
+	// age keeps pnpm's minimum release age on and uses the real clock, for releases published
+	// some hours ago.
+	age bool
+	// edit holds files written after the first install, by their path from the project folder.
+	edit map[string]string
 	// trial marks a shape read from a file: its rows are checked and logged, not compared with want.
 	trial bool
 }
@@ -34,8 +42,8 @@ type pnpmShape struct {
 // trialShapes reads more shapes from the JSON file ZAZZLES_PNPM_CHECK_SHAPES names, so that a
 // reviewer can try a project shape without a change to this file:
 //
-//	[{"name": "...", "files": {"package.json": "..."}, "run": false, "pin": false,
-//	  "first": {"zz-a": [{"Version": "1.0.0", "Deps": {}, "Peers": {}, "Scripts": {}}]},
+//	[{"name": "...", "files": {"package.json": "..."}, "run": false, "pin": false, "age": false, "edit": {},
+//	  "first": {"zz-a": [{"Version": "1.0.0", "Deps": {}, "Peers": {}, "Optional": {}, "Scripts": {}, "Hours": 0}]},
 //	  "later": {"zz-a": [{"Version": "1.0.1"}]}, "advise": {"zz-a": "<1.0.1"}}]
 func trialShapes(t *testing.T) []pnpmShape {
 	file := os.Getenv("ZAZZLES_PNPM_CHECK_SHAPES")
@@ -43,18 +51,19 @@ func trialShapes(t *testing.T) []pnpmShape {
 		return nil
 	}
 	var read []struct {
-		Name         string
-		Files        map[string]string
-		First, Later map[string][]registrystub.Release
-		Advise       map[string]string
-		Run, Pin     bool
+		Name          string
+		Files         map[string]string
+		First, Later  map[string][]registrystub.Release
+		Advise        map[string]string
+		Run, Pin, Age bool
+		Edit          map[string]string
 	}
 	if err := json.Unmarshal(get(t, file), &read); err != nil {
 		t.Fatal(err)
 	}
 	var out []pnpmShape
 	for _, s := range read {
-		out = append(out, pnpmShape{name: s.Name, files: s.Files, first: s.First, later: s.Later, advise: s.Advise, run: s.Run, pin: s.Pin, trial: true})
+		out = append(out, pnpmShape{name: s.Name, files: s.Files, first: s.First, later: s.Later, advise: s.Advise, run: s.Run, pin: s.Pin, age: s.Age, edit: s.Edit, trial: true})
 	}
 	return out
 }
@@ -203,7 +212,7 @@ func pnpmShapes() []pnpmShape {
 			later:  releases{"zz-parent": {release("1.0.1", "zz-child", "^1.0.0")}, "zz-child": {release("1.0.1")}, "zz-keep": {release("1.0.1")}},
 			advise: rows{"zz-child": "<1.0.1"},
 			want: rows{
-				"dependency zz-parent": "pnpm add --ignore-scripts zz-parent@1.0.1",
+				"dependency zz-parent": "template_unverified",
 				"package zz-child":     "template_unverified",
 				"set refresh-in-range": "template_unverified",
 			}},
@@ -223,7 +232,7 @@ func pnpmShapes() []pnpmShape {
 			later:  releases{"zz-a": {release("0.9.1"), release("1.0.1")}},
 			advise: rows{"zz-a": ">=1.0.0 <1.0.1"},
 			want: rows{
-				"dependency zz-a": "pnpm add --ignore-scripts zz-a@1.0.1",
+				"dependency zz-a": "template_unverified",
 			}},
 		{name: "single peer of another dependency",
 			files: files{"package.json": app(`"dependencies":{"zz-a":"1.0.0","zz-plugin":"1.0.0"}`)},
@@ -491,7 +500,7 @@ func pnpmShapes() []pnpmShape {
 				"packages/two/package.json": member("zz-two", `"devDependencies":{"zz-a":"1.0.0"}`)},
 			first: zzAFirst, later: zzALater, advise: rows{"zz-a": "<1.0.1"},
 			want: rows{
-				"dependency zz-a in packages/one": "no_command_for_class",
+				"dependency zz-a in packages/one": "pnpm add --ignore-scripts --filter ./packages/one zz-a@1.0.1 && pnpm add --ignore-scripts -D --filter ./packages/two zz-a@1.0.1",
 				"dependency zz-a in packages/two": "no_command_for_class",
 			}},
 		{name: "single unused with a dependent", run: true,
@@ -506,7 +515,7 @@ func pnpmShapes() []pnpmShape {
 			files: files{"package.json": app(`"peerDependencies":{"zz-a":"^1.0.0"},"devDependencies":{"zz-a":"1.0.0"},"dependencies":{"zz-keep":"^1.0.0"}`), "index.js": "require('zz-keep')\n"},
 			first: zzAFirst, later: zzALater, advise: rows{"zz-a": "<1.0.1"},
 			want: rows{
-				"dependency zz-a": "no_command_for_class",
+				"dependency zz-a": "template_unverified",
 			}},
 		// pnpm 12 writes a second lockfile document for its own pinned version.
 		{name: "single pinned package manager", pin: true,
@@ -530,7 +539,8 @@ func pnpmShapes() []pnpmShape {
 			later:  releases{"zz-a": {release("1.0.1")}},
 			advise: rows{"zz-a": "<1.0.1"},
 			want: rows{
-				"dependency zz-a": "pnpm remove --config.ignore-scripts=true zz-a",
+				"dependency zz-a":             "pnpm remove --config.ignore-scripts=true zz-a",
+				"fallback of dependency zz-a": "pnpm add --ignore-scripts zz-a@1.0.1",
 			}},
 		{name: "workspace with every setting the check covers",
 			files: files{"package.json": app(`"dependencies":{"zz-keep":"^1.0.0"}`),
@@ -601,20 +611,396 @@ func pnpmShapes() []pnpmShape {
 			files: files{"package.json": app(`"peerDependencies":{"zz-a":"^1.0.0"},"dependencies":{"zz-a":"1.0.0","zz-keep":"^1.0.0"}`), "index.js": "require('zz-keep')\n"},
 			first: zzAFirst, later: zzALater, advise: rows{"zz-a": "<1.0.1"},
 			want: rows{
-				"dependency zz-a": "no_command_for_class",
+				"dependency zz-a": "template_unverified",
 			}},
 		{name: "workspace unused in a member", run: true,
 			files: files{"package.json": app(`"dependencies":{"zz-keep":"^1.0.0"}`), "pnpm-workspace.yaml": workspaceFile, "index.js": "require('zz-keep')\n",
 				"packages/one/package.json": member("zz-one", `"devDependencies":{"zz-a":"1.0.0"}`)},
 			first: zzAFirst, later: zzALater, advise: rows{"zz-a": "<1.0.1"},
 			want: rows{
-				"dependency zz-a in packages/one": "pnpm remove --config.ignore-scripts=true --filter ./packages/one zz-a",
+				"dependency zz-a in packages/one":             "pnpm remove --config.ignore-scripts=true --filter ./packages/one zz-a",
+				"fallback of dependency zz-a in packages/one": "pnpm add --ignore-scripts -D --filter ./packages/one zz-a@1.0.1",
+			}},
+		// The shapes of review pass 1, each a form in which a printed command did something other than
+		// its row says, and shapes beside them that are right.
+		{name: "target depends back on old copy",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "2.0.0", Deps: map[string]string{"zz-compat": "^1.0.0"}}}, "zz-compat": {{Version: "1.0.0", Deps: map[string]string{"zz-a": "^1.0.0"}}}},
+			advise: rows{"zz-a": "<2.0.0"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "target depends back in range patch",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Deps: map[string]string{"zz-helper": "^1.0.0"}}}, "zz-helper": {{Version: "1.0.0", Deps: map[string]string{"zz-a": "^1.0.0"}}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "host takes locked middle",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-parent": "1.0.0", "zz-host": "1.0.0"}}`},
+			first:  releases{"zz-child": {{Version: "1.0.0"}}, "zz-host": {{Version: "1.0.0"}}, "zz-mid": {{Version: "1.0.0", Deps: map[string]string{"zz-child": "1.0.0"}}}, "zz-parent": {{Version: "1.0.0", Deps: map[string]string{"zz-mid": "1.0.0"}}}},
+			later:  releases{"zz-child": {{Version: "1.0.1"}}, "zz-host": {{Version: "1.0.1", Deps: map[string]string{"zz-mid": "^1.0.0"}}}, "zz-parent": {{Version: "1.0.1"}}},
+			advise: rows{"zz-child": "<1.0.1", "zz-host": "<1.0.1"},
+			want: rows{
+				"dependency zz-host":   "pnpm add --ignore-scripts zz-host@1.0.1",
+				"dependency zz-parent": "template_unverified",
+			}},
+		{name: "host takes locked middle workspace",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-keep": "^1.0.0"}}`, "packages/one/package.json": `{"name": "zz-one", "version": "1.0.0", "private": true, "dependencies": {"zz-parent": "1.0.0"}}`, "packages/two/package.json": `{"name": "zz-two", "version": "1.0.0", "private": true, "dependencies": {"zz-host": "1.0.0"}}`, "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"},
+			first:  releases{"zz-child": {{Version: "1.0.0"}}, "zz-host": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}, "zz-mid": {{Version: "1.0.0", Deps: map[string]string{"zz-child": "1.0.0"}}}, "zz-parent": {{Version: "1.0.0", Deps: map[string]string{"zz-mid": "1.0.0"}}}},
+			later:  releases{"zz-child": {{Version: "1.0.1"}}, "zz-host": {{Version: "1.0.1", Deps: map[string]string{"zz-mid": "^1.0.0"}}}, "zz-parent": {{Version: "1.0.1"}}},
+			advise: rows{"zz-child": "<1.0.1", "zz-host": "<1.0.1"},
+			want: rows{
+				"dependency zz-host in packages/two":   "pnpm add --ignore-scripts --filter ./packages/two zz-host@1.0.1",
+				"dependency zz-parent in packages/one": "template_unverified",
+			}},
+		{name: "other copy in range single",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-user": "1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}, {Version: "1.1.0"}}, "zz-user": {{Version: "1.0.0", Deps: map[string]string{"zz-a": "^1.1.0"}}}},
+			later:  releases{"zz-a": {{Version: "1.1.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "other copy in range workspace fixed",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-user": "1.0.0"}}`, "packages/one/package.json": `{"name": "zz-one", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0"}}`, "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}, {Version: "1.1.0"}}, "zz-user": {{Version: "1.0.0", Deps: map[string]string{"zz-a": "^1.1.0"}}}},
+			later:  releases{"zz-a": {{Version: "1.1.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a in packages/one": "template_unverified",
+			}},
+		{name: "auto peer moved by target exact",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-o": "1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-o": {{Version: "1.0.0", Peers: map[string]string{"zz-p": "^1.0.0"}}}, "zz-p": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Deps: map[string]string{"zz-p": "1.0.1"}}}, "zz-p": {{Version: "1.0.1"}, {Version: "1.0.2"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "peer third party workspace",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-o": "1.0.0"}}`, "packages/one/package.json": `{"name": "zz-one", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0"}}`, "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-m": {{Version: "1.0.0", Deps: map[string]string{"zz-x": "^1.0.0"}}}, "zz-o": {{Version: "1.0.0", Peers: map[string]string{"zz-m": "^1.0.0"}}}, "zz-x": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Deps: map[string]string{"zz-m": "^1.0.0", "zz-x": "^1.0.1"}}}, "zz-x": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a in packages/one": "template_unverified",
+			}},
+		{name: "override dollar reference",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-user": "1.0.0"}}`, "pnpm-workspace.yaml": "overrides:\n  zz-x: $zz-a\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-user": {{Version: "1.0.0", Deps: map[string]string{"zz-x": "^1.0.0"}}}, "zz-x": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}, "zz-x": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "override brings later holder",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-keep": "^1.0.0"}}`, "packages/one/package.json": `{"name": "zz-one", "version": "1.0.0", "private": true, "dependencies": {"zz-host": "1.0.0"}}`, "packages/two/package.json": `{"name": "zz-two", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0"}}`, "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\noverrides:\n  zz-mid: 2.0.0\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-host": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}, "zz-host": {{Version: "1.0.1", Deps: map[string]string{"zz-mid": "^1.0.0"}}}, "zz-mid": {{Version: "1.0.0"}, {Version: "2.0.0", Deps: map[string]string{"zz-a": "^1.0.0"}}}},
+			advise: rows{"zz-a": "<1.0.1", "zz-host": "<1.0.1"},
+			want: rows{
+				"dependency zz-a in packages/two":    "template_unverified",
+				"dependency zz-host in packages/one": "pnpm add --ignore-scripts --filter ./packages/one zz-host@1.0.1",
+			}},
+		{name: "both prod and dev",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}, "devDependencies": {"zz-a": "1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}, {Version: "2.0.0"}}, "zz-keep": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "both prod and optional",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}, "optionalDependencies": {"zz-a": "1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}, {Version: "2.0.0"}}, "zz-keep": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "folder with dots end",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-keep": "^1.0.0"}}`, "packages/one.../package.json": `{"name": "zz-one", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0"}}`, "packages/two/package.json": `{"name": "zz-two", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0"}}`, "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}, {Version: "2.0.0"}}, "zz-keep": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a in packages/one...": "template_unverified",
+				"dependency zz-a in packages/two":    "no_command_for_class",
+			}},
+		{name: "two peer contexts",
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-keep": "^1.0.0"}}`, "packages/one/package.json": `{"name": "zz-one", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-p": "1.0.0"}}`, "packages/two/package.json": `{"name": "zz-two", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-p": "2.0.0"}}`, "pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0", Peers: map[string]string{"zz-p": "*"}}}, "zz-keep": {{Version: "1.0.0"}}, "zz-p": {{Version: "1.0.0"}, {Version: "2.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Peers: map[string]string{"zz-p": "*"}}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a in packages/one": "template_unverified",
+				"dependency zz-a in packages/two": "template_unverified",
+			}},
+		{name: "age plain target old", age: true,
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}, {Version: "2.0.0"}}, "zz-keep": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "pnpm add --ignore-scripts zz-a@1.0.1",
+			}},
+		{name: "age locked other fresh", age: true,
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0", Hours: 2}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "pnpm add --ignore-scripts zz-a@1.0.1",
+			}},
+		{name: "age target child fresh", age: true,
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Deps: map[string]string{"zz-new": "^1.0.0"}}}, "zz-new": {{Version: "1.0.0", Hours: 2}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "age target child has fresh and old", age: true,
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Deps: map[string]string{"zz-new": "^1.0.0"}}}, "zz-new": {{Version: "1.0.0"}, {Version: "1.0.1", Hours: 2}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "age target fresh", age: true,
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Hours: 2}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "no_command_for_class",
+			}},
+		{name: "age target fresh excluded", age: true,
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`, "pnpm-workspace.yaml": "minimumReleaseAge: 1440\nminimumReleaseAgeExclude:\n  - zz-a\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Hours: 2}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "no_command_for_class",
+			}},
+		{name: "age setting long", age: true,
+			files:  files{"package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`, "pnpm-workspace.yaml": "minimumReleaseAge: 1440\nminimumReleaseAgeExclude:\n  - zz-b\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1", Deps: map[string]string{"zz-new": "^1.0.0"}}}, "zz-new": {{Version: "1.0.0", Hours: 2}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "age unused other fresh", run: true, age: true,
+			files:  files{"index.js": "require('zz-keep')\n", "package.json": `{"name": "zz-app", "version": "1.0.0", "private": true, "dependencies": {"zz-a": "1.0.0", "zz-keep": "^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0", Hours: 2}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a":             "pnpm remove --config.ignore-scripts=true zz-a",
+				"fallback of dependency zz-a": "pnpm add --ignore-scripts zz-a@1.0.1",
+			}},
+		{name: "both dev and optional",
+			files:  files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"devDependencies":{"zz-a":"1.0.0"},"optionalDependencies":{"zz-a":"1.0.0"},"dependencies":{"zz-keep":"^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "target requires its own name",
+			files:  files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-a":"1.0.0","zz-keep":"^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "2.0.0", Deps: map[string]string{"zz-a": "^1.0.0"}}}},
+			advise: rows{"zz-a": "<2.0.0"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "target depends back through an optional dependency",
+			files:  files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-a":"1.0.0","zz-keep":"^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "2.0.0", Optional: map[string]string{"zz-compat": "^1.0.0"}}}, "zz-compat": {{Version: "1.0.0", Deps: map[string]string{"zz-a": "^1.0.0"}}}},
+			advise: rows{"zz-a": "<2.0.0"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "manifest dropped the dependency after the install",
+			files:  files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-a":"1.0.0","zz-keep":"^1.0.0"}}`},
+			edit:   files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-keep":"^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "manifest changed another range after the install",
+			files:  files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-a":"1.0.0","zz-keep":"1.0.0"}}`},
+			edit:   files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-a":"1.0.0","zz-keep":"^1.0.0"}}`},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}, "zz-keep": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "workspace file above the project",
+			files:  files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-a":"1.0.0","zz-keep":"^1.0.0"}}`},
+			edit:   files{"../pnpm-workspace.yaml": "packages:\n  - 'zz-app'\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-keep": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
+			}},
+		{name: "override with an alias brings a later holder",
+			files:  files{"package.json": `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-a":"1.0.0","zz-host":"1.0.0"}}`, "pnpm-workspace.yaml": "overrides:\n  zz-x: npm:zz-a@^1.0.0\n"},
+			first:  releases{"zz-a": {{Version: "1.0.0"}}, "zz-host": {{Version: "1.0.0"}}},
+			later:  releases{"zz-a": {{Version: "1.0.1"}}, "zz-host": {{Version: "1.0.1", Deps: map[string]string{"zz-x": "^1.0.0"}}}, "zz-x": {{Version: "1.0.0"}}},
+			advise: rows{"zz-a": "<1.0.1", "zz-host": "<1.0.1"},
+			want: rows{
+				"dependency zz-a":    "template_unverified",
+				"dependency zz-host": "template_unverified",
+			}},
+		// Condition 1: two peers ask for versions of zz-p that exclude each other, so one is locked
+		// outside its range. A random shape of this form moved zz-p for both on pnpm 11.
+		{name: "peer locked outside its range",
+			files:  files{"package.json": app(`"dependencies":{"zz-a":"1.0.0","zz-o":"1.0.0","zz-q":"1.0.0"}`)},
+			first:  releases{"zz-a": {release("1.0.0")}, "zz-o": {release("1.0.0", "peer:zz-p", "~1.0.0")}, "zz-q": {release("1.0.0", "peer:zz-p", "1.1.0")}, "zz-p": {release("1.0.0"), release("1.1.0")}},
+			later:  releases{"zz-a": {release("1.0.1")}, "zz-p": {release("1.0.1")}},
+			advise: rows{"zz-a": "<1.0.1"},
+			want: rows{
+				"dependency zz-a": "template_unverified",
 			}},
 		{name: "single unused", run: true,
 			files: files{"package.json": app(`"dependencies":{"zz-a":"1.0.0","zz-keep":"^1.0.0"}`), "index.js": "require('zz-keep')\n"},
 			first: zzAFirst, later: zzALater, advise: rows{"zz-a": "<1.0.1"},
 			want: rows{
-				"dependency zz-a": "pnpm remove --config.ignore-scripts=true zz-a",
+				"dependency zz-a":             "pnpm remove --config.ignore-scripts=true zz-a",
+				"fallback of dependency zz-a": "pnpm add --ignore-scripts zz-a@1.0.1",
 			}},
 	}
+}
+
+// randomShapes makes project shapes from a seed, when ZAZZLES_PNPM_CHECK_RANDOM is "seed:count":
+// seven packages in layers that depend, optionally depend and peer on one another with exact,
+// caret and tilde ranges, newer releases with other requirements, one to three manifests that
+// declare some of them in any section, three advisories, and in some projects an override. Their rows are checked and logged like a trial
+// shape's. A review of this check found most of its cases this way.
+func randomShapes(t *testing.T) []pnpmShape {
+	var seed uint64
+	var count int
+	if n, _ := fmt.Sscanf(os.Getenv("ZAZZLES_PNPM_CHECK_RANDOM"), "%d:%d", &seed, &count); n != 2 {
+		return nil
+	}
+	random := rand.New(rand.NewPCG(seed, seed))
+	pick := func(list []string) string { return list[random.IntN(len(list))] }
+	ranged := func(version string) string {
+		return pick([]string{version, "^" + version, "~" + version, "^" + version[:1] + ".0.0"})
+	}
+	var out []pnpmShape
+	for i := range count {
+		const packages = 7
+		names := make([]string, packages)
+		for k := range names {
+			names[k] = fmt.Sprintf("zz-p%d", k)
+		}
+		versions := map[string][]string{}
+		// A release requires only packages of a later layer, so nothing is circular.
+		build := func(k int, version string, pool map[string][]string, last int) registrystub.Release {
+			r := registrystub.Release{Version: version}
+			for j := k + 1; j < packages; j++ {
+				if random.Float64() >= 0.28 {
+					continue
+				}
+				known := pool[names[j]]
+				if len(known) > last {
+					known = known[len(known)-last:]
+				}
+				into := &r.Deps
+				switch at := random.Float64(); {
+				case at < 0.22:
+					into = &r.Peers
+				case at < 0.3:
+					into = &r.Optional
+				}
+				if *into == nil {
+					*into = map[string]string{}
+				}
+				(*into)[names[j]] = ranged(pick(known))
+			}
+			return r
+		}
+		first, later := releases{}, releases{}
+		for k := packages - 1; k >= 0; k-- {
+			list := []string{"1.0.0"}
+			if random.Float64() < 0.4 {
+				list = append(list, "1.1.0")
+			}
+			versions[names[k]] = list
+			for _, version := range list {
+				first[names[k]] = append(first[names[k]], build(k, version, versions, packages))
+			}
+		}
+		all := map[string][]string{}
+		for name, list := range versions {
+			all[name] = slices.Clone(list)
+		}
+		for k := packages - 1; k >= 0; k-- {
+			for _, version := range []string{"1.0.1", "1.1.1", "2.0.0"} {
+				if random.Float64() < 0.6 {
+					all[names[k]] = append(all[names[k]], version)
+					later[names[k]] = append(later[names[k]], build(k, version, all, 3))
+				}
+			}
+		}
+		manifest := func(name, link string) string {
+			sections := map[string]map[string]string{}
+			for _, at := range random.Perm(packages)[:1+random.IntN(3)] {
+				section := pick([]string{"dependencies", "dependencies", "devDependencies", "optionalDependencies"})
+				if sections[section] == nil {
+					sections[section] = map[string]string{}
+				}
+				sections[section][names[at]] = ranged(pick(versions[names[at]]))
+			}
+			if link != "" {
+				if sections["dependencies"] == nil {
+					sections["dependencies"] = map[string]string{}
+				}
+				sections["dependencies"][link] = "workspace:*"
+			}
+			fields := map[string]any{"name": name, "version": "1.0.0", "private": true}
+			for section, entries := range sections {
+				fields[section] = entries
+			}
+			data, _ := json.Marshal(fields)
+			return string(data)
+		}
+		shape := pnpmShape{name: fmt.Sprintf("random %d %d", seed, i), files: files{"package.json": manifest("zz-app", "")}, first: first, later: later,
+			advise: rows{}, trial: true}
+		if random.Float64() < 0.6 {
+			shape.files["pnpm-workspace.yaml"] = workspaceFile
+			shape.files["packages/one/package.json"] = manifest("zz-one", "")
+			if random.Float64() < 0.7 {
+				link := ""
+				if random.Float64() < 0.4 {
+					link = "zz-one"
+				}
+				shape.files["packages/two/package.json"] = manifest("zz-two", link)
+			}
+		}
+		for _, at := range random.Perm(packages)[:3] {
+			shape.advise[names[at]] = pick([]string{"<1.0.1", "<1.1.1", "<2.0.0", "<1.1.0"})
+		}
+		// Some projects override one package to a version that exists from the start.
+		if random.Float64() < 0.15 {
+			name := pick(names)
+			shape.files["pnpm-workspace.yaml"] += "overrides:\n  " + name + ": " + pick(versions[name]) + "\n"
+		}
+		out = append(out, shape)
+	}
+	return out
 }

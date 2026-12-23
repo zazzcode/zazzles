@@ -4,8 +4,8 @@ import (
 	"path"
 	"regexp"
 	"slices"
-
-	"github.com/zazzcode/zazzles/audit/internal/model"
+	"strings"
+	"time"
 )
 
 // PNPMFacts is what a capture records about a pnpm project for its commands. A project without
@@ -15,11 +15,13 @@ type PNPMFacts struct {
 	// not cover. Empty means the configuration is plain.
 	Unproven []string
 	// Peers maps a member directory ("" is the project root) to the names its manifest lists as
-	// peers.
-	Peers map[string][]string
-	// Overridden holds the package names an override names. OverridesUnknown is set when the
-	// overrides were not read or not read completely.
-	Overridden       []string
+	// peers, Repeated to the names it declares in more than one dependency section.
+	Peers, Repeated map[string][]string
+	// Overrides holds the plain overrides, a package name to the range that replaces every
+	// range for it. OpaqueOverrides names the packages another kind of override names.
+	// OverridesUnknown is set when the overrides were not read or not read completely.
+	Overrides        map[string]string
+	OpaqueOverrides  []string
 	OverridesUnknown bool
 }
 
@@ -27,16 +29,23 @@ type PNPMFacts struct {
 // audit/25-first-run-gaps, slice 1). The rule lists what is proven and never what is dangerous,
 // so a form it does not know has no command.
 //
-// A copy leaves a pnpm lockfile when nothing selects it any more. A row gets its commands when
-// the capture shows that they rewrite every selector of the row's own copy and of every copy the
-// row counts as cleared:
+// A copy leaves a pnpm lockfile when nothing selects it any more, and pnpm selects a locked copy
+// again whenever a range admits it. A row gets its commands when the capture shows that they
+// rewrite every selector of the row's own copy and of every copy the row counts as cleared, and
+// that they select nothing else anew:
 //
 //  1. Plain project: the capture recorded the project's configuration and found nothing outside
 //     what the check covers, and every edge of the lock graph is resolved.
 //  2. Plain declarations: each declaration the row edits is one pnpm add or pnpm remove rewrites
 //     and nothing else (plainDeclaration).
-//  3. Only holder: without the edited declarations, the copies are unreachable (onlyHolder).
-//  4. No later holder: no release another row installs can come to select them (noLaterHolder).
+//  3. Only holder: without the edited declarations, the copies are unreachable (onlyHolder), and
+//     the lockfile has no other copy of an installed package's name, which pnpm add would move
+//     where its range admits the target.
+//  4. Nothing selects them again: no release that the plan installs, the row's own target
+//     first, selects one of the copies, directly, through a locked copy it would reuse, or
+//     through a package it would install fresh (pnpmSelection).
+//  5. Nothing else moves: the row's own target installs fresh only packages of which no other
+//     copy is locked, and only releases old enough for the project's minimum release age.
 //
 // TestPNPMCommandsIntegration (build tag pmintegration) runs the accepted forms, and the forms
 // each condition turns away, with the real pnpm 11 and 12.
@@ -56,8 +65,10 @@ func (b *projectBuilder) pnpmFacts() *PNPMFacts {
 }
 
 // pnpmProven reports whether the rule accepts a row's commands. edited are the declarations the
-// commands rewrite, the row's own first; install is false for the removal of a declaration.
-func (b *projectBuilder) pnpmProven(r *row, edited []*subject, install bool) bool {
+// commands rewrite, the row's own first; target is the release an install selects, "" for the
+// removal of a declaration.
+func (b *projectBuilder) pnpmProven(r *row, edited []*subject, target string) bool {
+	install := target != ""
 	facts := b.pnpmFacts()
 	if facts == nil || len(facts.Unproven) > 0 || b.graph == nil || install && facts.OverridesUnknown {
 		return false
@@ -94,10 +105,36 @@ func (b *projectBuilder) pnpmProven(r *row, edited []*subject, install bool) boo
 		}
 		names[n.Name] = true
 	}
-	if install && slices.ContainsFunc(facts.Overridden, func(name string) bool { return names[name] }) {
+	if install {
+		for name := range names {
+			if _, plain := facts.Overrides[name]; plain || slices.Contains(facts.OpaqueOverrides, name) {
+				return false
+			}
+		}
+		// pnpm add moves another locked copy of the name where its range admits the target.
+		for location, n := range b.graph.Nodes {
+			if n.Name == own.name && location != own.location {
+				return false
+			}
+		}
+	}
+	if !b.onlyHolder(own, held, manifests, install) {
 		return false
 	}
-	return b.onlyHolder(own, held, manifests, install) && b.noLaterHolder(r, names, manifests, install)
+	if install {
+		selection := b.newSelection(facts)
+		if !selection.release(own.name, target, "") || selection.reaches(held) {
+			return false
+		}
+		for name := range selection.fresh {
+			for location, n := range b.graph.Nodes {
+				if n.Name == name && !held[location] {
+					return false
+				}
+			}
+		}
+	}
+	return b.noLaterHolder(facts, r, held, manifests, install)
 }
 
 // plainDeclaration returns the lock graph's manifest of a declaration when it is one a command
@@ -113,7 +150,10 @@ func (b *projectBuilder) plainDeclaration(facts *PNPMFacts, s *subject) (string,
 		return "", false
 	}
 	member := memberDir(b.dir(), s.manifest)
-	if member != "" && !commandDir.MatchString(member) || slices.Contains(facts.Peers[member], s.name) {
+	// A folder is one word for the shell, and has no "..", which --filter reads as "and its
+	// dependencies" or "and its dependents".
+	if member != "" && (!commandDir.MatchString(member) || strings.Contains(member, "..")) ||
+		slices.Contains(facts.Peers[member], s.name) || slices.Contains(facts.Repeated[member], s.name) {
 		return "", false
 	}
 	// The declaration is one root edge of the lock graph, in one section.
@@ -251,56 +291,75 @@ func (b *projectBuilder) plannedReleases(r *row) []plannedRelease {
 	return out
 }
 
-// noLaterHolder is condition 4: no release another row installs can come to select one of the
-// named packages, directly or through a package it would install fresh. A peer on the row's own
-// package is accepted for an install when every manifest that reaches the other row's copy is
-// edited, as in onlyHolder. Release metadata that is not known fails the condition.
-func (b *projectBuilder) noLaterHolder(r *row, names map[string]bool, manifests map[string]bool, install bool) bool {
-	planned := b.plannedReleases(r)
-	if len(planned) == 0 {
-		return true
-	}
+// noLaterHolder is condition 4 for the other rows: no release another row installs selects a
+// held copy. A peer of that release on the row's own package is accepted for an install when
+// every manifest that reaches the other row's copy is edited, as in onlyHolder. Release
+// metadata that is not known fails the condition.
+func (b *projectBuilder) noLaterHolder(facts *PNPMFacts, r *row, held map[string]bool, manifests map[string]bool, install bool) bool {
 	var reached map[string]map[string]bool
-	for _, p := range planned {
-		c := requirementClosure{b: b, depends: map[string]bool{}, peers: map[string]bool{}, seen: map[string]bool{}}
-		if !c.follow(p.name, p.version) {
+	for _, p := range b.plannedReleases(r) {
+		selection := b.newSelection(facts)
+		peer := ""
+		if install {
+			peer = r.subject.name
+		}
+		if !selection.release(p.name, p.version, peer) || selection.reaches(held) {
 			return false
 		}
-		for name := range names {
-			if c.depends[name] {
+		if !selection.peerSkipped {
+			continue
+		}
+		if reached == nil {
+			reached = reachedFrom(b.edgeViews())
+		}
+		for _, location := range p.locations {
+			if !within(reached[location], manifests) {
 				return false
-			}
-			if !c.peers[name] {
-				continue
-			}
-			if !install || name != r.subject.name {
-				return false
-			}
-			if reached == nil {
-				reached = reachedFrom(b.edgeViews())
-			}
-			for _, location := range p.locations {
-				if !within(reached[location], manifests) {
-					return false
-				}
 			}
 		}
 	}
 	return true
 }
 
-// requirementClosure collects the package names a release requires: its own, and those of every
-// release it would install fresh. A requirement a locked version satisfies is met by that copy,
-// whose own requirements are already edges of the lock graph.
-type requirementClosure struct {
-	b              *projectBuilder
-	depends, peers map[string]bool
+// pnpmSelection collects what installing a release selects, as far as the capture shows it. A
+// requirement that a locked copy satisfies selects that copy, and with it everything the lock
+// graph reaches from it. Any other requirement installs a release fresh: every known release
+// the range admits is followed, since which one pnpm takes is not known here.
+type pnpmSelection struct {
+	b     *projectBuilder
+	facts *PNPMFacts
+	// reached holds the locked locations selected, fresh the names installed fresh.
+	reached, fresh map[string]bool
 	seen           map[string]bool
+	next           map[string][]string
+	// peerSkipped is set when the release itself has the skipped package as a peer.
+	peerSkipped bool
 }
 
-// follow adds a release's requirements. It returns false when the metadata of the release, or
-// of a package it would install fresh, is not known.
-func (c *requirementClosure) follow(name, version string) bool {
+func (b *projectBuilder) newSelection(facts *PNPMFacts) *pnpmSelection {
+	c := &pnpmSelection{b: b, facts: facts, reached: map[string]bool{}, fresh: map[string]bool{}, seen: map[string]bool{}, next: map[string][]string{}}
+	for _, e := range b.graph.Edges {
+		if e.From != "" {
+			c.next[e.From] = append(c.next[e.From], e.To)
+		}
+	}
+	return c
+}
+
+// reaches reports whether the selection includes a held location.
+func (c *pnpmSelection) reaches(held map[string]bool) bool {
+	for location := range held {
+		if c.reached[location] {
+			return true
+		}
+	}
+	return false
+}
+
+// release adds what a release requires. skipPeer names a package whose peer requirement of this
+// release itself is noted and not followed. It returns false when something is not known: the
+// metadata of the release or of a package it would install fresh, a range, or an override.
+func (c *pnpmSelection) release(name, version, skipPeer string) bool {
 	key := name + "@" + version
 	if c.seen[key] {
 		return true
@@ -310,29 +369,13 @@ func (c *requirementClosure) follow(name, version string) bool {
 	if !ok || !release.RequirementsKnown || len(c.seen) > pnpmClosureLimit || c.b.policy.Match == nil {
 		return false
 	}
-	for _, group := range []struct {
-		into     map[string]bool
-		required map[string]string
-	}{{c.depends, release.Dependencies}, {c.depends, release.OptionalDependencies}, {c.peers, release.PeerDependencies}} {
-		for required, selector := range group.required {
-			group.into[required] = true
-			if c.locked(required, selector) {
+	for i, required := range []map[string]string{release.Dependencies, release.OptionalDependencies, release.PeerDependencies} {
+		for requiredName, selector := range required {
+			if i == 2 && requiredName == skipPeer {
+				c.peerSkipped = true
 				continue
 			}
-			// Which release would be installed fresh is known only from a complete release list.
-			if !c.b.in.Packages[required].Complete {
-				return false
-			}
-			fresh := false
-			for candidate := range c.b.in.Packages[required].Releases {
-				if matches, supported := c.b.policy.Match(candidate, selector); supported && matches {
-					fresh = true
-					if !c.follow(required, candidate) {
-						return false
-					}
-				}
-			}
-			if !fresh {
+			if !c.require(requiredName, selector) {
 				return false
 			}
 		}
@@ -340,15 +383,81 @@ func (c *requirementClosure) follow(name, version string) bool {
 	return true
 }
 
-// locked reports whether a locked version of a package satisfies a selector.
-func (c *requirementClosure) locked(name, selector string) bool {
-	for _, n := range c.b.graph.Nodes {
-		if n.Name != name || !model.IsVersion(n.Version) {
+// require adds what one requirement selects.
+func (c *pnpmSelection) require(name, selector string) bool {
+	if slices.Contains(c.facts.OpaqueOverrides, name) || c.facts.OverridesUnknown {
+		return false
+	}
+	if override, ok := c.facts.Overrides[name]; ok {
+		selector = override
+	}
+	locked := false
+	for location, n := range c.b.graph.Nodes {
+		if n.Name != name {
 			continue
 		}
-		if matches, supported := c.b.policy.Match(n.Version, selector); supported && matches {
-			return true
+		matches, supported := c.b.policy.Match(n.Version, selector)
+		if !supported {
+			return false
+		}
+		if matches {
+			locked = true
+			c.reach(location)
 		}
 	}
-	return false
+	if locked {
+		return true
+	}
+	// Which release would be installed fresh is known only from a complete release list.
+	pkg := c.b.in.Packages[name]
+	if !pkg.Complete {
+		return false
+	}
+	c.fresh[name] = true
+	found := false
+	for candidate, release := range pkg.Releases {
+		if matches, supported := c.b.policy.Match(candidate, selector); supported && matches {
+			found = true
+			if !c.b.oldEnough(release) || !c.release(name, candidate, "") {
+				return false
+			}
+		}
+	}
+	return found
+}
+
+// reach adds a locked location and everything the lock graph reaches from it.
+func (c *pnpmSelection) reach(location string) {
+	pending := []string{location}
+	for len(pending) > 0 {
+		at := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		if !c.reached[at] {
+			c.reached[at] = true
+			pending = append(pending, c.next[at]...)
+		}
+	}
+}
+
+// oldEnough reports whether a release was published at least the project's declared minimum
+// release age before the assessment. pnpm refuses a younger release, or writes an exception for
+// it into pnpm-workspace.yaml. A policy or a publish time that is not known fails.
+func (b *projectBuilder) oldEnough(release ReleaseFacts) bool {
+	policy := b.project.ReleaseAgePolicy
+	if policy == nil {
+		return false
+	}
+	minutes := 0
+	switch {
+	case policy.Declared.Minutes != nil:
+		minutes = *policy.Declared.Minutes
+	case policy.Declared.State != "none" && policy.Declared.State != "disabled":
+		return false
+	}
+	if minutes == 0 {
+		return true
+	}
+	published, err := time.Parse(time.RFC3339, release.Published)
+	assessed, assessedErr := time.Parse(time.RFC3339, b.in.Findings.GeneratedAt)
+	return err == nil && assessedErr == nil && assessed.Sub(published) >= time.Duration(minutes)*time.Minute
 }

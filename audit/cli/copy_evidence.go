@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
-	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -83,7 +82,7 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 		if pr.Lock == nil || !model.NodeEcosystem(p.Ecosystem) {
 			continue
 		}
-		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryFor(b.vars, filepath.Join(target, p.Dir), p.Ecosystem)}
+		declarations := copyDeclarations{PublicRegistry: publicRegistryFor(b.vars, filepath.Join(target, p.Dir), p.Ecosystem)}
 		if candidates {
 			declarations.readNodeTarget(root, p.Dir, len(p.Workspaces) <= 1)
 		}
@@ -105,7 +104,7 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 		// Rule: what the pnpm commands need is captured in every run, as a removal needs no
 		// remediation facts.
 		if p.Ecosystem == model.EcosystemPNPM {
-			declarations.PNPMProject = readPNPMProject(root, p, b.Raw[pr.Lock.Path])
+			declarations.PNPMProject = readPNPMProject(root, target, p, b.Raw[pr.Lock.Path])
 		}
 		data, err := json.Marshal(declarations)
 		if err == nil {

@@ -470,7 +470,7 @@ func (b *projectBuilder) ownCommands(cc commandContext, r *row, own *ownAction) 
 	for _, id := range own.edits {
 		edited = append(edited, b.subjects[id])
 	}
-	if !b.pnpmProven(r, edited, true) {
+	if !b.pnpmProven(r, edited, own.target) {
 		return nil, commandUnverified
 	}
 	return commands, ""

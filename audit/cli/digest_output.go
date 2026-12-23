@@ -3,7 +3,6 @@ package cli
 import (
 	"encoding/json"
 	"errors"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -163,14 +162,16 @@ func (b bundle) pnpmFacts(i int, p model.Project) *depdigest.PNPMFacts {
 	if !ok || saved.PNPMProject == nil {
 		return nil
 	}
-	out := &depdigest.PNPMFacts{Unproven: saved.PNPMProject.Unproven, Peers: map[string][]string{},
-		Overridden:       append(slices.Sorted(maps.Keys(saved.Overrides)), saved.UncapturedOverrides...),
+	out := &depdigest.PNPMFacts{Unproven: saved.PNPMProject.Unproven, Peers: map[string][]string{}, Repeated: map[string][]string{},
+		Overrides: saved.Overrides, OpaqueOverrides: saved.UncapturedOverrides,
 		OverridesUnknown: !saved.PNPMOverridesChecked || len(saved.Reasons) > 0}
-	for dir, names := range saved.PNPMProject.Peers {
-		if dir == "." {
-			dir = ""
+	for from, to := range map[*map[string][]string]map[string][]string{&saved.PNPMProject.Peers: out.Peers, &saved.PNPMProject.Repeated: out.Repeated} {
+		for dir, names := range *from {
+			if dir == "." {
+				dir = ""
+			}
+			to[dir] = names
 		}
-		out.Peers[dir] = names
 	}
 	return out
 }

@@ -52,11 +52,12 @@ shape through the real path:
    the plan: captured declarations, lock graph, candidates and digest.
 3. Each printed command runs with the real pnpm: alone on the captured project, with and without `node_modules`,
    and then all of them one after another, in the plan's order and in the opposite order.
-   `ZAZZLES_PNPM_CHECK_SHAPES` names a file with more shapes to try.
+   `ZAZZLES_PNPM_CHECK_SHAPES` names a file with more shapes to try, and `ZAZZLES_PNPM_CHECK_RANDOM` makes
+   shapes from a seed.
 4. Manifests, `pnpm-workspace.yaml` and the lockfile are compared before and after with what the row says: each
    named manifest reaches the target, nothing else in a manifest changes, each copy the row counts as cleared is
    gone, no other version of the package and no package outside its subtree moves, no package script runs, and a
-   frozen install accepts the result.
+   frozen install accepts the result. A removal's fallback command is run too.
 
 A shape without a command passes when the row gives a reason. Each shape states which rows get a command, so the
 check fails when the rule prints more or less. Unit tests of the rule do not replace it: the first attempt's
@@ -64,31 +65,39 @@ tests were built by hand and agreed with its code.
 
 ### The rule
 
-A copy leaves a pnpm lockfile when nothing selects it any more. So a row gets a command only when Audit can
-show, from the capture, that the command rewrites every selector of every copy the row counts as cleared.
-All four conditions must hold. Anything unknown fails a condition.
+A copy leaves a pnpm lockfile when nothing selects it any more, and pnpm selects a locked copy again whenever
+a range admits it. So a row gets a command only when Audit can show, from the capture, that the command
+rewrites every selector of every copy the row counts as cleared, and that it selects nothing else anew. All
+five conditions must hold. Anything unknown fails a condition. The
+[planning rules](../../../docs/audit/reference/rules/planning.md#pnpm-commands) hold the full text.
 
-1. **Plain project.** The capture records the pnpm project's configuration as plain: `pnpm-workspace.yaml`
-   holds only keys from a short list (members, overrides, which packages may build, minimum release age), no
-   `.npmrc` has a setting, there is no pnpm hook file, no `pnpm`, `overrides` or `resolutions` field in the
-   root manifest, and the lockfile has only its standard sections, its default settings and no unresolved
-   edge. The capture saves the kinds it found and never a value. A capture from an earlier build records
-   none of this and gets no pnpm command.
-2. **Plain declarations.** Each declaration the row edits is in `dependencies`, `devDependencies` or
-   `optionalDependencies`, its range is an exact version or one with `^` or `~`, the manifest does not also list
-   the name as a peer, and a member folder is one plain word. The row edits every manifest that declares the
-   copy, because pnpm keeps the copy of a manifest that is not edited.
+1. **Plain project.** The capture records the pnpm project's configuration as plain: a short list of keys in
+   `pnpm-workspace.yaml`, overrides with version ranges only, no `.npmrc` setting, no hook file, no workspace
+   or hook file above the project, no `pnpm`, `overrides` or `resolutions` field in the root manifest,
+   manifests that match the lockfile, and a lockfile with only its standard sections, its default settings,
+   no unresolved edge and no peer that is missing or outside its range. The capture saves the kinds it found and never a value. A capture from an earlier
+   build records none of this and gets no pnpm command.
+2. **Plain declarations.** Each declaration the row edits is in one of `dependencies`, `devDependencies` and
+   `optionalDependencies`, its range is an exact version or one with `^` or `~`, the manifest does not also
+   list the name as a peer, and a member folder is one plain word. The row edits every manifest that declares
+   the copy, because pnpm keeps the copy of a manifest that is not edited.
 3. **Only holder.** With the edited declarations taken out of the lock graph, the row's own copy and every copy
    it counts as cleared are unreachable. A peer edge onto the own copy does not count when every manifest that
-   reaches the peer's owner is one the row edits: such a peer follows the declaration. No override names one of
-   these packages.
-4. **No later holder.** No release that another row of the plan installs can come to depend on the row's
-   package or on a package of a copy it clears, directly or through packages it would install fresh. A peer on
-   the row's own package is accepted as in condition 3. Unknown metadata fails. Without this, a row applied
-   after another one can leave the copy for that row's new release.
+   reaches the peer's owner is one the row edits. No override names one of these packages, and for an install
+   the lockfile has no other copy of the package's name.
+4. **Nothing selects them again.** No release the plan installs, the row's own target or another row's,
+   selects one of these copies: directly, through a locked copy it would reuse, or through a package it would
+   install fresh. Overrides are applied. Unknown metadata fails.
+5. **Nothing else moves.** The row's own target installs fresh only packages of which the lockfile has no
+   other copy, and only releases old enough for the project's minimum release age.
 
 The conditions are the same for pnpm 11 and 12. Where one version handles a form and the other does not, the
 form has no command on either: one rule is easier to keep right than two.
+
+Review pass 1 found eight forms the first version of the rule accepted wrongly, most of them with project
+shapes made at random. Conditions 4 and 5, the other copy of a name in condition 3 and four kinds of
+configuration in condition 1 come from that pass. The check now makes random shapes itself
+(`ZAZZLES_PNPM_CHECK_RANDOM`).
 
 ### The commands
 

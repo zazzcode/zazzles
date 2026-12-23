@@ -22,6 +22,9 @@ func pnpmPlanFixture(t *testing.T) *fixture {
 	f.rec("rec-a", "zz-a", "candidate-found", loc("zz-a"))
 	f.action("direct-upgrade", "zz-a", loc("zz-a"), "1.0.0", "1.0.1", "patch", "rec-a")
 	f.cover(loc("zz-a"))
+	f.packages["zz-a"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.1": known(nil, nil)}}
+	day := 1440
+	f.project.ReleaseAgePolicy = &model.ReleaseAgePolicy{Declared: model.ReleaseAgeValue{Minutes: &day, Source: "pnpm-11-default"}}
 	return f
 }
 
@@ -36,6 +39,13 @@ func withRow(f *fixture) {
 
 func known(dependencies, peers map[string]string) ReleaseFacts {
 	return ReleaseFacts{Dependencies: dependencies, PeerDependencies: peers, RequirementsKnown: true}
+}
+
+// old is a release published long before the fixture's assessment.
+func old(dependencies map[string]string) ReleaseFacts {
+	r := known(dependencies, nil)
+	r.Published = "2020-01-01T00:00:00Z"
+	return r
 }
 
 func TestPNPMRule(t *testing.T) {
@@ -63,7 +73,13 @@ func TestPNPMRule(t *testing.T) {
 			f.copies.Copies[0].Paths[0].Range = ">=1.0.0 <1.0.1"
 		}, nil},
 		// Condition 3.
-		{"an override names the package", func() *PNPMFacts { return &PNPMFacts{Overridden: []string{"zz-a"}} }, nil, nil},
+		{"an override names the package", func() *PNPMFacts { return &PNPMFacts{Overrides: map[string]string{"zz-a": "1.0.0"}} }, nil, nil},
+		{"another kind of override names the package", func() *PNPMFacts { return &PNPMFacts{OpaqueOverrides: []string{"zz-a"}} }, nil, nil},
+		{"the name is declared in two sections", func() *PNPMFacts { return &PNPMFacts{Repeated: map[string][]string{"": {"zz-a"}}} }, nil, nil},
+		{"another copy of the name is locked", plain, func(f *fixture) {
+			f.declare("zz-user", "1.0.0", "prod", "1.0.0")
+			f.node(loc("zz-user"), loc("zz-user/node_modules/zz-a"), "zz-a", "1.1.0", "^1.1.0")
+		}, nil},
 		{"another package depends on the copy", plain, func(f *fixture) {
 			f.declare("zz-user", "1.0.0", "prod", "1.0.0")
 			f.graph.Edges = append(f.graph.Edges, facts.Edge{From: loc("zz-user"), To: loc("zz-a"), Name: "zz-a", Range: "^1.0.0", Kind: "prod"})
@@ -76,7 +92,41 @@ func TestPNPMRule(t *testing.T) {
 			f.declareIn("packages/two/package.json", "zz-plugin", "1.0.0", "prod", "1.0.0", loc("zz-plugin"))
 			f.graph.Edges = append(f.graph.Edges, facts.Edge{From: loc("zz-plugin"), To: loc("zz-a"), Name: "zz-a", Range: "^1.0.0", Kind: "peer"})
 		}, nil},
-		// Condition 4.
+		// Condition 4, the row's own target.
+		{"the target is not known", plain, func(f *fixture) { delete(f.packages, "zz-a") }, nil},
+		{"the target requires a locked package", plain, func(f *fixture) {
+			f.declare("zz-kept", "^1.0.0", "prod", "1.0.0")
+			f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-kept": "^1.0.0"}, nil)}}
+		}, command},
+		{"the target installs a package fresh that depends on the old copy", plain, func(f *fixture) {
+			f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-new": "^1.0.0"}, nil)}}
+			f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": old(map[string]string{"zz-a": "^1.0.0"})}}
+		}, nil},
+		// Condition 5.
+		{"the target installs an old enough package fresh", plain, func(f *fixture) {
+			f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-new": "^1.0.0"}, nil)}}
+			f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": old(nil)}}
+		}, command},
+		{"the target installs a package fresh that is too young", plain, func(f *fixture) {
+			f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-new": "^1.0.0"}, nil)}}
+			young := old(nil)
+			young.Published = "2026-12-07T23:00:00Z"
+			f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": young}}
+		}, nil},
+		{"the target installs a package fresh without a publish time", plain, func(f *fixture) {
+			f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-new": "^1.0.0"}, nil)}}
+			f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": known(nil, nil)}}
+		}, nil},
+		{"the target installs a newer release of a package locked for something else", plain, func(f *fixture) {
+			f.declare("zz-kept", "1.0.0", "prod", "1.0.0")
+			f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-kept": "1.0.1"}, nil)}}
+			f.packages["zz-kept"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.1": old(nil)}}
+		}, nil},
+		{"an override replaces the range of what the target requires", func() *PNPMFacts { return &PNPMFacts{Overrides: map[string]string{"zz-new": "2.0.0"}} }, func(f *fixture) {
+			f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-new": "^1.0.0"}, nil)}}
+			f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": old(nil), "2.0.0": old(map[string]string{"zz-a": "1.0.0"})}}
+		}, nil},
+		// Condition 4, the other rows.
 		{"another row's release requires nothing", plain, func(f *fixture) {
 			withRow(f)
 			f.packages["zz-host"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(nil, nil)}}
@@ -93,7 +143,7 @@ func TestPNPMRule(t *testing.T) {
 		{"another row's release would install a package fresh that depends on the package", plain, func(f *fixture) {
 			withRow(f)
 			f.packages["zz-host"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-new": "^1.0.0"}, nil)}}
-			f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": known(map[string]string{"zz-a": "^1.0.0"}, nil)}}
+			f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": old(map[string]string{"zz-a": "^1.0.0"})}}
 		}, nil},
 		{"another row's release would install a package fresh from an incomplete release list", plain, func(f *fixture) {
 			withRow(f)

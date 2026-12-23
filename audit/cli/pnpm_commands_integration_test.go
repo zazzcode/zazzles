@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -51,20 +52,17 @@ type pnpmRecord struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Version string `json:"version"`
-	Project struct {
+	// Location is a copy's place in the lockfile.
+	Location string `json:"-"`
+	Project  struct {
 		Manifest string `json:"manifest"`
 	} `json:"project"`
-	DeclaredIn string `json:"declared_in"`
-	Installed  string `json:"installed"`
-	Action     *struct {
-		Class         string   `json:"class"`
-		Target        string   `json:"target"`
-		Commands      []string `json:"commands"`
-		CommandReason string   `json:"command_reason"`
-		Cwd           string   `json:"cwd"`
-		Edits         []string `json:"edits"`
-	} `json:"action"`
-	Clears *struct {
+	DeclaredIn string      `json:"declared_in"`
+	Installed  string      `json:"installed"`
+	Action     *pnpmAction `json:"action"`
+	// Fallback is what a removal's row offers in place of the removal.
+	Fallback *pnpmAction `json:"fallback"`
+	Clears   *struct {
 		Copies int      `json:"copies"`
 		Refs   []string `json:"refs"`
 	} `json:"clears"`
@@ -76,6 +74,15 @@ type pnpmRecord struct {
 			To   string `json:"to"`
 		} `json:"moves"`
 	} `json:"package"`
+}
+
+type pnpmAction struct {
+	Class         string   `json:"class"`
+	Target        string   `json:"target"`
+	Commands      []string `json:"commands"`
+	CommandReason string   `json:"command_reason"`
+	Cwd           string   `json:"cwd"`
+	Edits         []string `json:"edits"`
 }
 
 // pnpmTree is a project's manifests, workspace file and lockfile at one moment.
@@ -121,6 +128,17 @@ func (tree pnpmTree) write(t *testing.T, dir string) {
 	for name, data := range tree.files {
 		put(t, filepath.Join(dir, filepath.FromSlash(name)), data)
 	}
+}
+
+// copies counts the lockfile locations of each name@version: one per set of peers.
+func (tree pnpmTree) copies() map[string]int {
+	out := map[string]int{}
+	for _, n := range tree.graph.Nodes {
+		if n.Name != "" {
+			out[n.Name+"@"+n.Version]++
+		}
+	}
+	return out
 }
 
 // versions lists the locked versions of each package name.
@@ -273,10 +291,19 @@ func TestPNPMCommandsIntegration(t *testing.T) {
 		t.Skipf("pnpm %s is not a version the commands are for", version)
 	}
 	t.Logf("pnpm %s", version)
-	for _, shape := range append(pnpmShapes(), trialShapes(t)...) {
+	// The real pnpm installs from the local stub, which Audit would take for a private registry
+	// and then evaluate no candidate.
+	real := publicRegistryFor
+	publicRegistryFor = func(sysenv.Vars, string, string) bool { return true }
+	t.Cleanup(func() { publicRegistryFor = real })
+	for _, shape := range slices.Concat(pnpmShapes(), trialShapes(t), randomShapes(t)) {
 		t.Run(shape.name, func(t *testing.T) {
 			registry := registrystub.New(t)
 			run := pnpmRun{t: t, env: registrystub.Isolated(t, t.TempDir(), registry), registry: registry, major: major, version: version}
+			if shape.age {
+				// pnpm's own minimum release age stays on.
+				run.env = slices.DeleteFunc(run.env, func(v string) bool { return strings.Contains(v, "minimum_release_age") })
+			}
 			if shape.pin {
 				// pnpm resolves its own pinned version from the registry before anything else.
 				run.env = slices.DeleteFunc(run.env, func(v string) bool { return strings.Contains(v, "manage_package_manager_versions") })
@@ -313,8 +340,13 @@ func (r pnpmRun) shape(shape pnpmShape) {
 		report, _ := r.command(project, "pnpm audit --json"+flag)
 		put(t, filepath.Join(evidence, pass+".json"), []byte(report))
 	}
+	// Files changed or added after the install and the audit: a manifest that drifts from the
+	// lockfile, or a workspace file in the folder above the project.
+	for name, data := range shape.edit {
+		put(t, filepath.Join(project, filepath.FromSlash(name)), []byte(data))
+	}
 	before := readPNPMTree(t, project)
-	records := r.plan(project, evidence, shape.run)
+	records := r.plan(project, evidence, shape)
 	byID := map[string]pnpmRecord{}
 	for _, rec := range records {
 		byID[rec.ID] = rec
@@ -347,6 +379,15 @@ func (r pnpmRun) shape(shape pnpmShape) {
 		default:
 			got[key] = rec.Action.CommandReason
 		}
+		// A removal's row also prints the upgrade it replaces. That one claims no copy.
+		if rec.Fallback != nil && len(rec.Fallback.Commands) > 0 {
+			fallback := rec
+			fallback.Action, fallback.Clears = rec.Fallback, nil
+			got["fallback of "+key] = strings.Join(rec.Fallback.Commands, " && ")
+			for _, installed := range []bool{false, true} {
+				r.apply(before, fallback, byID, installed)
+			}
+		}
 	}
 	if len(commanded) > 1 {
 		r.sequence(before, commanded, byID, false)
@@ -355,6 +396,9 @@ func (r pnpmRun) shape(shape pnpmShape) {
 	want := shape.want
 	for _, key := range slices.Sorted(maps.Keys(got)) {
 		t.Logf("pnpm %d %s: %s: %s", r.major, shape.name, key, got[key])
+	}
+	if !shape.trial && len(got) == 0 {
+		t.Errorf("the plan has no action row")
 	}
 	if !shape.trial && !maps.Equal(got, want) {
 		t.Errorf("pnpm %d rows:\n got %v\nwant %v", r.major, got, want)
@@ -366,9 +410,14 @@ func (r pnpmRun) shape(shape pnpmShape) {
 
 // plan runs audit ingest on the project with the saved pnpm reports. Candidate evaluation reads
 // the stub's package documents through the registry transport.
-func (r pnpmRun) plan(project, evidence string, run bool) []pnpmRecord {
+func (r pnpmRun) plan(project, evidence string, shape pnpmShape) []pnpmRecord {
 	t := r.t
+	run := shape.run
 	env := testEnv()
+	if shape.age {
+		// The stub's recent releases are recent by the real clock.
+		env.Now = time.Now
+	}
 	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
 	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
 		response, err := http.Get(r.registry.URL() + req.URL.EscapedPath())
@@ -390,7 +439,10 @@ func (r pnpmRun) plan(project, evidence string, run bool) []pnpmRecord {
 		env.vars = sysenv.Of(r.env)
 		args = []string{"run"}
 	}
-	args = append(args, "--target", project, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
+	args = append(args, "--target", project, "--out", out, "--sources", "osv", "--remediation-facts")
+	if !shape.age {
+		args = append(args, "--min-release-age=0")
+	}
 	// Exit 3 is a run that could not assess every project: a folder dependency is one without a lockfile.
 	if result := invoke(env, args...); result.code != exitOK && result.code != exitNotClean {
 		t.Fatalf("audit %s: exit %d", args[0], result.code)
@@ -399,7 +451,7 @@ func (r pnpmRun) plan(project, evidence string, run bool) []pnpmRecord {
 	// The affected copies, which a row's clears names by ID, are in the companion file.
 	for _, project := range readRecommendationCompanion(t, out).Projects {
 		for _, c := range project.Copies {
-			records = append(records, pnpmRecord{Kind: "copy", ID: c.ID, Name: c.Name, Version: c.Version})
+			records = append(records, pnpmRecord{Kind: "copy", ID: c.ID, Name: c.Name, Version: c.Version, Location: c.Location})
 		}
 	}
 	for _, line := range bytes.Split(get(t, filepath.Join(out, dependenciesName)), []byte("\n")) {
@@ -500,19 +552,32 @@ func (r pnpmRun) step(label, dir string, before pnpmTree, rec pnpmRecord, byID m
 		if _, ok := declared[section]; !ok || len(declared) != len(before.declared(t, manifest, rec.Name)) {
 			t.Errorf("%s: %s declares %v, want one entry in %s", label, manifest, declared, section)
 		}
+		delete(declared, "peerDependencies")
+		if len(declared) != 1 {
+			t.Errorf("%s: %s declares %s in %d sections and the row names one", label, manifest, rec.Name, len(declared))
+		}
 		if want := before.lockedPackage(manifest, rec.Name) + "@" + rec.Action.Target; locked != want {
 			t.Errorf("%s: %s locks %q, the row says %s", label, manifest, locked, want)
 		}
 	}
-	// Every copy the row counts as cleared is gone.
+	// Every copy the row counts as cleared is gone. A copy is one lockfile location, and its
+	// name changes with its peers, so the locations of its name and version are counted: after
+	// the command there are at least as many fewer as the row counts.
 	versions := after.versions()
-	cleared := map[string]bool{}
+	cleared, count := map[string]bool{}, map[string]int{}
 	if rec.Clears != nil {
 		for _, id := range rec.Clears.Refs {
 			c := byID[id]
 			cleared[c.Name+"@"+c.Version] = true
-			if c.Name == "" || slices.Contains(versions[c.Name], c.Version) {
-				t.Errorf("%s: the row counts %s@%s as cleared and the lockfile still has it", label, c.Name, c.Version)
+			count[c.Name+"@"+c.Version]++
+			if _, still := after.graph.Nodes[c.Location]; c.Name == "" || still {
+				t.Errorf("%s: the row counts %s as cleared and the lockfile still has it", label, c.Location)
+			}
+		}
+		was, is := before.copies(), after.copies()
+		for pair, n := range count {
+			if is[pair] > was[pair]-n {
+				t.Errorf("%s: the row counts %d of %d copies of %s as cleared and the lockfile has %d", label, n, was[pair], pair, is[pair])
 			}
 		}
 		if rec.Clears.Copies != len(rec.Clears.Refs) {
@@ -534,6 +599,9 @@ func (r pnpmRun) step(label, dir string, before pnpmTree, rec pnpmRecord, byID m
 	was = slices.DeleteFunc(was, func(pair string) bool { return cleared[pair] && !slices.Contains(is, pair) })
 	if !slices.Equal(was, is) {
 		t.Errorf("%s: packages apart from %s moved:\n before %v\n after  %v", label, rec.Name, was, is)
+		if os.Getenv("ZAZZLES_PNPM_CHECK_RECORDS") != "" {
+			t.Logf("before:\n%s\nafter:\n%s", before.files["pnpm-lock.yaml"], after.files["pnpm-lock.yaml"])
+		}
 	}
 	fresh := filepath.Join(t.TempDir(), "zz-app")
 	after.write(t, fresh)

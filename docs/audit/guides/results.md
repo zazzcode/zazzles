@@ -192,7 +192,8 @@ Audit prints commands only for templates confirmed by a manual integration check
 | pnpm 11 and 12 | `pnpm add --ignore-scripts` and `pnpm remove --config.ignore-scripts=true`, only where the [pnpm rule](../reference/rules/planning.md#pnpm-commands) holds |
 
 A pnpm row often has no command. Audit prints one only when the capture shows that the command
-changes every declaration that keeps the copy, and nothing else. A refresh set never has one:
+changes every declaration that keeps the copy, and moves no package but the row's own and what
+its target release requires. A refresh set never has one:
 `pnpm update` moves every locked copy of the package. A project captured by an earlier build of
 Audit gets no pnpm command; capture it again.
 

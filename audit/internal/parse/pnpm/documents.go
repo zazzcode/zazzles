@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"gopkg.in/yaml.v3"
 )
 
@@ -124,6 +125,58 @@ func PlainLock(data []byte) bool {
 				if len(entry.Other) > 0 {
 					return false
 				}
+			}
+		}
+	}
+	return true
+}
+
+// ImporterSpecifiers lists what the project document's importers declare: per member directory
+// and dependency section, each name with its declared range.
+func ImporterSpecifiers(data []byte) (map[string]map[string]map[string]string, error) {
+	lock, err := readInventoryLock(data)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]map[string]map[string]string{}
+	for member, importer := range lock.Importers {
+		out[member] = map[string]map[string]string{}
+		for section, entries := range map[string]map[string]inventoryDependency{"dependencies": importer.Dependencies,
+			"devDependencies": importer.Development, "optionalDependencies": importer.Optional} {
+			out[member][section] = map[string]string{}
+			for name, entry := range entries {
+				out[member][section][name] = entry.Specifier
+			}
+		}
+	}
+	return out, nil
+}
+
+// PeersMet reports whether every locked package has each of its peers resolved, to a version
+// inside the peer's range. An optional peer may be missing. pnpm resolves a missing peer, or one
+// outside its range, again at any later install.
+func PeersMet(data []byte) bool {
+	lock, err := readInventoryLock(data)
+	if err != nil {
+		return false
+	}
+	for location, snapshot := range lock.Snapshots {
+		_, _, key, _ := registryReference("", location)
+		pkg := lock.Packages[key]
+		for peer, selector := range pkg.PeerDependencies {
+			reference, resolved := snapshot.Dependencies[peer]
+			if !resolved {
+				reference, resolved = snapshot.Optional[peer]
+			}
+			if !resolved {
+				if pkg.PeerMeta[peer].Optional {
+					continue
+				}
+				return false
+			}
+			_, version, _, _ := registryReference(peer, reference)
+			if matches, supported := npm.MatchRange(version, selector); !supported || !matches {
+				return false
 			}
 		}
 	}

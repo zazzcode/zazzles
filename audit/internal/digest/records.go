@@ -148,7 +148,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 	case r.removed:
 		action.ManifestEdit = true
 		action.Commands, action.CommandReason = cc.removeCommand(s, b.dir())
-		if cc.tool == "pnpm" && len(action.Commands) > 0 && !b.pnpmProven(r, []*subject{s}, false) {
+		if cc.tool == "pnpm" && len(action.Commands) > 0 && !b.pnpmProven(r, []*subject{s}, "") {
 			action.Commands, action.CommandReason = nil, commandUnverified
 		}
 		rec.CodeChange = b.codeChange(r, rec.Usage)

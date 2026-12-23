@@ -136,8 +136,8 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
 10. **Hand over.** Name the new head commit. Say whether another pass is due by the PR process: one is due after
    every pass that led to a change, also when it found only `[pebble]`, and as long as there were fewer passes than the least
    number. After the last allowed pass or a later one that found something that needs a change, nothing is fixed yet: the
-   author's lead tells the owner in a few lines what is open and why, and proposes to split the change, simplify it, or fix
-   it and do one more pass. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
+   author's lead posts on the pull request what is open and why, with a proposal to split the change, simplify it, or fix it
+   and do one more pass, and tells the owner the same. The owner's choice is posted there too. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
    branch must now take in.
 
 ## Output

@@ -91,8 +91,8 @@ name. A git, URL or path dependency is not a registry release and is `unknown`, 
 gives it a name and a version. The same holds for a copy whose public registry source is not proven,
 because a private package can have the same name. The proof is the one that the candidates use. A
 requirements file, `poetry.lock` or `pdm.lock` often names no index. There the proof is that neither the
-pip, uv and PDM settings nor the index settings in `pyproject.toml`, also one in a folder above the project,
-name another index. Both are saved today
+pip, uv and PDM settings nor the index settings in `pyproject.toml`, also one in a folder above the project
+or above the audited folder, name another index. Both are saved today
 only with `--remediation-facts`, so the run reads both and saves one answer per project with the snapshot
 (section 6). For a requirements file this can be stricter than the candidates are: it then says "unknown".
 Index lines in a requirements file are read from its saved copy. A `pyproject.toml`

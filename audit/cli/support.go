@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -43,12 +42,10 @@ func (b *bundle) captureSupportDates(target string, env Env, now time.Time) {
 	if publicPyPIDefaults == nil {
 		publicPyPIDefaults = func(project string) bool { return freshness.PublicPyPIDefaults(env.vars, project) }
 	}
-	if root, err := os.OpenRoot(target); err == nil {
-		defer root.Close()
-		for _, pr := range b.Manifest.Projects {
-			if len(pr.Python) > 0 && publicPyPIDefaults(filepath.Join(target, pr.Project.Dir)) && publicPyproject(root, pr.Project.Dir) {
-				saved.PublicDefaults = append(saved.PublicDefaults, pr.Project.Dir)
-			}
+	for _, pr := range b.Manifest.Projects {
+		dir := filepath.Join(target, pr.Project.Dir)
+		if len(pr.Python) > 0 && publicPyPIDefaults(dir) && publicPyproject(dir) {
+			saved.PublicDefaults = append(saved.PublicDefaults, pr.Project.Dir)
 		}
 	}
 	slices.Sort(saved.PublicDefaults)
@@ -56,21 +53,27 @@ func (b *bundle) captureSupportDates(target string, env Env, now time.Time) {
 	b.Manifest.SupportDates, b.support = saved, snapshot
 }
 
-// publicPyproject reports whether the pyproject.toml files of a project and of the folders above
-// it, which uv reads too, are absent or name no index.
-func publicPyproject(root *os.Root, dir string) bool {
-	for ; ; dir = path.Dir(dir) {
-		name := path.Join(dir, "pyproject.toml")
-		if _, err := root.Lstat(name); !errors.Is(err, os.ErrNotExist) {
-			data, err := readBoundDeclaration(root, name)
-			if err != nil || !python.PublicIndexOnly(data) {
-				return false
-			}
+// publicPyproject reports whether the pyproject.toml files of a project and of every folder above
+// it, also above the audited folder, are absent or name no index. uv reads those files too.
+func publicPyproject(dir string) bool {
+	for ; ; dir = filepath.Dir(dir) {
+		if _, err := os.Lstat(filepath.Join(dir, "pyproject.toml")); !errors.Is(err, os.ErrNotExist) && !publicPyprojectIn(dir) {
+			return false
 		}
-		if dir == path.Dir(dir) {
+		if dir == filepath.Dir(dir) {
 			return true
 		}
 	}
+}
+
+func publicPyprojectIn(dir string) bool {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return false
+	}
+	defer root.Close()
+	data, err := readBoundDeclaration(root, "pyproject.toml")
+	return err == nil && python.PublicIndexOnly(data)
 }
 
 // restoreSupportDates reads and checks the saved snapshot. A bundle without one has no support

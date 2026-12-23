@@ -574,20 +574,26 @@ func TestSupportFixOfParent(t *testing.T) {
 	}
 }
 
-// TestSupportIndexAboveProject: uv reads the pyproject.toml files above a project too.
+// TestSupportIndexAboveProject: uv reads the pyproject.toml files above a project too, also those
+// above the audited folder.
 func TestSupportIndexAboveProject(t *testing.T) {
-	target := t.TempDir()
-	put(t, filepath.Join(target, "api", "requirements.txt"), []byte("Django==5.2\n"))
-	root, err := os.OpenRoot(target)
-	if err != nil {
-		t.Fatal(err)
+	top := t.TempDir()
+	put(t, filepath.Join(top, "services", "api", "requirements.txt"), []byte("Django==5.2\n"))
+	env := supportEnv(supportTime)
+	env.publicPyPIDefaults = func(string) bool { return true }
+	check := func(want bool) {
+		t.Helper()
+		for dir, target := range map[string]string{"services/api": top, "api": filepath.Join(top, "services"), ".": filepath.Join(top, "services", "api")} {
+			b := bundle{Manifest: manifest{Projects: []projectRun{{Project: model.Project{Dir: dir, Ecosystem: "python"}, Python: []pythonRun{{Source: "requirements.txt"}}}}}}
+			b.captureSupportDates(target, env, supportTime)
+			if got := slices.Equal(b.Manifest.SupportDates.PublicDefaults, []string{dir}); got != want {
+				t.Errorf("project %s: public index %t, want %t", dir, got, want)
+			}
+		}
 	}
-	defer root.Close()
-	if !publicPyproject(root, "api") {
-		t.Error("without a pyproject.toml the index is not public")
-	}
-	put(t, filepath.Join(target, "pyproject.toml"), []byte("[[tool.uv.index]]\nurl = \"https://pypi.internal.example/simple\"\n"))
-	if publicPyproject(root, "api") {
-		t.Error("the private index above the project was missed")
-	}
+	check(true)
+	put(t, filepath.Join(top, "pyproject.toml"), []byte("[project]\nname = \"top\"\nversion = \"1\"\n"))
+	check(true)
+	put(t, filepath.Join(top, "pyproject.toml"), []byte("[[tool.uv.index]]\nurl = \"https://pypi.internal.example/simple\"\n"))
+	check(false)
 }

@@ -131,35 +131,38 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
 1. **Clear needs a reason.** A version is `clear` only when it is outside every alternative of the
    range and in no gap, or when a named fix clears it. Any other version inside an alternative is
    `affected`. What the text does not settle is `undecided`.
-2. **A fix clears** the rest of its minor version; between two fixes of one minor version nothing is
-   settled. It clears the rest of
-   its major version when it is the highest fix there and an alternative with an upper bound ends
-   at it or below it in that major version; without one, that rest is `undecided`. In an
-   alternative without an upper bound, the highest fix of its own entry clears everything after it.
-   A fix at or below an alternative's lower bound never clears that alternative. A fix does not
-   settle the rest of a minor or major version in which the alternative itself ends later: up to that
-   end it is `undecided`. When the lower
-   bound lies in the fix's own major version, the range speaks for that line, and only the fixes of
-   its own entry count. A version that is both the end of a range and its fix is `undecided`.
+2. **A fix clears** the rest of its minor version; between two fixes of one minor version nothing
+   is settled. It clears the rest of its major version when it is the highest fix there and an
+   alternative with an upper bound ends at it or below it in that major version; without one, that
+   rest is `undecided`. In an alternative without an upper bound, the highest fix of its own entry
+   clears everything after it. A fix at or below an alternative's lower bound never clears that
+   alternative. A fix does not settle the rest of a minor or major version in which the alternative
+   itself ends later: up to that end it is `undecided`. When the lower bound lies in the fix's own
+   major version, the range speaks for that line, and only the fixes of its own entry count. A
+   version that is both the end of a range and its fix is `undecided`.
 3. **A gap** is `undecided`: the versions past an alternative's upper bound, or past an exactly
-   listed version, and below the entry's lowest fix at or above that bound. When a later alternative
-   of the entry starts before that fix, there is no gap.
+   listed version, and below the entry's lowest fix at or above that bound. When a later
+   alternative of the entry starts before that fix, there is no gap.
 4. **Alternatives.** `;` and `||` separate them. A comma, a space or `and` joins one lower and one
-   upper bound; when two bounds have the same direction or the joined interval would be empty, a new
-   alternative starts.
+   upper bound; when two bounds have the same direction or the joined interval would be empty, a
+   new alternative starts.
 5. **A placeholder** such as `16.3.?` makes the versions of that line `undecided`. What follows the
-   line is decided as after a fix in it. It is never named as a fix. An exactly listed version stays `affected`.
-   A short version such as `15` or `<= 1.5` means that version; the rest of its line is `undecided`.
+   line is decided as after a fix in it. It is never named as a fix. An exactly listed version
+   stays `affected`. A short version such as `15` or `<= 1.5` means that version; the rest of its
+   line is `undecided`.
 6. **Unreadable text** makes the whole line `undecided`, except from the advisory's highest fix on
-   when every fix is readable, and only in a major version for which the same entry names a fix. A fix text with other words in it names no fix, and from its version
-   on nothing is settled; words such as "none" mean that there is no fix. Text or lists far beyond
-   what publishers write are not read, so that they cannot slow a run.
+   when every fix is readable, and only in a major version for which the same entry names a fix. A
+   fix text with other words in it names no fix, and from its version on nothing is settled; words
+   such as "none" mean that there is no fix. Text or lists far beyond what publishers write are not
+   read, so that they cannot slow a run.
 7. **Names.** The entry's name must equal the package's, normalized as Audit does, or do so after
-   removing a trailing `/`, an `owner/` prefix and a `.js` suffix. The ecosystem must be equal, `other`
-   or empty. Case is ignored only for a near miss. Unless both are exact, `affected` becomes `undecided`, and such an entry counts only
-   when the advisory has no exact one for the package. All fixes used are fixes of this package.
-8. **Order.** Versions are ordered as Audit orders the ecosystem, without build or local labels. An installed version that cannot be
-   ordered (`dev-main`) is `undecided` for each advisory of the package.
+   removing a trailing `/`, an `owner/` prefix and a `.js` suffix. The ecosystem must be equal,
+   `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
+   becomes `undecided`, and such an entry counts only when the advisory has no exact one for the
+   package. All fixes used are fixes of this package.
+8. **Order.** Versions are ordered as Audit orders the ecosystem, without build or local labels. An
+   installed version that cannot be ordered (`dev-main`) is `undecided` for each advisory of the
+   package.
 
 **Table.** `audit/internal/publisher/testdata/cases.txt` lists advisory, installed version, result
 and named fix. It holds the recorded forms of section 2, every case of the design reviews, and
@@ -276,7 +279,8 @@ All with recorded answers and no live network.
   (`TestMatchRecorded`).
 - [ ] A3: A release that a publisher's advisory covers is neither recommended nor shown as the fix,
   with and without `--remediation-facts`; a Python plan names `urllib3` 2.8.1;
-  marked 4.0.8 gets 4.0.10 and next 15.3.0 gets 15.5.31, not a placeholder
+  marked 4.0.8 gets 4.0.10; next 15.3.0 gets 15.5.31 from the advisories that name it, never a
+  placeholder, and not 15.5.31 when a saved advisory has only the fix `15.5.?`
   (`TestPublisherTargets`, `TestPublisherFix`).
 - [ ] A4: The advisory is in the report, `findings.json`, the plan and `audit query advisories`,
   marked, and is counted once, also with two versions and two projects, and the copies of

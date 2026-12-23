@@ -33,8 +33,9 @@ what is done, also the commit of step 0, so that another session can go on. Repe
 70 counted files per unit where the prerequisites allow.
 
 - If this run installed Zazzles, that commit has a draft of its own below all others. It is
-  no application change: leave it out of the unit table and the stack plan, and compare
-  every count and size with the commit after it.
+  no application change: leave it out of the unit table and the stack plan. The
+  base for every count and size is the commit of step 0, or this commit when step 0 changed
+  nothing.
 - The draft with the [prepared text](prepare-text.md), if there is one, is the
   base for everything else. Treat its commit as the original base. Reviewers
   of repairs do not open its diff.

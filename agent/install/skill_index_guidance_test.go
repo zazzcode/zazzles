@@ -181,7 +181,8 @@ func TestInstallUnattendedRun(t *testing.T) {
 		assertPhrases(t, "stack.md", stack, "four review rounds for one draft are the limit", "when the second still finds problems, you may [call in a stronger model]",
 			`"not reviewed by another agent"`, "never call your own check a review", "in `.zazzles/runs/`, which git ignores",
 			"never go around the refusal", "take it out of that commit, use an invented value and push again")
-		assertPhrases(t, "prepare-text.md", read("prepare-text.md"), "if you cannot start another agent, do step 0 yourself before you open any report")
+		assertPhrases(t, "prepare-text.md", read("prepare-text.md"), "if you cannot start another agent, do step 0 yourself before you open any report",
+			"start again in a fresh context after reading a list of planted flaws does not apply to what you read for step 0")
 		recovery := read("recovery.md")
 		assertPhrases(t, "Resume an unsigned run", guidanceSection(t, "recovery.md", recovery, "Resume an unsigned run"), "work record in `.zazzles/runs/`",
 			"do not repeat step 0", "without a record")
@@ -253,7 +254,8 @@ func TestInstallAuditCommand(t *testing.T) {
 		}
 		assertPhrases(t, "Run Audit", section, "add `--publisher-advisories` when `./.zazzles/bin/audit run --help` shows it",
 			"open `digest.md` in the output folder first", "`findings.json`", "`dependencies.jsonl`", "keep the whole folder unchanged",
-			"run the same command on the new commit with a new folder", "that is never a clean result")
+			"run the same command on the new commit with a new folder", "that is never a clean result",
+			"when step 0 changed nothing, use the commit that it read", "`composer --no-plugins --no-scripts --no-interaction update --no-install`. set the [cooldown period](cooldown.md) for it. commit the new lockfile in a draft of its own on step 0, and audit that commit")
 		assertPhrases(t, "SKILL.md", read("../SKILL.md"), "[run audit](references/dependencies.md#run-audit) on the commit of step 0")
 		assertPhrases(t, "recommendations.md", read("recommendations.md"), "[command for audit](dependencies.md#run-audit)")
 		assertPhrases(t, "supervised-trials.md", read("ecosystems/supervised-trials.md"), "[command for audit](../dependencies.md#run-audit)")
@@ -281,7 +283,7 @@ func TestInstallSetupEntry(t *testing.T) {
 	}
 	guide := readFixture(t, filepath.Join("..", ".."), "docs/agent/installing.md")
 	assertOrder(t, "installing.md", flat(guidanceSection(t, "installing.md", guide, "Start here")), "git clone", "install --target", "--dry-run", "verify --target",
-		"delete the clone after `verify` succeeds", "in one commit of their own and before any other change", "step 0 and every later draft build on this commit",
+		"delete the clone after `verify` succeeds", "in one commit of their own and before any other change", "`gh pr create --draft --repo owner/repo`", "step 0 and every later draft build on this commit",
 		"open `.zazzles/setup.md` there and follow it", "do not run an audit before that")
 }
 
@@ -293,7 +295,8 @@ func TestInstallPublishAndRunSafely(t *testing.T) {
 			"publish each draft [as soon as its unit is done]", "(references/behavior.md#run-the-application-safely)")
 		assertPhrases(t, "stack.md", guidanceSection(t, "stack.md", read("stack.md"), "Publish and maintain"), "as soon as the unit is implemented, checked and committed, parents first",
 			"do not collect the drafts for the end of the run", "only in the project's own repository, the one that `origin` names", "keep each unit as a local branch")
-		assertPhrases(t, "stack.md", read("stack.md"), "it is no application change: leave it out of the unit table and the stack plan")
+		assertPhrases(t, "stack.md", read("stack.md"), "it is no application change: leave it out of the unit table and the stack plan",
+			"the base for every count and size is the commit of step 0, or this commit when step 0 changed nothing")
 		assertPhrases(t, "prepare-text.md", read("prepare-text.md"), "this draft builds on the one with the installation")
 		assertPhrases(t, "Run the application safely", guidanceSection(t, "behavior.md", read("behavior.md"), "Run the application safely"), "only on `127.0.0.1`, or in a container network without a public port",
 			"invented secrets", "stop and remove only the processes, containers, networks and volumes that you started", "keep the audit folders and the work record")

@@ -14,8 +14,8 @@ at the front of `PATH`. Your permission includes this. Change nothing in the sys
 not change the rights of installed tools. Use the same `PATH` for every audit of this run,
 and write the tool and its version in the work record.
 
-Then run this from the project's root on the clean commit of step 0, or on the
-original commit when step 0 changed nothing:
+Then run this from the project's root on the clean commit of step 0. When step 0 changed
+nothing, use the commit that it read:
 
 ```sh
 ./.zazzles/bin/audit run --target . --out .zazzles/runs/audit-before \
@@ -36,6 +36,13 @@ Exit 3, or "Not audited" in `digest.md`, means that the network, a package manag
 source failed. That is never a clean result, also when no package is listed. Solve the cause
 and run again into a new folder. If you cannot, name the project and the failure under "Not fixed,
 and why".
+
+If Audit says that the lockfile is missing, run the command that it names, or for Composer
+`composer --no-plugins --no-scripts --no-interaction update --no-install`. Set the
+[cooldown period](cooldown.md) for it. Commit the new lockfile in a draft of its own on
+step 0, and audit that commit: it is the baseline and the base of the later drafts. Say in
+the overview that the project had no lockfile, so its real installations can have other
+versions.
 
 ## The loop
 

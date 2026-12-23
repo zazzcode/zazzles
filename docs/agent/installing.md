@@ -25,7 +25,9 @@ version in [go.mod](../../go.mod).
 3. **Commit the installed files** on a new branch, in one commit of their own and before any other
    change: `git add .agents .zazzles`. The installed ignore file leaves out what must stay local, as the
    [table](#check-the-target-layout) shows. Check with `git diff --cached --stat` that nothing else is
-   in the commit. Propose it as a small draft pull request in your project's own repository. Step 0 and
+   in the commit. Propose it as a small draft pull request in your project's own repository, the one that
+   `origin` names: `gh pr create --draft --repo OWNER/REPO`. Without `--repo`, the pull request of a fork
+   can go to the repository that it was forked from. Step 0 and
    every later draft build on this commit. It is no change of the application and no finding is fixed by
    it. Without a remote, or without permission to publish, it stays a local commit.
 4. **Go on in your project.** Open `.zazzles/SETUP.md` there and follow it. Do not run an audit

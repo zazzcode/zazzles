@@ -25,6 +25,8 @@ diff. Another agent that does no remediation checks it.
 
 If you cannot start another agent, do step 0 yourself before you open any report, and
 write that in the work record and in the draft. Do not look at this commit again afterwards.
+Then go on with the run: the rule to start again in a fresh context after reading a list of
+planted flaws does not apply to what you read for step 0.
 
 ## Read all tracked text
 

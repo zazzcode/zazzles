@@ -31,7 +31,8 @@ team finds a rule by topic and can answer the questions that came up in the firs
 - `.zazzles/SETUP.md` alone leads through a run, because some hosts do not load an installed skill by themselves. The
   installation guide begins with the steps for an agent that installs Zazzles itself.
 - Drafts open as soon as their unit is done, only in the project's own repository. The application runs only on the same
-  computer or in a closed container network. A missing package tool goes into a private folder.
+  computer or in a closed container network. A missing package tool goes into a private folder. A missing lockfile gets a
+  draft of its own on step 0, and the first Audit reads that commit.
 - The lead logs each difficulty and each decision made without the team in `.zazzles/runs/remediation-log.md`.
 - The support end dates of Audit are read and never taken as advice.
 - A standard says when to use it, its rules, what is desired and not desired, and how to prove it.

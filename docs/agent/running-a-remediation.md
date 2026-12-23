@@ -11,6 +11,13 @@ Audit capture and comparison with a synthetic detector, feed, and behavior
 observations. The operator steps below use your own authorized artifacts
 and `jq` to pass JSON between commands.
 
+## Make the tests work first
+
+Before the first runtime or package change, check on the unchanged application
+that its tests run, that a wrong value makes them fail and that they cover the
+code an upgrade touches. Repair or add what is missing. The
+[tests card](../../agent/assets/remediate/references/tests.md) has the steps.
+
 ## Check runtime support before selecting packages
 
 Start every dependency run with the [runtime lifecycle check](../../agent/assets/remediate/references/runtimes.md).
@@ -47,7 +54,8 @@ check allows planning with this limit alone, and recapturing with the same
 inputs leaves it in place.
 
 Stack only `dependent` actions on the runtime layer. Plan `independent`
-actions on the original base.
+actions on the original base, or on the draft with the
+[working tests](#make-the-tests-work-first) when there is one.
 
 For example, a current local interpreter cannot establish which runtime
 a container uses. Inspect the image and run the checks under the selected
@@ -352,8 +360,9 @@ it is merged. Record approval and merge separately.
    Before writing code, [plan the review units](planning-review-units.md):
    each draft's branch, parent, prerequisites, review areas, estimated
    counted files, checks and any planned exception.
-2. Implement one planned unit per isolated branch. Address end-of-life runtimes first,
-   then compatible packages. Stack dependent changes on their immediate
+2. Implement one planned unit per isolated branch. Start with
+   [working tests](#make-the-tests-work-first), then end-of-life runtimes, then
+   compatible packages. Stack dependent changes on their immediate
    parent. Run clean installs, behavior
    tests and both audit scopes. Compare each head with its parent and the
    original baseline. Keep failures and remaining findings visible.

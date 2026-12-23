@@ -1,12 +1,12 @@
 # Choose a dependency upgrade
 
-[Check the runtime first](runtimes.md). Preserve the original baseline.
-If the runtime is end of life, use the Audit target by default and the fallback
-only for a recorded reason. Verify the selected line before comparing package
-strategies that depend on it. Trial `independent`
-actions on the original base. Capture any required compatibility changes
-with that transition and use the same new base for both trials of
-dependent strategies.
+[Check the runtime first](runtimes.md) and make the [tests work](tests.md) before
+the first change. Preserve the original baseline. If the runtime is end of life,
+use the Audit target by default and the fallback only for a recorded reason.
+Verify the selected line before comparing package strategies that depend on it.
+Trial `independent` actions on the original base, or on the tests draft when there
+is one. Capture any required compatibility changes with that transition and use
+the same new base for both trials of dependent strategies.
 
 Read the [recommendation evidence](recommendations.md) for the pinned planning
 base. Compare Audit recommendations with native and targeted trials. Trace

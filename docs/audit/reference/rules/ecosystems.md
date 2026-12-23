@@ -135,6 +135,8 @@ and the pinned version. This is information and changes no recommended version.
   `>=3.10` for this. The report names the Python version it used: check that it is the one you run. The
   pin is listed as unknown when the version file and the lockfile differ, when neither names one
   version or line, or when a condition needs the platform. The extras a pin requests count.
+- **Lines without an exact version:** a line such as `blinker<2` is listed as unknown when the release
+  requires that package in a certain range. Audit does not evaluate a condition on such a line.
 - **Unknown is not free:** a failed or missing answer, or one that cannot be read, is `unknown`. PyPI
   gives the same empty answer for a release without requirements and for one whose files do not state
   them, so that is `unknown` too.

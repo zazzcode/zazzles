@@ -370,3 +370,13 @@ func TestRequiresMovesOlderBundle(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 }
+
+// A line that the graph reader leaves out is added beside a pin of the same package on another condition.
+func TestAddUnread(t *testing.T) {
+	in := pinnedInput{pins: []inputPin{{name: "b", version: "1.3", marker: "python_version < '3.8'"}}}
+	in.addUnread([]byte("b==1.3; python_version < '3.8'\nb===1.4; python_version >= '3.8'\nc<2\n# d==1\n"), "")
+	want := []inputPin{in.pins[0], {name: "b", marker: "python_version >= '3.8'"}}
+	if !reflect.DeepEqual(in.pins, want) || in.incomplete {
+		t.Errorf("%+v", in)
+	}
+}

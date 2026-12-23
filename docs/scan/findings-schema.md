@@ -401,8 +401,8 @@ line of code hands to other code: `app.use(check)`, `@bus.before` on a function,
 `#[UseGuard(AuthGuard::class)]`, or its full name in a text, such as
 `MIDDLEWARE = ["accounts.middleware.Trace"]`. Each such line is one row of
 `shared_code.registrations`. A row is a fact about the code. It is no finding, gives no status,
-never makes a result Protected and changes no other part of the report. No page, text export
-or SARIF result shows the rows yet.
+never makes a result Protected and changes no other part of the report. The page and the
+text export [show the rows as facts](interpreting-results.md#registered-functions); SARIF has none.
 
 | Member | Values and interpretation |
 | --- | --- |

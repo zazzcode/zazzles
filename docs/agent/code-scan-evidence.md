@@ -546,7 +546,9 @@ a packet for that work ID to read it.
 
 `shared_code_notes` holds fixed sentences on what the list leaves out: only
 entries with a recorded use, or that record a listed wrapper, are listed;
-middleware is not listed in this report. For a run of selected
+middleware is not listed. The packet does not carry the [registered
+functions](../scan/interpreting-results.md#registered-functions), such as middleware: the HTML page and
+`findings.json` (`shared_code.registrations`) do. For a run of selected
 entries the notes say that places are counted only within them, and for a
 run of selected analyzer families that unjudged records are counted with
 their unjudged status, as the HTML report and the console say. An empty
@@ -719,7 +721,7 @@ have no row in the response's `entries`: find its route by `id` in the
 | `entries[].access`, `protections` | The access facts recorded for an entry, and each line they come from, once |
 | `entries[].prefix_unread` | Present when the route's router is handed, together with a second router or application of the project, to code that was not read: the sentence that the path can lack a prefix, and the call in `locations`. Test the route at its full path |
 | `cards`, `setting_groups`, `repair_order` | What to repair, with counts, problems and rank |
-| `registrations`, `objects`, `registration_context`, `registration_ids` | Null. This build does not record them |
+| `registrations`, `objects`, `registration_context`, `registration_ids` | Null. The packet does not carry the registered functions; `findings.json` does |
 
 ```sh
 # The callers of the selected items, with their status

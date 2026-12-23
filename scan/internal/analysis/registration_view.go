@@ -36,6 +36,9 @@ const LimitUntiedLeftOut = "untied_left_out"
 
 // RegistrationView is the registered functions of one report, grouped by definition.
 type RegistrationView struct {
+	// Saved are the rows and objects that the view reads, with the counts of the scan: the
+	// rows that RegisteredDefinition.Rows names. A reader of the view reads no other copy.
+	Saved RegisteredFunctions
 	// Definitions are sorted by file, start byte and end byte.
 	Definitions []RegisteredDefinition
 	// In is, for each finding of the report, the index in Definitions of the smallest
@@ -103,14 +106,14 @@ func (v *RegistrationView) Holding(file, sha string, start, end int) int {
 // registeredSource is the form that a view reads: the rows and objects that the scan
 // collected, which the writer saves (a report in memory), or else those of the saved
 // shared code (a saved report, whose collected rows are not read back).
-func registeredSource(r *AnalysisReport) (rows []Registration, objects []RegistrationObject, untiedLeftOut int, digests []FileDigest) {
+func registeredSource(r *AnalysisReport) (saved RegisteredFunctions, digests []FileDigest) {
 	if g := r.Registered; g != nil {
-		return g.Registrations, g.Objects, g.UntiedLeftOut, nil
+		return RegisteredFunctions{Registrations: g.Registrations, Objects: g.Objects, UntiedLeftOut: g.UntiedLeftOut, UntiedWithoutObject: g.UntiedWithoutObject}, nil
 	}
 	if s := r.SharedCode; s != nil {
-		return s.Registrations, s.Objects, s.UntiedLeftOut, s.FileDigests
+		return RegisteredFunctions{Registrations: s.Registrations, Objects: s.Objects, UntiedLeftOut: s.UntiedLeftOut, UntiedWithoutObject: s.UntiedWithoutObject}, s.FileDigests
 	}
-	return nil, nil, 0, nil
+	return RegisteredFunctions{}, nil
 }
 
 // BuildRegistrationView groups the rows of a report by definition (07 section 4, "One view
@@ -121,7 +124,9 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	for i := range v.In {
 		v.In[i] = -1
 	}
-	rows, objects, untiedLeftOut, extra := registeredSource(r)
+	saved, extra := registeredSource(r)
+	v.Saved = saved
+	rows, objects, untiedLeftOut := saved.Registrations, saved.Objects, saved.UntiedLeftOut
 	if len(rows) == 0 {
 		return v
 	}
@@ -245,7 +250,7 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 		keep := func(set map[string]bool) []string {
 			out := []string{}
 			for id := range set {
-				if !holdsEntry(d, entries[id]) {
+				if !d.HoldsEntry(entries[id]) {
 					out = append(out, id)
 				}
 			}
@@ -295,8 +300,9 @@ func BuildRegistrationView(r *AnalysisReport) *RegistrationView {
 	return v
 }
 
-// holdsEntry reports a function entry whose function the definition is or holds.
-func holdsEntry(d *RegisteredDefinition, e *EntryPoint) bool {
+// HoldsEntry reports a function entry whose function the definition is or holds: it stands
+// in none of its sets of entries.
+func (d *RegisteredDefinition) HoldsEntry(e *EntryPoint) bool {
 	return e.Kind == FunctionEntryKind && sharedContains(d.Span, e.Location.Span) && (e.Location.SHA256 == "" || e.Location.SHA256 == d.SHA256)
 }
 

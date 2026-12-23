@@ -32,14 +32,15 @@ The other 11 come from a review of the source, such as deleting the article of a
 
 | Scanner | Known found | False positives | Results | Distinct places | Data |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Semgrep CE | 4 | 2 | 101 | 75 | [Results](semgrep/20261222-wide-rules-01/results.json) · [Provenance](semgrep/20261222-wide-rules-01/metadata.json) |
-| OpenGrep | 4 | 2 | 101 | 75 | [Results](opengrep/20261222-wide-rules-01/results.json) · [Provenance](opengrep/20261222-wide-rules-01/metadata.json) |
-| Bearer | 1 | 2 | 26 | 26 | [Results](bearer/20261222-extended-rules-01/results.json) · [Provenance](bearer/20261222-extended-rules-01/metadata.json) |
+| Semgrep CE | 4 | 32 | 101 | 75 | [Results](semgrep/20261222-wide-rules-01/results.json) · [Provenance](semgrep/20261222-wide-rules-01/metadata.json) |
+| OpenGrep | 4 | 32 | 101 | 75 | [Results](opengrep/20261222-wide-rules-01/results.json) · [Provenance](opengrep/20261222-wide-rules-01/metadata.json) |
+| Bearer | 1 | 25 | 26 | 26 | [Results](bearer/20261222-extended-rules-01/results.json) · [Provenance](bearer/20261222-extended-rules-01/metadata.json) |
 | CodeQL, out of the box | 1 | 0 | 1 | 1 | [Results](codeql/20261222-security-extended-01/results.json) · [Provenance](codeql/20261222-security-extended-01/metadata.json) |
-| CodeQL, tuned | 2 | 0 | 100 | 95 | [Results](codeql/20261222-tuned-01/results.json) · [Provenance](codeql/20261222-tuned-01/metadata.json) |
+| CodeQL, tuned | 2 | 21 | 100 | 95 | [Results](codeql/20261222-tuned-01/results.json) · [Provenance](codeql/20261222-tuned-01/metadata.json) |
 
 All rows are tuned, except CodeQL out of the box: [how they were set up](../../../.zazz/evaluation/scanner-test-configuration.md).
-False positives are results on the 11 safe places of the key. Results outside the key were not reviewed.
+False positives are places where the source shows that the reported weakness cannot occur.
+[Every verdict with its reason](../../../.zazz/evaluation/false-positive-review-20261222.json)
 
 - **Most rows are about access control, login and configuration.** Rules that follow input to a dangerous call do not
   cover those. All four scanners found the command injection, `CAP-08`.

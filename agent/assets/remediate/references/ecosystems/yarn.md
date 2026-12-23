@@ -49,6 +49,10 @@ Yarn project cannot reach `finish` or an `observed_zero` outcome. The outcome
 lists its associations among the current ones; report them as open, never as
 cleared.
 
+## Measure a native fix
+
+There is no native fix step for Yarn. Skip that trial and record it.
+
 ## Apply and verify Yarn work
 
 Do this only for a Yarn project that inspect admitted (see

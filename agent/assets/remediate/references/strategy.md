@@ -82,15 +82,15 @@ hooks and caches. Require permission for network access and dependency changes.
 Preserve the unchanged baseline. Keep the native trial separate from the
 targeted trial so both comparisons start from the same versions.
 
-- Use the fix command in the [manager's card](ecosystems/index.md).
+- Use the native fix in the [manager's card](ecosystems/index.md). Where the
+  card gives none, skip this trial and record that.
 - Avoid force and the overrides a native fix adds by itself; Audit's override
   set is the planned route. Preserve exit status, output, changed
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.
 
-Check the installed graph after a clean install. For npm, run
-`npm ls --all --json` after `npm ci`. Repeat in a separate production install
-with `--omit=dev` on both commands. Investigate invalid edges, unmet peers
+Check the installed graph after a clean install, and again in a separate
+production-only install, with the commands in the manager's card. Investigate invalid edges, unmet peers
 and overrides outside parent ranges even if installation succeeded.
 Trace affected copies to every root. Test the affected callers and compare
 the resolved versions with the lock. Retain disagreements between sources

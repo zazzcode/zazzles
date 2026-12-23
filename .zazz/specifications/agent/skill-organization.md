@@ -26,11 +26,11 @@ A new language is added as new cards and table rows.
 
 ## 4. Slices
 
-| Slice | Branch | Base | Est. counted | Content | Boundary checks |
-|---|---|---|---|---|---|
-| 1 | `audit-remediation-e2e-iteration` | `stage` | 22 | `ecosystems/` folder, grouped `SKILL.md`, installer allowlist, map in `docs/agent/README.md` | Installer suite, installed links, file list |
-| 2 | `remediation-rules-first-run` | slice 1 | 14 | The rules of section 5; npm and pnpm cards filled | Installer suite with a check per rule |
-| 3 | `remediation-card-names` | slice 2 | 60 | `strategy.md` becomes `dependency-upgrades.md`, `sources.md` becomes `code-scan.md` | Installer suite; no link to an old name; an upgraded target's links resolve |
+| Slice | Branch | Base | Prerequisites | Est. counted | Content | Boundary checks |
+|---|---|---|---|---|---|---|
+| 1 | `audit-remediation-e2e-iteration` | `stage` | none | 22 | `ecosystems/` folder, grouped `SKILL.md`, installer allowlist, map in `docs/agent/README.md` | Installer suite, installed links, file list |
+| 2 | `remediation-rules-first-run` | slice 1 | slice 1 | 14 | The rules of section 5; npm and pnpm cards filled | Installer suite with a check per rule |
+| 3 | `remediation-card-names` | slice 2 | slice 2 | 60 | `strategy.md` becomes `dependency-upgrades.md`, `sources.md` becomes `code-scan.md` | Installer suite; no link to an old name; an upgraded target's links resolve |
 
 `stage` is usable after each slice. Slice 3 is separate because it touches many files and adds no rule.
 

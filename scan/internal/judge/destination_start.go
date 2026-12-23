@@ -2,9 +2,12 @@ package judge
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
@@ -16,25 +19,31 @@ const startQuestion = analysispacks.DestinationStartQuestion
 const startUnresolved = "redirect_start_unresolved"
 
 // destinationStart reports a redirect whose destination can be the request's own path: its
-// input origin says so or is not known. The destination is raw, or the scanner stopped only at
-// code that a flow question asks about. A value from the query, the body, a header or a
+// input origin says so or is not known. The destination is raw, or it is known to be a path and
+// the scanner stopped only at code that a flow question asks about. A value from the query, the body, a header or a
 // cookie is the sender's, so those records keep their request and their policy.
 func destinationStart(use analysis.CandidateUse) bool {
 	if use.Kind != "open_redirect_candidate" || use.Redirect == nil {
 		return false
 	}
 	return slices.ContainsFunc(use.CodePaths(), func(p analysis.CommandPath) bool {
-		if p.Protection != "raw" && !(p.Protection == "unknown" && len(p.Controls) == 0 && onlyFlowGaps(use, p.Dependency)) || p.Dependency < 0 || p.Dependency >= len(use.Dependencies) || use.Dependencies[p.Dependency].Source.Kind != "input_source" {
+		if p.Dependency < 0 || p.Dependency >= len(use.Dependencies) || use.Dependencies[p.Dependency].Source.Kind != "input_source" {
 			return false
 		}
+		origin := "unknown"
 		if use.InputFacts != nil {
 			for _, v := range use.InputFacts.Values {
 				if v.Dependency == p.Dependency {
-					return analysispacks.CanHoldOwnPath(v.Origin)
+					origin = v.Origin
 				}
 			}
 		}
-		return true
+		if p.Protection == "raw" {
+			return analysispacks.CanHoldOwnPath(origin)
+		}
+		// Through code that is not followed, only a value that is known to be a path: an unknown
+		// one is often the full address of the request, whose start is this site.
+		return p.Protection == "unknown" && len(p.Controls) == 0 && analysispacks.IsPath(origin) && onlyFlowGaps(use, p.Dependency)
 	})
 }
 
@@ -183,7 +192,24 @@ func senderChoosesStart(a *analysis.Assessment) bool {
 // chooses its start. Every other answer, and none, gives Review, whatever the family answered:
 // a fixed start contradicts control of the whole URL. Nothing is Protected or closed.
 func applyDestinationStart(use analysis.CandidateUse, a *analysis.Assessment) {
-	if a.FindingStatus != "confirmed_vulnerability" || !destinationStart(use) {
+	if a.FindingStatus != "confirmed_vulnerability" || use.Kind != "open_redirect_candidate" || use.Redirect == nil {
+		return
+	}
+	review := func(detail string) {
+		a.FindingStatus, a.Protection, a.Reason = "needs_evidence", "uncertain", detail+"."
+		a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: startUnresolved, Detail: detail, At: use.Sink.Span})
+	}
+	// What the scanner computed about the start comes before what the model answered. It only
+	// takes a Confirmed away: the record stays open, and nothing is Protected by it.
+	if text, settles := literalStart(use); settles == analysispacks.StartKeepsHost {
+		review("The code writes " + strconv.Quote(text) + " at the start of the destination, and no value after this text can name another host")
+		return
+	}
+	if ownAddress(use) {
+		review("The destination is the address of the request itself, which starts with its own scheme and host")
+		return
+	}
+	if !destinationStart(use) {
 		return
 	}
 	detail := "The model did not say whether the sender can choose the start of the destination"
@@ -198,6 +224,108 @@ func applyDestinationStart(use analysis.CandidateUse, a *analysis.Assessment) {
 			detail = "The model answered that the start of the destination is fixed, so this redirect was not shown to leave the site"
 		}
 	}
-	a.FindingStatus, a.Protection, a.Reason = "needs_evidence", "uncertain", detail+"."
-	a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: startUnresolved, Detail: detail, At: use.Sink.Span})
+	review(detail)
+}
+
+// literalStart returns the fixed text that the reader recorded at the start of the
+// destination, and what it settles (analysispacks.LiteralStart). Two recorded texts give none.
+func literalStart(use analysis.CandidateUse) (string, string) {
+	var found []analysis.Evidence
+	for _, e := range use.Context {
+		if e.Kind == analysispacks.DestinationLiteralStart {
+			found = append(found, e)
+		}
+	}
+	if e, ok := one(found); ok {
+		return e.Text, analysispacks.LiteralStart(e.Text)
+	}
+	return "", ""
+}
+
+// ownAddress reports a destination that the reader recorded as the full address of the request.
+func ownAddress(use analysis.CandidateUse) bool {
+	return slices.ContainsFunc(use.Context, func(e analysis.Evidence) bool { return e.Kind == analysispacks.DestinationOwnAddress })
+}
+
+// slashBeforeValue reports a destination that the code starts with slashes only, directly
+// before a request value: between the two stands no name, number or call. A value that starts
+// with a slash or a backslash then names another host, so this text keeps nothing on the site.
+func slashBeforeValue(use analysis.CandidateUse) bool {
+	text, settles := literalStart(use)
+	if settles != analysispacks.StartLeavesHost || strings.Trim(text, "/") != "" {
+		return false
+	}
+	var start analysis.Evidence
+	for _, e := range use.Context {
+		if e.Kind == analysispacks.DestinationLiteralStart {
+			start = e
+		}
+	}
+	sink := use.Sink
+	return slices.ContainsFunc(use.Dependencies, func(d analysis.Dependency) bool {
+		from, to := start.Span.EndByte-sink.Span.StartByte, d.Source.Span.StartByte-sink.Span.StartByte
+		end := d.Source.Span.EndByte - sink.Span.StartByte
+		if d.Source.Kind != "input_source" || d.Source.Span.File != sink.Span.File || start.Span.File != sink.Span.File || from < 0 || to < from || end < to || end >= len(sink.Text) {
+			return false
+		}
+		// The value is written as it is read: nothing is called on it or taken from it.
+		if strings.ContainsRune(".[(-?", rune(sink.Text[end])) {
+			return false
+		}
+		return !strings.ContainsFunc(sink.Text[from:to], func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '(' || r == '_' })
+	})
+}
+
+// startFact reports the evidence of a fact that the scanner computed about the start of a
+// destination. The policy reads it; the model is not asked about it.
+func startFact(e analysis.Evidence) bool {
+	return e.Kind == analysispacks.DestinationLiteralStart || e.Kind == analysispacks.DestinationOwnAddress
+}
+
+// withoutStartFacts copies a record without these facts, for the request. The model answers
+// from the code that it is shown; a fact that only the policy reads would be one more line
+// that it can misread, and a request without it has the same bytes as before the facts
+// existed. The controls of the paths keep pointing at the same evidence.
+func withoutStartFacts(use analysis.CandidateUse) analysis.CandidateUse {
+	if use.Redirect == nil || !slices.ContainsFunc(use.Context, startFact) {
+		return use
+	}
+	remap, context := make([]int, len(use.Context)), make([]analysis.Evidence, 0, len(use.Context))
+	for i, e := range use.Context {
+		if remap[i] = -1; !startFact(e) {
+			remap[i] = len(context)
+			context = append(context, e)
+		}
+	}
+	facts := *use.Redirect
+	facts.Paths = slices.Clone(facts.Paths)
+	for i, p := range facts.Paths {
+		facts.Paths[i].Controls = slices.Clone(p.Controls)
+		for j, at := range p.Controls {
+			if at >= 0 && at < len(remap) {
+				facts.Paths[i].Controls[j] = remap[at]
+			}
+		}
+	}
+	use.Context, use.Redirect = context, &facts
+	if c := use.Completeness; c != nil {
+		// A reader also files the evidence of its context under the kind as a role.
+		completeness := *c
+		completeness.Evidence = maps.Clone(c.Evidence)
+		for role, items := range completeness.Evidence {
+			if kept := slices.DeleteFunc(slices.Clone(items), startFact); len(kept) == 0 && len(items) > 0 {
+				delete(completeness.Evidence, role)
+			} else {
+				completeness.Evidence[role] = kept
+			}
+		}
+		use.Completeness = &completeness
+	}
+	if f := use.InputFacts; f != nil && slices.ContainsFunc(f.Controls, startFact) {
+		// So does the list of what stands around the input.
+		facts := *f
+		facts.Controls = slices.DeleteFunc(slices.Clone(f.Controls), startFact)
+		use.InputFacts = &facts
+	}
+	return use
 }

@@ -280,3 +280,29 @@ func TestCallAroundTheOperation(t *testing.T) {
 		t.Errorf("the request still states it as a blocker: %+v", c)
 	}
 }
+
+// TestUnnamedUnreadHelper: the request names a limited number of calls. An answer about them
+// does not keep a finding when one more call receives the value and was not named.
+func TestUnnamedUnreadHelper(t *testing.T) {
+	u, _ := familyFixtureUse(t, map[string]string{"server.js": `const express=require('express');const app=express();app.get('/go',(req,res)=>{res.redirect('/'+req.query.url)});`}, "open_redirect_candidate")
+	judged := func(u analysis.CandidateUse, calls string) analysis.Assessment {
+		a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.RedirectProtocol, Answers: map[string]string{"destination_control": "path_only", "destination_restriction": "none", "protection_coverage": "incomplete"},
+			Resolutions: []analysis.Resolution{{Question: unreadQuestion, Answer: calls}}}
+		applyPolicy(u, &a)
+		return a
+	}
+	named := withHelper(u, "server.js", unreadHelperCall, true)
+	other := analysis.Gap{Kind: unreadHelperGap, Detail: "a call was not followed", At: analysis.Span{File: "server.js", StartLine: 901, EndLine: 901, StartByte: 91000, EndByte: 91010}}
+	c := *named.Completeness
+	c.Blockers = append(slices.Clone(c.Blockers), other)
+	unnamed := named
+	unnamed.Completeness, unnamed.Gaps = &c, append(slices.Clone(named.Gaps), other)
+	for _, calls := range []string{analysispacks.CallsLeaveValue, analysispacks.CallsStillUnsafe} {
+		if a := judged(named, calls); a.FindingStatus != "confirmed_vulnerability" {
+			t.Fatalf("%s, every call named: %s (%s)", calls, a.FindingStatus, a.Reason)
+		}
+		if a := judged(unnamed, calls); a.FindingStatus != "needs_evidence" || !hasGapKind(a.BlockingGaps, unreadUnresolved) {
+			t.Errorf("%s, one call not named: %s (%s)", calls, a.FindingStatus, a.Reason)
+		}
+	}
+}

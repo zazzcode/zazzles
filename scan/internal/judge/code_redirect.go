@@ -135,6 +135,18 @@ func applyInterpreterPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 			effective = false
 		}
 	}
+	if family == "redirect" && (restriction == "same_site_relative" || restriction == "none" && control == "none") && senderChoosesStart(a) && slashBeforeValue(use) && len(pathBlockers) == 0 &&
+		!slices.ContainsFunc(paths, func(p analysis.CommandPath) bool { return p.Protection != "raw" || len(p.Controls) > 0 }) {
+		// The answer names a restriction, or says that the request controls nothing, and the
+		// scanner recorded a raw value and no control on any path. What
+		// is left is the slash that the code writes before the value, and the scanner computed
+		// that this keeps nothing on the site. With the answer that the sender chooses the start,
+		// the destination has no restriction.
+		restriction, effective = "none", false
+		if control == "none" {
+			control = "path_only"
+		}
+	}
 	if followed && senderChoosesStart(a) {
 		// The family can answer unknown because of the span that the scanner did not follow. The
 		// two questions about it settle the claim: the value passes the span without a check

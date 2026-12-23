@@ -91,6 +91,9 @@ func (f *pythonFlow) pythonInterpreter(n *sitter.Node, q string, fn *sitter.Node
 		u.APIModel = analysispacks.RedirectContract(contract)
 	}
 	u.Context = append(u.Context, m.evidence("sink_binding", fn))
+	if family == "redirect" {
+		u.Context = append(u.Context, f.destinationStartFacts(n, q)...)
+	}
 	guards, guardIndex, derived, names := f.pythonOperandGuards(u, n)
 	f.completePythonOperandClaim(u, n, destination, guards, guardIndex, derived, names, func(u *analysis.CandidateUse, extra map[string][]analysis.Evidence, blockers, coverage []analysis.Gap) *analysis.Completeness {
 		c := parse.SSRFCompleteness(u, extra, blockers, coverage)

@@ -2,6 +2,7 @@ package judge
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -126,5 +127,189 @@ app.get('*',(req,res)=>{res.redirect(HOME + req.originalUrl);});`}, "open_redire
 		if p, err := c.payload(u); err != nil || !strings.Contains(string(p), `const HOME = 'https://site.example';`) {
 			t.Errorf("request %s %v", p, err)
 		}
+	}
+}
+
+// TestDestinationStartComputed: the scanner computes what the fixed text before a value
+// settles, and reads where the destination is the address of the request itself. Both facts
+// take a Confirmed away whatever the model answers, and neither gives Protected.
+func TestDestinationStartComputed(t *testing.T) {
+	py := func(route, body string) map[string]string {
+		return map[string]string{"app.py": "from flask import Flask, redirect, request\napp = Flask(__name__)\n@app.get('" + route + "')\ndef show(page=''):\n    return " + body + "\n"}
+	}
+	php := func(body string) map[string]string { return map[string]string{"go.php": "<?php\n" + body + "\n"} }
+	js := func(body string) map[string]string {
+		return map[string]string{"server.js": `const express=require('express');const app=express();app.get('/go/*',(req,res)=>{` + body + `});`}
+	}
+	const confirmed, review = "confirmed_vulnerability", "needs_evidence"
+	for _, tt := range []struct {
+		name          string
+		files         map[string]string
+		literal       string
+		own           bool
+		want, restric string
+	}{
+		{"python fixed path", py("/read", `redirect("/notes/" + request.args.get("note", ""))`), "/notes/", false, review, "none"},
+		{"python formatted", py("/read", `redirect(f"/notes/{request.args['note']}")`), "/notes/", false, review, "none"},
+		{"python placeholder", py("/read", `redirect("/notes/%s" % request.args["note"])`), "/notes/", false, review, "none"},
+		{"python slash", py("/read", `redirect("/" + request.args.get("note", ""))`), "/", false, confirmed, "none"},
+		{"php fixed path", php(`header('Location: /members/' . $_GET['s'], true, 303);`), "/members/", false, review, "none"},
+		{"php fixed path in a text", php(`header("Location: /members/{$_GET['s']}");`), "/members/", false, review, "none"},
+		{"php host with a slash", php(`header('Location: https://shop.example/' . $_GET['s']);`), "https://shop.example/", false, review, "none"},
+		{"php host without a slash", php(`header('Location: https://shop.example' . $_GET['s']);`), "https://shop.example", false, confirmed, "none"},
+		{"php no text", php(`header('Location: ' . $_GET['s']);`), "", false, confirmed, "none"},
+		{"own address", py("/<path:page>", `redirect(request.url)`), "", true, review, "none"},
+		{"own address, changed", py("/<path:page>", `redirect(request.url.replace("_", "-"), 301)`), "", true, review, "none"},
+		{"own address, text", py("/<path:page>", `redirect(str(request.base_url))`), "", true, review, "none"},
+		{"own address without its start", py("/<path:page>", `redirect(request.url.replace("http://site.example", ""))`), "", false, "", "none"},
+		{"own address with another host", py("/<path:page>", `redirect(request.url.replace(netloc=request.args["h"]))`), "", false, "", "none"},
+		{"slash before a capture", js("res.redirect(`/${req.params[0]}`)"), "/", false, confirmed, "same_site_relative"},
+		{"slash before a changed capture", js("res.redirect(`/${req.params[0].trim()}`)"), "/", false, review, "same_site_relative"},
+		{"slash before a call", js("res.redirect('/' + encodeURI(req.params[0]))"), "/", false, review, "same_site_relative"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			u, _ := familyFixtureUse(t, tt.files, "open_redirect_candidate")
+			if text, _ := literalStart(u); text != tt.literal || ownAddress(u) != tt.own {
+				t.Fatalf("literal %q, own address %v: %+v", text, ownAddress(u), u.Context)
+			}
+			if tt.want == "" {
+				return
+			}
+			for _, start := range []string{analysispacks.SenderChoosesStart, analysispacks.StartFixed} {
+				a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.RedirectProtocol, Answers: map[string]string{"destination_control": "full_url", "destination_restriction": tt.restric, "protection_coverage": "incomplete"},
+					Resolutions: []analysis.Resolution{{Question: startQuestion, Answer: start}}}
+				for _, p := range u.CodePaths() {
+					if p.Protection != "raw" {
+						return // the fact is recorded; a flow question would have to follow this path first
+					}
+				}
+				want := tt.want
+				if start == analysispacks.StartFixed && destinationStart(u) {
+					want = review
+				}
+				if applyPolicy(u, &a); a.FindingStatus != want || a.Protection == "sufficient" {
+					t.Errorf("%s: %s, want %s (%s)", start, a.FindingStatus, want, a.Reason)
+				}
+			}
+		})
+	}
+}
+
+// TestDestinationStartFactsOfAnyReader: the judge reads only the two recorded kinds, so a
+// record of a language that has no reader yet gets the same rules.
+func TestDestinationStartFactsOfAnyReader(t *testing.T) {
+	u, _ := familyFixtureUse(t, map[string]string{"server.js": `const express=require('express');const app=express();app.get('*',(req,res)=>{res.redirect(req.path);});`}, "open_redirect_candidate")
+	judged := func(more ...analysis.Evidence) analysis.Assessment {
+		v := u
+		v.Sink.Span.File = "Main.java"
+		v.Context = append(append([]analysis.Evidence{}, u.Context...), more...)
+		a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.RedirectProtocol, Answers: map[string]string{"destination_control": "path_only", "destination_restriction": "none", "protection_coverage": "incomplete"},
+			Resolutions: []analysis.Resolution{{Question: startQuestion, Answer: analysispacks.SenderChoosesStart}}}
+		applyPolicy(v, &a)
+		return a
+	}
+	if a := judged(); a.FindingStatus != "confirmed_vulnerability" {
+		t.Fatalf("without a fact: %s (%s)", a.FindingStatus, a.Reason)
+	}
+	for _, e := range []analysis.Evidence{
+		{Kind: analysispacks.DestinationLiteralStart, Text: "/members/"},
+		{Kind: analysispacks.DestinationOwnAddress, Text: "request.getRequestURL()"},
+	} {
+		if a := judged(e); a.FindingStatus != "needs_evidence" || !hasGapKind(a.BlockingGaps, startUnresolved) {
+			t.Errorf("%s: %s (%s)", e.Kind, a.FindingStatus, a.Reason)
+		}
+	}
+	// A text that keeps nothing on the site, and two texts, are no reason to take Confirmed away.
+	if a := judged(analysis.Evidence{Kind: analysispacks.DestinationLiteralStart, Text: "/"}); a.FindingStatus != "confirmed_vulnerability" {
+		t.Errorf("slash: %s", a.FindingStatus)
+	}
+	if a := judged(analysis.Evidence{Kind: analysispacks.DestinationLiteralStart, Text: "/a/"}, analysis.Evidence{Kind: analysispacks.DestinationLiteralStart, Text: "/b/"}); a.FindingStatus != "confirmed_vulnerability" {
+		t.Errorf("two texts: %s", a.FindingStatus)
+	}
+}
+
+// TestStartFactsStayOutOfTheRequest: the computed facts are read by the policy only. The
+// request of a record with them has the bytes of the same record without them.
+func TestStartFactsStayOutOfTheRequest(t *testing.T) {
+	for _, files := range []map[string]string{
+		{"app.py": "from flask import Flask, redirect, request\napp = Flask(__name__)\n@app.get('/read')\ndef show():\n    if request.args.get('note') == 'x':\n        return ''\n    return redirect('/notes/' + request.args.get('note', ''))\n"},
+		{"app.py": "from flask import Flask, redirect, request\napp = Flask(__name__)\n@app.get('/<path:page>')\ndef show(page):\n    return redirect(request.url)\n"},
+		{"go.php": "<?php\nheader('Location: /members/' . $_GET['s'], true, 303);\n"},
+		{"server.js": "const express=require('express');const app=express();app.get('/go/*',(req,res)=>{res.redirect(`/${req.params[0]}`)});"},
+	} {
+		u, _ := familyFixtureUse(t, files, "open_redirect_candidate")
+		plain := u
+		plain.Context = slices.DeleteFunc(slices.Clone(u.Context), startFact)
+		if len(plain.Context) == len(u.Context) {
+			t.Fatalf("no fact recorded: %+v", u.Context)
+		}
+		// The reader records a fact before the controls that it finds later; their places move.
+		facts := *u.Redirect
+		facts.Paths = slices.Clone(facts.Paths)
+		for i, p := range facts.Paths {
+			facts.Paths[i].Controls = slices.Clone(p.Controls)
+			for j, at := range p.Controls {
+				facts.Paths[i].Controls[j] = slices.IndexFunc(plain.Context, func(e analysis.Evidence) bool { return e == u.Context[at] })
+			}
+		}
+		plain.Redirect = &facts
+		completeness := *u.Completeness
+		completeness.Evidence = map[string][]analysis.Evidence{}
+		for role, items := range u.Completeness.Evidence {
+			if role != analysispacks.DestinationLiteralStart && role != analysispacks.DestinationOwnAddress {
+				completeness.Evidence[role] = items
+			}
+		}
+		plain.Completeness = &completeness
+		if u.InputFacts != nil {
+			input := *u.InputFacts
+			input.Controls = slices.DeleteFunc(slices.Clone(input.Controls), startFact)
+			plain.InputFacts = &input
+		}
+		c, _ := New("gemini", "", "key")
+		with, err := c.payload(u)
+		without, err2 := c.payload(plain)
+		if err != nil || err2 != nil || string(with) != string(without) || strings.Contains(string(with), analysispacks.DestinationLiteralStart) || strings.Contains(string(with), analysispacks.DestinationOwnAddress) {
+			t.Errorf("%v: requests differ or name a fact (%v %v)", files, err, err2)
+		}
+	}
+}
+
+// TestSlashBeforeValueAgainstNoControl: the family answers that the request controls nothing,
+// and the scanner recorded a raw value directly after a slash. The start answer decides then.
+func TestSlashBeforeValueAgainstNoControl(t *testing.T) {
+	for body, want := range map[string]string{
+		"res.redirect(`/${req.params[0]}/sailings`)": "confirmed_vulnerability",
+		"res.redirect(req.params[0])":                "needs_evidence", // no text that the scanner computed
+	} {
+		u, _ := familyFixtureUse(t, map[string]string{"server.js": `const express=require('express');const app=express();app.get('/go/*',(req,res)=>{` + body + `});`}, "open_redirect_candidate")
+		for start, status := range map[string]string{analysispacks.SenderChoosesStart: want, analysispacks.StartFixed: "needs_evidence"} {
+			a := analysis.Assessment{Status: "completed", QuestionVersion: analysispacks.RedirectProtocol, Answers: map[string]string{"destination_control": "none", "destination_restriction": "none", "protection_coverage": "incomplete"},
+				Resolutions: []analysis.Resolution{{Question: startQuestion, Answer: start}}}
+			if applyPolicy(u, &a); a.FindingStatus != status {
+				t.Errorf("%s with %s: %s, want %s (%s)", body, start, a.FindingStatus, status, a.Reason)
+			}
+		}
+	}
+}
+
+// TestFlowGapNeedsAKnownPath: through code that is not followed, only a value that is known to
+// be a path is asked about. An unknown one can be the full address of the request.
+func TestFlowGapNeedsAKnownPath(t *testing.T) {
+	u, _ := familyFixtureUse(t, map[string]string{"server.js": `const express=require('express');const app=express();app.get('*',(req,res)=>{res.redirect(req.path.toLowerCase());});`}, "open_redirect_candidate")
+	for origin, asked := range map[string]bool{"http.url_path": true, "http.path": true, "http.url": false, "http.original_url": false, "unknown": false, "http.query": false} {
+		v, facts := u, *u.InputFacts
+		facts.Values = append([]analysis.InputValueFact{}, facts.Values...)
+		for i := range facts.Values {
+			facts.Values[i].Origin = origin
+		}
+		v.InputFacts = &facts
+		if destinationStart(v) != asked {
+			t.Errorf("%s: asked %v, want %v", origin, !asked, asked)
+		}
+	}
+	u.InputFacts = nil
+	if destinationStart(u) {
+		t.Error("asked without a recorded origin")
 	}
 }

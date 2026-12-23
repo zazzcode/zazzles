@@ -197,3 +197,20 @@ func TestFollowUpSnapshotRecordsRejectedLateRead(t *testing.T) {
 	}
 	t.Fatal("late follow-up role or exact consumed bytes were lost")
 }
+
+// TestDefinitionsOfEveryReadExtension: a symbol of a file that the scanner reads as JavaScript
+// or TypeScript is looked up whatever its extension is. A language without a pattern, as Go
+// and Java, resolves nothing.
+func TestDefinitionsOfEveryReadExtension(t *testing.T) {
+	s := &snapshot{files: []censusFile{{path: "lib/clean.js", sha: "h", src: []byte("function clean(value) {\n  return value;\n}\n")}}}
+	for _, extension := range []string{".js", ".ts", ".mts", ".cts", ".vue", ".tsx"} {
+		if _, ok := s.resolve("helper_body", "clean", extension); !ok {
+			t.Errorf("%s resolves nothing", extension)
+		}
+	}
+	for _, extension := range []string{".go", ".java"} {
+		if _, ok := s.resolve("helper_body", "clean", extension); ok {
+			t.Errorf("%s resolves a definition of another language", extension)
+		}
+	}
+}

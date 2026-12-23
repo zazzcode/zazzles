@@ -213,7 +213,7 @@ func (c *Client) payloadForm(use analysis.CandidateUse, compact bool) ([]byte, e
 // payloadWith builds the request; resolve false leaves out the resolution
 // questions, the last reduction for a request that does not otherwise fit.
 func (c *Client) payloadWith(use analysis.CandidateUse, compact, resolve bool) ([]byte, error) {
-	payload, err := c.familyPayload(judgedApart(use), compact, resolve)
+	payload, err := c.familyPayload(withoutStartFacts(judgedApart(use)), compact, resolve)
 	if err != nil {
 		return nil, err
 	}

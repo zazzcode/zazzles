@@ -98,12 +98,14 @@ and keeps the rule's poor practice, as every record without a model does. Other 
 `input_helper_unresolved` says that a call gets the request value and that the scanner did not follow what the call does with it. When it would fix the
 outcome, it is a limit in the same way (`unread_helper.go`): the record is sent, an unsafe answer can be a Confirmed vulnerability, and Protected becomes Review.
 Another blocker still holds the record back. `attachUnreadHelpers` adds the calls to the request before the plan, as `unread_helpers`, with the source of a helper when
-the file establishes which code the call runs (`called_code.go`). The question `resolve_unread_calls` (`unread-calls-v1`) asks what the calls let through, and `applyUnreadCalls`
+the file establishes which code the call runs (`called_code.go`). The question `resolve_unread_calls` (`unread-calls-v2`) asks what the calls let through, and `applyUnreadCalls`
 keeps a Confirmed vulnerability for `value_unchanged`, and for `still_unsafe` when code is shown; everything else gives Review with the gap `unread_call_unresolved`. The rule reads the kind of the gap only, so it is the same for every language.
 
 A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the
-start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v2`). `applyDestinationStart` runs after the policy of the
+start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v3`). `applyDestinationStart` runs after the policy of the
 family and reads it only for a Confirmed vulnerability: `sender_chooses_start` keeps it, everything else gives Review with the gap `redirect_start_unresolved`.
+Before the answer it reads two facts that the reader recorded in the context and that the request leaves out: `redirect_literal_start`, the fixed text at the start of the destination, and
+`redirect_own_address`, the full address of the request. When `analysispacks.LiteralStart` computes that no value after the text can change the host, or the destination is the own address, Confirmed becomes Review.
 
 `function_origin_unread` marks the records below a function that the project does not call (entry kind `function`). The request of
 such a record gets one more question: who can set the values of the function (`function_origin.go`). The request shows the values, the lines that hand the function over, its calls

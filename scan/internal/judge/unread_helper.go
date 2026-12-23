@@ -252,9 +252,16 @@ func applyUnreadCalls(use analysis.CandidateUse, a *analysis.Assessment) {
 		return
 	}
 	detail := "It is not known what a call that receives the request value lets through"
+	// The request names at most maxUnreadHelpers calls. An answer is about the calls that it
+	// names, so it settles nothing when one more call receives the value.
+	unnamed := slices.ContainsFunc(helpers, func(g analysis.Gap) bool { return !lookedUp(use, g) })
 	for _, r := range a.Resolutions {
 		if r.Question != unreadQuestion {
 			continue
+		}
+		if unnamed {
+			detail = "The request did not name every call that receives the request value, so the answer about the named ones does not settle what the others let through"
+			break
 		}
 		switch r.Answer {
 		case analysispacks.CallsLeaveValue:

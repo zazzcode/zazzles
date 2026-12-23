@@ -55,7 +55,7 @@ The questions separate destination control (`full_url`, `host`, `path_only`, `fi
 **A redirect to the request's own path.** `redirect(request.path)` on the route `/settings` can only go to `/settings`. On a
 route that accepts any path, a request for `//evil.example` sends the visitor there. The questions above do not tell
 the two apart. When the destination comes from the request's own path or URL, or the scanner does not know which part of the
-request it comes from, the request asks one more closed question, `resolve_destination_start` (`destination-start-v2`):
+request it comes from, the request asks one more closed question, `resolve_destination_start` (`destination-start-v3`):
 can the sender choose the characters at the start of the destination? The model gets the call and the registered route.
 
 | Answer | A finding that would be Confirmed |
@@ -65,6 +65,10 @@ can the sender choose the characters at the start of the destination? The model 
 
 The answer never gives Protected or Not applicable, and it changes no other outcome. A destination from the query, the body, a header or a cookie
 does not get the question.
+
+**What the scanner computes itself.** When the code writes fixed text before the value, the scanner tries attack values after that text and
+reads the result as a browser does. After `/members/` or `https://site.example/` no value can change the host, so the finding is in Review and not
+Confirmed. After `/` or `https://site.example` a value can. The same holds for a redirect to the full address of the request, which starts with the site's own host.
 
 Prefer a small identifier mapped to trusted constant destinations. Otherwise parse and restrict the
 same final URL on every path. Check after decoding and before navigation; an earlier check of a

@@ -77,10 +77,32 @@ func PublicIndexOnly(data []byte) bool {
 				uvIndexes
 				Pip uvIndexes
 			}
+			PipTools map[string]any `toml:"pip-tools"`
 		}
 	}
 	return toml.Unmarshal(data, &result) == nil && result.publicDefaults() &&
-		toml.Unmarshal(data, &settings) == nil && settings.Tool.UV.public() && settings.Tool.UV.Pip.public()
+		toml.Unmarshal(data, &settings) == nil && settings.Tool.UV.public() && settings.Tool.UV.Pip.public() &&
+		publicPipTools(settings.Tool.PipTools)
+}
+
+// publicPipTools reports whether the settings of pip-tools name no index of their own. Names can
+// have underscores, and arguments for pip are not read, so they can hold one.
+func publicPipTools(settings map[string]any) bool {
+	for key, value := range settings {
+		switch strings.ReplaceAll(key, "_", "-") {
+		case "index-url":
+			if address, _ := value.(string); !publicIndex(address) {
+				return false
+			}
+		case "extra-index-url", "find-links", "no-index", "pip-args":
+			return false
+		case "compile", "sync":
+			if table, _ := value.(map[string]any); !publicPipTools(table) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (g *graphReader) addRoots(m declarations, file, workspace string) {

@@ -178,7 +178,7 @@ AI model (owner, 2026-12-16). No rule below names one of them.
    a call whose arguments hold the value, a part of it, its parent or a plain copy (`const c = m.a`), and a call whose result goes on to the operation, also as a method of the
    value (`m.a.clean()`, `m.list.join(' ')`), in the function, inside the operation or in a helper on the way. The gap
    touches the path through the call; a value that the operation also reads beside the result is not held back (first limit below). The name of a method covers no such
-   gap: only a call that is known by its binding, such as `path.join`, `decodeURIComponent` or `Buffer.from`, does. The rest is as in a route. This holds for command, path, SSRF, code, deserialization and redirect; see the known limits.
+   gap when the result of the call goes on to the operation: only a call that is known by its binding, such as `path.join`, `decodeURIComponent` or `Buffer.from`, does. The rest is as in a route. This holds for command, path, SSRF, code, deserialization and redirect; see the known limits.
 8. **The model follows where the scanner cannot.** A dangerous call that no entry reaches and whose value is not fixed in the code becomes a record too, under the function
    that holds it or under the file. It gets the family's question and the same second question, put to the value: "Who can set the value that this call receives?", with the same four answers and the status table of rule 7.
    Go sends the call, its function and the definitions that they use. This settles `this.ctx.query.d` of a base class from a package, a store for the request, and a value that is kept and used later,
@@ -262,6 +262,7 @@ language link here and keep only their own limits.
   - a write that is not recorded as a step of the value: in a helper (`mut(m)`, or `if (!ok(o.a)) o.a = 'x'` there), to an object of the function that holds the value
     (`{ a: clean(m.a), b: m.b }` read by `const { a } = o`, a `Proxy`, a getter), or to a function at the top of the file (`let f = (v) => v; f = norm`);
   - a check in a setter (`this.v = m.a`), and a check of a copy that has the name of another variable of the function;
+  - in a path record, a call named like a method of a response (`send`, `download`, `write`, `end`) that only gets the value: `const r = ctx.send(m.a); if (!r) return`;
   - every call after the first `.query(...)` or `insertOne(...)` of the function.
 
   A guard two helpers before the operation, or before a helper in another file, is shown but not recorded as a guard.

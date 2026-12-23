@@ -351,6 +351,37 @@ func TestJSFunctionEntryShowsTheCheckOfTheProject(t *testing.T) {
 	}
 }
 
+// A value that is read as job.payload.name goes into the calls as any other member does: the
+// same function decides the same as a route handler, and the record shows the same checks.
+func TestJSFunctionEntryFollowsAMemberOfTheMessage(t *testing.T) {
+	const check = "function assertName (n) { if (!/^[a-z]+$/.test(n)) throw new Error('no') }\n"
+	for _, f := range functionEntryFamilies {
+		for _, member := range []string{"job.payload.name", "job.body.name", "job.query.name", "job.payload.user.name", "job.data.name"} {
+			for name, c := range map[string]struct{ source, shown, want string }{
+				"a check behind a helper": {check + "function validate (n) { assertName(n) }\nfunction work (job) { validate(" + member + "); " + fmt.Sprintf(f.call, member) + " }\n",
+					"function assertName", "confirmed_vulnerability"},
+				"a check around the value": {"function esc (n) { return n.trim() }\nfunction work (job) { " + fmt.Sprintf(f.call, "esc("+member+")") + " }\n",
+					"function esc", "confirmed_vulnerability"},
+				"unread code four helpers away": {"function s4 (n) { " + fmt.Sprintf(f.call, "n") + " }\nfunction s3 (n) { if (!clean(n)) return; s4(n) }\nfunction s2 (n) { s3(n) }\nfunction s1 (n) { s2(n) }\nfunction work (job) { s1(" + member + ") }\n",
+					"", "needs_evidence"},
+			} {
+				t.Run(f.kind+"/"+member+"/"+name, func(t *testing.T) {
+					shows := func(u analysis.CandidateUse) bool {
+						return slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return strings.Contains(e.Text, c.shown) })
+					}
+					u := functionEntryStatus(t, c.source+"on(work)\n", f.kind, "unsafe", "cannot_tell")
+					if !shows(u) {
+						t.Fatalf("%s is not shown: %+v", c.shown, u.Context)
+					}
+					if got := u.Assessment.FindingStatus; got != c.want {
+						t.Fatalf("got %s: %+v", got, u.Assessment)
+					}
+				})
+			}
+		}
+	}
+}
+
 // An operation that does not stand directly in the function, or a value that is set in another
 // function, keeps Review: what is checked on the way there is not read, as in a route.
 func TestJSFunctionEntryWithCodeInAnotherFunction(t *testing.T) {

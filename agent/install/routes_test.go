@@ -14,7 +14,7 @@ func TestInstallRemediationRoutes(t *testing.T) {
 		task, card string
 		proof      []string
 	}{
-		{"dependency upgrade", "strategy", []string{"installed graph", "both scopes", "(substitution.md)"}},
+		{"dependency upgrade", "strategy", []string{"installed graph", "both scopes", "(substitution.md#choose-the-replacement)"}},
 		{"library substitution", "substitution", []string{"(migration.md)", "transitive", "both scopes", "(dependencies.md)"}},
 		{"code scan remediation", "sources", []string{"(migration.md)", "scan-compare", "removal", "scan-verify"}},
 		{"refactor sequence", "migration", []string{"independent review", "(behavior.md)", "(sources.md)"}},

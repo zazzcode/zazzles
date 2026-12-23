@@ -2,7 +2,7 @@
 
 ## Support status
 
-The steps are verified on pnpm 11.25.0. On another major version, check each command
+The steps are verified on pnpm 11.25.0 and 12.23.0. On another major version, check each command
 in the installed help first and treat the work as a supervised trial.
 
 ## Files
@@ -13,15 +13,16 @@ overrides.
 
 ## Apply a row without a command
 
-If a row has a command, run it as printed. These steps are for a row whose
-class has a command on other versions but not here (`template_unverified` or
-`template_not_implemented`). A row with `command_conflicts_earlier_row` may use
+Audit prints no pnpm command. Use these steps for every pnpm row, and do not run a pnpm
+command from a capture by an older Audit. A row with `command_conflicts_earlier_row` may use
 them after the earlier row is applied. `opaque_declaration` is changed at its
 source, not here. Run `corepack pnpm --version` in the
 project first. It must equal the `packageManager` pin. If it does not, change
 nothing and hold the row. Keep install scripts off while you change versions.
 
-1. **Upgrade.** Set the row's exact target in every manifest it names, then run
+1. **Upgrade.** Set the row's exact target in every manifest it names, also where the
+   range already admits it. If the list was cut (`action.edits_more`), find the other
+   manifests that declare the package. Then run
    `pnpm install --ignore-scripts`.
 2. **Refresh.** From the project root, with only the set's packages, run
    `pnpm update NAME... --depth Infinity --no-save --ignore-scripts` in a
@@ -35,8 +36,12 @@ nothing and hold the row. Keep install scripts off while you change versions.
 4. **Remove an unused dependency.** Delete its declaration from the manifest the
    row names, then run `pnpm install --ignore-scripts`.
 5. **Check the lock.** Each package is at the row's target and the affected
-   version is gone. Explain every other package that moved. If the target was
-   not reached, hold the row and do not add packages to the command.
+   version is gone. Explain every other package that moved. If the package
+   stayed although its parent's range allows the target: set a temporary
+   [override](#overrides), run `pnpm install --lockfile-only --ignore-scripts`, remove
+   the override and run it again. Keep the result only if the target stays without the
+   override and no other package moved. Otherwise restore the lockfile and list the row
+   under "Not fixed, and why". Do not add packages to the command.
 6. **Check the installed version.** `pnpm why NAME` shows which parents use it.
    Then show the version that the application loads.
 7. **Clean installs.** In a fresh clone, run `pnpm install --frozen-lockfile`,

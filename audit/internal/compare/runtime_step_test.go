@@ -380,6 +380,10 @@ func TestCompareMeasuredPython(t *testing.T) {
 		{"only the audit tool installs both", "requests==2.32.3" + modern + "\n", "requests==2.32.4" + modern + "\n", on("3.14", "3.9.1"), old, nil, "cleared", ""},
 		{"a new marker that no Python here satisfies", "requests==2.32.3\n", "requests==2.32.3; sys_platform == 'win32'\n", old, current, nil, "cleared", ""},
 		{"really removed", "requests==2.32.3\nflask==3.1.3\n", "flask==3.1.3\n", old, current, nil, "cleared", ""},
+		{"only the audit tool moved, no file changed", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + legacy + "\n", on("3.9.2", "3.13.1"), on("3.13.1", "3.13.1"), nil, "inconclusive", ReasonEnvironmentChanged},
+		{"only the audit tool installed it, and the measured Python moved", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + modern + "\n", on("3.9.2", "3.13.1"), on("3.9.2", "3.9.2"), nil, "inconclusive", ReasonEnvironmentChanged},
+		{"the audit tool moved, and a new marker drops it", "requests==2.32.3\n", "requests==2.32.3" + legacy + "\n", on("3.9.2", "3.13.1"), on("3.13.1", "3.13.1"), nil, "cleared", ""},
+		{"another file pins a fixed version", "requests==2.32.5\nrequests==2.32.3" + legacy + "\n", "requests==2.32.5\nrequests==2.32.2" + legacy + "\n", on("3.9.2", "3.13.1"), on("3.9.2", "3.13.1"), nil, "inconclusive", ReasonAmbiguousLineage},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			changed := pythonProject(tc.after, tc.to)

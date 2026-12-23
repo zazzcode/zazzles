@@ -159,6 +159,19 @@ func MarkerActive(marker string, markers *model.PythonMarkers) (active, known bo
 	return model.PythonMarker(marker, detectorEnvironment(markers))
 }
 
+// ToolCanInstall reports whether the audit tool's own Python installs a package with this marker,
+// or can. A version known by its line alone, such as 3.11, stands for every patch of it.
+func ToolCanInstall(marker string, markers *model.PythonMarkers) bool {
+	own := *markers
+	own.Measured = ""
+	environment := detectorEnvironment(&own)
+	if strings.Count(own.Version, ".") == 1 && model.StablePythonVersion(own.Version) {
+		environment["python_version"], environment["python_full_version"] = own.Version, model.LinePrefix+own.Version
+	}
+	active, known := model.PythonMarker(marker, environment)
+	return active || !known
+}
+
 // CopyGraphIn builds the graph in a prebuilt marker environment, such as a projected one. The
 // environment is applied after the lock's own binding, so a lock's recorded interpreter never
 // replaces it. The caller's map is not changed.

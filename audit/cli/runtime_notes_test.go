@@ -224,6 +224,7 @@ func TestCompareMeasuredPythonBundles(t *testing.T) {
 	const spaced = "requests == 2.32.3 ; python_version < '3.10'\n"
 	const newOnly = "requests==2.32.4; python_version >= '3.12'\n"
 	const onlyTool, onlyApp = "; python_version < '3.12'\n", "; python_version >= '3.12'\n"
+	const latePatch = "; python_full_version >= '3.11.3' and python_version < '3.12'\n"
 	older := strings.Replace(vulnerable, "2.32.3", "2.32.2", 1)
 	bundle := func(tool, measured, pins, report string) string {
 		record := filepath.Join(t.TempDir(), "runtime.json")
@@ -241,6 +242,7 @@ func TestCompareMeasuredPythonBundles(t *testing.T) {
 		{"only the audit tool installs it, still affected", bundle("3.11.4", "3.13.1", "requests==2.32.2"+onlyTool, older), bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), "remaining", ""},
 		{"only the audit tool installs it, fixed", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), bundle("3.11.4", "3.13.1", "requests==2.32.4"+onlyTool, fixed), "cleared", ""},
 		{"only the audit tool installs it, no file changed", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, nothing), "inconclusive", compare.ReasonFeedOmissionSameVersion},
+		{"only a later patch of the audit tool's line installs it", bundle("3.11", "3.13.1", "requests==2.32.2"+latePatch, older), bundle("3.11", "3.13.1", "requests==2.32.3"+latePatch, vulnerable), "remaining", ""},
 		{"left out before, then audited", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyApp, nothing), bundle("3.13.1", "3.13.1", "requests==2.32.3"+onlyApp, vulnerable), "inconclusive", compare.ReasonBeforeUnitUnknown},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

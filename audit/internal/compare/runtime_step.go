@@ -100,19 +100,21 @@ func sameOnBoth(p *Project, u *unit, before, after *model.PythonMarkers) bool {
 
 // droppedByMarker reports whether a package without a unit in the changed state is still listed
 // there with a marker that the runtime before could satisfy, so that only the other runtime left it
-// out.
+// out. For a release that only the audit tool installed before, that is the tool's own Python too.
 func (b *builder) droppedByMarker(g group) bool {
 	if b.pp.Ecosystem != "python" || len(g.before) == 0 || b.pp.Before.p.Runtime == b.pp.After.p.Runtime {
 		return false
 	}
+	u := g.before[0]
 	var before model.PythonMarkers
 	readable := json.Unmarshal([]byte(b.pp.Before.p.Runtime), &before) == nil
+	toolOnly := slices.Contains(toolOnlyVersions(b.pp.Before.p)[u.name], u.version)
 	return slices.ContainsFunc(b.pp.After.p.Pins, func(pin python.FlatEntry) bool {
-		if pin.Name != g.before[0].name {
+		if pin.Name != u.name {
 			return false
 		}
 		active, known := python.MarkerActive(pin.Marker, &before)
-		return !readable || !known || active
+		return !readable || !known || active || toolOnly && python.ToolCanInstall(pin.Marker, &before)
 	})
 }
 
@@ -124,18 +126,10 @@ func toolOnlyVersions(p *Project) map[string][]string {
 	if p.Ecosystem != "python" || json.Unmarshal([]byte(p.Runtime), &measured) != nil || measured.Measured == "" {
 		return nil
 	}
-	tool := measured
-	tool.Measured = ""
-	if strings.Count(tool.Version, ".") == 1 {
-		// Any patch of the line decides a python_version marker.
-		tool.Version += ".0"
-	}
 	out := map[string][]string{}
 	for _, pin := range p.Pins {
-		if active, known := python.MarkerActive(pin.Marker, &measured); active || !known || pin.Version == "" {
-			continue
-		}
-		if active, known := python.MarkerActive(pin.Marker, &tool); active || !known {
+		active, known := python.MarkerActive(pin.Marker, &measured)
+		if !active && known && pin.Version != "" && python.ToolCanInstall(pin.Marker, &measured) {
 			out[pin.Name] = append(out[pin.Name], pin.Version)
 		}
 	}

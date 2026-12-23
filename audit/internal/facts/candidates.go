@@ -64,6 +64,15 @@ type candidateSearch struct {
 	projectionMemo    map[string]*Projection
 	projectionLookups int
 	projectionLimits  map[string]bool
+	// sorted holds the release list of each snapshot that was sorted, by the address of its
+	// releases. A plan search asks for the same long lists thousands of times.
+	sorted map[uintptr]sortedReleases
+}
+
+// sortedReleases keeps the releases too, so that no other map gets their address.
+type sortedReleases struct {
+	releases map[string]Release
+	versions []string
 }
 
 type archiveKey struct{ location, version string }
@@ -128,7 +137,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 		}
 		search.osv = candidateOSV(project)
 		search.exactFixes = candidateExactFixes(project)
-		search.advisoryOSV = candidateAdvisoryOSV(project)
+		search.advisoryOSV = candidateAdvisoryOSV(project, search.policy)
 		search.keepTagRanges = project.Ecosystem == "python"
 		*result.EdgeGaps = search.edgeGaps(project)
 		for _, gap := range *result.EdgeGaps {
@@ -600,13 +609,22 @@ func (s *candidateSearch) changeSize(from, to string) string {
 	return model.VersionChange(from, to)
 }
 
+// versions returns the snapshot's releases from the lowest to the highest. Callers only read it.
 func (s *candidateSearch) versions(snapshot ReleaseSnapshot) []string {
-	if s.policy != nil {
-		return slices.SortedFunc(maps.Keys(snapshot.Releases), func(a, b string) int {
-			return cmp.Or(s.policy.Compare(a, b), cmp.Compare(a, b))
-		})
+	address := reflect.ValueOf(snapshot.Releases).Pointer()
+	if saved, ok := s.sorted[address]; ok && len(saved.versions) == len(snapshot.Releases) {
+		return saved.versions
 	}
-	return slices.SortedFunc(maps.Keys(snapshot.Releases), model.CompareVersions)
+	compare := model.CompareVersions
+	if s.policy != nil {
+		compare = func(a, b string) int { return cmp.Or(s.policy.Compare(a, b), cmp.Compare(a, b)) }
+	}
+	versions := slices.SortedFunc(maps.Keys(snapshot.Releases), compare)
+	if s.sorted == nil {
+		s.sorted = map[uintptr]sortedReleases{}
+	}
+	s.sorted[address] = sortedReleases{snapshot.Releases, versions}
+	return versions
 }
 
 func (s *candidateSearch) newer(from, to string) bool {

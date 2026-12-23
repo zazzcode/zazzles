@@ -685,6 +685,13 @@
           "items": {
             "type": "string"
           }
+        },
+        "above_last_affected": {
+          "description": "Advisories without a fixed release whose range ends below the target.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LastAffected"
+          }
         }
       },
       "required": [
@@ -1006,6 +1013,10 @@
           "items": {
             "$ref": "#/$defs/OSVRange"
           }
+        },
+        "record": {
+          "description": "The alias whose own OSV record holds this entry; absent for the detail's record.",
+          "type": "string"
         }
       },
       "required": [
@@ -1063,6 +1074,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Reference"
+          }
+        },
+        "alias_records": {
+          "description": "Aliases whose own OSV records were looked up, because the detail's record names no fixed release for the installed version.",
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       },
@@ -2355,6 +2373,25 @@
       "required": [
         "manifest",
         "name"
+      ],
+      "additionalProperties": false
+    },
+    "LastAffected": {
+      "description": "An advisory with the last version its captured OSV range affects.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The advisory ID.",
+          "type": "string"
+        },
+        "last_affected": {
+          "description": "The last affected version below the target.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "last_affected"
       ],
       "additionalProperties": false
     },

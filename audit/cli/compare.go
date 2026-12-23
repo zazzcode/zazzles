@@ -21,6 +21,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
+	"github.com/zazzcode/zazzles/audit/internal/run"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
@@ -45,6 +46,10 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&advisory, "advisory", "", "with --format evidence or html, print the tracking of one advisory ID or alias")
 	fs.StringVar(&library, "library", "", "with --format evidence or html, print the tracking of one library, NAME[@ECOSYSTEM]")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		if errors.Is(err, flag.ErrHelp) && helpFlag(args[0]) {
+			fmt.Fprintln(stderr, compareUsage)
+			return exitOK
+		}
 		return compareFailure(stderr, usageFailure("usage", compareUsage))
 	}
 	if err := validateCompareFlags(fs, before, after, parent, format, row, advisory, library); err != nil {
@@ -81,7 +86,18 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 			return compareFailure(stderr, sideFailure("parent", err))
 		}
 	}
-	pair, delta, result, err := runCompareDelta(bs, as, o, canonical)
+	// The objective is resolved against the baseline before the steps of a chain are computed.
+	pair, err := bindSides(bs, as, o, canonical)
+	if err != nil {
+		return compareFailure(stderr, err)
+	}
+	var steps []computed
+	if parent != "" {
+		if steps, err = chainSteps(before, parent, after); err != nil {
+			return compareFailure(stderr, err)
+		}
+	}
+	delta, result, err := comparePair(pair, steps...)
 	if err != nil {
 		return compareFailure(stderr, err)
 	}
@@ -89,7 +105,7 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	switch {
 	case evidenceFormat(format):
 		req := evidenceRequest{before: before, after: after, parent: parent, format: format, advisory: advisory, library: library}
-		data, err := comparisonEvidence(req, computed{pair, delta, result})
+		data, err := comparisonEvidence(req, computed{pair, delta, result}, steps...)
 		if err != nil {
 			return compareFailure(stderr, err)
 		}
@@ -152,27 +168,48 @@ func runCompare(before, after *compare.Side, o *compare.Objective, canonical []b
 // runCompareDelta binds, compares and renders two loaded sides, and returns the bound pair and
 // the computed delta the comparison evidence reads beside the rendered result.
 func runCompareDelta(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Pair, *compare.Delta, *compare.Result, error) {
+	pair, err := bindSides(before, after, o, canonical)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	delta, result, err := comparePair(pair)
+	return pair, delta, result, err
+}
+
+func bindSides(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Pair, error) {
 	pair, err := compare.Bind(before, after, o, canonical)
 	if err != nil {
 		var ie *compare.InputError
 		if errors.As(err, &ie) {
-			return nil, nil, nil, bundleFailure(ie.Code, entry{"message", ie.Message})
+			return nil, bundleFailure(ie.Code, entry{"message", ie.Message})
 		}
-		return nil, nil, nil, objectiveFailure(err)
+		return nil, objectiveFailure(err)
 	}
-	delta, err := compare.Compare(pair)
+	return pair, nil
+}
+
+// comparePair compares and renders a bound pair. With the two steps of a chain, the pair is its
+// whole stack.
+func comparePair(pair *compare.Pair, steps ...computed) (*compare.Delta, *compare.Result, error) {
+	var delta *compare.Delta
+	var err error
+	if len(steps) == 2 {
+		delta, err = compare.CompareChain(pair, steps[0].delta, steps[1].delta)
+	} else {
+		delta, err = compare.Compare(pair)
+	}
 	if err != nil {
-		return nil, nil, nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
+		return nil, nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
 	}
 	result, err := compare.Render(delta)
 	if err != nil {
 		var le *compare.LimitError
 		if errors.As(err, &le) {
-			return nil, nil, nil, bundleFailure("comparison_limit", entry{"message", le.Message})
+			return nil, nil, bundleFailure("comparison_limit", entry{"message", le.Message})
 		}
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
-	return pair, delta, result, nil
+	return delta, result, nil
 }
 
 func compareFailure(stderr io.Writer, err error) int {
@@ -264,7 +301,7 @@ func loadSide(dir string) (*compare.Side, error) {
 		return nil, err
 	}
 	side := &compare.Side{AuditVersion: f.AuditVersion, Scope: f.Scope, FailOn: f.FailOn, AdvisoryDetails: f.AdvisoryDetails,
-		DiscoveryIncomplete: f.DiscoveryIncomplete}
+		DiscoveryIncomplete: f.DiscoveryIncomplete, DiscoveryUnlocated: f.DiscoveryIncomplete && !run.DiscoveryGapsNamed(f.Limits)}
 	findingsRef, err := readFindingsEvidence(q)
 	if err != nil {
 		return nil, err
@@ -421,6 +458,14 @@ func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun) 
 		for _, a := range l.Advisories {
 			adv := compare.Advisory{IDs: a.IDs, Severity: a.Severity, Affected: a.Affected,
 				FixVersions: a.FixVersions, Source: a.Source, Title: a.Title, URL: a.URL}
+			if adv.Affected == "" && a.Source == run.PipAudit && !slices.ContainsFunc(a.FixVersions, func(fix string) bool {
+				order, known := model.ComparePythonVersions(fix, l.Version)
+				return !known || order > 0
+			}) {
+				// pip-audit gives no range. Without a later fixed release, only OSV says where it ends.
+				// OSV-Scanner has its own range, but findings.json does not hold it.
+				adv.Affected = facts.PythonAdvisoryRange(versionPolicy(p.Ecosystem), everyAliasRead(p.Ecosystem, l, a))
+			}
 			if a.Ordering != nil {
 				adv.Band = a.Ordering.Band
 			}
@@ -478,6 +523,7 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 		}
 		sp.Graph, sp.GraphReason, sp.EdgesAvailable = &graph, "", true
 		sp.Provided = composerProvided(b.Raw[pr.Lock.Path])
+		sp.BranchCommits = composerBranchCommits(b.Raw[pr.Lock.Path])
 	case p.Ecosystem == "python":
 		var declarations pythonDeclarations
 		if ref := pr.PythonDeclarations; ref != nil {
@@ -548,8 +594,36 @@ type composerProvides struct {
 	Provide map[string]string `json:"provide"`
 }
 
-// checkReplayedFindings compares the project facts a comparison reads (status, reason, lockfile,
-// inputs and libraries with their advisories) between the saved findings and those replayed from
+// composerBranchCommits lists the source and archive commits of the packages locked on a branch, by
+// Composer's own rule: dev-main or 2.x-dev. A production audit does not check dev-main in packages-dev,
+// so it can be complete with one. The lock already passed its reader; a malformed origin leaves no commit.
+func composerBranchCommits(lock []byte) []string {
+	type origin struct {
+		Reference string `json:"reference"`
+	}
+	type locked struct {
+		Name    string `json:"name"`
+		Version string `json:"version"`
+		Source  origin `json:"source"`
+		Dist    origin `json:"dist"`
+	}
+	var doc struct {
+		Packages    []locked `json:"packages"`
+		PackagesDev []locked `json:"packages-dev"`
+	}
+	_ = json.Unmarshal(lock, &doc)
+	var commits []string
+	for _, p := range append(doc.Packages, doc.PackagesDev...) {
+		if version := strings.ToLower(p.Version); strings.HasPrefix(version, "dev-") || strings.HasSuffix(version, "-dev") {
+			commits = append(commits, strings.ToLower(p.Name)+" "+p.Source.Reference+" "+p.Dist.Reference)
+		}
+	}
+	slices.Sort(commits)
+	return commits
+}
+
+// checkReplayedFindings compares the facts a comparison reads (each project's status, reason, lockfile,
+// inputs and libraries with their advisories, and the gaps of discovery) between the saved findings and those replayed from
 // the raw evidence.
 func checkReplayedFindings(raw string, saved model.Findings) error {
 	b, err := readBundle(raw)
@@ -574,7 +648,10 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 	}
 	want, err1 := project(replayed)
 	got, err2 := project(saved)
-	if err1 != nil || err2 != nil || !bytes.Equal(want, got) {
+	// A clear by a runtime step also reads whether discovery was complete and its limits name each gap.
+	discovery := saved.DiscoveryIncomplete == replayed.DiscoveryIncomplete &&
+		run.DiscoveryGapsNamed(saved.Limits) == run.DiscoveryGapsNamed(replayed.Limits)
+	if err1 != nil || err2 != nil || !bytes.Equal(want, got) || !discovery {
 		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "findings.json does not match the findings derived from the raw evidence"})
 	}
 	return nil

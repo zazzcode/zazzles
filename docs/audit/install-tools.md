@@ -2,7 +2,7 @@
 
 [Dependency Audit](README.md)
 
-[Node.js](#nodejs-npm-and-pnpm) · [Yarn](#yarn) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [CI setup](guides/ci.md#github-actions)
+[Node.js](#nodejs-npm-and-pnpm) · [Yarn](#yarn) · [Python](#python) · [OSV-Scanner](#osv-scanner) · [PHP](#php-and-composer) · [Trusted folders](#trusted-folders) · [CI setup](guides/ci.md#github-actions)
 
 ## Every user
 
@@ -22,13 +22,70 @@ CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
 
 The tool check lists executable paths, default versions, tested status and support
 for required flags. Install only the tools for the [inputs you want to audit](guides/running.md#choose-an-input).
-A missing tool for another ecosystem is expected. Use trusted absolute directories
-on `PATH`. A project pin can change the effective version, and a captured invocation
+A missing tool for another ecosystem is expected. Audit uses a tool only from a
+[trusted folder](#trusted-folders) on `PATH`. A project pin can change the effective version, and a captured invocation
 can confirm a flag omitted from a tested tool's help.
 
 Run Audit commands from the Zazzles checkout. Run commands that prepare the
 application's lockfile or package manager in the trusted application checkout.
 Once the required tools are available, [run your first audit](README.md#first-steps).
+
+## Trusted folders
+
+Audit runs the tools it finds, so it takes them only from folders on `PATH` that other accounts
+cannot change:
+
+- The `PATH` entry is an absolute path and is not inside the audited project.
+- Only the owner can write to the folder and to the tool's file.
+
+Homebrew's shared folder, such as `/opt/homebrew/bin`, is often writable for a group. Then Audit
+does not use a tool there, although your shell does. `audit tools` says "it is installed, but not
+used because other accounts can write to its folder", and names the folder on standard error.
+Installing the tool again with Homebrew does not help. **Do not change the rights of Homebrew's
+folder.** Choose one of these instead. With a source checkout, write `./bin/audit` for `audit`.
+
+### Use the tool's own folder
+
+When the file itself is in a folder that passes the check, the message names that folder. With
+Homebrew you can also name it yourself. This holds for the current shell only:
+
+```bash
+export PATH="$(brew --prefix composer)/bin:$(brew --prefix php)/bin:$PATH"
+audit tools
+```
+
+### Make a private folder
+
+```bash
+mkdir -p "$HOME/audit-tools" && chmod 700 "$HOME/audit-tools"
+install -m 0755 "$(command -v composer)" "$HOME/audit-tools/composer"
+ln -s "$(command -v php)" "$HOME/audit-tools/php"
+export PATH="$HOME/audit-tools:$PATH"
+audit tools
+```
+
+- **Copy** a tool that is a single file, such as Composer or OSV-Scanner. To update the copy, copy the
+  new file by its full path, such as `"$(brew --prefix)/bin/composer"`: `command -v` now finds the copy.
+- **Link** a program that needs its other files, such as PHP.
+- **pip-audit** needs its Python packages. Use a virtual environment. If your shell creates files that
+  a group can write to, run `umask 022` first:
+
+```bash
+mkdir -p "$HOME/audit-tools" && chmod 700 "$HOME/audit-tools"
+python3 -m venv "$HOME/audit-tools/pip-audit"
+"$HOME/audit-tools/pip-audit/bin/pip" install 'pip-audit==2.10.1' filelock
+export PATH="$HOME/audit-tools/pip-audit/bin:$PATH"
+audit tools
+```
+
+### What you still trust
+
+Audit checks the folder on `PATH`, the tool's file and that file's rights. It does not check the
+folders above them or the libraries that the tool loads. A link, a Homebrew formula folder and a
+virtual environment made with Homebrew's Python still use Homebrew's files. An account that can write
+to Homebrew's folders could replace them. A copy cuts this only for the copied file. On a computer
+that you share with people you do not trust, install the tools from their publishers into a folder of
+your own.
 
 ## By ecosystem
 
@@ -170,6 +227,7 @@ has not activated the environment. Open `audit-python/report.html` to review per
 
 | Symptom | Check |
 | --- | --- |
+| Tool installed, but not used | Its folder is not a [trusted folder](#trusted-folders). |
 | Tool missing on `PATH` | Check `command -v` in the shell that starts Audit, or use `conda run` for pip-audit. |
 | Tool version is `untested` | Use a tested version to reproduce audit findings. Audit requires the relevant help flags. |
 | `requirements not pinned` | Check the reported file and line. Compile a pinned input in a trusted checkout. |
@@ -201,7 +259,7 @@ check that none was skipped. A version whose help does not show that flag leaves
 `failed` with `osv-scanner audit flag support is unverified for a Yarn project, which needs
 --all-packages`; Python projects do not need it.
 
-- **macOS**. Run `brew install osv-scanner`, then check `osv-scanner --version`. Homebrew can
+- **macOS**. Run the Go command below, or `brew install osv-scanner`, then check `osv-scanner --version`. Homebrew can
   install a newer release than the tested one. `audit tools` marks it `untested`.
 - **macOS 27**. The Homebrew build can stop at startup with `SIGSEGV` in `go-m1cpu`. Build the
   tested release without C code instead, and put `$(go env GOPATH)/bin` before Homebrew on
@@ -230,7 +288,9 @@ For remediation work, use **Composer 2.11.4**. Bound capture was qualified with
 that version on macOS arm64. Audit reports incomplete coverage for live runs
 with an unverified Composer version.
 
-- **macOS**. Run `brew install composer`. Homebrew supplies PHP as a dependency.
+- **macOS**. Run `brew install composer`; Homebrew supplies PHP as a dependency. Audit often cannot
+  use Homebrew's shared folder: see [trusted folders](#trusted-folders). Or use the
+  [Composer downloads ↗](https://getcomposer.org/download/).
 - **Linux**. Install PHP CLI, the required extensions and your distribution's Composer package,
   for example `sudo apt install php-cli php-curl composer`. Check the Composer version. If
   your distribution carries a different release, use the official installation instructions
@@ -248,13 +308,8 @@ composer --version
 ./bin/audit tools
 ```
 
-If Homebrew's shared `bin` directory is group-writable, put the formula directories on PATH
-for the audit so the tool check can use the installed executables.
-
-```bash
-export PATH="$(brew --prefix composer)/bin:$(brew --prefix php)/bin:$PATH"
-./bin/audit tools
-```
+If the message says that Composer or PHP is installed but not used, see
+[trusted folders](#trusted-folders).
 
 Look for `composer` with version `2.11.4`, `tested`, and `audit flags: supported`.
 A PHP-only run needs PHP and Composer. The tools listing also checks other ecosystems.

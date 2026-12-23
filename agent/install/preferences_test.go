@@ -215,7 +215,7 @@ func TestStandardsReadmeStarter(t *testing.T) {
 		"a file the index does not list is not used, except `project-preferences.md`, which agents always read",
 		"to stop using a preference, set it back to `not decided`",
 		"these links stop working if zazzles is removed",
-		"an upgrade adds starter files that are missing", "never changes a file that already exists",
+		"an upgrade adds starter files that are missing", "never changes a file that you edited",
 		"review the routes", "verify, rollback and remove leave this folder as it is",
 		"the guide decides whether the weakness is gone",
 		"the standard decides how this project does the repair",

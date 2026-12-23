@@ -251,6 +251,18 @@ func TestPythonRecommendationInputs(t *testing.T) {
 					t.Fatalf("unverified host configuration accessed PyPI or produced a candidate: %+v", result)
 				}
 			}
+			if tc.file == "requirements.txt" {
+				// The index of a private package can stand in pyproject.toml only.
+				for i, settings := range []string{"[tool.uv.pip]\nindex-url", "[tool.pip-tools]\nindex-url", "[[tool.uv.index]]\nurl"} {
+					put(t, filepath.Join(target, "pyproject.toml"), []byte(settings+" = \"https://python.example.com/simple\"\n"))
+					held := filepath.Join(dir, fmt.Sprint("private", i))
+					expect(t, 0, env, append(slices.Clone(args), "--out", held)...)
+					result := readRecommendationCompanion(t, held).Candidates[0].Assessments[0].Results[0]
+					if result.Status != "unknown" || result.Reason != "registry_ineligible" || calls != captured {
+						t.Fatalf("%s: the name of a private package went to PyPI: %+v", settings, result)
+					}
+				}
+			}
 			env.publicPyPIDefaults = func(string) bool {
 				t.Fatal("raw replay consulted host registry configuration")
 				return false

@@ -85,6 +85,33 @@ git check-ignore -v .zazzles/runs/example.json .zazzles/ephemeral/note.md
 git ls-files --cached --others --exclude-standard -- .zazzles/specs/
 ```
 
+## Keep private files out of container images
+
+A Docker build that copies the project folder, for example with `COPY . .`,
+also copies the installed tools and the private run records under `.zazzles/`.
+Git ignore rules do not apply to it. The installer does not change your
+`.dockerignore`. Add these lines yourself, in the folder that you build from.
+When the application is in a subfolder of it, put that path in front, such as
+`web/.zazzles/`:
+
+```text
+.zazzles/
+.agents/
+```
+
+First check that the image needs nothing from these folders:
+
+```sh
+git grep -nE '\.(zazzles|agents)' -- ':!.zazzles' ':!.agents'
+```
+
+A hit in application code, a build script or a Dockerfile, for example a step
+that reads a file from `.zazzles/`, needs an exception: write `.zazzles/*` in
+place of `.zazzles/`, and after it a line such as `!.zazzles/policies/`. Then
+build the image and run its checks. If a Dockerfile has a `.dockerignore` file of its own,
+such as `Dockerfile.dockerignore`, add the lines there too. Images that were
+built before still contain the files.
+
 ## Keep refactor specifications in the target
 
 Use [zazzles-spec-builder](../../agent/assets/zazzles-spec-builder/SKILL.md)
@@ -106,9 +133,13 @@ work, the draft PR is the owner review gate. A preserved template does
 not create a new approval requirement. Respect explicit target rules.
 Commit these files with the target repository. Keep run artifacts private.
 
-The installer preserves existing regular files, including customized guides
-and indexes. It rejects symbolic links and incompatible file types at the
-starter paths. An update restores missing starter documents. Verification,
+The installer preserves every file that you changed, including guides and
+indexes. It rejects symbolic links and incompatible file types at the
+starter paths. An update restores missing starter documents. It replaces a
+document only when it still has an earlier starter text word for word, and
+prints `update`. A document that you changed is never overwritten: the installer
+prints `keep` with its path, so that you can compare it with the current
+starter. Verification,
 rollback and removal leave target specifications alone. Review the target's
 own Git ignore rules before committing.
 
@@ -130,8 +161,8 @@ repair rule or switch off verification. Set conventions for your
 architecture, tools, directories and tests in these files. Add a file and
 route it by path or activity in `index.yaml` following the
 [customization example](../../agent/assets/remediate/references/project-settings.md#customize-project-standards).
-When an upgrade adds standards beside an existing index, the installer asks
-you to review the routes and leaves that index intact. Add a route for the
+When an upgrade adds standards beside an index that you edited, the installer
+asks you to review the routes and leaves that index intact. Add a route for the
 new file yourself. Agents read `project-preferences.md` whether or not the
 index lists it; its route serves tools that read only the index:
 
@@ -145,13 +176,14 @@ index lists it; its route serves tools that read only the index:
     purpose: How this team writes code. Read first. Not decided means follow the project.
 ```
 
-An upgrade never replaces a standard that already exists, edited or not. No package is selected or installed by these templates.
+An upgrade never replaces a standard that you edited. It renews one that still
+has an earlier starter text. No package is selected or installed by these templates.
 These files and other project instructions can set stricter rules than the Agent's default for
 override rows and unreferenced removal; see
 [choose and review a candidate](how-it-works.md#choose-and-review-a-candidate).
 
 The installer seeds missing project settings, field names and standards.
-Existing regular files survive updates, rollback and removal.
+Files that you edited survive updates. Rollback and removal leave all of these files as they are.
 
 The sensitive field names are in `.zazzles/policies/pii-redacted-fields.yaml`.
 The Agent masks these fields, and Code Scan reports log calls that write them.

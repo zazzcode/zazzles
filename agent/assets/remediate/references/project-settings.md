@@ -30,7 +30,8 @@ change. Link the applicable rule in the PR and commit it with the target.
 Fresh installs seed a README for the folder, team preferences, and rules for
 logging, validation, query binding, document queries, text output and writing
 tests, the last with one more file for each language.
-Updates restore missing starter files and preserve existing files. Review new
+Updates restore missing starter files, renew a starter that nobody changed,
+and keep and name every other file. Review new
 routes against a customized index. A file outside the index is inactive,
 except `project-preferences.md`, which is always read. To retire a topic
 starter, remove its route and preserve the project's decision.

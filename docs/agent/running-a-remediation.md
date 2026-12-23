@@ -661,8 +661,8 @@ package. Inspect the installed tree and exercise the affected callers too.
 | State | Interpretation |
 |---|---|
 | `unchanged_control` | The tree or lock inventory stayed the same. It demonstrates no upgrade. |
-| `findings_present` | Current associations remain. Review new, remaining and inconclusive transitions. |
-| `inconclusive` | The evidence cannot explain every original association or affected version. |
+| `findings_present` | Current associations remain, or an install holds an affected copy (`installed_affected`). Review new, remaining and inconclusive transitions. |
+| `inconclusive` | The evidence cannot explain every original association or affected version, or an installed copy cannot be judged (`installed_unknown`). |
 | `observed_zero` | No current findings were observed and the original affected versions left the checked locks. |
 
 Inspect `current_associations` for the exact project, copy, advisory, scope
@@ -684,7 +684,8 @@ side, has an entry.
   proof of a repair. The list can miss installed copies, for example inside
   another package, behind a linked folder or from outside a registry. The
   advisory can have more ranges than the one shown, and another advisory can
-  affect a listed version. Check the installed tree.
+  affect a listed version. [List an install](#list-what-an-install-contains)
+  to settle it.
 - `some`: a listed version is in the range, or the changed capture still reports
   this advisory for a copy of the package. When it is no longer reported, check
   whether the advisory has corrected its range since the first capture.
@@ -705,6 +706,85 @@ upgrade removes. Audit cannot see them.
 
 Only the signed final check can complete a run. An empty lock entry alone
 cannot establish runtime removal.
+
+## List what an install contains
+
+A lockfile need not show every copy of a package. A package can carry copies
+inside its own folder, and a linked folder can hold another package than the
+lockfile says. `remediate installed` lists the packages that an install put on
+disk, read from their `package.json` files. It supports npm lockfiles 2 and 3
+and pnpm lockfile 9.
+
+Install a clean checkout of the commit in a throwaway container. Give it no
+secrets and turn install scripts off where the project allows it. Do not leave
+out development packages. For npm:
+
+```sh
+commit=$(git -C "$repo" rev-parse HEAD)
+git clone --no-checkout "$repo" "$work/install"
+git -C "$work/install" checkout --detach "$commit"
+docker run --rm -v "$work/install:/app" -w /app node:26-bookworm-slim \
+  npm ci --ignore-scripts --cache /tmp/npm
+cat > "$work/install.json" <<'JSON'
+{"project": "npm:.", "platform": "linux/arm64 glibc", "runtime": "node 26",
+ "command": "npm ci --ignore-scripts", "scripts": "off"}
+JSON
+"$tool" installed "$repo" "$commit" "$work/install" "$work/install.json" > "$work/installed.json"
+jq '{complete, reasons, not_installed, lock_differs}' "$work/installed.json"
+```
+
+For pnpm, install with `pnpm install --frozen-lockfile --ignore-scripts` and
+keep the store's links inside the checkout, which is the default. State the
+platform and runtime of the container, not of your computer: nothing can check
+them. The command itself installs nothing, runs no project code and only reads
+the checkout. It refuses a checkout whose manifests, lockfile, settings or
+installed local folders differ from the commit.
+
+`packages` has the name, version, path and position of each package.
+`installed` is a package in its own folder; `inside` is a manifest elsewhere in
+a package, such as a copy in its `dist` folder. An empty version means that no
+valid version could be read. `lock_differs` lists copies that the lockfile
+shows differently.
+
+`complete` is true when the whole lockfile is on disk, except optional
+packages, and no link leaves the checkout. Otherwise `reasons` says what is
+wrong. An incomplete list still names real copies, but a package that is not
+in it can be missing for that reason.
+
+`not_covered` says what no such list can show: other platforms, optional
+packages that were not installed, code copied without a `package.json` that
+names it, copies in the application's own source, and files that install
+scripts download. The list also does not show whether the application loads a
+copy.
+
+Give the list to `outcome`, one for each project:
+
+```sh
+"$tool" outcome "$repo" "$work/baseline.json" "$work/candidate.json" "$work/installed.json" > "$work/result.json"
+jq '{state, cleared, original, cleared_by_installed, installed_affected, installed_unknown,
+     installed_incomplete, unpaired_copies}' "$work/result.json"
+```
+
+The list must be about the changed commit and its lockfile; `outcome` refuses
+any other. It then adds:
+
+- `cleared_by_installed`: associations that Audit could not pair, and that the
+  list settles. The list is complete, and no installed copy of the package is in
+  a range that either capture saved. They count in `cleared`.
+- `installed_affected`: installed copies in an affected range that the changed
+  lockfile does not show, with their paths. They are open, also when `cleared`
+  equals `original`, and `state` is `findings_present`.
+- `installed_unknown`: installed copies that cannot be judged, with path and
+  reason: no version, no name, or a version that the changed lockfile does not
+  have from a registry, so that Audit has no answer for it. `state` is then at best
+  `inconclusive`. Look up the advisories for such a copy, or report it with its
+  path as open. What was cleared for other copies stays cleared.
+- `installed_incomplete`: the reasons of a list that is not complete, for each
+  project. A copy can be missing from it, so `state` is at best `inconclusive`.
+- `installed_reason` in an `unpaired_copies` row that stays open: the first
+  thing that kept the list from settling it.
+
+Without a list, unpaired associations stay undecided.
 
 ## Compare native and targeted trials
 

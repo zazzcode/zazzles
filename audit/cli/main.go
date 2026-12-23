@@ -93,8 +93,30 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 		env.buildInfo = debug.ReadBuildInfo
 	}
 	if len(args) == 0 {
-		return usage(stderr, "usage: audit <run|ingest|enrich|report|query|compare|tools|version>")
+		return usage(stderr, "usage: audit <run|ingest|enrich|report|query|compare|tools|version>; audit --help explains them")
 	}
+	if helpFlag(args[0]) || args[0] == "help" {
+		fmt.Fprint(stdout, helpText)
+		return exitOK
+	}
+	if len(args) > 1 && (helpFlag(args[1]) || args[0] == "query" && helpFlag(args[len(args)-1])) {
+		switch args[0] {
+		case "query":
+			fmt.Fprintln(stdout, strings.ReplaceAll(queryUsage, "; audit query", "\n       audit query"))
+			return exitOK
+		case "version":
+			fmt.Fprintln(stdout, "usage: audit version")
+			return exitOK
+		case "run", "ingest", "enrich", "report", "compare", "tools":
+			// The flag set of the command prints its options and stops before any work.
+			runCommandLine(args, env, stdout, stdout)
+			return exitOK
+		}
+	}
+	return runCommandLine(args, env, stdout, stderr)
+}
+
+func runCommandLine(args []string, env Env, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "run":
 		return runCommand(args[1:], env, stdout, stderr)
@@ -120,6 +142,25 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, "unknown audit command")
 	}
 }
+
+// helpText lists the commands of audit.
+const helpText = `usage: audit <command> [options]
+
+  run      audit a project and write the report folder
+  ingest   build a report folder from saved tool output, or replay one
+  enrich   refresh the advisory data of a report folder
+  report   write the HTML and Markdown of a report folder again
+  query    read one answer from a report folder
+  compare  compare two report folders, before and after a change
+  tools    check the audit tools on PATH
+  version  print the version
+
+First audit: audit run --target <project> --out <new folder>
+Options of a command: audit <command> --help
+Guide: https://github.com/zazzcode/zazzles/blob/stage/docs/audit/README.md
+`
+
+func helpFlag(arg string) bool { return arg == "-h" || arg == "-help" || arg == "--help" }
 
 func flags(name string, stderr io.Writer) *flag.FlagSet {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)

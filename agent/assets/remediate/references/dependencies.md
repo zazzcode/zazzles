@@ -5,14 +5,19 @@ Finish [step 0](prepare-text.md) first. Then run Audit and follow the loop.
 ## Run Audit
 
 First run `./.zazzles/bin/audit tools`. It shows which package tools Audit accepts. You
-need those of this project's package managers.
+need those of this project's package managers. It ends with exit 3 also when only another
+tool is missing.
 
-If one of them is missing or refused, install it in a private folder outside the project,
-as the [guide to the audit tools](https://github.com/zazzcode/zazzles/blob/stage/docs/audit/install-tools.md)
-says: `pip-audit` in a virtual environment, Composer in a folder of its own. Put that folder
-at the front of `PATH`. Your permission includes this. Change nothing in the system, and do
-not change the rights of installed tools. Use the same `PATH` for every audit of this run,
-and write the tool and its version in the work record.
+- **Installed, but not used:** other accounts can change its folder. If the message names a
+  folder that Audit accepts, put that one at the front of `PATH`. Otherwise make a private
+  folder, as [trusted folders](https://github.com/zazzcode/zazzles/blob/stage/docs/audit/install-tools.md#trusted-folders)
+  shows.
+- **Missing:** install it in a private folder outside the project, as the same guide says:
+  `pip-audit` in a virtual environment, Composer in a folder of its own.
+
+Your permission includes this. Change nothing in the system, also when a message proposes
+`brew install`, and do not change the rights of installed tools or folders. Use the same
+`PATH` for every audit of this run, and write the tool and its version in the work record.
 
 Then run this from the project's root on the clean commit of step 0. When step 0 changed
 nothing, use the commit that it read:
@@ -32,8 +37,9 @@ one package at a time. Keep the whole folder unchanged: it is the evidence from 
 the repairs. After a change, run the same command on the new commit with a new folder, such
 as `.zazzles/runs/audit-after-1`, and compare the two as step 5 of the loop says.
 
-Exit 3, or "Not audited" in `digest.md`, means that the network, a package manager or a
-source failed. That is never a clean result, also when no package is listed. Solve the cause
+Exit 3, "not audited" or "not fully audited" means that the network, a package manager or a
+source failed, or that Audit left something out, such as a line without an exact version.
+That is never a clean result, also when no package is listed. Solve the cause
 and run again into a new folder. If you cannot, name the project and the failure under "Not fixed,
 and why".
 

@@ -75,6 +75,23 @@ func (m manifest) hasDeps() bool {
 	return m.Deps != nil || m.Dev != nil || m.Optional != nil || m.Peer != nil
 }
 
+// The limits that explain an incomplete discovery: one for directories it could not read, which it
+// does not name, and two that name the project they belong to.
+const (
+	limitUnread         = "repository discovery incomplete: could not read all directories"
+	limitWorkspace      = "workspace discovery incomplete"
+	limitMemberLockfile = "keeps its own lockfile"
+)
+
+// DiscoveryGapsNamed reports whether the limits of a run with an incomplete discovery name every
+// part it missed.
+func DiscoveryGapsNamed(limits []string) bool {
+	named := slices.ContainsFunc(limits, func(s string) bool {
+		return strings.HasSuffix(s, "): "+limitWorkspace) || strings.Contains(s, " "+limitMemberLockfile+" ")
+	})
+	return named && !slices.Contains(limits, limitUnread)
+}
+
 // Detect walks the target once, excluding the validated destination when it is nested.
 func Detect(root, output string) Discovery {
 	result := Discovery{Projects: []model.Project{}, Limits: []string{}, Python: map[string]PythonPlan{}}
@@ -108,7 +125,7 @@ func Detect(root, output string) Discovery {
 	})
 	result.Partial = result.Partial || err != nil
 	if result.Partial {
-		result.Limits = append(result.Limits, "repository discovery incomplete: could not read all directories")
+		result.Limits = append(result.Limits, limitUnread)
 	}
 	if skips > 0 {
 		result.Limits = append(result.Limits, "repository discovery skipped "+strconv.Itoa(skips)+" build, cache, metadata or output directories")
@@ -180,7 +197,7 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 					if node.Status != "unsupported" {
 						fail(&node, err.Error())
 						result.Partial = true
-						result.Limits = append(result.Limits, rel+" ("+node.Ecosystem+"): workspace discovery incomplete")
+						result.Limits = append(result.Limits, rel+" ("+node.Ecosystem+"): "+limitWorkspace)
 					}
 				}
 				for _, member := range members {
@@ -239,7 +256,7 @@ func memberLockfile(result *Discovery, owner *model.Project, rel string, d *dire
 	}
 	for _, lock := range locks {
 		result.Partial = true
-		result.Limits = append(result.Limits, fmt.Sprintf("%s (%s): workspace member %s keeps its own lockfile %s; it is not audited",
+		result.Limits = append(result.Limits, fmt.Sprintf("%s (%s): workspace member %s "+limitMemberLockfile+" %s; it is not audited",
 			owner.Dir, owner.Ecosystem, name, path.Join(name, lock)))
 		result.MemberLocks = append(result.MemberLocks, MemberLock{Owner: owner.Dir, Member: rel, Path: path.Join(rel, lock)})
 	}

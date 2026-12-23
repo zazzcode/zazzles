@@ -303,8 +303,9 @@ func TestInstallPublishAndRunSafely(t *testing.T) {
 		for card, link := range map[string]string{"tests.md": "", "runtimes.md": "", "ecosystems/python.md": "../"} {
 			assertPhrases(t, card, read(card), "("+link+"behavior.md#run-the-application-safely)")
 		}
+		assertPhrases(t, "npm.md", read("ecosystems/npm.md"), "`installed_incomplete` is not clean either", "make the list again, or name the project and the reason")
 		assertPhrases(t, "behavior.md", read("behavior.md"), "**your final message** is short: how many findings are fixed, what is not fixed and why, the links of the drafts in the order to merge them, and what was not tested")
-		assertPhrases(t, "Run Audit", guidanceSection(t, "dependencies.md", read("dependencies.md"), "Run Audit"), "first run `./.zazzles/bin/audit tools`", "install it in a private folder outside the project",
+		assertPhrases(t, "Run Audit", guidanceSection(t, "dependencies.md", read("dependencies.md"), "Run Audit"), "first run `./.zazzles/bin/audit tools`", "docs/audit/install-tools.md#trusted-folders)", "put that one at the front of `path`", "or that audit left something out", "install it in a private folder outside the project",
 			"change nothing in the system", "use the same `path` for every audit of this run", "write the tool and its version in the work record")
 	})
 }

@@ -96,7 +96,7 @@ the owner's personal configuration.
 
 - Answer keys stay away from anyone who repairs. The evaluator and the verifiers may read a key; the engineers never do
   ([working with agents](../learnings/remediation-framework/working-with-agents.md#isolation);
-  [keep evaluation separate](../../docs/agent/scan-remediation-iterative-improvment-guide.md#keep-evaluation-separate)).
+  [keep evaluation separate](../docs/scan-remediation-iterative-improvement-guide.md#keep-evaluation-separate)).
 - A comparison of scanners lists every known vulnerability of an application, shows every miss, gives each false
   positive its own row, and holds Code Scan to the same standard (owner direction, 2026-11-24;
   [scanner comparison](../evaluation/scanner-comparison.md)).

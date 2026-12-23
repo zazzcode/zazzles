@@ -27,17 +27,22 @@ func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model
 	return entries
 }
 
-// toolRangeAdmits reports whether the audit tool's own range leaves version out. Only pip-audit
-// gives no range; when the range of another tool is missing or unreadable, it could still hold
+// toolRangeAdmits reports whether the audit tool's own ranges leave version out. Only pip-audit
+// gives no range. Any other tool must give ranges that can be read, or they could still hold
 // version.
 func toolRangeAdmits(policy facts.VersionPolicy, a model.Advisory, version string) bool {
-	if a.PythonFix != nil && (a.PythonFix.NoRange || a.PythonFix.Holds(version)) {
-		return false // Also when other parts of the evidence, such as commits, are unreadable.
+	if a.Source == run.PipAudit {
+		return true
 	}
-	affected := a.Affected
-	if affected == "" {
-		return a.PythonFix != nil || a.Source == run.PipAudit
-	}
+	return len(a.ToolRanges) > 0 && !slices.ContainsFunc(a.ToolRanges, func(r model.ToolRange) bool {
+		if r.Python != nil {
+			return r.Python.Holds(version)
+		}
+		return !rangeLeavesOut(policy, r.Expression, version)
+	})
+}
+
+func rangeLeavesOut(policy facts.VersionPolicy, affected, version string) bool {
 	if policy.NPM && !policy.Stable(version) {
 		// npm audit orders a prerelease within a range, while a plain match leaves it out unless
 		// the range names a prerelease of the same version.

@@ -28,6 +28,7 @@ func ReadNPM(raw []byte) ([]NPMPackage, error) {
 		return nil, errors.New("invalid OSV-Scanner JSON: expected results for one Node lockfile")
 	}
 	rows := []NPMPackage{}
+	records := map[string][]model.Advisory{}
 	for _, result := range found {
 		if result.Source.Type != "lockfile" || result.Packages == nil {
 			return nil, errors.New("invalid OSV-Scanner lockfile result")
@@ -49,7 +50,11 @@ func ReadNPM(raw []byte) ([]NPMPackage, error) {
 				row.Advisories = advisories
 			}
 			rows = append(rows, row)
+			records[p.Name] = append(records[p.Name], row.Advisories...)
 		}
+	}
+	for _, row := range rows {
+		model.JoinToolRanges(row.Advisories, records[row.Name])
 	}
 	return rows, nil
 }
@@ -64,6 +69,7 @@ type npmAdvisory struct {
 	model.Advisory
 	intervals []interval
 	unwritten bool // an event that cannot be written as an npm range
+	partial   bool // a record says more than its npm range
 }
 
 // npmAdvisories gives one advisory per OSV group: vulnerabilities that share an ID or alias are
@@ -76,10 +82,11 @@ func npmAdvisories(f finding) ([]model.Advisory, error) {
 			return nil, err
 		}
 		a.Title = model.CleanText(v.Summary)
-		next := npmAdvisory{Advisory: a, unwritten: true}
+		next := npmAdvisory{Advisory: a, unwritten: true, partial: true}
 		if f.Package.Ecosystem == "npm" {
 			// A git dependency is matched by commit; its version has no npm range.
 			next.intervals, next.unwritten = semverIntervals(v, f.Package.Name)
+			next.partial = !rangesDescribe(v, f.Package.Name, next.intervals)
 		}
 		for i := 0; i < len(merged); {
 			if !slices.ContainsFunc(merged[i].IDs, func(id string) bool { return slices.Contains(next.IDs, id) }) {
@@ -91,6 +98,7 @@ func npmAdvisories(f finding) ([]model.Advisory, error) {
 			next.IDs = model.PythonAdvisoryIDs(append(prior.IDs, next.IDs...)...)
 			next.intervals = append(prior.intervals, next.intervals...)
 			next.unwritten = prior.unwritten || next.unwritten
+			next.partial = prior.partial || next.partial
 			// The more severe known severity wins; unknown yields to any known one.
 			priorWins := prior.Severity != "unknown" && model.SeverityRank(prior.Severity) > model.SeverityRank(next.Severity)
 			if priorWins || next.Severity == "unknown" {
@@ -106,6 +114,9 @@ func npmAdvisories(f finding) ([]model.Advisory, error) {
 		if !a.unwritten && len(a.intervals) > 0 {
 			a.Affected = npmRange(a.intervals)
 			a.Patched = patched(a.intervals, f.Package.Version)
+			if !a.partial {
+				a.ToolRanges = []model.ToolRange{{Expression: a.Affected}}
+			}
 		}
 		out = append(out, a.Advisory)
 	}
@@ -156,6 +167,30 @@ func semverIntervals(v vulnerability, name string) ([]interval, bool) {
 		}
 	}
 	return out, false
+}
+
+// rangesDescribe reports whether the record names the package, every entry for it has a range and
+// the intervals hold every version that an entry lists.
+func rangesDescribe(v vulnerability, name string, intervals []interval) bool {
+	named := false
+	for _, a := range v.Affected {
+		if a.Package.Ecosystem != "npm" || a.Package.Name != name {
+			continue
+		}
+		named = true
+		if len(a.Ranges) == 0 || slices.ContainsFunc(a.Versions, func(version string) bool {
+			return !model.IsVersion(version) || !slices.ContainsFunc(intervals, func(i interval) bool { return i.contains(version) })
+		}) {
+			return false
+		}
+	}
+	return named
+}
+
+func (i interval) contains(version string) bool {
+	return (i.introduced == "0" || model.CompareVersions(version, i.introduced) >= 0) &&
+		(i.fixed == "" || model.CompareVersions(version, i.fixed) < 0) &&
+		(i.last == "" || model.CompareVersions(version, i.last) <= 0)
 }
 
 // sortedEvents orders SEMVER events by version, an introduced "0" first. OSV does not require

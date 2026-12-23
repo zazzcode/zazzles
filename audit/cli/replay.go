@@ -78,7 +78,7 @@ func (b *bundle) replay() (model.Findings, error) {
 	if err != nil {
 		return model.Findings{}, err
 	}
-	keepPythonEvidence(f, &final)
+	keepToolRanges(f, &final)
 	if migrateLimits {
 		limits := slices.Clone(f.Limits)
 		for _, limit := range final.Limits {
@@ -101,22 +101,27 @@ func (b *bundle) replay() (model.Findings, error) {
 	return b.restoreCopies(final)
 }
 
-// keepPythonEvidence gives saved findings the ranges a Python audit tool reported. They are read
-// from its raw output, because findings.json does not hold them.
-func keepPythonEvidence(raw model.Findings, saved *model.Findings) {
+// keepToolRanges gives saved findings the ranges the audit tool reported. They are read from its
+// raw output, because findings.json does not hold all of them.
+func keepToolRanges(raw model.Findings, saved *model.Findings) {
 	for i, p := range saved.Projects {
 		for _, l := range p.Libraries {
-			for _, from := range raw.Projects[i].Libraries {
-				if from.Name != l.Name || from.Version != l.Version {
-					continue
-				}
-				for j := range l.Advisories {
-					for _, a := range from.Advisories {
-						if slices.Equal(a.IDs, l.Advisories[j].IDs) {
-							l.Advisories[j].PythonFix = a.PythonFix
+			for j := range l.Advisories {
+				a := &l.Advisories[j]
+				// Two copies can share a name and version, such as a registry and a git copy.
+				var records []model.Advisory
+				for _, from := range raw.Projects[i].Libraries {
+					if from.Name != l.Name || from.Version != l.Version {
+						continue
+					}
+					for _, record := range from.Advisories {
+						if slices.Equal(record.IDs, a.IDs) {
+							a.PythonFix = record.PythonFix
+							records = append(records, record)
 						}
 					}
 				}
+				model.JoinToolRanges(l.Advisories[j:j+1], records)
 			}
 		}
 	}

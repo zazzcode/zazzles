@@ -175,6 +175,9 @@ type Advisory struct {
 
 	FixVersions []string           `json:"fix_versions,omitempty"`
 	PythonFix   *PythonFixEvidence `json:"-"`
+	// ToolRanges holds every range the audit tool gives for the advisory. It is empty when the tool
+	// gives none, when a part of them cannot be read, and in saved findings without raw evidence.
+	ToolRanges []ToolRange `json:"-"`
 }
 
 // ID is the advisory's primary identifier: the first GHSA ID in IDs, else the first CVE, else

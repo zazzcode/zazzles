@@ -104,8 +104,9 @@ version 2.10.1".
 
 The advisory stays unresolved when a range has no end, when an alias cannot be read or is withdrawn, when a
 range leaves out the installed version, or when the audit tool itself reports the target as affected. An audit
-tool other than pip-audit must also give a range that Audit can read. `audit compare` does not decide such an
-advisory when OSV-Scanner audited a Python project.
+tool other than pip-audit must also give a range that Audit can read, in all its records of the advisory. A
+later `audit enrich` reads these records under `raw/`. Without them it settles no advisory of such a tool.
+`audit compare` does not decide such an advisory when OSV-Scanner audited a Python project.
 
 **What we recommend.** Read what the advisory is about. When the weakness lies in how the application uses the package, such as
 a key that is too short, a newer version alone does not remove it. Check the application's own setting too.

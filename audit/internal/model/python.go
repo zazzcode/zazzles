@@ -33,9 +33,6 @@ type PythonFixEvidence struct {
 	Intervals  []PythonInterval
 	Affected   []string
 	Incomplete bool
-	// NoRange is set when a part of the tool's evidence gives no version range that can be read.
-	// Commits or a list of versions beside a readable version range do not set it.
-	NoRange bool
 }
 
 func (r PythonInterval) contains(version string) (bool, bool) {
@@ -86,6 +83,13 @@ func MergePythonLibraries(input []Library, scope string) []Library {
 			out.Advisories = append(out.Advisories, advisory)
 		}
 	}
+	records := map[string][]Advisory{}
+	for _, l := range result {
+		records[l.Name] = append(records[l.Name], l.Advisories...)
+	}
+	for _, l := range result {
+		JoinToolRanges(l.Advisories, records[l.Name])
+	}
 	result = slices.DeleteFunc(result, func(l Library) bool { return scope != "all" && scope != l.Scope })
 	for i := range result {
 		result[i].Fix = pythonFix(result[i])
@@ -104,10 +108,14 @@ func mergePythonAdvisory(a, b Advisory) Advisory {
 			Intervals:  append(slices.Clone(a.PythonFix.Intervals), b.PythonFix.Intervals...),
 			Affected:   append(slices.Clone(a.PythonFix.Affected), b.PythonFix.Affected...),
 			Incomplete: a.PythonFix.Incomplete || b.PythonFix.Incomplete,
-			NoRange:    a.PythonFix.NoRange || b.PythonFix.NoRange,
 		}
 	} else if a.PythonFix == nil {
 		a.PythonFix = b.PythonFix
+	}
+	if len(a.ToolRanges) == 0 || len(b.ToolRanges) == 0 {
+		a.ToolRanges = nil
+	} else {
+		a.ToolRanges = slices.Concat(a.ToolRanges, b.ToolRanges)
 	}
 	if b.Severity != "unknown" && (a.Severity == "unknown" || SeverityRank(b.Severity) > SeverityRank(a.Severity)) {
 		a.Severity, a.CVSS = b.Severity, b.CVSS

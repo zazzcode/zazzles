@@ -127,9 +127,16 @@ type Action struct {
 	With          []string `json:"with,omitempty"`
 	// Edits lists the IDs of the other declarations the row's action also edits: those of the
 	// same installed copy, whose commands follow the row's own, and those of another copy that
-	// must admit what the action installs, which no command of the row changes.
-	Edits          []string `json:"edits,omitempty"`
-	Recommendation string   `json:"recommendation,omitempty"`
+	// must admit what the action installs, which no command of the row changes. Those of another
+	// copy come first.
+	Edits []string `json:"edits,omitempty"`
+	// EditsMore counts the declarations cut from the end of Edits. Those of the row's own copy
+	// are among the other dependency records of the project with the same name and installed
+	// version, except a declaration under another name (an alias). A declaration of another
+	// package is not found that way either; it is cut only when those of other copies alone do
+	// not fit.
+	EditsMore      int    `json:"edits_more,omitempty"`
+	Recommendation string `json:"recommendation,omitempty"`
 }
 
 // Target holds the facts about a row's target release.

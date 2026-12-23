@@ -8,7 +8,8 @@ weakness inside it reaches every route without any of them showing it.
 
 ## How it works
 
-**Shared helpers.** When two or more entries reach the same place, the report shows that place once, with each caller and its own result
+**Shared helpers.** When two or more entries reach a function, the report shows that function once, with every weakness inside it and
+each caller with its own result
 ([shared code](../interpreting-results.md#shared-code)).
 
 **Middleware, in this build:**
@@ -114,7 +115,8 @@ So the weakness is found for each kind. Which entries stand behind it is known f
   middleware. Look at the entries of the kind `function`, and in Express at `USE`, too.
 - **In JavaScript and TypeScript most records under `function audit` stay in Review** ([known
   limit](other-entries.md#review-in-javascript-functions)).
-- **One function with several weaknesses is several records** under its entry today.
+- **One function with several weaknesses is several records** under its entry today. When two or more entries reach the function, they
+  stand together on its card.
 - **A list in the settings ties nothing,** such as the `MIDDLEWARE` texts of Django ([supported
   scenarios, row 7](../detection-capabilities.md#supported-scenarios)).
 - **Middleware is no protection of an unknown framework.** What it checks was not read, so its routes are never Protected.
@@ -197,13 +199,14 @@ the rows beside it are tied to `function` entries or to none
 
 This is not in this build:
 
-- A later step shows a registered function beside a route, only when the code proves the tie or the decision model's answer settles it.
-  A scan without a decision model will show the hand-overs that are not settled only as a count.
+- A later step shows a registered function beside a route, only when it is settled that the function runs for that route. Until then its
+  routes are not established. A scan without a decision model will show the hand-overs that are not settled only as a count.
 - A further step asks the decision model what the code cannot prove, such as a router mounted on another, a hook on a server, a list of
   providers or a list in the settings, at a high bar of confidence, so that its answer filters out code that does not run for requests.
-- **One card for each middleware function.** The report shows the function once, with the entries that use it listed once ("Runs for 2 routes")
-  and every weakness inside it below. For `audit` that is one card with two weaknesses: one place to repair, while each weakness keeps its own
-  status, line and evidence, and repairing one does not close the other.
+- **The routes of a middleware function on its card.** A function that two or more entries reach already has one card with every weakness
+  inside it. A function that is only handed over, such as `audit`, stands at its own entry until a later step establishes its routes. Then
+  it gets one card with these routes listed once ("Runs for 2 routes") and both weaknesses below. Each weakness keeps its own status, line
+  and evidence, and repairing one does not close the other.
 
 ## Known cases in the samples
 

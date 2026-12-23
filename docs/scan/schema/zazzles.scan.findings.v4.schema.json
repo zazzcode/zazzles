@@ -680,24 +680,26 @@
       }
     },
     "function": {
-      "description": "The smallest named function, method or bound callable whose parameters or body hold the operation of the uses that name it by function_id; a decorator or attribute attached to a callable or to one of its parameters, its name and a computed key are outside it. A use names none when its operation is outside any function or in a callable without a name (one written in a call's arguments or returned by another function, and a PHP property hook, included), in a function with a syntax error or a name that cannot be saved, without a byte range, in a file that was not parsed or past the climb bound. The ID is fn:v1: and the lowercase hexadecimal SHA-256 of the UTF-8 bytes of the compact JSON array [\"function\",file,sha256,start_byte,end_byte], in that order, without white space, with decimal integers and the strings escaped as Go's encoding/json does (\\\", \\u003c, \\u003e, \\u0026, \\u2028, \\u2029; every other character of a saved path as itself): R&D/lib/relay.ts with digest 8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122 at bytes 60 to 167 hashes [\"function\",\"R\\u0026D/lib/relay.ts\",\"8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122\",60,167] to fn:v1:15a5a97f09cb2b2d3b6c446b0d20aec3f0b3cb0d1a1df11500292362a9ee09d6. An edit of the file changes the ID. The name is display text as the source writes it: a declared name, Class.method or Class::method, a function's own name, or the name tokens of the left side of a plain assignment, or of an object-literal, method or field key, joined without white space or comments; a string, number or computed key gives none. Rows are sorted by ID, each is named by a use and carries its file's digest in files where the file is listed, and two rows of one file are nested or apart. Absent in a report from a build before the table.",
+      "description": "The smallest function, method or other callable whose parameters or body hold the operation of the uses that name it by function_id; a decorator or attribute attached to a callable or to one of its parameters, its name and a computed key are outside it. A use names none when its operation is outside any function, in a function with a syntax error or a name that cannot be saved, without a byte range, in a file that was not parsed or past the climb bound. The ID is fn:v1: and the lowercase hexadecimal SHA-256 of the UTF-8 bytes of the compact JSON array [\"function\",file,sha256,start_byte,end_byte], in that order, without white space, with decimal integers and the strings escaped as Go's encoding/json does (\\\", \\u003c, \\u003e, \\u0026, \\u2028, \\u2029; every other character of a saved path as itself): R&D/lib/relay.ts with digest 8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122 at bytes 60 to 167 hashes [\"function\",\"R\\u0026D/lib/relay.ts\",\"8bd43def1d0a976cc4063aa6083ce66d8343a6c9ed8368e87d4b9a575393b122\",60,167] to fn:v1:15a5a97f09cb2b2d3b6c446b0d20aec3f0b3cb0d1a1df11500292362a9ee09d6. An edit of the file changes the ID. The name is display text as the source writes it: a declared name, Class.method or Class::method, a function's own name, or the name tokens of the left side of a plain assignment, or of an object-literal, method or field key, joined without white space or comments; function returned by and such a name for a callable without a name that a function returns; and function (no name) (file:line), the label of its function entry, for any other callable without a name, such as one written in a call's arguments, under a string, number or computed key, or a PHP property hook, cut to function (no name) when the place does not fit. Rows are sorted by ID; each is named by a use, or by a row inside it as parent_id, or is the callback that an entry of the kind function of a use is; each carries its file's digest in files where the file is listed, and two rows of one file are nested or apart. Absent in a report from a build before the table.",
       "type": "object",
       "required": ["id", "name", "span", "sha256"],
       "properties": {
         "id": {"type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
         "name": {"type": "string", "minLength": 1, "maxLength": 120},
         "span": {"$ref": "#/$defs/span"},
-        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "parent_id": {"description": "The row of the smallest callable around this one, for a callable without a name in that one's own code, as a callback; and for a callable that the one around it returns. A callable without a name is part of that function's block, step by step outward, unless it is returned, is the callable of an entry that is not of the kind function, or is the definition of a registration that ties it to entries. A callable with a name is never part of another one.", "type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
+        "returned": {"description": "The callable of parent_id returns this one. Absent when it does not, or when the source does not prove it: a callable returned by its name needs the name on two places only, its own definition and the return.", "type": "boolean"}
       }
     },
     "sharedCode": {
-      "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 4. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. Rule 4 lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages, and counts each repair outcome on its own; a reader derives problems, keys, counts and order from them. Rule 4 adds the registered functions: the lines that hand a function of the project to other code, with the object they name and the entries tied to them. They are facts about the code: they change no status, no card and no count. A report of another version asks for a rescan.",
+      "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 5. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. The rule lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages, and counts each repair outcome on its own; a reader derives problems, keys, counts and order from them. Rule 4 adds the registered functions: the lines that hand a function of the project to other code, with the object they name and the entries tied to them. They are facts about the code: they change no status. They give no entry to a card. Rule 5 gives a function that two or more entries reach one card with every operation of its block. An operation that one entry reaches is then listed when it stands on a card. A report of another version asks for a rescan.",
       "type": "object",
       "required": ["version", "places", "registrations", "objects", "file_digests", "untied_left_out", "untied_without_object"],
       "properties": {
         "version": {"type": "integer", "minimum": 1},
         "places": {"type": "array", "items": {"$ref": "#/$defs/sharedPlace"}},
-        "cards": {"description": "One card for each function whose operation places two or more entries reach with a record that is no setting, or for one such place without a function. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
+        "cards": {"description": "One card for each function that two or more distinct entries reach, with every operation place in its block that holds a record that is no setting, or for one such place without a function. The block is the function with the callables without a name that belong to it (parent_id). The entries of a card are those listed at its places: tracing found that they reach an operation of the function. No registration gives it one. The function entries of the block itself do not count toward the two; an operation that two or more entries reach has a card in any case. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
         "included_pages": {"description": "An operation place in a file that one page includes and one other entry opens directly, instead of a card. Sorted by place ID.", "type": "array", "items": {"$ref": "#/$defs/sharedIncludedPage"}},
         "registrations": {"description": "The registered functions in source order: by site, site kind, definition, result_handed and object. A row states its ties: the entries in entry_ids, and the entries of its object that object_tie reaches. A reader infers no tie from the object's roster. A row that states none is untied, kept only by the rules of an untied row and never shown beside a route.", "type": "array", "items": {"$ref": "#/$defs/registeredFunction"}},
         "objects": {"description": "The objects that rows name, sorted by ID. An object that no row names is not saved.", "type": "array", "items": {"$ref": "#/$defs/registeredObject"}},
@@ -705,7 +707,7 @@
         "untied_left_out": {"description": "Untied rows that the budget of the scan left out.", "type": "integer", "minimum": 0},
         "untied_without_object": {"description": "Untied candidates without a positive sign: counted, not saved.", "type": "integer", "minimum": 0}
       },
-      "if": {"properties": {"version": {"const": 4}}}, "then": {"required": ["cards", "included_pages"]}
+      "if": {"properties": {"version": {"const": 5}}}, "then": {"required": ["cards", "included_pages"]}
     },
     "registeredFunction": {
       "description": "One line that hands a function of the project to other code. Its ID is derived, not saved: reg:v1: and the SHA-256 of the compact JSON array [\"registration\", site kind, site file, site file digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id]. The digest of a file comes from files, or from file_digests.",
@@ -732,7 +734,7 @@
       "required": ["source", "runs", "reach", "group", "order"],
       "properties": {
         "source": {"enum": ["reader", "model"]},
-        "runs": {"enum": ["before_the_handler", "after_the_handler", "is_the_handler", "not_for_requests", "cannot_tell"]},
+        "runs": {"description": "called_inside_handlers (handlers call it in their own code) and answers_unmatched_requests (it answers only requests that no recorded entry handles) come only from the source model.", "enum": ["before_the_handler", "after_the_handler", "is_the_handler", "called_inside_handlers", "answers_unmatched_requests", "not_for_requests", "cannot_tell"]},
         "reach": {"enum": ["these_entries", "group", "cannot_tell"]},
         "group": {"description": "Set exactly when reach is group, and only by the source model.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/placementGroup"}]},
         "order": {"description": "A number only from a reader.", "anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}
@@ -825,7 +827,7 @@
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "title": {"description": "One line without control characters or line or paragraph separators; both readers check this.", "type": "string", "maxLength": 120},
         "counts": {"$ref": "#/$defs/sharedCounts"},
-        "entries": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/sharedEntry"}},
+        "entries": {"description": "Two or more entries; from rule 5 one for an operation that stands on a card.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sharedEntry"}},
         "siblings_without": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
       }
     },
@@ -834,7 +836,7 @@
       "additionalProperties": false,
       "required": ["entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"],
       "properties": {
-        "entries": {"type": "integer", "minimum": 2},
+        "entries": {"type": "integer", "minimum": 1},
         "entries_to_repair": {"type": "integer", "minimum": 0},
         "vulnerable": {"type": "integer", "minimum": 0},
         "exposed": {"type": "integer", "minimum": 0},

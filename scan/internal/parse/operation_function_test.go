@@ -3,6 +3,7 @@ package parse
 import (
 	"crypto/sha256"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -30,15 +31,19 @@ func testCallableLabel(src []byte) CallableLabel {
 
 // TestAttachFunctions gives the uses of one parsed file their function: two
 // operations of one function name one row, a repeated operation reuses its
-// look-up, an operation that is the whole function names it, an operation
-// in an unnamed callback, at the top level or in a
-// function whose name of 121 characters cannot be saved names none and adds
+// look-up, an operation that is the whole function names it, an operation in
+// a callback without a name names a row of its own, with the callback's range
+// and the label of its file and line, never the function around it. Two
+// callbacks on one line are two rows with one label. An operation at the top
+// level, in a callback with a syntax error or in a function whose name of 121
+// characters cannot be saved names none and adds
 // no row, and so does one in another revision of the file, in a file without a
 // tree or without a byte range. A use that names a function already and the
 // uses before from are left as they are.
 func TestAttachFunctions(t *testing.T) {
 	src := "const items = [];\nfunction notify(url) {\n  send(url);\n  items.forEach(i => send(i));\n  log(url);\n}\nsend('top');\n" +
-		"function " + strings.Repeat("a", 121) + "() { run(x); }\n"
+		"function " + strings.Repeat("a", 121) + "() { run(x); }\n" +
+		"use(() => { one(1); two(2); }, () => { three(3); });\nuse(() => { four(4); let = ; });\n"
 	parser, err := OpenParser(js.Language())
 	if err != nil {
 		t.Fatal(err)
@@ -64,6 +69,10 @@ func TestAttachFunctions(t *testing.T) {
 		{ID: "empty", Sink: analysis.Evidence{SHA256: digest, Span: analysis.Span{File: "lib/notify.js", StartByte: 40, EndByte: 40}}},
 		use("unsaveable", "run(x)", "lib/notify.js", digest),
 		use("whole", src[strings.Index(src, "function notify"):strings.Index(src, "\nsend('top')")], "lib/notify.js", digest),
+		use("one", "one(1)", "lib/notify.js", digest),
+		use("two", "two(2)", "lib/notify.js", digest),
+		use("three", "three(3)", "lib/notify.js", digest),
+		use("broken", "four(4)", "lib/notify.js", digest),
 	}}
 	out.Uses[8].FunctionID = "fn:v1:kept"
 	counts, err := AttachFunctions(out, 1, func(file string) (FunctionSource, bool) {
@@ -75,19 +84,56 @@ func TestAttachFunctions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(out.Functions) != 1 || out.Functions[0].Name != "notify" || out.Functions[0].Span.StartLine != 2 || out.Functions[0].Span.EndLine != 6 ||
-		!strings.HasPrefix(src[out.Functions[0].Span.StartByte:], "function notify") {
+	ids, parents := map[string]string{}, map[string]string{}
+	for _, f := range out.Functions {
+		text := src[f.Span.StartByte:f.Span.EndByte]
+		ids[f.Name+" "+text] = f.ID
+		if f.ID != analysis.FunctionID("lib/notify.js", digest, f.Span.StartByte, f.Span.EndByte) || f.SHA256 != digest {
+			t.Errorf("row %+v", f)
+		}
+		parents[f.ID] = f.ParentID
+	}
+	const line9 = "function (no name) (lib/notify.js:9) "
+	id := ids["notify "+src[strings.Index(src, "function notify"):strings.Index(src, "\nsend('top')")]]
+	callback, first, second := ids["function (no name) (lib/notify.js:4) i => send(i)"], ids[line9+"() => { one(1); two(2); }"], ids[line9+"() => { three(3); }"]
+	if len(out.Functions) != 4 || id == "" || callback == "" || first == "" || second == "" || first == second {
 		t.Fatalf("rows %+v", out.Functions)
 	}
-	id := out.Functions[0].ID
-	want := map[string]string{"before": "", "first": id, "again": id, "second": id, "callback": "", "top": "", "revision": "", "template": "", "set": "fn:v1:kept", "empty": "", "unsaveable": "", "whole": id}
+	if parents[callback] != id || parents[id]+parents[first]+parents[second] != "" {
+		t.Errorf("functions around the rows: %v, want notify around the callback in it only", parents)
+	}
+	want := map[string]string{"before": "", "first": id, "again": id, "second": id, "callback": callback, "top": "", "revision": "", "template": "", "set": "fn:v1:kept", "empty": "", "unsaveable": "", "whole": id,
+		"one": first, "two": first, "three": second, "broken": ""}
 	for _, u := range out.Uses {
 		if u.FunctionID != want[u.ID] {
 			t.Errorf("%s: function %q, want %q", u.ID, u.FunctionID, want[u.ID])
 		}
 	}
-	if counts.Lookups != 6 || counts.Reused != 1 || counts.Rows != 1 || counts.Nodes == 0 {
+	if counts.Lookups != 10 || counts.Reused != 1 || counts.Rows != 4 || counts.Nodes == 0 {
 		t.Fatalf("counts %+v", counts)
+	}
+	// The callback of a function entry gets a row, with the function around it, also when the
+	// entry reaches only an operation elsewhere. The function of an entry that has none
+	// around it gets no row for that.
+	entry := func(id, text, signature string) analysis.EntryPoint {
+		at := use("", text, "lib/notify.js", digest).Sink
+		at.Span.EndByte = at.Span.StartByte + len(signature)
+		return analysis.EntryPoint{ID: id, Kind: analysis.FunctionEntryKind, Location: at}
+	}
+	top := func(entry string) analysis.CandidateUse {
+		u := use(entry, "send('top')", "lib/notify.js", digest)
+		u.EntryID = entry
+		return u
+	}
+	out = &analysis.AnalysisReport{Entries: []analysis.EntryPoint{entry("callback", "i => send(i)", "i"), entry("function", "function notify", "function notify(url)"), entry("unused", "() => { one(1)", "()")},
+		Uses: []analysis.CandidateUse{top("callback"), top("function")}}
+	if _, err := AttachFunctions(out, 0, func(string) (FunctionSource, bool) {
+		return FunctionSource{Root: tree.RootNode(), SHA256: digest, Label: testCallableLabel([]byte(src))}, true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Functions) != 2 || !slices.ContainsFunc(out.Functions, func(f analysis.EnclosingFunction) bool { return f.ID == callback && f.ParentID == id }) {
+		t.Errorf("rows for the function entries: %+v, want the callback and notify", out.Functions)
 	}
 	empty := &analysis.AnalysisReport{}
 	if _, err := AttachFunctions(empty, 0, nil); err != nil || empty.Functions == nil {

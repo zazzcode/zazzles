@@ -525,7 +525,7 @@
             "not_applicable": {"$ref": "#/$defs/count"}
           }
         },
-        "entries": {"type": "array", "items": {"$ref": "#/$defs/sharedEntry"}, "minItems": 2},
+        "entries": {"type": "array", "items": {"$ref": "#/$defs/sharedEntry"}, "minItems": 1, "description": "The entries that reach the place: two or more, or from shared code rule 5 one for an operation that stands on the card of its function."},
         "siblings_without": {"type": "array", "items": {"$ref": "#/$defs/opaque512"}, "uniqueItems": true, "description": "For a wrapper: entries in the same folders that record no listed wrapper. Not a list of unprotected entries."}
       }
     },

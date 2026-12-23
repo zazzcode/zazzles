@@ -396,10 +396,14 @@ it links there. The rule asks four questions in this order:
 2. **Is it in a file that one page includes and one other entry opens directly?** Then its home is
    that page, at its entry row. The row says that the other entry also opens the file, with that
    entry's own result.
-3. **Do two or more entries reach the operation?** Then its home is a row of
-   [Shared code and middleware](#shared-code): the function that holds the operation, or the code line
-   when the report records no function around it. Every entry counts as a caller, a route, a browser
-   entry or a function entry alike, and a caller whose result is Protected or Not applicable counts too.
+3. **Do two or more entries reach the function that holds it?** Then its home is the row of
+   that function in [Shared code and middleware](#shared-code), together with every other problem of
+   the function, also one that a single entry reaches. An entry reaches the function when the scan
+   follows its code to an operation in it. A route that only names the function, in its registration or
+   in a mark, does not count: the scan did not establish that the function runs for it. A route, a
+   browser entry and a function entry count alike, and an entry whose result is Protected or Not
+   applicable counts too. The function's own function entry does not count, but one operation that two entries reach is always here. When the report records no function
+   around an operation, its code line has the row.
 4. **Otherwise** its home is its entry.
 
 Two entries make a shared place, never one entry reaching the same line twice. A wrapper that only
@@ -417,6 +421,44 @@ settings group, where its own result there asks for a repair: an entry of an app
 application settings to repair shows 4 for them. Open the row to follow the links, with the entry's
 own result for each; its other results there are listed apart, under "Other shared results", and are
 not counted as its findings.
+
+<a id="one-function-one-place-to-repair"></a>
+
+**One function is one place to repair.** A row holds the function with the callbacks written in it, such
+as the function in `.then(...)`. This middleware has two weaknesses, the second one in a callback:
+
+```js
+function audit(req, res, next) {
+  if (!req.query.user) return res.status(400).end();
+  db.query("SELECT id FROM users WHERE name = '" + req.query.user + "'").then((rows) => {
+    exec("logger " + req.query.user);
+    next();
+  });
+}
+app.get("/orders", audit, (req, res) => { res.end("orders"); });
+app.get("/pay", audit, (req, res) => { res.end("pay"); });
+```
+
+The report has one row for it. In a test scan it reads:
+
+| Kind | Place | Location | Vulnerable | Review | Entries behind it |
+|---|---|---|---|---|---|
+| Function | `audit()` | `node/server.js:11, 12` | 1 | 1 | 2 routes |
+
+- **The routes are listed once**, `GET /orders` and `GET /pay`, each with its own result for line 11 and
+  for line 12.
+- **Each weakness has its own status, line and evidence**: SQL Injection at line 11 is a Confirmed
+  vulnerability, Command Injection at line 12 is a Review. The open row says "2 problems at this place.
+  Each needs its own repair and its own check."
+- **Fixing one does not close the other.** After a repair of line 12, the next scan still shows line 11
+  with the same status.
+
+It works the same for a shared helper that several routes call, and in JavaScript, TypeScript, Python and
+PHP. Some functions inside another one still have their own row or stay at their entry: a function with a
+name, a method, the handler of a route, a function that is registered itself, and a function that the outer
+one returns, such as the middleware that `limiter("search")` gives. A callback that the middleware hands to
+the application object itself, as in `bus.after_response(lambda res: ...)`, has its own row too, so one
+middleware can then stand in two rows.
 
 **Example: `notify()` in juice-shop.** The function in `lib/webhook.ts` sends a request at line 18
 and writes a log line at line 40. A free scan finds 43 routes and one function entry that reach it,
@@ -507,16 +549,22 @@ JSON has the reach in [`setting_scope`](findings-schema.md#settings) of the use.
 
 ### Shared code and middleware
 
-The "Shared code and middleware" part comes after the settings. Each row is one place that two or
-more entries reach: a function, or one code line when the report records no function around it
-([where each problem is shown](#where-each-problem-is-shown)). The rows start in
+The "Shared code and middleware" part comes after the settings. Each row is one function that two or
+more entries reach, with the callbacks inside it, or one code line when the
+report records no function around it ([where each problem is shown](#where-each-problem-is-shown),
+[one place to repair](#one-function-one-place-to-repair)). A function without a name, such as the one in
+`app.use((req, res, next) => { ... })`, is shown by its file and line, `function (no name) (server.js:12)`. The rows start in
 [repair order](#the-order-of-repair). Select a result column to sort by that column alone, and **Report order**
 beside the sort line to get the repair order back.
 
-**Middleware is not listed yet.** A problem inside middleware that is handed to the server, such as
-`app.use(check)`, `@app.before_request` or `$app->add($check)`, is shown under its own `function`
-entry, not on the routes that it runs for. The scan summary on the terminal says so: "middleware not
-listed". [Supported scenarios](detection-capabilities.md#supported-scenarios)
+**Routes of middleware are often not established.** Middleware that the scan traces from two or more
+routes, such as [`audit`](#one-function-one-place-to-repair), has a row with these routes. Any other
+middleware is shown for repair too, with its weakness and its function, under its own `function` entry: a
+function handed to the server with `app.use(check)`, `@app.before_request` or `$app->add($check)`, a
+decorator such as `@guarded`, and a method of a class that is handed over. The scan did not establish the
+routes that it runs for, so the report names none, also when route lines name the function. The scan
+summary on the terminal says "middleware not listed".
+[Supported scenarios](detection-capabilities.md#supported-scenarios)
 
 A row has the columns of the entry rows. The six result columns count the problems at the
 place, each once, by the worst result among its callers. **Entries behind it** counts the distinct
@@ -570,8 +618,8 @@ Read it as a guide to repair, not as proof:
 - Recorded callers only: others may exist. Search the code before you change a shared place.
 - A run of selected entries sees only those, and says so; a place shared with other entries can then
   stay at its entry.
-- Registered functions and middleware are not recorded in this report, so a missing middleware proves
-  nothing.
+- The page does not list which functions and middleware are registered for which entries, so a missing
+  middleware proves nothing. The JSON report has the [registrations](findings-schema.md#registered-functions).
 - A report without function rows, written before they were recorded, shows one row for each shared
   code line and says so.
 

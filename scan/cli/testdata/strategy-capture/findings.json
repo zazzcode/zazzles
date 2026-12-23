@@ -468,7 +468,32 @@
       }
     }
   ],
-  "functions": [],
+  "functions": [
+    {
+      "id": "fn:v1:30528bf63e711c97b70b00abb7adc880182246ad35d12cda3f3f891f511fe715",
+      "name": "function (no name) (server.js:3)",
+      "span": {
+        "file": "server.js",
+        "start_line": 3,
+        "end_line": 3,
+        "start_byte": 174,
+        "end_byte": 237
+      },
+      "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+    },
+    {
+      "id": "fn:v1:a0ee19019b92780fd4ddbffc6d16707761497bb0c5d47aee9e56d10dc7c2e592",
+      "name": "function (no name) (server.js:4)",
+      "span": {
+        "file": "server.js",
+        "start_line": 4,
+        "end_line": 4,
+        "start_byte": 256,
+        "end_byte": 349
+      },
+      "sha256": "f46eafe440493c441e1e2547b406ac918cd33c46727aec074bc59bc1fb58b314"
+    }
+  ],
   "invocation_contexts": [
     {
       "id": "invocation:v1:11b20ea709dbe7186c2ba49f9aad006b11e23ef303fea72059eae67dc6e81992",
@@ -1079,6 +1104,7 @@
       "id": "candidate:v1:a46d469838fadb26ed79290036c2532457aef2c39bff90726144bed999472356",
       "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
       "invocation_context_id": "invocation:v1:b50420e4bbd99b13fdcb3445a6d5c2e000c0a1035cdf3528d95ee663ed0ffdc3",
+      "function_id": "fn:v1:30528bf63e711c97b70b00abb7adc880182246ad35d12cda3f3f891f511fe715",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -1400,6 +1426,7 @@
       "id": "candidate:v1:011820482acedb8a99b00328b2804428b33c5e4c25679f27f4504d876b835598",
       "entry_id": "entry:v1:3812b9bffdff55506ff1ff32e1a6809355a3b349b673a45bff7ef3b9b119ed9e",
       "invocation_context_id": "invocation:v1:b50420e4bbd99b13fdcb3445a6d5c2e000c0a1035cdf3528d95ee663ed0ffdc3",
+      "function_id": "fn:v1:30528bf63e711c97b70b00abb7adc880182246ad35d12cda3f3f891f511fe715",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -1887,6 +1914,7 @@
       "id": "candidate:v1:01ea295771f944b9e9fef2de56279f286e46e0134ced48eef0bbf520dfc14e43",
       "entry_id": "entry:v1:d4ce6325427a8e073749831e58dda5c9757a428a055427b147c65312283dba31",
       "invocation_context_id": "invocation:v1:11b20ea709dbe7186c2ba49f9aad006b11e23ef303fea72059eae67dc6e81992",
+      "function_id": "fn:v1:a0ee19019b92780fd4ddbffc6d16707761497bb0c5d47aee9e56d10dc7c2e592",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -2123,7 +2151,7 @@
     "sql"
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [],
     "cards": [],
     "included_pages": [],

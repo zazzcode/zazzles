@@ -7,14 +7,14 @@ import (
 )
 
 // attachFunctions gives the uses of out.Uses[from:] whose operation lies in a
-// module of this set the named callable around it.
+// module of this set the callable around it.
 func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
 	_, err := parse.AttachFunctions(out, from, func(file string) (parse.FunctionSource, bool) {
 		m := s.modules[file]
 		if m == nil || m.tree == nil {
 			return parse.FunctionSource{}, false
 		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: pyReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
 			return pyCallable(n, m.src)
 		}}, true
 	})
@@ -31,16 +31,25 @@ func (s *pythonSet) attachFunctions(out *analysis.AnalysisReport, from int) erro
 // a returned one (pyReturnGrammar) says so, so that parse names it after the
 // function that returns it. Python writes a decorator before the def,
 // outside its parameters and body, and has none on a parameter, so the
-// adapter gives parse no decorator test.
+// adapter gives parse no decorator test. A def or a lambda in the body of a
+// class binds a member of the class, so it has no Bound.
 func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	c := parse.Callable{Parameters: n.ChildByFieldName("parameters"), Body: n.ChildByFieldName("body")}
 	switch n.Kind() {
 	case "function_definition":
 		if name := n.ChildByFieldName("name"); name != nil {
-			c.Label = pyOwner(n, src) + pyNodeText(name, src)
+			owner := pyOwner(n, src)
+			c.Label = owner + pyNodeText(name, src)
+			if owner == "" {
+				c.Bound = name
+			}
 		}
 	case "lambda":
-		c.Label = pyLambdaLabel(n, src)
+		var left *sitter.Node
+		c.Label, left = pyLambdaLabel(n, src)
+		if left != nil && left.Kind() == "identifier" && pyOwner(n, src) == "" {
+			c.Bound = left
+		}
 		c.Returned = c.Label == "" && parse.Returned(n, pyReturnGrammar)
 	default:
 		return parse.Callable{}, false
@@ -49,24 +58,24 @@ func pyCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 }
 
 // pyLambdaLabel is the label of a lambda by the left side of the plain
-// assignment whose value it is, or "".
-func pyLambdaLabel(n *sitter.Node, src []byte) string {
+// assignment whose value it is, with that side, or "".
+func pyLambdaLabel(n *sitter.Node, src []byte) (string, *sitter.Node) {
 	value, p := n, n.Parent()
 	for p != nil && p.Kind() == "parenthesized_expression" {
 		value, p = p, p.Parent()
 	}
 	if p == nil || p.Kind() != "assignment" {
-		return ""
+		return "", nil
 	}
 	right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
 	if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
-		return ""
+		return "", nil
 	}
 	label, ok := parse.NameTarget(left, src, pyNameToken)
 	if ok && left.Kind() == "identifier" {
 		label = pyOwner(n, src) + label
 	}
-	return label
+	return label, left
 }
 
 // pyReturnGrammar is the grammar table of parse.Returned for Python: the
@@ -76,10 +85,14 @@ func pyLambdaLabel(n *sitter.Node, src []byte) string {
 // an assignment expression (name := value), either operand of or, whose
 // value is one of its operands, and the right operand of and. The left
 // operand of and is no place: a function is truthy, so the value of f and x
-// is x.
+// is x. A statement that is nothing but a binding (Binding) is an expression
+// statement, around an assignment, and a definition with its decorators,
+// which binds what the decorators give.
 var pyReturnGrammar = &parse.ReturnGrammar{
-	Return: "return_statement",
-	Body:   map[string]bool{"lambda": true},
+	Return:  "return_statement",
+	Name:    "identifier",
+	Binding: map[string]bool{"expression_statement": true, "decorated_definition": true},
+	Body:    map[string]bool{"lambda": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression": parse.AnyOperand,
 		"conditional_expression":   {{First: true}, {Last: true}},

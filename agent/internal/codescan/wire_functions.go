@@ -1,7 +1,7 @@
 package codescan
 
-// This file reads the function around an operation: the named function,
-// method or bound callable whose syntax holds the sink of a use. It is not
+// This file reads the function around an operation: the function,
+// method or other callable whose own code holds the sink of a use. It is not
 // about function entries (savedFunction), which describe an entry. No rule
 // ties the two.
 
@@ -12,17 +12,148 @@ import (
 	"errors"
 	"slices"
 	"sort"
+	"strings"
 	"unicode/utf8"
 )
 
 // savedEnclosingFunction is one row of the report's functions table: the
-// smallest named callable whose syntax holds the operation of the uses that
-// name it by function_id.
+// smallest callable whose own code holds the operation of the uses that
+// name it by function_id, or a callable around such a one that a row names.
+// One without a name has a label of its place; the
+// name is display text and the ID is the identity. parent_id is the row of
+// the callable directly around a callable without a name, or of the one that
+// returns this callable (returned).
 type savedEnclosingFunction struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Span   span   `json:"span"`
-	SHA256 string `json:"sha256"`
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	Span     span    `json:"span"`
+	SHA256   string  `json:"sha256"`
+	ParentID *string `json:"parent_id"`
+	Returned bool    `json:"returned"`
+}
+
+// unnamedFunctionLabel starts the label of a callable without a name.
+const unnamedFunctionLabel = "function (no name)"
+
+// savedBlocks gives the function whose block holds each row of the functions
+// table (07 section 4, "The block of a function"). A callable without a name
+// that names a function around it is part of that function's block, step by
+// step outward, unless it is its own: a function returns it, it is the
+// callable of an entry that is no function entry, or a registration of it is
+// tied to entries. The scanner cuts the same blocks from the same rows.
+type savedBlocks struct {
+	rows map[string]savedEnclosingFunction
+	// alone are the callables without a name that the server is handed.
+	alone map[string]bool
+	// ofEntry is the row of the function of each entry of the kind function.
+	ofEntry map[string]string
+}
+
+// functionsOfEntries finds the row of each function entry: a location names
+// the callable, or its signature alone, from its first byte.
+func functionsOfEntries(r report) map[string]string {
+	out := map[string]string{}
+	starts := map[string][]savedEnclosingFunction{}
+	for _, f := range r.Functions {
+		starts[f.Span.File] = append(starts[f.Span.File], f)
+	}
+	for n := range r.Entries {
+		e := &r.Entries[n]
+		for _, f := range starts[e.Location.Span.File] {
+			if f.Span.StartByte == e.Location.Span.StartByte && e.Location.SHA256 == f.SHA256 && holdsFunctionOf(f.Span, f.SHA256, e) {
+				out[e.ID] = f.ID
+			}
+		}
+	}
+	return out
+}
+
+// newSavedBlocks reads the blocks; tied are the IDs of the registered
+// definitions that a row ties to entries.
+func newSavedBlocks(r report, tied map[string]bool) savedBlocks {
+	b := savedBlocks{rows: map[string]savedEnclosingFunction{}, alone: map[string]bool{}, ofEntry: functionsOfEntries(r)}
+	kinds := map[string]string{}
+	for _, e := range r.Entries {
+		kinds[e.ID] = e.Kind
+	}
+	handles := map[string]bool{}
+	for _, d := range r.Dispatch {
+		if kind := kinds[d.EntryID]; kind != "" && kind != "function" {
+			handles[d.CallableID] = true
+		}
+	}
+	// A callable is saved as the function or as its body, which end together.
+	ends := map[string][]evidence{}
+	for _, c := range r.Callables {
+		if handles[c.ID] {
+			ends[c.Definition.Span.File] = append(ends[c.Definition.Span.File], c.Definition)
+		}
+	}
+	for _, f := range r.Functions {
+		b.rows[f.ID] = f
+		if f.ParentID == nil || f.Returned {
+			continue
+		}
+		b.alone[f.ID] = tied[f.ID] || slices.ContainsFunc(ends[f.Span.File], func(c evidence) bool {
+			return c.SHA256 == f.SHA256 && c.Span.EndByte == f.Span.EndByte && c.Span.StartByte >= f.Span.StartByte
+		})
+	}
+	return b
+}
+
+// outward gives the row that id names around it.
+func (b savedBlocks) outward(id string) (string, bool) {
+	f := b.rows[id]
+	outer, ok := b.rows[str(f.ParentID)]
+	return outer.ID, ok && outer.Span != f.Span && outer.Span.File == f.Span.File && spanHoldsSpan(outer.Span, f.Span)
+}
+
+// block gives the function whose block holds the row id, or "" for no row.
+func (b savedBlocks) block(id string) string {
+	if _, ok := b.rows[id]; !ok {
+		return ""
+	}
+	for !b.rows[id].Returned && !b.alone[id] {
+		outer, ok := b.outward(id)
+		if !ok {
+			break
+		}
+		id = outer
+	}
+	return id
+}
+
+// inside reports a function entry whose function is in the block of the
+// function id: no caller of it.
+func (b savedBlocks) inside(entry, id string) bool {
+	f, ok := b.ofEntry[entry]
+	return ok && id != "" && b.block(f) == id
+}
+
+// neededFunctions are the rows that the report needs: the function of a use,
+// the function of an entry of a use when it names one around it, and every row
+// that one of these names, outward.
+func neededFunctions(r report) map[string]bool {
+	rows := map[string]savedEnclosingFunction{}
+	for _, f := range r.Functions {
+		rows[f.ID] = f
+	}
+	var queue []string
+	ofEntry := functionsOfEntries(r)
+	for _, u := range r.Uses {
+		queue = append(queue, str(u.FunctionID))
+		if f := rows[ofEntry[u.EntryID]]; f.ParentID != nil {
+			queue = append(queue, f.ID)
+		}
+	}
+	needed := map[string]bool{"": true}
+	for ; len(queue) > 0; queue = queue[1:] {
+		if id := queue[0]; !needed[id] {
+			needed[id] = true
+			queue = append(queue, str(rows[id].ParentID))
+		}
+	}
+	return needed
 }
 
 // enclosingFunctionID is "fn:v1:" and the SHA-256 of the compact JSON array
@@ -44,7 +175,9 @@ func spanHoldsSpan(outer, inner span) bool {
 // an empty one, is valid when no use names a function; a reference is not
 // empty and needs the table; every row has a safe range, a lowercase digest,
 // a one-line name of at most 120 characters and the ID of its coordinates,
-// rows are unique, sorted by ID and each named by a use, and a row carries
+// rows are unique, sorted by ID and each needed (neededFunctions), a row's
+// parent_id names the smallest other row of its file and digest that holds it,
+// only from a function without a name or a returned one, and a row carries
 // the digest of its file in files[] where the file is listed; a reference
 // names a row of the operation's file and digest whose bytes and lines hold
 // the operation, and no smaller row
@@ -82,11 +215,34 @@ func validateFunctions(r report) error {
 	if err != nil {
 		return err
 	}
+	for n, f := range r.Functions {
+		if f.ParentID == nil {
+			if f.Returned {
+				return errors.New("invalid_schema: only a function with a parent_id is returned by it")
+			}
+			continue
+		}
+		if *f.ParentID == "" {
+			return errors.New("invalid_schema: parent_id is left out when there is none")
+		}
+		outer, ok := rows[*f.ParentID]
+		if !ok {
+			return referenceError("a function row's parent_id names no row of functions")
+		}
+		if p := r.Functions[outer]; p.SHA256 != f.SHA256 || p.Span.File != f.Span.File || p.Span == f.Span || !spanHoldsSpan(p.Span, f.Span) {
+			return referenceError("the function around a function does not hold it")
+		}
+		if nesting.outer[n] != outer {
+			return referenceError("a smaller function of the table holds the function")
+		}
+		if !f.Returned && !strings.HasPrefix(f.Name, unnamedFunctionLabel) {
+			return referenceError("a function with a name is part of no other one")
+		}
+	}
 	type sink struct {
 		file, sha  string
 		start, end int
 	}
-	used := make([]bool, len(r.Functions))
 	holder := map[sink]string{}
 	for _, u := range r.Uses {
 		s := u.Sink.Span
@@ -112,7 +268,6 @@ func validateFunctions(r report) error {
 		if !ok {
 			return referenceError("function_id names no row of functions")
 		}
-		used[n] = true
 		f := r.Functions[n]
 		if f.Span.File != s.File || f.SHA256 != u.Sink.SHA256 {
 			return referenceError("the function is in another file or revision than the operation")
@@ -124,8 +279,11 @@ func validateFunctions(r report) error {
 			return referenceError("a smaller function of the table holds the operation")
 		}
 	}
-	if slices.Contains(used, false) {
-		return referenceError("a function row is named by no use")
+	needed := neededFunctions(r)
+	for _, f := range r.Functions {
+		if !needed[f.ID] {
+			return referenceError("a function row is named by no use and no row")
+		}
 	}
 	return nil
 }

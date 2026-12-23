@@ -19,7 +19,8 @@ var updateRegistrationsParity = flag.Bool("update-registrations-parity", false, 
 
 // registrationsParityFile pins, for each saved capture of the scanner, the digests of
 // the page, the text and the SARIF log that it gives: written by the build of rule 3 (the
-// parent of the rule 4 commit of step 06) and read by every later build.
+// parent of the rule 4 commit of step 06) and read by every later build. Rule 5 (step 07)
+// moves the homes of none of them; the pages have its text (07.11).
 const registrationsParityFile = "testdata/registrations/parity/outputs.json"
 
 // parityOutputs are the digests of the three outputs of one saved report.
@@ -61,8 +62,9 @@ const parityPinnedRule = 3
 // build and is left out of the pin. Any other byte of the page stays.
 var parityRendererBinary = regexp.MustCompile(`(data-review-renderer-binary><code>)[0-9a-f]{64}(</code>)`)
 
-// TestRegistrationsOutputsUnchanged is 06.9 for the scanner: a report of rule 4 gives the
-// same HTML page, text and SARIF log as the rule 3 report of the same scan, apart from
+// TestRegistrationsOutputsUnchanged is 06.9 for the scanner: a report of rule 4 or 5 gives
+// the same HTML page, text and SARIF log as the rule 3 report of the same scan, where rule 5
+// moves no home (registrationsParityFile), apart from
 // the rule number in the SARIF log, which the test sets back to 3, and the digest of the
 // renderer binary on the page, which no report holds. No output holds a digest of
 // findings.json, so the digests are compared as they are.

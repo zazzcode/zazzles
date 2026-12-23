@@ -166,10 +166,14 @@ func cardKind(c *analysis.Card) string {
 	return "Code line"
 }
 
-// cardPlace is the Place column: the function's name, or the first line of
-// the operation's text.
+// cardPlace is the Place column: the function's name, the line label of a
+// function without one, or the first line of the operation's text.
 func (w *homeWords) cardPlace(c *analysis.Card) string {
-	if c.FunctionID != "" {
+	switch {
+	case c.FunctionID == "":
+	case analysis.UnnamedFunction(c.FunctionName):
+		return c.FunctionName
+	default:
 		return c.FunctionName + "()"
 	}
 	return analysis.SharedTitle(w.r.Uses[c.Operations[0].Use].Sink.Text)

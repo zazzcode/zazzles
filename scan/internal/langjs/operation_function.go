@@ -7,14 +7,14 @@ import (
 )
 
 // attachFunctions gives the uses of out.Uses[from:] whose operation lies in a
-// module of this set the named callable around it.
+// module of this set the callable around it.
 func (s *moduleSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
 	_, err := parse.AttachFunctions(out, from, func(file string) (parse.FunctionSource, bool) {
 		m := s.modules[file]
 		if m == nil || m.tree == nil {
 			return parse.FunctionSource{}, false
 		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: jsReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
 			return jsCallable(n, m.src)
 		}, Decorator: jsDecorator}, true
 	})
@@ -50,16 +50,18 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 	switch n.Kind() {
 	case "function_declaration", "generator_function_declaration":
 		if id := n.ChildByFieldName("name"); id != nil {
-			c.Label = jsText(id, src)
+			c.Label, c.Bound = jsText(id, src), id
 		} else {
 			c.Label = jsDefaultExport(n)
 		}
 	case "method_definition":
+		c.Method = true
 		if key := jsTarget(n.ChildByFieldName("name"), src); key != "" {
 			c.Label = jsClassOwner(n.Parent(), src) + key
 		}
 	case "function_expression", "function", "generator_function", "arrow_function":
 		c.Label = jsBinding(n, src)
+		c.Bound = jsBound(n)
 		if id := n.ChildByFieldName("name"); c.Label == "" && id != nil && n.Kind() != "arrow_function" {
 			c.Label = jsText(id, src)
 		}
@@ -76,10 +78,15 @@ func jsCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 // conditional, the last operand of the comma operator, either operand of ||
 // and ??, whose value is one of their operands, and the right operand of &&.
 // The left operand of && is no place: a function is truthy, so the value of
-// f && x is x.
+// f && x is x. A statement that is nothing but a binding (Binding) is a
+// declaration with const, let or var and an expression statement, around an
+// assignment. A block, a label and the branch of an if are none: a name
+// declared there can end with the block.
 var jsReturnGrammar = &parse.ReturnGrammar{
-	Return: "return_statement",
-	Body:   map[string]bool{"arrow_function": true},
+	Return:  "return_statement",
+	Name:    "identifier",
+	Binding: map[string]bool{"lexical_declaration": true, "variable_declaration": true, "expression_statement": true},
+	Body:    map[string]bool{"arrow_function": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression": parse.AnyOperand,
 		"as_expression":            parse.AnyOperand,
@@ -104,17 +111,42 @@ func jsDecorator(n *sitter.Node) bool { return n.Kind() == "decorator" }
 
 func jsText(n *sitter.Node, src []byte) string { return string(src[n.StartByte():n.EndByte()]) }
 
-// jsBinding returns the name that a function expression is bound to, or "".
-func jsBinding(n *sitter.Node, src []byte) string {
-	value, p := n, n.Parent()
-	for p != nil {
+// jsHolder looks through the parentheses and type wrappers around an expression
+// and returns the outermost of them and the node that holds it.
+func jsHolder(n *sitter.Node) (value, p *sitter.Node) {
+	for value, p = n, n.Parent(); p != nil; value, p = p, p.Parent() {
 		switch p.Kind() {
 		case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "type_assertion":
-			value, p = p, p.Parent()
 			continue
 		}
 		break
 	}
+	return value, p
+}
+
+// jsBound returns the variable that a function expression is the value of, when
+// it is the whole left side of the declarator or the plain assignment.
+func jsBound(n *sitter.Node) *sitter.Node {
+	value, p := jsHolder(n)
+	if p == nil {
+		return nil
+	}
+	var left *sitter.Node
+	switch {
+	case p.Kind() == "variable_declarator" && parse.SameNode(p.ChildByFieldName("value"), value):
+		left = p.ChildByFieldName("name")
+	case p.Kind() == "assignment_expression" && parse.SameNode(p.ChildByFieldName("right"), value):
+		left = p.ChildByFieldName("left")
+	}
+	if left == nil || left.Kind() != "identifier" {
+		return nil
+	}
+	return left
+}
+
+// jsBinding returns the name that a function expression is bound to, or "".
+func jsBinding(n *sitter.Node, src []byte) string {
+	value, p := jsHolder(n)
 	if p == nil {
 		return ""
 	}

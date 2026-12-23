@@ -1,7 +1,7 @@
 package analysis
 
-// This file is about the function around an operation: the named function,
-// method or bound callable whose syntax holds the sink of a use. It is not
+// This file is about the function around an operation: the function,
+// method or other callable whose own code holds the sink of a use. It is not
 // about function entries (function_entries.go), which describe an entry: a
 // function that the project never calls. No rule ties the two.
 
@@ -17,22 +17,24 @@ import (
 )
 
 // EnclosingFunction is one row of the report's functions table
-// (AnalysisReport.Functions): the smallest named callable whose syntax holds
-// the operation of one or more uses, which name it by CandidateUse.FunctionID.
+// (AnalysisReport.Functions): the smallest callable whose own code holds
+// the operation of one or more uses, which name it by CandidateUse.FunctionID,
+// or a callable around such a one that its row names (ParentID).
 // A callable without a name of its own that a function returns is named
-// after that function (ReturnedFunctionLabel) and keeps its own range, so its
-// work is never credited to the function that returns it. A report from a
+// after that function (ReturnedFunctionLabel); any other one without a name,
+// as one written in a call's arguments, has the label of its file and line
+// (UnnamedFunctionLabel). Both keep their own range, so their work is never
+// credited to the function around them. A report from a
 // build before the table has none (nil); a new report always has one, empty
-// when no operation is inside a named callable. A use has no reference when
+// when no operation is inside a callable. A use has no reference when
 // its operation is outside any callable; when the smallest callable around it
-// has no name, as a callable without a name of its own in a call's arguments,
-// or one returned by a function without a label; when that callable or the
-// function that returns it has a syntax error anywhere inside, as an unknown
-// function is better than a wrong range; when its label cannot be saved; when
+// has a syntax error anywhere inside, as an unknown function is better than a
+// wrong range; when that callable has a name that cannot be saved; when
 // the operation has no byte range, or its file was not parsed or not at the
 // operation's digest; and when the climb passes its step bound
 // (parse.EnclosingCallable). Neither is sent to the decision model. Name is
-// display text as the source writes it; the ID is the identity.
+// display text; the ID is the identity, so two callables without a name on
+// one line are two rows with one label.
 type EnclosingFunction struct {
 	// ID is "fn:v1:" and the lowercase hexadecimal SHA-256 of the UTF-8
 	// bytes of the compact JSON array ["function",file,file digest,start
@@ -42,12 +44,22 @@ type EnclosingFunction struct {
 	ID string `json:"id"`
 	// Name is the declared name, Class.method or Class::method, or the name
 	// or fixed member the callable is bound to, as written, or "function
-	// returned by" and such a name for a returned callable without a name.
+	// returned by" and such a name for a returned callable without a name,
+	// or "function (no name) (file:line)" for any other one without a name.
 	Name string `json:"name"`
 	// Span is the whole callable with its signature.
 	Span Span `json:"span"`
 	// SHA256 is the digest of the whole file, as in every Evidence.
 	SHA256 string `json:"sha256"`
+	// ParentID is the row of the callable directly around a callable without
+	// a name, when this one is its own code; or of the one that returns this
+	// callable, with or without a name. A reader puts a callback into the
+	// block of the function around it by this (functionBlocks). "" for any
+	// other callable with a name, at file level, in a decorator or a computed
+	// key, and when the callable around it names no function.
+	ParentID string `json:"parent_id,omitempty"`
+	// Returned says that the callable of ParentID returns this one.
+	Returned bool `json:"returned,omitempty"`
 }
 
 // FunctionID derives the ID of a function row from its file, the file's
@@ -75,6 +87,25 @@ func ReturnedFunctionLabel(factory string) (string, bool) {
 	label := "function returned by " + factory
 	return label, factory != "" && ValidFunctionLabel(label)
 }
+
+// unnamedFunction starts the label of a callable without a name.
+const unnamedFunction = "function " + noFunctionName
+
+// UnnamedFunctionLabel is the label of a callable without a name that spans
+// at: the line label that the entry of a function without a name has. When
+// the place cannot be saved in a label, as a path past the 120 characters, the
+// label is its first words alone: the row keeps the place in its range, and
+// without a row the operations of one function would be no longer together.
+func UnnamedFunctionLabel(at Span) string {
+	if label := functionAt(noFunctionName, at); ValidFunctionLabel(label) {
+		return label
+	}
+	return unnamedFunction
+}
+
+// UnnamedFunction reports a label of UnnamedFunctionLabel. No name that a
+// language gives a function holds its white space and parentheses.
+func UnnamedFunction(label string) bool { return strings.HasPrefix(label, unnamedFunction) }
 
 func compareFunctions(a, b EnclosingFunction) int { return strings.Compare(a.ID, b.ID) }
 
@@ -107,18 +138,154 @@ func (r *AnalysisReport) MergeFunctions(rows []EnclosingFunction) error {
 	return nil
 }
 
-// selectFunctions keeps the rows that a remaining use names. A report
-// without the table keeps none.
+// namedFunctions gives the rows that a report needs: those that a use names, a
+// row with a function around it that is the function of an entry of a use, and
+// the rows that these name, outward.
+func (r *AnalysisReport) namedFunctions() map[string]bool {
+	rows := make(map[string]*EnclosingFunction, len(r.Functions))
+	for i := range r.Functions {
+		rows[r.Functions[i].ID] = &r.Functions[i]
+	}
+	named := map[string]bool{}
+	var name func(id string)
+	name = func(id string) {
+		for f := rows[id]; f != nil && !named[f.ID]; f = rows[f.ParentID] {
+			named[f.ID] = true
+		}
+	}
+	entries := map[string]bool{}
+	for _, u := range r.Uses {
+		name(u.FunctionID)
+		entries[u.EntryID] = true
+	}
+	of := entryFunctions(r)
+	for id := range entries {
+		if f := rows[of[id]]; f != nil && f.ParentID != "" {
+			name(f.ID)
+		}
+	}
+	return named
+}
+
+// entryFunctions gives, for each entry of the kind function, the row of its
+// function: the one that starts where the entry's location does and holds it. A
+// location is the callable or its signature, and no callable starts with
+// another one.
+func entryFunctions(r *AnalysisReport) map[string]string {
+	type place struct {
+		file, sha string
+		start     int
+	}
+	at := make(map[place]*EnclosingFunction, len(r.Functions))
+	for i := range r.Functions {
+		f := &r.Functions[i]
+		at[place{f.Span.File, f.SHA256, f.Span.StartByte}] = f
+	}
+	out := map[string]string{}
+	for _, e := range r.Entries {
+		if e.Kind != FunctionEntryKind {
+			continue
+		}
+		l := e.Location
+		if f := at[place{l.Span.File, l.SHA256, l.Span.StartByte}]; f != nil && l.Span.EndByte <= f.Span.EndByte {
+			out[e.ID] = f.ID
+		}
+	}
+	return out
+}
+
+// functionBlocks says which function's block holds each row. A callable with a
+// name is a function of its own. One without a name is part of the function
+// directly around it, step by step outward, as the callback of a .then(…) in a
+// middleware, unless it is a function of its own (07 section 4, "The block of a
+// function"): it is handed to the server (handed), a function returns it, or
+// its row names no function around it.
+type functionBlocks struct {
+	rows map[string]*EnclosingFunction
+	// handed are the rows that are the callable of a recorded entry that is
+	// no function entry, or the definition of a registration that ties it to
+	// entries.
+	handed map[string]bool
+	// entries is entryFunctions.
+	entries map[string]string
+}
+
+func newFunctionBlocks(r *AnalysisReport, view *RegistrationView) functionBlocks {
+	b := functionBlocks{rows: make(map[string]*EnclosingFunction, len(r.Functions)), handed: map[string]bool{}, entries: entryFunctions(r)}
+	type end struct {
+		file, sha string
+		end       int
+	}
+	unnamed := map[end][]*EnclosingFunction{}
+	for i := range r.Functions {
+		f := &r.Functions[i]
+		b.rows[f.ID] = f
+		if f.ParentID != "" && !f.Returned {
+			k := end{f.Span.File, f.SHA256, f.Span.EndByte}
+			unnamed[k] = append(unnamed[k], f)
+		}
+	}
+	server := map[string]bool{}
+	for _, e := range r.Entries {
+		server[e.ID] = e.Kind != FunctionEntryKind
+	}
+	called := map[string]bool{}
+	for _, d := range r.DispatchBindings {
+		if server[d.EntryID] {
+			called[d.CallableID] = true
+		}
+	}
+	for _, c := range r.Callables {
+		if !called[c.ID] {
+			continue
+		}
+		// A callable's definition is the function or its body: both end at one byte.
+		s := c.Definition.Span
+		for _, f := range unnamed[end{s.File, c.Definition.SHA256, s.EndByte}] {
+			if f.Span.StartByte <= s.StartByte {
+				b.handed[f.ID] = true
+			}
+		}
+	}
+	for i := range view.Definitions {
+		if d := &view.Definitions[i]; d.Tied {
+			b.handed[d.ID] = true
+		}
+	}
+	return b
+}
+
+// root gives the function whose block holds the row id: id itself, or a
+// function around it. "" for an ID that no row has.
+func (b functionBlocks) root(id string) string {
+	f := b.rows[id]
+	if f == nil {
+		return ""
+	}
+	for f.ParentID != "" && !f.Returned && !b.handed[f.ID] {
+		outer := b.rows[f.ParentID]
+		if outer == nil || !spanInside(outer.Span, f.Span) {
+			break
+		}
+		f = outer
+	}
+	return f.ID
+}
+
+// own reports an entry of the kind function whose function is the one with the
+// ID root or a callback of its block.
+func (b functionBlocks) own(entry, root string) bool {
+	id, ok := b.entries[entry]
+	return ok && root != "" && b.root(id) == root
+}
+
+// selectFunctions keeps the rows that the remaining uses need
+// (namedFunctions). A report without the table keeps none.
 func (r *AnalysisReport) selectFunctions() {
 	if r.Functions == nil {
 		return
 	}
-	named := map[string]bool{}
-	for _, u := range r.Uses {
-		if u.FunctionID != "" {
-			named[u.FunctionID] = true
-		}
-	}
+	named := r.namedFunctions()
 	rows := r.Functions[:0]
 	for _, f := range r.Functions {
 		if named[f.ID] {
@@ -133,6 +300,11 @@ func spanHolds(outer, inner Span) bool {
 		outer.StartLine <= inner.StartLine && inner.EndLine <= outer.EndLine
 }
 
+// spanInside reports a span that lies inside outer and is not outer.
+func spanInside(outer, inner Span) bool {
+	return outer.File == inner.File && spanHolds(outer, inner) && (outer.StartByte != inner.StartByte || outer.EndByte != inner.EndByte)
+}
+
 // functionSink is the operation of a use: file, file digest and byte range.
 type functionSink struct {
 	file, sha  string
@@ -142,7 +314,9 @@ type functionSink struct {
 // ValidateFunctions checks the functions table and the function references
 // of the uses against each other. A report without the table, or with an
 // empty one, is valid when no use names a function. Every row is valid,
-// unique, sorted by ID and named by a use. A reference names a row of the
+// unique, sorted by ID and needed (namedFunctions). A row that names a function
+// around it names the smallest other row of its file and digest that holds it,
+// and is without a name or returned by it. A reference names a row of the
 // same file and digest whose range holds the operation, and no smaller row
 // holds it too. Uses at one operation name one row or none. Two rows of a
 // file are nested or apart. A reader cannot know that a name is true; it
@@ -172,7 +346,28 @@ func ValidateFunctions(r *AnalysisReport) error {
 	if err != nil {
 		return err
 	}
-	used := make([]bool, len(r.Functions))
+	for i, f := range r.Functions {
+		at := fmt.Sprintf("functions[%d]", i)
+		if f.ParentID == "" {
+			if f.Returned {
+				return fmt.Errorf("%s.returned: only a function with a parent_id is returned by it", at)
+			}
+			continue
+		}
+		n, ok := rows[f.ParentID]
+		if !ok {
+			return fmt.Errorf("%s.parent_id: names no row of functions", at)
+		}
+		if p := r.Functions[n]; p.SHA256 != f.SHA256 || !spanInside(p.Span, f.Span) {
+			return fmt.Errorf("%s.parent_id: the function around it does not hold it", at)
+		}
+		if nesting.outer[i] != n {
+			return fmt.Errorf("%s.parent_id: a smaller function of the table holds it", at)
+		}
+		if !f.Returned && !UnnamedFunction(f.Name) {
+			return fmt.Errorf("%s.parent_id: a function with a name is part of no other one", at)
+		}
+	}
 	holder := map[functionSink]string{}
 	for i, u := range r.Uses {
 		at := fmt.Sprintf("uses[%d].function_id", i)
@@ -195,7 +390,6 @@ func ValidateFunctions(r *AnalysisReport) error {
 		if !ok {
 			return fmt.Errorf("%s: names no row of functions", at)
 		}
-		used[n] = true
 		f := r.Functions[n]
 		if f.Span.File != s.File || f.SHA256 != u.Sink.SHA256 {
 			return fmt.Errorf("%s: the function is in another file or revision than the operation", at)
@@ -207,9 +401,10 @@ func ValidateFunctions(r *AnalysisReport) error {
 			return fmt.Errorf("%s: a smaller function of the table holds the operation", at)
 		}
 	}
-	for i := range used {
-		if !used[i] {
-			return fmt.Errorf("functions[%d]: no use names this row", i)
+	named := r.namedFunctions()
+	for i, f := range r.Functions {
+		if !named[f.ID] {
+			return fmt.Errorf("functions[%d]: no use and no row names this row", i)
 		}
 	}
 	return nil

@@ -108,7 +108,7 @@ with a repeated use ID gets no homes.
 | Used by | `--export-html`, `--export-sarif`, `--validate-run` | `remediate` commands that take a scan bundle |
 | Accepts | Reports of this build's version; another version or shared code rule gets the rescan message first, from the marks alone (`reportversion.ReadHeader`), before any key of a record is checked | The same; another version or shared code rule gets the same message under `invalid_schema`, and no inspection or packet |
 | Run manifest | Needed for `--validate-run` and `--run-manifest-file` | Optional; without it, or without coverage, the import records a hold |
-| Shared code | Recomputes a list of rule 4 and compares; another rule version refused first, with the one message (`ValidateSaved`). The registered functions first: `validateSavedRegistrations` in `analysis/registrations.go` | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`). The registered functions: `validateRegistrations` in `wire_registrations.go`; same rules, same corpus (`scan/cli/testdata/registrations/mutations.json`) |
+| Shared code | Recomputes a list of rule 5 and compares; another rule version refused first, with the one message (`ValidateSaved`). The registered functions first: `validateSavedRegistrations` in `analysis/registrations.go` | Another rule refused with the one message; checks the shape, and each card and included page against the records (`card_index.go`). The registered functions: `validateRegistrations` in `wire_registrations.go`; same rules, same corpus (`scan/cli/testdata/registrations/mutations.json`) |
 | Setting scope | `ValidateSettingScopes` in `analysis/setting_scope.go` | `validateSettingScopes` in `wire_setting_scope.go`; same rules, same corpus |
 | Function around an operation | `ValidateFunctions` in `analysis/functions.go` | `validateFunctions` in `wire_functions.go`; same rules, same corpus |
 | Check answer (`assessment.protection_answer`) | `validateProtectionAnswer` in `analysis/saved.go`: derives the answer again with `scanmeaning.ProtectionAnswer` and the record's outcome and compares; optional, never `null` or `""` (the empty word is refused with the message of a wrong answer, which asks for a new scan). Written once by `analysis.SetProtectionAnswers` in `report.Enrich`, after the last status change | The same check after `validSavedResult` in `wire_report.go`; packet rows derive their answer and never read the key alone |
@@ -219,19 +219,30 @@ can compute it again.
   reads it yet (07). The scanner's reader validates the rows and objects first (`validateSavedRegistrations`), then
   recomputes the rest of the list with the saved rows copied in. The members are in
   [registered functions](../../docs/scan/findings-schema.md#registered-functions).
+- Rule 5 (`SharedCodeRuleVersion = 5`, step 07) gives one card to each function that two or more entries reach, with
+  every operation inside it. `relations` in `homes.go` groups the operations by the function of their block
+  (`functionBlocks`) and joins the entries that reach them; two or more give the function its card. `sharedPlaces` then
+  lists an operation that one entry reaches when it stands on a card. A problem that one entry reaches keeps its key, with
+  that entry, on a card too. The Agent's `cardUnits` and `validateCardIndex` apply the same rule. **No registration gives an
+  entry to a card.** One view groups the rows by definition for the steps that read them: `analysis.BuildRegistrationView`
+  (`registration_view.go`) in the scanner and `buildRegistrationContext`
+  (`agent/internal/codescan/registration_context.go`) in the Agent, written apart and held equal by
+  `scan/cli/testdata/registrations/view.json`. Its entries are facts about lines and objects. The one use of a row by the
+  cards is the block: a callback that a row ties to entries is a function of its own.
 
 **Homes.** `analysis.BuildHomes` (`analysis/homes.go`) gives every record one home and is the one place that decides it; HTML,
 text and the console line read its index and save nothing. The order of the rule: a setting beyond one entry belongs to its
 setting group; an operation that exactly two entries reach, one a page and the other opening the operation's file through a
-`server_file_mapping` dispatch whose callable holds it, belongs to the page; an operation with two or more distinct entries
-behind it (`CardEligible`, quiet records included, any entry kind) belongs to a card, one for each `function_id` with a
-function row, else one for each operation; everything else stays at its entry. An operation read with two digests at a place
+`server_file_mapping` dispatch whose callable holds it, belongs to the page when these two are all that reach its function; an
+operation in a function that two or more distinct entries reach (`CardEligible`, quiet records included, any entry kind)
+belongs to that function's one card, also when one entry reaches the operation, and an operation without a function row counts
+for itself; everything else stays at its entry. An operation read with two digests at a place
 that two or more entries reach, a record whose place has a file and no range, and a record of an unknown entry stay at their
 entry with a note (`Homes.Notes`, `NoteOf`); HTML and text print one line on that record. A setting without a range and
 without a recorded scope is a group of its own, keyed by its finding ID and occurrence (`rangelessSettingNames`), never by its
 index. A problem is one operation and one primary
 type at one home, keyed by `ProblemKey` (`zazzlesProblem/v1`: SHA-256 of `[file,start,end,type]` and the target of a setting or
-the owner entry), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
+the entry: the owner's, or on a card the one entry that reaches the operation), and counted once by its worst `Outcome`. Inside a problem, records form evidence groups by raw status, check
 and value origin. Every setting group, card and entry with problems of its own gets one rank over the whole report
 (`Homes.Repair`, `RankOf`) by `scanmeaning.RankRepairHomes`, the rule of the Agent's `repair_rank` and `impact_entries`;
 setting groups and cards stand in that order. `Homes.First` is rank 1 when it asks for a repair or an investigation; HTML's
@@ -280,30 +291,39 @@ Members are in [settings](../../docs/scan/findings-schema.md#settings).
 
 ## Function around an operation
 
-A use carries `function_id`, a row of the report's `functions` table: the smallest named function, method or bound callable
+A use carries `function_id`, a row of the report's `functions` table: the smallest function, method or other callable
 around its operation. `analysis/functions.go` holds the row type `EnclosingFunction`, its ID, the merge of tables
 (`MergeFunctions`, called by `parse.Assemble`), `selectFunctions` for a selection and `ValidateFunctions`. It is not the function
 entry of `function_entries.go`; no rule ties the two.
 
 - `parse.AttachFunctions` asks each parsed tree once per operation: from the smallest node around it, climb to the first callable.
-  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). A callable
-  without a name ends the climb with none, and so does code outside any callable. The one exception is a callable that the
+  The adapter's classifier names it from its own syntax (`operation_function.go` of `langjs`, `langpy` and `langphp`). Code outside any
+  callable gives none. A callable
+  without a name ends the climb and has a row with its own range, labelled by its file and line as its function entry is
+  (`analysis.UnnamedFunctionLabel`), so that two operations of one inline middleware stand on one card. One that the
   adapter reads as returned by the callable around it (`parse.Callable.Returned`, set by the one walk `parse.Returned` from the
-  adapter's grammar table, `parse.ReturnGrammar`): the climb goes on to that
+  adapter's grammar table, `parse.ReturnGrammar`) is named after its factory: the climb goes on to that
   factory only for a label, `function returned by` the nearest labelled factory (`analysis.ReturnedFunctionLabel`), and the row
   keeps the returned callable's own range. There is no list of library methods or of call forms: a callable without a name of
-  its own in a call's arguments has none, whatever the call is; a function expression with its own name keeps it there.
+  its own in a call's arguments never counts as the function around the call, whatever the call is; a function expression with its own name keeps it there.
+  A registered definition without a name keeps `name` null in its registration (`parse.DefinitionLabel`).
 - A callable bound by a plain assignment or declaration is named by one rule, `parse.NameTarget`: the left side's leaves, comments
   aside, must all be name tokens of the grammar, and the label joins them without white space. Each adapter gives only its
   token kinds (`jsNameToken`, `pyNameToken`, `phpNameToken`), not a list of target forms. The key of an object-literal
-  property, a method or a class field is read by the same rule, so a string, number or computed key gives none.
+  property, a method or a class field is read by the same rule, so a string, number or computed key gives no name.
 - A callable holds an operation only as its own code: the operation is the callable, or lies in its body, or in its parameters
   and not in a decorator attached to one of them (`parse.EnclosingCallable`). The adapter gives each callable's parameters and
   body (`parse.Callable`) and which node kind is a decorator or attribute; the climb goes on past a callable whose name,
   decorator or computed key holds the operation.
 - Each adapter attaches functions last, while its trees are open. The inline scripts of templates attach their own after the
   browser adapter, from the first use it added.
-- It changes no status, count, ID or request, and is not sent to the model. `scan/cli/operation_function_test.go` pins records,
+- A row names the function around it (`FunctionSource.outer`): a callable without a name the one directly around it
+  (`parent_id`), a returned one, also with a name, the one that returns it (`returned`). A function with a name is returned
+  by one strict rule (`FunctionSource.returnsBound`), which keeps no list of the forms that bind a name again. `functionBlocks`
+  (`analysis/functions.go`) and `savedBlocks` (`wire_functions.go`) each read the block of a function from these rows, the
+  entries, the dispatch bindings and the ties of the registrations: a callback belongs to the function around it, unless
+  it is handed to the server or returned. The card, its counts and the packet's `card_id` of a callback follow the block.
+- It changes no status, ID or request, and is not sent to the model. `scan/cli/operation_function_test.go` pins records,
   request bodies and views from before the field, and the expected function of each use of its fixtures.
 - Both readers check the rules with one corpus, `scan/cli/testdata/operation-function/mutations.json`. Each invalid case names
   the rule that must refuse it, and each reader test maps the rule to the error of its own check, so a case cannot pass by

@@ -21,8 +21,9 @@ nothing and hold the row. Keep install scripts off while you change versions.
 1. **Upgrade.** Set the row's exact target in every manifest it names, then run
    `pnpm install --ignore-scripts`.
 2. **Refresh.** From the project root, run
-   `pnpm update NAME... --depth Infinity --ignore-scripts` with only the set's
-   packages. No manifest may change.
+   `pnpm update NAME... --depth Infinity --no-save --ignore-scripts` with only
+   the set's packages. Without `--no-save` pnpm rewrites the ranges in
+   `package.json`. No manifest may change.
 3. **Override.** Write the [override](#overrides), then run
    `pnpm install --ignore-scripts`.
 4. **Check the lock.** Each package is at the row's target and the affected

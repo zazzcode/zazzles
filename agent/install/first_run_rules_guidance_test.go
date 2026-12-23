@@ -42,7 +42,7 @@ func TestInstallFirstRunRules(t *testing.T) {
 			"model, the round and the exact revision", "only when a saved report passes that revision"}},
 		{"saved design review", "migration.md", []string{"save the report as [branch management](stack.md#publish-and-maintain) says"}},
 		{"pnpm steps", "ecosystems/pnpm.md", []string{
-			"verified on pnpm 11", "only from `pnpm-workspace.yaml`", "still exits 0", "--depth infinity --ignore-scripts",
+			"verified on pnpm 11", "only from `pnpm-workspace.yaml`", "still exits 0", "--depth infinity --no-save --ignore-scripts",
 			"not with the installed one", "`anymatch>picomatch`", "--frozen-lockfile", "add `--prod`"}},
 		{"npm override", "ecosystems/npm.md", []string{"`overrides` in the root `package.json`", "](../dependencies.md#prove-an-override)"}},
 		{"yarn override", "ecosystems/yarn.md", []string{"`resolutions` in the root `package.json`", "](../dependencies.md#prove-an-override)"}},

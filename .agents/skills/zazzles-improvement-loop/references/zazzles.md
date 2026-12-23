@@ -31,14 +31,15 @@ Yarn, Python and PHP, a server framework of each language, and one larger applic
 
 Work on a copy: a clone outside every zazzles worktree, pushed only to a test repository that the owner created empty, such
 as `<application>-test`. Fill it like this, for a first and for a next run. The copy then has the history up to the start
-commit, and no tags, other branches or later commits, which can hold fixes or an earlier run:
+commit, and no tags, other branches or later commits, which can hold fixes or an earlier run. `$BRANCH` is the name
+of the original's default branch, because its CI may run for that name only:
 
 ```bash
-git init -b main "$APP"
+git init -b "$BRANCH" "$APP"
 git -C "$APP" fetch --no-tags <original source> <full start commit>
-git -C "$APP" checkout -B main FETCH_HEAD
+git -C "$APP" checkout -B "$BRANCH" FETCH_HEAD
 git -C "$APP" remote add origin <test repository>
-git -C "$APP" push -u origin main
+git -C "$APP" push -u origin "$BRANCH"
 ```
 
 ## Build, install, audit, scan

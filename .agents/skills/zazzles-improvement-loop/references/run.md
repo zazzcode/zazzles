@@ -4,11 +4,11 @@ Read this in phases 1 to 3. The examples are invented.
 
 ## Run brief
 
-One shared file, plus a prompt for each agent with its own application. Replace every `<...>`. The brief has a request as a
-team would write it, facts and limits, and nothing else. It MUST NOT name, quote or hint at a step of the installed skill,
-because the run tests whether that skill is enough. If an agent asks what to do next, answer that the installed skill
-decides. The "Limits" keep the run and the machine safe; what they say is
-not tested. Paste the first block of the [gap entry](#gap-entry) into the brief, not its example.
+One shared file, plus a prompt for each agent with its own application. Replace every `<...>`. The brief has a request as
+a team would write it, then facts, limits and what to note down. It MUST NOT name, quote or hint at a step of the installed
+skill, because the run tests whether that skill is enough. If an agent asks what to do next, answer that the installed
+skill decides. The parts "Limits", "Notes" and "At the end" serve the safety and the records of the run; what they ask for
+is not tested. Paste the first block of the [gap entry](#gap-entry) into the brief, not its example.
 
 Start each agent fresh, without your conversation, with the application's copy as its working directory: in a zazzles
 worktree many coding tools load `AGENTS.md` and recent commits by themselves. Give it the brief as text or as a copy in its
@@ -48,7 +48,7 @@ Code Scan findings of this project.> The Zazzles remediation framework is instal
 - Keep every audit and scan run folder whole, with its path in `run-log.md`.
 
 ## At the end
-- Write `report.md` and return it: the final report that the installed skill asks for, pull request links, the number of
+- Write `report.md` and return it: what is fixed and what is still open, with the reason, pull request links, the number of
   gaps, open questions with your advice, what you did not test, each installed rule that you did not follow, what is still
   running, and the exact model of every agent.
 - Delete your scratch files: temporary clones, builds and caches that only you used. Keep your notes and the audit and scan
@@ -134,9 +134,9 @@ Example title: "A query built in a helper function is reported for only one of i
 
 The agent that repairs sees only what the scan reports, so it cannot see most missed flaws. After its work is frozen, a
 separate evaluator compares the original scan with the code and, if there is one, the answer key, as the pilot guide's
-[evaluation rules](../../../../docs/agent/scan-remediation-iterative-improvment-guide.md#keep-evaluation-separate) say. Its
-gaps go into the same list. It deletes its scratch files when it ends. Describe the code shape in general words, and give each one a small invented case and a safe
-case that must stay quiet.
+[evaluation rules](../../../../docs/agent/scan-remediation-iterative-improvment-guide.md#keep-evaluation-separate) say.
+Its gaps go into the same list. It deletes its scratch files when it ends. Describe the code shape in general words, and
+give each one a small invented case and a safe case that must stay quiet.
 
 ## Recommendation entry
 

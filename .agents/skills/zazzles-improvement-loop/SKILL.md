@@ -119,11 +119,12 @@ Copy the folder to another worktree of the repository before this one is removed
 - Record one zazzles commit. Every application of the run uses it, and nothing in zazzles changes for the run until it ends.
 - Check the [free disk space](../../../.zazz/docs/terminal-cheat-sheet.md#disk-space): at least 100 GB. Build caches and
   scratch folders grew to about 350 GB in one run.
-- Set each application up like somebody who just cloned it. The owner creates an empty test repository for each one.
-  [Fill it](references/zazzles.md#sample-applications) from the original source at the start commit. Never push to the
-  original project. Write the start commit, before the
-  installation, in the [test bench record](references/next-run.md#test-bench-record).
-- Then install the framework, commit it separately and push it to the test repository's default branch. The agent starts from this **base commit**; note it in `status.md`.
+- Set each application up like somebody who just cloned it. The owner creates an empty test repository for each one. [Fill
+  it](references/zazzles.md#sample-applications) from the original source at the start commit. Never push to the original
+  project. Write the start commit, before the installation, in the [test bench
+  record](references/next-run.md#test-bench-record).
+- Then install the framework, commit it separately and push it to the test repository's default branch. The agent starts
+  from this **base commit**; note it in `status.md`.
 - **Change nothing else in the application**, its documents and comments included, and tell nobody in the run what you left.
   The run shows whether the installed skill alone leads an agent to everything it asks for. A step that you do, or that a
   brief mentions, is not tested.

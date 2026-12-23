@@ -203,15 +203,16 @@ Standards and Spec axes of one pass may run side by side. Different pull request
   why in the fix comment. A finding is fixed or rejected with evidence, never deferred. An extension beyond the pull request's
   scope is not a finding: the author's lead creates a Feature issue for it (type set through the API, labels `enhancement`
   and the area) before the pull request is called ready, and links it.
-- **At least two passes, at most four** (owner, 2026-12-23). The last pass finds nothing that needs a change, and nothing is
-  changed after it. So a pass that led to a change is followed by another one, also when it found only a `[pebble]`, and
-  pass 2 runs even when pass 1 found nothing. A `[sand]` that stays needs no change; if it is fixed after all, another pass
-  follows. Merging `stage` or the parent branch is no such change, unless a conflict had to be resolved; then another pass
-  follows. The fix comment of each pass ends with one line per pass so far: its head commit and its counts per size.
-- **Stop after the fourth pass.** If it still finds something that needs a change, do not fix it yet. The author's lead tells
-  the owner in a few lines what is open and why, and proposes a way on: split the change, simplify it, or fix it and do one
-  more pass. Fixes and further passes wait for the owner's word. A pull request with an open `[boulder]`, `[rock]` or `[pebble]` is never called ready,
-  whatever the number of passes.
+- **At least two passes, at most four** (owner, 2026-12-23). The last pass finds nothing that needs a change, and nothing
+  is changed after it. So a pass that led to a change is followed by another one, also when it found only a `[pebble]`,
+  and pass 2 runs even when pass 1 found nothing. A `[sand]` that stays needs no change; if it is fixed after all, another
+  pass follows. Merging `stage` or the parent branch is no such change, and neither is a conflict that is resolved by
+  keeping both sides, such as two new rows of an index. Any other resolved conflict is a change, and another pass follows.
+  The fix comment of each pass ends with one line per pass so far: its head commit and its counts per size.
+- **Stop after the fourth pass.** If it still finds something that needs a change, do not fix it yet. The author's lead
+  tells the owner in a few lines what is open and why, and proposes a way on: split the change, simplify it, or fix it and
+  do one more pass. Fixes and further passes wait for the owner's word. A pull request with an open `[boulder]`, `[rock]`
+  or `[pebble]` is never called ready, whatever the number of passes.
 - **An independent agent reviews.** It also says whether the approach is right, not only whether the code is.
   [Models for each role](project-preferences.md#models-for-each-role) says which model reviews, builds and fixes. That table
   takes precedence over a model named in an older specification.
@@ -233,8 +234,8 @@ Pass 3 at commit C: checks the fix and finds nothing that needs a change. Nothin
 
 ## Review before stacking
 
-- Every draft gets at least one independent review, by someone who did not write the change. Findings and fixes are posted as
-  comments on that pull request.
+- Every draft is reviewed by someone who did not write the change, in the passes that the
+  [rule above](#review-passes-run-in-series) asks for. Findings and fixes are posted as comments on that pull request.
 - Finish the passes of a draft, as the rule above ends them, before starting the next branch on top of it. Do not stack several unreviewed drafts.
 - Before starting a branch, check that the lowest open draft still merges with `stage`. A stacked pull request is compared
   with its parent and can look clean while it conflicts with `stage`.

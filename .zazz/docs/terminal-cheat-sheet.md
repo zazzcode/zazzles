@@ -148,7 +148,7 @@ Work with worktrees and branches, from the container:
 | Commits of a branch that are not in `stage`; no output means fully merged | `git -C .bare log --oneline stage..<branch>` |
 | Branches that a worktree had checked out | `git -C <worktree> reflog \| grep "checkout: moving" \| head -20` |
 | Delete merged branches | `git -C .bare branch -d <branch-1> <branch-2>` |
-| See which rule ignores a file | `git check-ignore -v <path>` |
+| See which rule ignores a file | `git -C <worktree> check-ignore -v <path>` |
 
 - These commands compare with your local `stage`. A squash or rebase merge on GitHub can leave a branch looking
   unmerged: [check its pull request](#pull-requests-with-gh).

@@ -63,6 +63,11 @@ work. The "Limits" of the brief hold for it too, and it deletes its scratch file
 - whether each new test fails on the old version;
 - whether each statement in the pull request texts is true, and which installed rules were not followed.
 
+Keep lists of planted flaws away from it as well. If the application's agent prepared the project's text, give the reviewer
+that commit as the base commit, and leave its pull request out, if it has one. Tell the reviewer to open neither that
+commit's diff nor an older commit; you read the diff in the [skill check](#skill-check). If the text was not prepared, note
+in `skill-check.md` that the reviewer could see planted flaws.
+
 ## Skill check
 
 This is for you alone. Never put it, or a hint at it, in a brief, a prompt, a hand-over or an answer to an agent of a run.

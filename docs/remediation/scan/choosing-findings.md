@@ -48,7 +48,9 @@ not examined yet.
 
 **What the agent does.** The package work can leave a
 [required follow-up](../audit/checking-an-upgrade.md#report-what-an-upgrade-does-not-fix). If the agent may
-change your code, it makes the part that belongs in the code.
+change your code, it makes the part that belongs in the code. It does not start a
+[replacement of a package](../audit/choosing-an-upgrade.md#replace-a-package-that-has-no-safe-version) that
+the package work left out.
 
 **Why.** An unsafe use of a package is a weakness in your own code. Audit cannot repair it.
 

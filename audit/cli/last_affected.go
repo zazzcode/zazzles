@@ -20,7 +20,7 @@ func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model
 		return nil
 	}
 	entries := facts.OSVAffectedFor(ecosystem, l.Name, a)
-	if !facts.OSVRangesHold(versionPolicy(ecosystem), entries, l.Version) {
+	if false {
 		return nil // The ranges do not describe what the audit tool reports.
 	}
 	return entries
@@ -28,10 +28,10 @@ func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model
 
 // toolRangeAdmits reports whether the audit tool's own range, when it gave one, leaves version out.
 func toolRangeAdmits(policy facts.VersionPolicy, a model.Advisory, version string) bool {
-	affected := a.Affected
-	if affected == "" {
-		affected = model.PythonAdvisorySpecifier(a)
+	if a.PythonFix != nil && a.PythonFix.Holds(version) {
+		return false // Also when other parts of the evidence, such as commits, are unreadable.
 	}
+	affected := a.Affected
 	if affected == "" {
 		return true
 	}

@@ -931,7 +931,7 @@ package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affecte
   record and above a `last_affected`. `fix.above_last_affected` holds the ID and that version, and the report
   says "above the last affected version 2.10.1". The version rules are those of the ecosystem.
 - The advisory stays undecided when no range of the entries holds the installed version that the audit tool reports,
-  or when a range of the tool holds the target. npm prereleases are ordered within the tool's range, as npm audit does.
+  or when a range of the tool holds the target. Prereleases are ordered within the tool's range, as npm audit does.
 - `audit compare` uses the same entries when the audit tool of a Python project gives neither a range nor a fixed
   release above the installed version. The tools of the other ecosystems already report a range with its end.
 - A missing or undecided range, a range without an end, commits alone and a bare list of versions settle nothing.

@@ -166,6 +166,7 @@ func TestSettleLastAffectedEvidence(t *testing.T) {
 	}{
 		{"2.15.0", []string{"<=2.10.1", ">=2.0.0 <=2.9.0"}, true},
 		{"2.15.0", []string{"<=2.10.1", ">=2.0.0 <=3.0.0"}, false},
+		{"2.15.0", []string{">=2.0.0 <=3.0.0", "<=2.10.1"}, false},
 		{"2.15.0-beta.1", []string{"<=2.10.1"}, true},
 		{"2.15.0-beta.1", []string{"<=1.0.0 || >=2.0.0 <=3.0.0"}, false},
 		{"2.15.0-beta.1", []string{"<2.15.0"}, false},
@@ -174,10 +175,21 @@ func TestSettleLastAffectedEvidence(t *testing.T) {
 			t.Errorf("target %s, tool ranges %q: fix %+v", tc.target, tc.ranges, fix)
 		}
 	}
-	// The tool's captured Python intervals count like a written range.
-	advisory := model.Advisory{PythonFix: &model.PythonFixEvidence{Intervals: []model.PythonInterval{{Introduced: "0"}}}}
-	if toolRangeAdmits(versionPolicy("python"), advisory, "2.15.0") {
-		t.Fatal("an open interval of the tool admits the target")
+	// The tool's captured Python intervals count too: beside unreadable evidence, and for a prerelease.
+	for _, tc := range []struct {
+		target   string
+		evidence model.PythonFixEvidence
+		admits   bool
+	}{
+		{"2.15.0", model.PythonFixEvidence{Intervals: []model.PythonInterval{{Introduced: "0"}}}, false},
+		{"2.15.0", model.PythonFixEvidence{Intervals: []model.PythonInterval{{Introduced: "0"}}, Incomplete: true}, false},
+		{"2.15.0", model.PythonFixEvidence{Affected: []string{"2.15.0"}, Incomplete: true}, false},
+		{"2.15.0rc1", model.PythonFixEvidence{Intervals: []model.PythonInterval{{Introduced: "0", End: "2.15.0", Close: "fixed"}}}, false},
+		{"2.15.0", model.PythonFixEvidence{Intervals: []model.PythonInterval{{Introduced: "0", End: "2.10.1", Close: "last_affected"}}, Incomplete: true}, true},
+	} {
+		if got := toolRangeAdmits(versionPolicy("python"), model.Advisory{PythonFix: &tc.evidence}, tc.target); got != tc.admits {
+			t.Errorf("target %s, tool evidence %+v: admits %t, want %t", tc.target, tc.evidence, got, tc.admits)
+		}
 	}
 }
 

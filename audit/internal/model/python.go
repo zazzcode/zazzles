@@ -136,12 +136,12 @@ func pythonMinimum(a Advisory, installed string) string {
 }
 
 func pythonAffected(e *PythonFixEvidence, candidate string) bool {
-	if e == nil {
-		return false
-	}
-	if e.Incomplete {
-		return true
-	}
+	return e != nil && (e.Incomplete || e.Holds(candidate))
+}
+
+// Holds reports whether a captured interval or listed version holds the candidate. It orders a
+// prerelease within an interval, while a specifier such as <2.0 leaves out 2.0rc1.
+func (e *PythonFixEvidence) Holds(candidate string) bool {
 	for _, interval := range e.Intervals {
 		if affected, known := interval.contains(candidate); affected || !known {
 			return true

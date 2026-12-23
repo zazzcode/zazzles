@@ -115,6 +115,21 @@ func TestOutcomeUsesInstalledPackages(t *testing.T) {
 			t.Errorf("accepted %s", name)
 		}
 	}
+
+	// The same lock in a later commit, whose capture reports the advisory's title under another ID.
+	if err := os.RemoveAll(filepath.Join(repo, "node_modules/w/dist")); err != nil {
+		t.Fatal(err)
+	}
+	after = captureOutcomeLock(t, dir, repo, before.Revision, "later", manifest, lock, `{"auditReportVersion":2,"vulnerabilities":{"leaf":{"name":"leaf","severity":"high","range":">=2.1.0 <2.1.5","isDirect":false,"effects":[],"nodes":["node_modules/b/node_modules/leaf"],"via":[{"source":1002,"name":"leaf","dependency":"leaf","title":"Synthetic advisory","url":"https://github.com/advisories/GHSA-bbbb-bbbb-bbbb","severity":"high","range":">=2.1.0 <2.1.5"}],"fixAvailable":true}},"metadata":{"vulnerabilities":{"high":1,"total":1}}}`)
+	right = put(t, filepath.Join(dir, "later.json"), after)
+	if _, err := execute([]string{"outcome", repo, left, right, file}, nil); err == nil {
+		t.Error("accepted the list of another commit with the same lockfile")
+	}
+	doubt := run(list())
+	if doubt.State != "findings_present" || doubt.Cleared != 0 || len(doubt.ClearedByInstalled) != 0 || len(doubt.UnpairedCopies) != 1 ||
+		!strings.Contains(doubt.UnpairedCopies[0].InstalledReason, "does not rule this advisory out") {
+		t.Fatalf("advisory without a clear match: %s, %d cleared, %+v", doubt.State, doubt.Cleared, doubt.UnpairedCopies)
+	}
 }
 
 // Audit paired and cleared everything, and the install still holds an affected copy.
@@ -136,15 +151,26 @@ func TestOutcomeReportsHiddenCopyBesidePairedOnes(t *testing.T) {
 		}
 		put(t, filepath.Join(repo, location, "package.json"), []byte(fmt.Sprintf(`{"name":"leaf","version":%q}`, version)))
 	}
-	list, err := installed.Read(repo, after.Revision, repo, installed.Statement{Project: "npm:.", Platform: "linux/arm64", Runtime: "node 26", Command: "npm ci", Scripts: "off"})
-	if err != nil {
-		t.Fatal(err)
+	run := func() observation {
+		t.Helper()
+		list, err := installed.Read(repo, after.Revision, repo, installed.Statement{Project: "npm:.", Platform: "linux/arm64", Runtime: "node 26", Command: "npm ci", Scripts: "off"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := outcome(repo, left, right, put(t, filepath.Join(dir, "installed.json"), list))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
 	}
-	got, err := outcome(repo, left, right, put(t, filepath.Join(dir, "installed.json"), list))
-	if err != nil {
-		t.Fatal(err)
-	}
+	got := run()
 	if got.State != "findings_present" || got.Cleared != 1 || got.Current != 0 || len(got.InstalledAffected) != 1 || got.InstalledAffected[0].Path != "node_modules/leaf/dist/leaf" {
 		t.Fatalf("%s, %d cleared, %+v", got.State, got.Cleared, got.InstalledAffected)
+	}
+
+	// A copy that nobody can judge takes the clean result away, not what Audit cleared.
+	put(t, filepath.Join(repo, "node_modules/leaf/dist/leaf/package.json"), []byte(`{"name":"leaf"}`))
+	if got := run(); got.State != "inconclusive" || got.Cleared != 1 || len(got.InstalledUnknown) != 1 || len(got.InstalledAffected) != 0 {
+		t.Fatalf("copy without a version: %s, %d cleared, %+v", got.State, got.Cleared, got.InstalledUnknown)
 	}
 }

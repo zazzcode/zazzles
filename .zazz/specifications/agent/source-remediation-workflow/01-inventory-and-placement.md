@@ -19,7 +19,7 @@ Paths are repository-relative. "Loop" means the cycle from a full scan to the ne
 | `docs/agent/code-scan-evidence.md` | Commands per item: inspect, bind, packet, locate, compare, verify, exit status | Mechanics, no order of work | Kept. The flow page links its sections |
 | `docs/agent/how-it-works.md`, "Code Scan handoff" | Architecture of the handoff | None | Kept |
 | `docs/agent/planning-review-units.md` | Sizing and stacking drafts, mostly dependency examples | No source example | Kept. Workflow settings link it for draft size |
-| `docs/agent/scan-remediation-iterative-improvment-guide.md` | Pilot loop for Zazzles maintainers: full baseline, reconcile the whole report, evidence to repair, evaluation kept apart | Overlaps steps 2, 3 and 6 of the loop; it is about improving Zazzles, not maintaining an application | Loses "Move from evidence to a repair" to a link to the flow page; keeps evaluation and separation |
+| `.zazz/docs/scan-remediation-iterative-improvement-guide.md` | Pilot loop for Zazzles maintainers: full baseline, reconcile the whole report, evidence to repair, evaluation kept apart | Overlaps steps 2, 3 and 6 of the loop; it is about improving Zazzles, not maintaining an application | Loses "Move from evidence to a repair" to a link to the flow page; keeps evaluation and separation |
 | `docs/scan/running-scans.md` | Run, run bundle, `--entry`, `--route`, `--entry-kind` and `--entry-id` for a rescan of one caller | None | Kept. Owns scan flags |
 | `docs/scan/ci.md` | Scan in GitHub Actions, artifacts, exit 0 and 1, a verification job | No schedule, no forks, no cost guidance | Kept for Scan flags and the artifact example; gains one link to `docs/automation.md` |
 | `docs/scan/decision-models.md` | RPM, TPM, concurrency, reliability, exit 1 on account failure or outage. Since 2026-12-15 no request limit ([no hard caps](../../scan/no-judge-cap.md)) | None | Kept. Owns cost controls |
@@ -55,8 +55,8 @@ Paths are repository-relative. "Loop" means the cycle from a full scan to the ne
 2. `sources.md` sends "shared code or contract changes" to the refactor design. A shared repair that keeps the contract is
    not a design change. 06b corrects the route.
 3. `project-settings.md` says fresh installs seed four rules; five are seeded. Corrected by the target-preferences slice.
-4. The iterative guide's filename is misspelled (`improvment`). Renaming breaks links in `AGENTS.md` and memory. Not
-   changed here.
+4. Done on 2026-12-23: the iterative guide moved from the user docs to `.zazz/docs/`, and the spelling mistake in its
+   filename is corrected.
 
 ## 2. Placement
 

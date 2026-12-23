@@ -104,16 +104,16 @@ func TestTemplatesIntegration(t *testing.T) {
 			// Phase one: the old releases only, so the lockfile pins them. zz-parent installs a
 			// child in range, a dotted and a scoped package pinned exactly, and a dotted one in range.
 			parentDeps := map[string]string{"zz-child": "^1.0.0", "zz-dot.js": "1.0.0", "@zz-scope/pkg": "1.0.0", "zz-other.lib": "^1.0.0"}
-			r.publish("zz-child", stubRelease{version: "1.0.0"})
-			r.publish("zz-dot.js", stubRelease{version: "1.0.0"})
-			r.publish("zz-other.lib", stubRelease{version: "1.0.0"})
-			r.publish("@zz-scope/pkg", stubRelease{version: "1.0.0"})
-			r.publish("@zz-scope/direct", stubRelease{version: "1.0.0"})
-			r.publish("zz-parent", stubRelease{version: "1.0.0", deps: parentDeps})
-			r.publish("zz-tool", stubRelease{version: "1.0.0"})
+			r.Publish("zz-child", stubRelease{Version: "1.0.0"})
+			r.Publish("zz-dot.js", stubRelease{Version: "1.0.0"})
+			r.Publish("zz-other.lib", stubRelease{Version: "1.0.0"})
+			r.Publish("@zz-scope/pkg", stubRelease{Version: "1.0.0"})
+			r.Publish("@zz-scope/direct", stubRelease{Version: "1.0.0"})
+			r.Publish("zz-parent", stubRelease{Version: "1.0.0", Deps: parentDeps})
+			r.Publish("zz-tool", stubRelease{Version: "1.0.0"})
 			// A second consumer pins another version of zz-child, so two versions are installed.
-			r.publish("zz-child", stubRelease{version: "0.9.0"})
-			r.publish("zz-second", stubRelease{version: "1.0.0", deps: map[string]string{"zz-child": "0.9.0"}})
+			r.Publish("zz-child", stubRelease{Version: "0.9.0"})
+			r.Publish("zz-second", stubRelease{Version: "1.0.0", Deps: map[string]string{"zz-child": "0.9.0"}})
 			setup := func(t *testing.T) string {
 				dir := filepath.Join(t.TempDir(), "zz-app")
 				if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -130,13 +130,13 @@ func TestTemplatesIntegration(t *testing.T) {
 				t.Fatal("initial install failed")
 			}
 			// Phase two: newer releases appear.
-			r.publish("zz-child", stubRelease{version: "1.0.1"}, stubRelease{version: "2.0.0"})
-			r.publish("zz-dot.js", stubRelease{version: "1.0.1"})
-			r.publish("zz-other.lib", stubRelease{version: "1.0.1"})
-			r.publish("@zz-scope/pkg", stubRelease{version: "1.0.1"})
-			r.publish("@zz-scope/direct", stubRelease{version: "1.0.1"})
-			r.publish("zz-parent", stubRelease{version: "1.1.0", deps: parentDeps})
-			r.publish("zz-tool", stubRelease{version: "1.1.0"})
+			r.Publish("zz-child", stubRelease{Version: "1.0.1"}, stubRelease{Version: "2.0.0"})
+			r.Publish("zz-dot.js", stubRelease{Version: "1.0.1"})
+			r.Publish("zz-other.lib", stubRelease{Version: "1.0.1"})
+			r.Publish("@zz-scope/pkg", stubRelease{Version: "1.0.1"})
+			r.Publish("@zz-scope/direct", stubRelease{Version: "1.0.1"})
+			r.Publish("zz-parent", stubRelease{Version: "1.1.0", Deps: parentDeps})
+			r.Publish("zz-tool", stubRelease{Version: "1.1.0"})
 			fresh := func(t *testing.T) string {
 				dir := setup(t)
 				for _, name := range []string{"package.json", lockName} {
@@ -189,8 +189,8 @@ func TestTemplatesIntegration(t *testing.T) {
 						fail(template, "%s: manifest lacks %v", name, choices)
 					}
 				}
-				if len(r.foreign) > 0 {
-					t.Fatalf("%d requests reached an address other than the stub", len(r.foreign))
+				if r.Foreign() > 0 {
+					t.Fatalf("%d requests reached an address other than the stub", r.Foreign())
 				}
 				return dir
 			}

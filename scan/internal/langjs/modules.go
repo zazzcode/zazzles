@@ -54,6 +54,9 @@ type sourceModule struct {
 	imports         map[string]importBinding
 	express         map[string]bool
 	receivers       map[string]bool
+	// applicationCount caches applications.
+	applicationCount int
+	applicationsRead bool
 	// uses caches the use calls on verified receivers; see guard_order.go.
 	uses     []receiverCall
 	usesRead bool
@@ -99,6 +102,10 @@ type sourceModule struct {
 }
 
 type moduleSet struct {
+	// These find the pages of render calls, by package (page_templates.go).
+	pages      *parse.PageTemplates
+	pageSetups map[pageScope]pageSetup
+	helpersOf  map[pageScope]map[string][]helperDefinition
 	// plainParameters says of a parameter that a router passed for it is mounted
 	// nowhere; see plainParameter.
 	plainParameters         map[string]bool

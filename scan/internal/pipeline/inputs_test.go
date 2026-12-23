@@ -20,6 +20,42 @@ import (
 	"github.com/zazzcode/zazzles/scan/internal/pipeline"
 )
 
+// TestPageOfTwoLanguages: a file that one language reads as a page and another one as its own
+// source is listed once, so the saved report is valid.
+func TestPageOfTwoLanguages(t *testing.T) {
+	server := "const express=require('express');const app=express();app.set('view engine','tpl');app.set('views',process.env.V);app.get('/s',(req,res)=>{res.render('index',{q:req.query.q})});app.listen(1);\n"
+	for name, files := range map[string]map[string]string{
+		"PHP":   {"legacy/index.php": "<?php echo htmlspecialchars($_GET['q']);\n"},
+		"Flask": {"api/app.py": "from flask import Flask,render_template,request\napp=Flask(__name__)\n@app.route('/s')\ndef s():\n    return render_template('index.html',q=request.args.get('q'))\n", "api/templates/index.html": "<p>{{ q }}</p>\n"},
+	} {
+		root := t.TempDir()
+		files["server.js"], files["package.json"] = server, "{\"name\":\"fixture\"}\n"
+		for file, text := range files {
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(root, file)), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			writeObservedFixture(t, root, file, []byte(text))
+		}
+		r, err := pipeline.Analyze(root, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		listed := map[string]int{}
+		for _, f := range r.Files {
+			listed[f.Span.File]++
+		}
+		for file := range files {
+			if file != "package.json" && listed[file] != 1 {
+				t.Errorf("%s: %s is listed %d times", name, file, listed[file])
+			}
+		}
+		var out, stderr bytes.Buffer
+		if code := cli.Run([]string{"--analyze", "--run-manifest", "--output-dir", t.TempDir(), root}, &out, &stderr); code != 0 {
+			t.Errorf("%s: exit %d: %s", name, code, &stderr)
+		}
+	}
+}
+
 func TestObservedInputSet(t *testing.T) {
 	root := t.TempDir()
 	for _, name := range []string{"server.js", "app.py", "index.php"} {

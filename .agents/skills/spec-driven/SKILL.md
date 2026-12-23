@@ -7,7 +7,7 @@ description: "Apply or explain the lifecycle after a deliverable specification i
 
 Use this skill for the lifecycle around an approved deliverable specification from
 greenlight through human-reviewed merge. It does not replace `spec-builder`,
-`qa-testing`, `pr-builder`, `pr-review`, `gh-stack`, or Contributor Agents. It defines
+`pr-builder`, `pr-review`, `pr-review-fix-loop`, `gh-stack`, or Contributor Agents. It defines
 how those roles coordinate around the specification as the current implementation
 contract.
 
@@ -220,9 +220,9 @@ authority.
   ACs, test strategy, and implementation prompt shape.
 - Use this skill for post-greenlight lifecycle, contract-change handling, evidence
   flow, and sign-off discipline.
-- Use `qa-testing` for independent verification and evidence quality.
 - Use `pr-builder` for draft-first PR packaging.
 - Use `pr-review` for standards/spec compliance review.
+- Use `pr-review-fix-loop` to take a draft through all review passes and fixes.
 - Use `gh-stack` for stacked branch command details when the approved review shape is a
   stack. A gh-stack lane keeps every stacked branch in one dedicated worktree; each branch
   and PR represents one dependent deliverable.

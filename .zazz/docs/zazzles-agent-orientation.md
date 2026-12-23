@@ -65,7 +65,9 @@ Load operational guides only when needed:
 - [Using gh-stack](using-gh-stack.md) and the [gh-stack skill](../../.agents/skills/gh-stack/SKILL.md) —
   optional reading when the specification assigns multiple dependent PRs to one worktree. The
   bottom PR targets `stage` and every higher PR targets its immediate parent.
-- [Worktrunk cheat sheet](wt-cheat-sheet.md) — only when using `wt` or configuring its hooks.
+- [Terminal cheat sheet](terminal-cheat-sheet.md) — commands by purpose; load only the matching section:
+  [Worktrunk](terminal-cheat-sheet.md#worktrees-with-worktrunk) when using `wt` or configuring its hooks,
+  plain Git, build and test, [disk space](terminal-cheat-sheet.md#disk-space) or pull requests.
 - [Getting started](../../docs/scan/getting-started.md#local-environment-file) &
   [decision models](../../docs/scan/decision-models.md#credentials-and-local-environment) — local
   `.env`, `direnv`, and provider configuration.
@@ -129,7 +131,7 @@ For general startup, worktree, spec, and PR tasks, see the
 | Analyzers: which exist, when and how to change or add one | [Analyzer table](../architecture/analysis-packs.md#current-implementation-status), [analyzer standard](../standards/analyzers.md) |
 | Product analysis rules | [Analysis rules index](../../docs/scan/analysis/README.md) |
 | Symfony analysis | [User guide](../../docs/scan/symfony-support.md), [implementation contract](../specifications/scan/php-symfony-support.md), [application-security lane](../specifications/scan/symfony-more-analyzers.md), [configuration design](../architecture/configuration-analysis.md), [evaluation results](../evaluation/symfony-results.md) |
-| User workflow and module guides | [User docs index](../../docs/README.md) · [Dependency Audit](../../docs/audit/README.md) · [Remediation Framework](../../docs/agent/README.md) · [Code Scan](../../docs/scan/README.md) · [Recurring maintenance](../../docs/README.md#recurring-security-maintenance) |
+| User workflow and module guides | [User docs index](../../docs/README.md) · [Dependency Audit](../../docs/audit/README.md) · [Remediation Framework](../../docs/agent/README.md) · [Remediation rules](../../docs/remediation/README.md) · [Code Scan](../../docs/scan/README.md) · [Recurring maintenance](../../docs/README.md#recurring-security-maintenance) |
 | Contracts, standards, and process | [Spec index](../specifications/README.md#specification-index), [standards index](../standards/index.yaml), [execution discipline](agent-execution-discipline.md) |
 | Learnings from research and experiments | [Learnings index](../learnings/README.md), by topic; start with a topic's `README.md` |
 | Go language-server tooling for agents | [gopls setup](gopls-setup.md) |

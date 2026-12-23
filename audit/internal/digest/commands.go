@@ -26,7 +26,8 @@ const (
 // Confirmations records, per tool and template, the tool major versions the hand-run
 // integration check (commands_integration_test.go, build tag pmintegration) passed on, and for
 // Yarn the lines the Yarn harness confirmed. A template is emitted only for a confirmed major;
-// an npm or pnpm row on another major has no command and command_reason template_unverified.
+// an npm row on another major, and every pnpm row, has no command and command_reason
+// template_unverified.
 type Confirmations map[string]map[Template][]int
 
 // confirmed is the table the integration check settled, run on 2026-12-08 with npm 12.2.0 and
@@ -38,13 +39,21 @@ type Confirmations map[string]map[Template][]int
 //   - npm 12, rerun on 2026-12-08: the version-scoped override key
 //     `npm pkg set 'overrides[<name>@<from>]=<to>'` forced only the copies at that version and
 //     left another installed version of the same name alone; the tree passes the gate.
-//   - remove, run on 2026-12-08 (npm 12.2.0, pnpm 12.23.0): npm uninstall and pnpm remove each
-//     dropped the declaration from the manifest and its copy from the lockfile and left the
-//     other dependencies locked, with no request beyond the local stub. A workspace member's
-//     pnpm --filter form was not exercised.
-//   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
-//     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
-//     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
+//   - remove, run on 2026-12-08 (npm 12.2.0): npm uninstall dropped the declaration from the
+//     manifest and its copy from the lockfile and left the other dependencies locked, with no
+//     request beyond the local stub.
+//   - pnpm has no confirmed template on any version. TestPNPMCommandsIntegration in audit/cli
+//     (build tag pmintegration) ran pnpm add and pnpm remove with the real pnpm 11.25.0 and
+//     12.23.0 on 2026-12-22 and 23, on plans the real audit ingest and audit run made, over
+//     some hundred fixed and several thousand random project shapes. Each command also brings
+//     the whole project in line with its files and resolves peers again, so in many shapes it
+//     moved a package the row does not name or left a copy the row counts as cleared, and the
+//     two versions differ in where. Three reviews of a rule that printed a command only for
+//     shapes it could prove each found further forms, the last ones in peers that only the
+//     metadata of a release shows (planning.md, "pnpm commands"). The templates stay here, with
+//     scripts off, for a rule that can prove them. refresh and override were never confirmed:
+//     pnpm update moves every locked copy of the name, pnpm pkg set rejects the bracket form,
+//     and pnpm 11 ignores overrides in package.json.
 //
 // The yarn row is keyed on the Yarn line, not the tool version, and follows the recorded runs of
 // real Yarn 1.22.22 and Yarn 4.19.0 (audit/testdata/yarn-commands/confirmations.json, written by
@@ -54,7 +63,6 @@ type Confirmations map[string]map[Template][]int
 // dependencies. Yarn has no version-scoped resolutions key.
 var confirmed = Confirmations{
 	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
-	"pnpm": {TemplateInstall: {12}, TemplateRemove: {12}},
 	"yarn": {TemplateInstall: {1, 4}, TemplateRemove: {1, 4}, TemplateOverride: {1, 4}, TemplateRefresh: {4}},
 }
 
@@ -125,7 +133,9 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 	if cc.tool == "yarn" {
 		return cc.yarnInstall(s, target, projectDir)
 	}
-	if !cc.confirmations.allows(cc.tool, cc.version, TemplateInstall) || !validName(s.name) || !validVersion(target) {
+	// A range with a protocol (an npm: alias, workspace:) is not one a template rewrites: an install
+	// of the declared name would replace an alias by the unrelated package of that name.
+	if !cc.confirmations.allows(cc.tool, cc.version, TemplateInstall) || !validName(s.name) || !validVersion(target) || declaredProtocol(s.declared) {
 		return nil, commandUnverified
 	}
 	member := memberDir(projectDir, s.manifest)
@@ -146,7 +156,9 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 		}
 		return []string{strings.Join(append(args, spec), " ")}, ""
 	}
-	args := []string{"pnpm", "add"}
+	// Scripts stay off: pnpm add runs the build script of a newly installed release that the
+	// project allows to build.
+	args := []string{"pnpm", "add", "--ignore-scripts"}
 	if s.section == "devDependencies" {
 		args = append(args, "-D")
 	}
@@ -179,7 +191,9 @@ func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string,
 		}
 		return []string{"npm uninstall " + s.name}, ""
 	}
-	args := []string{"pnpm", "remove"}
+	// pnpm 11 rejects --ignore-scripts on remove; both majors accept the --config form. Without
+	// it pnpm builds what is not built yet.
+	args := []string{"pnpm", "remove", "--config.ignore-scripts=true"}
 	if member != "" {
 		args = append(args, "--filter", "./"+member)
 	}

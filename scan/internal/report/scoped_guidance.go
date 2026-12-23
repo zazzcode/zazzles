@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func scopedGuidance(u analysis.CandidateUse, f analysis.Finding) Guidance {
@@ -114,6 +115,19 @@ func renderingGuidance(u analysis.CandidateUse, at string) Guidance {
 			g.ExampleStatus = "no automatic patch; review intended DOM output and callback semantics"
 			return g
 		}
+	}
+	if analysispacks.UnsafeOutput(u.Assessment.Resolutions) != "" {
+		// The scanner did not read the output, so it names no expression to change.
+		place := at
+		for _, e := range u.Context {
+			if e.Kind == analysis.TemplateSource {
+				place = e.Span.File + ", the page of " + at
+				break
+			}
+		}
+		g.Actions = []string{"In " + place + ", find where the request value is written. Use the output form that escapes for that place (" + u.Assessment.Answers["output_context"] + "), or clean the value with a verified HTML sanitizer when markup is intended.", "Check the setting of the template engine that switches escaping on or off, and keep it on.", "Test the rendered page with quotes, angle brackets and ampersands, and with a script address when the value is a link."}
+		g.ExampleStatus = "no automatic patch; the scanner did not read the output expression"
+		return g
 	}
 	if filepath.Ext(u.Sink.Span.File) == ".py" && (u.Sink.Kind == "html_return" || u.Sink.Kind == "html_response") && u.XSS.OutputContext == "html_text" {
 		compiled := false

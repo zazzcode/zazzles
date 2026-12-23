@@ -11,6 +11,27 @@ Audit capture and comparison with a synthetic detector, feed, and behavior
 observations. The operator steps below use your own authorized artifacts
 and `jq` to pass JSON between commands.
 
+## Step 0: prepare the project's text
+
+Do this in any application before its first audit or scan.
+[Prepare the project's texts](../remediation/shared/before-a-change.md#prepare-the-projects-texts)
+explains what a separate subagent removes or rewords, and why.
+
+In your own copy of a sample application, this is one commit with a note in the
+README. In any other project it is a first small draft for the owner. Set `base`
+in the steps below to this commit, or to the original commit when nothing was
+found. If a report already exists and no repair has started, take it again from
+the new commit. The
+[card](../../agent/assets/remediate/references/prepare-text.md) lists what to
+change and what to leave.
+
+## Make the tests work first
+
+Do this after step 0 and before the first runtime or package change.
+[Make the tests work first](../remediation/audit/before-an-upgrade.md#make-the-tests-work-first)
+explains the rule. The [tests card](../../agent/assets/remediate/references/tests.md)
+has the steps.
+
 ## Check runtime support before selecting packages
 
 Start every dependency run with the [runtime lifecycle check](../../agent/assets/remediate/references/runtimes.md).
@@ -47,7 +68,10 @@ check allows planning with this limit alone, and recapturing with the same
 inputs leaves it in place.
 
 Stack only `dependent` actions on the runtime layer. Plan `independent`
-actions on the original base.
+actions on the original base, or on the last of the drafts with the
+[working tests](#make-the-tests-work-first) and the
+[removals](../remediation/audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses)
+when there is one.
 
 For example, a current local interpreter cannot establish which runtime
 a container uses. Inspect the image and run the checks under the selected
@@ -81,6 +105,11 @@ Exit 1 reports a command error. Correct it and rerun before using the output.
 Exit 0 means the assessment is available, or partial only because the
 recommended runtime line is below a locked minimum. Read its plan and verify
 runtime support, installed clearance and signed eligibility separately.
+
+Audit's sources can lack an advisory that a project has published only in its own
+repository. At the baseline, for each target and on the final head, also
+[look up the publishers' advisories](../../agent/assets/remediate/references/publisher-advisories.md)
+for every installed package. Report which sources show zero, and on which date.
 
 Compare the recorded actions with the native preview and targeted trial.
 Record decisions and unresolved work in the draft. Preserve signed inputs.
@@ -126,8 +155,8 @@ Any other Yarn project is bound and held: its recommendation evidence is
 `yarn_commands_unverified` and a second reason, `yarn_line_unconfirmed` (the
 Yarn that runs is not known or not confirmed) or `yarn_zero_installs`
 (committed archives or Plug'n'Play code). It carries no recommendation and no
-plan; record it as a capability hold and use Audit's prose next steps in
-`digest.md` by hand. Changes to Yarn's settings files, Plug'n'Play files or
+plan; record it as a capability hold and follow Audit's prose next steps in
+`digest.md`. Changes to Yarn's settings files, Plug'n'Play files or
 the `.yarn` folder need a reviewed design.
 
 Held or admitted, a Yarn project's affected copies stay in the signed
@@ -142,7 +171,8 @@ Use a trusted installation. From the application repository, set `repo`
 to its physical Git root, `work` to a private directory outside the project,
 and `tool` and `audit` to the absolute paths of the installed launchers.
 After the [runtime check](#check-runtime-support-before-selecting-packages),
-set `base` to the full original commit ID and `base_checkout` to a clean
+set `base` to the full ID of the step 0 commit, or of the original commit when
+step 0 changed nothing, and `base_checkout` to a clean
 checkout of that revision. Inspect the baseline before choosing or preparing a trial.
 
 Use a combined all-dependency and production capture at each revision. Supply an
@@ -206,6 +236,23 @@ weighs the options. On a real application, run the unsigned path that
 and report the result as unsigned. Without a frozen feed, the Agent's
 `compare` reports holds and never qualifies. The signed sections below need
 the frozen feed, which only the offline rehearsal above supplies.
+
+### Python and PHP projects
+
+`inventory` exits with 1 for these projects, so `inspect`, `outcome` and `trials` have no
+input. Capture each commit with `--scope all` and with `--scope prod`, read each capture
+with `coverage`, and compare each scope:
+
+```sh
+"$audit" compare --before "$work/before-all" --after "$work/after-all" --format evidence |
+  jq -r '.comparisons[].tracking.advisories[] | [.status, .package, .ids[0], (.reasons | join(","))] | @tsv'
+```
+
+`remediated` means that the new version is outside the affected range that the first
+capture recorded. The reason `binding_not_bound` next to it is usual for an unsigned capture.
+`unverified` is undecided.
+[What proves a fix](../../agent/assets/remediate/references/ecosystems/supervised-trials.md#prove-a-fix)
+has the full steps, also for a stack with a runtime upgrade.
 
 ## Prepare and inspect the trial
 
@@ -352,8 +399,10 @@ it is merged. Record approval and merge separately.
    Before writing code, [plan the review units](planning-review-units.md):
    each draft's branch, parent, prerequisites, review areas, estimated
    counted files, checks and any planned exception.
-2. Implement one planned unit per isolated branch. Address end-of-life runtimes first,
-   then compatible packages. Stack dependent changes on their immediate
+2. Implement one planned unit per isolated branch. Start with
+   [working tests](#make-the-tests-work-first), then the
+   [removal of unused packages](../remediation/audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses),
+   then end-of-life runtimes, then compatible packages. Stack dependent changes on their immediate
    parent. Run clean installs, behavior
    tests and both audit scopes. Compare each head with its parent and the
    original baseline. Keep failures and remaining findings visible.
@@ -619,12 +668,100 @@ and location of each current entry. Its transition links to a validated Audit
 detail row. A renamed copy can still be affected. Treat `ambiguous`,
 `unmapped` or `inconclusive` entries as open and investigate the row IDs
 and reasons. The original target decisions are in `comparison.parts`.
+When a package is installed several times, Audit cannot always pair its old
+copies with the new ones. Such an association stays inconclusive and is not
+counted as cleared. `unpaired_copies` gives the reason for each such row: the
+number of copies in the row before and after, the versions read from the
+changed lockfile (`versions_after`), the affected range as first reported, and
+`locked_copies_affected`. The row need not hold every copy: Audit can count a
+new copy outside the range as a new installation, and that copy is not in the
+row. Only a row with copies on both sides, and more than one on at least one
+side, has an entry.
+
+- `none`: no version in `versions_after` is in the range shown. This is no
+  proof of a repair. The list can miss installed copies, for example inside
+  another package, behind a linked folder or from outside a registry. The
+  advisory can have more ranges than the one shown, and another advisory can
+  affect a listed version. Check the installed tree.
+- `some`: a listed version is in the range, or the changed capture still reports
+  this advisory for a copy of the package. When it is no longer reported, check
+  whether the advisory has corrected its range since the first capture.
+- `unknown`: the range or a version is missing or cannot be read, a version is
+  a prerelease, or Audit could not match the advisory between the captures.
+
 Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
 when the report has no external fixture pin.
 
 The report always returns `complete: false`. Keep source holds visible.
+Start the text of each draft with
+[what is fixed, and what is not and why](../../agent/assets/remediate/references/behavior.md#start-with-the-overview).
+The pull request is the only way to reach the team, so everything they must know stands
+there in full. Name the open
+[required follow-ups](../../agent/assets/remediate/references/behavior.md#required-follow-up)
+in the result line: weaknesses in how the application uses a package, which no
+upgrade removes. Audit cannot see them.
+
 Only the signed final check can complete a run. An empty lock entry alone
 cannot establish runtime removal.
+
+## List what an install contains
+
+A lockfile need not show every copy of a package. A package can carry copies
+inside its own folder, and a linked folder can hold another package than the
+lockfile says. `remediate installed` lists the packages that an install put on
+disk, read from their `package.json` files. It supports npm lockfiles 2 and 3
+and pnpm lockfile 9.
+
+Install a clean checkout of the commit in a throwaway container. Give it no
+secrets and turn install scripts off where the project allows it. Do not leave
+out development packages. For npm:
+
+```sh
+commit=$(git -C "$repo" rev-parse HEAD)
+git clone --no-checkout "$repo" "$work/install"
+git -C "$work/install" checkout --detach "$commit"
+docker run --rm -v "$work/install:/app" -w /app node:26-bookworm-slim \
+  npm ci --ignore-scripts --cache /tmp/npm
+cat > "$work/install.json" <<'JSON'
+{"project": "npm:.", "platform": "linux/arm64 glibc", "runtime": "node 26",
+ "command": "npm ci --ignore-scripts", "scripts": "off"}
+JSON
+"$tool" installed "$repo" "$commit" "$work/install" "$work/install.json" > "$work/installed.json"
+jq '{complete, reasons, not_installed, lock_differs}' "$work/installed.json"
+```
+
+For pnpm, install with `pnpm install --frozen-lockfile --ignore-scripts` and
+keep the store's links inside the checkout, which is the default. State the
+platform and runtime of the container, not of your computer: nothing can check
+them. The command itself installs nothing, runs no project code and only reads
+the checkout. It refuses a checkout whose manifests, lockfile, settings or
+installed local folders differ from the commit.
+
+`packages` has the name, version, path and position of each package.
+`installed` is a package in its own folder; `inside` is a manifest elsewhere in
+a package, such as a copy in its `dist` folder. An empty version means that no
+valid version could be read. `lock_differs` lists copies that the lockfile
+shows differently.
+
+`complete` is true when the whole lockfile is on disk, except optional
+packages, and no link leaves the checkout. Otherwise `reasons` says what is
+wrong. An incomplete list still names real copies, but a package that is not
+in it can be missing for that reason.
+
+`not_covered` says what no such list can show: other platforms, optional
+packages that were not installed, code copied without a `package.json` that
+names it, copies in the application's own source, and files that install
+scripts download. The list also does not show whether the application loads a
+copy.
+
+`outcome` does not read this list yet. When it leaves an `unpaired_copies` row
+open, list an install of the changed commit and look up every entry of that
+package in `packages`. Audit asked about each version that the changed lockfile
+also has: its answer is in the changed capture, and can be that the version is
+affected. It did not ask about any other version, or about an entry without
+one: look up its advisories, or report the copy with its path as open. When
+`complete` is false, or `not_installed` has the package or one that bundles it,
+a copy can be missing from the list: keep the row open.
 
 ## Compare native and targeted trials
 

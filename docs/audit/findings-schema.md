@@ -58,6 +58,7 @@ See [`audit query schema`](query.md#schema-kind) for the kinds available from th
 | `raw/run.json` | [`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json) |
 | `raw/remediation-inputs.json.gz`, decompressed | [`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json) |
 | `runtime_schedules.snapshot` in `raw/run.json` | [`zazzles.audit.runtime-schedules.v1.schema.json`](schema/zazzles.audit.runtime-schedules.v1.schema.json) |
+| `support_dates.snapshot` in `raw/run.json` | [`zazzles.audit.support-dates.v1.schema.json`](schema/zazzles.audit.support-dates.v1.schema.json) |
 | Each line of `dependencies.jsonl` | [`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json) |
 | `raw/comparison-context.json`, and the `--comparison-context` declaration | [`zazzles.audit.comparison-context.v1.schema.json`](schema/zazzles.audit.comparison-context.v1.schema.json) |
 | `audit compare` summary and detail records | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
@@ -299,6 +300,39 @@ in the target.
 | `release_age_policy.floor_minutes` | Audit's floor in minutes (`options.min_release_age`), `0` when turned off. Present only with candidate evaluation |
 | `release_age_policy.effective` | `minutes` and `source` of the minimum candidate evaluation applies, the larger of the floor and the declaration (sources above plus `zazzles-floor`; `0` minutes with `zazzles-floor` when the floor is off and nothing is declared); or `state` `not_applied` when candidate evaluation is off |
 
+### Support dates
+
+`projects[].support` says until when each direct dependency's version line gets security fixes that
+are free for everyone, and the same for the versions Audit proposes. It is information: it changes no
+target, order, count or exit code. The dates come from a snapshot built into Audit, so the run sends no
+request for them. Replay uses the snapshot and the time saved in the
+[run manifest](reference/manifest.md#layout-and-saved-inputs). When `support` is absent, the bundle did
+not record it. That does not mean that the versions are supported.
+
+| Field | Meaning |
+|---|---|
+| `as_of` | Day for which every status was computed, in UTC |
+| `snapshot`, `retrieved`, `stale` | The snapshot's identifier, the oldest day on which one of its sources was read, and `true` when it was more than 90 days old |
+| `reason` | `no_lockfile`, or `lockfile_not_readable` when the lockfile or an input was not saved or its format is not supported. Without `packages`, no dependency could be listed; with them, a Python project has another input that could not be read |
+| `packages` | One row for each direct dependency and installed version: `name` (the real one, also for an npm alias), `version`, `scope` and `support`. A declared dependency without an installed version has no `version` |
+| `directness_unknown` | `true` when the input does not say which packages are direct, such as a requirements file, or when a Python lockfile's `pyproject.toml` was not saved, which needs `--remediation-facts`. Every installed package is then listed |
+| `proposed` | Versions Audit proposes for this package: `version`, `role` (`fix` from the record, `recommended` and `alternative` from `remediation.json`) and `support`. An npm fix that updates a direct parent is listed under the parent; with several installed versions of it, under those below the fix |
+| `newest` | The newest release that is stable, not deprecated, yanked or without files, and old enough, when it is on another line than the target: `version`, `published`, `support` and `affected` (whether a known advisory covers it; absent when that was not checked). Its line can end before the target's. For Python and PHP `published` is absent, because Audit checks no release age there |
+| `newest_reason` | Why there is no `newest`: `not_captured` (the run did not read the package's releases, which needs `--remediation-facts` and a finding), `list_incomplete` or `no_eligible_release`. Without both fields, the target is on the newest line |
+
+A `support` object has these fields:
+
+| Field | Meaning |
+|---|---|
+| `status` | `supported`: a stated end more than twelve months away. `ending`: a stated end within twelve months. `ended`: the last day has passed, or the source says so without a date. `unknown`: everything else |
+| `reason` | Why the status is `unknown`: `no_policy` (no source names the package), `line_not_listed`, `no_end_date` (listed as supported, without an end), `prerelease`, `not_a_release` (git, URL, path or workspace), `source_not_public` or `not_pinned` |
+| `line` | The release line, such as `15` or `5.4` |
+| `until` | The last day (`YYYY-MM-DD`) or month (`YYYY-MM`) with security fixes, as the source states it. The runtime schedules record the first day without support instead |
+| `source`, `checked` | The page that states the date, and the day it was read. A publisher's own date replaces the one of [endoflife.date](https://endoflife.date) |
+
+Paid support is not counted. A package gets a date only when a source names it, so `react-dom` is
+`unknown` although `react` has a policy.
+
 ### Python inputs
 
 The `python` ecosystem uses tool name `pip-audit` or `osv-scanner`. The `scope_rule` field
@@ -310,8 +344,12 @@ interpreter executable does not identify it. External ingest records historical 
 without assuming the current interpreter ran the saved audit.
 
 Each `python_inputs` item has a project-relative `source`, `scope` (`prod`, `dev`, or `all`
-for a lockfile), and `status` (`audited`, `unpinned`, or `failed`). Incomplete inputs carry a
-`reason`. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
+for a lockfile), and `status` (`audited`, `partial`, `unpinned`, or `failed`). Incomplete inputs carry a
+`reason`. `partial` means that Audit checked the exact pins and left out the lines in `not_audited`.
+Each of these has a `file`, a `line`, a `kind` (`vcs`, `url`, `path`, `unpinned`, `constraint`, `include` or
+`unsupported`) and, when known, the `package` and a public code `host`. These fields never copy a URL or path. The original file
+stays complete under `raw/`, so review raw evidence before sharing it.
+An `unpinned` or `failed` input can list lines too. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
 saved JSON when available. Both references use evidence `path`, `sha256`, and `scope`.
 A failed Python project can still have findings from completed inputs. The run exits 3 when
 coverage is incomplete.

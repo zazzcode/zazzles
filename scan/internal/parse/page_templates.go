@@ -23,6 +23,7 @@ type PageTemplates struct {
 	listed bool
 	found  map[[2]string][]string // the files of a folder and a name
 	pages  map[pageKey]pageFound  // the answers of Page
+	plain  map[string]bool        // the answers of plainHTML
 	// declares has the folders that declare the packages of an application.
 	declares map[string]bool
 }
@@ -164,17 +165,41 @@ func (p *PageTemplates) only(files []string, name string) (analysis.Evidence, st
 		return analysis.Evidence{}, "", false
 	}
 	if len(files) > 1 {
-		files = slices.DeleteFunc(slices.Clone(files), func(file string) bool {
-			ext := strings.ToLower(path.Ext(file))
-			e, ok := p.texts.ReadBounded(file, maxPageTemplate)
-			return (ext == ".html" || ext == ".htm") && ok && !possibleCode.MatchString(e.Text)
-		})
+		// Only HTML can be plain, so no other file is read here, and two that count are enough.
+		var html, counted []string
+		for _, file := range files {
+			if ext := strings.ToLower(path.Ext(file)); ext == ".html" || ext == ".htm" {
+				html = append(html, file)
+			} else {
+				counted = append(counted, file)
+			}
+		}
+		for i := 0; i < len(html) && len(counted) < 2; i++ {
+			if !p.plainHTML(html[i]) {
+				counted = append(counted, html[i])
+			}
+		}
+		files = counted
 	}
 	if len(files) != 1 || pageProgram(files[0]) {
 		return analysis.Evidence{}, "", false
 	}
 	e, ok := p.texts.ReadBounded(files[0], maxPageTemplate)
 	return e, PageFolder(files[0], name), ok
+}
+
+// plainHTML reports a file without a sign of an engine. It is read once and not kept.
+func (p *PageTemplates) plainHTML(file string) bool {
+	plain, known := p.plain[file]
+	if !known {
+		e, ok := p.texts.PeekBounded(file, maxPageTemplate)
+		plain = ok && !possibleCode.MatchString(e.Text)
+		if p.plain == nil {
+			p.plain = map[string]bool{}
+		}
+		p.plain[file] = plain
+	}
+	return plain
 }
 
 // pageProgram reports a page that is a program. It is never shown, and it keeps another file of

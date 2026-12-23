@@ -69,7 +69,7 @@ func (f *flow) renderSettings() (string, string, viewFolder, []analysis.Evidence
 			if path, ok := stringLiteral(args.NamedChild(1), m.src); ok {
 				views, folder = path, viewFolder{path, false, true}
 			} else if path, ok := staticPath(m, args.NamedChild(1)); ok {
-				views, folder = path, viewFolder{path, true, true}
+				views, folder = path, viewFolder{path, usesFolderOfFile(m, args.NamedChild(1)), true}
 			} else {
 				views, folder = "", viewFolder{fixed: true, set: true}
 				if at := folderOfFile.FindStringSubmatch(args.NamedChild(1).Utf8Text(m.src)); at != nil && !topLevelBinding(m, "__dirname") {
@@ -80,6 +80,32 @@ func (f *flow) renderSettings() (string, string, viewFolder, []analysis.Evidence
 		}
 	})
 	return engine, views, folder, evidence
+}
+
+// usesFolderOfFile reports a path.join that has the folder of the file in it. Without it the path
+// starts in the folder in which the application is started.
+func usesFolderOfFile(m *sourceModule, join *sitter.Node) bool {
+	args := join.ChildByFieldName("arguments")
+	for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
+		if args.NamedChild(i).Utf8Text(m.src) == "__dirname" {
+			return true // staticPath reads no __dirname of the project
+		}
+	}
+	return false
+}
+
+// applications counts the application objects that a file makes. A router has no settings.
+func applications(m *sourceModule) (n int) {
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		fn := call.ChildByFieldName("function")
+		if fn == nil || !expressConstructor(m, fn) {
+			return
+		}
+		if name := fn.Utf8Text(m.src); !strings.HasSuffix(name, "Router") && m.imports[name].name != "Router" {
+			n++
+		}
+	})
+	return n
 }
 
 func staticPath(m *sourceModule, n *sitter.Node) (string, bool) {
@@ -114,10 +140,23 @@ func staticPath(m *sourceModule, n *sitter.Node) (string, bool) {
 
 // pageRoot is the template folder that the settings of the application of this route give for a
 // page, or "" when they give none. A relative folder starts where the application is started:
-// its package, or a folder on the way from there to the file with the settings.
+// its package, or a folder on the way from there to the file with the settings. With a second
+// application object in the file, or a second folder in the package of that file or of the route,
+// the folder can belong to other routes, and an engine can have a folder of its own, so none is
+// established.
 func (f *flow) pageRoot(page string, folder viewFolder) string {
-	settings := f.set.pageSettings(pageScope{f.set.packageDir(f.module.file), parse.TestFile(f.module.file)}).folders
-	if settings > 1 || settings == 1 && !folder.set {
+	settings, of := 0, map[string]bool{}
+	for _, file := range []string{f.registration.file, f.module.file} {
+		if dir := f.set.packageDir(file); !of[dir] {
+			of[dir] = true
+			setup := f.set.pageSettings(pageScope{dir, parse.TestFile(file)})
+			if setup.engine {
+				return ""
+			}
+			settings += setup.folders
+		}
+	}
+	if settings > 1 || settings == 1 && !folder.set || applications(f.registration) > 1 {
 		return ""
 	}
 	if folder.fixed {

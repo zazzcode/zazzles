@@ -23,7 +23,8 @@ func pagesOf(t *testing.T, files map[string]string) *PageTemplates {
 			t.Fatal(err)
 		}
 	}
-	return NewPageTemplates(NewTextSources(root), analysis.NewInputRecorder(root))
+	inputs := analysis.NewInputRecorder(root)
+	return NewPageTemplates(NewObservedTextSources(root, inputs, "template"), inputs)
 }
 
 // TestPageOfAName: the right page or none, for each form of the rule.
@@ -74,6 +75,39 @@ func TestPageOfAName(t *testing.T) {
 		e, _, ok := pagesOf(t, files).Page(PageSearch{From: tt.from, Top: tt.top, Root: tt.root}, tt.name)
 		if ok != (tt.want != "") || e.Span.File != tt.want {
 			t.Errorf("%s: %q", name, e.Span.File)
+		}
+	}
+}
+
+// TestFilesReadForAName: only HTML beside another file is read to choose, no more of it than the
+// answer needs, and only the page itself is kept as a file of the report.
+func TestFilesReadForAName(t *testing.T) {
+	for name, tt := range map[string]struct{ files, kept, read string }{
+		"two templates":              {"a/show.ejs b/show.ejs c/show.html", "", ""},
+		"a template and plain HTML":  {"a/show.ejs b/show.html=plain", "a/show.ejs", "a/show.ejs b/show.html"},
+		"a template and HTML":        {"a/show.ejs b/show.html c/show.html", "", "b/show.html"},
+		"plain HTML and two of HTML": {"a/show.html=plain b/show.html c/show.html d/show.html", "", "a/show.html b/show.html c/show.html"},
+	} {
+		files := map[string]string{}
+		for _, f := range strings.Fields(tt.files) {
+			file, text, _ := strings.Cut(f, "=")
+			if files[file] = text; text == "" {
+				files[file] = "{{ q }}"
+			}
+		}
+		p := pagesOf(t, files)
+		p.Page(PageSearch{From: "x.js", Top: "."}, "show")
+		if kept := strings.Join(p.texts.Files(), " "); kept != tt.kept {
+			t.Errorf("%s: kept %q", name, kept)
+		}
+		var read []string
+		for _, i := range p.inputs.Snapshot().Inputs {
+			if i.State == "read" {
+				read = append(read, i.Path)
+			}
+		}
+		if got := strings.Join(read, " "); got != tt.read {
+			t.Errorf("%s: read %q", name, got)
 		}
 	}
 }

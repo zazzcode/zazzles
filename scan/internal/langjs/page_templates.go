@@ -88,8 +88,12 @@ type pageSetup struct {
 	// folders counts the settings of a template folder. A second one can belong to an application
 	// inside this one, so then no folder is established for a route.
 	folders int
+	// engine says that a call can give an engine a template folder of its own. The engine then
+	// does not use the one of the application.
+	engine bool
 }
 
+var engineSetting = regexp.MustCompile(`\.configure\(`)
 var folderSetting = regexp.MustCompile(`\.set\(\s*['"\x60]views['"\x60]`)
 
 // layoutSetting names the page around every page in the settings of an engine.
@@ -123,6 +127,7 @@ func (s *moduleSet) pageSettings(of pageScope) pageSetup {
 	out := pageSetup{}
 	for _, file := range files {
 		out.folders += len(folderSetting.FindAllIndex(s.modules[file].src, -1))
+		out.engine = out.engine || engineSetting.Match(s.modules[file].src)
 	}
 	seen := map[analysis.Span]bool{}
 	var add func(m *sourceModule, n *sitter.Node, certain bool)

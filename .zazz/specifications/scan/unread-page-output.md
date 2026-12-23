@@ -45,11 +45,12 @@ Stored values (step 3), other template defects such as a template built from req
    response is known to be a page. For an operation that only names
    a template (`analysis.TemplateRender`) that is the source of the template; without it the record stays held back. Every other blocker still holds.
 4. **The right page or none**, by one rule (`parse.PageTemplates.Page`):
-   - When a reader ties a template folder to the route, the file with exactly this name in it, or none. The JavaScript reader does so for the one setting
-     of a template folder in the package, when it is in the file that registers the route. The Python reader reads the pages of a folder that it ties itself, so it
-     gives none here.
+   - When a reader ties a template folder to the route, the file with exactly this name in it, or none. The JavaScript reader ties the folder that is set in the
+     file that registers the route. Without a setting it ties the default folder `views` of Express, when that folder has the page. It ties none when that file makes
+     two application objects, when the package of that file or of the route has another folder setting, or when a `.configure(` call there can give the engine a folder of its own. A path
+     without `__dirname` starts at the package or at a folder on the way from it to the file. The Python reader reads the pages of a folder that it ties itself, so it gives none here.
    - Else exactly one file of the application may have the name at the end of its path. The application is the nearest folder above that declares its packages.
-     Files of tests do not count. A page that is a program (`.jsx`, `.tsx`) counts and is never shown.
+     The files of a package inside it count too. Files of tests do not count. A page that is a program (`.jsx`, `.tsx`) counts and is never shown.
    - In both cases plain HTML without a sign of an engine does not count beside another file.
 
    The places of the files never decide between two of them: review showed a wrong page for each way to guess. So a page such as `views/index` beside
@@ -112,7 +113,7 @@ All runs on 2026-12-22 with `gemini-decision-1`.
 | **Second set, closed until the build was fixed, measured once** | **7 of 23 (30 %): missed** | **1 of 29 (3 %)** |
 
 The table shows the final build. The second set decided on an earlier build, with 7 of 23 and 1 of 29. Changes came after it was opened: two corrections that a scan of the
-samples led to (rule 8 and the last sentence of rule 6), and the fixes of review passes 1 to 4. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
+samples led to (rule 8 and the last sentence of rule 6), and the fixes of review passes 1 to 5. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
 by the wording that gives 7 of 23. So the second set no longer proves the final build; no set that the author had not seen does. No weak place was Protected.
 
 **The second set misses the goal for weak places.** For 15 of its 23 weak places there is no record at all, so there was nothing to hold back or to send. For the
@@ -134,7 +135,8 @@ package was not taken as a cleaner of a script value in two places. A cleaner of
 places; builds with an almost equal request differ there. A weak link in the second set stays in Review because the scanner recorded text as the
 place of the output and the model answered a link.
 
-Over the same 19 applications a scan without a model gives the same findings, status and place as before this step: none is lost and none is new. Over 19 applications, 5,166 requests kept their bytes and 56 records that were held back are now sent.
+Over the same 19 applications a scan without a model gives the same findings, status and place as before this step: none is lost and none is new. All 1,581 requests that were sent before
+kept their bytes, 3,585 records are held back as before, and 56 records that were held back are now sent.
 
 ## 5. Files
 

@@ -43,14 +43,15 @@ only one under other names: `show` in `$app->get('/files', guard: 'audit', handl
 package or an unknown variable, a function under another name does not get the route. The rule is the one of
 [Python](python-support.md#which-function-is-the-handler).
 
-Functions stand at different depths when an array holds options of options. The nearest count first: `show` in
+Functions stand at different depths when an array holds options of options. Inside one array the nearest count first: `show` in
 `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`. A function that stands deeper counts only when no function and no
-unread value stands nearer. Limits:
+unread value stands nearer. The arguments of the call itself stand side by side: `options: ['uses' => 'show'], guard: 'check'` names no handler.
+Limits:
 
 - Two different functions at one depth name no handler: `['uses' => 'Files@show', 'before' => 'check']`. The dangerous calls of `show` are then
   found under the function.
 - An unread value under another name than `handler` is an option: in `['callback' => $unknown, 'before' => 'check']` the scan takes `check`.
-- In `$app->get('/files', options: ['uses' => 'show'], guard: 'check')` the scan takes `check`, the nearer one.
+- In `['options' => ['uses' => 'show'], 'guard' => 'check']` the scan takes `check`, the nearer one.
 
 A closure that only registers routes is the body of a group, not the handler of a route. The exact rule and its limits:
 [a closure that only registers routes](how-it-works/entries.md#php-route-groups).

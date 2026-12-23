@@ -1,8 +1,8 @@
 # Markdown and text linting
 
 CI checks added and replaced lines in tracked documentation, agent rules, plain text,
-and JSON before the Go format, vet, build, and test steps. The checker uses the Go
-standard library and Git.
+JSON, and Python, shell, YAML and HTML files before the Go format, vet, build, and test steps.
+The checker uses the Go standard library and Git.
 
 From the repository root, check your committed changes against the point where you branched
 from `stage`:
@@ -31,29 +31,36 @@ go run ./tools/mdlint -all docs/samples
 
 | Format | Covered names, case-insensitive | Checks specific to the format |
 | --- | --- | --- |
-| Markdown and agent rules | `.md`, `.markdown`, `.mdx`, `.mdc`, `.cursorrules` | Raw HTML comments, except the [markers of generated lists](#html-comments-and-generated-lists), edited lines inside them, and final newlines |
+| Markdown and agent rules | `.md`, `.markdown`, `.mdx`, `.mdc`, `.cursorrules` | Raw HTML comments, except the [markers of generated lists](#html-comments-and-generated-lists), edited lines inside them, [link definitions and footnotes](#link-definitions-and-footnotes), and final newlines |
 | Plain text | `.txt`, `.text`, `.log` | Paragraph context for prompt patterns with no formatting requirements |
+| Code and configuration | `.py`, `.sh`, `.bash`, `.yaml`, `.yml`, `.html`, `.htm` | Paragraph context for prompt patterns, also across comment signs, with no formatting requirements |
 | JSON and report data | `.json`, `.jsonl`, `.ndjson`, `.sarif` | Quoted keys and values checked individually, with JSON escapes decoded once |
 
 Across formats the checker looks for invalid UTF-8, raw NUL bytes, merge conflict markers,
 invisible Unicode and control characters, and common prompt injection indicators. Those
 indicators include instruction overrides, requests to disclose model instructions or
-secrets, role markers, and remote downloads piped into a shell. Tabs and normal line
+secrets, secrecy directions aimed at the user or reviewer, role markers, remote downloads
+that are run as code, and encoded text piped into a shell. The patterns cover common English wording.
+They cannot recognize every reworded instruction, so a person still reviews guidance changes. Tabs and normal line
 endings are permitted. Emoji that use variation selectors or zero-width joiners can
 trigger a finding.
 
 Prose checks normalize HTML entities, Unicode spaces, fullwidth ASCII, and simple Markdown
-formatting. A nearby unchanged line can supply paragraph or comment context for a changed
-line. JSON diagnostics use the physical line containing the quoted string. Decoded
+formatting. In Markdown and HTML, text is also read without its tags,
+except a tag that is itself broken over two lines. A nearby unchanged line can supply paragraph or
+comment context for a changed line. JSON diagnostics use the physical line containing the quoted string. Decoded
 line breaks remain layout within that string. The checker handles incomplete JSON
 specimens without requiring valid JSON. A raw tab or unknown escape does not stop the
 checker from decoding the other escapes in that string. HTML entities are interpreted in prose only.
-YAML, HTML, and compressed report files are outside the current coverage.
+In Python, shell and YAML files a character written as an escape, such as `\u200b`, is not decoded.
+Other source code, such as Go, JavaScript and PHP, and compressed report files are outside the
+current coverage.
 
 New files, including rename destinations, are checked in full. An in-limit replacement
 for an oversized base file is also checked in full. Changed paths must refer to regular
-files. Each Markdown or plain-text file may contain up to 4 MiB and 100,000 physical lines.
-The per-file limit for JSON and SARIF is 32 MiB. Exceeding a limit is a blocking finding.
+files. The per-file limit is 32 MiB for JSON and SARIF, 64 MiB for HTML and 4 MiB for every other
+format. Every format except JSON and SARIF is also limited to 100,000 physical lines. Exceeding a
+limit is a blocking finding.
 
 ## HTML comments and generated lists
 
@@ -90,6 +97,15 @@ run the command in its first marker. A test fails while a list and the code diff
 command. The helper is `scan/internal/docblock`. The hand-kept part of the class table, such as links
 and the languages of a single class, is `weaknessClasses` in
 `scan/internal/report/docs_lists_test.go`.
+
+## Link definitions and footnotes
+
+A link definition or a footnote in Markdown is a blocking finding. GitHub does not show a definition
+such as `[//]: # (text that only an agent sees)`, and it shows a footnote only when the text refers to
+it, so both can hide an instruction as an HTML comment can.
+
+Write the link where it is used: `[guide](https://example.com)`. The rule has no exceptions. It also
+applies inside a code block to a line that starts with a bracketed name and a colon.
 
 ## Report data and exit status
 

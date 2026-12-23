@@ -27,6 +27,7 @@ import importlib.util
 import json
 import os
 import re
+import urllib.parse
 
 ACCESS = {284, 285, 306, 639, 862, 863}
 QUERY = {89, 564, 943}
@@ -88,7 +89,8 @@ def load(name, path, root):
                         place = x['locations'][0]['physicalLocation']
                         region = place.get('region', {})
                         start = region.get('startLine', 1)
-                        out.append(result(x['ruleId'], place['artifactLocation']['uri'], start,
+                        # SARIF gives a URI: decode it, or a file such as app/[id]/page.tsx never matches a key row.
+                        out.append(result(x['ruleId'], urllib.parse.unquote(place['artifactLocation']['uri']), start,
                                           region.get('endLine'), numbers(tags.get(x['ruleId']))))
         return out
     data = json.load(open(path))

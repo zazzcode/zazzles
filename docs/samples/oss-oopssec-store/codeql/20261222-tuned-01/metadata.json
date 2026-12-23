@@ -7,7 +7,7 @@
   "target_revision": "2d530ef3c0e668022c93fd2c03b52eef4691a6c3",
   "results": 103,
   "distinct_locations": 88,
-  "results_sha256": "a8a40f7ed0a6ad4cf4d0e20ade3add49f75d7c9f00c25c5769e8da1c19cddbba",
+  "results_sha256": "c4f0024d7e48368bda8360a13923d830f23ae9eec3fbd07af11eed7d6092eabb",
   "raw_results_sha256": "0e0cfc8b7d7e5fadc15406b722f866f234a9d104ff686fa9104a6a265fbce5bc",
   "by_rule": {
     "js/untrusted-data-to-external-api-more-sources": 22,

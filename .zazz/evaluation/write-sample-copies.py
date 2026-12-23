@@ -12,6 +12,7 @@ import hashlib
 import json
 import pathlib
 import sys
+import urllib.parse
 
 # application: (revision, folder name of the scanned checkout)
 APPS = {
@@ -112,7 +113,8 @@ def codeql_rows(run, setup):
             row['setup'] = setup
         row.update({
             'severity': properties.get('security-severity') or rule.get('defaultConfiguration', {}).get('level'),
-            'path': place['artifactLocation']['uri'], 'line': region['startLine'],
+            # SARIF gives a URI, so a path such as app/products/[id]/page.tsx arrives percent-encoded.
+            'path': urllib.parse.unquote(place['artifactLocation']['uri']), 'line': region['startLine'],
             'end_line': region.get('endLine', region['startLine']),
             'cwe': ['CWE-' + str(int(t.split('cwe-')[-1])) for t in properties.get('tags', []) if 'cwe-' in t]})
         yield row

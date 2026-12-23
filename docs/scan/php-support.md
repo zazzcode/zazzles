@@ -38,6 +38,26 @@ A route is also found by the form of the code, whatever the framework is called:
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
 | A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
 
+A call can hold more than one function. The handler is then, in this order:
+
+1. The function under the argument name or array key `handler`: `show` in `$app->get('/files', guard: 'audit', handler: 'show')`. The name
+   counts beside the path and in an array beside the path. Deeper it is a name like any other: `['callback' => 'show', 'errors' => ['handler' => 'check']]` gives `show`.
+2. The first function without a name or key: `show` in `$app->get('/files', 'show', guard: 'audit')`.
+3. The first function under any other name or key: `show` in `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`.
+
+A value that the scan does not read as a function does not count. A function that is not the handler has no route of its own. A command, SQL or a
+file path in it is found [under the function](#functions-without-a-route). HTML that it returns, and a request to an address from outside with
+`file_get_contents($url)`, are not found, because they need a route.
+
+The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
+
+- `check` has the name `handler`: `$app->get('/files', 'show', handler: 'check')`.
+- `check` has no name and the handler has another one: `$app->get('/files', 'check', view: 'show')`, `['callback' => 'show', ['x' => 'check']]`.
+- `handler` stands in an array of its own, where it only wins over functions of the same array: `$app->get('/files', 'check', ['handler' => 'show'])`,
+  `$app->get('/files', guard: 'check', options: ['handler' => 'show'])`.
+- The handler is not read: `['callback' => $unknown, 'args' => ['id' => ['validate_callback' => 'check']]]`.
+- Both have another name and `check` is the first: `['before' => 'check', 'uses' => 'show']`, `['guard' => 'check', 'options' => ['handler' => 'show']]`.
+
 A closure that only registers routes is the body of a group, not the handler of a route. The exact rule and its limits:
 [a closure that only registers routes](how-it-works/entries.md#php-route-groups).
 
@@ -74,7 +94,8 @@ file and line. Its code is a function of its own: [Shared code and middleware](i
 the [JSON reference](findings-schema.md#function-around-an-operation) name it `function returned by auth`, with its own
 lines, never those of `auth`. Nothing links it to `$app->add(...)` or to the routes yet. A closure that a file returns
 (`return function (App $app, array $settings) { ... }` at the top of a file) has no function with a name around it: it
-and a closure it returns stay without a function name in the report.
+and a closure it returns have the label of their file and line, `function (no name) (routes.php:3)`, as a closure
+written in a call has.
 
 Such a function is one that the project does not call, or that it also hands over: as an argument, in an array
 (`[$this, 'run']`, `[Job::class, 'run']`), by its name in a text, by a mark, or as a method of a class whose base

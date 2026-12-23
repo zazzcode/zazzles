@@ -100,15 +100,25 @@ func TestPacketCutLists(t *testing.T) {
 		t.Fatal("every record of the capture has context")
 		return packetItemV2{}, false
 	}
-	// group lists a group of one member beside a representative.
+	// alone is the first record of the capture in no group: the order of the records
+	// follows the digests of the capture, so the first record may be a member.
+	alone := slices.IndexFunc(all.c.items, func(item Item) bool {
+		return item.GroupedInto == nil && len(all.c.index.findings[item.FindingID].GroupedUseIDs) == 0
+	})
+	if alone < 0 {
+		t.Fatal("every record of the capture is in a group")
+	}
+	other := (alone + 1) % len(all.c.items)
+	// group lists a group of one member beside a representative; the record alone is
+	// selected.
 	group := func(t *testing.T, representative, member int) (packetRosterV2, bool) {
-		p := with(t, 0)
+		p := with(t, alone)
 		id := p.c.items[representative].FindingID
 		f := p.c.index.findings[id]
 		f.GroupedUseIDs = []string{p.c.items[member].UseID}
 		p.c.index.findings[id] = f
-		if representative != 0 {
-			p.c.items[0].GroupedInto = &id
+		if representative != alone {
+			p.c.items[alone].GroupedInto = &id
 		}
 		p.fillGroups(make([]packetItemV2, 1))
 		return p.tables.Groups[0], p.complete
@@ -128,14 +138,14 @@ func TestPacketCutLists(t *testing.T) {
 			return item.LinkedOmitted, complete
 		},
 		"representative of a group": func(t *testing.T) (int, bool) {
-			row, complete := group(t, 1, 0)
+			row, complete := group(t, other, alone)
 			if row.MembersOmitted != 0 || row.Representative != nil {
 				t.Errorf("the group is %+v", row)
 			}
 			return 1, complete
 		},
 		"members of a group": func(t *testing.T) (int, bool) {
-			row, complete := group(t, 0, 1)
+			row, complete := group(t, alone, other)
 			if row.Representative == nil {
 				t.Error("a selected representative is cut")
 			}
@@ -234,5 +244,39 @@ func TestPacketCursor(t *testing.T) {
 		if decodeCursor(tc[0], tc[1], tc[2], tc[3], &last) {
 			t.Errorf("a cursor with another %s is taken", name)
 		}
+	}
+}
+
+// TestPacketBlockFunctions is 07.16 in the packet: a record inside a callback names the
+// callback, and the callback's row names the card of the function around it, which the
+// response lists once with every problem of the block.
+func TestPacketBlockFunctions(t *testing.T) {
+	t.Parallel()
+	raw := readTestFile(t, filepath.Join(registrationCaptureRoot, "capture", "blocks", "findings.json"))
+	c, _ := loadTestCapture(t, raw)
+	n := slices.IndexFunc(c.items, func(it Item) bool {
+		at := c.index.uses[it.UseID].Sink.Span
+		return at.File == "node/server.js" && at.StartLine == 12
+	})
+	if n < 0 {
+		t.Fatal("no record of the callback in audit")
+	}
+	p := packetContextOf(t, raw, n)
+	p.tables.FunctionsRecorded = true
+	cards := p.selectedCards()
+	p.fillCards(cards)
+	p.fillFunctions(cards)
+	p.fillCardProblems()
+	tables := p.tables
+	rows := map[string]packetFunctionV2{}
+	for _, f := range tables.Functions {
+		rows[f.Name] = f
+	}
+	callback, audit := rows["function (no name) (node/server.js:11)"], rows["audit"]
+	if len(tables.Cards) != 1 || str(tables.Cards[0].FunctionID) != audit.ID || len(tables.Cards[0].Problems) != 2 {
+		t.Fatalf("cards %+v, want audit's with two problems", tables.Cards)
+	}
+	if card := tables.Cards[0].ID; str(callback.CardID) != card || str(audit.CardID) != card || str(c.index.uses[c.items[n].UseID].FunctionID) != callback.ID {
+		t.Errorf("function rows %+v, want both on card %s", tables.Functions, card)
 	}
 }

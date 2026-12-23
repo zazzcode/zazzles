@@ -7,14 +7,14 @@ import (
 )
 
 // attachFunctions gives the uses of out.Uses[from:] whose operation lies in a
-// module of this set the named callable around it.
+// module of this set the callable around it.
 func (s *phpSet) attachFunctions(out *analysis.AnalysisReport, from int) error {
 	_, err := parse.AttachFunctions(out, from, func(file string) (parse.FunctionSource, bool) {
 		m := s.modules[file]
 		if m == nil || m.tree == nil {
 			return parse.FunctionSource{}, false
 		}
-		return parse.FunctionSource{Root: m.tree.RootNode(), SHA256: m.hash, Label: func(n *sitter.Node) (parse.Callable, bool) {
+		return parse.FunctionSource{Root: m.tree.RootNode(), Source: m.src, SHA256: m.hash, Returns: phpReturnGrammar, Label: func(n *sitter.Node) (parse.Callable, bool) {
 			return phpCallable(n, m.src)
 		}, Decorator: phpAttribute}, true
 	})
@@ -41,11 +41,17 @@ func phpCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 			c.Label = phpNodeText(name, src)
 		}
 	case "method_declaration":
+		c.Method = true
 		c.Label = phpMethodLabel(n, src)
 	case "anonymous_function", "arrow_function":
-		c.Label = phpClosureLabel(n, src)
+		var left *sitter.Node
+		c.Label, left = phpClosureLabel(n, src)
+		if left != nil && left.Kind() == "variable_name" {
+			c.Bound = left
+		}
 		c.Returned = c.Label == "" && parse.Returned(n, phpReturnGrammar)
 	case "property_hook":
+		c.Method = true
 	default:
 		return parse.Callable{}, false
 	}
@@ -53,21 +59,21 @@ func phpCallable(n *sitter.Node, src []byte) (parse.Callable, bool) {
 }
 
 // phpClosureLabel is the label of a closure or arrow function by the left
-// side of the plain assignment whose value it is, or "".
-func phpClosureLabel(n *sitter.Node, src []byte) string {
+// side of the plain assignment whose value it is, with that side, or "".
+func phpClosureLabel(n *sitter.Node, src []byte) (string, *sitter.Node) {
 	value, p := n, n.Parent()
 	for p != nil && p.Kind() == "parenthesized_expression" {
 		value, p = p, p.Parent()
 	}
 	if p == nil || p.Kind() != "assignment_expression" {
-		return ""
+		return "", nil
 	}
 	right, left := p.ChildByFieldName("right"), p.ChildByFieldName("left")
 	if right == nil || left == nil || right.StartByte() != value.StartByte() || right.EndByte() != value.EndByte() {
-		return ""
+		return "", nil
 	}
 	label, _ := parse.NameTarget(left, src, phpNameToken)
-	return label
+	return label, left
 }
 
 // phpReturnGrammar is the grammar table of parse.Returned for PHP: the
@@ -76,10 +82,14 @@ func phpClosureLabel(n *sitter.Node, src []byte) string {
 // short conditional (a ?: b), either operand of ??, whose value is one of
 // their operands, and the result of an arm of match, the default arm
 // included. The operands of ||, &&, or and and give a boolean. The subject of
-// match and the conditions of an arm are no places.
+// match and the conditions of an arm are no places. A statement that is
+// nothing but a binding (Binding) is an expression statement, around an
+// assignment.
 var phpReturnGrammar = &parse.ReturnGrammar{
-	Return: "return_statement",
-	Body:   map[string]bool{"arrow_function": true},
+	Return:  "return_statement",
+	Name:    "variable_name",
+	Binding: map[string]bool{"expression_statement": true},
+	Body:    map[string]bool{"arrow_function": true},
 	Value: map[string][]parse.Operand{
 		"parenthesized_expression":     parse.AnyOperand,
 		"conditional_expression":       {{Field: "body"}, {Field: "alternative"}, {Field: "condition", Without: "body"}},

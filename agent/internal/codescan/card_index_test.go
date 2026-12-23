@@ -166,3 +166,94 @@ func TestCardRoundTrip(t *testing.T) {
 		t.Fatalf("rule 1: %v %v", err, i.cards)
 	}
 }
+
+// TestCardUnitPage is 07.15 for the function of an included page in the Agent's reader: the
+// two entries of the page put it on no card, also when one operation inside is reached by
+// one of them, and a third entry behind the function puts all of it on its card. So does an
+// operation that the function's own function entry reaches with one of the two, or with both.
+func TestCardUnitPage(t *testing.T) {
+	t.Parallel()
+	sha := strings.Repeat("ab", 32)
+	op := func(start int, entries ...string) *sharedOperation {
+		o := &sharedOperation{file: "inc/lib.php", startByte: start, endByte: start + 10, function: "fn-inc", uses: entries, entries: map[string]bool{}, digests: map[string]bool{sha: true},
+			first: scanUse{Sink: evidence{SHA256: sha, Span: span{File: "inc/lib.php", StartLine: start, EndLine: start, StartByte: start, EndByte: start + 10}}}}
+		for _, e := range entries {
+			o.entries[e] = true
+		}
+		return o
+	}
+	pages := pageEvidence{
+		mapped: map[string][]evidence{"direct": {{SHA256: sha, Span: span{File: "inc/lib.php", StartLine: 1, EndLine: 90, StartByte: 0, EndByte: 500}}}},
+		files:  map[string]string{"page": "page.php", "direct": "inc/lib.php"},
+		pages:  map[string]bool{"page": true, "direct": true},
+	}
+	for _, tc := range []struct {
+		name string
+		ops  []*sharedOperation
+		page bool
+	}{
+		{"both entries, and one alone", []*sharedOperation{op(100, "direct", "page"), op(200, "page")}, true},
+		{"a third entry behind the function", []*sharedOperation{op(100, "direct", "page"), op(200, "page"), op(300, "other")}, false},
+		{"its own entry with both", []*sharedOperation{op(100, "direct", "page", "own")}, false},
+		{"its own entry with the page", []*sharedOperation{op(100, "direct", "page"), op(200, "own", "page")}, false},
+	} {
+		ops := map[sharedOperationKey]*sharedOperation{}
+		var order []sharedOperationKey
+		for _, o := range tc.ops {
+			k := sharedOperationKey{o.file, o.startByte, o.endByte}
+			ops[k], order = o, append(order, k)
+		}
+		units := cardUnits(ops, order, map[string]bool{"fn-inc": true},
+			savedBlocks{rows: map[string]savedEnclosingFunction{"fn-inc": {ID: "fn-inc", Name: "render"}}, ofEntry: map[string]string{"own": "fn-inc"}})
+		if len(units) != 1 || len(units[0].ops) != len(tc.ops) || !units[0].eligible() {
+			t.Fatalf("%s: units %+v", tc.name, units)
+		}
+		owner, direct, ok := pages.owns(units[0])
+		if ok != tc.page || ok && (owner != "page" || direct != "direct") {
+			t.Errorf("%s: owner %q direct %q, %v", tc.name, owner, direct, ok)
+		}
+	}
+}
+
+// TestCardUnitTwoVersions: an operation read in two file versions is in no unit, so on no
+// card. The reader refuses such a report before it reads the cards.
+func TestCardUnitTwoVersions(t *testing.T) {
+	t.Parallel()
+	k := sharedOperationKey{"auth.js", 10, 20}
+	o := &sharedOperation{file: k.file, startByte: k.startByte, endByte: k.endByte, function: "fn", uses: []string{"a", "b"},
+		entries: map[string]bool{"r1": true, "r2": true}, digests: map[string]bool{strings.Repeat("ab", 32): true}}
+	units := func() []*cardUnit {
+		return cardUnits(map[sharedOperationKey]*sharedOperation{k: o}, []sharedOperationKey{k}, map[string]bool{"fn": true},
+			savedBlocks{rows: map[string]savedEnclosingFunction{"fn": {ID: "fn", Name: "requireRole"}}})
+	}
+	if u := units(); len(u) != 1 || !u[0].eligible() {
+		t.Fatalf("one version: units %+v", u)
+	}
+	o.digests[strings.Repeat("cd", 32)] = true
+	if u := units(); len(u) != 0 {
+		t.Fatalf("two versions: units %+v", u)
+	}
+}
+
+// TestBlockHandler is rule (a) of the block (07 section 4) on the Agent: a callable of a route
+// that starts inside the callback and ends with it is the callback or its body. One that only
+// ends at the same byte is another function, and the callback stays part of the one around it.
+func TestBlockHandler(t *testing.T) {
+	t.Parallel()
+	sha, outer := strings.Repeat("ab", 32), "fn-outer"
+	at := func(start, end int) span {
+		return span{File: "a.js", StartLine: 1, EndLine: 9, StartByte: start, EndByte: end}
+	}
+	for start, want := range map[int]string{300: "fn-callback", 320: "fn-callback", 200: outer} {
+		r := report{
+			Functions: []savedEnclosingFunction{{ID: outer, Name: "audit", Span: at(0, 900), SHA256: sha},
+				{ID: "fn-callback", Name: "function (no name) (a.js:3)", Span: at(300, 500), SHA256: sha, ParentID: &outer}},
+			Entries:   []entry{{ID: "route", Kind: "http"}},
+			Callables: []callable{{ID: "handler", Definition: evidence{Span: at(start, 500), SHA256: sha}}},
+			Dispatch:  []dispatch{{EntryID: "route", CallableID: "handler"}},
+		}
+		if got := newSavedBlocks(r, nil).block("fn-callback"); got != want {
+			t.Errorf("a handler from byte %d: the callback is in the block of %s, want %s", start, got, want)
+		}
+	}
+}

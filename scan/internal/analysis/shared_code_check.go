@@ -127,6 +127,11 @@ func validateSharedIndexShape(r *AnalysisReport, s *SharedCodeReport, places map
 			return fmt.Errorf("%s.id: differs from the ID of its function or place", at)
 		}
 	}
+	for id, p := range places {
+		if p.Role == SharedRoleOperation && len(p.Entries) == 1 && !placed[id] {
+			return fmt.Errorf("shared_code.places: the operation %s that one entry reaches stands on no card", id)
+		}
+	}
 	for i, p := range s.IncludedPages {
 		at := fmt.Sprintf("shared_code.included_pages[%d]", i)
 		if !operation(p.PlaceID) || placed[p.PlaceID] || i > 0 && s.IncludedPages[i-1].PlaceID >= p.PlaceID {
@@ -187,8 +192,8 @@ func validateSharedPlace(p SharedPlace, entries map[string]bool, useEntry, statu
 			return fmt.Errorf("entries[%d].%w", j, err)
 		}
 	}
-	if len(p.Entries) < 2 {
-		return errors.New("entries: a shared place lists at least two entries")
+	if len(p.Entries) < 2 && (p.Role != SharedRoleOperation || len(p.Entries) == 0) {
+		return errors.New("entries: a shared place lists at least two entries, an operation on a card one")
 	}
 	if p.Counts != SharedCountsOf(p.Entries, status) {
 		return errors.New("counts: differ from the listed entries and statuses")

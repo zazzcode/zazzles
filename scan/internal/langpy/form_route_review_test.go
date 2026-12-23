@@ -36,8 +36,8 @@ func TestFormRouteHandlerNames(t *testing.T) {
 }
 
 // A handler of a route that is known only by its form has the record of that route, and no
-// second record as a function: Litestar handlers, a handler with two methods and a link to
-// a route each give one record, and no other function loses its record to the limit of
+// second record as a function: Litestar handlers and a link to a route each give one
+// record, a handler with two methods one for each route, and no other function loses its record to the limit of
 // recordsPerCall (review 3 of pull request 315). The record of the route does not show the
 // other lines that hand the handler over, as channel.basic_consume('jobs', process): a
 // known limit, issue 328.
@@ -62,7 +62,7 @@ func TestFormRouteHandlerHasOneRecord(t *testing.T) {
 	}{
 		"and a consumer": {process + "def start(channel):\n    pool.submit(process, '/data/in.csv')\n    channel.basic_consume('jobs', process)\n", []string{"route ALL /data/in.csv 5"}},
 		"and a task":     {process + "def start(celery):\n    pool.submit(process, '/data/in.csv')\n    celery.send_task('m.process', args=[celery.request_path])\n", []string{"route ALL /data/in.csv 5"}},
-		"two methods":    {show + "app.get('/show', show)\napp.post('/show', show)\n", []string{"route GET /show 5"}},
+		"two methods":    {show + "app.get('/show', show)\napp.post('/show', show)\n", []string{"route GET /show 5", "route POST /show 5"}},
 		"a link to it":   {show + "def index(request):\n    return '<a href=\"%s\">x</a>' % url_for(show)\napp.get('/show', show)\napp.get('/', index)\n", []string{"route GET /show 5"}},
 		"Litestar": {litestar, []string{"route DELETE /files/{name:str} 13", "route DELETE /files/{name:str} 14", "route GET /files 5",
 			"route GET /files/{name:str} 7", "route GET /files/{name:str} 8", "route GET /ping 17", "route POST /convert 11"}},

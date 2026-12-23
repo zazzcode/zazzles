@@ -354,7 +354,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "role", "evidence_kind", "title", "location", "entries", "entries_total", "entries_omitted", "outcomes", "records_by_outcome", "members", "members_total", "members_omitted", "siblings_without"],
-      "description": "A saved place that several entries reach. Sharing is a fact; it does not show that one repair is enough.",
+      "description": "A saved place: several entries reach it or, for an operation, the function that holds it. Sharing is a fact; it does not show that one repair is enough.",
       "properties": {
         "id": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/placeID"},
         "role": {"$ref": "zazzles.agent.scan-packet.v1.schema.json#/$defs/sharedRole"},

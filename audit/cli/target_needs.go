@@ -192,9 +192,7 @@ func (b bundle) pinnedInputs(i int) []pinnedInput {
 			if constraints[l.File] {
 				line.constraint = l.File
 			}
-			if name != "" && !slices.ContainsFunc(in.pins, func(p inputPin) bool {
-				return p.name == name && p.version == "" && p.constraint == line.constraint
-			}) {
+			if name != "" {
 				in.pins = append(in.pins, line)
 			}
 			// The name of a line with a code host can be the repository's, not the package's.
@@ -233,7 +231,9 @@ func (in *pinnedInput) addUnread(data []byte, constraint string) {
 		r, ok := model.ParsePythonRequirement(line)
 		if !ok {
 			in.incomplete = true
-		} else if strings.HasPrefix(r.Specifier, "==") && !slices.ContainsFunc(in.pins, func(p inputPin) bool { return p.name == r.Name }) {
+		} else if version, exact := strings.CutPrefix(r.Specifier, "=="); exact && !slices.ContainsFunc(in.pins, func(p inputPin) bool {
+			return p.name == r.Name && p.marker == r.Marker && p.version == strings.TrimSpace(version)
+		}) {
 			in.pins = append(in.pins, inputPin{name: r.Name, marker: r.Marker, constraint: constraint})
 		}
 	}

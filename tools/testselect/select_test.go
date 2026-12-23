@@ -310,7 +310,8 @@ func TestChecks(t *testing.T) {
 		{"installer", []string{"agent/install/install.sh"}, checks{Installer: true, Vet: "example.com/m/agent"}},
 		{"awkward Go file name checks the tree", []string{"agent/a b.go", "agent/agent.go", "agent/assets/x.md"}, checks{GoFiles: ".", Vet: "example.com/m/agent", LintAssets: true}},
 		{"Go file name starting with a dash checks the tree", []string{"agent/-x.go"}, checks{GoFiles: ".", Vet: "example.com/m/agent"}},
-		{"everything", []string{"go.mod"}, checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}},
+		{"everything", []string{"go.mod"}, checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true, EvalTests: true}},
+		{"evaluation script", []string{".zazz/evaluation/score.py"}, checks{EvalTests: true}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := choose(fixtureModule(), tc.changed).checks(dir); got != tc.want {
@@ -318,7 +319,7 @@ func TestChecks(t *testing.T) {
 			}
 		})
 	}
-	if got := (selection{fallback: "x"}).checks(dir); got != (checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}) {
+	if got := (selection{fallback: "x"}).checks(dir); got != (checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true, EvalTests: true}) {
 		t.Errorf("fallback checks = %+v", got)
 	}
 }

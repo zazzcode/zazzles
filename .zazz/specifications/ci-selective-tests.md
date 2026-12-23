@@ -8,9 +8,14 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
 
 - `tools/testselect` identifies documentation-only diffs before loading the Go package graph.
   Eligible files are ordinary Markdown in repository prose locations or a top-level module README.
+  Data that no Go test reads is eligible too: sample pages, the saved results of other scanners
+  under `docs/samples`, the files directly in `.zazz/evaluation` and other JSON in `.zazz`.
   The comparison includes deletions and both paths of a rename. Runtime assets, test fixtures,
-  sample artifacts, schema mirrors, workflow and tooling paths, and changes to file modes fall
-  outside the documentation lane.
+  Code Scan's saved reports, the Dependency Audit samples, the folders below `.zazz/evaluation`,
+  schema mirrors, workflow and tooling paths, and changes to file modes fall outside the
+  documentation lane.
+- A change to the files directly in `.zazz/evaluation` runs the Python tests of the scripts there,
+  in the `check` job and in either lane.
 - For other pull requests, `tools/testselect` uses changed files, the `go list -test` graph,
   embeds and the paths tests read outside their directory. It prints the reason for every package.
   Pushes to `stage` and `main` use the pushed range to identify documentation-only changes.
@@ -75,6 +80,10 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
 - `TestRunDocumentationOnly`, `TestRunPushCoverage` and
   `TestRunDocumentationExcludesRuntimeAndConfiguration` verify early exit without a Go graph,
   Markdown additions, deletions and renames, mixed PRs, full push fallback and sensitive paths.
+- `TestRunDataOnly` and `TestCheckJobRunsEvaluationTests` cover the data in the lane and the Python
+  tests. `TestUnreadDataIsNotRead` fails when a Go test names a file that the lane treats as unread, or
+  a folder above one, unless its package is on the reviewed list `sampleFolderReaders`. It cannot
+  see a listed package open another file of its folder, or a path that no literal names.
 - On the pull request, probe commits show that an audit-only, a scan-only and an agent-only change
   each run only their area; documentation-only changes run Markdown lint and the result gate;
   a workflow or `go.mod`
@@ -98,3 +107,7 @@ package for about 10 minutes for one test.
 see a path taken from file content: a linked guide changed beside code no longer ran the
 `tools/docguard` link test. A method is traced through its receiver type. The limits of the
 trace are stated above.
+
+2026-12-22. Data that no Go test reads takes the documentation-only lane (owner's request). A pull
+request of scanner results, sample pages and scoring scripts ran the Go suite for 12 minutes. The
+Python tests of the scoring scripts now run in CI.

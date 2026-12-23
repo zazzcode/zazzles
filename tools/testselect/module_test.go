@@ -251,7 +251,7 @@ func TestRunWritesMatrix(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	if want := []string{"areas=cli lex", "go_files=", "vet=example.com/m/cli example.com/m/lex", "lint_assets=false", "installer=false", "doc_guard=false", "doc_tests=", "doc_tests_run=", "docs_only=false"}; len(lines) != 10 || !slices.Equal(lines[1:], want) {
+	if want := []string{"areas=cli lex", "go_files=", "vet=example.com/m/cli example.com/m/lex", "lint_assets=false", "installer=false", "doc_guard=false", "doc_tests=", "doc_tests_run=", "eval_tests=false", "docs_only=false"}; len(lines) != 11 || !slices.Equal(lines[1:], want) {
 		t.Fatalf("output:\n%s", data)
 	}
 	var matrix struct{ Include []matrixEntry }

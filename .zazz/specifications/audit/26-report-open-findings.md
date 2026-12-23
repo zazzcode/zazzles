@@ -49,6 +49,8 @@ Where a sentence would not be true, another one takes its place:
   document, whose advisories have their own sentence. A project with unaudited requirement lines or
   incomplete Composer evidence is not audited, so no clean text stands for it. An unknown scope appears
   only with `--scope dev`: Audit reports such packages as production, so that result leaves them out.
+  The dependencies of Yarn git and URL packages appear only with `--scope prod`: Audit does not follow
+  them, so one that otherwise only development packages need counts as development and is left out.
 - **A member selection:** it has its own sentence, with the number of open copies outside it.
 - **`report.html` with package recommendations:** the page does list proposed changes, so it says
   "This page lists Audit's assessment of each package, without a count of installed copies."

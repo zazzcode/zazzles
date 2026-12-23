@@ -23,6 +23,10 @@ const (
 	LimitNotRegistry  = " vulnerable packages are not registry copies; their scope and paths are not known"
 )
 
+// LimitSources names packages whose own dependencies Audit does not follow. One that
+// otherwise only development packages need counts as development, and a production audit leaves it out.
+const LimitSources = " locked packages come from git or a URL; their own dependencies are not followed"
+
 // NotChecked words what a project's run limit leaves unchecked in an audit of the scope. rank
 // orders the reasons, the most important first. ok is false for a limit that is not about coverage.
 func NotChecked(limit, scope string) (rank int, text string, ok bool) {
@@ -56,6 +60,9 @@ func NotChecked(limit, scope string) (rank int, text string, ok bool) {
 	}
 	if strings.HasPrefix(limit, LimitSkippedRequirements) {
 		return 5, "the requirements files beside a lockfile", true
+	}
+	if _, sources := counted(LimitSources, "", ""); sources && scope == "prod" {
+		return 6, "the packages that git or URL packages bring in, if Audit counts them as development packages", true
 	}
 	return 0, "", false
 }

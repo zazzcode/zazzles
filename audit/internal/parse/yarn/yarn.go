@@ -426,7 +426,7 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 		limits = append(limits, strconv.Itoa(g.unlisted)+model.LimitUnread)
 	}
 	if len(g.sources) > 0 {
-		limits = append(limits, fmt.Sprintf("%d locked packages come from git or a URL; their own dependencies are not followed", len(g.sources)))
+		limits = append(limits, strconv.Itoa(len(g.sources))+model.LimitSources)
 	}
 	if patched := len(slices.DeleteFunc(slices.Clone(g.copies), func(k string) bool { return !g.nodes[k].patched })); patched > 0 {
 		limits = append(limits, fmt.Sprintf("%d patched copies: advisories are matched on the unpatched version", patched))

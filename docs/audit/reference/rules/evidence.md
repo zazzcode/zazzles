@@ -78,6 +78,9 @@ add the most important of these reasons for the clean projects, and how many mor
 4. `yarn.lock` holds packages from a source that Audit does not read.
 5. `package.json` declares packages that Audit does not find in `yarn.lock`.
 6. Requirements files were skipped because a lockfile is present.
+7. With `--scope prod`: Audit does not follow what a git or URL package in `yarn.lock` brings in. If
+   otherwise only development packages need the same package, Audit counts it as a development
+   package, so its advisories are not in the result.
 
 Example, for a `requirements.txt` that lists only `flask`: "No known advisories found. Not checked:
 the packages that the listed ones bring in, if the requirements files do not list them." Audit does

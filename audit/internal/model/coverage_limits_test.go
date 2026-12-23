@@ -14,6 +14,7 @@ func TestNotChecked(t *testing.T) {
 		{"2" + LimitUnread, "all", "2 locked packages whose source Audit does not read"},
 		{"1" + LimitNotLocked, "all", "1 entry of `package.json` that Audit does not find in `yarn.lock`"},
 		{LimitSkippedRequirements + "requirements.txt", "all", "the requirements files beside a lockfile"},
+		{"1" + LimitSources, "prod", "the packages that git or URL packages bring in, if Audit counts them as development packages"},
 	} {
 		rank, text, ok := NotChecked(tc.limit, tc.scope)
 		if !ok || text != tc.want || rank < last {
@@ -23,6 +24,7 @@ func TestNotChecked(t *testing.T) {
 	}
 	for _, tc := range []struct{ limit, scope string }{
 		{LimitNoScopeSplit, "all"}, {"2" + LimitUnreached, "prod"}, {"1" + LimitNotRegistry, "all"},
+		{"1" + LimitSources, "all"}, {"1" + LimitSources, "dev"},
 		{"osv-scanner 9.9.9 is untested", "dev"},
 		// The limit of a directory named "a (yarn): b", after the label of its neighbor "a".
 		{"b (yarn): 2" + LimitUnreached, "dev"},

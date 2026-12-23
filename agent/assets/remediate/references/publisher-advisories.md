@@ -23,11 +23,12 @@ that you do not change:
 2. **Find the source repository** of each other package in what is already on disk:
    `repository` in an npm package's `package.json`, where `OWNER/NAME` alone means
    GitHub; `Project-URL` or `Home-page` in a Python package's `METADATA`;
-   `source.url` in `composer.lock`. If it is missing there, look the package up in
-   its public registry. Make at most eight requests at a time, here and in step 3.
+   `source.url` in `composer.lock`. If it is missing there, or GitHub answers 404 in
+   step 3, take the address of the newest version from the public registry. Make at
+   most eight requests at a time, here and in step 3.
 3. **Get the advisories** of each repository once. Put only `OWNER/NAME` from a
-   GitHub address into the command, and only if both parts consist of letters,
-   digits, `.`, `_` and `-`:
+   GitHub address into the command, without `.git` at the end, and only if both
+   parts consist of letters, digits, `.`, `_` and `-`:
 
    ```sh
    gh api --paginate "repos/OWNER/NAME/security-advisories?state=published&per_page=100"
@@ -36,8 +37,8 @@ that you do not change:
    Run it outside the trial environment, with the read access that you were
    given. Save the answers with the run records.
 
-   An empty list is a zero only if the project publishes its advisories there. The
-   repository's description, README or security policy tells you when it does not:
+   An empty list counts as zero, except for these two. If you are not sure whether a
+   package is one of them, read its repository's README or security policy:
    - **A read-only copy of a part of a larger repository,** such as `symfony/*` and
      `illuminate/*`: ask the main repository.
    - **A project with its own list,** such as Django, or one outside GitHub: read

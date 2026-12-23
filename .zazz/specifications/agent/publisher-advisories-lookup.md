@@ -18,8 +18,11 @@ it and one paragraph in the user guide.
   versions it brings, and on the final head.
 - At most eight requests at a time. Names of private packages never go to a public service. A package whose origin is
   unclear counts as private.
-- An empty answer is a zero only if the project publishes its advisories in that repository. Symfony and Laravel publish them
-  in their main repository, not in those of their packages. Django has its own list.
+- An empty answer counts as zero, with two exceptions: a copy of a part of a larger repository, such as the packages of
+  Symfony and Laravel, and a project with its own list, such as Django. Most repositories answer with an empty list, so
+  the agent does not read the README of each one.
+- An installed package can name a repository that no longer exists. The newest version in the public registry then gives
+  the address.
 - A match is planned like a finding from Audit, names the publisher as its source, leaves out what Audit already lists and stays
   apart from Audit's counts and the signed records.
 - The report names the sources that show zero and the date, and lists what could not be checked. It never says only "all
@@ -38,7 +41,7 @@ name the steps or the source instead.
 ## 5. Acceptance criteria
 
 1. Both installed copies hold the card with the three moments, the five steps in order, the request limit, the rules for
-   private packages, empty answers, unclear package names and matches that Audit already lists, and
+   private packages, outdated addresses, empty answers, unclear package names and matches that Audit already lists, and
    the report text. `TestInstallPublisherLookup`.
 2. The loop, the strategy, the review checklist and the skill's table lead to the card. `TestInstallPublisherLookup`.
 3. The user guide names the lookup, and no installed text says "by hand". `TestInstallPublisherLookup`,

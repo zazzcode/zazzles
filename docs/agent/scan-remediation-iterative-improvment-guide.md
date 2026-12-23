@@ -3,6 +3,12 @@
 This guide is for the pilot lead in the Zazzles repository. Keep it out
 of target applications and clean remediation contexts.
 
+This guide owns the pilot on one application at a time and the rules for
+Code Scan evidence. The [zazzles improvement loop](../../.agents/skills/zazzles-improvement-loop/SKILL.md)
+owns runs over several applications on one unchanged Zazzles commit, for Audit,
+Code Scan and the framework, and the discussion and building of the resulting
+recommendations. Its Code Scan work uses the evidence rules here.
+
 The long-term goal is reliable detection, repair and verification across
 different languages, frameworks and application designs. Test whether a
 fresh engineer can use Zazzles evidence, project rules and ordinary tests

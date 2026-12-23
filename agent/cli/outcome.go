@@ -33,6 +33,8 @@ type observation struct {
 	CurrentAssociations []currentAssociation `json:"current_associations"`
 	Packages            []packageOutcome     `json:"packages"`
 	Comparison          comparison.Result    `json:"comparison"`
+	// UnpairedCopies says why an association stayed inconclusive. It changes no count.
+	UnpairedCopies []comparison.UnpairedCopies `json:"unpaired_copies,omitempty"`
 }
 
 type currentAssociation struct {
@@ -78,7 +80,12 @@ func outcome(repo, left, right string) (observation, error) {
 	if err != nil {
 		return observation{}, err
 	}
-	return outcomeFromInspected(before, after)
+	out, err := outcomeFromInspected(before, after)
+	if err != nil {
+		return out, err
+	}
+	out.UnpairedCopies = out.Comparison.UnpairedCopies(after.versions)
+	return out, nil
 }
 
 func outcomeFromInspected(before, after outcomeSide) (observation, error) {

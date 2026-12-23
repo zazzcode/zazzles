@@ -207,9 +207,9 @@ The shared skills under [`.agents/skills/`](../../.agents/skills/) implement the
 | Architecture docs | `architecture-doc-builder` |
 | Deliverable specifications | `spec-builder` |
 | Spec-driven implementation lifecycle | `spec-driven` |
-| Implementation verification | `qa-testing` |
 | PR packaging | `pr-builder` |
 | Automated self-review | `pr-review` |
+| Review passes and fixes for a draft PR | `pr-review-fix-loop` |
 | Stacked PR workflow | `gh-stack` |
 | Worktree setup | `worktree` |
 | Temporary handoff notes | `handoff` |

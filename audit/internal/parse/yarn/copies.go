@@ -34,6 +34,9 @@ func CopyGraph(lockData, declData []byte) (facts.Graph, error) {
 		n := g.nodes[key]
 		node := facts.Node{Location: key, Name: n.name, Version: n.version, Public: n.public,
 			Platforms: n.platforms, Architectures: n.architectures}
+		if n.local {
+			node.Origin = facts.OriginSource
+		}
 		if !reached[key] {
 			node.InventoryOnly, node.Scope = true, scopes[key]
 		}
@@ -58,7 +61,7 @@ func CopyGraph(lockData, declData []byte) (facts.Graph, error) {
 	// linked importers have.
 	for _, member := range slices.Sorted(maps.Keys(linked)) {
 		key := memberPrefix + member
-		graph.Nodes[key] = facts.Node{Location: key, Member: member}
+		graph.Nodes[key] = facts.Node{Location: key, Member: member, Origin: facts.OriginSource}
 		for _, l := range g.links {
 			if l.from == "" && l.member == member && l.kind != kindDev {
 				l.from = key

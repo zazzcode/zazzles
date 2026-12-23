@@ -140,6 +140,16 @@ func TestOutcomesWithoutCopies(t *testing.T) {
 
 // TestOutcomesNameFewProjects checks that the paragraphs stay short with many projects and a
 // long reason.
+// A Python project whose only checked file also has a line Audit cannot check has a result for
+// the other lines, so it reads "Not fully audited".
+func TestOutcomeNamesPartialPythonInput(t *testing.T) {
+	p := project(".", "python", "failed", "requirements.txt line 2 is not audited")
+	p.PythonInputs = []model.PythonInput{{Source: "requirements.txt", Scope: "prod", Status: "partial"}}
+	if got := newProjectOutcome(Input{}, p); !got.some {
+		t.Error("a partly checked requirements file counts as not checked at all")
+	}
+}
+
 func TestOutcomesNameFewProjects(t *testing.T) {
 	var projects []model.Project
 	for i := range 200 {

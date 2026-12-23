@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.support-dates.v1.schema.json",
+  "description": "The support date snapshot a bundle's support statuses were computed from. It says until when the release lines of libraries and frameworks get security fixes that are free for everyone. Its identity is the SHA-256 of its compact JSON. An end is the last day or month with security fixes, unlike the runtime schedules, which record the first day without support.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "File format identifier.",
+      "const": "zazzles.audit.support-dates/v1"
+    },
+    "id": {
+      "description": "Snapshot identifier.",
+      "type": "string"
+    },
+    "retrieved": {
+      "description": "The oldest day on which one of the sources was read.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "products": {
+      "description": "Products with a known support policy, by name.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Product"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "retrieved",
+    "products"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Product": {
+      "description": "One library or framework.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The product's name in the source.",
+          "type": "string"
+        },
+        "url": {
+          "description": "Page of the source of every line that names no own source.",
+          "type": "string"
+        },
+        "checked": {
+          "description": "Day that source was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "packages": {
+          "description": "Packages that a source states for the product.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Package"
+          }
+        },
+        "lines": {
+          "description": "Release lines, sorted by their numbers.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Line"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "checked",
+        "packages",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "Package": {
+      "description": "A package of the product.",
+      "type": "object",
+      "properties": {
+        "purl": {
+          "description": "Package URL without a version.",
+          "type": "string"
+        },
+        "lines": {
+          "description": "Ranges of product lines the package has, each the first and the last line. Absent, the package has every line; empty, it has none.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "purl"
+      ],
+      "additionalProperties": false
+    },
+    "Line": {
+      "description": "A release line. Without until and ended, the source lists the line as supported and states no end.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "The first numbers of its versions.",
+          "type": "string"
+        },
+        "until": {
+          "description": "Last day (YYYY-MM-DD) or month (YYYY-MM) with security fixes.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(?:-[0-9]{2})?$"
+        },
+        "ended": {
+          "description": "True when a source says that the line has ended and gives no date.",
+          "type": "boolean"
+        },
+        "source": {
+          "description": "Page that states this line's date, when it is not the product's source: the publisher's own.",
+          "type": "string"
+        },
+        "checked": {
+          "description": "Day that page was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "line"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

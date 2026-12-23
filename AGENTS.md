@@ -54,7 +54,7 @@ results, verify imports and test callers with scoped search and report the fallb
 | Use a coding tool that can create its own worktrees, branches, sessions or subagents | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
 | Refine SDLC or ownership/process rules | [Zazz methodology](.zazz/docs/zazz-methodology.md) |
 | Edit documentation or standards | Matched [standards](.zazz/standards/index.yaml) and `doc-check` |
-| Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md) and matching `pr-builder`/`pr-review`/`pr-feedback-resolution` skill; [human-review guide](.zazz/docs/human-in-loop-pr-review-strategy.md) only for review policy |
+| Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md) and matching `pr-builder`/`pr-review`/`pr-fix-findings` skill, or `pr-review-fix-loop` to take a draft through all passes; [human-review guide](.zazz/docs/human-in-loop-pr-review-strategy.md) only for review policy |
 
 Skills live in `.agents/skills/`; agents MUST load only the matching skill. Procedures belong in their
 owning guides so this entry point stays small and stable.

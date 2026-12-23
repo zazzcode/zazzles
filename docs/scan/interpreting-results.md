@@ -686,6 +686,7 @@ How to read the other sentences:
   sentences name what the scan did not read.
 
 The text output has the same sentences. SARIF has none of them. The JSON report has the [rows](findings-schema.md#registered-functions).
+The [Agent packet v2](../agent/code-scan-evidence.md#registered-functions) has the lines of the entries and items that it is asked for.
 
 <a id="xss-and-remediation-view"></a>
 

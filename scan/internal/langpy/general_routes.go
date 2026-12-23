@@ -170,81 +170,38 @@ func (g *generalReader) handlers(d pythonDefinition, table map[string]string) []
 	return out
 }
 
-// handlersIn reads the handler among the operands beside a path (parse.ChooseHandler). Of
-// several operands without a name the last one counts: what stands before it runs before it.
+// handlersIn reads the handler among the operands beside a path (parse.HandlerRankOf). Of
+// several with the same rank the last one counts: what stands before it runs before it.
 func (g *generalReader) handlersIn(m *pythonModule, items []*sitter.Node) []generalHandler {
-	parts, found := make([]parse.HandlerPart, len(items)), make([]pythonDefinition, len(items))
-	var data []int // schema=Item: no function, when another name has one
-	answers := false
-	for i, n := range items {
-		if p := n.Parent(); p != nil && p.Kind() == "keyword_argument" {
-			parts[i].Name = pyText(m, p.ChildByFieldName("name"))
-		}
+	type operand struct {
+		pythonDefinition
+		at   *sitter.Node
+		rank parse.HandlerRank
+	}
+	var best, last *operand
+	for _, n := range items {
 		d, ok := g.handed(m, n, 0)
 		if !ok {
-			parts[i].Unread = g.set.canBeCallable(m, n)
 			continue
 		}
-		parts[i].Function, found[i] = d.key(), d
-		if name := parts[i].Name; name == "" || name == parse.HandlerName {
-			continue
+		name := ""
+		if p := n.Parent(); p != nil && p.Kind() == "keyword_argument" {
+			name = pyText(m, p.ChildByFieldName("name"))
 		}
-		if g.answers(m, n, d) {
-			answers = true
-		} else {
-			data = append(data, i)
-		}
-	}
-	if answers {
-		for _, i := range data {
-			parts[i].Function = ""
+		last = &operand{d, n, parse.HandlerRankOf(name)}
+		if best == nil || last.rank <= best.rank {
+			best = last
 		}
 	}
-	i := parse.ChooseHandler(parts, true)
-	if i < 0 {
+	if best == nil {
 		return nil
 	}
-	return g.handlers(found[i], verbTable(m, items[i]))
-}
-
-// answers reports a function, a class with a method for a request, and what a call makes of
-// a class (Edit.as_view()). A class without such a method and an object of it, Item and
-// Item(), hold data.
-func (g *generalReader) answers(m *pythonModule, n *sitter.Node, d pythonDefinition) bool {
-	if n.Kind() == "call" {
-		if made, ok := g.set.definition(m, n.ChildByFieldName("function")); !ok || made.key() != d.key() {
-			return true
-		}
+	out := g.handlers(best.pythonDefinition, verbTable(m, best.at))
+	if !slices.ContainsFunc(out, func(h generalHandler) bool { return h.node != nil }) {
+		// Item in add('/a', Item, view_func=show) has no method for a request.
+		return g.handlers(last.pythonDefinition, verbTable(m, last.at))
 	}
-	return slices.ContainsFunc(g.handlers(d, nil), func(h generalHandler) bool { return h.node != nil })
-}
-
-// writtenValues are the kinds of expressions whose value is no function.
-var writtenValues = map[string]bool{"string": true, "concatenated_string": true, "integer": true, "float": true, "true": true, "false": true, "none": true,
-	"list": true, "tuple": true, "set": true, "dictionary": true, "list_comprehension": true, "set_comprehension": true, "dictionary_comprehension": true,
-	"generator_expression": true, "binary_operator": true, "unary_operator": true, "not_operator": true, "comparison_operator": true, "comment": true, "dictionary_splat": true}
-
-// canBeCallable reports an operand that no definition is found for and that can still be a
-// function: everything but a written value, a fixed text, and a name that the module binds
-// to a written value.
-func (s *pythonSet) canBeCallable(m *pythonModule, n *sitter.Node) bool {
-	if writtenValues[n.Kind()] {
-		return false
-	}
-	if _, ok := s.textOf(m, n); ok {
-		return false
-	}
-	if n.Kind() != "identifier" && n.Kind() != "attribute" {
-		return true
-	}
-	name := pyText(m, n)
-	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Kind() == "function_definition" && m.localNamesOf(p).others[strings.Split(name, ".")[0]] {
-			return true
-		}
-	}
-	target, key := s.resolve(m, name, 0)
-	return target == nil || target.vars[key] == nil || !writtenValues[target.vars[key].Kind()]
+	return out
 }
 
 // verbTable reads {'get': 'list', 'post': 'create'}: which method answers which request.
@@ -265,9 +222,6 @@ func verbTable(m *pythonModule, n *sitter.Node) map[string]string {
 // handed finds the function or class in an operand: view, module.view, View.as_view(),
 // Resource(db), login_required(view).
 func (g *generalReader) handed(m *pythonModule, n *sitter.Node, depth int) (pythonDefinition, bool) {
-	if n != nil && n.Kind() == "parenthesized_expression" {
-		n = n.NamedChild(0)
-	}
 	if d, ok := g.set.definition(m, n); ok {
 		return d, true
 	}

@@ -308,7 +308,7 @@ func TestGeneralRouteGroupBodyKeepsItsRecords(t *testing.T) {
 }
 
 // Of several functions in one call the handler is the one under the name handler, else the
-// first without a name, else the only one under other names (parse.ChooseHandler).
+// first without a name, else the first one (parse.HandlerRankOf).
 func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 	const functions = "<?php\nfunction show($r) { exec('ls ' . $r->d); }\nfunction audit($r) { exec('ps ' . $r->d); }\n$list = ['x' => 1];\n"
 	for _, tc := range []struct{ code, want string }{
@@ -329,53 +329,40 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 		{`$app->get('/a', $unknown, 'show');`, "show"},
 		{`$app->get('/a', 'show', view: $tpl);`, "show"},
 		{`$app->get('/a', 'show', view: 'audit');`, "show"},
-		{`$app->get('/a', 'show', callback: 'audit');`, "show"},
-		{`return ['/a' => ['uses' => 'show', 'controller' => $x]];`, "show"},
-		{`return ['/a' => ['uses' => 'show', 'as' => 'show']];`, "show"},
-		{`$app->get('/a', ['timeout' => $t], uses: 'show');`, "show"},
-		{`$app->get('/a', ['where' => ['id' => '\d+']], uses: 'show');`, "show"},
-		{`$app->get('/a', [5, 'text'], uses: 'show');`, "show"},
-		{`$app->get('/a', [$x, $y], uses: 'show');`, "show"},
-		{`$app->get('/a', ['x' => $x, 'y' => 'm'], uses: 'show');`, "show"},
-
-		// A function directly in the array counts before one nested deeper.
-		{`add_route('v1', '/a', ['methods' => 'GET', 'callback' => 'show', 'args' => ['id' => ['validate_callback' => 'audit']]]);`, "show"},
-		{`add_route('v1', '/a', ['args' => ['id' => ['validate_callback' => 'audit']], 'methods' => 'GET', 'callback' => 'show']);`, "show"},
-		{`add_route('v1', '/a', ['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'audit'], 'x' => ['validate_callback' => function ($v) { return $v; }]]]);`, "show"},
-		{`add_route('v1', '/a', ['methods' => 'GET', 'args' => ['id' => ['run' => 'show']]]);`, "show"},
-		{`$app->get('/a', ['x' => ['run' => 'show'], 'y' => ['z' => ['check' => 'audit']]]);`, "show"},
-		// The arguments of the call stand side by side, whatever is nested in them.
-		{`$app->get('/a', options: ['uses' => 'show'], guard: 'audit');`, ""},
-		{`$app->get('/a', guard: ['x' => 'audit'], uses: 'show');`, ""},
-		{`$app->get('/a', view: $t, options: ['run' => 'show']);`, "show"},
-		{`add_route('v1', '/a', ['callback' => 'show', 'schema' => 'audit', 'args' => ['id' => ['run' => 'show']]]);`, ""},
-		{`add_route('v1', '/a', ['callback' => $unknown, 'args' => ['id' => ['validate_callback' => 'audit']]]);`, ""},
-		{`add_route('v1', '/a', ['callback' => [\Pkg\X::class, 'm'], 'args' => ['check' => 'audit']]);`, ""},
-
-		// LIMIT: a word other than handler says nothing.
-		{`$app->get('/a', 'audit', view: 'show');`, "audit"},
-		{`$app->get('/a', ['options' => ['uses' => 'show'], 'guard' => 'audit']);`, "audit"},
-		{`$app->get('/a', ['callback' => $unknown], guard: 'audit');`, "audit"},
-		{`return ['/a' => ['uses' => 'show', 'view' => 'audit']];`, ""},
-
-		{`$pair = [\Pkg\X::class, 'm']; $app->get('/a', $pair, guard: 'audit');`, ""},
-		{`$app->get('/a', Other::class, guard: 'audit');`, ""},
-		{`$app->get('/a', ['run' => 'show', 'x' => 'audit'], guard: 'audit');`, ""},
-		// Two names that say nothing, or a handler that is not read: no function is it.
-		{`$app->get('/a', run: 'show', guard: 'audit');`, ""},
-		{`$app->get('/a', ['run' => 'show', 'x' => 'audit']);`, ""},
-		{`$app->get('/a', [\Pkg\X::class, 'm'], guard: 'audit');`, ""},
-		{`$app->get('/a', \Pkg\X::class, guard: 'audit');`, ""},
-		{`$app->get('/a', 'Pkg\X@m', guard: 'audit');`, ""},
-		{`$app->get('/a', new \Pkg\X(), guard: 'audit');`, ""},
-		{`$app->get('/a', $unknown, guard: 'audit');`, ""},
-		{`$app->get('/a', $x->m, guard: 'audit');`, ""},
-		{`$app->get('/a', handler: [\Pkg\X::class, 'm'], guard: 'audit');`, ""},
-		{`$app->get('/a', 'audit', handler: $unknown);`, ""},
-		{`$app->get('/a', ['guard' => 'audit', 'handler' => [\Pkg\X::class, 'm']]);`, ""},
-		{`$app->get('/a', ['handler' => $unknown], guard: 'audit');`, ""},
-		{`return ['/a' => ['guard' => 'audit', 'handler' => $unknown]];`, ""},
 		{`$app->get('/a', 'show', 'audit');`, "show"},
+		{`$app->get('/a', 'show', handler: $unknown);`, "show"},
+		{`$app->get('/a', ['timeout' => $t], uses: 'show');`, "show"},
+
+		// The name handler counts at any depth of an array.
+		{`$app->get('/a', ['guard' => 'audit', 'options' => ['handler' => 'show']]);`, "show"},
+		{`$app->get('/a', ['guard' => 'audit', 'x' => ['y' => ['handler' => 'show']]]);`, "show"},
+		{`$app->get('/a', guard: 'audit', options: ['handler' => 'show']);`, "show"},
+
+		// Of several under other names the first one counts.
+		{`$app->get('/a', run: 'show', guard: 'audit');`, "show"},
+		{`$app->get('/a', options: ['uses' => 'show'], guard: 'audit');`, "show"},
+		{`$app->get('/a', ['options' => ['uses' => 'show'], 'guard' => 'audit']);`, "show"},
+		{`return ['/a' => ['uses' => 'show', 'view' => 'audit']];`, "show"},
+		{`return ['x' => ['path' => '/a', 'type' => $t, 'defaults' => ['_controller' => 'show']]];`, "show"},
+		{`add_route('v1', '/a', ['callback' => 'show', 'schema' => 'audit']);`, "show"},
+		{`add_route('v1', '/a', ['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'audit']]]);`, "show"},
+		// A key that is not read is a name too.
+		{`$app->get('/a', ['callback' => 'show', \Pkg\X::SCHEMA => audit(...)]);`, "show"},
+
+		// LIMIT: right without this rule, and the form does not say which one it is.
+		{`$app->get('/a', 'show', handler: 'audit');`, "audit"},
+		{`$app->get('/a', ['callback' => 'show', 'errors' => ['handler' => 'audit']]);`, "audit"},
+		{`$app->get('/a', ['callback' => 'show', ['x' => 'audit']]);`, "audit"},
+
+		// LIMIT: wrong without this rule too.
+		{`$app->get('/a', 'audit', view: 'show');`, "audit"},
+		{`$app->get('/a', guard: 'audit', run: 'show');`, "audit"},
+		{`$app->get('/a', $unknown, guard: 'audit');`, "audit"},
+		{`$app->get('/a', [\Pkg\X::class, 'm'], guard: 'audit');`, "audit"},
+		{`$app->get('/a', handler: $unknown, guard: 'audit');`, "audit"},
+		{`add_route('v1', '/a', ['callback' => $unknown, 'args' => ['id' => ['validate_callback' => 'audit']]]);`, "audit"},
+		{`add_route('v1', '/a', ['args' => ['id' => ['validate_callback' => 'audit']], 'callback' => 'show']);`, "audit"},
+		{`$app->get('/a', guard: ['handler' => 'audit'], handler: 'show');`, "audit"},
 	} {
 		t.Run(tc.code, func(t *testing.T) {
 			report := phpAnalyze(t, phpFixture(t, map[string]string{"index.php": functions + tc.code}), "")

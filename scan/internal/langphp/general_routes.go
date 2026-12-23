@@ -130,9 +130,8 @@ type phpRouteSite struct {
 	handler  *phpFunction
 	node     *sitter.Node // the part that names the handler
 	methods  []string
-	prefixed string // the value of a key "prefix"
-	depth    int    // how many arrays of options deeper the handler stands
-	unread   bool   // no handler is chosen, and one stands among the parts
+	prefixed string            // the value of a key "prefix"
+	rank     parse.HandlerRank // how surely the handler is the one
 }
 
 func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
@@ -327,12 +326,11 @@ func phpResultUsed(call *sitter.Node) bool {
 }
 
 // site reads the path, the function and the verbs of a list of parts.
-// parse.ChooseHandler says which function is the handler; of several without a name it is
-// the first.
+// parse.HandlerRankOf says which function is the handler; of several with the same rank it
+// is the first. The name handler counts in a nested array too.
 func (r *routeReader) site(parts []phpElement) phpRouteSite {
 	var site phpRouteSite
 	s, m := r.set, r.module
-	var seen []parse.HandlerPart
 	for _, p := range parts {
 		key := strings.ToLower(p.name)
 		if text, ok := s.textOf(m, p.key, 0); ok {
@@ -356,72 +354,34 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 		case key == "" && isText && !site.hasPath && phpPlainPath.MatchString(text):
 			site.path, site.hasPath = text, true // 'users/{id}' without a slash before it
 		case !strings.Contains(key, "middleware") && !strings.Contains(key, "permission"):
-			part, in := parse.HandlerPart{Name: key}, phpRouteSite{handler: s.functionOf(m, p.value, 0)}
-			nested := in.handler == nil && p.value.Kind() == "array_creation_expression"
-			if nested { // ['callback' => f, 'methods' => 'GET']
-				in = r.site(phpElements(p.value))
-				if p.name == "" { // the arguments of a call stand side by side
-					part.Depth = in.depth + 1
+			rank := parse.HandlerRankOf(key)
+			if p.key != nil && key == "" {
+				rank = parse.HandlerByOtherName // a key that is not read is no position
+			}
+			if h := s.functionOf(m, p.value, 0); h != nil {
+				if site.handler == nil || rank < site.rank {
+					site.handler, site.node, site.rank = h, p.value, rank
+				}
+				continue
+			}
+			if p.value.Kind() == "array_creation_expression" { // ['callback' => f, 'methods' => 'GET']
+				in := r.site(phpElements(p.value))
+				if in.handler != nil && in.rank == parse.HandlerByName {
+					rank = in.rank
+				}
+				if in.handler != nil && (site.handler == nil || rank < site.rank) || site.handler == nil && in.prefixed != "" {
+					site.handler, site.node, site.prefixed, site.rank = in.handler, p.value, in.prefixed, rank
+					if len(in.methods) > 0 {
+						site.methods = in.methods
+					}
+					if in.hasPath && !site.hasPath {
+						site.path, site.hasPath, site.slash = in.path, true, in.slash
+					}
 				}
 			}
-			if in.handler != nil {
-				part.Function = in.handler.key()
-			} else if part.Unread = in.unread; s.canBeCallable(m, p.value, 0) {
-				part.Unread, part.Depth = true, 0 // the pair [X::class, 'm'] is no list of options
-			}
-			seen = append(seen, part)
-			chosen := parse.ChooseHandler(seen, false) == len(seen)-1
-			if chosen {
-				site.handler, site.node, site.depth = in.handler, p.value, part.Depth
-			}
-			if nested && (chosen || site.handler == nil && in.prefixed != "") {
-				site.node, site.prefixed = p.value, in.prefixed
-				if len(in.methods) > 0 {
-					site.methods = in.methods
-				}
-				if in.hasPath && !site.hasPath {
-					site.path, site.hasPath, site.slash = in.path, true, in.slash
-				}
-			}
-		}
-	}
-	if parse.ChooseHandler(seen, false) < 0 {
-		// An unread value under another key is an option: ['timeout' => $t].
-		site.unread = slices.ContainsFunc(seen, func(p parse.HandlerPart) bool { return p.Function != "" || p.Unread && p.Name == parse.HandlerName })
-		if site.handler != nil {
-			site.handler, site.node = nil, nil
 		}
 	}
 	return site
-}
-
-// canBeCallable reports a part that functionOf finds no function for and that can still be
-// one: everything but a written value. Of the written values X::class, a text that names a
-// method or a class with its namespace, and the pair [X::class, 'm'] can.
-func (s *phpSet) canBeCallable(m *phpModule, n *sitter.Node, depth int) bool {
-	if n == nil || depth > 4 {
-		return true
-	}
-	if text, ok := s.textOf(m, n, 0); ok {
-		return n.Kind() == "class_constant_access_expression" && strings.HasSuffix(strings.ToLower(phpText(m, n)), "::class") ||
-			!strings.ContainsAny(text, " \t\n()$") && slices.ContainsFunc([]string{"::", "->", "@", `\`}, func(sep string) bool { return strings.Contains(text, sep) })
-	}
-	switch n.Kind() {
-	case "string", "encapsed_string", "heredoc", "nowdoc", "integer", "float", "boolean", "null", "binary_expression", "unary_op_expression":
-		return false
-	case "array_creation_expression":
-		parts := phpElements(n)
-		if len(parts) != 2 || parts[0].key != nil || parts[1].key != nil {
-			return false
-		}
-		_, method := s.textOf(m, parts[1].value, 0)
-		return method && s.canBeCallable(m, parts[0].value, depth+1)
-	case "variable_name":
-		if v := s.soleValue(m, n); v != nil {
-			return s.canBeCallable(m, v, depth+1)
-		}
-	}
-	return true
 }
 
 // table reads an array of routes: '/a' => f, or the list ['GET', '/a', f].

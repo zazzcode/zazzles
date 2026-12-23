@@ -1,6 +1,7 @@
 # Unattended dependency loop
 
-1. Read the repository rules and grant. Identify the exact Git base, expected projects,
+1. Finish [step 0](prepare-text.md). Its commit, if there is one, is the Git base.
+   Read the repository rules and grant. Identify the exact Git base, expected projects,
    lockfiles, workspaces, deployment environments and available independent reviewers.
    Check [runtime lifecycle](runtimes.md) against that revision even with zero package findings.
    Capture Audit at that clean revision in isolation with [recommendation evidence](recommendations.md)

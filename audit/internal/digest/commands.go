@@ -80,8 +80,8 @@ type commandContext struct {
 	confirmations Confirmations
 	// declared holds the package names any manifest of a Yarn project declares.
 	declared map[string]bool
-	// peers holds a pnpm project's declared peers by member directory ("" is the root).
-	peers *PeerDeclarations
+	// pnpm holds what a pnpm project declares beside its lockfile.
+	pnpm *PnpmDeclarations
 }
 
 // commandContext is the project's tool and version. A Yarn project's tool is the scanner that
@@ -96,7 +96,7 @@ func (b *projectBuilder) commandContext() commandContext {
 	cc := commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
 		workspace: len(b.project.Workspaces) > 1, confirmations: table}
 	if b.project.Ecosystem == model.EcosystemPNPM && b.index < len(b.in.Projects) {
-		cc.peers = b.in.Projects[b.index].Peers
+		cc.pnpm = b.in.Projects[b.index].Pnpm
 	}
 	if b.project.Ecosystem == model.EcosystemYarn && b.index < len(b.in.Projects) && b.in.Projects[b.index].YarnLock {
 		cc.tool, cc.version, cc.declared = "yarn", "", map[string]bool{}
@@ -155,7 +155,7 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 		}
 		return []string{strings.Join(append(args, spec), " ")}, ""
 	}
-	if member != "" && !commandDir.MatchString(member) || cc.peers.only(member, s.name) {
+	if member != "" && !commandDir.MatchString(member) || cc.pnpm.only(member, s.name) {
 		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "add"}
@@ -192,7 +192,7 @@ func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string,
 		return []string{"npm uninstall " + s.name}, ""
 	}
 	// pnpm remove drops the name from every section, a published peer declaration too.
-	if member != "" && !commandDir.MatchString(member) || cc.peers.declares(member, s.name) {
+	if member != "" && !commandDir.MatchString(member) || cc.pnpm.declares(member, s.name) {
 		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "remove"}

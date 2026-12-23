@@ -85,7 +85,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
-			in.Projects[i].Peers = b.peerDeclarations(i, p)
+			in.Projects[i].Pnpm = b.pnpmDeclarations(i, p)
 		}
 	}
 	if b.candidates != nil {
@@ -152,18 +152,22 @@ func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
 	return true, yarnlock.Line(parsed, p.Tool.Pinned)
 }
 
-// peerDeclarations is a pnpm project's saved peers, nil without a saved declaration file. A file
+// pnpmDeclarations is a pnpm project's saved peers and overrides, nil without a saved declaration file. A file
 // from an earlier build holds none.
-func (b bundle) peerDeclarations(i int, p model.Project) *depdigest.PeerDeclarations {
+func (b bundle) pnpmDeclarations(i int, p model.Project) *depdigest.PnpmDeclarations {
 	input := b.Manifest.Projects[i].CopyDeclarations
 	if p.Ecosystem != model.EcosystemPNPM || input == nil {
 		return nil
 	}
 	saved, ok := loadCopyDeclarations(b.Raw[input.Path])
 	if !ok {
-		return &depdigest.PeerDeclarations{Incomplete: true}
+		return &depdigest.PnpmDeclarations{Incomplete: true}
 	}
-	out := &depdigest.PeerDeclarations{Members: map[string]map[string]bool{}, Incomplete: saved.PeersIncomplete}
+	out := &depdigest.PnpmDeclarations{Members: map[string]map[string]bool{}, Incomplete: saved.PeersIncomplete, Overrides: map[string]string{}}
+	maps.Copy(out.Overrides, saved.Overrides)
+	for _, name := range saved.UncapturedOverrides {
+		out.Overrides[name] = ""
+	}
 	for dir, peers := range saved.Peers {
 		if dir == "." {
 			dir = ""

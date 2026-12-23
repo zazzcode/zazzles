@@ -49,6 +49,10 @@ workspace: the root (`-w`), one member (`--filter`) and a refresh of all members
   `npm:` alias (npm too), a member folder that a shell would not read as one plain word, a peer-only declaration, the
   removal of a name that is also a peer, and a refresh that could cross a major version. pnpm locks a peer as a
   dependency, so the capture records the peers.
+- Three reviews each found one more way for a refresh to cross a major. So the rule accepts only what is known to be safe:
+  every range that can move a locked copy of the name (an override first, then the declared range or that of the
+  dependent's release, a peer range only when nothing else provides the copy) is known and admits no known release of a
+  later major than the locked version. Everything else has no command.
 - pnpm keeps the copy of every manifest that is not edited, so a row edits each manifest that declares its copy.
 
 ### Acceptance
@@ -58,4 +62,5 @@ workspace: the root (`-w`), one member (`--filter`) and a refresh of all members
 2. pnpm 10 and older, and every pnpm override, keep `template_unverified`.
 3. Each shape above has a test that no command is printed. With two ranges for one copy, the row's commands leave no
    affected version on pnpm 11 and 12.
-4. The sample report of the Next.js application shows the commands.
+4. The sample report of the Next.js application shows the upgrade commands. It is rendered without the lockfile, so it
+   shows none for the refresh; a run does.

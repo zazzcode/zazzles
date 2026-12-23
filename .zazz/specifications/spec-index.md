@@ -162,7 +162,9 @@ Specifications live in [`audit/`](audit/README.md).
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
 | 60 | [Dependency Audit series](audit/README.md) | Package-manager audit with advisory detail, versioned findings JSON and reporting. The [improvement plan](audit/08-remediation-facts.md) covers remediation facts in 08 and service, driver, image and OS evidence in 07. The [service, image and base OS draft](audit/05-services-images-os.md) adds lifecycle upgrade recommendations. | 2026-11-28 | Plan order 2. 01 to 04 and 07 to 19 merged. 05 not written; [06 Yarn](audit/06-yarn.md) specified 2026-12-20, slices 1 to 5 implemented, not merged; the services, images and base OS draft not implemented |
+| 87 | [Audit gaps from the first end-to-end remediation](audit/25-first-run-gaps.md) | A check of pnpm commands with the real pnpm (result: none is printed), one route for a leftover copy, a note on parent upgrades, usage per workspace member | 2026-12-22 | Slice 1 in review |
 | 84 | [Audit HTML reports](audit/20-html-report/README.md) | Shared Zazzles styling and three project detail views for Audit, with a [Juice Shop mockup](audit/20-html-report/juice-shop-audit.html) | Not committed | Draft for review after the shared project views |
+| 89 | [Audit reports say what is open](audit/26-report-open-findings.md) | Reports count the advisories without a plan, and tell a planned, an unaudited and a clean project apart | 2026-12-23 | In review |
 
 <a id="3-remediation-skills-agent"></a>
 
@@ -177,6 +179,11 @@ Specifications live in [`audit/`](audit/README.md).
 | 73 | [Source remediation workflow and automation](agent/source-remediation-workflow/README.md), specifications 01 to 05 | One repeatable loop for Code Scan findings, team settings, and a guide to running Audit and Code Scan in CI or on a schedule | 2026-12-15 | Slice 1, the automation guide, merged (PR #232); slices 3 and 4 not implemented |
 | 82 | [Remediation outcome workflow](agent/result-outcomes/01-installed-workflow.md) | Installed skills, review history and verification of Sensitive Data Exposure | 2026-12-19 | Prerequisites in 350, workflow after checkpoint |
 | 86 | [Skill organization and rules from the first end-to-end run](agent/skill-organization.md) | One card per package manager, a grouped skill entry, the rules accepted after that run, and two clearer card names | 2026-12-22 | In progress |
+| 95 | [Working tests before the first upgrade](agent/tests-before-remediation.md) | A card that puts working tests before any upgrade, and seeded standards for writing them, one general and one per language | 2026-12-23 | In progress |
+| 96 | [Prepare the project's text before a run](agent/prepare-project-text.md) | Step 0: a separate subagent removes or rewords text that would mislead a remediating agent, in any application | 2026-12-23 | In progress |
+| 98 | [Zazzles improvement loop](agent/zazzles-improvement-loop.md) | A repository skill that finds gaps in zazzles on sample applications, discusses recommendations with the owner, builds them and repeats | 2026-12-23 | In review |
+| 99 | [Proof that an attack is stopped, and required follow-ups](agent/proof-and-follow-up.md) | What proves that a fix stopped an attack, what to do when it cannot be tested, and a report section for a weakness that an upgrade does not remove | 2026-12-23 | In progress |
+| 100 | [Find what an upgrade changed in the application](agent/check-upgrade-changes.md) | Steps that find removed features, new defaults and new limits after an upgrade, a start of the application as a developer does it, and saved logs of the first test runs | 2026-12-23 | In progress |
 
 <a id="5-repository-and-release"></a>
 

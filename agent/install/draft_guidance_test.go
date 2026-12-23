@@ -30,9 +30,9 @@ func TestInstallDraftImplementationGuidance(t *testing.T) {
 		}
 		checks = append(checks, guidanceCheck{dir + "/references/migration.md",
 			[]string{"independent review", "proposal", "owner approval", "signed", "draft"}})
-		for _, card := range []string{"stack", "strategy"} {
+		for card, order := range map[string]string{"stack": "upgrade the runtime before the packages", "strategy": "runtime first"} {
 			checks = append(checks, guidanceCheck{dir + "/references/" + card + ".md",
-				[]string{"mutually exclusive", "same parent", "pros and cons", "draft", "runtimes.md", "runtime first"}})
+				[]string{"mutually exclusive", "same parent", "pros and cons", "draft", "runtimes.md", order}})
 		}
 	}
 	for _, check := range checks {

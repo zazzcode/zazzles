@@ -109,8 +109,8 @@ knows its results.
 - `scan/internal/judge`: `unread_helper.go`, `called_code.go` and `destination_start.go` (new), `resolution.go`, `policy.go`, `client.go`, `trace.go`, `schedule.go`, `followup.go`, `function_origin.go`
 - `scan/internal/analysispacks`: `unread_calls.go` and `destination_start.go` (new)
 - Documents: `docs/scan/analysis/open-redirect.md`, `docs/scan/interpreting-results.md` where it says what is held back, `.zazz/architecture/decisions.md`, `spec-index.md`
-- The Python reader for rule 10: `langpy/input_facts.go`, `langpy/input_adapters.go`
-- Not touched: the other readers, `agent/internal/codescan`, `internal/scanmeaning`
+- Readers: `langpy/input_facts.go` and `langpy/input_adapters.go` (rule 10); `langpy/redirect_start.go` (new) and `code_redirect.go` of `langpy`, `langjs` and `langphp` (rule 11)
+- Not touched: `agent/internal/codescan`, `internal/scanmeaning`
 
 ## 5. Results
 

@@ -9,9 +9,53 @@ scope. Match the repository-relative `path` and `sha256` for every observed
 input, including shared includes. Keep missing or conflicting observations
 open. For requirements, `snapshot_sha256` describes normalized detector input.
 Check `inputs[].sha256` separately for committed bytes. A matching output
-digest cannot authenticate a compiler. Keep generated pins held until a
-trusted issuer binds the committed inputs, compiler, options, environment,
+digest cannot authenticate a compiler. A result from generated pins stays
+[unsigned](supervised-trials.md) until a trusted issuer binds the committed inputs, compiler, options, environment,
 outputs and scopes.
+
+Take the steps of a run in this order: remove what nothing uses, upgrade the Python
+version, write down the full installed list, then upgrade packages. Each section below
+is one of them.
+
+## Find what nothing uses
+
+[Find out whether anything uses a package](../dependencies.md#find-out-whether-anything-uses-a-package).
+Look in four places:
+
+1. Imports, by module name. It can differ from the package name, as `yaml` for PyYAML.
+2. Commands in configuration, CI, Dockerfiles and documents.
+3. What the used packages need: `Requires-Dist` in their metadata.
+4. What is loaded when the application runs its main requests: compare `sys.modules`.
+
+An optional package that changes behavior is used although no code names it. For
+example, Flask reads `.env` files only when python-dotenv is installed.
+
+## Upgrade the Python version
+
+1. Install the old packages on the new Python version first. Start the application and
+   run the tests.
+2. Move only the packages that fail there, and record why for each.
+3. If the old packages cannot be installed there at all, record that. Move just those
+   that fail together with the runtime.
+4. [Capture Audit](supervised-trials.md#prove-a-fix) before any other package change.
+
+## Write down the full installed list
+
+Do this when Audit says that only listed packages were audited. The packages that they
+bring in are then unchecked.
+
+1. Install the project's list in a clean, throwaway container on the target Python
+   version. It holds no passwords or keys. Save the result of `pip freeze`.
+2. Audit this full list before and after the upgrades. Audit reads exact versions from a
+   file such as `requirements.txt` or `requirements.lock.txt`. It does not check a file
+   that is only named with `-c`.
+3. Commit the full list, with exact versions, as a separate generated file. The team's
+   own list stays as it is and stays readable. Follow the project's own lockfile tool if
+   it has one.
+4. Say at the top of the generated file and in the PR how it is made and used. Let the
+   image and CI install from it, so that Audit checks what is installed.
+
+## Audit, change and verify
 
 1. Inventory interpreters, platforms, indexes, active markers, extras, groups,
    constraints, includes, hashes and lock producer. Use Audit with

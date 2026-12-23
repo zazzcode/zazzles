@@ -80,8 +80,16 @@ locks and installs. Apply the digest rows as
 A project with no controller to recommend from, such as flat Python requirements, has an
 empty `recommendations` list and no plan. Its row then carries `groups` from the companion:
 each names the `package`, `current` and `target` release, `change_size`, `basis` and the
-`covered` and `uncovered` locations. Treat each as an independent exact pin change with unknown
-directness. Composer and Python projects have no dependency records or digest decision set, so
+`covered` and `uncovered` locations. Treat each as a proposed target for one pin, not as a change
+that installs alone:
+
+1. Resolve the target with the project's installer and read its published requirements.
+2. Move every pinned package that they exclude in the same unit, also when it has no advisory, and
+   record why. Name each package whose own exact pin excludes the target.
+3. Move only packages that block each other. Never upgrade everything at once.
+4. The evidence for a unit is a trial of exactly the command and package list that it commits.
+
+Composer and Python projects have no dependency records or digest decision set, so
 `remediation.json` is the plan source. A package with an `unknown` assessment, such as
 `inconclusive_search`, gets no group; read its `fix.target` and `fix.unresolved` in
 `findings.json` and keep the unresolved advisories open. The Dependency Audit reason-code

@@ -24,7 +24,8 @@ and for production:
 3. The new locked version is outside the affected range that the first Audit run
    recorded.
 
-An advisory that is only missing from the list proves nothing.
+For a package that only development uses, the full project is enough. An advisory that
+is only missing from the list proves nothing.
 
 `inventory` refuses these projects, so `inspect`, `outcome`, `trials` and
 `relations` have no input. Use these commands:
@@ -53,6 +54,11 @@ An advisory that is only missing from the list proves nothing.
      with the advisory's range in the baseline's `findings.json`, by the version
      rules of the package manager. Write both in the PR. If that does not settle it,
      it stays open.
+   - `binding_unbound`, for a package that you removed or replaced: there is no new
+     version to compare. It is fixed when no copy in an affected version is left, in the
+     lockfile and in a clean install, and the feature still works. With a list that
+     names only some packages, another one can still bring it in: check the
+     [full installed list](python.md#write-down-the-full-installed-list).
 4. For several drafts, check the branches with `stack REPO PLAN`, and compare each
    layer with the baseline and with the layer below it: add `--parent PARENT`.
 

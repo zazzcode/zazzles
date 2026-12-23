@@ -85,11 +85,13 @@ Each group follows the order in which things happen.
 |---|---|
 | [Make the tests work first](audit/before-an-upgrade.md#make-the-tests-work-first) | Working tests come before the first upgrade. |
 | [Upgrade an old runtime first](audit/before-an-upgrade.md#upgrade-an-old-runtime-first) | A runtime without security fixes is upgraded before the packages that depend on it. |
+| [Write down everything that a Python project installs](audit/before-an-upgrade.md#write-down-everything-that-a-python-project-installs) | Packages that no list names are written down, so that Audit can check them. |
 | [Follow one plan](audit/choosing-an-upgrade.md#follow-one-plan) | Audit's plan guides the work, and each step is tried before it is accepted. |
 | [Ask the publishers for their advisories](audit/choosing-an-upgrade.md#ask-the-publishers-for-their-advisories) | Every installed package is looked up at its publisher, because databases can be days behind. |
 | [Look up a package that Audit cannot check](audit/choosing-an-upgrade.md#look-up-a-package-that-audit-cannot-check) | A package that was not checked is reported as such, never as clean. |
 | [Fix a package from Git to one commit](audit/choosing-an-upgrade.md#fix-a-package-from-git-to-one-commit) | A branch or tag is replaced by the commit that you use now. |
 | [Remove a package that nothing uses](audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses) | A package goes only after a search confirms that nothing uses it. |
+| [Move packages together only when they block each other](audit/choosing-an-upgrade.md#move-packages-together-only-when-they-block-each-other) | Only packages that do not allow each other's new version move in one step. |
 | [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the higher version. |
 | [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | A successful installation does not prove that a forced version works. |
 | [Compare options when no release helps](audit/choosing-an-upgrade.md#compare-options-when-no-release-helps) | The agent compares removing, replacing and rewriting what the package does. |

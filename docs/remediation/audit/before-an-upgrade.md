@@ -32,6 +32,9 @@ depend on it. Other package upgrades do not wait for this. The agent uses the ve
 suggests. It runs Audit on the new runtime before it changes a package that depends on it, so the effect of
 the runtime and the effect of the packages stay apart.
 
+In a Python project, it first installs your old packages on the new Python version. It moves only the packages
+that fail there.
+
 **Why.** A runtime without support gets no more security fixes. It also decides which package versions
 can be installed.
 
@@ -48,3 +51,21 @@ record why.
 
 [How Audit judges runtimes](../../audit/reference/rules/lifecycle.md) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/runtimes.md)
+
+## Write down everything that a Python project installs
+
+**What the agent does.** Many Python projects list only the packages that they use directly. Audit then cannot
+check what those packages bring in. The agent installs your list in a throwaway container without passwords or
+keys, and saves every installed package with its exact version in a separate file.
+
+**Why.** A package that no list names can hold a weakness that no audit sees. It can also change with every
+installation.
+
+**Example.** Your list names only `requests`. The full list also names `urllib3` and `idna`, and Audit finds
+weaknesses in both.
+
+**In the pull request.** You see the new file, how it is made and how it is used. Your own list stays as it is.
+
+**Can you change it?** If your project already has a lockfile tool, the agent uses that one instead.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/ecosystems/python.md#write-down-the-full-installed-list)

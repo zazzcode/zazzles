@@ -86,9 +86,10 @@ approval. You can later move to a newer commit, or better, to a published releas
 
 ## Remove a package that nothing uses
 
-**What the agent does.** Audit can report that it found no use of a package. The agent treats this as a
-hint. It searches your code, scripts, configuration and hosted checks. If nothing uses the package, it
-removes it. If something does, or if the removal breaks the installation or the tests, it takes the
+**What the agent does.** Before it upgrades, replaces or forces a package, the agent finds out whether
+anything uses it. A report from Audit that it found no use is only a hint. The agent searches your code,
+scripts, configuration and hosted checks, and checks what other packages need. If nothing uses the package, it
+removes it and the packages that only it needs. If something does, or if the removal breaks the installation or the tests, it takes the
 other action that Audit's plan names, such as an upgrade.
 
 **Why.** A package that is gone needs no more upgrades. A package that is used only by a script is
@@ -97,13 +98,33 @@ easy to miss.
 **Example.** No code imports a formatting tool, but a script calls it. The agent finds the call and
 upgrades the package instead.
 
-**In the pull request.** The removed package is part of the change, and the tests run without it.
+**In the pull request.** Removals have a draft of their own, before the upgrades. It lists each removed
+package with the reason. The tests pass before and after.
 
 **Can you change it?** Yes. The agent does this without asking, unless your project's instructions
 require approval.
 
 [How Audit finds uses](../../audit/reference/rules/maintenance.md#usage-evidence) ·
 [Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
+
+## Move packages together only when they block each other
+
+**What the agent does.** Some packages cannot be upgraded alone, because another installed package does not
+allow the new version. The agent then moves exactly these packages together. It never upgrades everything at
+once.
+
+**Why.** A plan that names one package can fail to install. A large upgrade hides which package caused a
+problem.
+
+**Example.** A new Flask needs a newer blinker, and your list holds blinker on an old version. The agent moves
+both, although blinker has no weakness.
+
+**In the pull request.** You see each package that moved, and what it was blocking.
+
+**Can you change it?** You can hold a package on its version in your project's instructions. A fix that needs it
+to move is then listed as not fixed.
+
+[Instructions for the agent](../../../agent/assets/remediate/references/recommendations.md)
 
 ## Look at the higher major version too
 

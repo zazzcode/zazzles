@@ -13,8 +13,11 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 )
 
-// batch is the number of package names in one question. GitHub takes up to 1000.
-const batch = 100
+// Limits of one question. GitHub takes up to 1000 names, but refuses an address that is too long.
+const (
+	batch     = 100
+	namesSize = 4000
+)
 
 // origin says where the known advisories of a package were published. Known without a repository
 // means that GitHub's database has advisories for it and does not say where they come from.
@@ -30,9 +33,9 @@ type foundOrigin struct {
 
 var advisoryAddress = regexp.MustCompile(`^https://api\.github\.com/repos/([^/]+/[^/]+)/security-advisories/GHSA-[0-9a-z-]+$`)
 
-// origins asks the GitHub Advisory Database about packages whose own repositories publish nothing.
-// An empty list alone does not tell a package without advisories from one, such as a read-only
-// copy, whose advisories are published in another place.
+// origins asks the GitHub Advisory Database about packages that no list of their repositories names.
+// Such a list alone does not tell a package without advisories from one, such as a read-only copy,
+// whose advisories are published in another place.
 func (c *client) origins(ctx context.Context, packages []*wanted) []foundOrigin {
 	found := make([]foundOrigin, len(packages))
 	open := map[string][]int{}
@@ -54,7 +57,17 @@ func (c *client) origins(ctx context.Context, packages []*wanted) []foundOrigin 
 	}
 	var questions [][]int
 	for _, ecosystem := range []string{"npm", "php", "python"} {
-		questions = slices.AppendSeq(questions, slices.Chunk(open[ecosystem], batch))
+		count, size := batch, 0
+		for _, i := range open[ecosystem] {
+			names := spellings(ecosystem, packages[i].Name)
+			more := len(url.QueryEscape(strings.Join(names, ",") + ","))
+			if count+len(names) > batch || size+more > namesSize {
+				questions, count, size = append(questions, nil), 0, 0
+			}
+			last := len(questions) - 1
+			questions[last] = append(questions[last], i)
+			count, size = count+len(names), size+more
+		}
 	}
 	each(questions, func(asked []int) {
 		names := make([]string, len(asked))
@@ -76,6 +89,15 @@ func (c *client) origins(ctx context.Context, packages []*wanted) []foundOrigin 
 	return found
 }
 
+// spellings returns the names to ask for. GitHub ignores case, but finds a Python name only with the
+// separators its database uses, such as jaraco.context, and Audit knows the normalized name.
+func spellings(ecosystem, name string) []string {
+	if ecosystem != "python" || !strings.Contains(name, "-") {
+		return []string{name}
+	}
+	return []string{name, strings.ReplaceAll(name, "-", "_"), strings.ReplaceAll(name, "-", ".")}
+}
+
 func originEntry(p Package) (request, rel string) {
 	request = "advisories " + p.Ecosystem + " " + p.Name
 	return request, "publisher/" + cachedir.Key(api, request) + ".json"
@@ -84,7 +106,11 @@ func originEntry(p Package) (request, rel string) {
 // knownOrigins asks for the reviewed advisories of packages of one ecosystem.
 func (c *client) knownOrigins(ctx context.Context, ecosystem string, names []string) ([]origin, *problem) {
 	out := make([]origin, len(names))
-	next := api + "/advisories?per_page=100&ecosystem=" + feedName(ecosystem) + "&affects=" + url.QueryEscape(strings.Join(names, ","))
+	var asked []string
+	for _, name := range names {
+		asked = append(asked, spellings(ecosystem, name)...)
+	}
+	next := api + "/advisories?per_page=100&ecosystem=" + feedName(ecosystem) + "&affects=" + url.QueryEscape(strings.Join(asked, ","))
 	for page := 0; next != ""; page++ {
 		if page == maxPages {
 			return nil, &problem{Failed, "too many pages"}

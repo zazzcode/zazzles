@@ -67,6 +67,10 @@ func Match(ecosystem, name string, entries []Entry) (Line, bool) {
 		}
 		e := readEntry{near: n.near}
 		e.alternatives, e.readable = l.order.alternatives(n.Range)
+		// With as many ranges as names, each range can be for one of the names.
+		if listed := len(nameList.Split(n.Package, -1)); listed > 1 && listed == len(e.alternatives) {
+			e.alternatives, e.readable = nil, false
+		}
 		e.fixes, e.fixesKnown = l.order.fixes(n.Patched)
 		count += len(e.alternatives) + len(e.fixes)
 		read = append(read, e)

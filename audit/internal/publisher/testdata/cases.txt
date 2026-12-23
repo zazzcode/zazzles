@@ -697,3 +697,16 @@ case made-up-words npm undici
 entry npm | undici (npm) | <2.0.0 | 2.0.0
   1.0.0 undecided 2.0.0
   2.0.0 clear -
+
+# Two names and two ranges: each range can be for one of the names.
+case made-up-respective php vendor/b
+entry composer | vendor/a, vendor/b | <1.0.0, <2.0.0 | 1.0.0, 2.0.0
+  0.9.0 undecided 2.0.0
+  1.5.0 undecided 2.0.0
+  2.0.0 clear -
+
+# Two names and one range.
+case made-up-shared npm b
+entry npm | a and b | >=1.0.0, <2.0.0 | 2.0.0
+  1.5.0 affected 2.0.0
+  2.0.0 clear -

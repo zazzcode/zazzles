@@ -19,8 +19,8 @@ const (
 	Failed             = "failed"
 	ProjectNotAudited  = "project_not_audited"
 	InventoryPartial   = "inventory_incomplete"
-	// PublishedElsewhere is a package whose repositories publish no advisory although GitHub's
-	// database has some for it and does not say where they were published.
+	// PublishedElsewhere is a package that GitHub's database has advisories for, although no advisory
+	// of the repositories asked names it.
 	PublishedElsewhere = "published_elsewhere"
 )
 

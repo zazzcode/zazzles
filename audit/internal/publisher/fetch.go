@@ -67,12 +67,40 @@ func (a answers) ask(ctx context.Context, c *client, packages []*wanted) {
 	each(open, func(r *Repository) { *r = c.repository(ctx, r.Name) })
 }
 
-// silent reports that all repositories answered and none of them publishes any advisory.
-func (a answers) silent(names []string) bool {
-	return !slices.ContainsFunc(names, func(name string) bool {
+// silent reports that all repositories of a package answered and no advisory names the package.
+func (a answers) silent(w *wanted) bool {
+	return w.State == "" && !slices.ContainsFunc(w.Repositories, func(name string) bool {
 		r := a[strings.ToLower(name)]
-		return r.State != Checked || len(r.Advisories) > 0
+		return r.State != Checked || slices.ContainsFunc(r.Advisories, func(advisory Advisory) bool {
+			return slices.ContainsFunc(advisory.Entries, func(e Entry) bool {
+				return strings.TrimSpace(e.Package) != "" && len(entriesFor(w.Ecosystem, w.Name, []Entry{e})) > 0
+			})
+		})
 	})
+}
+
+// finish asks the repositories of the packages, and for a package that none of them names also
+// those where its known advisories were published.
+func (a answers) finish(ctx context.Context, c *client, packages []*wanted) {
+	a.ask(ctx, c, packages)
+	var silent []*wanted
+	for _, w := range packages {
+		if a.silent(w) {
+			silent = append(silent, w)
+		}
+	}
+	origins := c.origins(ctx, silent)
+	for i, w := range silent {
+		w.State, w.Cause = origins[i].reason, origins[i].cause
+		w.add(origins[i].Repositories...)
+	}
+	a.ask(ctx, c, silent)
+	for i, w := range silent {
+		// The known advisories are in none of the lists, so the lists do not speak for the package.
+		if origins[i].Known && a.silent(w) {
+			w.State = PublishedElsewhere
+		}
+	}
 }
 
 // Fetch asks the publishers of the installed public packages. It sends nothing for the others.
@@ -123,22 +151,7 @@ func Fetch(ctx context.Context, o Options, installed []Installed, gaps []Gap) Sa
 				group = append(group, w)
 			}
 		}
-		answers.ask(ctx, c, group)
-		var silent []*wanted
-		for _, w := range group {
-			if w.State == "" && answers.silent(w.Repositories) {
-				silent = append(silent, w)
-			}
-		}
-		origins := c.origins(ctx, silent)
-		for i, w := range silent {
-			asked := len(w.Repositories)
-			w.State, w.Cause = origins[i].reason, origins[i].cause
-			if w.add(origins[i].Repositories...); w.State == "" && origins[i].Known && len(w.Repositories) == asked {
-				w.State = PublishedElsewhere
-			}
-		}
-		answers.ask(ctx, c, silent)
+		answers.finish(ctx, c, group)
 	}
 
 	for _, w := range packages {

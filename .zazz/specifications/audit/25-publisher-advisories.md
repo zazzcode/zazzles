@@ -62,28 +62,43 @@ that publishes: `symfony/*` to `symfony/symfony`, `illuminate/*` to `laravel/fra
 to `twigphp/Twig`. Such a package is checked with its own repository **and** that one, and is
 `checked` only when both answered. So `checked` means "asked at the address the package states and where
 its known advisories were published", the saved file lists the repositories asked for each package, and
-the report's limits say this. A component of another vendor for which no advisory is known yet still reads as `checked`.
+the report's limits say this.
 
-**An empty list** is no proof by itself: a read-only copy, or a project that publishes on its own site, also
-answers with one. Of `symfony/http-foundation`, `illuminate/database` and `django/django` each list is
-empty, although GitHub's database has 15, 5 and more than 90 reviewed advisories for the packages. For a package whose
-repositories all answered with an empty list, Audit asks GitHub's Advisory Database where the
-known advisories for it were published: `GET https://api.github.com/advisories` with `affects=` and
-up to 100 public package names of one ecosystem, up to 10 pages. The answer names the repository in
-`repository_advisory_url`.
+**A list that does not name the package** is no proof by itself: a read-only copy, or a project that
+publishes on its own site, answers with an empty list. Of `symfony/http-foundation`, `illuminate/database`
+and `django/django` each list is empty, although GitHub's database has 15, 5 and more than 90 reviewed
+advisories for the packages. A list with advisories for other packages only is no better:
+`symfony/ux-live-component` is named neither by its own repository nor by `symfony/symfony`, but by
+`symfony/ux`. For a package whose repositories all answered and that no advisory in them names, Audit asks
+GitHub's Advisory Database where the known advisories for it were published: `GET
+https://api.github.com/advisories` with `affects=` and up to 100 public package names of one ecosystem, up
+to 10 pages. Because GitHub refuses a long address (414), the names of one question take at most 4,000
+characters. GitHub ignores case but not separators: `jaraco-context` finds nothing, `jaraco.context` does.
+So a Python name with `-` is also asked with `_` and with `.`. The answer names the repository in
+`repository_advisory_url`; only an address on `api.github.com` with a safe name is used.
 
 | Answer | Result |
 |---|---|
-| It names repositories that were not asked | They are asked too; the package is `checked` when all answered |
-| Advisories, but no other repository | `published_elsewhere`: not checked |
+| It names repositories that were not asked | They are asked too. The package is `checked` when all answered and one of them names it |
+| Advisories, but still no list names the package | `published_elsewhere`: not checked |
 | No advisory | `checked`: nothing speaks for another place |
 | No answer | The state of that failure |
 
 So the main repository is found from data. The table of split vendors stays for the first advisory of a
-component, which the database does not know yet. The database's reviewed advisories decide only which
-repository is asked; findings come from the publisher's own list. The answer for each package is
-cached like a repository's, and direct packages are finished before the others. This sends public
-package names to GitHub, which until now received repository names only.
+component, which the database does not know yet. A repository that a reviewed advisory names may speak for
+the package, although the package does not state it. GitHub reviewed that advisory, not later ones, so a
+wrong later one can give a false finding. Findings come from the repository's own list, and the saved file
+names the repository. The answer for each package is cached like a repository's; the saved
+file holds its result as the package's repositories and state, not the time of that answer. Direct packages
+are finished before the others. This sends public package names to GitHub, which until now received
+repository names only.
+
+These cases still read as `checked`, and the report's limits say so:
+
+- A component of a vendor outside the table, for which no advisory is known yet.
+- A package that at least one list names, while its publisher announces others in a second place, for example
+  when most of the database's advisories for it name no repository.
+- A Python name that mixes separators, such as `backports.ssl_match_hostname`, when no list names it.
 
 **The advisory request** is `GET https://api.github.com/repos/OWNER/REPO/security-advisories`
 with `state=published&per_page=100` and up to 10 pages. It holds the public repository name and
@@ -128,7 +143,7 @@ when no package was checked.
 | Package reason | Meaning |
 |---|---|
 | `no_repository`, `not_on_github` | No usable address, or one elsewhere |
-| `published_elsewhere` | Its repositories publish no advisory, but GitHub's database has some for it and names no other repository |
+| `published_elsewhere` | GitHub's database has advisories for it, but no list that was asked names it |
 | `not_public` | A private or unproven source; no request was made |
 | `repository_not_found` | 404: missing, private or renamed away |
 | `no_access` | 401, 403 or 451 without a used-up limit |
@@ -181,8 +196,9 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
    read, so that they cannot slow a run.
 7. **Names.** The entry's name must equal the package's, normalized as Audit does, or do so after
    removing a trailing `/`, an `owner/` prefix and a `.js` suffix. A field that lists several names,
-   separated by a comma, `;`, `&` or `and`, names each of them; a word next to other words is a near miss. The ecosystem must be equal,
-   `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
+   separated by a comma, `;`, `&` or `and`, names each of them, and the entry's range is for all of
+   them. With as many ranges as names, each can be for one name, so the range counts as unreadable.
+   A word next to other words is a near miss. The ecosystem must be equal, `other` or empty. Case is ignored only for a near miss. Unless both are exact, `affected`
    becomes `undecided`, and such an entry counts only when the advisory has no exact one for the
    package. All fixes used are fixes of this package.
 8. **Order.** Versions are ordered as Audit orders the ecosystem, without build or local labels. An
@@ -318,8 +334,8 @@ All with recorded answers and no live network.
   (`TestPublisherAbsent`).
 - [ ] A6: A package without a readable source is listed, and no text calls the result clean without
   that note. `symfony/http-foundation` is checked with `symfony/symfony` (`TestPublisherMap`). A package
-  whose repository publishes nothing is checked where its known advisories were published, or is
-  `published_elsewhere` (`TestOrigins`).
+  that no list names is checked where its known advisories were published, or is
+  `published_elsewhere` (`TestOrigins`, `TestOriginsOfUnnamed`, `TestOriginQuestions`).
 - [ ] A7: No request is made for a package that is not public. The token appears in no file, no
   output and no request but those to `api.github.com` (`TestPublisherPrivacy`).
 - [ ] A8: Rate limit, offline, 404, 403, redirect, second page and broken answer each give their

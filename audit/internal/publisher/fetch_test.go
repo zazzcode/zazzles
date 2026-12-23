@@ -246,11 +246,13 @@ func TestRateLimitAndCache(t *testing.T) {
 	ready := make(chan struct{})
 	go func() { direct.Wait(); close(ready) }()
 	s := &stub{}
-	s.reply = func(*http.Request) *http.Response {
+	s.reply = func(req *http.Request) *http.Response {
 		if len(s.requests) > allowed {
 			return reply(403, "", "X-RateLimit-Remaining", "0")
 		}
-		return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","vulnerabilities":[]}]`)
+		// Each list names its package, so that GitHub's database is not asked.
+		return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","vulnerabilities":[{"package":{"ecosystem":"pip","name":"`+
+			strings.Split(req.URL.Path, "/")[3]+`"}}]}]`)
 	}
 	store, err := cachedir.Open(t.TempDir(), func() time.Time { return started }, map[string]time.Duration{cachedir.Publisher: time.Hour})
 	if err != nil {
@@ -470,6 +472,109 @@ func TestOrigins(t *testing.T) {
 	}
 }
 
+// A list that names other packages only says nothing about this one, and neither does a repository
+// that the database names but that lists nothing for it.
+func TestOriginsOfUnnamed(t *testing.T) {
+	const known = `[{"repository_advisory_url":%s,"vulnerabilities":[{"package":{"ecosystem":"composer","name":"symfony/ux-live-component"}}]}]`
+	const address = `"https://api.github.com/repos/symfony/ux/security-advisories/GHSA-5j3w-5pcr-f8hg"`
+	const own = `[{"ghsa_id":"GHSA-5j3w-5pcr-f8hg","state":"published","vulnerabilities":[{"package":{"ecosystem":"composer","name":"symfony/ux-live-component"},` +
+		`"vulnerable_version_range":"<2.25.1","patched_versions":"2.25.1"}]}]`
+	const unnamed = `[{"ghsa_id":"GHSA-5j3w-5pcr-f8hg","state":"published","vulnerabilities":[{"package":{"ecosystem":"","name":""}}]}]`
+	for _, tc := range []struct {
+		name, database, main, found, want string
+		repositories, stated              int
+	}{
+		{"found", fmt.Sprintf(known, address), recordedAnswer(t, "symfony.json"), own, Checked, 3, 1},
+		{"found and silent", fmt.Sprintf(known, address), "[]", "[]", PublishedElsewhere, 3, 0},
+		{"no place", fmt.Sprintf(known, "null"), recordedAnswer(t, "symfony.json"), "", PublishedElsewhere, 2, 0},
+		{"an entry without a name", fmt.Sprintf(known, "null"), unnamed, "", PublishedElsewhere, 2, 1},
+		{"nothing known", "[]", recordedAnswer(t, "symfony.json"), "", Checked, 2, 0},
+	} {
+		s := &stub{reply: func(req *http.Request) *http.Response {
+			switch req.URL.Path {
+			case "/advisories":
+				return reply(200, tc.database)
+			case "/repos/symfony/symfony/security-advisories":
+				return reply(200, tc.main)
+			case "/repos/symfony/ux/security-advisories":
+				return reply(200, tc.found)
+			}
+			return reply(200, "[]")
+		}}
+		saved := Fetch(context.Background(), options(s), []Installed{{Ecosystem: "php", Name: "symfony/ux-live-component", Version: "2.20.0",
+			Public: true, Addresses: []string{"https://github.com/symfony/ux-live-component"}}}, nil)
+		roundTrip(t, saved)
+		p, stated, _ := saved.Of("php", "symfony/ux-live-component")
+		if p.State != tc.want || len(p.Repositories) != tc.repositories || len(stated) != tc.stated {
+			t.Errorf("%s: %+v, %d advisories", tc.name, p, len(stated))
+		}
+	}
+}
+
+// GitHub finds a Python name only with the separators its database uses, and refuses a long address.
+func TestOriginQuestions(t *testing.T) {
+	s := &stub{reply: func(req *http.Request) *http.Response {
+		if slices.Contains(strings.Split(req.URL.Query().Get("affects"), ","), "jaraco.context") {
+			return reply(200, `[{"vulnerabilities":[{"package":{"ecosystem":"pip","name":"jaraco.context"}}]}]`)
+		}
+		return reply(200, "[]")
+	}}
+	if p := Fetch(context.Background(), options(s), one("jaraco-context"), nil).Packages[0]; p.State != PublishedElsewhere {
+		t.Errorf("another separator: %+v", p)
+	}
+
+	var installed []Installed
+	for i := range 250 {
+		name := fmt.Sprintf("p%03d", i)
+		if i < 50 {
+			name += strings.Repeat("x", 200)
+		}
+		installed = append(installed, one(name)...)
+	}
+	s.requests = nil
+	o := options(s)
+	o.PyPI = func(context.Context, string) ([]string, string, string) {
+		return []string{"https://github.com/python/all"}, "", ""
+	}
+	saved := Fetch(context.Background(), o, installed, nil)
+	asked := map[string]bool{}
+	for _, req := range s.requests {
+		if req.URL.Path != "/advisories" {
+			continue
+		}
+		names := strings.Split(req.URL.Query().Get("affects"), ",")
+		if len(names) > batch || len(req.URL.String()) > 5000 {
+			t.Errorf("%d names in an address of %d characters", len(names), len(req.URL.String()))
+		}
+		for _, name := range names {
+			asked[name] = true
+		}
+	}
+	if len(asked) != len(installed) || saved.State(false) != "done" {
+		t.Errorf("asked for %d of %d packages: %s", len(asked), len(installed), saved.State(false))
+	}
+}
+
+// An advisory that lists two packages in one field is kept and read for both.
+func TestListedNames(t *testing.T) {
+	s := &stub{reply: func(req *http.Request) *http.Response {
+		if strings.Contains(req.URL.Path, "laravel") {
+			return reply(200, recordedAnswer(t, "laravel.json"))
+		}
+		return reply(200, "[]")
+	}}
+	php := func(name string) Installed {
+		return Installed{Ecosystem: "php", Name: name, Version: "8.22.0", Public: true, Addresses: []string{"https://github.com/" + name}}
+	}
+	saved := Fetch(context.Background(), options(s), []Installed{php("laravel/framework"), php("illuminate/database")}, nil)
+	for _, name := range []string{"laravel/framework", "illuminate/database"} {
+		_, stated, _ := saved.Of("php", name)
+		if len(stated) != 3 || slices.ContainsFunc(stated, func(a Stated) bool { return a.State("8.22.0") != Affected }) {
+			t.Errorf("%s: %d advisories", name, len(stated))
+		}
+	}
+}
+
 // The token goes to the GitHub API only, and an answer that holds it is not kept.
 func TestToken(t *testing.T) {
 	const token = "made_up_token"
@@ -562,6 +667,7 @@ func TestSavedText(t *testing.T) {
 		"path":            {`"name":"pkg","repositories"`, `"name":"/Users/someone","repositories"`},
 		"repository name": {`"name":"python/pkg"`, `"name":"python/.."`},
 		"space":           {`"keyed":false`, `"keyed": false`},
+		"no repository":   {`"repositories":["python/pkg"],"state":"checked"`, `"state":"published_elsewhere"`},
 	} {
 		changed := strings.Replace(string(data), change[0], change[1], 1)
 		if _, err := Load([]byte(changed)); changed == string(data) || err == nil {

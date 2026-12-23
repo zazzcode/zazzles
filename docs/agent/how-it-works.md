@@ -351,7 +351,7 @@ runtime, or permission stays pending.
 
 ## Code Scan handoff
 
-The Code Scan agent also receives the Audit report and the dependency report, because a
+In combined work, the Code Scan agent also receives the Audit report and the dependency report, because a
 [required follow-up](../../agent/assets/remediate/references/behavior.md#required-follow-up)
 is a change in the application's own code.
 

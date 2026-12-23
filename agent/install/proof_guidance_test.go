@@ -21,7 +21,14 @@ func TestInstallProofRules(t *testing.T) {
 				"if an attack test is impossible or not allowed, stop. do not rephrase it, split it up or give it to another agent",
 				"locked, installed and loaded by the running application", "no second, older copy", "normal use of the feature still works",
 				`write "cleared by version. attack test: not done" with the reason. never write that the attack is blocked`,
-				"a repair of the application's own code, or an unsafe setting:** this is not enough. it stays open")
+				"a repair of the application's own code, or an unsafe setting:** this is not enough. it stays open",
+				"the [structural proof](sources.md#prove-the-result) stays valid for the code scan items that the source handoff names")
+			assertPhrases(t, "dependencies.md", readFixture(t, target, dir+"/references/dependencies.md"),
+				"lead, worker and reviewer all follow step 2 of [behavior and delivery](behavior.md)")
+			assertPhrases(t, "stack.md", readFixture(t, target, dir+"/references/stack.md"),
+				"check each proof against step 2 of [behavior and delivery](behavior.md)",
+				"do not ask for an attack test that is impossible or not allowed",
+				"names each open [required follow-up](behavior.md#required-follow-up)")
 			_, body, _ := strings.Cut(card, "## PR body")
 			assertPhrases(t, "PR body", body, `write "cleared by version. attack test: not done" and the reason`)
 		})
@@ -50,7 +57,8 @@ func TestInstallRequiredFollowUp(t *testing.T) {
 			assertPhrases(t, "SKILL.md", read("SKILL.md"),
 				"hand over the audit report and the dependency report with its [required follow-ups](references/behavior.md#required-follow-up)")
 			assertPhrases(t, "sources.md", read("references/sources.md"), "[required follow-up](behavior.md#required-follow-up)",
-				"with permission for source edits, make the dev team's part", "the owner's part stays open", "keep it out of the scan work list")
+				"with permission for source edits, make the dev team's part", "the owner's part stays open", "keep it out of the scan work list",
+				"use the two reports only for the follow-ups. they decide nothing about a scan item")
 			assertPhrases(t, "dependencies.md", read("references/dependencies.md"), "open [required follow-ups](behavior.md#required-follow-up)")
 		})
 	}
@@ -60,7 +68,7 @@ func TestInstallRequiredFollowUp(t *testing.T) {
 func TestGuidesNameRequiredFollowUp(t *testing.T) {
 	for file, want := range map[string]string{
 		"agent/running-a-remediation.md": "in your own report, name the open [required follow-ups]",
-		"agent/how-it-works.md":          "the code scan agent also receives the audit report and the dependency report",
+		"agent/how-it-works.md":          "in combined work, the code scan agent also receives the audit report and the dependency report",
 		"dependency-remediation-flow.md": "give the code scan agent the audit report and the dependency report with its [required follow-ups]",
 	} {
 		text, err := os.ReadFile(filepath.Join("..", "..", "docs", filepath.FromSlash(file)))

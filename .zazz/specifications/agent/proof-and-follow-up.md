@@ -23,7 +23,8 @@ This deliverable changes the installed `remediate` skill and the matching user g
 | A status code alone is no proof; show an error or log line that names the code that rejected the attack, or an ordinary request that differs only in the attack part and has a visible effect; a test may read the server log | `behavior.md` step 2 |
 | If an attack test is impossible or not allowed, stop: no rephrasing, splitting or handing it on | `behavior.md` step 2 |
 | For a package upgrade, a version check then counts, with "Cleared by version. Attack test: not done" and the reason; never "blocked" | `behavior.md` step 2 and "PR body" |
-| A version check is not enough for the application's own code or an unsafe setting; those stay open | `behavior.md` step 2 |
+| A version check is not enough for the application's own code or an unsafe setting; those stay open. The structural proof that the source handoff allows for some Code Scan items stays valid | `behavior.md` step 2 |
+| Lead, worker and reviewer of dependency work are sent to these rules; a reviewer asks for no attack test that is impossible or not allowed | `dependencies.md` step 4, `stack.md` review checklist |
 | Read what each critical or high advisory is about, and the new version's security warnings; if the application's own setting is unsafe, the advisory is not fixed | `strategy.md` |
 | Report it as "Required follow-up", directly under the result and named in the result line, with problem, risk, dev team, owner and done when | `behavior.md`, `dependencies.md` step 6 |
 | Never create, request or print a production key | `behavior.md` |
@@ -37,10 +38,13 @@ list, and its totals must match the saved report.
 **Decision.** The code change for a follow-up needs the same permission for source edits as every repair. **Why.** The
 report describes work; it grants nothing.
 
+**Decision.** The Code Scan agent uses the two reports only for the follow-ups. **Why.** Only saved Scan evidence decides
+which Scan items are eligible.
+
 ## 5. Acceptance criteria
 
 1. Both installed copies of the behavior card hold the rules for proof and for a missing attack test, with the limit to
-   package upgrades. `TestInstallProofRules`.
+   package upgrades, and the dependency loop and the review checklist lead to them. `TestInstallProofRules`.
 2. The strategy card sends an unsafe setting to the follow-up section, and that section holds the five points, the result
    line, the PR text and the rule about keys. `TestInstallRequiredFollowUp`.
 3. `SKILL.md`, the source handoff and the dependency loop name the handover and the open follow-ups.

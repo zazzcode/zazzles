@@ -49,7 +49,9 @@ plan, raw inputs, original logs and run records private.
      by version. Attack test: not done" with the reason. Never write that the
      attack is blocked.
    - **A repair of the application's own code, or an unsafe setting:** this is not
-     enough. It stays open.
+     enough. It stays open. The
+     [structural proof](sources.md#prove-the-result) stays valid for the Code
+     Scan items that the source handoff names.
 3. **Prove the baseline.** Run the regression against the pinned original.
    Confirm the expected assertion fails on the intended path. Investigate
    unexpected passes. Setup errors, crashes, empty suites, skipped tests and

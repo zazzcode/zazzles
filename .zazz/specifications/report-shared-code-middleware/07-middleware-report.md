@@ -112,17 +112,15 @@ function audit(req, res, next) {                                    // one card:
 ```text
 Shared code and middleware
   Registered function  requireApiToken()  middleware/auth.js:14   0 Vulnerable  0 Exposed  0 Poor practice  2 Review  0 Protected  0 Not applicable   9 routes
-    Similar routes without it: 3 other routes on `router`, a fact   [Show]
     SQL injection     auth.js:21   Review   reached by 9 of the 9
     Command injection auth.js:27   Review   reached by 2 of the 9
-    Whether and when it runs is not established.
+    Registered function requireApiToken(), handed to `router` at edge.ts:40. Recorded for 9 routes; whether it runs for them is not established.
 
 Routes
   publicScope() · function entry   apps/gateway/src/edge/edge.ts:62      2 problems · Review
     Registered function publicScope(), handed to `fastify` at edge.ts:109. Routes: not established.
   GET /orders
-    Registered for this route: requireLogin (middleware/auth.js:6)
-    What it checks and whether it runs are not established.
+    Recorded for this route: requireLogin (middleware/auth.js:6), at orders.js:12; whether it runs here is not established.
     Handed to `app`, the object of this route: 9 functions, whether they run here is not established   [Roster]
 ```
 
@@ -239,8 +237,11 @@ one line of why. M means modify and N means new.
 | N | `C/{registration_context,registration_context_test}.go` | The Agent's own grouping, join by span and counts from the saved rule. It cannot import the scanner. |
 | M | `C/{card_index,card_index_test,packet_homes,packet_homes_test}.go`, `agent/cli/{packet_report_test,registrations_parity_test}.go` | The Agent's rule of one card per function, and the key of a card problem that one entry reaches. The built report and the pins of the Agent's tests follow the rule. |
 | M | `A/{registrations,registrations_test}.go`, `C/{wire_registrations,wire_registrations_test}.go` | Files of 06: the `runs` values `called_inside_handlers` and `answers_unmatched_requests` join the closed list under rule 5 in both validators, from the source `model` only. |
-| N | `R/{registrations,registrations_test}.go`, `R/testdata/registrations-cards.html` | Cards of registered functions, their “Similar routes without it”, the lines on route records and rosters. |
+| N | `R/{registrations,registrations_test}.go`, `R/testdata/registrations-cards.html` | Cards of registered functions, the lines on route records and rosters. |
 | M | `R/{review,homes,html,html_types,text}.go`, `R/report.html`, `R/report-sort.js` | Cards in the shared code part, route lines, the repair list, links, filters and the text output. |
+| M | `A/registration_view.go`, `R/{shared_code,shared_code_test,homes_test,labels_test}.go`, `R/testdata/shared-code-section.html` | Unlisted, for the page: the view gives the rows that it read, so the page reads no second copy; the terminal line counts registered functions instead of “middleware not listed”; the tests of texts that this step replaces; print opens the rosters of the part that the reader opened. |
+| M | `docs/agent/code-scan-evidence.md` | Unlisted, for the page: one sentence that the packet does not carry the registered functions, and the table row that said they are not recorded. The packet itself follows. |
+| M | `docs/scan/{detection-capabilities,findings-schema}.md`, `docs/scan/how-it-works/{introduction,middleware-and-shared-code}.md`, `scan/cli/registrations_parity_test.go` | Unlisted, for the page: 07.U names the table; the other pages said that no page shows a registration, or promised routes from a later step. The parity test says what its page and text digests now stand for. |
 | M | `C/{packet_v2,packet_context,packet_shared,wire_shape}.go`, `C/packet_v2_test.go`, `agent/cli/{scan_packet_v2,scan_packet_shared}_test.go` | Fill the reserved fields within the limits of 05. |
 | M | `C/{packet_index,packet_index_test}.go`, `docs/agent/schema/zazzles.agent.scan-index.v1.schema.json`, `agent/cli/scan_index_test.go` | The selectors `registration_ids` and `protection_ids` and the index kinds `registration` and `protection`. |
 | M | `docs/agent/schema/zazzles.agent.scan-packet.v1.schema.json` | One more fixed sentence of `shared_code_notes`: several entries reach the function, not each operation in it. The shape stays. |
@@ -273,35 +274,34 @@ reports written by hand.
   - A flaw inside a middleware or protection, such as a check that can be bypassed, is a
     problem inside a registered function. It stands on the card of the function when two or more
     entries reach it, else at its entry: repair it once, then check each route.
-  - A function that runs for a route is a fact on the route's record: “Registered for this
-    route”, “not established” or “conditional”. It never makes a result Protected by itself.
+  - A function that runs for a route is a fact on the route's record: “Recorded for this
+    route”, “not established” or “inside a branch or loop”. It never makes a result Protected by itself.
     The model judges, for the operation, whether the code it reads covers the claim.
-  - **Similar routes** are the other entries on the same object whose own lines are compared:
-    an object is what the code itself groups by. The list is a fact on a card and gives no
-    status, no Review, no item and no line on a route. The comparison that can give one is
-    [11](11-route-checks.md). No rule names a framework.
+  - No comparison of routes stands here: which routes lack a function that others have is the
+    question of [11](11-route-checks.md). No rule names a framework.
   The packet carries the same facts in `registrations` and `objects`. No new field is needed.
 - **What a route record lists** (the owner's bar, decision D-B of the 06 revision). A route
   record names a registered function only by these rows:
-  - **Its proven rows.** Each row whose `entry_ids` hold the route: “Registered for this
-    route: `requireLogin`”, with the run state of the placement table below.
+  - **Its proven rows.** Each row whose `entry_ids` hold the route: “Recorded for this route:
+    `requireLogin`”, with the run state of the placement table below. The row does not tell a call
+    from a mark or a base class, so the words do not either.
   - **Its settled rows, from 08 on.** Each row whose model answer settles the route, with the words
     of the answer and “(model answer)”.
   - **One count line for each object of the route.** The rows tied to the route only by the
     same object, without a settling answer, are counted, not listed: “Handed to `app`, the
     object of this route: 9 functions, whether they run here is not established”, with a link
-    to the object's roster. The roster lists each such row once: “Registered on `app`,
-    154 recorded routes; whether it runs for them is not established.”
-  - **Nothing else.** An untied row is never on a route record: it is a count on its object's
-    roster, or, without an object, in one folded count of the shared code part. The scan-wide
-    counts `untied_left_out` and `untied_without_object` stand once in that part.
+    to the object's roster, which lists each such row once.
+  - **Nothing else.** A function without a recorded route is never on a route record: it stands
+    on the folded list when it has a problem inside, and in one count when it has none. The
+    scan-wide counts `untied_left_out` and `untied_without_object` stand once in that part, as one sum.
+  - **Nothing on a function entry.** The scan knows no handler for it, so no function can be said to
+    run before it.
 
   The run state of a proven row is never left out. When the row's `runs` for the route is
   `not_established`, for example a row with the limit `conditional` and no placement, or a
   reader's placement with `runs` `cannot_tell` (`if (flag) { app.use(requireLogin) }`, which
-  the existing reader records for the routes after it), the route says “Registered for this
-  route: whether it runs here is not established”, followed by the words of each limit of the
-  row, such as “Handed over inside a branch or loop: it may not be registered on every run”.
+  the existing reader records for the routes after it), the route says “whether it runs here is not
+  established”, followed by “The line is inside a branch or loop” when the row has that limit.
 - **One view for each registered definition.** Group the saved rows by definition. An inline
   function is its own definition. The view holds its lines, the counts of its entries as facts and
   the problems inside.
@@ -319,11 +319,6 @@ reports written by hand.
     the entries that reach it when they are not all of them: “reached by 3 of the 5”.
   - **The list of entries** is headed “All N entries that reach this function”. It holds each entry
     once with its outcomes, and no entry of a registration.
-  - “Similar routes without it”: for a function tied by its own lines, the other entries on the
-    same object, as links to those routes. Show ten and a link to the roster of the object. No
-    list for a function tied only by the object, for an untied one, or when the roster carries
-    `entries_left_out` or entries outside the selection. It is a fact of the registrations: it
-    names no missing protection.
 - <a id="the-block-of-a-function"></a>**The block of a function.** A block is a function with the
   callbacks written in it. A function with a name is its own block, a method too. A function without a
   name is its own block when one of these holds, and otherwise part of the function directly around
@@ -370,54 +365,45 @@ reports written by hand.
 - **No card for a registered function without a problem inside.** Its facts stand on the
   route records, as listed above: a proven or settled row by name, the rest as the count line
   of its object, with a link to the roster. Never copy the whole list of an object under each entry.
-  Untied rows, rows with the answer `not_for_requests`, and the counts of values from packages
-  and of values that name no definition (`unresolved_values`) are folded behind their numbers
-  on the object they belong to.
 - **Say honestly what is known of a registration.** Use these words and no others. None of them is a count
   of a card. The rows of a model answer come with 08.
 
   | What is known | Wording |
   | --- | --- |
-  | Tie by own lines or by a reader's record (`entry_ids`) | “In the registration of N recorded entries” |
-  | Tie by the same object, no settling answer | “Handed to `bus`. N recorded entries are registered on `bus`; whether it runs for them is not established” · a count on the object |
-  | The same, for a function entry, which its object does not tie to other function entries | “Handed to `bus`. 3 recorded entries are registered on `bus`, 2 of them not function entries; whether it runs for them is not established” |
-  | Objects handed to that object | “and M on objects handed to `bus`” |
-  | No tie | “No recorded entry shares its line or object. Routes: not established” |
+  | Once above the list, for all of it | “These are facts about lines. Whether a function runs for a route is not established, unless its line says so, and no line says that a function protects something. The scan can miss lines, functions and routes. Where no problem is named, none is recorded inside.” |
+  | Tie by own lines or by a reader's record (`entry_ids`), at the function | “Recorded for N routes; whether it runs for them is not established” |
+  | Tie by the same object, no settling answer | “handed to `bus` at file:line” (below its object only “at file:line”). “N routes are recorded on `bus`; whether it runs for them is not established” |
+  | No tie | “Routes: not established” at its problem; on the list “Without a recorded route, with a problem inside · N functions”, or, without a problem, only in the count “Further functions without a recorded route and without a recorded problem, only counted: N” |
+  | A route that a row's `entry_ids` hold | “Recorded for this route: `x` (file:line), at file:line; whether it runs here is not established” |
+  | The same from a reader, with `reach` `these_entries` | “Recorded for this route: `x` (file:line), at file:line. Runs before the handler (read by the scan)”. With another `reach` the line above: a line can have a handler on each side of the function. At the function only when its object ties no other route |
   | The count line of a route's object | “Handed to `app`, the object of this route: N functions, whether they run here is not established” |
-  | Untied rows of the scan without an object | “N registered functions share no line or object with a recorded entry. Their routes: not established” |
-  | Scan-wide `untied_without_object` | “N more lines hand a function of the project to code that no recorded entry shares; they were counted, not saved” |
-  | Entries left out by selection | “Only selected entries were scanned: N entries on `bus` outside the selection are not shown” |
-  | A `placement` from an existing reader | “Runs before the handler (read from the registration order)” |
-  | `runs` `before_the_handler` or `after_the_handler` from the model, `reach` `these_entries` | “Runs before the handler (model answer) · N recorded routes on `bus`”; “after the handler” for the other value |
-  | The same, `reach` a group | “Runs before the handler (model answer) · N recorded routes in `apps/gateway` (count from the model)”: the label is the group's `path`, or the label of its object |
-  | The same, `reach` `cannot_tell` | “Runs before the handler (model answer). Which entries: not established” |
+  | `untied_without_object` and `untied_left_out`, one sum | “Further lines that hand over a function, without a recorded route, counted and not saved: N” |
+  | Entries left out by selection | “Only selected entries were scanned. Entries outside the selection: N” |
+  | `runs` `before_the_handler` or `after_the_handler` from the model | “Runs before the handler (model answer)”; “after the handler” for the other value. Which entries: with 08 |
   | `runs` `called_inside_handlers` from the model | “Called inside the handlers (model answer): it runs as the handlers' own code, not around them” |
-  | `runs` `answers_unmatched_requests` from the model | “Answers only requests that no recorded entry handles (model answer)” · a count on its object |
+  | `runs` `answers_unmatched_requests` from the model | “Answers only requests that no recorded entry handles (model answer)” |
   | `runs` `is_the_handler` from the model | “The handler of its own entry (model answer)” |
-  | `runs` `not_for_requests` from the model | “Not run for requests (model answer)” · folded on its object |
-  | `runs` `cannot_tell` from the model | The words without an answer, then “The model could not tell” |
-  | `package_values` on an object | “N values from packages are handed to `bus`”, with its first lines |
-  | `unresolved_values` on an object | “N values handed to `bus` name no definition of the project” |
-  | A record's check answer, beside a protection line or alone | “Runs here; ” with `runs_here`, “Runs here only on some paths; ” with `conditional`, nothing without a line; then “this record's check answer for SQL injection: ” and the words of `scanmeaning.AnswerWords` ([05](05-agent-packet.md#4-decisions)), “protects”, “does not protect” or “not judged”, followed by “; the record's status is ”, the outcome words of `OutcomeOf` and the record's reason or limit wherever that function says the status is printed with them |
-  | Limit `conditional` | “Handed over inside a branch or loop: it may not be registered on every run” |
-  | Limit `object_unresolved` | “The object could not be followed to one binding: entries on other names of it are not counted” |
-  | Limit `lines_left_out` | “N more lines that hand it over were not saved” |
-  | Limit `entries_left_out` | “The roster of `bus` was cut: N more entries were not saved” |
-  | Scan-wide `untied_left_out` | “N more untied rows were not saved in this scan” |
+  | `runs` `not_for_requests` from the model | “Not run for requests (model answer)” |
+  | `runs` `cannot_tell` from the model | “The model could not tell” |
+  | `unresolved_values` on an object | “Values handed to it that could not be followed to a function: N” |
+  | A line that calls the function | “the result of `limiter()`”, “its result handed to `bus`”: the called function does not run for the route |
+  | The limit `files_unread` | Once for the scan: “A file of tests was not read: lines in it can be missing” |
+  | A record's check answer, beside a protection line or alone (packet, 07.8) | “Runs here; ” with `runs_here`, “Runs here only on some paths; ” with `conditional`, nothing without a line; then “this record's check answer for SQL injection: ” and the words of `scanmeaning.AnswerWords` ([05](05-agent-packet.md#4-decisions)), “protects”, “does not protect” or “not judged”, followed by “; the record's status is ”, the outcome words of `OutcomeOf` and the record's reason or limit wherever that function says the status is printed with them |
+  | Limit `conditional` | At the function: “A line that names it is inside a branch or loop”; at the route whose row has it: “The line is inside a branch or loop” |
+  | Limit `object_unresolved` | “Its object can have other names, whose entries are not counted” |
+  | Limit `lines_left_out` | “N more lines that name it were not saved” |
+  | Limit `entries_left_out` | “Entries that were not saved: N” |
 
   Never write “protected” without the claim, and never “this line protects”. A registered
   function that runs for a route is a fact about running, not a protection: the answer for
   each record comes only from that record's saved judgment. Which line protects a record is
   not saved today ([issue 340](https://github.com/zazzcode/zazzles/issues/340)).
 
-  A row with `conditional` or `object_unresolved` never contributes to a count without its
-  limit beside it, on the card, in the rows and on the route.
-
-  Without a placement every view ends with “Whether and when it runs is not established.”
-  Every view without a problem inside says “What it checks is not established.” Counts name
-  the kind of the entries: “9 routes”, “4 resolvers”, “3 methods”, “2 message handlers”, and each
-  when they are mixed: “12 entries · 9 routes · 3 resolvers”. In the table “recorded routes” stands
-  for the kind of the entries counted.
+  A limit stands at the function that has it, never at the count line of an object: there it would
+  read as a limit of every function. Each caveat of the whole list stands once above it. Two objects
+  with one name get their file and line. A definition that lines only name, without an object, is not
+  called “registered”: it can be a base class. Counts name the kind of the entries, “9 routes” or
+  “12 entries (9 routes, 3 resolvers)”, and entries with one method, path and line count once.
 - **The packet.** Fill `registrations` and `objects` once for each response with the rows and
   objects of the requested entries and of the selected items' enclosing definitions, in the
   [shape below](#the-packet-shape). The Agent builds its grouping, join by span and counts
@@ -578,9 +564,9 @@ change log before a material change. A cost signal alone calls for investigation
 | ID | Observable result | Verifier |
 | --- | --- | --- |
 | 07.1 | HTML and text preserve three ownership groups. HTML has separate server and browser sections. Middleware remains under shared code. The page total of 03 is unchanged on the same input; the problems inside a function that two or more entries reach count in the shared code part, on its one card, each as its own item. A function with fewer keeps its problems at its entry, where a registered one says Kind “Registered function” and “Routes: not established”. A registered function without a problem inside has no card. | `TestReportPartOrder`, existing `TestHomesOutputs` |
-| 07.2 | Each state of the wording table renders with exactly its words: own lines, same object, the same for a function entry with fewer counted, objects handed on, untied, the count line of a route's object, untied rows without an object, `untied_without_object`, entries outside a selection, placement from a reader, each model answer of the table (on reports written by hand), a protection line with a judged, a conditional and an unjudged record, `package_values`, `unresolved_values`, each of the five limits and the scan-wide cut. Each count names the kind of its entries, of one kind and mixed. A view with `conditional` or `object_unresolved` shows its limit beside every count it adds to. No view says that a function ran or protects. On a card the list “All N entries that reach this function” holds each entry once, and no entry of a registration. The rows of a model answer come with 08. | `TestHTMLRegistrations`, `TestRegistrationsText` |
+| 07.2 | Each state of the wording table renders with exactly its words: own lines, same object, both, without an object, no tie, the count line of a route's object, the scan-wide counts, entries outside a selection, placement from a reader, each model answer of the table (on reports written by hand), `unresolved_values` and each of the five limits. Each count names the kind of its entries, of one kind and mixed. A function entry names no function, a definition without an object is not called registered, and objects with one name show their place. No view says that a function ran or protects. On a card the list “All N entries that reach this function” holds each entry once, and no entry of a registration. The rows of a model answer come with 08, a protection line with 07.8. | `TestHTMLRegistrations`, `TestRegistrationsText`, `TestRegistrationPlacementWords`, `TestRegistrationSaysNoMore` |
 | 07.3 | A problem inside a function, a method of a registered class and an inline function is linked from its card or route line and links back. Its status is the same as without rule 4; its home is the card of its function when two or more entries reach the function. A problem in one method of a marked controller class keeps its one entry, gets no registered card and enters the repair list only as that entry's problem. | `TestRegistrationProblems` |
-| 07.4 | On the card of a function in the registration of three of four routes on one object, “Similar routes without it” lists the fourth as a fact, and no route record, count, item or status changes by it. No list for the object tie, the untied row, a row with `conditional` or `object_unresolved`, a cut roster or entries outside a selection. A function without a problem inside appears on its route records, never as a card. No saved field, packet key or index kind names a route gap. | `TestRegistrationNeighbors` |
+| 07.4 | Moved to [11](11-route-checks.md) on 2026-12-23. “Similar routes without it” compared the lines of routes, and a line does not show every way to name a function: a default parameter, an alias or an inline function that calls it. It listed routes that have the function. Step 11 reads what covers a route before it compares. | none here |
 | 07.5 | A selected item and an entry without work carry their rows, objects and context in v2, valid under the extended schema and the shape of section 4, with totals and omissions at each limit, the limits of each row and the count of entries outside a selection. On shuffled input the Agent's `entries_own_lines`, `entries_on_object`, `entries_handed_on`, outcomes and `repair_order` equal the page's numbers and order, also for a function entry handed to `bus` beside two routes and another function entry (3 on the object, 2 not function entries) and for two untied function entries on one object, which are two items in both. A definition with one own-line row for 3 routes and one same-object row on an object of 20 entries that holds those 3 has `entries_own_lines` 3 and `entries_on_object` 17. An entry's `registration_ids` hold its proven rows only. In the packet a `definition` always names its file. `entry_sources` is `{}`: every entry of a card is in its roster. A current report without registrations gives the four reserved nulls and omits `registered_in`. Test its explicit null and ID cases with registrations. Earlier rules fail before projection. Preserve v1 content per 07.11. | `TestPacketV2Registrations` |
 | 07.6 | Run [350.26](350-result-columns.md#6-acceptance-criteria) with actual registration fixtures. A card with ten evidenced routes outranks two local problems on one route. A function that one entry reaches, on the line of ten routes, is the `route` item of that entry with reach 1: the ten routes are in no count, and its record says “In the registration of 10 recorded routes” and that whether it runs is not established. A function tied to ten routes only by the same object adds none of them either. Moving the home removes the local count, retains a link and emits no extra SARIF result. A problem whose function fewer than two entries reach is a `route` item. Two function entries on one object, each reached only by itself, are two `route` items. | `TestRepairOrder` |
 | 07.7 | Repeat the [middleware filter walkthrough](350-repair-impact.md#middleware-filter-walkthrough) on the ten-route fixture. Links work with keyboard, script off, print and filters. A roster of 2,000 entries opens within the page budget of 00. Hostile names render literally. | Navigation audit and `TestHTMLRegistrations` |
@@ -648,7 +634,7 @@ for the focused run. Names in section 6 are proposed tests unless identified as 
 3. Fill the packet fields and extend the v2 schema. Replay v1 and v2 packets on rule 5 captures.
 4. Fail one card and one route line of the wording table on the capture of 06. Render HTML and
    text together: one card per function with its problems, “Registered function” at an entry,
-   route lines, rosters, neighbors as a fact and the repair list.
+   route lines, rosters and the repair list.
 5. Update the guides and the installed guidance. Run both audits,
    parity and performance.
 
@@ -912,3 +898,36 @@ lacked: the cases of a place that one entry reaches without a card, of a place o
 of an included page whose function its own function entry reaches (fixture `readers/pages`) are in the shared corpus. An
 operation read in two file versions is tested in each package, since both readers refuse a report with two
 digests of one file. (3) Section 2 says what changes in SARIF: not the message of a result.
+
+2026-12-23 · The page and the text output (07.1 to 07.4, 07.6 for the page, 07.7, 07.13, 07.D, 07.U) · The build
+settles these details. (1) The words of a model answer stand with the function and on the roster of its object,
+never on a route: a reader of a route would take them as settled. (2) “Similar routes without it” lists entries of
+the kinds that the function's own lines have, and stands only when every row of the function is tied by its own line, has no
+limit and its object's roster is whole. (3) The count line of a route leaves out the rows with the answers
+`not_for_requests`, `answers_unmatched_requests` and `is_the_handler`. (4) A reader's record of the order on an
+object that the scan could not follow does not say on a route that the function runs. (5) The rosters stand in one folded
+part below the cards, “Registered functions and the objects they are handed to”. (6) The cards say “that reach this
+function”; “behind this place” stays for a code line without a function. The list of rows without an object names
+each function. The answers of a protection line with the source `registration` come with the packet (07.8): beside a
+registered function on the page they would read as a statement that it protects. Section 3 names the unlisted files.
+
+2026-12-23 · Review pass 1 of the page and a reading of 19 applications · The page says less, and each sentence is
+what a saved row holds. (1) “Similar routes without it” (07.4) moves to [11](11-route-checks.md): it listed
+routes whose lines do name the function in another way. (2) A row without an object can be a call, a mark or a base
+class, and no saved field tells them apart: “Named for this route” takes the place of “Registered for this route …
+handed over”. (3) Functions without a recorded route stand behind one count; caveats of the whole scan stand
+once. (4) “holds N recorded routes”, “No recorded entry shares its line or object” and “What it checks is not
+established” are gone: the row does not hold them, or they say nothing. (5) No line on function entries, no limit at the
+count line of an object, file and line for objects with one name. The points (2) and (5) of the entry above no longer
+hold.
+
+2026-12-23 · Review pass 2 of the page · (1) A reader's “Runs before the handler” stands only with `reach`
+`these_entries`: on a line with two handlers it was said of both, also of the one before the check. (2) “Recorded
+for” is the one word for a row that holds an entry, on the route and at the function; “Named for” is gone. (3) Of the
+functions without a recorded route only those with a problem inside are listed. A function that one line ties to a
+route is not among them. (4) A line can also remove a function from a route, such as `withoutMiddleware`; the saved
+row does not say so. The guide names it, and telling them apart is work for the scanner.
+
+2026-12-23 · Review pass 3 of the page · Words: the terminal line says “other functions or classes recorded as
+facts: N”, since a base class is not registered, and a reader's order is “(read by the scan)”, true for a matcher too.
+The page no longer counts the values from packages: a reader can do nothing with the number.

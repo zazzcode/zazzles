@@ -120,6 +120,7 @@ Specifications live in [`scan/`](scan/).
 | 78.14 | [Common forms of Python web code](scan/python-common-forms.md) | Templates, SQL and logs are found in the forms of real Python applications | 2026-12-17 | In work |
 | 78.15 | [A form-route record shows every use of its handler](scan/328-form-route-uses.md) | Every use of a function as a value (A), then the record of a route known only by its form with all uses of its handler (B) | 2026-12-21 | In work. A first; B a draft until its paid check |
 | 78.16 | [A finding with an unread helper function is sent to the decision model](scan/unread-helper-functions.md) | Findings held back by an unread helper are judged, and a redirect to the request's own path is told from one that the sender steers | 2026-12-22 | In work |
+| 78.17 | [A finding whose page output was not read is sent to the decision model](scan/unread-page-output.md) | Findings held back because the scanner did not read what a page does with a value are judged with the source of the page | 2026-12-22 | In work |
 
 ### Planned
 
@@ -178,6 +179,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 86 | [Skill organization and rules from the first end-to-end run](agent/skill-organization.md) | One card per package manager, a grouped skill entry, the rules accepted after that run, and two clearer card names | 2026-12-22 | In progress |
 | 95 | [Working tests before the first upgrade](agent/tests-before-remediation.md) | A card that puts working tests before any upgrade, and seeded standards for writing them, one general and one per language | 2026-12-23 | In progress |
 | 96 | [Prepare the project's text before a run](agent/prepare-project-text.md) | Step 0: a separate subagent removes or rewords text that would mislead a remediating agent, in any application | 2026-12-23 | In progress |
+| 98 | [Zazzles improvement loop](agent/zazzles-improvement-loop.md) | A repository skill that finds gaps in zazzles on sample applications, discusses recommendations with the owner, builds them and repeats | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>
 

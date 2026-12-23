@@ -103,7 +103,7 @@ func TestHTMLSharedCode(t *testing.T) {
 	part := html[section:servers]
 	for _, want := range []string{
 		"<h2>Shared code and middleware · 61</h2>",
-		"Repair once, check each caller: one repair does not have to be enough for all. Recorded callers only: others may exist. This page does not list which functions and middleware are registered for which entries: the JSON report has the registrations.",
+		"Repair once, check each caller: one repair does not have to be enough for all. Recorded callers only: others may exist.</p>",
 		"This report does not record the function around each line: each shared line is a row of its own.",
 		"This run did not judge these analyzer families: <code>xss</code>.",
 		`<span class="signature">db.query(text)<small class="rank-label">Repair 1 · 1 Vulnerable · 30 affected routes · 2 additional routes to verify</small></span><span class="location">lib/db.js:2</span>`,

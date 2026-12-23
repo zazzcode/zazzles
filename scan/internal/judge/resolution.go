@@ -159,10 +159,12 @@ func storedOriginAskable(u analysis.CandidateUse) bool {
 }
 
 // fixingBlockers returns the scanner blockers that fix the record's outcome
-// whatever the model answers. An unread helper is not one: it is a limit that
-// is left to the model (unread_helper.go).
+// whatever the model answers. An unread helper is not one, nor is an unknown
+// output whose code the request shows: they are limits that are left to the
+// model (unread_helper.go, render_output.go).
 func fixingBlockers(u analysis.CandidateUse) []analysis.Gap {
-	return slices.DeleteFunc(slices.Clone(outcomeBlockers(u)), func(g analysis.Gap) bool { return g.Kind == unreadHelperGap })
+	limit := renderLimit(u)
+	return slices.DeleteFunc(slices.Clone(outcomeBlockers(u)), func(g analysis.Gap) bool { return g.Kind == unreadHelperGap || limit(g) })
 }
 
 // outcomeBlockers returns the blockers that the policy of the record's family
@@ -466,7 +468,7 @@ func resolveAnswers(use analysis.CandidateUse, payload []byte, answers map[strin
 	}
 	var out []analysis.Resolution
 	for _, q := range payloadResolutionQuestions(payload) {
-		if strings.HasSuffix(q.name, citeSuffix) || q.name == neededQuestion || q.name == originQuestion || q.name == namedQuestion || q.name == startQuestion || q.name == unreadQuestion {
+		if strings.HasSuffix(q.name, citeSuffix) || q.name == neededQuestion || q.name == originQuestion || q.name == namedQuestion || q.name == startQuestion || q.name == unreadQuestion || q.name == renderQuestion {
 			continue
 		}
 		out = append(out, resolveOne(use, x, q.name, answers, provider, model))

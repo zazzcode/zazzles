@@ -41,6 +41,12 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"join":               strings.Join,
 	"savedTextHead":      func() string { return savedTextHead },
 	"savedTextNote":      func() string { return savedTextNote },
+	"noObjectHead":       func() string { return noObjectHead },
+	"registeredIntro":    func() string { return registeredIntro },
+	"first":              func(l []reviewLink) []reviewLink { return l[:min(len(l), registeredEntryLimit)] },
+	"rest":               func(l []reviewLink) []reviewLink { return l[min(len(l), registeredEntryLimit):] },
+	"firstFacts":         func(l []factLine) []factLine { return l[:min(len(l), registeredEntryLimit)] },
+	"restFacts":          func(l []factLine) []factLine { return l[min(len(l), registeredEntryLimit):] },
 	"filterBar": func(table, unit, heading string) map[string]string {
 		return map[string]string{"Table": table, "Unit": unit, "Heading": heading}
 	},
@@ -85,8 +91,11 @@ type htmlRow struct {
 	// Pages are, on a page's row, the included files that another entry
 	// opens directly.
 	Pages []*htmlPageNote
-	Types []htmlTypePill
-	Gaps  []analysis.Gap
+	// Registered name the functions of the entry's own registration, and OnObjects count,
+	// for each object that it stands on, the functions that only the object ties.
+	Registered, OnObjects []factLine
+	Types                 []htmlTypePill
+	Gaps                  []analysis.Gap
 	analysis.OutcomeCounts
 	// Repair is the repair rank and impact of the entry's own problems, nil
 	// for an entry without any, and RankLabel its rank label
@@ -205,6 +214,27 @@ type htmlShared struct {
 	NotRecorded            bool
 	Skipped, Only          []string
 	Facts                  []htmlPlace
+	// Objects are the rosters of the registered functions, and Registered the sentences
+	// about the whole scan.
+	Objects    []htmlRoster
+	Registered []factLine
+	// NoRoute are the lines of the functions with a problem inside and without a recorded route.
+	NoRoute     []htmlRosterLine
+	NoRouteHead string
+	// RegisteredFunctions counts the registered functions of the scan.
+	RegisteredFunctions int
+}
+
+// htmlRoster is a roster with the links of its entries.
+type htmlRoster struct {
+	roster
+	Links []reviewLink
+	Lines []htmlRosterLine
+}
+
+type htmlRosterLine struct {
+	rosterLine
+	Links []reviewLink
 }
 
 type htmlView struct {
@@ -336,6 +366,9 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 	if r.SharedCode != nil {
 		v.Shared.Facts = buildSharedFacts(r, h)
 	}
+	v.Shared.Objects, v.Shared.NoRoute, v.Shared.NoRouteHead = review.rosters()
+	v.Shared.Registered = review.reg.scanWords()
+	v.Shared.RegisteredFunctions = len(review.reg.v.Definitions)
 	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)
 	// Each entry row names the ranks of the cards whose repair affects it:
 	// the route filter of "View N routes" reads them. Together they are as

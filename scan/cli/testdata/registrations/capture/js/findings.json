@@ -363,8 +363,8 @@
       "type_ids": [
         "reflected-xss"
       ],
-      "id": "finding:candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612",
-      "use_id": "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612",
+      "id": "finding:candidate:v1:6b3438bdefec993e17ca17ee81afd1d44c005936e810e7a93dc44d6bc7d515bb",
+      "use_id": "candidate:v1:6b3438bdefec993e17ca17ee81afd1d44c005936e810e7a93dc44d6bc7d515bb",
       "entry_id": "entry:v1:ee7973fc81898f82b0a00ba2cba2bb4cae201db816ee2148c5910f1d8b6044ca",
       "invocation_context_id": "invocation:v1:df5fbce8d33d0809f7c13460beb8f53bdc7ed7e47d136b94aef19fc7fda2f458",
       "record_type": "analysis",
@@ -471,8 +471,8 @@
       "type_ids": [
         "reflected-xss"
       ],
-      "id": "finding:candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
-      "use_id": "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "id": "finding:candidate:v1:3a35c0a5fcce9359a84200ad8be4a94aa3ff46ae7c690b67f43658cb4da17431",
+      "use_id": "candidate:v1:3a35c0a5fcce9359a84200ad8be4a94aa3ff46ae7c690b67f43658cb4da17431",
       "entry_id": "entry:v1:9d5c9f85331e8bf88a49818cce3c383ebfdbde5d2f9a03b04869cb46d69d4b8c",
       "invocation_context_id": "invocation:v1:41b8f1fbf7c0a9d32a36062dd73c549dafb0de841fc89f73dcdf9ac584b69c0d",
       "record_type": "analysis",
@@ -579,8 +579,8 @@
       "type_ids": [
         "reflected-xss"
       ],
-      "id": "finding:candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1",
-      "use_id": "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1",
+      "id": "finding:candidate:v1:d783b30b978e882722c1be2483e6ebac5000f1b2f500b7da0af1b2249a4f0945",
+      "use_id": "candidate:v1:d783b30b978e882722c1be2483e6ebac5000f1b2f500b7da0af1b2249a4f0945",
       "entry_id": "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11",
       "invocation_context_id": "invocation:v1:e864507756e78bb088717e18c35e963fb6457df9db7a81b125e8c74cfe8e1032",
       "record_type": "analysis",
@@ -748,8 +748,8 @@
       "type_ids": [
         "reflected-xss"
       ],
-      "id": "finding:candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
-      "use_id": "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "id": "finding:candidate:v1:b01749cd16892ec90bb94f68fdf2a1466c6b80cd9e02e7c692a1a4ab6fec9584",
+      "use_id": "candidate:v1:b01749cd16892ec90bb94f68fdf2a1466c6b80cd9e02e7c692a1a4ab6fec9584",
       "entry_id": "entry:v1:55094b27e2428cf1cbdf4d0d1138ea7195c486967f0ae1d78a30179f5add6b25",
       "invocation_context_id": "invocation:v1:ce2d9876eff9e18ec8fb19c95e8d317db55f0e406cc075a91a5b3577cf1334d3",
       "record_type": "analysis",
@@ -5475,7 +5475,7 @@
         ],
         "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
       },
-      "id": "candidate:v1:681bc533276a7f6dd29d1e841bd9e4b4963d439cc244adddf1a8e1e3c6a3a612",
+      "id": "candidate:v1:6b3438bdefec993e17ca17ee81afd1d44c005936e810e7a93dc44d6bc7d515bb",
       "entry_id": "entry:v1:ee7973fc81898f82b0a00ba2cba2bb4cae201db816ee2148c5910f1d8b6044ca",
       "invocation_context_id": "invocation:v1:df5fbce8d33d0809f7c13460beb8f53bdc7ed7e47d136b94aef19fc7fda2f458",
       "function_id": "fn:v1:2dbe352a523abd9dd2ce0170075160fbf454b9b4beeecec17ad44f0978c39bb0",
@@ -5642,6 +5642,18 @@
             "end_byte": 85
           },
           "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+        },
+        {
+          "kind": "package_import",
+          "text": "import { execSync } from \"child_process\";",
+          "span": {
+            "file": "handlers.ts",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 41
+          },
+          "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
         }
       ],
       "gaps": [
@@ -6591,7 +6603,7 @@
         ],
         "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
       },
-      "id": "candidate:v1:25157b4ff85bcb53b7e2f543e64802225eeb3dbe4e955c3e56871314190b2b14",
+      "id": "candidate:v1:3a35c0a5fcce9359a84200ad8be4a94aa3ff46ae7c690b67f43658cb4da17431",
       "entry_id": "entry:v1:9d5c9f85331e8bf88a49818cce3c383ebfdbde5d2f9a03b04869cb46d69d4b8c",
       "invocation_context_id": "invocation:v1:41b8f1fbf7c0a9d32a36062dd73c549dafb0de841fc89f73dcdf9ac584b69c0d",
       "function_id": "fn:v1:5491e514b4c13df34c5082f62cb47633fe66e193364c0bfca2f1874aaecb1ff1",
@@ -6746,6 +6758,18 @@
             "end_byte": 85
           },
           "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+        },
+        {
+          "kind": "package_import",
+          "text": "import { execSync } from \"child_process\";",
+          "span": {
+            "file": "handlers.ts",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 41
+          },
+          "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
         }
       ],
       "gaps": [
@@ -7723,7 +7747,7 @@
         ],
         "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
       },
-      "id": "candidate:v1:3ed156130bb9b0344b3ac83b7902f3848ee1bbfc6ce36e7f06c6be64021a90e1",
+      "id": "candidate:v1:d783b30b978e882722c1be2483e6ebac5000f1b2f500b7da0af1b2249a4f0945",
       "entry_id": "entry:v1:5aa7c16a12cc4e918070bf7d2fc6d2c16899b217b27802b8871ee9fe1e8e5a11",
       "invocation_context_id": "invocation:v1:e864507756e78bb088717e18c35e963fb6457df9db7a81b125e8c74cfe8e1032",
       "function_id": "fn:v1:c709a1b24adc92409b0dceeb0b7687b01e0a7cd6350e48d246a49c42b172e3b9",
@@ -7888,6 +7912,18 @@
             "end_line": 2,
             "start_byte": 42,
             "end_byte": 78
+          },
+          "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
+        },
+        {
+          "kind": "package_import",
+          "text": "import { execSync } from \"child_process\";",
+          "span": {
+            "file": "handlers.ts",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 41
           },
           "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
         }
@@ -9479,7 +9515,7 @@
         ],
         "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
       },
-      "id": "candidate:v1:9aec8367229dc7de8c8ef2f179defb3f279df7ee333f2f9e572a76d263619b7a",
+      "id": "candidate:v1:b01749cd16892ec90bb94f68fdf2a1466c6b80cd9e02e7c692a1a4ab6fec9584",
       "entry_id": "entry:v1:55094b27e2428cf1cbdf4d0d1138ea7195c486967f0ae1d78a30179f5add6b25",
       "invocation_context_id": "invocation:v1:ce2d9876eff9e18ec8fb19c95e8d317db55f0e406cc075a91a5b3577cf1334d3",
       "function_id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
@@ -9644,6 +9680,18 @@
             "end_line": 2,
             "start_byte": 42,
             "end_byte": 85
+          },
+          "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+        },
+        {
+          "kind": "package_import",
+          "text": "import { execSync } from \"child_process\";",
+          "span": {
+            "file": "server.ts",
+            "start_line": 1,
+            "end_line": 1,
+            "start_byte": 0,
+            "end_byte": 41
           },
           "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
         }

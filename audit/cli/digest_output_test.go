@@ -222,7 +222,7 @@ func TestFinishPrintsVerdict(t *testing.T) {
 		{Dir: "services/php", Ecosystem: "php", State: 3, Reason: "unsupported: ecosystem"},
 	}}
 	line := h.ConsoleLine(nil, "audit-out/digest.md")
-	if line != "4 affected copies in computed projects (1 prod): 0 planned in 0 rows, 4 left; `services/php` not computed (unsupported: ecosystem). See audit-out/digest.md" {
+	if line != "4 affected copies in computed projects (1 prod): 0 planned in 0 rows, 4 left; `services/php` (php): no known advisories, copies not counted. See audit-out/digest.md" {
 		t.Fatalf("line %q", line)
 	}
 	var stdout, stderr bytes.Buffer

@@ -439,6 +439,53 @@ func unauditedText(projects []ProjectHeader, several bool) string {
 	return text + "This is not a clean result."
 }
 
+// uncountedLine is the console's text for a report without any counted copy: what was found, not
+// a zero that reads as clean.
+func (h Header) uncountedLine() string {
+	var parts, labels []string
+	for _, o := range outcomes(h, nil) {
+		parts = append(parts, o.Found)
+		for _, p := range o.Projects {
+			if label := noPlanLabel(p); !slices.Contains(labels, label) {
+				labels = append(labels, label)
+			}
+		}
+	}
+	if len(labels) > 0 {
+		parts = append(parts, "Audit counted no installed copies for "+andList(labels)+".")
+	}
+	return strings.Join(parts, " ")
+}
+
+// uncountedClauses says for each project without counted copies what was found there.
+func (h Header) uncountedClauses() string {
+	var clauses []string
+	for _, p := range h.Projects {
+		if p.State != stateNoCopies || p.Reason == "not_requested" {
+			continue
+		}
+		clause := projectNames([]ProjectHeader{p})
+		if p.NothingChecked() {
+			clauses = append(clauses, clause+" not audited")
+			continue
+		}
+		if n := len(p.outcome.advisories); n > 0 {
+			clause += ": " + quantity(n, "advisory")
+		} else {
+			clause += ": no known advisories"
+		}
+		clause += ", copies not counted"
+		if model.NodeEcosystem(p.Ecosystem) {
+			clause += " (" + codeText(p.Reason) + ")"
+		}
+		if !slices.Contains([]string{"", "audited"}, p.outcome.status) {
+			clause += ", not fully audited"
+		}
+		clauses = append(clauses, clause)
+	}
+	return strings.Join(clauses, "; ")
+}
+
 // ProjectNames names projects as the outcomes do.
 func ProjectNames(projects []ProjectHeader) string { return projectNames(projects) }
 

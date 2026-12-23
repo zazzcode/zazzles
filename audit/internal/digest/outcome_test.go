@@ -251,3 +251,35 @@ func TestOutcomesWithCopies(t *testing.T) {
 		t.Errorf("a plan that leaves copies: %s", left)
 	}
 }
+
+// TestConsoleLineWithoutCopies checks that the last line on the console has no zero for copies
+// that Audit did not count.
+func TestConsoleLineWithoutCopies(t *testing.T) {
+	line := func(projects ...model.Project) string {
+		f := model.Findings{Projects: projects}
+		totals := model.ComputeTotals(f)
+		f.Totals = &totals
+		return Build(Input{Findings: f}).ConsoleLine("out/digest.md")
+	}
+	for _, tc := range []struct{ got, want string }{
+		{line(project(".", "php", "audited", "", oneLibrary("zz-a", "high", "low"))),
+			"2 advisories found in 1 package version: 1 high, 1 low. Audit counted no installed copies for PHP. See out/digest.md"},
+		{line(project(".", "python", "audited", "")), "No known advisories found. See out/digest.md"},
+		{line(project(".", "php", "failed", "composer version check failed")),
+			"Not audited: `composer version check failed`. This is not a clean result. See out/digest.md"},
+		{Header{Projects: []ProjectHeader{
+			{Dir: ".", Ecosystem: "npm", State: 1, Affected: 1, ByScope: map[string]int{"prod": 1}},
+			{Dir: "a", Ecosystem: "php", State: stateNoCopies, outcome: projectOutcome{status: "audited", advisories: map[string]string{"x": "high"}}},
+			{Dir: "b", Ecosystem: "npm", State: stateNoCopies, Reason: "lockfile_unavailable", outcome: projectOutcome{status: "failed"}},
+			{Dir: "c", Ecosystem: "python", State: stateNoCopies, outcome: projectOutcome{status: "failed", advisories: map[string]string{"x": "high"}}},
+			{Dir: "d", Ecosystem: "yarn", State: stateNoCopies, Reason: "companion_limit", outcome: projectOutcome{status: "audited"}},
+			{Dir: "e", Ecosystem: "php", State: stateNoCopies, Reason: "not_requested", outcome: projectOutcome{status: "excluded"}},
+		}}.ConsoleLine(nil, "out/digest.md"),
+			"1 affected copy in computed projects (1 prod): 0 planned in 0 rows, 1 left; `a` (php): 1 advisory, copies not counted; `b` (npm) not audited; " +
+				"`c` (python): 1 advisory, copies not counted, not fully audited; `d` (yarn): no known advisories, copies not counted (companion_limit). See out/digest.md"},
+	} {
+		if tc.got != tc.want {
+			t.Errorf("console line:\n%s\nwant:\n%s", tc.got, tc.want)
+		}
+	}
+}

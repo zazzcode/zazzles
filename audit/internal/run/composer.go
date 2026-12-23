@@ -82,7 +82,7 @@ func checkComposer(ctx context.Context, tool CheckedTool, target string) Checked
 	tool.target = target
 	hint := InstallHint(Composer, runtime.GOOS)
 	if tool.Path == "" {
-		tool.Reason = "composer was not found on a trusted absolute PATH; " + hint
+		tool.Reason, tool.Diagnostic = notFound(tool.vars, Composer, target)
 		return tool
 	}
 	version := tool.composerInvoke(ctx, ComposerSnapshot{}, append([]string{"--version"}, composerGlobal...))
@@ -92,6 +92,7 @@ func checkComposer(ctx context.Context, tool CheckedTool, target string) Checked
 		tool.Reason, tool.Diagnostic = version.Reason, version.Stderr
 		if tool.Reason == "" {
 			tool.Reason = "composer version check failed; " + hint
+			tool.explainInterpreter("php", target)
 		}
 		return tool
 	}

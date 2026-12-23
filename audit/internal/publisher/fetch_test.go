@@ -35,6 +35,10 @@ func (s *stub) RoundTrip(req *http.Request) (*http.Response, error) {
 	return nil, timeout{}
 }
 
+type roundTripper func(*http.Request) (*http.Response, error)
+
+func (f roundTripper) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+
 type timeout struct{}
 
 func (timeout) Error() string { return "timeout" }
@@ -235,6 +239,12 @@ func TestRateLimitAndCache(t *testing.T) {
 		installed = append(installed, Installed{Ecosystem: "python", Name: fmt.Sprintf("p%02d", i), Version: "1.0.0", Public: true, Direct: i >= 30})
 	}
 	allowed := 20
+	// The other packages wait for the direct ones, so that the outcome does not hang on which worker
+	// is quicker. With another order nothing would release them, and the direct ones come too late.
+	var direct sync.WaitGroup
+	direct.Add(10)
+	ready := make(chan struct{})
+	go func() { direct.Wait(); close(ready) }()
 	s := &stub{}
 	s.reply = func(*http.Request) *http.Response {
 		if len(s.requests) > allowed {
@@ -248,6 +258,17 @@ func TestRateLimitAndCache(t *testing.T) {
 	}
 	o := options(s)
 	o.Store = store
+	o.GitHub = roundTripper(func(req *http.Request) (*http.Response, error) {
+		if !strings.Contains(req.URL.Path, "/p3") {
+			select {
+			case <-ready:
+			case <-time.After(2 * time.Second):
+			}
+			return s.RoundTrip(req)
+		}
+		defer direct.Done()
+		return s.RoundTrip(req)
+	})
 	checked := func(saved Saved) (names []string) {
 		for _, p := range saved.Packages {
 			if p.State == Checked {
@@ -268,7 +289,7 @@ func TestRateLimitAndCache(t *testing.T) {
 		}
 	}
 
-	s.requests, allowed = nil, 100
+	s.requests, allowed, o.GitHub = nil, 100, s
 	if saved = Fetch(context.Background(), o, installed, nil); saved.State(false) != "done" || len(s.requests) != 20 {
 		t.Fatalf("second run: %s, %d requests", saved.State(false), len(s.requests))
 	}

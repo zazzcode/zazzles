@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
@@ -185,12 +186,13 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 	}
 	fmt.Fprintf(b, "Threshold %s: %s.\n", digest.CodeSpan(f.FailOn), result)
 	scopes := map[string]int{}
-	available := d != nil && len(d.Copies) > 0
+	// Rule: a zero is a count when a project without affected copies had its copies computed.
+	available := d != nil && (len(d.Copies) > 0 ||
+		slices.ContainsFunc(d.Header.Projects, func(p digest.ProjectHeader) bool { return p.CopiesComputed && !p.LeftOut() }))
 	label := "Affected copies at or above it"
 	if d != nil && d.Header.Selection != nil {
 		label = "Whole-project affected copies at or above it"
 		for _, project := range d.Header.Projects {
-			available = available || project.CopiesComputed
 			for scope, bands := range project.Table {
 				for band, count := range bands {
 					if model.SeverityRank(band) >= model.SeverityRank(f.FailOn) {
@@ -207,15 +209,21 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 		}
 	}
 	if !available {
-		b.WriteString(label + ": copies not computed.\n\n")
+		b.WriteString(label + ": copies not counted.\n\n")
 		return
 	}
-	line := fmt.Sprintf("%s: %d production, %d development", label, scopes["prod"], scopes["dev"])
-	if scopes["unknown"] > 0 {
-		line += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
-	}
 	// Rule: copies of unknown band meet every threshold, as the gate counts them.
-	b.WriteString(line + ", unknown band included.\n\n")
+	b.WriteString(label + ": " + digest.ScopeSplit(f.Scope, scopes) + ", unknown band included.")
+	var out []digest.ProjectHeader
+	for _, p := range d.Header.Projects {
+		if p.LeftOut() {
+			out = append(out, p)
+		}
+	}
+	if len(out) > 0 {
+		b.WriteString(" Copies not counted for " + digest.ProjectNames(out) + ".")
+	}
+	b.WriteString("\n\n")
 }
 
 // summaryCoverage lists the projects that were not audited and those whose candidate coverage

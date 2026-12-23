@@ -47,7 +47,7 @@ Information only: it changes no target. All dates: `projects[].support` in `find
 
 ## Left open
 
-Nothing is left open.
+The plan covers the 1 affected copy. Nothing has been changed yet. Run Audit again after the work to confirm.
 
 ## Not shown
 

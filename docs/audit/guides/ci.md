@@ -71,6 +71,7 @@ If it did, inspect the project statuses and limits. [Failure rules](../reference
 ## Reading the job summary
 
 `summary.md` presents the verdict, run conditions, action tables and **Left open**.
+[What was found and what is open](results.md#what-was-found-and-what-is-open) explains the sentences.
 It also shows the `--fail-on` result with affected copies at or above the threshold
 by scope, incomplete or unaudited projects, run evidence, [support dates](../reference/rules/maintenance.md#support-dates)
 and runtime rows needing attention. Names, versions, paths and commands appear in code spans. Review any

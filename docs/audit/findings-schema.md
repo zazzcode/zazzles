@@ -344,8 +344,12 @@ interpreter executable does not identify it. External ingest records historical 
 without assuming the current interpreter ran the saved audit.
 
 Each `python_inputs` item has a project-relative `source`, `scope` (`prod`, `dev`, or `all`
-for a lockfile), and `status` (`audited`, `unpinned`, or `failed`). Incomplete inputs carry a
-`reason`. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
+for a lockfile), and `status` (`audited`, `partial`, `unpinned`, or `failed`). Incomplete inputs carry a
+`reason`. `partial` means that Audit checked the exact pins and left out the lines in `not_audited`.
+Each of these has a `file`, a `line`, a `kind` (`vcs`, `url`, `path`, `unpinned`, `constraint`, `include` or
+`unsupported`) and, when known, the `package` and a public code `host`. These fields never copy a URL or path. The original file
+stays complete under `raw/`, so review raw evidence before sharing it.
+An `unpinned` or `failed` input can list lines too. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
 saved JSON when available. Both references use evidence `path`, `sha256`, and `scope`.
 A failed Python project can still have findings from completed inputs. The run exits 3 when
 coverage is incomplete.

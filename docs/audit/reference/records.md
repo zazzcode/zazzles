@@ -21,7 +21,8 @@ locked resolution, located as `name@version`. A Yarn record has its action, as a
 record does, with `commands` for the project's Yarn line where a recorded run of real Yarn
 confirmed the template, and `command_reason` otherwise; digest.md names the line
 ([Yarn commands](rules/planning.md#yarn-commands)).
-A Composer or Python project has no copy rows: the digest marks its copies not computed, and its plan is in
+A Composer or Python project has no copy rows: the digest marks its copies not computed and
+counts its advisories instead ([what is open](../guides/results.md#what-was-found-and-what-is-open)). Its plan is in
 `remediation.json`, as `candidates[].plan` when recommendations were computed and as
 `candidates[].groups` for flat Python requirements.
 
@@ -50,7 +51,7 @@ Action records can also include `other_members` when a workspace selection appli
 | `project` | `dir`, `ecosystem`, `tool`, `manifest` |
 | `affected` | `copies`, `by_band`, `prod`, `dev`, `unknown`, `shared` |
 | `advisories` | `ids`, `more`, `kev`, `epss_max` |
-| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `edits`, `recommendation` |
+| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `edits`, `edits_more`, `recommendation` |
 | `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |

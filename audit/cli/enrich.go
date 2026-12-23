@@ -207,6 +207,8 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		for i := range f.Projects {
 			// New fixes have no dates here: the snapshot is in raw/, which this bundle lacks.
 			f.Projects[i].Support = nil
+			// Nor for the pins to move: a new fix can need others.
+			f.Projects[i].RequiresMoves = nil
 		}
 		stripCopyCounts(&f)
 		computeTotals(&f)

@@ -97,6 +97,8 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"supportProjects":            supportProjects,
 	"supportIntro":               func() string { return supportIntro },
 	"supportNotRecorded":         func() string { return model.SupportNotRecorded },
+	"needsProjects":              needsProjects,
+	"needsIntro":                 func() string { return model.NeedsIntro },
 	"publisherCheck":             newPublisherCheck,
 	"publisherNote":              publisherNote,
 	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },

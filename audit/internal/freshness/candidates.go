@@ -31,6 +31,9 @@ type CandidateSnapshot struct {
 	// projection allowance was spent ("projection_lookups") or its wall time had passed
 	// ("projection_time"), keyed by npm package name or registry key, so replay stops there too.
 	ProjectionStops map[string]string `json:"projection_stops,omitempty"`
+	// TargetRequirements holds what recommended PyPI releases require, by TargetKey. It is nil when
+	// no recommended release was considered, as in bundles of older builds.
+	TargetRequirements map[string]TargetRequirements `json:"target_requirements,omitzero"`
 }
 
 // Projection stop reasons saved in CandidateSnapshot.ProjectionStops.
@@ -118,6 +121,9 @@ type CandidateClient struct {
 	// clock measures capture, the time spent inside registry and advisory fetches.
 	clock   func() time.Time
 	capture time.Duration
+	// targets and targetTime are what ReadTargetRequirements used of its two limits.
+	targets    int
+	targetTime time.Duration
 }
 
 // offlineMiss marks a document an offline client could not read from the shared cache.
@@ -342,6 +348,11 @@ func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error
 	for key, reason := range snapshot.ProjectionStops {
 		ecosystem, _ := splitRegistryKey(key)
 		if !model.IsNPMPackageName(key) && ecosystem == "" || reason != ProjectionLookupsStop && reason != ProjectionTimeStop {
+			return CandidateSnapshot{}, invalid
+		}
+	}
+	for key, target := range snapshot.TargetRequirements {
+		if !validTargetRequirements(key, target) {
 			return CandidateSnapshot{}, invalid
 		}
 	}

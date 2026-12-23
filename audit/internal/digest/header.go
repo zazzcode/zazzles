@@ -40,6 +40,8 @@ type Header struct {
 	Projects                                       []ProjectHeader
 	// Support has each project's support dates, nil when the bundle did not record any.
 	Support []model.SupportText
+	// Needs has the pins that recommended Python releases need to move, nil when none was collected.
+	Needs []model.NeedsText
 	// Publisher is the check with the packages' own publishers.
 	Publisher PublisherText
 	Selection *Selection
@@ -133,6 +135,7 @@ func newHeader(in Input) Header {
 		h.Projects = append(h.Projects, ph)
 	}
 	h.Support = model.SupportTexts(f.Projects, digestCode)
+	h.Needs = model.NeedsTexts(f.Projects, digestCode)
 	h.Publisher = NewPublisherText(f)
 	return h
 }

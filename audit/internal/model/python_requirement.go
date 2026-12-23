@@ -1,6 +1,7 @@
 package model
 
 import (
+	"maps"
 	"regexp"
 	"strings"
 )
@@ -12,6 +13,8 @@ var pythonMarkerToken = regexp.MustCompile(`^\s*('([^']*)'|"([^"]*)"|[a-zA-Z_][a
 type PythonRequirement struct {
 	Name, Specifier, Marker string
 	Extras                  bool
+	// ExtraNames are the requested extras, normalized.
+	ExtraNames []string
 }
 
 // ParsePythonRequirement extracts a registry requirement. URL requirements
@@ -23,6 +26,11 @@ func ParsePythonRequirement(text string) (PythonRequirement, bool) {
 		return PythonRequirement{}, false
 	}
 	r := PythonRequirement{Name: PythonPackage(p[1]), Extras: p[2] != "", Marker: strings.TrimSpace(marker)}
+	for _, extra := range strings.Split(strings.Trim(p[2], "[]"), ",") {
+		if extra = pythonExtra(extra); extra != "" {
+			r.ExtraNames = append(r.ExtraNames, extra)
+		}
+	}
 	spec := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(p[3]), "("), ")"))
 	if spec == "" {
 		spec = "*"
@@ -32,6 +40,35 @@ func ParsePythonRequirement(text string) (PythonRequirement, bool) {
 	}
 	r.Specifier = spec
 	return r, true
+}
+
+var pythonExtraMarker = regexp.MustCompile(`(\bextra\s*(?:===?|!=)\s*)(?:'([^']*)'|"([^"]*)")`)
+
+// pythonExtra normalizes the name of an extra as Python compares it, or gives "" when it is none.
+func pythonExtra(name string) string { return PythonPackage(strings.TrimSpace(name)) }
+
+// PythonRequirementActive decides whether a requirement of a release applies when a pin requests
+// the extras. known is false when a value the marker needs is not in the environment.
+func PythonRequirementActive(marker string, environment map[string]string, extras []string) (active, known bool) {
+	// The metadata can spell an extra another way than the pin.
+	marker = pythonExtraMarker.ReplaceAllStringFunc(marker, func(text string) string {
+		p := pythonExtraMarker.FindStringSubmatch(text)
+		return p[1] + `"` + pythonExtra(p[2]+p[3]) + `"`
+	})
+	env := maps.Clone(environment)
+	if env == nil {
+		env = map[string]string{}
+	}
+	known = true
+	for _, extra := range append([]string{""}, extras...) {
+		env["extra"] = extra
+		on, decided := PythonMarker(marker, env)
+		if on && decided {
+			return true, true
+		}
+		known = known && decided
+	}
+	return false, known
 }
 
 func SafePythonMarker(marker string) bool {

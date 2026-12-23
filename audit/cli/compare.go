@@ -638,13 +638,14 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 	}
 	// Without a recorded digest the whole project list must be the one the raw evidence gives
 	// again: members, markers, inputs and counts included, not only the advisory facts. The
-	// release-age policy and the support dates are derived at publish, not by replay, so they are
+	// release-age policy, the support dates and the pins to move are derived at publish, not by replay, so they are
 	// left out.
 	project := func(f model.Findings) ([]byte, error) {
 		projects := slices.Clone(f.Projects)
 		for i := range projects {
 			projects[i].ReleaseAgePolicy = nil
 			projects[i].Support = nil
+			projects[i].RequiresMoves = nil
 		}
 		return json.Marshal(projects)
 	}

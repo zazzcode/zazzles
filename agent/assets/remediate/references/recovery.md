@@ -14,7 +14,7 @@ Preserve unrelated edits and continue disjoint work.
 | No ref after executor stopped | Verifier records `absent` with stopping evidence. Supply a new trial. |
 | Verified group conflicts with another plan | Reviewer can use `reopen` before finish, starting with dependents. Reopening cancels pending dependent reviews and approvals. Regroup and repeat review. |
 | Failed candidate | Verifier records `failed` and evidence. Choose a different approach on the pinned base. |
-| Policy, environment, tool or base changed | Preserve the old run and reconcile claims. Start a new pinned run and repeat review and checks. |
+| Policy, environment, tool or base changed | If only the base moved, first check whether the [audited commit still counts](stack.md#publish-and-maintain). Otherwise preserve the old run and reconcile claims. Start a new pinned run and repeat review and checks. |
 | A layer grew past its plan, or a head has 100 or more counted files before its draft is opened or reviewed | Re-plan the remaining work first. As a last resort, [slice the oversized layer](stack.md#slice-an-oversized-layer) and record the planning miss. |
 | Alternatives exhausted | Record a technical blocker with failed trials, owner, next action and retry trigger, and list it as not fixed in the [overview](behavior.md#start-with-the-overview). Preserve exposure. |
 | Human decision outstanding | Leave approval pending, put the question in the [overview](behavior.md#start-with-the-overview) and continue independent work. |

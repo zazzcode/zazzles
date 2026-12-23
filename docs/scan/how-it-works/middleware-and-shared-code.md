@@ -185,7 +185,9 @@ in `Flask(__name__)`, is no such value.
   tied to no entry: it is saved, but no route list shows it.
 
 A row is tied to the entries that have the line as their own, such as the routes of a marked
-controller, and else to the entries registered on the same object. A tie is not a call: it says
+controller, and else to the entries registered on the same object. A route that an attribute
+registers is on no object: beside `$app->registerControllers([Shop::class])`, a line
+`$app->add([Auth::class, 'check'])` is tied to no route of `Shop`. A tie is not a call: it says
 that the function is registered beside the routes, not that it runs for them. A variable bound to a
 closure, `$check = function (...) { ... }; $app->add($check)`, gives the row of that closure. A value
 that names no definition, such as a parameter or an array element, is counted on the object

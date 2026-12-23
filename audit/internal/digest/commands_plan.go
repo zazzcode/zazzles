@@ -43,7 +43,7 @@ func (b *projectBuilder) assignCommands() {
 				}
 				continue
 			}
-			m.commands, m.commandReason = cc.refreshCommand([]string{m.name})
+			m.commands, m.commandReason = b.refreshMember(cc, m)
 			if len(m.commands) > 0 {
 				names = append(names, m.name)
 			}

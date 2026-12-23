@@ -84,6 +84,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
 			in.Projects[i].Usage = b.usageResult(i)
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
+			in.Projects[i].Peers = b.peerDeclarations(i, p)
 		}
 	}
 	if b.candidates != nil {
@@ -148,6 +149,27 @@ func (b bundle) yarnLine(i int, p model.Project) (bool, int) {
 		return true, 0
 	}
 	return true, yarnlock.Line(parsed, p.Tool.Pinned)
+}
+
+// peerDeclarations is a pnpm project's saved peers, nil without a saved declaration file. A file
+// from an earlier build holds none.
+func (b bundle) peerDeclarations(i int, p model.Project) *depdigest.PeerDeclarations {
+	input := b.Manifest.Projects[i].CopyDeclarations
+	if p.Ecosystem != model.EcosystemPNPM || input == nil {
+		return nil
+	}
+	saved, ok := loadCopyDeclarations(b.Raw[input.Path])
+	if !ok {
+		return &depdigest.PeerDeclarations{Incomplete: true}
+	}
+	out := &depdigest.PeerDeclarations{Members: map[string]map[string]bool{}, Incomplete: saved.PeersIncomplete}
+	for dir, peers := range saved.Peers {
+		if dir == "." {
+			dir = ""
+		}
+		out.Members[dir] = peers
+	}
+	return out
 }
 
 // candidateFacts reduces the saved candidate inputs to what target facts and pointers read.

@@ -41,14 +41,14 @@ type Confirmations map[string]map[Template][]int
 //   - remove, run on 2026-12-08 (npm 12.2.0, pnpm 12.23.0): npm uninstall and pnpm remove each
 //     dropped the declaration from the manifest and its copy from the lockfile and left the
 //     other dependencies locked, with no request beyond the local stub.
-//   - pnpm 12: install passed (pnpm add writes the exact target as the declared range; pnpm 11 keeps
-//     the declared caret). override
-//     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
 //   - pnpm 11 and 12, run on 2026-12-22 (pnpm 11.25.0 and 12.23.0): install, remove and
 //     refresh passed, in a single project and in a workspace: the root (-w), one member
 //     (--filter) and a refresh of every member (-r). Refresh needs --no-save: without it pnpm
-//     update rewrote a declared dependency's range in package.json. override is unverified on
-//     both: pnpm 11 also ignores overrides in package.json.
+//     update rewrote a declared dependency's range in package.json. pnpm add writes the exact
+//     target as the declared range on pnpm 12 and keeps a declared caret on pnpm 11. An add in
+//     one manifest leaves the copy another manifest declares, so a row edits each of them.
+//     override is unverified on both: pnpm pkg set rejected the bracket form
+//     (ERR_PNPM_PKG_INVALID_PROPERTY_PATH), and pnpm 11 ignores overrides in package.json.
 //
 // The yarn row is keyed on the Yarn line, not the tool version, and follows the recorded runs of
 // real Yarn 1.22.22 and Yarn 4.19.0 (audit/testdata/yarn-commands/confirmations.json, written by
@@ -80,6 +80,8 @@ type commandContext struct {
 	confirmations Confirmations
 	// declared holds the package names any manifest of a Yarn project declares.
 	declared map[string]bool
+	// peers holds a pnpm project's declared peers by member directory ("" is the root).
+	peers *PeerDeclarations
 }
 
 // commandContext is the project's tool and version. A Yarn project's tool is the scanner that
@@ -93,6 +95,9 @@ func (b *projectBuilder) commandContext() commandContext {
 	}
 	cc := commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
 		workspace: len(b.project.Workspaces) > 1, confirmations: table}
+	if b.project.Ecosystem == model.EcosystemPNPM && b.index < len(b.in.Projects) {
+		cc.peers = b.in.Projects[b.index].Peers
+	}
 	if b.project.Ecosystem == model.EcosystemYarn && b.index < len(b.in.Projects) && b.in.Projects[b.index].YarnLock {
 		cc.tool, cc.version, cc.declared = "yarn", "", map[string]bool{}
 		if line := b.in.Projects[b.index].YarnLine; line > 0 {
@@ -129,7 +134,7 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 	if cc.tool == "yarn" {
 		return cc.yarnInstall(s, target, projectDir)
 	}
-	if !cc.confirmations.allows(cc.tool, cc.version, TemplateInstall) || !validName(s.name) || !validVersion(target) {
+	if !cc.confirmations.allows(cc.tool, cc.version, TemplateInstall) || !validName(s.name) || !validVersion(target) || declaredProtocol(s.declared) {
 		return nil, commandUnverified
 	}
 	member := memberDir(projectDir, s.manifest)
@@ -149,6 +154,9 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 			args = append(args, "--save-exact")
 		}
 		return []string{strings.Join(append(args, spec), " ")}, ""
+	}
+	if member != "" && !commandDir.MatchString(member) || cc.peers.only(member, s.name) {
+		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "add"}
 	if s.section == "devDependencies" {
@@ -182,6 +190,10 @@ func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string,
 			return nil, commandUnverified
 		}
 		return []string{"npm uninstall " + s.name}, ""
+	}
+	// pnpm remove drops the name from every section, a published peer declaration too.
+	if member != "" && !commandDir.MatchString(member) || cc.peers.declares(member, s.name) {
+		return nil, commandUnverified
 	}
 	args := []string{"pnpm", "remove"}
 	if member != "" {

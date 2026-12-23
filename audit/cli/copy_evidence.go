@@ -66,6 +66,12 @@ type copyDeclarations struct {
 	// of the project is still assessed.
 	UncapturedOverrides []string `json:"uncaptured_overrides,omitempty"`
 	Reasons             []string `json:"reasons,omitempty"`
+	// Peers holds the peerDependencies of each pnpm member directory ("." is the project root):
+	// true for a name no other section declares. The lockfile lists such a peer as a production
+	// dependency. PeersIncomplete marks a manifest that could not be read. Without either the
+	// project declares no peer, or an earlier build captured it.
+	Peers           map[string]map[string]bool `json:"peers,omitempty"`
+	PeersIncomplete bool                       `json:"peers_incomplete,omitempty"`
 }
 
 func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
@@ -96,12 +102,57 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 		}
 		if p.Ecosystem == "npm" {
 			declarations.readOverrides(root, path.Join(p.Dir, "package.json"))
-		} else if candidates && p.Ecosystem == "pnpm" {
+		}
+		if p.Ecosystem == model.EcosystemPNPM {
+			declarations.readPeers(root, p)
+		}
+		if candidates && p.Ecosystem == "pnpm" {
 			declarations.readPNPMOverrides(root, p, b.Raw[pr.Lock.Path])
 		}
 		data, err := json.Marshal(declarations)
 		if err == nil {
 			pr.CopyDeclarations = b.addRaw(i, copySource, copyRole, data)
+		}
+	}
+}
+
+// readPeers records the peerDependencies of a pnpm project's root and member manifests.
+func (d *copyDeclarations) readPeers(root *os.Root, p model.Project) {
+	for _, member := range slices.Compact(slices.Sorted(slices.Values(append([]string{"."}, p.Workspaces...)))) {
+		var manifest struct {
+			Dependencies map[string]json.RawMessage `json:"dependencies"`
+			Optional     map[string]json.RawMessage `json:"optionalDependencies"`
+			Development  map[string]json.RawMessage `json:"devDependencies"`
+			Peer         map[string]json.RawMessage `json:"peerDependencies"`
+		}
+		name := path.Join(p.Dir, member, "package.json")
+		info, err := root.Lstat(name)
+		if err != nil || !info.Mode().IsRegular() || info.Size() > copyFileLimit {
+			d.PeersIncomplete = true
+			continue
+		}
+		data, err := root.ReadFile(name)
+		if err != nil || len(data) > copyFileLimit || json.Unmarshal(data, &manifest) != nil {
+			d.PeersIncomplete = true
+			continue
+		}
+		for peer := range manifest.Peer {
+			if !model.IsNPMPackageName(peer) {
+				continue
+			}
+			only := true
+			for _, section := range []map[string]json.RawMessage{manifest.Dependencies, manifest.Optional, manifest.Development} {
+				if _, declared := section[peer]; declared {
+					only = false
+				}
+			}
+			if d.Peers == nil {
+				d.Peers = map[string]map[string]bool{}
+			}
+			if d.Peers[member] == nil {
+				d.Peers[member] = map[string]bool{}
+			}
+			d.Peers[member][peer] = only
 		}
 	}
 }
@@ -232,6 +283,16 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 	}
 	if !validReleaseAge(d.ReleaseAge) {
 		return d, false
+	}
+	for dir, peers := range d.Peers {
+		if !filepath.IsLocal(dir) {
+			return d, false
+		}
+		for name := range peers {
+			if !model.IsNPMPackageName(name) {
+				return d, false
+			}
+		}
 	}
 	for i, name := range d.UncapturedOverrides {
 		if !model.IsNPMPackageName(name) || i > 0 && d.UncapturedOverrides[i-1] >= name {

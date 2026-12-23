@@ -51,6 +51,9 @@ type ProjectInput struct {
 	// packageManager pin), 0 when it is not known. Neither is saved: both come from the bundle.
 	YarnLock bool
 	YarnLine int
+	// Peers holds a pnpm project's declared peers, which its lockfile lists as production
+	// dependencies; nil or empty when it declares none or an earlier build captured the project.
+	Peers *PeerDeclarations
 }
 
 // LockEntry is a lockfile entry's source evidence.

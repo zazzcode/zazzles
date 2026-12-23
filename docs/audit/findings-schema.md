@@ -142,7 +142,7 @@ library, `dependents` describe resolving edges, and `paths` show short routes fr
 manifests. Unresolved or excluded copies include a reason. The optional `bundle_owner` and
 `override` properties carry only supported evidence. A declared override's `verified` flag
 distinguishes a projected constraint from evidence it produced the lockfile. The raw manifest
-references a bounded `copy_declarations` projection when captured, and the project's usage
+references a bounded `copy_declarations` projection when captured (for pnpm it holds the declared peers), and the project's usage
 scan as `usage_evidence` ([Usage evidence](reference/records.md#usage-evidence)). Raw replay checks the
 companion digest and the original evidence used to produce the copy assessment.
 

@@ -45,9 +45,17 @@ workspace: the root (`-w`), one member (`--filter`) and a refresh of all members
 - Overrides stay without a command. pnpm 11 ignores them in `package.json`; `pnpm config set` writes
   `pnpm-workspace.yaml` but replaces the whole map. The remediation skill's pnpm card has the manual steps.
 
+- The first review found declarations for which a printed command did something else. These get no command: an
+  `npm:` alias (npm too), a member folder that a shell would not read as one plain word, a peer-only declaration, the
+  removal of a name that is also a peer, and a refresh that could cross a major version. pnpm locks a peer as a
+  dependency, so the capture records the peers.
+- pnpm keeps the copy of every manifest that is not edited, so a row edits each manifest that declares its copy.
+
 ### Acceptance
 
 1. The hand-run check passes with real pnpm 11.25.0 and 12.23.0. In a workspace each command changes only the named
    manifest, a refresh changes none and moves only the named packages, and a frozen install accepts the lockfile.
 2. pnpm 10 and older, and every pnpm override, keep `template_unverified`.
-3. The sample report of the Next.js application shows the commands.
+3. Each shape above has a test that no command is printed. With two ranges for one copy, the row's commands leave no
+   affected version on pnpm 11 and 12.
+4. The sample report of the Next.js application shows the commands.

@@ -269,14 +269,14 @@ func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
 	version := toolVersion(t, "pnpm", env)
 	t.Logf("pnpm %s", version)
 	cc := commandContext{tool: "pnpm", version: version, workspace: true, confirmations: confirmed}
-	for _, name := range []string{"zz-child", "zz-lib", "zz-tool", "zz-still"} {
+	for _, name := range []string{"zz-child", "zz-lib", "zz-mix", "zz-tool", "zz-still"} {
 		r.publish(name, stubRelease{version: "1.0.0"})
 	}
 	r.publish("zz-parent", stubRelease{version: "1.0.0", deps: map[string]string{"zz-child": "^1.0.0", "zz-still": "^1.0.0"}})
 	files := map[string]string{
 		"pnpm-workspace.yaml":     "packages:\n  - apps/*\n",
-		"package.json":            `{"name":"zz-root","version":"1.0.0","private":true,"dependencies":{"zz-lib":"^1.0.0"},"devDependencies":{"zz-tool":"1.0.0"}}` + "\n",
-		"apps/one/package.json":   `{"name":"zz-one","version":"1.0.0","private":true,"dependencies":{"zz-lib":"^1.0.0","zz-parent":"1.0.0"},"devDependencies":{"zz-tool":"1.0.0"}}` + "\n",
+		"package.json":            `{"name":"zz-root","version":"1.0.0","private":true,"dependencies":{"zz-lib":"^1.0.0","zz-mix":"1.0.0"},"devDependencies":{"zz-tool":"1.0.0"}}` + "\n",
+		"apps/one/package.json":   `{"name":"zz-one","version":"1.0.0","private":true,"dependencies":{"zz-lib":"^1.0.0","zz-mix":"^1.0.0","zz-parent":"1.0.0"},"devDependencies":{"zz-tool":"1.0.0"}}` + "\n",
 		"apps/other/package.json": `{"name":"zz-other","version":"1.0.0","private":true,"dependencies":{"zz-lib":"^1.0.0","zz-parent":"1.0.0"}}` + "\n",
 	}
 	base := filepath.Join(t.TempDir(), "zz-app")
@@ -295,7 +295,7 @@ func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
 	if !runIn(t, base, env, "pnpm install") {
 		t.Fatal("initial install failed")
 	}
-	for _, name := range []string{"zz-child", "zz-lib", "zz-tool", "zz-still"} {
+	for _, name := range []string{"zz-child", "zz-lib", "zz-mix", "zz-tool", "zz-still"} {
 		r.publish(name, stubRelease{version: "1.0.1"})
 	}
 	const root, one = "package.json", "apps/one/package.json"
@@ -312,10 +312,13 @@ func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
 	tool := func(manifest string) *subject {
 		return &subject{name: "zz-tool", section: "devDependencies", declared: "1.0.0", manifest: manifest}
 	}
+	mix := func(manifest, declared string) *subject {
+		return &subject{name: "zz-mix", section: "dependencies", declared: declared, manifest: manifest}
+	}
 	for _, tc := range []struct {
 		name     string
 		commands []string
-		edited   string // the one manifest that may change, or "" for none
+		edited   string // the manifests that may change, separated by a space, or "" for none
 		has, not string // text of that manifest afterwards
 		versions map[string][]string
 	}{
@@ -324,6 +327,10 @@ func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
 		{"install dev in a member", command(cc.installCommand(tool(one), "1.0.1", ".")), one, `"zz-tool":"1.0.1"`, "", map[string][]string{"zz-tool": {"1.0.0", "1.0.1"}, "zz-still": {"1.0.0"}}},
 		{"remove at the root", command(cc.removeCommand(tool(root), ".")), root, `"zz-lib"`, `"zz-tool"`, map[string][]string{"zz-tool": {"1.0.0"}}},
 		{"remove in a member", command(cc.removeCommand(tool(one), ".")), one, `"zz-parent"`, `"zz-tool"`, map[string][]string{"zz-tool": {"1.0.0"}}},
+		// One add leaves the copy that the other manifest declares, so a row edits both.
+		{"install one of two ranges", command(cc.installCommand(mix(root, "1.0.0"), "1.0.1", ".")), root, `"zz-mix":"1.0.1"`, "", map[string][]string{"zz-mix": {"1.0.0", "1.0.1"}}},
+		{"install both ranges", slices.Concat(command(cc.installCommand(mix(root, "1.0.0"), "1.0.1", ".")), command(cc.installCommand(mix(one, "^1.0.0"), "1.0.1", "."))),
+			root + " " + one, `"zz-mix":"1.0.1"`, "", map[string][]string{"zz-mix": {"1.0.1"}, "zz-still": {"1.0.0"}}},
 		{"refresh", command(cc.refreshCommand([]string{"zz-child", "zz-lib"})), "", "", "", map[string][]string{"zz-child": {"1.0.1"}, "zz-lib": {"1.0.1"}, "zz-tool": {"1.0.0"}, "zz-still": {"1.0.0"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -341,10 +348,10 @@ func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
 				after := read(t, filepath.Join(dir, name))
 				// pnpm 11 keeps a caret range, pnpm 12 writes the exact target.
 				text := bytes.ReplaceAll(after, []byte(`"^1.0.1"`), []byte(`"1.0.1"`))
-				if changed := !bytes.Equal(after, read(t, filepath.Join(base, name))); changed != (name == tc.edited) {
+				if changed := !bytes.Equal(after, read(t, filepath.Join(base, name))); changed != slices.Contains(strings.Fields(tc.edited), name) {
 					t.Errorf("%s changed = %v after %v", name, changed, tc.commands)
 				}
-				if name == tc.edited && (!bytes.Contains(text, []byte(tc.has)) || tc.not != "" && bytes.Contains(after, []byte(tc.not))) {
+				if slices.Contains(strings.Fields(tc.edited), name) && (!bytes.Contains(text, []byte(tc.has)) || tc.not != "" && bytes.Contains(after, []byte(tc.not))) {
 					t.Errorf("%s after %v:\n%s", name, tc.commands, after)
 				}
 			}

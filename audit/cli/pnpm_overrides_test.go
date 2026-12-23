@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -62,5 +63,46 @@ func TestPNPMOverridesHoldOnlyThePackagesTheyPin(t *testing.T) {
 					declarations.Overrides, tc.names, tc.reasons, tc.plain)
 			}
 		})
+	}
+}
+
+func TestReadPeers(t *testing.T) {
+	dir := t.TempDir()
+	write := func(member, manifest string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(dir, member), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, member, "package.json"), []byte(manifest), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(".", `{"dependencies":{"zz-a":"1.0.0"}}`)
+	write("apps/one", `{"peerDependencies":{"zz-a":"^1.0.0","zz-b":"^1.0.0"},"devDependencies":{"zz-b":"1.0.0"}}`)
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	project := model.Project{Dir: ".", Ecosystem: "pnpm", Workspaces: []string{".", "apps/one"}}
+	var d copyDeclarations
+	d.readPeers(root, project)
+	if len(d.Peers) != 1 || !maps.Equal(d.Peers["apps/one"], map[string]bool{"zz-a": true, "zz-b": false}) || d.PeersIncomplete {
+		t.Fatalf("peers %v incomplete %v", d.Peers, d.PeersIncomplete)
+	}
+	data, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved, ok := loadCopyDeclarations(data); !ok || !maps.Equal(saved.Peers["apps/one"], d.Peers["apps/one"]) {
+		t.Fatalf("saved peers %v %v", saved.Peers, ok)
+	}
+	if _, ok := loadCopyDeclarations([]byte(`{"public_registry":true,"peers":{"../out":{"zz-a":true}}}`)); ok {
+		t.Fatal("a member outside the project was accepted")
+	}
+	project.Workspaces = append(project.Workspaces, "apps/missing")
+	d = copyDeclarations{}
+	if d.readPeers(root, project); !d.PeersIncomplete {
+		t.Fatal("a missing manifest was not recorded")
 	}
 }

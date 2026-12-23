@@ -229,7 +229,8 @@ declarations of a location, for example two workspace members that pin the same 
 one row: the declaration its recommendation names, else the first by manifest path, carries one
 command per edited declaration, its own first, and has no command when any of them has none, so
 its `clears` never counts a declaration its commands leave. A step counts a listed declaration
-of its location only when its range excludes the target; another action or step at the same
+of its location only when its range excludes the target. In a pnpm project every declaration of
+the location counts, because pnpm keeps the locked copy of a manifest that is not edited. Another action or step at the same
 target adds its declarations, a higher one replaces them. A grandparent step that also edits
 the parent's own declaration, so that it admits the parent release the grandparent installs,
 has no command (`template_not_implemented`), because installing the grandparent does not change

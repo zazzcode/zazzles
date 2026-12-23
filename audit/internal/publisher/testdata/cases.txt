@@ -690,7 +690,7 @@ entry  | next | <14.2.24, >15.0.0 and <15.1.6 | ≥14.2.24 <15.0.0, ≥15.1.6
   14.2.23 undecided 14.2.24
   15.1.0 undecided 15.1.6
   15.1.6 clear -
-  14.2.24 clear 15.1.6
+  14.2.24 clear -
 
 # A name with a word that is not the package.
 case made-up-words npm undici

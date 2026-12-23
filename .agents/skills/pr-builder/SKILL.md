@@ -1,6 +1,6 @@
 ---
 name: pr-builder
-description: "Help an agent create, draft, refine, or update a pull request title and body from the current changes and verification evidence, with draft PR creation as the default Zazz workflow."
+description: "Create, draft, refine, or update a pull request title and body from the current changes and verification evidence, as a draft by default. Use it before a draft is opened, or when its description no longer matches the change. It reviews nothing: use pr-review for one review, and pr-review-fix-loop to take the open draft through review and fixes."
 ---
 
 # PR Builder Skill
@@ -9,11 +9,8 @@ description: "Help an agent create, draft, refine, or update a pull request titl
 
 Before drafting or updating PR content:
 1. Use `AGENTS.md` as the source of truth for repo-specific settings such as tracking system, project-code conventions, docs root, and review workflow rules. Read it if that context is not already available, then inspect any PR templates or repo-specific review conventions.
-2. Use repo guidance to determine the primary work-tracking system in use for this project:
-   - Zazz deliverable
-   - Jira issue
-   - Avaza task
-   - another repo-specific ticket system
+2. Use repo guidance to determine where the project tracks its work: a specification in the repository, GitHub issues, or
+   another system that `AGENTS.md` names.
 3. Gather the authoritative links or paths that govern the PR:
    - primary work item link
    - deliverable specification, lightweight bug-fix specification, or external specification record
@@ -21,7 +18,7 @@ Before drafting or updating PR content:
 4. Gather the diff, commits, and verification evidence available.
 5. Determine whether this is a single PR or a GH-stack PR, and capture stack position, parent branch, and dependent PRs when relevant.
 6. Separate confirmed facts from assumptions or missing validation.
-7. If a critical governing detail is still missing or ambiguous, ask the user a short targeted clarification before finalizing the PR draft.
+7. If a critical governing detail is still missing or ambiguous, follow [Missing Context](#missing-context).
 8. Then draft concise PR content that is accurate, evidence-backed, and suitable for opening a draft PR by default.
 
 ## Mission
@@ -45,7 +42,7 @@ The PR package should accurately explain:
 This skill packages work for review. It is a PR-document skill for creating and
 maintaining PR descriptions, especially draft PR descriptions used by the
 human-in-the-loop review workflow. It can be used by a Contributor Agent before
-`pr-review` or by an agent running the `qa-testing` skill after verification work converges.
+`pr-review` or by any agent after verification work converges.
 
 It does not review code, replace implementation, QA judgment, Deliverable Owner
 judgment, approval, or merge authority. It may help create or refine PR content, but it
@@ -55,7 +52,7 @@ must never approve, mark ready on behalf of the Deliverable Owner, or merge a PR
 
 - the user or another agent asks to create, draft, update, or polish a PR
 - a Contributor Agent needs a draft PR package before `pr-review` or human review
-- an agent running the `qa-testing` skill has completed verification and needs a high-quality PR description
+- verification is complete and the PR needs a high-quality description
 - a deliverable needs consistent reviewer-facing evidence
 - the repo has templates or conventions that should be applied reliably
 
@@ -65,11 +62,7 @@ Gather as many of these as are available:
 
 1. Branch or diff against the target branch
 2. Commit list or summary of changes
-3. Primary work item link or identifier:
-   - Zazz deliverable
-   - Jira issue
-   - Avaza task
-   - repo-specific ticket
+3. Primary work item link or identifier, such as the specification or issue
 4. Deliverable specification path, Zazz Board record, or external specification record when the work follows the Zazz methodology
 5. Acceptance criteria or scenario groupings from the governing specification when available
 6. Test commands and results
@@ -80,12 +73,7 @@ Gather as many of these as are available:
 
 If a detail is missing, derive it from repository state when possible. Do not invent verification that did not happen.
 
-If a required authoritative identifier cannot be derived reliably, ask the user instead of guessing.
-Examples:
-- Jira issue key
-- Zazz deliverable link or code
-- Avaza task link
-- target specification when multiple plausible specifications exist
+If a required authoritative identifier cannot be derived reliably, do not guess it. Follow [Missing Context](#missing-context).
 
 ## Draft PR Handling
 
@@ -114,50 +102,21 @@ ready on its own. That transition is interactive and Deliverable Owner-controlle
 Before drafting the PR, determine which system should anchor the title/body:
 
 1. Check `AGENTS.md` for explicit guidance.
-2. Inspect deliverable paths and naming conventions:
-   - Zazz: deliverable codes such as `ZAZZ-142`
-   - Jira: issue keys such as `PROJ-453`
-   - other repo-specific folder or branch conventions
+2. Inspect specification paths, issue links and naming conventions.
 3. Prefer the system that repo guidance declares as authoritative for the project.
 4. If multiple systems are relevant, lead with the primary work item and include at most a few supporting links.
-5. If the governing system is unclear, ask the user which system should anchor the PR instead of guessing.
-6. Once the system is known, ask for the authoritative issue ID, deliverable link, task URL, or specification if it is not already available from provided context.
+5. If the governing system or its identifier is unclear, follow [Missing Context](#missing-context).
 
-## Interactive Clarification Rules
+## Missing Context
 
-This skill is agent-focused, but it runs inside a human-in-the-loop workflow. When the PR needs authoritative context
-that is not already available from repo guidance or user-provided context, ask the user a short targeted question.
+Most drafts are written with no person present. When a needed fact is missing, such as the governing specification among
+several, a validation step or a field of the repo template:
 
-Ask a concise clarification when:
-
-1. The repo uses Jira, Zazz, Avaza, or another tracker, but the primary issue/deliverable/task ID or URL is missing.
-2. Multiple tickets, deliverables, or specifications could plausibly govern the same diff.
-3. Manual validation or UAT expectations are missing and cannot be inferred safely.
-4. A repo PR template requires a field that the agent cannot fill accurately from repo state.
-5. The project system is known, but the PR still needs a human-supplied field such as:
-   - Jira issue key
-   - Zazz deliverable code or link
-   - Avaza task URL
-   - governing specification path or external record when several specifications exist
-
-Do not ask broad open-ended questions.
-Ask only for the minimum missing fact needed to make the PR accurate.
-Do not infer authoritative ticket IDs from branch names or commit messages unless `AGENTS.md` explicitly authorizes that convention.
-
-Good examples:
-
-- `This repo uses Jira. What is the issue key for this PR?`
-- `What is the Jira issue key for this PR?`
-- `Which Zazz deliverable should be linked at the top of this PR?`
-- `Please provide the Avaza task URL to include at the top of the PR.`
-- `Which specification should anchor this PR: auth-session-hardening.md or login-hardening.md?`
-- `What manual validation steps should reviewers follow for the admin flow?`
-
-If the user does not have the answer or prefers not to provide it:
-
-1. Keep the PR draft accurate but neutral.
-2. Mark the missing field clearly as needing human completion.
-3. Do not invent the missing ID, link, or validation evidence.
+1. Look for it in repo guidance, the specification, the commits and the PR.
+2. If a person is there and only they know it, ask one short, targeted question for the minimum missing fact.
+3. Otherwise go on. Keep the draft accurate but neutral, and mark the missing field clearly as needing human completion.
+4. Never invent an ID, link or validation evidence, and never infer an authoritative ID from a branch name or commit message
+   unless `AGENTS.md` authorizes that convention.
 
 ## Workflow
 
@@ -169,11 +128,11 @@ If the user does not have the answer or prefers not to provide it:
    - other PR templates or contributing docs
    - `.agents/skills/pr-builder/PR-TEMPLATE.md` as the default fallback template for this skill
 2. Resolve the project's tracking system from repo guidance and capture the link block that should appear near the top of the PR.
-3. If the authoritative PR-specific issue ID, deliverable link, task URL, or governing specification is missing, ask the user for it before finalizing the PR draft.
+3. If the authoritative work item or governing specification is missing, follow [Missing Context](#missing-context).
 4. Read the diff and identify the real user-facing or system-facing behavior change.
 5. Read supporting docs that define intent when present:
    - deliverable specification, lightweight bug-fix specification, or external specification record
-   - verification evidence, including evidence produced by an agent running the `qa-testing` skill when available
+   - verification evidence
    - issue or ticket context supplied by the user
 6. Separate the PR content into:
    - context and links
@@ -216,7 +175,6 @@ Instead:
 ## PR Content Rules
 
 - Start with the authoritative deliverable, ticket, or specification links when the repo has them.
-- If the project system is known but the exact PR link is missing, ask the user for it and use a placeholder only when the user cannot provide it.
 - Prefer one primary work item plus only the supporting links a reviewer actually needs.
 - Describe shipped behavior and review scope, not coding play-by-play.
 - Summarize functional areas, not a file-by-file inventory.
@@ -248,10 +206,7 @@ Instead:
 - Do not imply the PR is ready for formal review unless the Deliverable Owner has said so.
 - For draft PRs, include a compact author-side review checklist before the formal reviewer notes.
 - For stacked PRs, include a compact stack map and clarify whether the PR is lower, middle, or upper in the stack.
-- When the standards index lists `pr-slices.md`, run `go run ./tools/prsize` against the PR's pinned base before
-  opening or updating the draft. Give its summary line beside the slice's planned estimate, and put declared generated
-  output or a planned exception in one fenced `pr-size` block. If the count is at the cap and the specification
-  planned no exception, stop and split the work before opening the draft.
+- When the standards index lists `pr-slices.md`, count the draft as [Only in zazzles](#only-in-zazzles) says.
 
 ## Preferred Structure
 
@@ -296,7 +251,7 @@ Include:
    - the code stays within the intended scope
    - the touched areas look reasonable from a code-quality and maintainability standpoint
 
-If the validation was already performed by an agent running the `qa-testing` skill or by a human QA process, reuse that evidence and compress it into reviewer-friendly instructions.
+If the validation was already performed by an agent or by a human QA process, reuse that evidence and compress it into reviewer-friendly instructions.
 It is acceptable to group acceptance criteria into meaningful scenarios rather than restating every criterion verbatim, especially when automated tests already provide reliable coverage.
 Keep the fallback structure generic. Use repo templates and `AGENTS.md` to enforce more specific team workflows when present.
 Omit optional subsections entirely when they do not apply to the current PR.
@@ -332,3 +287,14 @@ A PR package is complete when a human reviewer can quickly answer:
 6. If stacked, where does this PR sit and what does it depend on?
 7. What should I review most carefully for scope and code quality?
 8. Are there any review-relevant risks or rollout concerns inside this PR?
+
+## Only in zazzles
+
+- **Title:** a scope label first, as the [PR process](../../../.zazz/standards/pr-process.md#pr-titles--bracketed-scope-labels) says.
+- **Work item:** the contract in `.zazz/specifications/`. Link it, and the GitHub issue if there is one.
+- **Size:** run `go run ./tools/prsize` against the PR's pinned base before opening or updating the draft. Give its summary line
+  beside the slice's planned estimate, and put declared generated output or a planned exception in one fenced `pr-size` block.
+  If the count is at the cap and the specification planned no exception, stop and split the work before opening the draft
+  ([PR slices](../../../.zazz/standards/pr-slices.md)).
+- **Public text:** the repository is public. Write no local paths, secrets or private notes.
+- **After the draft is open:** start [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md).

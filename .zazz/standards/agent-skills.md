@@ -111,7 +111,7 @@ name: zazz-board
 description: "CLI-first companion skill for service-assisted repos that use Zazz Board; use it to create and manage deliverables, tasks, relations, notes, statuses, and file locks through zazzctl, with live OpenAPI as the protocol validation and fallback surface."
 metadata:
   type: rule
-  required_for: ["qa-testing", "spec-builder", "pr-builder"]
+  required_for: ["spec-builder", "pr-builder"]
 ---
 ```
 
@@ -122,7 +122,7 @@ metadata:
 name: zazz-board
 type: rule
 description: "CLI-first companion skill for service-assisted repos that use Zazz Board."
-required_for: ["qa-testing", "spec-builder", "pr-builder"]
+required_for: ["spec-builder", "pr-builder"]
 ---
 ```
 
@@ -178,7 +178,7 @@ Classify each skill before adding or materially expanding it:
 
 | Class | Purpose | Examples in this repository | Admission rule |
 | --- | --- | --- | --- |
-| Methodology workflow | Encodes a Zazz artifact, lifecycle, evidence, or human decision boundary. | `spec-builder`, `spec-driven`, `qa-testing`, `handoff`, `pr-builder`, `conformance` | Keep when the workflow is reusable across repositories and would otherwise be applied inconsistently. |
+| Methodology workflow | Encodes a Zazz artifact, lifecycle, evidence, or human decision boundary. | `spec-builder`, `spec-driven`, `handoff`, `pr-builder`, `conformance` | Keep when the workflow is reusable across repositories and would otherwise be applied inconsistently. |
 | Documentation/process aid | Provides a narrow, repeatable project-governance operation. | `feature-doc-builder`, `architecture-doc-builder`, `proposal-builder`, `standard-builder`, `pr-review`, `doc-check` | Keep it focused on routing, evidence, and outcomes; move long templates to references. |
 | Optional integration companion | Safely connects a declared repository tool, storage surface, or command-line utility to the methodology. | `zazz-board`, `gh-issue`, `gh-stack`, `gh-wiki`, `confluence`, `jira`, `worktree`, `psql`, `sqlcmd` | Activate only when the repo declares or uses that integration; include prerequisites and a no-integration fallback. |
 

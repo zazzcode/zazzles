@@ -185,10 +185,10 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 ### 7. Review and fix
 
-The builder uses [pr-review](../pr-review/SKILL.md) and [pr-feedback-resolution](../pr-feedback-resolution/SKILL.md), by the
-[PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series), and leaves the pull request in draft. It is
-finished before the next one is stacked on it. You are the "author's lead" of that process: you create the issues for
-extensions, take rejected findings to the owner, and tell the owner what is open when the fourth pass still finds something.
+The builder uses [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) and leaves the pull request in draft. It is finished
+before the next one is stacked on it. The builder leads the passes. What goes to the owner goes through you: you create the
+issues for extensions, take rejected findings to the owner, and tell the owner what is open when the last allowed pass still
+finds something.
 
 ### 8. Finish
 

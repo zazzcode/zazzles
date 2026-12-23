@@ -35,9 +35,9 @@ func (b *bundle) capturePublisherAdvisories(f *model.Findings, detail enrichment
 	var installed []publisher.Installed
 	var gaps []publisher.Gap
 	for i, p := range f.Projects {
-		switch p.Status {
-		case "excluded":
-		case "audited":
+		switch {
+		case p.Status == "excluded":
+		case p.Status == "audited" || partlyAudited(p):
 			packages, complete := b.installedPackages(i, f.Scope)
 			installed = append(installed, packages...)
 			if !complete {
@@ -106,6 +106,14 @@ func publisherNotice(c model.PublisherAdvisories, keyed bool) string {
 	return text
 }
 
+// partlyAudited reports a Python project whose inputs were all audited but for some requirement
+// lines. The project counts as failed, although its other packages are known.
+func partlyAudited(p model.Project) bool {
+	return len(p.PythonInputs) > 0 && !slices.ContainsFunc(p.PythonInputs, func(in model.PythonInput) bool {
+		return in.Status != "audited" && in.Status != "partial"
+	})
+}
+
 // installedPackages lists a project's locked packages with their evidence of a public registry.
 // complete is false when the lockfile holds entries the inventory does not list.
 func (b bundle) installedPackages(i int, scope string) (installed []publisher.Installed, complete bool) {
@@ -117,6 +125,7 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 			complete = false
 			continue
 		}
+		complete = complete && in.NotListed == 0
 		// The other reasons leave open which listed version is installed, not whether one is missing.
 		// provenance adds the pins a flat Python input holds beside them.
 		complete = complete && !slices.ContainsFunc(missing, func(reason string) bool {
@@ -192,11 +201,7 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 		defaults := declarations.PublicDefaults
 		if pr.Project.Tool.Name == run.PipAudit {
 			at := slices.IndexFunc(pr.Python, func(e pythonRun) bool { return e.Source == in.Source && e.Scope == in.Scope })
-			var sources [][]byte
-			for _, source := range pr.Python[at].Sources {
-				sources = append(sources, b.Raw[source.Raw.Path])
-			}
-			defaults = defaults && freshness.PinSourcesPublic(sources) && python.PublicDefaults(declarations.Manifest)
+			defaults = defaults && b.pinsPublic(pr.Python[at])
 		}
 		read := python.CopyGraphForProjection(in.Source, in.Data, declarations.Manifest, declarations.Workspaces, defaults, in.Markers, in.Scope)
 		graph = read.Graph

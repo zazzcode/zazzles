@@ -92,10 +92,14 @@ func TestPublisherStateTexts(t *testing.T) {
 		if text.Verdict != "Publishers' own advisories: "+tc.verdict || !strings.HasPrefix(text.Condition, tc.condition) {
 			t.Errorf("%s, %d checked: %s\n%s", tc.state, tc.checked, text.Verdict, text.Condition)
 		}
-		var left strings.Builder
-		writeLeftTable(&left, nil, 0, Header{Publisher: text})
-		if clean := strings.Contains(left.String(), "Nothing is left open."); clean != (tc.state == "done") {
-			t.Errorf("%s, %d checked: %s", tc.state, tc.checked, left.String())
+		h := Header{Publisher: text, Projects: []ProjectHeader{{Dir: ".", Ecosystem: "npm", outcome: projectOutcome{status: "audited"}}}}
+		if clean := outcomes(h, nil); len(clean) != 1 || (clean[0].Text() == "No known advisories found.") != (tc.state == "done") {
+			t.Errorf("%s, %d checked: %+v", tc.state, tc.checked, clean)
+		}
+		h.Projects[0].outcome.advisories = map[string]string{"G": "high"}
+		h.Projects[0].Affected = 1
+		if planned := outcomes(h, []view{{header: h.Projects[0], rows: []Record{{Clears: &Cleared{Copies: 1}}}}}); len(planned) != 1 || strings.HasSuffix(planned[0].Text(), "to confirm.") != (tc.state == "done") {
+			t.Errorf("%s, %d checked, planned: %+v", tc.state, tc.checked, planned)
 		}
 	}
 }

@@ -641,6 +641,176 @@
       ]
     }
   },
+  "support_dates": {
+    "assessed_at": "2026-11-29T12:00:00Z",
+    "sha256": "6eb6692c9018b092fb13616e902bdca31eb3e5ae76ef44841842935ab329f665",
+    "snapshot": {
+      "schema": "zazzles.audit.support-dates/v1",
+      "id": "support-dates-harness",
+      "retrieved": "2026-11-29",
+      "products": [
+        {
+          "name": "django",
+          "url": "https://endoflife.date/django",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:pypi/django"
+            }
+          ],
+          "lines": [
+            {
+              "line": "4.2",
+              "until": "2026-04-07",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "5.2",
+              "until": "2028-04",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.0",
+              "until": "2027-04",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.1",
+              "until": "2027-12",
+              "source": "https://www.djangoproject.com/download/",
+              "checked": "2026-12-23"
+            }
+          ]
+        },
+        {
+          "name": "express",
+          "url": "https://endoflife.date/express",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/express"
+            }
+          ],
+          "lines": [
+            {
+              "line": "3",
+              "until": "2015-07",
+              "source": "https://expressjs.com/en/support/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "4",
+              "until": "2027-12",
+              "source": "https://expressjs.com/en/support/",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "5"
+            }
+          ]
+        },
+        {
+          "name": "nextjs",
+          "url": "https://endoflife.date/nextjs",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/next"
+            }
+          ],
+          "lines": [
+            {
+              "line": "13",
+              "until": "2024-12-21"
+            },
+            {
+              "line": "14",
+              "until": "2025-10-26"
+            },
+            {
+              "line": "15",
+              "until": "2027-01-31",
+              "source": "https://nextjs.org/support-policy",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "16",
+              "until": "2027-10-22"
+            }
+          ]
+        },
+        {
+          "name": "react",
+          "url": "https://endoflife.date/react",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:npm/react"
+            }
+          ],
+          "lines": [
+            {
+              "line": "17"
+            },
+            {
+              "line": "18"
+            },
+            {
+              "line": "19"
+            }
+          ]
+        },
+        {
+          "name": "symfony",
+          "url": "https://symfony.com/releases",
+          "checked": "2026-12-23",
+          "packages": [
+            {
+              "purl": "pkg:composer/symfony/http-foundation"
+            },
+            {
+              "purl": "pkg:composer/symfony/http-kernel"
+            },
+            {
+              "purl": "pkg:composer/symfony/symfony"
+            },
+            {
+              "purl": "pkg:composer/symfony/yaml"
+            }
+          ],
+          "lines": [
+            {
+              "line": "5.4",
+              "until": "2029-02",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "6.4",
+              "until": "2027-11",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "7.4",
+              "until": "2029-11",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            },
+            {
+              "line": "8.2",
+              "until": "2027-07",
+              "source": "https://symfony.com/releases",
+              "checked": "2026-12-23"
+            }
+          ]
+        }
+      ]
+    }
+  },
   "runtime_lifecycle": {
     "schema": "zazzles.audit.runtime-lifecycle/v1",
     "algorithm": "audit-lifecycle-1",
@@ -685,11 +855,11 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "5e0d6e60abc12f5e1d7d0be1ae1bf21d75c2193e10d0dccb3dec95558bbe0e8b"
+    "sha256": "b083b3b0e53f9954d32be94761a1e2d89585d594b9790bbc8666b58a1607cca3"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
-    "sha256": "32810dc6388692170c636828e3b0b09986a94a9b17f5679120c4b3c5cd644591"
+    "sha256": "05d9d2f891d77eb88dbf6893594935f9779b7d485e6d8ced30085daefed07773"
   },
   "limits": [],
   "projects": [

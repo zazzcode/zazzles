@@ -7,7 +7,7 @@ This guide owns contributor and agent operations in the maintained workspace. Re
 
 Native `git worktree` is fully supported. Worktrunk is **optional but recommended**, especially for
 its configured copy hook that carries `.env` and other needed gitignored local files into new
-worktrees. Its commands and hooks are in the [cheat sheet](wt-cheat-sheet.md). Both tools MUST use the same existing `.bare/`
+worktrees. Its commands and hooks are in the [cheat sheet](terminal-cheat-sheet.md#worktrees-with-worktrunk). Both tools MUST use the same existing `.bare/`
 repository and direct sibling checkout paths. Tool defaults do not override this layout.
 
 ## Required Model
@@ -246,7 +246,7 @@ git --git-dir=.bare worktree add feature-rbac -b feature-rbac origin/stage
 Then `cd <repo-container>/feature-rbac` and run the start/resume checks above. Do not use a nested
 or external destination. Native Git does not copy ignored `.env`, local tool configuration or
 handoffs: inspect and copy only the required files deliberately, preserving credentials and existing
-content. Worktrunk users can follow the [optional hook setup](wt-cheat-sheet.md#local-files-and-hooks).
+content. Worktrunk users can follow the [optional hook setup](terminal-cheat-sheet.md#local-files-and-hooks).
 
 ## Deliverables Directory Policy
 
@@ -315,7 +315,7 @@ wt -C <repo-container>/.bare config show
 
 A Worktrunk switch can create a checkout when none exists. For authorized creation, explicitly set a
 direct sibling path and base; verify the resulting checkout before editing. The
-[cheat sheet](wt-cheat-sheet.md) owns commands, local file copying, approval handling and cleanup flags.
+[cheat sheet](terminal-cheat-sheet.md#worktrees-with-worktrunk) owns commands, local file copying, approval handling and cleanup flags.
 Agents MUST NOT use `wt merge` or `wt step push` to integrate into `stage`/`main`; human-reviewed PRs
 are the integration path. Ordinary remote publication uses `git push` from the feature checkout.
 

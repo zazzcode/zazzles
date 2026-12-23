@@ -21,6 +21,77 @@
     }
   ],
   "$defs": {
+    "Support": {
+      "description": "Until when a version's line gets security fixes that are free for everyone. unknown never means supported.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "supported: a stated end more than twelve months away. ending: a stated end within twelve months. ended: the last day has passed, or the source says so. unknown: everything else, with a reason.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "ended",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "Why the status is unknown.",
+          "type": "string",
+          "enum": [
+            "no_policy",
+            "line_not_listed",
+            "no_end_date",
+            "prerelease",
+            "not_a_release",
+            "source_not_public",
+            "not_pinned"
+          ]
+        },
+        "line": {
+          "description": "The release line of the version.",
+          "type": "string",
+          "pattern": "^\\S{1,40}$"
+        },
+        "until": {
+          "description": "Last day (YYYY-MM-DD) or month (YYYY-MM) with security fixes, as the source states it.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(?:-[0-9]{2})?$"
+        },
+        "source": {
+          "description": "Page that states the date.",
+          "type": "string",
+          "pattern": "^https://\\S{1,300}$"
+        },
+        "checked": {
+          "description": "Day that page was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "RecordSupport": {
+      "description": "Until when the version lines of a dependency get security fixes.",
+      "type": "object",
+      "properties": {
+        "installed": {
+          "description": "Support of the installed version.",
+          "$ref": "#/$defs/Support"
+        },
+        "target": {
+          "description": "Support of the target; absent when the record has none.",
+          "$ref": "#/$defs/Support"
+        }
+      },
+      "required": [
+        "installed"
+      ],
+      "additionalProperties": false
+    },
     "ProjectRef": {
       "description": "The project a record belongs to.",
       "type": "object",
@@ -338,7 +409,7 @@
           "type": "boolean"
         },
         "commands": {
-          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies. npm and pnpm commands are confirmed per major version; Yarn commands per Yarn line (1 or 4), which digest.md names in the project's Commands run condition.",
+          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies. npm commands are confirmed per major version, and no pnpm command is confirmed; Yarn commands per Yarn line (1 or 4), which digest.md names in the project's Commands run condition.",
           "type": "array",
           "items": {
             "type": "string"
@@ -379,11 +450,16 @@
           }
         },
         "edits": {
-          "description": "IDs of the other declarations the action also edits: those of the same installed copy, whose commands follow the row's own, and those of another copy that must admit what the action installs, which no command of the row changes.",
+          "description": "IDs of the other declarations the action also edits: those of the same installed copy, whose commands follow the row's own, and those of another copy that must admit what the action installs, which no command of the row changes. Those of another copy come first.",
           "type": "array",
           "items": {
             "type": "string"
           }
+        },
+        "edits_more": {
+          "description": "Declarations cut from the end of edits: more than 20, or so that the record fits 4,096 bytes. Those of the row's own copy are among the other dependency records of the project with the same name and installed version, except a declaration under another name (an alias). A declaration of another package is not found that way either; it is cut only when those of other copies alone do not fit. Omitted when 0.",
+          "type": "integer",
+          "minimum": 0
         },
         "recommendation": {
           "description": "ID of the recommendation in remediation.json the action came from.",
@@ -652,6 +728,10 @@
       "description": "Another target, counted as if it were the only action applied.",
       "type": "object",
       "properties": {
+        "support": {
+          "description": "Support of the alternative's version line. Absent when the bundle did not record it, which does not mean that it is supported.",
+          "$ref": "#/$defs/Support"
+        },
         "kind": {
           "description": "Alternative kind.",
           "type": "string",
@@ -1345,6 +1425,10 @@
         "installed": {
           "description": "Installed version of the dependency's own copy.",
           "type": "string"
+        },
+        "support": {
+          "description": "Support dates, as information. Absent when the bundle did not record them, which does not mean that the versions are supported.",
+          "$ref": "#/$defs/RecordSupport"
         },
         "installed_deprecated": {
           "description": "Whether the installed release is deprecated; absent when unknown.",

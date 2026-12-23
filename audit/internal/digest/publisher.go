@@ -62,7 +62,7 @@ var publisherReasons = []struct{ code, text string }{
 	{"not_on_github", "The repository is not on GitHub"},
 	{"not_public", "Not proven to come from a public registry, so nobody was asked"},
 	{"project_not_audited", "The project was not audited"},
-	{"inventory_incomplete", "The lockfile holds entries that were not checked"},
+	{"inventory_incomplete", "The lockfile or the requirements hold entries that were not checked"},
 }
 
 // NewPublisherText words the check of a bundle.

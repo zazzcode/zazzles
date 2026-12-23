@@ -78,12 +78,7 @@ func TestPublisherReport(t *testing.T) {
 	npmProject(t, target, "marked", "4.0.9", "")
 	out, _ = ingestPublishers(t, recordedPublishers(t).env(), target, [][2]string{{"npm", "."}})
 	want("undecided", texts(out), "The check is not complete: 2 advisories undecided", "GHSA-rrrm-qjm4-v8hf",
-		"No affected copy is left open. The check with the packages' own publishers is not complete.")
-	for file, text := range texts(out) {
-		if strings.Contains(text, "Nothing is left open") {
-			t.Errorf("undecided, %s: reads as clean", file)
-		}
-	}
+		"No known advisories found. The check with the packages' own publishers is not complete.")
 	if text := texts(out)["report.html"]; !strings.Contains(text, "No vulnerable dependencies found in this scope. The check with the packages&#39; own publishers is not complete.") {
 		t.Error("report.html: an empty scope has no note")
 	}
@@ -92,15 +87,20 @@ func TestPublisherReport(t *testing.T) {
 	fixed := filepath.Join(t.TempDir(), "target")
 	npmProject(t, fixed, "undici", "8.14.1", "")
 	out, _ = ingestPublishers(t, recordedPublishers(t).env(), fixed, [][2]string{{"npm", "."}})
-	want("clean", texts(out), "they list no further advisory that affects an installed version.", "Nothing is left open.")
+	want("clean", texts(out), "they list no further advisory that affects an installed version.", "No known advisories found.")
+	for file, text := range texts(out) {
+		if strings.Contains(text, "own publishers were not") || strings.Contains(text, "own publishers is not") {
+			t.Errorf("clean, %s: has a note", file)
+		}
+	}
 
-	// The copies of a Python project are not counted, so a finding there is never "nothing left open".
+	// The copies of a Python project are not counted, so the findings there are named as open.
 	python := filepath.Join(t.TempDir(), "target")
 	uvProject(t, python, "urllib3", "2.8.0")
 	out, _ = ingestPublishers(t, recordedPublishers(t).env(), python, [][2]string{{"python", "."}})
-	want("not counted", texts(out), "listed by the publisher only", "Installed copies were not counted for 1 project, so no copy lines are listed.")
+	want("not counted", texts(out), "listed by the publisher only", "still open.")
 	for file, text := range texts(out) {
-		if strings.Contains(text, "Nothing is left open") || strings.Contains(text, "No affected copy is left open") {
+		if strings.Contains(text, "No known advisories found") {
 			t.Errorf("not counted, %s: reads as clean", file)
 		}
 	}
@@ -114,7 +114,7 @@ func TestPublisherReport(t *testing.T) {
 	input := filepath.Join(target, "audit.json")
 	expect(t, 0, ownEnv(t, recordedPublishers(t).env()), "ingest", "--target", target, "--out", out, "--sources", "osv", "--npm-all", input, "--npm-prod", input)
 	want("absent", texts(out), "Publishers' own advisories: not checked.", "not checked (",
-		"No affected copy is left open. The packages' own publishers were not asked.")
+		"No known advisories found. The packages' own publishers were not asked.")
 	if text := texts(out)["report.html"]; !strings.Contains(text, "The packages' own publishers were not asked.") && !strings.Contains(text, "The packages&#39; own publishers were not asked.") {
 		t.Error("report.html: an empty scope has no note without the check")
 	}

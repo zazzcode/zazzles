@@ -154,26 +154,15 @@ func routeText(r Route) string {
 }
 
 func writeLeftOpen(b *strings.Builder, h Header, views []view, c collapse) {
-	writeLeftTable(b, shownLeft(views, c), len(leftLines(views)), h)
+	writeLeftTable(b, shownLeft(views, c), len(leftLines(views)), outcomes(h, views))
 }
 
-// writeLeftTable writes Left open with the lines given; total is the count of all lines, so an
-// empty table is told apart from nothing left open. It claims that no copy is left open only when
-// every project's copies were counted, and that nothing is only after a complete check with the
-// publishers.
-func writeLeftTable(b *strings.Builder, lines []leftLine, total int, h Header) {
+// writeLeftTable writes Left open: the outcomes, then a table of the lines given. total is the
+// count of all lines, so a table without shown lines is told apart from no line at all.
+func writeLeftTable(b *strings.Builder, lines []leftLine, total int, list []Outcome) {
 	b.WriteString("## Left open\n\n")
-	note := h.Publisher.Note()
-	if n := h.Totals().NotComputed; total == 0 && n > 0 {
-		b.WriteString(strings.TrimSpace("Installed copies were not counted for "+quantity(n, "project")+", so no copy lines are listed. Findings by package: `report.html`. "+note) + "\n\n")
-		return
-	}
-	if total == 0 && note != "" {
-		b.WriteString("No affected copy is left open. " + note + "\n\n")
-		return
-	}
+	writeOutcomes(b, list, false)
 	if total == 0 {
-		b.WriteString("Nothing is left open.\n\n")
 		return
 	}
 	b.WriteString("| ID | Left copies | Controllers | Copies | Worst band | Scope | Route |\n")
@@ -220,6 +209,9 @@ func notShown(views []view, c collapse) []string {
 			}
 		}
 		return n
+	}
+	if c.support {
+		out = append(out, "Support dates by package collapsed: `projects[].support` in `findings.json`.")
 	}
 	if c.publisher {
 		out = append(out, "Publisher advisories by package collapsed: `publisher_advisories` in `findings.json` and `audit query advisories --source publisher`.")

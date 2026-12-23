@@ -61,6 +61,15 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 - Evidence complete: no, 5 limits.
 - Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`.
 
+## Support dates
+
+Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in `findings.json`.
+
+- `.` (pnpm): Status on 2026-11-29, from dates read on or after 2026-11-29.
+  - `next` `13.4.19`: warning, security fixes ended on 2024-12-21. Fix target `15.5.29`: warning, security fixes end on 2027-01-31, within twelve months. Newest release: not known.
+  - `next` `15.0.4`: warning, security fixes end on 2027-01-31, within twelve months. Fix target `15.5.29`: warning, security fixes end on 2027-01-31, within twelve months. Newest release: not known.
+  - 13 other direct dependencies: the end is unknown. That does not mean supported.
+
 ## Runtime lifecycle
 
 - Runtime status: `node` `supported` (1 `supported` of 1 row).

@@ -32,6 +32,7 @@ func (b bundle) inventoryInputs(i int, scope string) []sbom.Input {
 				continue
 			}
 			in.Source, in.Scope, in.Data = entry.Source, entry.Scope, nil
+			in.NotListed = len(entry.NotAudited)
 			if entry.Snapshot != nil {
 				in.Data = b.Raw[entry.Snapshot.Path]
 			}

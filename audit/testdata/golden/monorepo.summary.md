@@ -4,6 +4,8 @@
 
 ## Verdict
 
+Not audited: `services/ml` (python): `requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)`; `tools/gen` (go): `unsupported ecosystem: go`. This is not a clean result.
+
 4 affected copies in computed projects (3 production, 1 development); `services/ml` not computed (unsupported: ecosystem); `tools/gen` not computed (unsupported: ecosystem).
 Planned: 0 cleared by 0 rows. Left: 4 in 4 lines. Code change likely: 0 rows.
 Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; every other row is complete here.
@@ -26,8 +28,8 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 - Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: `clients/web` complete, 4 files, 7 categories; `services/api` complete, 3 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
-- Limits: `repository discovery skipped 2 build, cache, metadata or output directories`; `services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage`; `services/ml (python): directness is unknown from flattened requirements pins`.
-- Other units, not used below: 4 affected package versions; 4 advisories; 4 advisory ID sets; 5 occurrences.
+- Limits: `repository discovery skipped 2 build, cache, metadata or output directories`; `services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage`; `services/ml (python): directness is unknown from flattened requirements pins`; `services/ml (python): 1 requirements line not audited: requirements.txt line 1 (requests, no exact version)`.
+- Other units, not used below: 4 affected package versions; 4 advisories; 4 advisory ID sets; 5 occurrences. Not every project was audited.
 
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 
@@ -46,6 +48,8 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 | 3 | `dep:services/api/package.json:yargs` | `yargs` | `4.8.1` | `4.8.1` | prod | config | 0/0/1/0/0 | none | `-` | 0 | 0 | 1 | 3 | `-` |  |
 
 ## Left open
+
+Not audited: `services/ml` (python): `requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)`; `tools/gen` (go): `unsupported ecosystem: go`. This is not a clean result.
 
 | ID | Left copies | Controllers | Copies | Worst band | Scope | Route |
 | --- | --- | --- | ---: | --- | --- | --- |
@@ -68,6 +72,21 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 - Inconsistent lock edges: 0.
 - Evidence complete: no, 6 limits.
 - Full evidence: `report.html` (Run evidence) and `audit query evidence --bundle <this folder>`.
+
+## Support dates
+
+Until when each version line gets security fixes. This is information: it changes no recommended version. The source page of each date is in `findings.json`.
+
+- `clients/web` (pnpm): Status on 2026-11-29, from dates read on or after 2026-11-29.
+  - `semver` `7.3.7`: end unknown (no source has a date for this package). Fix target `7.5.2`: end unknown (no source has a date for this package). Newest release: not known.
+- `services/api` (npm): Status on 2026-11-29, from dates read on or after 2026-11-29.
+  - `mkdirp` `0.5.1`: end unknown (no source has a date for this package). Fix target `0.5.6`: end unknown (no source has a date for this package). Newest release: not known.
+  - `semver` `7.3.7`: end unknown (no source has a date for this package). Fix target `7.8.6`: end unknown (no source has a date for this package). Newest release: not known.
+  - `yargs` `4.8.1`: end unknown (no source has a date for this package). Fix target `18.2.0`: end unknown (no source has a date for this package). Newest release: not known.
+- `services/ml` (python): Status on 2026-11-29, from dates read on or after 2026-11-29.
+  - The installed versions could not be read from a lockfile or requirements file, so the dates are unknown. 1 requirements line was not audited. The end of any package that it installs is unknown. That does not mean supported.
+- `tools/gen` (go): Status on 2026-11-29, from dates read on or after 2026-11-29.
+  - The installed versions could not be read from a lockfile or requirements file, so the dates are unknown.
 
 ## Runtime lifecycle
 

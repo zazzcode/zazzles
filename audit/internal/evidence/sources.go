@@ -61,8 +61,11 @@ func (s sourceBuilder) detector(i int, scope string) verdict {
 		if s.unstable() {
 			return verdict{stateStale, "inputs_unstable", stepRecapture}
 		}
-		if slices.ContainsFunc(p.PythonInputs, func(input model.PythonInput) bool { return input.Status != "audited" }) {
+		if slices.ContainsFunc(p.PythonInputs, func(input model.PythonInput) bool { return input.Status != "audited" && input.Status != "partial" }) {
 			return verdict{statePartial, "python_input_failed", stepRerunSource}
+		}
+		if slices.ContainsFunc(p.PythonInputs, func(input model.PythonInput) bool { return input.Status == "partial" }) {
+			return verdict{statePartial, "python_lines_not_audited", stepProvideInput}
 		}
 		if len(scopeLibraries(model.ToolLibraries(p.Libraries), scope)) > 0 {
 			return verdict{stateMatches, "", ""}
@@ -83,13 +86,14 @@ func (s sourceBuilder) detector(i int, scope string) verdict {
 }
 
 // suppliesRecords reports whether a project's detector supplied its records: an audited project,
-// or a Python project normalization marked failed because some inputs failed while at least
-// one was audited. That input's records stand and the detector is partial.
+// or a Python project normalization marked failed because of some inputs or lines while at least
+// one input was audited, in full or in part. Those records stand and the detector is partial.
 func suppliesRecords(p model.Project) bool {
 	audited := func(input model.PythonInput) bool { return input.Status == "audited" }
 	notAudited := func(input model.PythonInput) bool { return !audited(input) }
-	return p.Status == "audited" ||
-		p.Status == "failed" && slices.ContainsFunc(p.PythonInputs, audited) && slices.ContainsFunc(p.PythonInputs, notAudited)
+	partial := func(input model.PythonInput) bool { return input.Status == "partial" }
+	return p.Status == "audited" || p.Status == "failed" && (slices.ContainsFunc(p.PythonInputs, partial) ||
+		slices.ContainsFunc(p.PythonInputs, audited) && slices.ContainsFunc(p.PythonInputs, notAudited))
 }
 
 func (s sourceBuilder) unstable() bool {
@@ -169,6 +173,17 @@ func (s sourceBuilder) detectorRow(i int, scope string, v verdict) SourceRow {
 		row.ResponseSHA256, row.ResponseGranularity = text(pass.SHA256), text("pass")
 	default:
 		row.Gaps = append(row.Gaps, "response_absent")
+	}
+	for _, input := range p.PythonInputs {
+		if scope == "prod" && input.Scope == "dev" {
+			continue
+		}
+		for _, line := range input.NotAudited {
+			row.NotAudited = model.AddUnauditedLine(row.NotAudited, line)
+		}
+	}
+	if len(row.NotAudited) != 0 {
+		row.Gaps = append(row.Gaps, "requirement_not_auditable")
 	}
 	slices.Sort(row.Gaps)
 	return row

@@ -48,10 +48,7 @@ func (b *bundle) captureRecommendationInputs(target string, detail enrichmentFla
 			continue
 		}
 		projectDir := filepath.Join(target, pr.Project.Dir)
-		data := pythonDeclarations{PublicDefaults: publicPyPIDefaults(projectDir)}
-		if detail.publisher {
-			data.PublicDefaults = data.PublicDefaults && freshness.PyprojectNamesNoIndex(projectDir)
-		}
+		data := pythonDeclarations{PublicDefaults: publicPyPIDefaults(projectDir) && publicPyproject(projectDir)}
 		if content, err := readBoundDeclaration(root, path.Join(pr.Project.Dir, "pyproject.toml")); err == nil {
 			data.Manifest, _ = python.SanitizeDeclarations(content)
 		}

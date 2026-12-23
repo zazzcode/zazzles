@@ -13,8 +13,8 @@
 {{template "selector"}}<p class="sub">{{if .TargetRevision}}Revision <code>{{.TargetRevision}}</code> · {{end}}<time>{{.GeneratedAt}}</time> · {{.Scope}} scope</p>
 <nav>{{if or .Results.Planned .Results.PackagePlan}}<a href="#actions">Proposed changes ({{.Results.ChangeCount}})</a> <a href="#decisions">Needs a decision ({{.Results.DecisionCount}})</a> {{end}}<a href="#findings">All findings</a> <a href="#runtime">Runtime &amp; platform</a> <a href="#evidence">Evidence</a></nav></header><main>
 {{with .Screen}}<section class="scope" id="verdict">{{template "verdict" $}}<details class="no-print"><summary>Saved verdict</summary><section data-section="verdict">
-{{if and $.Results.PackagePlan (not $.Results.Planned) (not $.Results.Instances)}}<p>Installation coverage is unavailable. See the <a href="#actions">package assessment</a> for the recorded recommendations and limitations.</p>{{else if .Present}}{{range .Verdict}}<p>{{.}}</p>{{end}}
-<div class="scroll"><table><thead><tr>{{range .TableHead}}<th>{{.}}</th>{{end}}</tr></thead><tbody>{{range .Table}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div>
+{{if .Present}}{{range .Verdict}}<p>{{.}}</p>{{end}}
+{{if .Table}}<div class="scroll"><table><thead><tr>{{range .TableHead}}<th>{{.}}</th>{{end}}</tr></thead><tbody>{{range .Table}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div>{{end}}
 {{else}}<p>No digest for this bundle, so affected copies and actions are not stated. The sections below list the findings.</p>{{end}}</section></details></section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><details class="disclosure" id="coverage"><summary>Coverage &amp; limitations<small>{{if $.Results.Partial}}Some upgrade options could not be verified · {{end}}{{if $.CopyDetailsUnavailable}}Installed copy details unavailable · {{end}}Usage and test coverage require verification. {{if not $.Runtimes}}Deployment unverified.{{end}}</small></summary>
 <a href="#run-settings">Run settings</a> · <a href="#limits">Project status and limits</a><h3>Run conditions</h3>
@@ -26,7 +26,7 @@
 <details class="ledger no-print" id="ledger"><summary>{{if and $.Results.PackagePlan (not $.Results.Planned) (not $.Results.Instances)}}Installation records unavailable{{else}}Saved dependency records · {{quantity $.Results.Rows "row"}}{{end}}</summary>
 {{range .Members}}<section class="scope"><h2>Workspace members of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>{{if .YarnScope}}{{template "yarnScopeNote"}}{{end}}
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
-{{range .Rows}}<tr><td><code>{{.Dir}}</code></td><td>{{.Prod}}</td><td>{{.Dev}}</td><td>{{.Exclusive}}</td></tr>{{end}}</tbody></table></div></section>
+{{range .Rows}}<tr><td><code>{{.Dir}}</code></td><td>{{.Prod}}</td><td>{{.Dev}}</td><td>{{.Exclusive}}</td></tr>{{end}}</tbody></table></div>{{with .Note}}<p>{{.}}</p>{{end}}</section>
 {{end}}{{range .Selected}}<section class="scope"><h2>Selected copies of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>{{if .YarnScope}}{{template "yarnScopeNote"}}{{end}}
 <div class="scroll"><table><thead><tr><th>Copy</th><th>Package</th><th>Scope</th><th>Reach</th><th>Other members</th></tr></thead><tbody>
 {{range .Copies}}<tr><td><code>{{.ID}}</code></td><td><code>{{.Name}} {{.Version}}</code></td><td>{{.Scope}}</td><td>{{.Disposition}}</td><td>{{join .OtherMembers ", "}}</td></tr>{{end}}</tbody></table></div></section>
@@ -41,11 +41,11 @@
 {{with .Rows.Rest}}<label class="more-label" for="actions-{{$p}}-more">{{quantity (len .) "more row"}}</label>{{end}}
 {{end}}{{else}}<p>No action table: the digest was not written for this bundle.</p>{{end}}</section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-{{if .LeftNone}}<p>{{with publisherNote $.Findings}}No affected copy is left open. {{.}} See <a href="#publisher-check">Publisher advisories</a>.{{else}}Nothing is left open.{{end}}</p>{{else if .Present}}
+{{if .Present}}{{range .Outcomes}}<p>{{.}}</p>{{end}}
 {{if .Left.Shown}}{{if .Left.Rest}}<input type="checkbox" class="more-toggle" id="left-more">{{end}}<div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
 {{range .Left.Shown}}{{template "leftRow" .}}{{end}}{{range .Left.Rest}}{{template "leftRow" .}}{{end}}</table></div>
 {{with .Left.Rest}}<label class="more-label" for="left-more">{{quantity (len .) "more line"}}</label>{{end}}
-{{end}}{{range .NotShown}}<p class="sub">Not shown: {{.}}</p>{{end}}{{with .LeftUncounted}}<p>Installed copies were not counted for {{quantity . "project"}}, so {{if $.Screen.Left.Shown}}these lines leave out its open items{{else}}no copy lines are listed{{end}}. Package-level items still open are under <a href="#decisions">Needs a decision</a>.</p>{{end}}{{else}}<p>Not stated without a digest.</p>{{end}}</section></details>{{end}}
+{{end}}{{range .NotShown}}<p class="sub">Not shown: {{.}}</p>{{end}}{{if $.Results.PackagePlan}}<p>Audit's assessment of each package is under <a href="#actions">Proposed remediation plan</a>.</p>{{end}}{{else}}<p>Not stated without a digest.</p>{{end}}</section></details>{{end}}
 <style>{{styles}}{{auditStyles}}</style>
 {{template "results" .}}
 <section id="packages" class="scope dataset" data-list="package"><h2>Affected packages</h2>
@@ -96,6 +96,10 @@
 {{if .Recorded}}{{template "runtimeRows" .Rows.Shown}}{{with .Rows.Rest}}<details><summary>{{quantity (len .) "more runtime row"}}</summary>{{template "runtimeRows" .}}</details>{{end}}
 {{with .Limits}}<p>Limits: {{range $i, $l := .}}{{if $i}}, {{end}}<code>{{$l}}</code>{{end}}</p>{{end}}{{else}}<p class="sub">No runtime lifecycle was recorded for this bundle.</p>{{end}}
 </section>{{end}}
+<section class="scope" id="support" data-section="support"><h2>Support dates</h2>
+{{with supportProjects .Projects}}<p class="sub">{{supportIntro}} <code>findings.json</code>.</p>
+{{range .}}<h3><code>{{.Dir}}</code> <small>{{.Ecosystem}}</small></h3><p class="sub">{{.Basis}}</p>{{if .Lines}}<ul>{{$lines := .Lines}}{{range $i, $line := .Lines}}{{if eq $i listCap}}</ul><details><summary>{{quantity (sub (len $lines) listCap) "more package"}}</summary><ul>{{end}}<li>{{$line}}</li>{{end}}</ul>{{if gt (len .Lines) listCap}}</details>{{end}}{{end}}{{with .Rest}}<p>{{.}}</p>{{end}}
+{{end}}{{else}}<p>{{supportNotRecorded}}</p>{{end}}</section>
 <section class="scope" id="maintenance" data-section="maintenance"><h2>Package and runtime maintenance</h2>
 {{range $i, $p := .Projects}}{{with $p.Maintenance}}<h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>{{template "maintenance" .}}{{end}}{{end}}
 {{with .CandidateReport}}{{range planningBlocks .}}{{with .Runtime}}<h3>Runtime baseline · {{.Project}} ({{.Ecosystem}})</h3><ul>{{range runtimeLines .}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}{{end}}
@@ -120,16 +124,16 @@
 <p><a href="{{.Rules}}">Dependency Audit rules</a></p>
 </section>
 <section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
-<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
-{{with .RepositoryTotals}}<ul>
+<p>These units are not used for clears or leaves, which count affected copies.</p>
+{{if .Unchecked}}<p>None counted; not every project was audited.</p>{{else}}{{with .RepositoryTotals}}<ul>
 <li><strong>{{quantity .Advisories.Total "distinct advisory ID"}}</strong> (advisory ID sets as the tools report them, by ordering band) · {{template "counts" .Advisories}}</li>
 <li>By tool severity · {{template "counts" .AdvisoriesByToolSeverity}}</li>
 <li>{{quantity .Records "affected package-version record"}} (distinct package name and version with an advisory)</li>
 <li>{{quantity .Occurrences.Total "advisory occurrence"}} (advisory and package-version pairs)</li>
 {{with .Copies}}<li>{{quantity . "affected installed copy"}}</li>{{end}}
-<li>Production records: {{.RecordsProd}} · {{quantity .AdvisoriesProd "distinct advisory ID"}} · Development-only records: {{.RecordsDev}} · {{quantity .AdvisoriesDev "distinct advisory ID"}}</li>
+<li>{{if or .RecordsProd (ne $.Scope "dev")}}Production records: {{.RecordsProd}} · {{quantity .AdvisoriesProd "distinct advisory ID"}}{{end}}{{if eq $.Scope "all" ""}} · {{end}}{{if or .RecordsDev (ne $.Scope "prod")}}Development-only records: {{.RecordsDev}} · {{quantity .AdvisoriesDev "distinct advisory ID"}}{{end}}</li>
 <li>Records with a fix: {{.RecordsWithFix}} · Records without a fix: {{.RecordsWithoutFix}}</li>
-</ul>{{end}}
+</ul>{{end}}{{end}}
 <p>Native tool count, per project as the native tool prints it, in that tool's unit:</p>{{with .Evidence}}{{$native := capNative .Exposure.Native}}<ul>{{range $native.Shown}}{{template "nativeItem" .}}{{end}}</ul>{{with $native.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}{{template "nativeItem" .}}{{end}}</ul></details>{{end}}{{else}}<p class="sub">Not stated: this bundle has no run evidence.</p>{{end}}
 </section>
 <section class="scope" id="evidence" data-section="evidence"><h2>Evidence</h2>{{template "settings" .}}
@@ -152,7 +156,7 @@
 <h3>Evidence needs</h3><p>Evidence Audit does not observe; the Framework owns it.</p>{{$needs := capNeeds .Needs}}<ul>{{range $needs.Shown}}{{template "needItem" .}}{{end}}</ul>{{with $needs.Rest}}<details><summary>{{len .}} more</summary><ul>{{range .}}{{template "needItem" .}}{{end}}</ul></details>{{end}}
 {{else}}{{with $.EvidenceUnwritten}}<p>Evidence not written: <code>{{.}}</code>. The sections that are never cut exceed the <code>evidence.json</code> file cap; <code>audit query evidence</code> reports the same limit.</p>{{else}}<p>No run evidence was built for this bundle.</p>{{end}}{{end}}</section>
 <details class="no-print"><summary>Supporting records and recommendations</summary><nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
-<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
+<li><a href="#ledger">Saved rows</a></li><li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#runtime">Runtime lifecycle</a></li><li><a href="#support">Support dates</a></li><li><a href="#maintenance">Package and runtime maintenance</a></li>
 <li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#evidence">Run evidence</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
 <section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
 {{with .CandidateReport}}{{$labels := recommendationLabels .}}{{range planningBlocks .}}{{$rt := .Runtime}}{{with .Plan}}<details id="{{planAnchor .Ecosystem .Project}}"><summary>Consolidated plan · {{.Project}} ({{.Ecosystem}})</summary><p>{{planSummaryLine .}}</p>
@@ -213,7 +217,7 @@
 {{with paths .}}{{if .Shortest}}<section class="dependency-paths"><h5>Dependency paths</h5>
 <p>Shortest of {{quantity (add (len .All) .More) "path"}}: <code>{{.Shortest}}</code></p>
 <details><summary>All paths</summary><ul>{{range .All}}<li><code>{{.}}</code></li>{{end}}</ul>{{if .More}}<p>{{quantity .More "more path"}} in <code>findings.json</code>.</p>{{end}}</details></section>{{end}}{{end}}
-{{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
+{{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}{{with .Fix}}{{$target := .Target}}{{range .AboveLastAffected}}<p>{{.ID}}: {{$target}} is above the last affected version {{.Version}}.</p>{{end}}{{end}}
 </details></td></tr></tbody>{{end}}</table></div>
 {{if gt (len .Libraries) listCap}}<label class="more-label" for="{{.ID}}-more">{{pluralize (sub (len .Libraries) listCap) "more library" "more libraries"}}</label>{{end}}
 {{end -}}

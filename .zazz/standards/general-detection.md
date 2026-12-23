@@ -104,7 +104,7 @@ When the scanner changes, the answer-key rows and per-record results of a develo
 acceptance check, never as a design input
 ([series contract §3](../specifications/scan/detection-generalization/contract.md#3-held-out-protocol)). A remediation
 pilot still works through its own scan's baseline, and only a separate evaluator reads the key
-([keep evaluation separate](../../docs/agent/scan-remediation-iterative-improvment-guide.md#keep-evaluation-separate)).
+([keep evaluation separate](../docs/scan-remediation-iterative-improvement-guide.md#keep-evaluation-separate)).
 
 Accept known safe forms instead of listing dangerous ones, from the start. Slices that listed dangerous shapes failed
 review each time on one more shape

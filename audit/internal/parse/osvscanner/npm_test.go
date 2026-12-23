@@ -27,6 +27,13 @@ func TestReadNPM(t *testing.T) {
 			t.Fatalf("row %+v", row)
 		}
 		if len(row.Advisories) > 0 {
+			for i := range row.Advisories {
+				a := &row.Advisories[i]
+				if len(a.ToolRanges) == 0 || a.ToolRanges[0].Expression != a.Affected {
+					t.Errorf("%s: tool ranges %+v", row.Name, a.ToolRanges)
+				}
+				a.ToolRanges = nil
+			}
 			vulnerable[row.Name+"@"+row.Version] = row.Advisories
 		}
 	}

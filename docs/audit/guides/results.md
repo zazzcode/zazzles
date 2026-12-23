@@ -127,6 +127,28 @@ An **affected copy** is one installed instance of a package version affected by
 one or more advisories. Copies of unknown status appear in run conditions and
 are excluded from affected-copy totals.
 
+### What was found and what is open
+
+The **Verdict** and **Left open** sections of `digest.md` and `summary.md`, and the
+**Remediation overview** of `report.html`, say in words what the audit found:
+
+| Text | What it means |
+|---|---|
+| "127 advisories found in 29 package versions: … This report has no step-by-step plan for PHP. All 127 are still open." | Audit counts no installed copies for this project, as for every Python and Composer project. Each advisory counts once. The text names the file that holds the recommendations. `report.html` lists them and says so. |
+| "The plan covers all 7 affected copies. Nothing has been changed yet." | Every counted copy has an action. The copies stay affected until you apply the changes and run Audit again. The text says when the count is incomplete. |
+| A table under **Left open** | The plan leaves these copies affected. |
+| "Not audited: …" or "Not fully audited: …", then "This is not a clean result." | Audit stopped before the project was complete. The text gives the recorded reason. |
+| "No known advisories found." | Every requested project was audited and none has a known advisory. The text says when one of these applies: a scope that was not requested, excluded projects, advisories in pnpm's own packages, or findings of an [image report](../image-os-evidence.md). |
+| "The packages' own publishers were not asked." or "The check with the packages' own publishers is not complete." | An advisory that only a [publisher](../reference/rules/advisories.md#publishers-own-advisories) lists can be missing. The text stands behind "No known advisories found." and "The plan covers all …". |
+
+Counts of copies and their table appear only when Audit found affected copies, and only for the
+scope you requested. `report.html` names the projects that its counts of affected, covered and
+remaining instances do not include.
+
+"No known advisories found." covers the packages that Audit checked. Read **Limits** in the run
+conditions as well. For example, a `requirements.txt` that lists only direct packages leaves the
+packages they need unchecked.
+
 Each project has an ordered table of direct dependencies that reach affected
 copies, a `runtime-prerequisite` row when the runtime must move, and sets of
 refreshes, parent changes or overrides.
@@ -189,12 +211,26 @@ Audit prints commands only for templates confirmed by a manual integration check
 | Tool | Verified templates |
 |---|---|
 | npm 12 | `npm install`, `npm update`, `npm uninstall` and version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'` |
-| pnpm 12 | `pnpm add` and `pnpm remove` |
+| pnpm | none |
+
+A pnpm row has no command on any version. `pnpm add` and `pnpm remove` also bring the whole
+project in line with its files and resolve peers again, so Audit cannot show that a command
+changes only what its row names; the [planning rules](../reference/rules/planning.md#pnpm-commands)
+say what was tried. Edit each manifest the row names and follow the steps of the pnpm card.
+
+Until 2026-12-23 pnpm 12 rows had commands, and they were wrong in many of the same cases. A
+bundle saved before that still holds them, and `audit report` shows a saved bundle as it is. Do
+not run a pnpm command from such a bundle: make its plan again with `audit ingest --raw`.
 
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)
 before writing one yourself. `action.edits`, shown as "Also edit" in `digest.md`, lists the
-other declarations the same action changes; edit each of them too.
+other declarations the same action changes; edit each of them too. It holds up to 20 of them, and
+`action.edits_more` counts the rest. Find those among the project's other dependency records with
+the same `name` and `installed` version. Two kinds are not found that way, so check the lockfile
+afterwards: a declaration under another name (an alias), and a declaration of another package.
+Declarations of other packages come first in the list, so one is missing only when they alone do
+not fit.
 
 | Reason | What to do |
 |---|---|

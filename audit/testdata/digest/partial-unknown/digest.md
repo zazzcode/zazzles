@@ -1,7 +1,7 @@
 # Dependency audit digest
 
 `zazzles.audit.digest/v1` · generated `2026-12-08T00:00:00Z` · audit `dev` · evaluator `5`
-Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it, except where it names advisories.
+Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
@@ -29,6 +29,10 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.
 - Other units, not used below: 0 affected package versions; 5 advisories; 0 advisory ID sets; 0 occurrences.
+
+## Support ends within twelve months or is unknown
+
+- Support dates were not recorded in this bundle. That does not mean that the versions are supported.
 
 ## Actions in order: `.` (npm, `package.json`)
 

@@ -1,7 +1,7 @@
 # Dependency audit digest
 
 `zazzles.audit.digest/v1` · generated `2026-12-12T00:00:00Z` · audit `dev` · evaluator `13`
-Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it, except where it names advisories.
+Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.
 
@@ -29,6 +29,14 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 - Limits: none.
 - Other units, not used below: 2 affected package versions; 2 advisories; 2 advisory ID sets; 2 occurrences.
 
+## Support ends within twelve months or is unknown
+
+Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
+
+- `.` (npm): Status on 2026-12-12, from dates read on or after 2026-11-29.
+  - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zz-easy`, `zz-hard`.
+  - 2 other direct dependencies: the end is unknown. That does not mean supported.
+
 ## Actions in order: `.` (npm, `package.json`)
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
@@ -45,7 +53,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 
 ## Left open
 
-No affected copy is left open. The packages' own publishers were not asked.
+The plan covers all 2 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm. The packages' own publishers were not asked.
 
 ## Not shown
 

@@ -7,13 +7,13 @@
 ## Digest and dependency records
 
 `digest.md` (format `zazzles.audit.digest/v1`) and `dependencies.jsonl` are built from
-`findings.json`, `remediation.json`, the saved lockfile and the saved candidate inputs, so
-`ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
+`findings.json`, `remediation.json`, the saved lockfile, the saved candidate inputs and the saved support
+dates, so `ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
 per line, each valid against
 [`zazzles.audit.dependency.v1.schema.json`](../schema/zazzles.audit.dependency.v1.schema.json).
-A record has a 4,096-byte budget for fields other than the workspace member lists.
+A record has a 4,096-byte budget for fields other than the workspace member lists and the support dates.
 `other_members`, `clears.members`, `leaves.members` and `group.members` can extend the
-whole line to 64 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
+whole line to 64 KiB, and the support dates can add at most 8 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
 records by ID, then `residual-group` records by ID.
 
 Records describe installed copies, which npm, pnpm and Yarn graphs give. A Yarn copy is one
@@ -21,13 +21,14 @@ locked resolution, located as `name@version`. A Yarn record has its action, as a
 record does, with `commands` for the project's Yarn line where a recorded run of real Yarn
 confirmed the template, and `command_reason` otherwise; digest.md names the line
 ([Yarn commands](rules/planning.md#yarn-commands)).
-A Composer or Python project has no copy rows: the digest marks its copies not computed, and its plan is in
+A Composer or Python project has no copy rows: the digest marks its copies not computed and
+counts its advisories instead ([what is open](../guides/results.md#what-was-found-and-what-is-open)). Its plan is in
 `remediation.json`, as `candidates[].plan` when recommendations were computed and as
 `candidates[].groups` for flat Python requirements.
 
 | Kind | ID | Kind-specific object |
 | --- | --- | --- |
-| `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
+| `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `support`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
 | `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `fallback`, `fallback_eol`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
 | `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
@@ -50,10 +51,11 @@ Action records can also include `other_members` when a workspace selection appli
 | `project` | `dir`, `ecosystem`, `tool`, `manifest` |
 | `affected` | `copies`, `by_band`, `prod`, `dev`, `unknown`, `shared` |
 | `advisories` | `ids`, `more`, `kev`, `epss_max` |
-| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `edits`, `recommendation` |
+| `action` | `class`, `target`, `change`, `manifest_edit`, `commands`, `commands_more`, `command_reason`, `cwd`, `requires`, `with`, `edits`, `edits_more`, `recommendation` |
 | `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |
+| `support` | `installed`, and `target` when the record has one; each entry of `alternatives` has its own `support`. A dependency that a `set` updates has no `target`. Neither has a `remove-unused` one, though its `fallback` can propose a version. `projects[].support.packages[].proposed` in `findings.json` has the dates of both. The fields are those of the [support dates](../findings-schema.md#support-dates) in `findings.json`. Without `support`, the bundle did not record the dates |
 
 ### Reading shortened records
 
@@ -191,7 +193,7 @@ discriminated by `kind`:
 | `kind` | Document |
 | --- | --- |
 | `pair` | `comparisons[]` holds one comparison, role `pair` |
-| `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each computed on its own; no field adds counts across them |
+| `chain` | `comparisons[]` holds `parent_step`, `immediate` and `full_stack`, each its own comparison; no field adds counts across them. A `full_stack` clear can rest on both steps after a [runtime change](compare.md#comparison-evidence) |
 | `tracking` | A lookup: `query`, `alias_coverage` (`complete` or `incomplete`) and, per comparison, `role`, `comparison_id`, `status`, `binding`, `clearance_claim`, the matching `advisories` (each with `matched_by`: `id`, `alias` or `library`), `libraries`, `units` and the `rows` of matched `new` advisories |
 
 `complete` is true when both sides' run evidence is complete and no actionable `limits` code

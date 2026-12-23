@@ -18,6 +18,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/support"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
 )
 
@@ -26,6 +27,10 @@ var fixedTime = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 // harnessSchedulePath is the embedded snapshot with the harness id and a retrieval date of
 // fixedTime's day, so goldens carry neither schedule_future nor the real snapshot's identity.
 const harnessSchedulePath = "../testdata/runtime/schedules/harness.json"
+
+// harnessSupportPath holds a few products of the real support dates, so a refresh of those does
+// not change the goldens.
+const harnessSupportPath = "../testdata/support/harness.json"
 
 // The test harness evaluates fresh assessments on the harness snapshot.
 func init() {
@@ -41,6 +46,14 @@ func init() {
 		panic(err)
 	}
 	embeddedSnapshot = func() *freshness.Snapshot { return harness }
+	if data, err = os.ReadFile(harnessSupportPath); err != nil {
+		panic(err)
+	}
+	dates, err := support.Load(data)
+	if err != nil {
+		panic(err)
+	}
+	embeddedSupport = func() *support.Snapshot { return dates }
 }
 
 func testEnv() Env {

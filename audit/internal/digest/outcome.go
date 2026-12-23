@@ -1,0 +1,489 @@
+package digest
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// Outcome is one paragraph that says what the report found and what is still open.
+type Outcome struct {
+	// Found, NoPlan and Open are the paragraph's parts in order. NoPlan is set only when the
+	// digest has no plan for the advisories Found counts; report.html, which lists package
+	// recommendations for such projects, words that part itself.
+	Found, NoPlan, Open string
+	// Counted marks the paragraph about copies the verdict's numbers already state.
+	Counted bool
+	// Projects are the projects NoPlan speaks of.
+	Projects []ProjectHeader
+}
+
+// Text is the paragraph as digest.md and summary.md write it.
+func (o Outcome) Text() string {
+	return strings.Join(slices.DeleteFunc([]string{o.Found, o.NoPlan, o.Open}, func(s string) bool { return s == "" }), " ")
+}
+
+// projectOutcome is what a project's findings say apart from its installed copies.
+type projectOutcome struct {
+	// status and reason are the project's audit status and the reason Audit recorded.
+	status, reason string
+	// some is set when a project that was not audited still has results from part of its inputs.
+	some bool
+	// advisories holds each advisory's primary ID with its strongest band.
+	advisories map[string]string
+	// versions holds each affected package version once.
+	versions map[string]bool
+	// recommended is set when remediation.json holds a recommendation for the project.
+	recommended bool
+}
+
+// maxOutcomeProjects bounds the projects a paragraph names and maxReason a reason's length, so
+// the paragraphs stay small in a repository with many projects.
+const (
+	maxOutcomeProjects = 5
+	maxReason          = 300
+)
+
+func newProjectOutcome(in Input, p model.Project) projectOutcome {
+	o := projectOutcome{status: p.Status, reason: p.Reason, advisories: map[string]string{}, versions: map[string]bool{},
+		some: len(p.Libraries) > 0 || slices.ContainsFunc(p.PythonInputs, func(i model.PythonInput) bool { return i.Status == "audited" || i.Status == "partial" })}
+	ordered := model.EnrichedDetails(in.Findings.AdvisoryDetails)
+	for _, l := range p.Libraries {
+		for _, a := range l.Advisories {
+			band := a.Severity
+			if ordered {
+				band = model.AdvisoryBand(a)
+			}
+			o.advisories[a.ID()] = worse(o.advisories[a.ID()], normalBand(band))
+			o.versions[p.Ecosystem+"\x00"+l.Name+"\x00"+l.Version] = true
+		}
+	}
+	if _, c := companionFor(in, p); c != nil {
+		o.recommended = c.Plan != nil && len(c.Plan.Actions) > 0 || len(c.Groups) > 0 || c.Recommendations != nil && len(*c.Recommendations) > 0
+	}
+	return o
+}
+
+// uncounted reports whether the project has advisories but no affected copy the digest can
+// plan for: its copies were not computed, or none could be matched to an advisory.
+func (p ProjectHeader) uncounted() bool {
+	return len(p.outcome.advisories) > 0 && (p.State == stateNoCopies || p.Affected == 0)
+}
+
+// LeftOut reports whether counts of installed copies say nothing about the project.
+func (p ProjectHeader) LeftOut() bool { return p.uncounted() || p.NothingChecked() }
+
+// NothingChecked reports whether the project was requested, was not audited and has no advisory
+// from a part of its inputs, so a zero for it is not a count.
+func (p ProjectHeader) NothingChecked() bool {
+	return !slices.Contains([]string{"", "audited", "excluded"}, p.outcome.status) && len(p.outcome.advisories) == 0
+}
+
+// incomplete reports whether a requested project was not audited, or may be missing.
+func (h Header) incomplete() bool {
+	return h.DiscoveryIncomplete || !slices.ContainsFunc(h.Projects, func(p ProjectHeader) bool { return p.outcome.status == "audited" }) ||
+		slices.ContainsFunc(h.Projects, func(p ProjectHeader) bool { return p.outcome.status != "audited" && p.outcome.status != "excluded" })
+}
+
+func (h Header) uncounted() bool { return slices.ContainsFunc(h.Projects, ProjectHeader.uncounted) }
+
+// countsAdvisories reports whether the text counts advisories beside affected copies.
+func (h Header) countsAdvisories() bool {
+	return h.uncounted() || len(h.Publisher.Found) > 0 || len(h.Publisher.Undecided) > 0
+}
+
+// outcomes says, for the whole report, which advisories have no plan, whether the plan covers
+// every counted copy, what was not audited, and that nothing was found. Rule: "No known
+// advisories found" stands alone only when every requested project was audited and every package was
+// checked with its own publisher.
+func outcomes(h Header, views []view) []Outcome {
+	var requested, open, unaudited []ProjectHeader
+	excluded, clean := 0, 0
+	for _, p := range h.Projects {
+		if p.outcome.status == "excluded" {
+			excluded++
+			continue
+		}
+		requested = append(requested, p)
+		if p.uncounted() {
+			open = append(open, p)
+		}
+		if p.outcome.status != "audited" {
+			unaudited = append(unaudited, p)
+		} else if len(p.outcome.advisories) == 0 {
+			clean++
+		}
+	}
+	several := len(requested) > 1
+	var out []Outcome
+	if len(open) > 0 {
+		out = append(out, uncountedOutcome(h, open, several))
+	}
+	out = append(out, plannedOutcomes(h, views, several)...)
+	if len(unaudited) > 0 {
+		out = append(out, Outcome{Found: unauditedText(unaudited, several)})
+	}
+	if h.DiscoveryIncomplete {
+		out = append(out, Outcome{Found: "Audit did not cover the whole repository. The limits in the run conditions say what is missing. This is not a clean result."})
+	}
+	switch {
+	case len(requested) == 0:
+		out = append(out, Outcome{Found: "Not audited: Audit found no project to audit. This is not a clean result."})
+		if excluded > 0 {
+			out[len(out)-1].Found = "Not audited: every project is outside the requested ecosystems. This is not a clean result."
+		}
+	case clean == len(requested) && !h.DiscoveryIncomplete:
+		out = append(out, Outcome{Found: cleanText(h, excluded, "")})
+	case clean == len(requested):
+		out = append(out, Outcome{Found: cleanText(h, excluded, "the "+pluralWas(clean, "project that was", "projects that were")+" audited")})
+	case clean > 0:
+		out = append(out, Outcome{Found: cleanText(h, excluded, pluralWas(clean, "other project", "other projects"))})
+	}
+	// A plan for every counted copy would read as complete too. One sentence with the note is enough.
+	if note := h.Publisher.Note(); clean == 0 && note != "" {
+		for i := len(out) - 1; i >= 0; i-- {
+			if out[i].Counted {
+				out[i].Found += " " + note
+				break
+			}
+		}
+	}
+	return out
+}
+
+// cleanText is the clean statement for the projects named, or for the whole report when none
+// is named. It names what the statement leaves out: the other scope, projects outside the
+// requested ecosystems, advisories in the package manager's own packages and the findings of an
+// imported image report.
+func cleanText(h Header, excluded int, projects string) string {
+	own := model.ManagerAdvisories(h.Limits)
+	limited := h.imageFindings > 0 || h.imageIncomplete || own > 0
+	text, note := "No known advisories found", scopeNote(h.Scope)
+	switch h.Scope {
+	case "prod":
+		text += " in production packages"
+	case "dev":
+		text += " in development packages"
+	}
+	switch {
+	case projects != "" && note != "":
+		text += " of " + projects
+	case projects != "":
+		text += " in " + projects
+	case limited && note != "":
+		text += " of the projects"
+	case limited:
+		text += " in the projects' packages"
+	}
+	text += "." + note
+	if excluded > 0 {
+		text += " " + pluralWas(excluded, "project is", "projects are") + " outside the requested ecosystems and not audited."
+	}
+	if own > 0 {
+		text += " Audit also found " + quantity(own, "advisory") + " in the package manager's own packages."
+	}
+	if h.imageFindings > 0 {
+		text += " The image check lists " + quantity(h.imageFindings, "finding") + " in OS packages, in `findings.json`."
+	}
+	if h.imageIncomplete {
+		text += " The image check is incomplete. This is not a clean result."
+	}
+	if open := h.Publisher.Note(); open != "" {
+		text += " " + open
+	}
+	return text
+}
+
+// scopeNote says which packages were not requested, so no text or zero stands for them.
+func scopeNote(scope string) string {
+	switch scope {
+	case "prod":
+		return " Development packages were not requested."
+	case "dev":
+		return " Production packages were not requested."
+	}
+	return ""
+}
+
+// scopeRequested reports whether a count of the scope is shown: a zero only when it was requested.
+func scopeRequested(requested, scope string, n int) bool {
+	return n > 0 || scope != "unknown" && (scope == requested || requested != "prod" && requested != "dev")
+}
+
+// ScopeSplit words the counts per scope. Every report sentence with copy counts uses it, so none
+// has a zero for a scope that was not requested.
+func ScopeSplit(requested string, scopes map[string]int) string {
+	var parts []string
+	for _, s := range []struct{ scope, noun string }{{"prod", "production"}, {"dev", "development"}, {"unknown", "of unknown scope"}} {
+		if n := scopes[s.scope]; scopeRequested(requested, s.scope, n) {
+			parts = append(parts, strconv.Itoa(n)+" "+s.noun)
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+// imageOutcome counts the findings of the imported image reports and says whether one of them
+// could not be read completely.
+func imageOutcome(f model.Findings) (findings int, incomplete bool) {
+	if f.Platform == nil || f.Platform.ImageOS == nil {
+		return 0, false
+	}
+	for _, s := range f.Platform.ImageOS.Subjects {
+		findings += len(s.Findings)
+		incomplete = incomplete || s.Status != model.ImageOSAssessed
+	}
+	return findings, incomplete || len(f.Platform.ImageOS.Issues) > 0
+}
+
+// uncountedOutcome counts the advisories of the projects without a plan, each once.
+func uncountedOutcome(h Header, projects []ProjectHeader, several bool) Outcome {
+	advisories, versions, bands := map[string]string{}, map[string]bool{}, map[string]int{}
+	var labels []string
+	var recommended []ProjectHeader
+	for _, p := range projects {
+		for id, band := range p.outcome.advisories {
+			advisories[id] = worse(advisories[id], band)
+		}
+		for version := range p.outcome.versions {
+			versions[version] = true
+		}
+		label := noPlanLabel(p)
+		if !slices.Contains(labels, label) {
+			labels = append(labels, label)
+		}
+		if p.outcome.recommended {
+			recommended = append(recommended, p)
+		}
+	}
+	for _, band := range advisories {
+		bands[band]++
+	}
+	var split []string
+	for _, band := range Bands {
+		if n := bands[band]; n > 0 {
+			name := band
+			if band == "unknown" {
+				name = "of unknown severity"
+			}
+			split = append(split, strconv.Itoa(n)+" "+name)
+		}
+	}
+	found := quantity(len(advisories), "advisory") + " found in " + quantity(len(versions), "package version")
+	if several {
+		found += " of " + projectNames(projects)
+	}
+	o := Outcome{Found: found + ": " + strings.Join(split, ", ") + "." + scopeNote(h.Scope),
+		Projects: projects, NoPlan: "This report has no step-by-step plan for " + andList(labels) + ".", Open: "It is still open."}
+	switch {
+	case len(advisories) == 2:
+		o.Open = "Both are still open."
+	case len(advisories) > 2:
+		o.Open = fmt.Sprintf("All %d are still open.", len(advisories))
+	}
+	switch {
+	case h.companionUnread:
+		o.Open += " Audit's recommendations could not be read: `remediation.json` is missing or was changed. The advisories are in `findings.json`."
+	case len(recommended) == 0:
+		o.Open += " Audit recorded no recommendation for " + pluralIt(len(advisories)) + ". The advisories are in `findings.json`."
+	case len(recommended) == len(projects):
+		o.Open += " Audit's recommendations are in `remediation.json`."
+	default:
+		o.Open += " Audit's recommendations for " + projectNames(recommended) + " are in `remediation.json`. All advisories are in `findings.json`."
+	}
+	return o
+}
+
+func pluralIt(n int) string {
+	if n == 1 {
+		return "it"
+	}
+	return "them"
+}
+
+// noPlanLabel names what the report has no plan for: a language Audit counts no copies of, or
+// a Node project with the reason its copies are missing.
+func noPlanLabel(p ProjectHeader) string {
+	name := ecosystemName(p.Ecosystem)
+	if !model.NodeEcosystem(p.Ecosystem) {
+		return name
+	}
+	if p.State == stateNoCopies {
+		return name + " (copies not computed: " + span(p.Reason) + ")"
+	}
+	return name + " (Audit could not tell which installed copies are affected)"
+}
+
+func ecosystemName(ecosystem string) string {
+	switch ecosystem {
+	case "python":
+		return "Python"
+	case "php":
+		return "PHP"
+	case model.EcosystemYarn:
+		return "Yarn"
+	}
+	return codeText(ecosystem)
+}
+
+// plannedOutcomes speaks for the counted copies when no line of Left open does: once for the
+// whole projects and once for those shown through a member selection.
+func plannedOutcomes(h Header, views []view, several bool) []Outcome {
+	var whole, selected []view
+	for _, v := range views {
+		if v.header.Selection != nil && v.header.Selection.Counts != nil {
+			selected = append(selected, v)
+		} else {
+			whole = append(whole, v)
+		}
+	}
+	return append(coveredOutcome(h, whole, several, false), coveredOutcome(h, selected, several, true)...)
+}
+
+func coveredOutcome(h Header, views []view, several, selection bool) []Outcome {
+	total, planned, unknown, outside, emptyOutside := 0, 0, 0, 0, 0
+	var projects, unselected []ProjectHeader
+	var partial []string
+	for _, v := range views {
+		p := v.header
+		affected, _, _ := p.decisionCounts()
+		if affected == 0 {
+			if p.Affected > 0 {
+				unselected = append(unselected, p)
+				emptyOutside += p.Affected
+			}
+			continue
+		}
+		if selection {
+			outside += p.Selection.Outside
+		}
+		unknown += p.Unknown
+		for _, reason := range p.Partial {
+			if !slices.Contains(partial, reason) {
+				partial = append(partial, reason)
+			}
+		}
+		total += affected
+		projects = append(projects, p)
+		for _, r := range v.rows {
+			if r.Clears != nil {
+				planned += r.Clears.Copies
+			}
+		}
+	}
+	var out []Outcome
+	if total > 0 && planned == total {
+		text := "The plan covers all " + quantity(total, "affected copy")
+		if total == 1 {
+			text = "The plan covers the 1 affected copy"
+		}
+		if selection {
+			text += " in the selection"
+		}
+		if several {
+			text += " of " + projectNames(projects)
+		}
+		if unknown > 0 || len(partial) > 0 {
+			var gaps []string
+			if unknown > 0 {
+				gaps = append(gaps, pluralWas(unknown, "copy has", "copies have")+" unknown status")
+			}
+			if len(partial) > 0 {
+				gaps = append(gaps, "some copies could not be checked ("+strings.Join(spans(partial), ", ")+")")
+			}
+			text += " that Audit could count. The count is incomplete: " + strings.Join(gaps, " and ")
+		}
+		text += "."
+		if outside > 0 {
+			text += " " + outsideText(outside)
+		}
+		out = append(out, Outcome{Found: text + scopeNote(h.Scope) + " Nothing has been changed yet. Run Audit again after the work to confirm.", Counted: true})
+	}
+	if len(unselected) > 0 {
+		text := "No affected copy is in the selection"
+		if several {
+			text += " of " + projectNames(unselected)
+		}
+		out = append(out, Outcome{Found: text + ". " + outsideText(emptyOutside)})
+	}
+	return out
+}
+
+func outsideText(n int) string {
+	return "Outside it, " + pluralWas(n, "affected copy is", "affected copies are") + " still open."
+}
+
+// unauditedText names the projects that were not audited, with the reason Audit recorded, apart
+// from those with results from a part of their inputs.
+func unauditedText(projects []ProjectHeader, several bool) string {
+	var none, part []ProjectHeader
+	for _, p := range projects {
+		if p.outcome.some {
+			part = append(part, p)
+		} else {
+			none = append(none, p)
+		}
+	}
+	text := ""
+	for _, group := range []struct {
+		head     string
+		projects []ProjectHeader
+	}{{"Not audited", none}, {"Not fully audited", part}} {
+		if len(group.projects) == 0 {
+			continue
+		}
+		var parts []string
+		for _, p := range group.projects[:min(len(group.projects), maxOutcomeProjects)] {
+			reason := p.outcome.reason
+			if reason == "" {
+				reason = p.outcome.status
+			}
+			if r := []rune(reason); len(r) > maxReason {
+				reason = string(r[:maxReason]) + "…"
+			}
+			line := span(reason)
+			if several {
+				line = projectNames([]ProjectHeader{p}) + ": " + line
+			}
+			parts = append(parts, line)
+		}
+		if extra := len(group.projects) - len(parts); extra > 0 {
+			parts = append(parts, quantity(extra, "more project"))
+		}
+		text += group.head + ": " + strings.Join(parts, "; ") + ". "
+	}
+	return text + "This is not a clean result."
+}
+
+// ProjectNames names projects as the outcomes do.
+func ProjectNames(projects []ProjectHeader) string { return projectNames(projects) }
+
+// projectNames lists projects as "`dir` (ecosystem)", the first maxOutcomeProjects of them.
+func projectNames(projects []ProjectHeader) string {
+	var names []string
+	for _, p := range projects[:min(len(projects), maxOutcomeProjects)] {
+		names = append(names, span(p.Dir)+" ("+codeText(p.Ecosystem)+")")
+	}
+	if extra := len(projects) - len(names); extra > 0 {
+		names = append(names, quantity(extra, "more project"))
+	}
+	return andList(names)
+}
+
+func andList(items []string) string {
+	if len(items) < 2 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
+}
+
+// writeOutcomes writes each paragraph; the verdict leaves out the one its numbers state.
+func writeOutcomes(b *strings.Builder, list []Outcome, verdict bool) {
+	for _, o := range list {
+		if !verdict || !o.Counted {
+			b.WriteString(o.Text() + "\n\n")
+		}
+	}
+}

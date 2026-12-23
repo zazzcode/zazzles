@@ -29,7 +29,9 @@ func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 func applyHandlerPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	helpers := unreadHelpers(use)
 	limits := append(analysis.UnreadAround(use), helpers...)
-	applyFamilyPolicy(judgeUnread(judgeUnreadAround(use), helpers), a)
+	judged, _ := judgedOutput(judgeUnread(judgeUnreadAround(use), helpers), a)
+	applyFamilyPolicy(judged, a)
+	settleRenderOutput(use, a)
 	if len(limits) == 0 {
 		return
 	}

@@ -641,3 +641,44 @@ func TestComparePublisher(t *testing.T) {
 		t.Errorf("a comparison of a changed file: exit %d %s", got.code, got.stdout)
 	}
 }
+
+// A publisher raises the target above the last version OSV knows as affected, which settles the audit
+// tool's advisory there. When the publisher leaves every release open, nothing is settled.
+func TestPublisherAndLastAffected(t *testing.T) {
+	parallel(t)
+	for _, tc := range []struct{ entry, unresolved, above string }{
+		{"", "", "GHSA-2222-3333-4444"}, {">=2.12.0", "G1 GHSA-2222-3333-4444", ""},
+	} {
+		const id = "GHSA-2222-3333-4444"
+		l := publisherRecord("example", "2.1.0", "G1", "<2.12.0", "2.12.0", model.Fix{Available: true, Package: "example", Target: "2.5.0", Source: "tool", Unresolved: []string{id}})
+		l.Advisories = append(l.Advisories, model.Advisory{IDs: []string{id}, ToolRanges: []model.ToolRange{{Expression: "<=2.10.1"}}, Affected: "<=2.10.1", Enrichment: &model.Enrichment{
+			OSV: &model.OSVDetail{ID: id, Affected: []model.OSVAffected{{Ecosystem: "npm", Package: "example",
+				Ranges: []model.OSVRange{{Type: "SEMVER", Events: []model.OSVRangeEvent{{Introduced: "0"}, {LastAffected: "2.10.1"}}}}}}}}})
+		f := model.Findings{PublisherAdvisories: &model.PublisherAdvisories{}, Projects: []model.Project{{Ecosystem: "npm", Libraries: []model.Library{l}}}}
+		if tc.entry != "" {
+			f.Projects[0].Libraries = append(f.Projects[0].Libraries, publisherRecord("example", "2.13.0", id, tc.entry, "", model.Fix{}))
+		}
+		settleFixes(&f, nil)
+		fix, above := f.Projects[0].Libraries[0].Fix, ""
+		for _, a := range fix.AboveLastAffected {
+			above += a.ID
+		}
+		if tc.entry == "" && fix.Target != "2.12.0" || strings.Join(fix.Unresolved, " ") != tc.unresolved || above != tc.above {
+			t.Errorf("%s: %+v", tc.entry, fix)
+		}
+	}
+}
+
+// A requirements line that Audit cannot check leaves the others checked, and the check incomplete.
+func TestPublisherPartlyAudited(t *testing.T) {
+	parallel(t)
+	_, out := checkInputs(t, recordedPublishers(t).env(), map[string]string{"a.json": `{"dependencies":[],"fixes":[]}`,
+		"requirements.txt": "urllib3==2.8.0\nown @ git+https://git.example.com/own.git\n"}, "--pip-all", ".=a.json")
+	f := findings(t, out)
+	if l := f.Projects[0].Libraries; len(l) != 1 || l[0].Fix.Target != "2.8.1" {
+		t.Errorf("libraries: %+v", l)
+	}
+	if c := f.PublisherAdvisories; c.State != "partial" || c.PackagesChecked != 1 || len(c.NotChecked) != 1 || c.NotChecked[0].Reason != "inventory_incomplete" {
+		t.Errorf("check: %+v", c)
+	}
+}

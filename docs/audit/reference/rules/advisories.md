@@ -147,6 +147,28 @@ recomputes the library target from the highest minimum and saves its provenance.
 **Why.** A patch or affected-version bound can help explain an issue, while an exact applicable release
 is required for an actionable upgrade target.
 
+### Last affected version
+
+Some advisories name no fixed release, only the last version that is affected. Audit then reads the OSV
+record of the advisory and of every alias. A release above that last version is outside the advisory. The same
+rule holds for every ecosystem and for `audit compare`.
+
+Example: PyJWT 2.1.0 has CVE-2025-45768. No record names a fix, but the record of its alias ends the
+range at 2.10.1. The target 2.15.0 settles it, and the report says: "2.15.0 is above the last affected
+version 2.10.1".
+
+The advisory stays unresolved when a range has no end, when an alias cannot be read or is withdrawn, when a
+range leaves out the installed version, or when the audit tool itself reports the target as affected. An audit
+tool other than pip-audit must also give a range that Audit can read, in all its records of the advisory. A
+later `audit enrich` reads these records under `raw/`. Without them it settles no advisory of such a tool.
+`audit compare` does not decide such an advisory when OSV-Scanner audited a Python project.
+
+**What we recommend.** Read what the advisory is about. When the weakness lies in how the application uses the package, such as
+a key that is too short, a newer version alone does not remove it. Check the application's own setting too.
+
+**Why.** Without this rule such an advisory stays open after a complete upgrade. With a looser rule, a missing
+record could hide a version that is still affected.
+
 ### Offline and cached results
 
 Audit reuses responses from the [shared cache](../../advisory-sources.md#shared-cache) outside the output directory:

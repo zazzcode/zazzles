@@ -59,8 +59,9 @@ Audit discovers Python project directories and selects the tool from the files p
   labels scope using file names and includes. Requirements alongside a supported lockfile
   are listed as skipped.
 
-Both tools read validated inputs with dependency resolution disabled. An unpinned or unsafe
-input leaves coverage incomplete. A project with only Python metadata appears as
+Both tools read validated inputs with dependency resolution disabled. In a requirements
+file, Audit checks every exact pin and lists each other line, with its file and line number, as not
+audited. Such a line, or an unsafe input, leaves coverage incomplete. A project with only Python metadata appears as
 `no_lockfile`. Audit keeps findings from completed inputs when another input fails.
 [Python setup](install-tools.md#python) · [Python rules](reference/rules/ecosystems.md#python)
 

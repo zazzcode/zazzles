@@ -35,12 +35,41 @@ type screen struct {
 	Order      template.HTML
 	Projects   []actionProject
 	Left       capped[leftRow]
-	LeftNone   bool
-	// LeftUncounted is the number of projects whose installed copies were not computed, so
-	// Left open cannot list their lines.
-	LeftUncounted int
-	NotShown      []template.HTML
-	Mismatch      bool
+	// Outcomes are the digest's paragraphs that open Left open, set by setOutcomes.
+	Outcomes []template.HTML
+	NotShown []template.HTML
+	Mismatch bool
+	outcomes []digest.Outcome
+}
+
+// setOutcomes words the digest's outcomes and verdict for the page. Rule: the page does not say
+// that the report has no plan for a project whose package assessments it lists.
+func (s *screen) setOutcomes(plan *packagePlan) {
+	for _, o := range s.outcomes {
+		text := o.Text()
+		var listed, rest []digest.ProjectHeader
+		for _, p := range o.Projects {
+			if plan != nil && plan.listed[projectKey{p.Dir, p.Ecosystem}] {
+				listed = append(listed, p)
+			} else {
+				rest = append(rest, p)
+			}
+		}
+		if len(listed) > 0 {
+			o.NoPlan = "This page lists Audit's assessment of each package, without a count of installed copies."
+			if len(rest) > 0 {
+				o.NoPlan = "This page lists Audit's assessment of each package of " + digest.ProjectNames(listed) +
+					", without a count of installed copies. It has no plan for " + digest.ProjectNames(rest) + "."
+			}
+			for i, line := range s.Verdict {
+				if line == inline(text) {
+					s.Verdict[i] = inline(o.Text())
+				}
+			}
+			text = o.Text()
+		}
+		s.Outcomes = append(s.Outcomes, inline(text))
+	}
 }
 
 // condition is one run condition: its term, its text and whether it limits trust.
@@ -52,6 +81,7 @@ type condition struct {
 
 type memberTable struct {
 	Dir, Ecosystem string
+	Note           string
 	Rows           []memberRow
 	YarnScope      bool
 }
@@ -110,7 +140,7 @@ type leftRow struct {
 }
 
 // memberTables adds each project's selected copies and workspace member totals.
-func memberTables(s *screen, projects []digest.ProjectHeader, scoped map[projectKey]bool) {
+func memberTables(s *screen, scope string, projects []digest.ProjectHeader, scoped map[projectKey]bool) {
 	for _, project := range projects {
 		yarnScope := scoped[projectKey{project.Dir, project.Ecosystem}]
 		if len(project.SelectedCopies) > 0 {
@@ -119,7 +149,7 @@ func memberTables(s *screen, projects []digest.ProjectHeader, scoped map[project
 		if len(project.Members) == 0 {
 			continue
 		}
-		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem, YarnScope: yarnScope}
+		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem, Note: digest.MemberScopeNote(scope), YarnScope: yarnScope}
 		for _, member := range project.Members {
 			table.Rows = append(table.Rows, memberRow{member.Dir, digest.MemberBandCell(member.Prod),
 				digest.MemberBandCell(member.Dev), member.Exclusive})
@@ -140,7 +170,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 	verdictLines(&s, sections.Verdict)
 	s.Conditions = conditions(f, d.Header, sections)
 	scoped := yarnScoped(f)
-	memberTables(&s, d.Header.Projects, scoped)
+	memberTables(&s, d.Header.Scope, d.Header.Projects, scoped)
 	byID := map[string]digest.Record{}
 	for _, r := range d.Records {
 		byID[r.Project.Dir+"\x00"+r.ID] = r
@@ -214,10 +244,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 	for i := range s.Left.Rest {
 		s.Left.Rest[i].More = true
 	}
-	// Rule: "nothing is left open" is claimed only when every project's copies were counted;
-	// a project without copy counts can still leave package-level items open.
-	s.LeftUncounted = d.Header.Totals().NotComputed
-	s.LeftNone = sections.LeftTotal == 0 && s.LeftUncounted == 0
+	s.outcomes = sections.Outcomes
 	for _, line := range sections.NotShown {
 		s.NotShown = append(s.NotShown, inline(line))
 	}

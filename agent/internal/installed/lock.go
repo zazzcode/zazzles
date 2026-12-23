@@ -20,8 +20,8 @@ type lockEntry struct {
 	name, version, location string
 	bundler, folder, target string
 	optional                bool
-	// registry is false for a folder, local archive or Git source. npm asks about some of these too,
-	// but their version need not be the registry's.
+	// registry is false for a folder, a Git source or an archive from elsewhere. npm asks about some
+	// of these too, but their version need not be the registry's.
 	registry bool
 	bundles  []string
 }
@@ -38,9 +38,10 @@ func readLock(manager string, raw []byte) ([]lockEntry, error) {
 
 func readNPM(raw []byte) ([]lockEntry, error) {
 	type entry struct {
-		Name, Version, Resolved string
-		Link, Optional          bool
-		BundleDependencies      json.RawMessage
+		Name, Version, Resolved                                               string
+		Link, Optional                                                        bool
+		BundleDependencies                                                    json.RawMessage
+		Dependencies, DevDependencies, OptionalDependencies, PeerDependencies map[string]string
 	}
 	var lock struct {
 		LockfileVersion int
@@ -52,6 +53,16 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 	if lock.LockfileVersion != 2 && lock.LockfileVersion != 3 {
 		return nil, errors.New("only package-lock.json versions 2 and 3 can be compared with an install")
 	}
+	// An archive from any other address looks like one of a registry, but npm writes down the same
+	// address as the package that asks for it.
+	asked := map[string]bool{}
+	for _, p := range lock.Packages {
+		for _, wanted := range []map[string]string{p.Dependencies, p.DevDependencies, p.OptionalDependencies, p.PeerDependencies} {
+			for _, source := range wanted {
+				asked[source] = true
+			}
+		}
+	}
 	var out []lockEntry
 	for _, location := range slices.Sorted(maps.Keys(lock.Packages)) {
 		p := lock.Packages[location]
@@ -60,7 +71,7 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 			continue
 		}
 		e := lockEntry{name: name, version: p.Version, location: location, optional: p.Optional,
-			registry: !p.Link && !strings.HasPrefix(p.Resolved, "file:") && !strings.HasPrefix(p.Resolved, "git")}
+			registry: !p.Link && !strings.HasPrefix(p.Resolved, "file:") && !strings.HasPrefix(p.Resolved, "git") && !asked[p.Resolved]}
 		if p.Name != "" {
 			e.name = p.Name
 		}

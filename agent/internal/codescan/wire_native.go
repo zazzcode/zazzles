@@ -29,7 +29,7 @@ var nativeRequiredFields = map[reflect.Type][]string{
 	reflect.TypeFor[savedSharedPlace]():                           {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
 	reflect.TypeFor[savedSharedCounts]():                          {"entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"},
 	reflect.TypeFor[savedSharedEntry]():                           {"entry_id", "use_ids", "statuses"},
-	reflect.TypeFor[savedCard]():                                  {"id", "place_ids", "count_sources", "entries_by_source"},
+	reflect.TypeFor[savedCard]():                                  {"id", "place_ids"},
 	reflect.TypeFor[savedIncludedPage]():                          {"place_id", "owner_entry_id", "direct_entry_id"},
 	reflect.TypeFor[sensitivefields.Summary]():                    {"source", "entries", "sha256"},
 	reflect.TypeFor[scanFinding]():                                {"id", "use_id", "entry_id", "invocation_context_id", "record_type", "status", "assessment_state"},

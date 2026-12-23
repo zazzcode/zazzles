@@ -20,10 +20,7 @@ var updateRegistrationsParity = flag.Bool("update-registrations-parity", false, 
 // registrationsParityFile pins, for each saved capture of the scanner, the digests of
 // the page, the text and the SARIF log that it gives: written by the build of rule 3 (the
 // parent of the rule 4 commit of step 06) and read by every later build. Rule 5 (step 07)
-// moves the homes of one capture, operation-function/capture-ts.json: a function entry
-// reaches the operation of the function that `guard` returns, and a route registers it, so
-// two entries stand behind it and it gains a card. Its pin is that of rule 5 (07.11); every
-// other pin is still that of rule 3.
+// moves the homes of none of them; the pages have its text (07.11).
 const registrationsParityFile = "testdata/registrations/parity/outputs.json"
 
 // parityOutputs are the digests of the three outputs of one saved report.

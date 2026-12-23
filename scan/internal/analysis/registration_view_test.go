@@ -1,9 +1,7 @@
 package analysis
 
 import (
-	"fmt"
 	"maps"
-	"math/rand/v2"
 	"slices"
 	"testing"
 )
@@ -72,129 +70,32 @@ func (x *viewFixture) definition(t *testing.T, def Location) RegisteredDefinitio
 	return RegisteredDefinition{}
 }
 
-// TestRegistrationViewSources is 07.5 on the view: the entries behind a definition come
-// from its rows' entry_ids and from a settling model answer only; the entries of its object
-// are a count beside them.
-func TestRegistrationViewSources(t *testing.T) {
-	t.Run("own lines beside the same object", func(t *testing.T) {
-		x := newViewFixture()
-		routes := x.routes("r", 20)
-		def := at("auth.js", 0, 100)
-		app := x.object("app", 500, routes...)
-		x.row(10, def, "", ObjectTieNone, routes[:3], nil)
-		x.row(20, def, app, ObjectTieAll, nil, nil)
-		d := x.definition(t, def)
-		if len(d.OwnLines) != 3 || len(d.OnObject) != 17 || len(d.Behind) != 3 || d.CountSource() != CountSourceTies || len(d.Model) != 0 {
-			t.Fatalf("own %d, on object %d, behind %d (%s), model %d", len(d.OwnLines), len(d.OnObject), len(d.Behind), d.CountSource(), len(d.Model))
-		}
-	})
-	t.Run("a function entry handed to bus beside two routes and another function entry", func(t *testing.T) {
-		for _, settled := range []bool{false, true} {
-			x := newViewFixture()
-			routes := x.routes("r", 2)
-			def := at("audit.js", 0, 100)
-			x.functionEntry("f-audit", def)
-			x.functionEntry("f-other", at("other.js", 0, 50))
-			bus := x.object("bus", 500, routes[0], routes[1], "f-other", "f-audit")
-			var p *RegistrationPlacement
-			if settled {
-				p = model(PlacementRunsBefore, PlacementReachTheseEntries, nil)
-			}
-			x.row(10, def, bus, ObjectTieNotFunctions, nil, p)
-			d := x.definition(t, def)
-			want := 0
-			if settled {
-				want = 2
-			}
-			if len(d.OnObject) != 2 || len(d.Behind) != want || settled && d.CountSource() != CountSourceModel || !settled && d.CountSource() != "" {
-				t.Fatalf("settled %v: on object %d, behind %v (%q)", settled, len(d.OnObject), d.Behind, d.CountSource())
-			}
-		}
-	})
-	t.Run("answers that settle nothing", func(t *testing.T) {
-		for _, p := range []*RegistrationPlacement{
-			model(PlacementRunsInsideHandlers, PlacementReachTheseEntries, nil), model(PlacementRunsUnmatched, PlacementReachTheseEntries, nil), model("is_the_handler", PlacementReachTheseEntries, nil),
-			model("not_for_requests", PlacementReachTheseEntries, nil), model("cannot_tell", PlacementReachTheseEntries, nil),
-			model(PlacementRunsBefore, "cannot_tell", nil),
-			{Source: PlacementSourceReader, Runs: PlacementRunsBefore, Reach: PlacementReachTheseEntries},
-		} {
-			x := newViewFixture()
-			routes := x.routes("r", 4)
-			def := at("auth.js", 0, 100)
-			x.row(10, def, x.object("app", 500, routes...), ObjectTieAll, nil, p)
-			if d := x.definition(t, def); len(d.Behind) != 0 || len(d.OnObject) != 4 {
-				t.Fatalf("%+v: behind %v, on object %d", *p, d.Behind, len(d.OnObject))
-			}
-		}
-	})
-}
-
-// TestRule5ModelPlacements is 07.14 on the scanner's view: the members of a group by object,
-// named object and folder, of the group's kind, present entries only, each once, less the
-// row's own function entry; the objects handed to the row's object followed to the end. A
-// function entry that a line hands over is a member like a route, also for a function
-// entry's row; one without such a line, such as a script's, is in no folder group.
-func TestRule5ModelPlacements(t *testing.T) {
-	build := func(group *PlacementGroup, own bool) (*viewFixture, Location) {
-		x := newViewFixture()
-		a := x.routes("a", 3)
-		b := x.routes("b", 2)
-		c := x.routes("c", 2)
-		for i, id := range c {
-			x.r.Entries[slices.IndexFunc(x.r.Entries, func(e EntryPoint) bool { return e.ID == id })].Location.Span.File = fmt.Sprintf("apps/gateway/src/c%d.js", i)
-		}
-		def := at("edge.js", 0, 100)
-		if own {
-			x.functionEntry("f-own", def)
-		}
-		x.functionEntry("f-other", at("other.js", 0, 50))
-		x.functionEntry("f-script", at("scripts/import.js", 0, 50))
-		server := x.object("server", 500, append(slices.Clone(a), "f-other")...)
-		router := x.object("router", 600, b...)
-		admin := x.object("admin", 700, c...)
-		x.handed(router, server)
-		x.handed(admin, router)
-		if group != nil && group.By == PlacementGroupNamedObject {
-			group.ObjectID = &router
-		}
-		x.row(10, def, server, ObjectTieNone, nil, model(PlacementRunsBefore, PlacementReachGroup, group))
-		return x, def
-	}
-	path := func(p string) *string { return &p }
-	for _, tc := range []struct {
-		name  string
-		group PlacementGroup
-		own   bool
-		want  int
-	}{
-		{"object, followed to the end", PlacementGroup{By: PlacementGroupObject, Kind: "http"}, false, 7},
-		{"object, function entries", PlacementGroup{By: PlacementGroupObject, Kind: FunctionEntryKind}, false, 1},
-		{"object, function entries of a function entry's row", PlacementGroup{By: PlacementGroupObject, Kind: FunctionEntryKind}, true, 1},
-		{"folder, function entries that a line hands over", PlacementGroup{By: PlacementGroupFolder, Path: path("."), Kind: FunctionEntryKind}, true, 1},
-		{"folder, a script's function entry", PlacementGroup{By: PlacementGroupFolder, Path: path("scripts"), Kind: FunctionEntryKind}, true, 0},
-		{"named object only", PlacementGroup{By: PlacementGroupNamedObject, Kind: "http"}, false, 2},
-		{"folder", PlacementGroup{By: PlacementGroupFolder, Path: path("apps/gateway"), Kind: "http"}, false, 2},
-		{"folder of the scan root", PlacementGroup{By: PlacementGroupFolder, Path: path("."), Kind: "http"}, true, 7},
-		{"folder that is a prefix of a name only", PlacementGroup{By: PlacementGroupFolder, Path: path("apps/gate"), Kind: "http"}, false, 0},
+// TestRegistrationViewEntries is 07.5 on the view: the entries of a definition's own lines, those
+// on its object and those on the objects handed to it are three counts, each entry in the
+// first that holds it, without the definition's own function entry. No placement moves one.
+func TestRegistrationViewEntries(t *testing.T) {
+	root := "."
+	for name, p := range map[string]*RegistrationPlacement{
+		"no placement":            nil,
+		"these entries":           model(PlacementRunsBefore, "these_entries", nil),
+		"a group":                 model(PlacementRunsAfter, PlacementReachGroup, &PlacementGroup{By: "folder", Path: &root, Kind: "http"}),
+		"unmatched requests only": model(PlacementRunsUnmatched, "these_entries", nil),
 	} {
-		x, def := build(&tc.group, tc.own)
+		x := newViewFixture()
+		routes, admin := x.routes("r", 20), x.routes("a", 4)
+		def := at("auth.js", 0, 100)
+		x.functionEntry("f-own", def)
+		x.functionEntry("f-other", at("other.js", 0, 50))
+		app := x.object("app", 500, append(slices.Clone(routes), "f-own", "f-other")...)
+		x.handed(x.object("admin", 600, append(admin, routes[0], routes[9])...), app)
+		x.row(10, def, "", ObjectTieNone, append(slices.Clone(routes[:3]), "f-own"), nil)
+		x.row(20, def, app, ObjectTieAll, nil, p)
 		d := x.definition(t, def)
-		if len(d.Model) != tc.want || len(d.Behind) != tc.want {
-			t.Errorf("%s: %d members %v, want %d", tc.name, len(d.Model), d.Model, tc.want)
+		if !slices.Equal(d.OwnLines, routes[:3]) || len(d.OnObject) != 18 || !slices.Equal(d.HandedOn, sortedSet(admin)) || !d.Tied {
+			t.Errorf("%s: own lines %v, %d on the object, handed on %v", name, d.OwnLines, len(d.OnObject), d.HandedOn)
 		}
-		// The count names the kind of its entries.
-		if kinds := (map[string]int{tc.group.Kind: tc.want}); tc.want > 0 && !maps.Equal(d.Kinds, kinds) || tc.want == 0 && d.Kinds != nil {
-			t.Errorf("%s: kinds %v, want %v", tc.name, d.Kinds, kinds)
-		}
-		for seed := range uint64(3) {
-			rng := rand.New(rand.NewPCG(seed, 9))
-			rng.Shuffle(len(x.r.Entries), func(i, j int) { x.r.Entries[i], x.r.Entries[j] = x.r.Entries[j], x.r.Entries[i] })
-			rng.Shuffle(len(x.r.SharedCode.Objects), func(i, j int) {
-				x.r.SharedCode.Objects[i], x.r.SharedCode.Objects[j] = x.r.SharedCode.Objects[j], x.r.SharedCode.Objects[i]
-			})
-			if again := x.definition(t, def); !slices.Equal(again.Model, d.Model) {
-				t.Errorf("%s: shuffled members %v, were %v", tc.name, again.Model, d.Model)
-			}
+		if !maps.Equal(d.Kinds, map[string]int{"http": 3}) {
+			t.Errorf("%s: kinds %v", name, d.Kinds)
 		}
 	}
 }

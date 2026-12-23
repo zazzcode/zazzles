@@ -227,19 +227,19 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 		}
 		return map[string]any{"id": prefixedHash("card:v1:", "operation", placeID(line)), "place_ids": []string{}}
 	}
-	behind := map[string]map[int]bool{}
+	reached := map[string]map[int]bool{}
 	for line, pages := range records {
 		id := cardOf(line)["id"].(string)
-		if behind[id] == nil {
-			behind[id] = map[int]bool{}
+		if reached[id] == nil {
+			reached[id] = map[int]bool{}
 		}
 		for page := range pages {
-			behind[id][page] = true
+			reached[id][page] = true
 		}
 	}
 	for line, pages := range records {
 		card := cardOf(line)
-		if len(behind[card["id"].(string)]) < 2 {
+		if len(reached[card["id"].(string)]) < 2 {
 			continue
 		}
 		s, id := builtSpan(line), placeID(line)
@@ -270,10 +270,6 @@ func builtSharedCode(functions []builtFunction, records map[int]map[int][]map[st
 		slices.Sort(held)
 		card["place_ids"] = held
 		cards[card["id"].(string)] = card
-	}
-	// Every card counts the pages that reach its places, from the roster (rule 5).
-	for id, card := range cards {
-		card["count_sources"], card["entries_by_source"] = []string{"roster"}, map[string]int{"roster": len(behind[id])}
 	}
 	slices.SortFunc(places, func(a, b any) int {
 		x, y := a.(map[string]any)["counts"].(map[string]any), b.(map[string]any)["counts"].(map[string]any)

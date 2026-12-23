@@ -1,105 +1,12 @@
 {
   "schema": "zazzles.test.page-pin/v1",
-  "findings_sha256": "4fdb6f3abac6b7415e61dba1424bcff2669ff86918c884b58be43d39eb6476af",
+  "findings_sha256": "a84431594f44969c6e81cda0e61759f7e825d03c7b6bdc25d64b51be21a6ee28",
   "settings": [],
   "cards": [
     {
-      "id": "card:v1:6d4159b7d4289ac2cc10d3c48695d3dbbeb58c7dc37f3251630a1a329211b63c",
+      "id": "card:v1:f80ea42d5dc6b88339e7bd45f3f686d763c6a066deba7790f5824fe087cdcf08",
       "row": 1,
       "rank": 1,
-      "worst": "review",
-      "impact_entries": null,
-      "vulnerable": 0,
-      "exposed": 0,
-      "poor_practice": 0,
-      "review": 2,
-      "protected": 0,
-      "not_applicable": 0,
-      "entries_total": 1,
-      "entries_active": 1,
-      "problems": [
-        "70887bdb49ad7dff351a57953e0c51052846f9c302c39dee10db9c3873282573",
-        "935fd9be005aaeff69ca26e6439e50b1792796705bf0d1f210bb4a0678c57eee"
-      ]
-    },
-    {
-      "id": "card:v1:8cfaa9a4fbad008aaa1ca934d25e9f20d95868a8d122818147f16a908e729948",
-      "row": 2,
-      "rank": 2,
-      "worst": "review",
-      "impact_entries": null,
-      "vulnerable": 0,
-      "exposed": 0,
-      "poor_practice": 0,
-      "review": 2,
-      "protected": 0,
-      "not_applicable": 0,
-      "entries_total": 1,
-      "entries_active": 1,
-      "problems": [
-        "da23bda2cb3b631fe3f93398cf7f24e1f5632a2125c9e3da1627b095ddb325d9",
-        "ee19db8f75c267699800f22a5e58dedfcb7fdd1ba21af080e84930cc172d2812"
-      ]
-    },
-    {
-      "id": "card:v1:c86cb339fb87c2b7bea5a4dc0daa8beea16fa7d4eb48a701ec51b7653ec1c97d",
-      "row": 3,
-      "rank": 3,
-      "worst": "review",
-      "impact_entries": null,
-      "vulnerable": 0,
-      "exposed": 0,
-      "poor_practice": 0,
-      "review": 1,
-      "protected": 0,
-      "not_applicable": 0,
-      "entries_total": 1,
-      "entries_active": 1,
-      "problems": [
-        "d9b6c14891ffbeda3ccdefb99c56add494584ccdd0333db41f9aab47029f7943"
-      ]
-    },
-    {
-      "id": "card:v1:eabd14299c3c353a0bfa4c750de6aeee13fbd490f5dfa81ed26327522a6fa9bb",
-      "row": 4,
-      "rank": 4,
-      "worst": "review",
-      "impact_entries": null,
-      "vulnerable": 0,
-      "exposed": 0,
-      "poor_practice": 0,
-      "review": 2,
-      "protected": 0,
-      "not_applicable": 0,
-      "entries_total": 1,
-      "entries_active": 1,
-      "problems": [
-        "80a6718d7c24c93dbc359fa0c00c1afcb48cbfafaffc4021c95fd7ae22fef9dd",
-        "bd8bebc7e782d77d4b83b9f8aec127ea91d289dcd6d047c90260a7c3f74de60f"
-      ]
-    },
-    {
-      "id": "card:v1:f0f5ca5923e31e9f954edfeceb04da31f29a956ee99d3d8553172ed83c0ad9eb",
-      "row": 5,
-      "rank": 5,
-      "worst": "review",
-      "impact_entries": null,
-      "vulnerable": 0,
-      "exposed": 0,
-      "poor_practice": 0,
-      "review": 1,
-      "protected": 0,
-      "not_applicable": 0,
-      "entries_total": 1,
-      "entries_active": 1,
-      "problems": [
-        "d1fc98f8c7c367696ec7a03c2e6a7da2dc4062a904afde06f0d1302de483cba2"
-      ]
-    },
-    {
-      "id": "card:v1:f80ea42d5dc6b88339e7bd45f3f686d763c6a066deba7790f5824fe087cdcf08",
-      "row": 6,
-      "rank": 6,
       "worst": "review",
       "impact_entries": null,
       "vulnerable": 0,
@@ -122,7 +29,37 @@
   ],
   "routes": [
     {
+      "id": "entry:v1:132c824c10fa088f0fae70b647f2896af09612fd58edb2bc148073856c8430f4",
+      "rank": 2,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
       "id": "entry:v1:30621a3ca74022e8af38aa7b47cdbb7cf8b86bba9570f34e76b692ee38a4772d",
+      "rank": 3,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:5a08b5f40b59858b5a434a3d4f18982a1a7a2a58486d6f0e2e5a51623147e284",
+      "rank": 4,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:9b36f4d27eec5b4bdeb3a4c0157747a0da13be74128a76549b0033a99f505ebf",
+      "rank": 5,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:a7310f40c9369a777cbc45b89d8be17db3798cd4d9323893f6c0fba7764dd186",
+      "rank": 6,
+      "worst": "review",
+      "impact_entries": null
+    },
+    {
+      "id": "entry:v1:bcda62bf9ac216456145d668bfb99c2bae844f9f2dca3e9e60de12a553d8cf4a",
       "rank": 7,
       "worst": "review",
       "impact_entries": null

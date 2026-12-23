@@ -135,8 +135,7 @@ func heldReport(t *testing.T, n int) []byte {
 		"places": []any{map[string]any{"id": place, "role": "operation", "evidence_kind": "sql_query_candidate", "location": s, "sha256": heldSHA,
 			"title": "$db->query($text)", "entries": places, "siblings_without": []any{},
 			"counts": map[string]any{"entries": n, "entries_to_repair": 0, "vulnerable": 0, "exposed": 0, "poor_practice": 0, "review": n, "protected": 0, "not_applicable": 0}}},
-		"cards": []any{map[string]any{"id": heldHash("card:v1:", "operation", place), "place_ids": []any{place},
-			"count_sources": []any{"roster"}, "entries_by_source": map[string]any{"roster": n}}}}
+		"cards": []any{map[string]any{"id": heldHash("card:v1:", "operation", place), "place_ids": []any{place}}}}
 	raw := encode(out)
 	if heldReports.raw == nil {
 		heldReports.raw = map[int][]byte{}

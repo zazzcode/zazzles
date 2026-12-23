@@ -9255,13 +9255,7 @@
         "place_ids": [
           "place:v1:426202054a1947fb89da479ba09803ed34627ec2494b89cc353feab39896d2cd",
           "place:v1:c74f2d0dad89ded02649db96599732c34def021891f743c25f7c522bfc4a75ca"
-        ],
-        "count_sources": [
-          "roster"
-        ],
-        "entries_by_source": {
-          "roster": 2
-        }
+        ]
       }
     ],
     "included_pages": [],

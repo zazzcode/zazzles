@@ -208,12 +208,10 @@ type functionBlocks struct {
 	handed map[string]bool
 	// entries is entryFunctions.
 	entries map[string]string
-	// returns are the rows that return another row.
-	returns map[string]bool
 }
 
 func newFunctionBlocks(r *AnalysisReport, view *RegistrationView) functionBlocks {
-	b := functionBlocks{rows: make(map[string]*EnclosingFunction, len(r.Functions)), handed: map[string]bool{}, entries: entryFunctions(r), returns: map[string]bool{}}
+	b := functionBlocks{rows: make(map[string]*EnclosingFunction, len(r.Functions)), handed: map[string]bool{}, entries: entryFunctions(r)}
 	type end struct {
 		file, sha string
 		end       int
@@ -222,9 +220,6 @@ func newFunctionBlocks(r *AnalysisReport, view *RegistrationView) functionBlocks
 	for i := range r.Functions {
 		f := &r.Functions[i]
 		b.rows[f.ID] = f
-		if f.Returned {
-			b.returns[f.ParentID] = true
-		}
 		if f.ParentID != "" && !f.Returned {
 			k := end{f.Span.File, f.SHA256, f.Span.EndByte}
 			unnamed[k] = append(unnamed[k], f)

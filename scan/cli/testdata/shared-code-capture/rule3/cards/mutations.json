@@ -54,12 +54,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -68,12 +62,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -88,12 +76,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "place_ids": [
@@ -101,12 +83,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -116,12 +92,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -136,12 +106,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "place_ids": [
@@ -149,12 +113,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -168,12 +126,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -188,12 +140,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -203,12 +149,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -223,12 +163,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "place_ids": [
@@ -236,12 +170,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -270,12 +198,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "place_ids": [
@@ -283,12 +205,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -297,12 +213,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -351,12 +261,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d30",
       "place_ids": [
@@ -364,12 +268,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -378,12 +276,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -398,12 +290,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:0000000000000000000000000000000000000000000000000000000000000000",
       "id": "card:v1:4301516118ef874a4fad5cf076b83b30766e4b58762a8997c50ff3eb208e6176",
       "place_ids": [
@@ -411,12 +297,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -425,12 +305,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -445,12 +319,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -458,12 +326,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -472,12 +334,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -492,24 +348,12 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "id": "card:v1:076f9aff694962c57d1bf46e4eb9e7589f9ca9faeed3d8d8871ac9c1bd76daa3",
       "place_ids": [
        "place:v1:c9341b8d62cc0abb25f9d90f5a119be0f3c7f96214dc3f74f4b79d59a09c2c18"
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -518,12 +362,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -538,24 +376,12 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -564,12 +390,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "place_ids": [
@@ -585,12 +405,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "place_ids": [
@@ -599,12 +413,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -613,12 +421,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"
@@ -633,12 +435,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 2
-      },
       "function_id": "fn:v1:2f579cefaa548db3e71781d48c70d06af2da454912cb25124d4323fd1525bda2",
       "id": "card:v1:162821d0bdfe618b6d42a6e1f7f2e8c208f8b8cec9a94937b6a8f546b5eb5d32",
       "place_ids": [
@@ -646,12 +442,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -878,12 +668,6 @@
    "set": {
     "cards": [
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "function_id": "fn:v1:ba73b3c71df2e9761dcbf55f99553be6afad2cde25e8c20ef9d91dd778ceb868",
       "id": "card:v1:562742c6a84a5619d82ce6eecce34fe94985c9265f832299e3642ed3903fa9e7",
       "place_ids": [
@@ -892,12 +676,6 @@
       ]
      },
      {
-      "count_sources": [
-       "roster"
-      ],
-      "entries_by_source": {
-       "roster": 3
-      },
       "id": "card:v1:8d5a3f79d8055c0c5a9a8edb3d02a1dbbb8789b46b85328fffbf6f5d84eb5b81",
       "place_ids": [
        "place:v1:35444b15a541741a514c2e6a8985520163b23767f6a092bea22a5f96f5c0804e"

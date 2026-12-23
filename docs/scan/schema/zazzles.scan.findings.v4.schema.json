@@ -693,13 +693,13 @@
       }
     },
     "sharedCode": {
-      "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 5. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. The rule lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages, and counts each repair outcome on its own; a reader derives problems, keys, counts and order from them. Rule 4 adds the registered functions: the lines that hand a function of the project to other code, with the object they name and the entries tied to them. They are facts about the code: they change no status. Rule 5 counts the entries behind a registered definition toward the card of the function that the definition is or that it returns, with the callbacks of its block, and of no other function inside its range: the rows' own ties, and the entries that a saved model placement before or after the handler settles; a tie by the same object alone counts for no home. An operation that one entry reaches is then listed when it stands on a card. A report of another version asks for a rescan.",
+      "description": "Places in the code that two or more entries reach, computed from the final statuses by rule 5. Sharing is a fact; it does not show that one repair is enough. Absent in a report from a build before shared code. The rule lists operation places, value steps and wrappers, an operation place whose records are all quiet included, and saves the cards of the shared code part and the included pages, and counts each repair outcome on its own; a reader derives problems, keys, counts and order from them. Rule 4 adds the registered functions: the lines that hand a function of the project to other code, with the object they name and the entries tied to them. They are facts about the code: they change no status. They give no entry to a card. Rule 5 gives a function that two or more entries reach one card with every operation of its block. An operation that one entry reaches is then listed when it stands on a card. A report of another version asks for a rescan.",
       "type": "object",
       "required": ["version", "places", "registrations", "objects", "file_digests", "untied_left_out", "untied_without_object"],
       "properties": {
         "version": {"type": "integer", "minimum": 1},
         "places": {"type": "array", "items": {"$ref": "#/$defs/sharedPlace"}},
-        "cards": {"description": "One card for each function that two or more distinct entries stand behind, with every operation place in its block that holds a record that is no setting, or for one such place without a function. The block is the function with the callables without a name that belong to it (parent_id). The entries behind a function are those that reach its operations, joined from rule 5 with the ties and settled entries of the registered definition that the function is or that returns it, and of those of the function entries that reach it. The function entries of the block itself are no entries behind it; an operation that two or more entries reach has a card in any case. count_sources and entries_by_source count every entry of a source. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
+        "cards": {"description": "One card for each function that two or more distinct entries reach, with every operation place in its block that holds a record that is no setting, or for one such place without a function. The block is the function with the callables without a name that belong to it (parent_id). The entries of a card are those listed at its places: tracing found that they reach an operation of the function. No registration gives it one. The function entries of the block itself do not count toward the two; an operation that two or more entries reach has a card in any case. Sorted by ID.", "type": "array", "items": {"$ref": "#/$defs/sharedCard"}},
         "included_pages": {"description": "An operation place in a file that one page includes and one other entry opens directly, instead of a card. Sorted by place ID.", "type": "array", "items": {"$ref": "#/$defs/sharedIncludedPage"}},
         "registrations": {"description": "The registered functions in source order: by site, site kind, definition, result_handed and object. A row states its ties: the entries in entry_ids, and the entries of its object that object_tie reaches. A reader infers no tie from the object's roster. A row that states none is untied, kept only by the rules of an untied row and never shown beside a route.", "type": "array", "items": {"$ref": "#/$defs/registeredFunction"}},
         "objects": {"description": "The objects that rows name, sorted by ID. An object that no row names is not saved.", "type": "array", "items": {"$ref": "#/$defs/registeredObject"}},
@@ -734,7 +734,7 @@
       "required": ["source", "runs", "reach", "group", "order"],
       "properties": {
         "source": {"enum": ["reader", "model"]},
-        "runs": {"description": "called_inside_handlers (handlers call it in their own code) and answers_unmatched_requests (it answers only requests that no recorded entry handles) come only from the source model and settle no entry.", "enum": ["before_the_handler", "after_the_handler", "is_the_handler", "called_inside_handlers", "answers_unmatched_requests", "not_for_requests", "cannot_tell"]},
+        "runs": {"description": "called_inside_handlers (handlers call it in their own code) and answers_unmatched_requests (it answers only requests that no recorded entry handles) come only from the source model.", "enum": ["before_the_handler", "after_the_handler", "is_the_handler", "called_inside_handlers", "answers_unmatched_requests", "not_for_requests", "cannot_tell"]},
         "reach": {"enum": ["these_entries", "group", "cannot_tell"]},
         "group": {"description": "Set exactly when reach is group, and only by the source model.", "anyOf": [{"type": "null"}, {"$ref": "#/$defs/placementGroup"}]},
         "order": {"description": "A number only from a reader.", "anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}
@@ -800,13 +800,11 @@
     "sharedCard": {
       "description": "card:v1: and the SHA-256 of the compact JSON array [\"card\", function ID], or [\"operation\", place ID] for a card without a function, which holds one place.",
       "type": "object",
-      "required": ["id", "place_ids", "count_sources", "entries_by_source"],
+      "required": ["id", "place_ids"],
       "properties": {
         "id": {"type": "string", "pattern": "^card:v1:[0-9a-f]{64}$"},
         "function_id": {"type": "string", "pattern": "^fn:v1:[0-9a-f]{64}$"},
-        "place_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^place:v[1-9][0-9]*:[0-9a-f]{64}$"}},
-        "count_sources": {"description": "The sources of the entries behind the card's places, sorted: roster, the entries that reach them; ties, the entries that the rows of the smallest registered definition holding a place name; model, the entries that a saved model placement settles. A source is listed when it holds an entry; every card lists roster.", "type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true, "items": {"enum": ["model", "roster", "ties"]}},
-        "entries_by_source": {"description": "The number of distinct entries from each source of count_sources, one member for each.", "type": "object", "required": ["roster"], "properties": {"model": {"type": "integer", "minimum": 1}, "roster": {"type": "integer", "minimum": 1}, "ties": {"type": "integer", "minimum": 1}}, "additionalProperties": false}
+        "place_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^place:v[1-9][0-9]*:[0-9a-f]{64}$"}}
       }
     },
     "sharedIncludedPage": {

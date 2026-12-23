@@ -5154,26 +5154,14 @@
         "function_id": "fn:v1:48f0beaa3a0db90300e3e908c5b19613635194653e6377307a97acbc8de05229",
         "place_ids": [
           "place:v1:ec704bf9b38fe2e07624e8f9c0d10852d4a8ea252f7a02e33cf8e43da5223b54"
-        ],
-        "count_sources": [
-          "roster"
-        ],
-        "entries_by_source": {
-          "roster": 3
-        }
+        ]
       },
       {
         "id": "card:v1:2da50624468da0e23ed45c1db9441513b5acc9a1b1429bb25490d4e4fee3b65f",
         "function_id": "fn:v1:324004f206bbff1d3d5b74f809ae4de46fe5a1da9f8986c70ea6edc050bd3d19",
         "place_ids": [
           "place:v1:623df4bd849db785d0a083401963ac0753d4f0561a70a1134f07c71758f1dd74"
-        ],
-        "count_sources": [
-          "roster"
-        ],
-        "entries_by_source": {
-          "roster": 2
-        }
+        ]
       }
     ],
     "included_pages": [],

@@ -25,9 +25,8 @@ var (
 // registrationsParityFile pins, for each saved capture, the answers of the Agent's
 // queries with every digest-bound value replaced by its key: written by the build of
 // rule 3 (the parent of the rule 4 commit of step 06), read by every later build. Rule 5
-// (step 07) rewrites two groups of pins: operation-function/capture-ts, whose function
-// returned by `guard` gains a card (two entries stand behind it), and packet v2 of each
-// capture with a function without a name, which gains function_id and its row in functions.
+// (step 07) rewrites packet v2 of each capture with a function without a name, which gains
+// function_id and its row in functions.
 const registrationsParityFile = "testdata/registrations-parity/pins.json"
 
 // parityPin is one normalized answer: the exit code, the size and digest of the normalized

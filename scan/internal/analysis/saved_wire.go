@@ -101,7 +101,7 @@ var savedRequired = map[reflect.Type][]string{
 	reflect.TypeFor[SharedPlace]():             {"id", "role", "evidence_kind", "location", "sha256", "title", "counts", "entries", "siblings_without"},
 	reflect.TypeFor[SharedPlaceCounts]():       {"entries", "entries_to_repair", "vulnerable", "exposed", "poor_practice", "review", "protected", "not_applicable"},
 	reflect.TypeFor[SharedPlaceEntry]():        {"entry_id", "use_ids", "statuses", "input_source_here"},
-	reflect.TypeFor[SharedCard]():              {"id", "place_ids", "count_sources", "entries_by_source"},
+	reflect.TypeFor[SharedCard]():              {"id", "place_ids"},
 	reflect.TypeFor[SharedIncludedPage]():      {"place_id", "owner_entry_id", "direct_entry_id"},
 	reflect.TypeFor[sensitivefields.Summary](): {"source", "entries", "sha256"},
 	reflect.TypeFor[SettingScope]():            {"kind"},

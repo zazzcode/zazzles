@@ -2,7 +2,6 @@ package codescan
 
 import (
 	"cmp"
-	"maps"
 	"slices"
 	"strings"
 
@@ -12,18 +11,14 @@ import (
 // The registered functions of a report as the Agent reads them (step 07,
 // .zazz/specifications/report-shared-code-middleware/07-middleware-report.md, sections 2 and
 // 4; design 2.4 and 2.5): the saved rows grouped by definition, the records whose sink lies
-// inside each one, and the entries behind each by source. The Agent cannot import the
-// scanner, so it builds this from the saved rule on its own; a shared corpus holds it equal
-// to the scanner's view (scan/internal/analysis/registration_view.go).
+// inside each one, and the entries that its rows and objects name. The Agent cannot import
+// the scanner, so it builds this from the saved rule on its own; a shared corpus holds it
+// equal to the scanner's view (scan/internal/analysis/registration_view.go).
 //
-// Entries stand behind a registered definition by two sources: ties, the rows' entry_ids,
-// and model, the entries that a saved placement of the source model settles (before or
-// after the handler: the entries of the row's object that object_tie names for
-// these_entries, the members of the chosen group for group). The entries of the object
-// without such a placement are a fact and a count on the object, never entries behind the
-// place. Each set is taken less the function entries whose function the definition is or
-// holds. Another function entry is a member like a route when a saved row or object shows a
-// line that hands its function over; one without such a line, a script's, is in no group.
+// The entries are facts about lines and objects. None of them says that the function runs
+// for a request, and none reaches a card: a card has the entries that tracing finds
+// (card_index.go). Each set is taken less the function entries whose function the
+// definition is or holds.
 
 // registeredDefinition is one registered definition with its sets of entries.
 type registeredDefinition struct {
@@ -32,23 +27,19 @@ type registeredDefinition struct {
 	at     span
 	sha    string
 	rowIDs []string
-	// own (ties), model, behind (own and model), onObject and handedOn are sorted.
-	own, model, behind, onObject, handedOn []string
-	// value are the entries behind it by the rows that hand the definition over, and called
-	// those by the rows with result_handed, which hand over what a call of it returns.
-	value, called entriesBehind
-	placements    []contextPlacement
-	limits        []string
-	records       []string // use IDs whose sink lies inside
-	outcomes      map[string]int
-	kinds         map[string]int
+	// own are the entries of its rows' entry_ids, onObject those that the rows' object_tie
+	// names on their objects and handedOn those on the objects handed to these, each sorted
+	// and without the entries of the sets before it. kinds counts own by kind.
+	own, onObject, handedOn []string
+	placements              []contextPlacement
+	limits                  []string
+	records                 []string // use IDs whose sink lies inside
+	outcomes                map[string]int
+	kinds                   map[string]int
 	// tied: a row ties the definition to entries, by its lines, its object or a settling
 	// placement.
 	tied bool
 }
-
-// entriesBehind are the entries behind a definition by source.
-type entriesBehind struct{ ties, model map[string]bool }
 
 // contextPlacement is the placement of one row in a registration_context row.
 type contextPlacement struct {
@@ -71,8 +62,6 @@ type registrationContextRow struct {
 	EntriesOwnLines int                `json:"entries_own_lines"`
 	EntriesOnObject int                `json:"entries_on_object"`
 	EntriesHandedOn int                `json:"entries_handed_on"`
-	EntriesTotal    *int               `json:"entries_total"`
-	CountSource     *string            `json:"count_source"`
 	Placements      []contextPlacement `json:"placements"`
 	Limits          []string           `json:"limits"`
 	Outcomes        map[string]int     `json:"outcomes"`
@@ -84,49 +73,7 @@ type registrationContextRow struct {
 type registrationContext struct {
 	definitions []registeredDefinition
 	in          map[string]int // use ID -> index of definitions
-	// byID is the index of each definition by its ID, and byEntry that of the definition
-	// that is the function of a function entry.
-	byID, byEntry map[string]int
-	blocks        savedBlocks
-}
-
-// behindOperation gives the entries that stand behind an operation by a registration, each
-// list sorted. A registration counts for the function that its line hands over, with the
-// callbacks of its block: the definition, or with result_handed a function that the definition
-// returns, and then never the definition's own code. When the function handed over returns a
-// function of its own, the saved rows do not say which of the two a request runs, so neither has
-// the entries, and no function further in ever has. The entries stand behind an operation whose
-// innermost row is function, and behind one that such a function reaches as one of entries, the
-// function entries among them. A registered class gives its entries to no method, since no
-// saved row says which one runs.
-func (c *registrationContext) behindOperation(function string, entries []string) (ties, model []string) {
-	own, settled := map[string]bool{}, map[string]bool{}
-	join := func(e entriesBehind) {
-		maps.Copy(own, e.ties)
-		maps.Copy(settled, e.model)
-	}
-	count := func(id string) {
-		id = c.blocks.block(id)
-		if id == "" || c.blocks.returns[id] {
-			return
-		}
-		if n, ok := c.byID[id]; ok {
-			join(c.definitions[n].value)
-		}
-		if outer, ok := c.blocks.outward(id); ok && c.blocks.rows[id].Returned {
-			if n, ok := c.byID[outer]; ok {
-				join(c.definitions[n].called)
-			}
-		}
-	}
-	count(function)
-	for _, id := range entries {
-		count(c.blocks.ofEntry[id])
-		if n, ok := c.byEntry[id]; ok && !c.blocks.returns[c.definitions[n].id] {
-			join(c.definitions[n].value)
-		}
-	}
-	return sortedTrue(own), sortedTrue(settled)
+	blocks      savedBlocks
 }
 
 // holdsFunctionOf reports a function entry whose function lies in the span at of the file
@@ -137,18 +84,6 @@ func holdsFunctionOf(at span, sha string, e *entry) bool {
 		(l.SHA256 == "" || l.SHA256 == sha)
 }
 
-// countSource is ties when only proven ties stand behind the definition, model when a model
-// answer adds an entry, and "" when none stands behind it.
-func (d *registeredDefinition) countSource() string {
-	switch {
-	case len(d.behind) == 0:
-		return ""
-	case len(d.behind) > len(d.own):
-		return "model"
-	}
-	return "ties"
-}
-
 // row gives the definition as a registration_context row.
 func (d *registeredDefinition) row() registrationContextRow {
 	out := registrationContextRow{ID: d.id, Name: d.name, Path: d.at.File, StartLine: d.at.StartLine, EndLine: d.at.EndLine,
@@ -156,10 +91,6 @@ func (d *registeredDefinition) row() registrationContextRow {
 		Placements: d.placements, Limits: d.limits, Outcomes: d.outcomes, Kinds: d.kinds}
 	if out.Placements == nil {
 		out.Placements = []contextPlacement{}
-	}
-	if n := len(d.behind); n > 0 {
-		source := d.countSource()
-		out.EntriesTotal, out.CountSource = &n, &source
 	}
 	return out
 }
@@ -191,7 +122,7 @@ func smallerSpan(a, b span) bool {
 // only and gives the same result for shuffled rows, objects, entries and records; a row
 // whose locations do not read is left out, as the reader refuses such a report first.
 func buildRegistrationContext(r report) *registrationContext {
-	c := &registrationContext{in: map[string]int{}, byID: map[string]int{}, byEntry: map[string]int{}}
+	c := &registrationContext{in: map[string]int{}}
 	s := r.SharedCode
 	if s == nil || len(s.Registrations) == 0 {
 		c.blocks = newSavedBlocks(r, nil)
@@ -238,48 +169,11 @@ func buildRegistrationContext(r report) *registrationContext {
 		}
 		return out
 	}
-	// handedOver gives the function entries whose function the saved rows and objects show a
-	// line handing over: on an object's roster, tied by a row, or held by a row's definition.
-	var handedOver map[string]bool
-	collectHandedOver := func() map[string]bool {
-		if handedOver != nil {
-			return handedOver
-		}
-		handedOver = map[string]bool{}
-		for _, o := range s.Objects {
-			for _, id := range o.EntryIDs {
-				handedOver[id] = true
-			}
-		}
-		for n := range s.Registrations {
-			g := &s.Registrations[n]
-			for _, id := range g.EntryIDs {
-				handedOver[id] = true
-			}
-			site, siteOK := savedLocation(g.Site)
-			at, ok := savedLocation(g.Definition)
-			if !ok || !siteOK {
-				continue
-			}
-			if at.File == "" {
-				at.File = site.File
-			}
-			for id, e := range entries {
-				if holdsFunctionOf(at, digests[at.File], e) {
-					handedOver[id] = true
-				}
-			}
-		}
-		return handedOver
-	}
 	type key struct {
 		file, sha  string
 		start, end int
 	}
-	type sets struct {
-		own, model, object, handed map[string]bool
-		value, called              entriesBehind
-	}
+	type sets struct{ own, object, handed map[string]bool }
 	defs := map[key]*registeredDefinition{}
 	collected := map[key]*sets{}
 	var order []key
@@ -308,8 +202,7 @@ func buildRegistrationContext(r report) *registrationContext {
 		if d == nil {
 			d = &registeredDefinition{id: enclosingFunctionID(k.file, k.sha, k.start, k.end), name: g.Name, at: at, sha: k.sha}
 			defs[k] = d
-			collected[k] = &sets{own: map[string]bool{}, model: map[string]bool{}, object: map[string]bool{}, handed: map[string]bool{},
-				value: entriesBehind{map[string]bool{}, map[string]bool{}}, called: entriesBehind{map[string]bool{}, map[string]bool{}}}
+			collected[k] = &sets{own: map[string]bool{}, object: map[string]bool{}, handed: map[string]bool{}}
 			order = append(order, k)
 		}
 		if d.name == nil {
@@ -323,18 +216,12 @@ func buildRegistrationContext(r report) *registrationContext {
 		}
 		sets := collected[k]
 		d.tied = d.tied || len(g.EntryIDs) > 0 || g.ObjectTie != "none"
-		over := sets.value
-		if g.ResultHanded {
-			over = sets.called
-		}
 		add(sets.own, g.EntryIDs)
-		add(over.ties, g.EntryIDs)
 		var object *savedObject
 		if g.ObjectID != nil {
 			object = objects[*g.ObjectID]
 		}
-		tied := objectTieEntries(g.ObjectTie, object, function)
-		add(sets.object, tied)
+		add(sets.object, objectTieEntries(g.ObjectTie, object, function))
 		if object != nil {
 			for _, other := range handedInto(object.ID) {
 				add(sets.handed, objects[other].EntryIDs)
@@ -342,15 +229,6 @@ func buildRegistrationContext(r report) *registrationContext {
 		}
 		if p := g.Placement; p != nil && p.Source == "model" && (p.Runs == "before_the_handler" || p.Runs == "after_the_handler") {
 			d.tied = true
-			switch p.Reach {
-			case "these_entries":
-				add(sets.model, tied)
-				add(over.model, tied)
-			case "group":
-				members := savedGroupMembers(p.Group, object, r.Entries, entries, objects, handedInto, collectHandedOver)
-				add(sets.model, members)
-				add(over.model, members)
-			}
 		}
 	}
 	slices.SortFunc(order, func(a, b key) int {
@@ -371,16 +249,7 @@ func buildRegistrationContext(r report) *registrationContext {
 			slices.Sort(out)
 			return out
 		}
-		d.own, d.model = keep(sets.own), keep(sets.model)
-		d.value, d.called = sets.value, sets.called
-		for _, set := range []map[string]bool{d.value.ties, d.value.model, d.called.ties, d.called.model} {
-			maps.DeleteFunc(set, func(id string, _ bool) bool { return holdsFunctionOf(d.at, d.sha, entries[id]) })
-		}
-		behind := map[string]bool{}
-		for _, id := range slices.Concat(d.own, d.model) {
-			behind[id] = true
-		}
-		d.behind = keep(behind)
+		d.own = keep(sets.own)
 		d.onObject = keep(sets.object, sets.own)
 		onObject := map[string]bool{}
 		for _, id := range d.onObject {
@@ -398,25 +267,19 @@ func buildRegistrationContext(r report) *registrationContext {
 		slices.Sort(d.rowIDs)
 		slices.SortFunc(d.placements, func(a, b contextPlacement) int { return strings.Compare(a.RegistrationID, b.RegistrationID) })
 		kinds := map[string]int{}
-		for _, id := range d.behind {
+		for _, id := range d.own {
 			kinds[entries[id].Kind]++
 		}
 		if len(kinds) > 0 {
 			d.kinds = kinds
 		}
 		d.outcomes, d.records = map[string]int{}, []string{}
-		c.byID[d.id] = len(c.definitions)
 		c.definitions = append(c.definitions, *d)
 	}
 	tied := map[string]bool{}
 	for n := range c.definitions {
 		d := &c.definitions[n]
 		tied[d.id] = d.tied
-		for id, e := range entries {
-			if holdsFunctionOf(d.at, d.sha, e) && e.Location.Span.StartByte == d.at.StartByte {
-				c.byEntry[id] = n
-			}
-		}
 	}
 	c.blocks = newSavedBlocks(r, tied)
 	findings := map[string]scanFinding{}
@@ -446,51 +309,4 @@ func buildRegistrationContext(r report) *registrationContext {
 		slices.Sort(c.definitions[n].records)
 	}
 	return c
-}
-
-// savedGroupMembers counts the members of a saved group from the saved rows (design 2.4,
-// 07.14): the entries of the group's kind on the row's object and on the objects handed to
-// it, followed to the end, each once (object); on the named object (named_object); or in the
-// files under the folder (folder, "." for the scan root), a function entry there only when a
-// saved line hands its function over. Present entries only; the caller takes the row's own
-// function entry out.
-func savedGroupMembers(g *savedPlacementGroup, object *savedObject, list []entry, entries map[string]*entry,
-	objects map[string]*savedObject, handedInto func(string) []string, handedOver func() map[string]bool) []string {
-	if g == nil {
-		return nil
-	}
-	var out []string
-	of := func(ids []string) {
-		for _, id := range ids {
-			if e := entries[id]; e != nil && e.Kind == g.Kind {
-				out = append(out, id)
-			}
-		}
-	}
-	switch g.By {
-	case "object":
-		if object == nil {
-			return nil
-		}
-		of(object.EntryIDs)
-		for _, other := range handedInto(object.ID) {
-			of(objects[other].EntryIDs)
-		}
-	case "named_object":
-		if g.ObjectID != nil && objects[*g.ObjectID] != nil {
-			of(objects[*g.ObjectID].EntryIDs)
-		}
-	case "folder":
-		if g.Path == nil {
-			return nil
-		}
-		for _, e := range list {
-			if e.Kind == g.Kind && (*g.Path == "." || strings.HasPrefix(e.Location.Span.File, *g.Path+"/")) &&
-				(e.Kind != "function" || handedOver()[e.ID]) {
-				out = append(out, e.ID)
-			}
-		}
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
 }

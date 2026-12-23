@@ -6051,26 +6051,14 @@
         "function_id": "fn:v1:4c16c05dda3d78b89975e5d91dfaa050fb871f3eaef309a108a8f279604d7ff3",
         "place_ids": [
           "place:v1:74a1175a548857200cc1461328580fb59f41513cd3c80413ccfa2699a3a9accb"
-        ],
-        "count_sources": [
-          "roster"
-        ],
-        "entries_by_source": {
-          "roster": 3
-        }
+        ]
       },
       {
         "id": "card:v1:e0edc41d1f1bd91742116c20c549422dcfd096ba0fababcfcb84c50b8dcb27e5",
         "function_id": "fn:v1:5834a8eace27e9c63b5d75a28599954c59e53faa48e7d11db158c9c1822d7960",
         "place_ids": [
           "place:v1:7f1609f8d1ee4d332a75e99724fa640b0975e5065833fad8de91006b266ac4e7"
-        ],
-        "count_sources": [
-          "roster"
-        ],
-        "entries_by_source": {
-          "roster": 2
-        }
+        ]
       }
     ],
     "included_pages": [],

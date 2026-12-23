@@ -20,8 +20,8 @@ JavaScript and TypeScript ones end some requests early, since the Express reader
 middleware that can. It is scanned into `../capture/inline/findings.json`, which
 `TestRule5InlineFunctionCards` reads.
 
-`handed/` has one place for each row of the table "Who gets the entries of a registration" in
-[contract 07](../../../../../.zazz/specifications/report-shared-code-middleware/07-middleware-report.md#who-gets-the-entries-of-a-registration):
-functions handed over, the results of calls, marks, a base class and their helpers, in Python,
-JavaScript and PHP. It is scanned into `../capture/handed/findings.json`, which
-`TestRule5HandedOver` reads.
+`handed/` proves the rule that no registration gives an entry to a card
+([contract 07](../../../../../.zazz/specifications/report-shared-code-middleware/07-middleware-report.md#4-decisions)):
+functions handed over, the results of calls, marks, a base class, their helpers and functions
+that run for no request, in Python, JavaScript and PHP. It is scanned into
+`../capture/handed/findings.json`, which `TestRule5HandedOver` reads.

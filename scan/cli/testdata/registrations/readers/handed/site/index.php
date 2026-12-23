@@ -4,7 +4,7 @@ use Slate\App;
 
 $app = new App();
 
-// The line hands over the result: only /admin brings a value to this command.
+// The line hands over the result: the own code runs once, only /admin brings a value to it.
 function limiter($name) {
     shell_exec('ratectl create ' . $name);
     return function ($req, $next) { shell_exec('ratectl hit ' . $_GET['k']); return $next($req); };

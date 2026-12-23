@@ -2250,13 +2250,7 @@
         "function_id": "fn:v1:42201c712efa571b53adda20989b90c22e36e7caa009e2396fe06251020fdd05",
         "place_ids": [
           "place:v1:21a9eeab8f3f23513565738e4d2f3b498e61a65e15248f2584ba234ae1c69cd5"
-        ],
-        "count_sources": [
-          "roster"
-        ],
-        "entries_by_source": {
-          "roster": 2
-        }
+        ]
       }
     ],
     "included_pages": [],

@@ -21,8 +21,8 @@ import (
 // quiet, saves the cards and included pages, and counts each repair outcome
 // on its own. Rule 4 keeps them and adds the registered functions of step 06
 // (registrations and objects), facts that change no card and no status. Rule 5
-// gives one card to each function that two or more entries stand behind, from
-// all sources, with every operation inside it. internal/reportversion owns the
+// gives one card to each function that two or more entries reach, with every
+// operation inside it. internal/reportversion owns the
 // number, so both readers read the rule this build writes.
 const SharedCodeRuleVersion = reportversion.SharedCodeRule
 
@@ -67,18 +67,13 @@ type SharedCodeReport struct {
 }
 
 // SharedCard is one card of the shared code part: every operation place of
-// one function that two or more entries stand behind, or the one place of an operation without a recorded
-// function. Its ID is CardID; FunctionID is the only optional member.
+// one function that two or more entries reach, or the one place of an operation
+// without a recorded function. The entries of a card are those of its places: no
+// registration row gives it one. Its ID is CardID; FunctionID is the only optional member.
 type SharedCard struct {
 	ID         string   `json:"id"`
 	FunctionID string   `json:"function_id,omitempty"`
 	PlaceIDs   []string `json:"place_ids"`
-	// CountSources are the sources of the entries behind the card, sorted: roster,
-	// the entries that reach its places, and from rule 5 ties and model, the entries
-	// behind the registered definitions of each place (BehindOperation, design 2.5).
-	// EntriesBySource is the number of distinct entries from each.
-	CountSources    []string       `json:"count_sources"`
-	EntriesBySource map[string]int `json:"entries_by_source"`
 }
 
 // SharedIncludedPage is an operation place in a file that one page includes

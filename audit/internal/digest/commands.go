@@ -93,6 +93,11 @@ func (b *projectBuilder) commandContext() commandContext {
 	}
 	cc := commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
 		workspace: len(b.project.Workspaces) > 1, confirmations: table}
+	// pnpm asks for -w at the root whenever its workspace file lists member patterns, with or
+	// without a member.
+	if facts := b.pnpmFacts(); cc.tool == "pnpm" && facts != nil {
+		cc.workspace = facts.WorkspaceRoot
+	}
 	if b.project.Ecosystem == model.EcosystemYarn && b.index < len(b.in.Projects) && b.in.Projects[b.index].YarnLock {
 		cc.tool, cc.version, cc.declared = "yarn", "", map[string]bool{}
 		if line := b.in.Projects[b.index].YarnLine; line > 0 {

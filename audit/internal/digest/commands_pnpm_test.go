@@ -66,7 +66,6 @@ func TestPNPMRule(t *testing.T) {
 			f.graph.Edges = append(f.graph.Edges, facts.Edge{Manifest: "package.json", Name: "zz-local", Kind: "prod", Reason: "unsupported_resolution"})
 		}, nil},
 		// Condition 2.
-		{"the name is also a peer", func() *PNPMFacts { return &PNPMFacts{Peers: map[string][]string{"": {"zz-a"}}} }, nil, nil},
 		{"a range pnpm add does not write", plain, func(f *fixture) {
 			f.graph.Edges[0].Range = ">=1.0.0 <1.0.1"
 			f.recs[0].Controller.Range = ">=1.0.0 <1.0.1"
@@ -126,6 +125,13 @@ func TestPNPMRule(t *testing.T) {
 			f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-new": "^1.0.0"}, nil)}}
 			f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": old(nil), "2.0.0": old(map[string]string{"zz-a": "1.0.0"})}}
 		}, nil},
+		{"the target installs a package fresh that a locked package has as a missing optional peer",
+			func() *PNPMFacts { return &PNPMFacts{MissingPeers: []string{"zz-new"}} }, func(f *fixture) {
+				f.packages["zz-a"] = PackageFacts{Releases: map[string]ReleaseFacts{"1.0.1": known(map[string]string{"zz-new": "^1.0.0"}, nil)}}
+				f.packages["zz-new"] = PackageFacts{Complete: true, Releases: map[string]ReleaseFacts{"1.0.0": old(nil)}}
+			}, nil},
+		{"the workspace file lists member patterns", func() *PNPMFacts { return &PNPMFacts{WorkspaceRoot: true} }, nil,
+			[]string{"pnpm add --ignore-scripts -w zz-a@1.0.1"}},
 		// Condition 4, the other rows.
 		{"another row's release requires nothing", plain, func(f *fixture) {
 			withRow(f)

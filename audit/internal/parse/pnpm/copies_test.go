@@ -138,26 +138,33 @@ func TestPlainLock(t *testing.T) {
 	}
 }
 
-// Every peer of a locked package is resolved inside its range; only an optional one may be missing.
-func TestPeersMet(t *testing.T) {
-	lock := func(peers, meta, snapshot string) string {
+// The peers of a lockfile are settled when pnpm has no other way to resolve one of them.
+func TestLockPeers(t *testing.T) {
+	const optional = "    peerDependenciesMeta:\n      zz-p:\n        optional: true\n"
+	lock := func(peers, meta, snapshot, more string) string {
 		return "lockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  zz-o@1.0.0:\n    resolution: {integrity: sha512-zz}\n" + peers + meta +
-			"  zz-p@1.1.0:\n    resolution: {integrity: sha512-zz}\nsnapshots:\n" + snapshot + "  zz-p@1.1.0: {}\n"
+			more + "snapshots:\n" + snapshot
 	}
+	const p110 = "  zz-p@1.1.0:\n    resolution: {integrity: sha512-zz}\n"
+	const p100 = "  zz-p@1.0.0:\n    resolution: {integrity: sha512-zz}\n"
 	const resolved = "  zz-o@1.0.0(zz-p@1.1.0):\n    dependencies:\n      zz-p: 1.1.0\n"
+	const peer = "    peerDependencies:\n      zz-p: ^1.0.0\n"
 	for name, tc := range map[string]struct {
-		lock string
-		want bool
+		lock    string
+		settled bool
+		missing []string
 	}{
-		"no peers":              {lock("", "", "  zz-o@1.0.0: {}\n"), true},
-		"resolved in range":     {lock("    peerDependencies:\n      zz-p: ^1.0.0\n", "", resolved), true},
-		"resolved out of range": {lock("    peerDependencies:\n      zz-p: ~1.0.0\n", "", resolved), false},
-		"missing":               {lock("    peerDependencies:\n      zz-p: ^1.0.0\n", "", "  zz-o@1.0.0: {}\n"), false},
-		"optional and missing":  {lock("    peerDependencies:\n      zz-p: ^1.0.0\n", "    peerDependenciesMeta:\n      zz-p:\n        optional: true\n", "  zz-o@1.0.0: {}\n"), true},
-		"not YAML":              {"\t{", false},
+		"no peers":                      {lock("", "", "  zz-o@1.0.0: {}\n", ""), true, nil},
+		"resolved in range":             {lock(peer, "", resolved, p110), true, nil},
+		"resolved out of range":         {lock("    peerDependencies:\n      zz-p: ~1.0.0\n", "", resolved, p110), false, nil},
+		"another version is locked too": {lock(peer, "", resolved, p110+p100), false, nil},
+		"missing":                       {lock(peer, "", "  zz-o@1.0.0: {}\n", ""), false, nil},
+		"optional and missing":          {lock(peer, optional, "  zz-o@1.0.0: {}\n", ""), true, []string{"zz-p"}},
+		"optional, missing and locked":  {lock(peer, optional, "  zz-o@1.0.0: {}\n", p110), false, nil},
+		"not YAML":                      {"\t{", false, nil},
 	} {
-		if got := PeersMet([]byte(tc.lock)); got != tc.want {
-			t.Errorf("%s: met %v, want %v", name, got, tc.want)
+		if settled, missing := LockPeers([]byte(tc.lock)); settled != tc.settled || !slices.Equal(missing, tc.missing) {
+			t.Errorf("%s: settled %v missing %v, want %v %v", name, settled, missing, tc.settled, tc.missing)
 		}
 	}
 }

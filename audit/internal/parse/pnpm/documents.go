@@ -152,13 +152,25 @@ func ImporterSpecifiers(data []byte) (map[string]map[string]map[string]string, e
 	return out, nil
 }
 
-// PeersMet reports whether every locked package has each of its peers resolved, to a version
-// inside the peer's range. An optional peer may be missing. pnpm resolves a missing peer, or one
-// outside its range, again at any later install.
-func PeersMet(data []byte) bool {
+// LockPeers reads how the peers of the locked packages are resolved. settled is false when pnpm
+// could resolve one of them otherwise at a later install: a peer that is not optional is
+// missing, a peer is locked outside its range, more than one version of a peer's package is
+// locked, or an optional peer is missing although its package is locked. missing lists the
+// names of the optional peers that are missing and not locked: pnpm links such a peer as soon
+// as its package is installed.
+func LockPeers(data []byte) (settled bool, missing []string) {
 	lock, err := readInventoryLock(data)
 	if err != nil {
-		return false
+		return false, nil
+	}
+	versions := map[string]map[string]bool{}
+	for key := range lock.Packages {
+		if name, version, _, _ := registryReference("", key); name != "" {
+			if versions[name] == nil {
+				versions[name] = map[string]bool{}
+			}
+			versions[name][version] = true
+		}
 	}
 	for location, snapshot := range lock.Snapshots {
 		_, _, key, _ := registryReference("", location)
@@ -169,16 +181,33 @@ func PeersMet(data []byte) bool {
 				reference, resolved = snapshot.Optional[peer]
 			}
 			if !resolved {
-				if pkg.PeerMeta[peer].Optional {
-					continue
+				if !pkg.PeerMeta[peer].Optional || len(versions[peer]) > 0 {
+					return false, nil
 				}
-				return false
+				missing = append(missing, peer)
+				continue
 			}
-			_, version, _, _ := registryReference(peer, reference)
-			if matches, supported := npm.MatchRange(version, selector); !supported || !matches {
-				return false
+			name, version, _, _ := registryReference(peer, reference)
+			if matches, supported := npm.MatchRange(version, selector); !supported || !matches || len(versions[name]) != 1 {
+				return false, nil
 			}
 		}
 	}
-	return true
+	slices.Sort(missing)
+	return true, slices.Compact(missing)
+}
+
+// LockOverrides returns the overrides the project document records.
+func LockOverrides(data []byte) (map[string]string, error) {
+	docs, err := SelectLockDocuments(data)
+	if err != nil {
+		return nil, err
+	}
+	var lock struct {
+		Overrides map[string]string `yaml:"overrides"`
+	}
+	if err := docs.Project.Decode(&lock); err != nil {
+		return nil, lockDocumentsError("invalid overrides mapping")
+	}
+	return lock.Overrides, nil
 }

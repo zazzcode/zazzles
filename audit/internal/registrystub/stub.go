@@ -43,6 +43,10 @@ type Release struct {
 	Scripts map[string]string
 	// Optional are its optionalDependencies.
 	Optional map[string]string
+	// OptionalPeers names the peers it marks as optional.
+	OptionalPeers []string
+	// Deprecated is its deprecation notice.
+	Deprecated string
 	// Hours, when set, is how long ago the release was published; otherwise it is years old.
 	Hours int
 }
@@ -247,6 +251,7 @@ func packTarball(name string, release Release) []byte {
 	if len(release.Optional) > 0 {
 		fields["optionalDependencies"] = release.Optional
 	}
+	release.extra(fields)
 	manifest, _ := json.Marshal(fields)
 	var buf bytes.Buffer
 	gz, _ := gzip.NewWriterLevel(&buf, gzip.NoCompression)
@@ -258,6 +263,20 @@ func packTarball(name string, release Release) []byte {
 	_ = tw.Close()
 	_ = gz.Close()
 	return buf.Bytes()
+}
+
+// extra adds the fields of a release that few shapes use.
+func (release Release) extra(fields map[string]any) {
+	if len(release.OptionalPeers) > 0 {
+		meta := map[string]any{}
+		for _, name := range release.OptionalPeers {
+			meta[name] = map[string]bool{"optional": true}
+		}
+		fields["peerDependenciesMeta"] = meta
+	}
+	if release.Deprecated != "" {
+		fields["deprecated"] = release.Deprecated
+	}
 }
 
 func (r *Registry) serve(w http.ResponseWriter, req *http.Request) {
@@ -325,6 +344,7 @@ func (r *Registry) serve(w http.ResponseWriter, req *http.Request) {
 		if len(release.Optional) > 0 {
 			entry["optionalDependencies"] = release.Optional
 		}
+		release.extra(entry)
 		versions[release.Version] = entry
 		times[release.Version] = fmt.Sprintf("2020-01-%02dT00:00:00.000Z", i+1)
 		if release.Hours > 0 {

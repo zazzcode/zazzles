@@ -71,19 +71,21 @@ rewrites every selector of every copy the row counts as cleared, and that it sel
 five conditions must hold. Anything unknown fails a condition. The
 [planning rules](../../../docs/audit/reference/rules/planning.md#pnpm-commands) hold the full text.
 
-1. **Plain project.** The capture records the pnpm project's configuration as plain: a short list of keys in
-   `pnpm-workspace.yaml`, overrides with version ranges only, no `.npmrc` setting, no hook file, no workspace
-   or hook file above the project, no `pnpm`, `overrides` or `resolutions` field in the root manifest,
-   manifests that match the lockfile, and a lockfile with only its standard sections, its default settings,
-   no unresolved edge and no peer that is missing or outside its range. The capture saves the kinds it found and never a value. A capture from an earlier
-   build records none of this and gets no pnpm command.
+1. **Plain and settled project.** The capture records the pnpm project's configuration as plain: a short list
+   of keys in `pnpm-workspace.yaml`, overrides with version ranges only, no `.npmrc` setting, no hook file, no
+   workspace or hook file above the project, no `pnpm`, `overrides` or `resolutions` field in the root manifest,
+   and a lockfile with only its standard sections, its default settings and no unresolved edge. And the project
+   is settled, so that a plain install today would change nothing: declarations, member folders and overrides
+   are the lockfile's, no manifest declares a peer, and no peer of a locked package could resolve otherwise.
+   The capture saves the kinds it found and never a value. A capture from an earlier build records none of this
+   and gets no pnpm command.
 2. **Plain declarations.** Each declaration the row edits is in one of `dependencies`, `devDependencies` and
-   `optionalDependencies`, its range is an exact version or one with `^` or `~`, the manifest does not also
-   list the name as a peer, and a member folder is one plain word. The row edits every manifest that declares
-   the copy, because pnpm keeps the copy of a manifest that is not edited.
+   `optionalDependencies`, its range is an exact version or one with `^` or `~`, and a member folder is one
+   plain word. The row edits every manifest that declares the copy, because pnpm keeps the copy of a manifest
+   that is not edited.
 3. **Only holder.** With the edited declarations taken out of the lock graph, the row's own copy and every copy
    it counts as cleared are unreachable. A peer edge onto the own copy does not count when every manifest that
-   reaches the peer's owner is one the row edits. No override names one of these packages, and for an install
+   reaches the peer's owner is one the row edits. For an install, no override names one of these packages and
    the lockfile has no other copy of the package's name.
 4. **Nothing selects them again.** No release the plan installs, the row's own target or another row's,
    selects one of these copies: directly, through a locked copy it would reuse, or through a package it would
@@ -98,6 +100,13 @@ Review pass 1 found eight forms the first version of the rule accepted wrongly, 
 shapes made at random. Conditions 4 and 5, the other copy of a name in condition 3 and four kinds of
 configuration in condition 1 come from that pass. The check now makes random shapes itself
 (`ZAZZLES_PNPM_CHECK_RANDOM`).
+
+Review pass 2 found four more, in two groups: peers that pnpm resolves again at any install, and project files
+that differ from the lockfile. Both come from one fact the rule had not stated: every `pnpm add` and
+`pnpm remove` brings the whole project in line with its files. The settled project of condition 1 states it.
+Because peers had now come up in two passes and in the check's own random shapes, the rule accepts less
+there: any peer with a second way to resolve leaves the whole project without commands. The check runs a
+plain install on each shape and fails when a project that the install changes gets a command.
 
 ### The commands
 
@@ -124,6 +133,7 @@ A row without a command still names every manifest to edit in `action.edits`.
 
 - Configuration outside the project: the user's own pnpm and npm configuration and environment variables.
 - pnpm releases other than the two the check ran on, 11.25.0 and 12.23.0.
+- An optional dependency of a locked release that had no matching version when the lockfile was written.
 
 ### Acceptance
 

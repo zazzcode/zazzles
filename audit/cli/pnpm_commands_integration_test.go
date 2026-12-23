@@ -183,6 +183,36 @@ func (tree pnpmTree) apart(name string) []string {
 	return slices.Compact(out)
 }
 
+// resolved maps each requirement of a manifest or of a package apart from the named one to the
+// versions it resolves to, as "from > name". Requirements of the named package itself are left
+// out: an action on it moves them.
+func (tree pnpmTree) resolved(name string) map[string][]string {
+	apart := map[string]bool{}
+	for _, pair := range tree.apart(name) {
+		apart[pair] = true
+	}
+	out := map[string][]string{}
+	for _, e := range tree.graph.Edges {
+		to := tree.graph.Nodes[e.To]
+		if to.Name == "" || to.Name == name {
+			continue
+		}
+		from := e.Manifest
+		if e.From != "" {
+			n := tree.graph.Nodes[e.From]
+			if from = n.Name + "@" + n.Version; n.Name == "" || !apart[from] {
+				continue
+			}
+		}
+		key := from + " > " + e.Name
+		if pair := to.Name + "@" + to.Version; !slices.Contains(out[key], pair) {
+			out[key] = append(out[key], pair)
+			slices.Sort(out[key])
+		}
+	}
+	return out
+}
+
 // declared is the range a manifest declares for a name, in every section that has it.
 func (tree pnpmTree) declared(t *testing.T, manifest, name string) map[string]string {
 	t.Helper()
@@ -329,7 +359,22 @@ func (r pnpmRun) shape(shape pnpmShape) {
 		data = strings.NewReplacer("{pnpm}", r.version, "{registry}", r.registry.URL()+"/").Replace(data)
 		put(t, filepath.Join(project, filepath.FromSlash(name)), []byte(data))
 	}
-	r.must(project, "pnpm install --ignore-scripts --no-frozen-lockfile")
+	// Some lockfiles have a history: more releases appear, and commands change the project. A
+	// random shape that pnpm cannot install proves nothing and is skipped.
+	publish(nil)
+	for i, line := range append([]string{"pnpm install --ignore-scripts --no-frozen-lockfile"}, shape.steps...) {
+		if i == 1 {
+			publish(shape.mid)
+		}
+		if output, ok := r.command(project, line); !ok && shape.trial {
+			t.Skipf("%q failed: %s", line, pnpmErrors(output))
+		} else if !ok {
+			t.Fatalf("%q failed: %s", line, pnpmErrors(output))
+		}
+	}
+	if len(shape.steps) == 0 {
+		publish(shape.mid)
+	}
 	// Phase two: newer releases appear, and some locked versions get an advisory.
 	publish(shape.later)
 	for name, vulnerable := range shape.advise {
@@ -346,6 +391,7 @@ func (r pnpmRun) shape(shape pnpmShape) {
 		put(t, filepath.Join(project, filepath.FromSlash(name)), []byte(data))
 	}
 	before := readPNPMTree(t, project)
+	settled := r.settled(before)
 	records := r.plan(project, evidence, shape)
 	byID := map[string]pnpmRecord{}
 	for _, rec := range records {
@@ -369,6 +415,9 @@ func (r pnpmRun) shape(shape pnpmShape) {
 		}
 		switch {
 		case len(rec.Action.Commands) > 0:
+			if !settled {
+				t.Errorf("%s: a command for a project whose lockfile a plain install changes", key)
+			}
 			got[key] = strings.Join(rec.Action.Commands, " && ")
 			commanded = append(commanded, rec)
 			for _, installed := range []bool{false, true} {
@@ -468,6 +517,18 @@ func (r pnpmRun) plan(project, evidence string, shape pnpmShape) []pnpmRecord {
 		}
 	}
 	return records
+}
+
+// settled reports whether a plain install leaves the project as it is. One that does not is not
+// in step with its own files, and no command for it can change only what its row names.
+func (r pnpmRun) settled(before pnpmTree) bool {
+	dir := filepath.Join(r.t.TempDir(), "zz-app")
+	before.write(r.t, dir)
+	if _, ok := r.command(dir, "pnpm install --ignore-scripts --no-frozen-lockfile"); !ok {
+		return false
+	}
+	after := readPNPMTree(r.t, dir)
+	return maps.EqualFunc(before.files, after.files, bytes.Equal)
 }
 
 // apply runs a row's commands on a copy of the project, with or without an installed
@@ -601,6 +662,15 @@ func (r pnpmRun) step(label, dir string, before pnpmTree, rec pnpmRecord, byID m
 		t.Errorf("%s: packages apart from %s moved:\n before %v\n after  %v", label, rec.Name, was, is)
 		if os.Getenv("ZAZZLES_PNPM_CHECK_RECORDS") != "" {
 			t.Logf("before:\n%s\nafter:\n%s", before.files["pnpm-lock.yaml"], after.files["pnpm-lock.yaml"])
+		}
+	}
+	// No requirement of a package apart from the row's resolves to another version than before.
+	wasTo, isTo := before.resolved(rec.Name), after.resolved(rec.Name)
+	for requirement, to := range wasTo {
+		now, still := isTo[requirement]
+		to = slices.DeleteFunc(to, func(pair string) bool { return cleared[pair] })
+		if still && len(to) > 0 && !slices.Equal(to, now) {
+			t.Errorf("%s: %s resolved to %v and now to %v", label, requirement, to, now)
 		}
 	}
 	fresh := filepath.Join(t.TempDir(), "zz-app")

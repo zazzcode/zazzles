@@ -25,17 +25,18 @@ func TestPNPMProjectCapture(t *testing.T) {
 		files    map[string]string
 		lock     string
 		unproven []string
-		peers    map[string][]string
 		repeated map[string][]string
+		missing  []string
 		// outer is a file to put into the folder above the audited one.
 		outer string
+		// packages is whether the workspace file lists member patterns.
+		packages bool
 	}{
-		{name: "plain", files: map[string]string{"pnpm-workspace.yaml": "packages:\n  - 'packages/*'\noverrides:\n  zz-b: 1.0.0\nallowBuilds:\n  zz-c: true\n",
-			".npmrc": "# a comment\n; another\n\n"}},
+		{name: "plain", files: map[string]string{"pnpm-workspace.yaml": "packages:\n  - 'apps/*'\noverrides:\n  zz-b: 1.0.0\nallowBuilds:\n  zz-c: true\n",
+			".npmrc": "# a comment\n; another\n\n"}, lock: strings.Replace(plainPNPMLock, "importers:", "overrides:\n  zz-b: 1.0.0\nimporters:", 1), packages: true},
 		{name: "no settings file"},
-		{name: "peers", files: map[string]string{"package.json": `{"dependencies":{"zz-a":"1.0.0"},"peerDependencies":{"zz-b":"^1","zz-a":"^1"}}`,
-			"packages/one/package.json": `{"peerDependencies":{"@zz-scope/c":"^1"}}`},
-			peers: map[string][]string{".": {"zz-a", "zz-b"}, "packages/one": {"@zz-scope/c"}}},
+		{name: "a member declares a peer", files: map[string]string{"packages/one/package.json": `{"peerDependencies":{"@zz-scope/c":"^1"}}`},
+			unproven: []string{pnpmManifestPeer}},
 		{name: "a name in two sections", files: map[string]string{"package.json": `{"dependencies":{"zz-a":"1.0.0"},"devDependencies":{"zz-a":"1.0.0"}}`},
 			repeated: map[string][]string{".": {"zz-a"}}},
 		{name: "a declaration the lockfile lacks", files: map[string]string{"package.json": `{"dependencies":{"zz-a":"1.0.0","zz-b":"1.0.0"}}`},
@@ -43,16 +44,33 @@ func TestPNPMProjectCapture(t *testing.T) {
 		{name: "a declaration with another range than the lockfile's", files: map[string]string{"package.json": `{"dependencies":{"zz-a":"^1.0.0"}}`},
 			unproven: []string{pnpmManifestDrift}},
 		{name: "a range the lockfile holds as its override", files: map[string]string{"package.json": `{"dependencies":{"zz-a":"^1.0.0"}}`,
-			"pnpm-workspace.yaml": "overrides:\n  zz-a: 1.0.0\n"}},
+			"pnpm-workspace.yaml": "overrides:\n  zz-a: 1.0.0\n"}, lock: strings.Replace(plainPNPMLock, "importers:", "overrides:\n  zz-a: 1.0.0\nimporters:", 1)},
 		{name: "a declaration only the lockfile has", files: map[string]string{"package.json": `{}`}, unproven: []string{pnpmManifestDrift}},
 		{name: "a declaration in another section than the lockfile's", files: map[string]string{"package.json": `{"devDependencies":{"zz-a":"1.0.0"}}`},
 			unproven: []string{pnpmManifestDrift}},
 		{name: "a peer the lockfile lists as a dependency", files: map[string]string{"package.json": `{"peerDependencies":{"zz-a":"1.0.0"}}`},
-			peers: map[string][]string{".": {"zz-a"}}},
+			unproven: []string{pnpmManifestPeer}},
+		{name: "a member folder the lockfile lacks", files: map[string]string{"pnpm-workspace.yaml": "packages:\n  - 'packages/*'\n"},
+			unproven: []string{pnpmManifestDrift}, packages: true},
+		{name: "member patterns that match nothing", files: map[string]string{"pnpm-workspace.yaml": "packages:\n  - 'apps/*'\n  - tools\n"}, packages: true},
+		{name: "a member pattern Audit does not read", files: map[string]string{"pnpm-workspace.yaml": "packages:\n  - 'apps/**'\n"},
+			unproven: []string{pnpmWorkspaceSetting}, packages: true},
+		{name: "a member pattern that excludes", files: map[string]string{"pnpm-workspace.yaml": "packages:\n  - '!apps/x'\n"},
+			unproven: []string{pnpmWorkspaceSetting}, packages: true},
+		{name: "an override the lockfile lacks", files: map[string]string{"pnpm-workspace.yaml": "overrides:\n  zz-x: 1.0.1\n"},
+			unproven: []string{pnpmManifestDrift}},
+		{name: "an override only the lockfile has", lock: strings.Replace(plainPNPMLock, "importers:", "overrides:\n  zz-x: 1.0.1\nimporters:", 1),
+			unproven: []string{pnpmManifestDrift}},
+		{name: "an override with another value than the lockfile's", files: map[string]string{"pnpm-workspace.yaml": "overrides:\n  zz-x: 1.0.1\n"},
+			lock: strings.Replace(plainPNPMLock, "importers:", "overrides:\n  zz-x: 1.0.0\nimporters:", 1), unproven: []string{pnpmManifestDrift}},
+		{name: "a scoped override as in the lockfile", files: map[string]string{"pnpm-workspace.yaml": "overrides:\n  zz-u>zz-x: 1.0.1\n"},
+			lock: strings.Replace(plainPNPMLock, "importers:", "overrides:\n  zz-u>zz-x: 1.0.1\nimporters:", 1)},
+		{name: "an optional peer that is not installed", lock: strings.NewReplacer("snapshots:\n", "  zz-o@1.0.0:\n    resolution: {integrity: sha512-zz}\n    peerDependencies:\n      zz-p: ^1.0.0\n    peerDependenciesMeta:\n      zz-p:\n        optional: true\nsnapshots:\n  zz-o@1.0.0: {}\n").Replace(plainPNPMLock),
+			missing: []string{"zz-p"}},
 		{name: "an override that names another package", files: map[string]string{"pnpm-workspace.yaml": "overrides:\n  zz-x: $zz-a\n"},
-			unproven: []string{pnpmWorkspaceSetting}},
+			unproven: []string{pnpmManifestDrift, pnpmWorkspaceSetting}},
 		{name: "an override that installs another package", files: map[string]string{"pnpm-workspace.yaml": "overrides:\n  zz-x: npm:zz-a@^1.0.0\n"},
-			unproven: []string{pnpmWorkspaceSetting}},
+			unproven: []string{pnpmManifestDrift, pnpmWorkspaceSetting}},
 		{name: "a workspace above the project", outer: "pnpm-workspace.yaml", unproven: []string{pnpmOuterWorkspace}},
 		{name: "a hook file above the project", outer: ".pnpmfile.cjs", unproven: []string{pnpmOuterWorkspace}},
 		{name: "catalog mode", files: map[string]string{"pnpm-workspace.yaml": "catalogMode: strict\n"}, unproven: []string{pnpmWorkspaceSetting}},
@@ -73,7 +91,7 @@ func TestPNPMProjectCapture(t *testing.T) {
 		{name: "another lockfile setting", lock: strings.Replace(plainPNPMLock, "autoInstallPeers: true", "autoInstallPeers: false", 1),
 			unproven: []string{pnpmLockfileForm}},
 		{name: "a peer that is not installed", lock: strings.NewReplacer("snapshots:\n", "  zz-o@1.0.0:\n    resolution: {integrity: sha512-zz}\n    peerDependencies:\n      zz-p: ^1.0.0\nsnapshots:\n  zz-o@1.0.0: {}\n").Replace(plainPNPMLock),
-			unproven: []string{pnpmUnmetPeer}},
+			unproven: []string{pnpmUnsettledPeer}},
 		{name: "several", files: map[string]string{".pnpmfile.cjs": "", ".npmrc": "a=b\n", "pnpm-workspace.yaml": "nodeLinker: hoisted\n"},
 			unproven: []string{pnpmHookFile, pnpmNpmrcSetting, pnpmWorkspaceSetting}},
 	} {
@@ -97,9 +115,10 @@ func TestPNPMProjectCapture(t *testing.T) {
 				lock = plainPNPMLock
 			}
 			got := readPNPMProject(root, dir, model.Project{Dir: ".", Ecosystem: model.EcosystemPNPM, Workspaces: []string{".", "packages/one"}}, []byte(lock))
-			if !slices.Equal(got.Unproven, tc.unproven) || !maps.EqualFunc(got.Peers, tc.peers, slices.Equal[[]string]) ||
-				!maps.EqualFunc(got.Repeated, tc.repeated, slices.Equal[[]string]) {
-				t.Fatalf("unproven %v peers %v repeated %v, want %v %v %v", got.Unproven, got.Peers, got.Repeated, tc.unproven, tc.peers, tc.repeated)
+			if !slices.Equal(got.Unproven, tc.unproven) || !maps.EqualFunc(got.Repeated, tc.repeated, slices.Equal[[]string]) ||
+				!slices.Equal(got.MissingPeers, tc.missing) || got.WorkspacePackages != tc.packages {
+				t.Fatalf("unproven %v repeated %v missing %v packages %v, want %v %v %v %v", got.Unproven, got.Repeated, got.MissingPeers, got.WorkspacePackages,
+					tc.unproven, tc.repeated, tc.missing, tc.packages)
 			}
 			// What was captured is read back, and no build reads an invented kind.
 			data, err := json.Marshal(copyDeclarations{PNPMProject: got})
@@ -114,8 +133,9 @@ func TestPNPMProjectCapture(t *testing.T) {
 	for _, data := range []string{
 		`{"public_registry":true,"pnpm_project":{"unproven":["zz_new_kind"]}}`,
 		`{"public_registry":true,"pnpm_project":{"unproven":["npmrc_setting","hook_file"]}}`,
-		`{"public_registry":true,"pnpm_project":{"peers":{"../up":["zz-a"]}}}`,
-		`{"public_registry":true,"pnpm_project":{"peers":{".":["Not A Name"]}}}`,
+		`{"public_registry":true,"pnpm_project":{"repeated":{"../up":["zz-a"]}}}`,
+		`{"public_registry":true,"pnpm_project":{"repeated":{".":["Not A Name"]}}}`,
+		`{"public_registry":true,"pnpm_project":{"missing_peers":["zz-b","zz-a"]}}`,
 	} {
 		if _, ok := loadCopyDeclarations([]byte(data)); ok {
 			t.Errorf("accepted %s", data)
@@ -145,11 +165,11 @@ func TestPNPMFactsFromSavedDeclarations(t *testing.T) {
 		t.Errorf("an npm project gave %+v", got)
 	}
 	saved := `{"public_registry":true,"pnpm_overrides_checked":true,"overrides":{"zz-b":"1.0.0"},"uncaptured_overrides":["zz-c"],` +
-		`"pnpm_project":{"peers":{".":["zz-a"],"packages/one":["zz-d"]},"repeated":{".":["zz-e"]},"unproven":["hook_file"]}}`
+		`"pnpm_project":{"repeated":{".":["zz-e"],"packages/one":["zz-d"]},"missing_peers":["zz-p"],"workspace_packages":true,"unproven":["hook_file"]}}`
 	got, ok := facts(saved, model.EcosystemPNPM).(depdigest.PNPMFacts)
 	if !ok || !slices.Equal(got.Unproven, []string{"hook_file"}) || got.Overrides["zz-b"] != "1.0.0" || !slices.Equal(got.OpaqueOverrides, []string{"zz-c"}) || got.OverridesUnknown ||
-		!slices.Equal(got.Repeated[""], []string{"zz-e"}) ||
-		!slices.Equal(got.Peers[""], []string{"zz-a"}) || !slices.Equal(got.Peers["packages/one"], []string{"zz-d"}) {
+		!slices.Equal(got.Repeated[""], []string{"zz-e"}) || !slices.Equal(got.Repeated["packages/one"], []string{"zz-d"}) ||
+		!slices.Equal(got.MissingPeers, []string{"zz-p"}) || !got.WorkspaceRoot {
 		t.Errorf("facts %+v", got)
 	}
 	// Overrides that were not read, or not completely, are unknown.

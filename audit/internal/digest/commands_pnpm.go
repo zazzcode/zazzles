@@ -14,9 +14,14 @@ type PNPMFacts struct {
 	// Unproven lists the kinds of project configuration that the check with the real pnpm does
 	// not cover. Empty means the configuration is plain.
 	Unproven []string
-	// Peers maps a member directory ("" is the project root) to the names its manifest lists as
-	// peers, Repeated to the names it declares in more than one dependency section.
-	Peers, Repeated map[string][]string
+	// Repeated maps a member directory ("" is the project root) to the names its manifest
+	// declares in more than one dependency section.
+	Repeated map[string][]string
+	// MissingPeers names the optional peers of locked packages that are not installed.
+	MissingPeers []string
+	// WorkspaceRoot is set when the workspace file lists member patterns, so that pnpm asks for
+	// -w to add a dependency to the root.
+	WorkspaceRoot bool
 	// Overrides holds the plain overrides, a package name to the range that replaces every
 	// range for it. OpaqueOverrides names the packages another kind of override names.
 	// OverridesUnknown is set when the overrides were not read or not read completely.
@@ -34,8 +39,10 @@ type PNPMFacts struct {
 // rewrite every selector of the row's own copy and of every copy the row counts as cleared, and
 // that they select nothing else anew:
 //
-//  1. Plain project: the capture recorded the project's configuration and found nothing outside
-//     what the check covers, and every edge of the lock graph is resolved.
+//  1. Plain and settled project: the capture recorded the project's configuration and found
+//     nothing outside what the check covers; the manifests, members, overrides and peers are
+//     the lockfile's, so that an install today would change nothing; and every edge of the
+//     lock graph is resolved.
 //  2. Plain declarations: each declaration the row edits is one pnpm add or pnpm remove rewrites
 //     and nothing else (plainDeclaration).
 //  3. Only holder: without the edited declarations, the copies are unreachable (onlyHolder), and
@@ -54,7 +61,7 @@ type PNPMFacts struct {
 // caret or tilde.
 var pnpmPlainRange = regexp.MustCompile(`^[~^]?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 
-// pnpmClosureLimit bounds the releases noLaterHolder follows before it gives up.
+// pnpmClosureLimit bounds the releases a pnpmSelection follows before it gives up.
 const pnpmClosureLimit = 2000
 
 func (b *projectBuilder) pnpmFacts() *PNPMFacts {
@@ -123,7 +130,7 @@ func (b *projectBuilder) pnpmProven(r *row, edited []*subject, target string) bo
 	}
 	if install {
 		selection := b.newSelection(facts)
-		if !selection.release(own.name, target, "") || selection.reaches(held) {
+		if !selection.release(own.name, target, "") || selection.reaches(held) || selection.links(facts.MissingPeers) {
 			return false
 		}
 		for name := range selection.fresh {
@@ -138,8 +145,8 @@ func (b *projectBuilder) pnpmProven(r *row, edited []*subject, target string) bo
 }
 
 // plainDeclaration returns the lock graph's manifest of a declaration when it is one a command
-// rewrites and nothing else: in a section pnpm add keeps, with a plain range, not also a peer of
-// its manifest, and in a folder a command names as one word.
+// rewrites and nothing else: in one section pnpm add keeps, with a plain range, and in a folder a
+// command names as one word.
 func (b *projectBuilder) plainDeclaration(facts *PNPMFacts, s *subject) (string, bool) {
 	if s == nil || s.opaque != nil || !validName(s.name) || !pnpmPlainRange.MatchString(s.declared) {
 		return "", false
@@ -153,7 +160,7 @@ func (b *projectBuilder) plainDeclaration(facts *PNPMFacts, s *subject) (string,
 	// A folder is one word for the shell, and has no "..", which --filter reads as "and its
 	// dependencies" or "and its dependents".
 	if member != "" && (!commandDir.MatchString(member) || strings.Contains(member, "..")) ||
-		slices.Contains(facts.Peers[member], s.name) || slices.Contains(facts.Repeated[member], s.name) {
+		slices.Contains(facts.Repeated[member], s.name) {
 		return "", false
 	}
 	// The declaration is one root edge of the lock graph, in one section.
@@ -306,6 +313,11 @@ func (b *projectBuilder) noLaterHolder(facts *PNPMFacts, r *row, held map[string
 		if !selection.release(p.name, p.version, peer) || selection.reaches(held) {
 			return false
 		}
+		// A missing optional peer that the other row's release installs gets linked by whichever
+		// command runs after it.
+		if selection.links(facts.MissingPeers) || slices.Contains(facts.MissingPeers, p.name) {
+			return false
+		}
 		if !selection.peerSkipped {
 			continue
 		}
@@ -354,6 +366,12 @@ func (c *pnpmSelection) reaches(held map[string]bool) bool {
 		}
 	}
 	return false
+}
+
+// links reports whether the selection installs a package that a locked package has as a
+// missing optional peer.
+func (c *pnpmSelection) links(missing []string) bool {
+	return slices.ContainsFunc(missing, func(name string) bool { return c.fresh[name] })
 }
 
 // release adds what a release requires. skipPeer names a package whose peer requirement of this

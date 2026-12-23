@@ -291,6 +291,8 @@ no pin, the condition is `Commands: none; the Yarn version is not known`, and a 
 | Refresh set | none | `yarn up -R --mode=update-lockfile '<name>'…`, each name once, sorted |
 | Override set | `npm pkg set 'resolutions[<name>]=<to>'` per package, then `yarn install --ignore-scripts` | the same `npm pkg set` commands, then `yarn install --mode=update-lockfile --no-immutable` |
 
+- **The root of a workspace.** `-w` is printed whenever `pnpm-workspace.yaml` has a `packages`
+  key, with or without a member: pnpm asks for it then.
 - **Scripts off.** `--ignore-scripts` (Yarn 1) and `--mode=update-lockfile` (Yarn 4, which
   links nothing) are part of the command, so a pasted command runs no package script. Yarn 4's
   commands change only `package.json` and `yarn.lock`; the project's own install follows.
@@ -347,24 +349,30 @@ is dangerous: a form it does not know has no command.
 
 A row gets its commands when all five conditions hold. Anything unknown fails a condition.
 
-1. **Plain project.** The capture found only configuration that the check covers: in
-   `pnpm-workspace.yaml` only `packages`, `overrides` with version ranges as values,
-   `allowBuilds`, `onlyBuiltDependencies`, `ignoredBuiltDependencies`, `minimumReleaseAge` and
-   `minimumReleaseAgeExclude`; no setting in an `.npmrc`; no `.pnpmfile`; no
-   `pnpm-workspace.yaml` or `.pnpmfile` in a folder above the project; no `pnpm`, `overrides` or
-   `resolutions` field in the root manifest; manifests whose declarations are the lockfile's; a
-   lockfile with only its standard sections, its two default settings, every edge resolved and
-   every peer that is not optional installed inside its range.
-   A capture from an earlier build records none of this.
+1. **Plain and settled project.** The capture found only configuration that the check covers:
+   in `pnpm-workspace.yaml` only `packages` with folders or `folder/*` patterns, `overrides`
+   with version ranges as values, `allowBuilds`, `onlyBuiltDependencies`,
+   `ignoredBuiltDependencies`, `minimumReleaseAge` and `minimumReleaseAgeExclude`; no setting in
+   an `.npmrc`; no `.pnpmfile`; no `pnpm-workspace.yaml` or `.pnpmfile` in a folder above the
+   project; no `pnpm`, `overrides` or `resolutions` field in the root manifest; a lockfile with
+   only its standard sections, its two default settings and every edge resolved. And the
+   project is settled, so that a plain `pnpm install` today would change nothing: every
+   `pnpm add` and `pnpm remove` also brings the whole project in line with its files and
+   resolves peers again. Audit takes a project as settled when the declarations, member
+   folders and overrides are the lockfile's, no manifest of the project declares a peer, and
+   no peer of a locked package could resolve otherwise: none that is not optional is missing,
+   none is locked outside its range, only one version of a peer's package is locked, and the
+   package of a missing optional peer is not locked. A capture from an earlier build records
+   none of this.
 2. **Plain declarations.** Each declaration the row edits is in `dependencies`,
    `devDependencies` or `optionalDependencies` and in only one of them, its range is an exact
-   version or one with `^` or `~`, its manifest does not also list the name as a peer, and its
-   member folder is one plain word without `..`. The row edits every manifest that declares the
-   copy, because pnpm keeps the copy of a manifest that is not edited.
+   version or one with `^` or `~`, and its member folder is one plain word without `..`. The
+   row edits every manifest that declares the copy, because pnpm keeps the copy of a manifest
+   that is not edited.
 3. **Only holder.** With the edited declarations taken out of the lock graph, the row's own copy
    and every copy it counts as cleared are unreachable. A peer edge onto the own copy does not
    count when every manifest that reaches the peer's owner is one the row edits: such a peer
-   follows the declaration. No override names one of these packages. For an install, the
+   follows the declaration. For an install, no override names one of these packages, and the
    lockfile has no other copy of the package's name: `pnpm add` moves such a copy too where its
    range admits the target.
 4. **Nothing selects them again.** No release that the plan installs selects one of these
@@ -373,7 +381,8 @@ A row gets its commands when all five conditions hold. Anything unknown fails a 
    locked copy satisfies selects that copy and everything the lock graph reaches from it. Any
    other requirement installs a release fresh, and every known release in its range is
    followed. A peer of another row's release on the row's own package is accepted as in
-   condition 3. Release metadata that is not known fails.
+   condition 3. No such release installs the package of a missing optional peer, which pnpm
+   would then link. Release metadata that is not known fails.
 5. **Nothing else moves.** The row's own target installs fresh only packages of which the
    lockfile has no other copy, and only releases at least as old as the project's minimum
    release age: pnpm refuses a younger one, or writes an exception for it into
@@ -407,14 +416,21 @@ orders, and compares manifests, `pnpm-workspace.yaml` and the lockfile with what
 It also makes project shapes at random. The first review of the rule found its cases that way:
 a target whose new dependency depends back on the old copy, another row's release that takes a
 locked package which holds the copy, and a target that moves a package locked for something
-else. Conditions 4 and 5 come from them.
+else. Conditions 4 and 5 come from them. The second review found that each command also
+resolves peers again and installs whatever the project's files ask for beyond the lockfile;
+the settled project of condition 1 comes from that.
 
 **What a command still changes beside its row.** What the target release itself requires: the
 packages it installs fresh, and the old copy's own dependencies that nothing else uses, which
 leave the lockfile.
 
-**What the rule cannot see.** The user's own pnpm and npm configuration and environment
-variables, and pnpm releases other than 11.25.0 and 12.23.0, which the check ran on.
+**What the rule cannot see.**
+
+- The user's own pnpm and npm configuration and environment variables.
+- pnpm releases other than 11.25.0 and 12.23.0, which the check ran on.
+- An optional dependency of a locked release that had no matching version when the lockfile
+  was written. The lockfile does not show it, and any later command installs it once such a
+  version is published.
 
 ## Route preference for a left copy
 

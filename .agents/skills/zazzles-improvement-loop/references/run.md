@@ -6,7 +6,13 @@ Read this in phases 1 to 3. The examples are invented.
 
 One shared file, plus a prompt for each agent with its own application. Replace every `<...>`. Put facts in the brief that
 all agents need; do not paste rules that the installed skill already has, because the run tests whether that skill is
-enough. Paste the gap entry format below into it. When the agent has ended, copy its notes into the loop folder.
+enough. Paste the gap entry format below into it.
+
+Start each agent fresh, without your conversation, with the application's copy as its working directory: in a zazzles
+worktree many coding tools load `AGENTS.md` and recent commits by themselves. Give it the brief as text or as a copy in its
+notes folder, never the path in the loop folder, where the notes on other applications and earlier runs are. The same holds
+for its reviewer. If your tool cannot do this, say in the report what the agent could see. Note the copy and the notes
+folder in `status.md`, and when the agent has ended, copy its notes into the loop folder.
 
 ```markdown
 # Brief: test zazzles on one application
@@ -21,7 +27,7 @@ the repaired application is its evidence.
 - Application copy: <path>. Base commit: <full commit of the installation>. Push only to: <repository>, or "do not push".
 - Code Scan: checks and scope <...>. Model judgment: <none, or the provider, model and scope that the owner allowed>.
 - Your notes: <folder outside every zazzles worktree>. Machine limits: <port range, container names, and how to take
-  turns, for example the lock folder that an audit creates before it starts and removes when it ends>.
+  turns, for example a lock folder that each agent creates before it starts an audit and removes when it has ended>.
 
 ## Read
 1. The installed skill and the guides it routes you to. They win over this brief on how a step is done.

@@ -34,6 +34,9 @@ branch names alone.
 | Agent | Role | Model |
 ```
 
+If the agreed scope leaves finished pull requests as drafts, say so in the first line and put "mark it ready" in the last
+column.
+
 Before you send it:
 
 - read each pull request's state on GitHub: base, draft flag, checks, conflicts;

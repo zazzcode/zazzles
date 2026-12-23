@@ -76,9 +76,9 @@ worktrees that `git worktree list` names, or where the owner says. The newest lo
 | A list with open recommendations | Phase 5; phase 4 first if it has no order or decision table |
 | Every recommendation decided, some not built | Phase 6 |
 | Draft pull requests not finished | Phase 7 |
-| Pull requests ready, not all merged | Phase 8 |
+| Pull requests ready, or finished and left as drafts by the agreed scope, not all merged | Phase 8 |
 | A test bench record, no combined list, and an application whose run or review has not ended | Phase 2, or phase 1 for a copy that is not prepared |
-| Gap files of all applications, no combined list | Phase 3 |
+| Gap files of all applications, no combined list | Phase 3; after an earlier run first [compare the gaps](references/next-run.md#compare-the-gaps) |
 | Everything merged | Phase 9 |
 | Nothing | Phase 1 |
 
@@ -99,7 +99,7 @@ one.
 | File | Holds | Written by |
 |---|---|---|
 | `test-bench.md`, `final-report.md`, `handover.md`, `comparison.md` | Start commits; report of phase 8; what the next session needs; gaps of two runs | Lead |
-| `status.md` | Agreed scope, zazzles commit, phase, agents with role and model, pull requests | Lead |
+| `status.md` | Agreed scope, zazzles commit, phase, agents with role and model, each application's copy and notes folder, pull requests | Lead |
 | `run-brief.md`, `builder-brief.md` | The briefs | Lead |
 | `<application>/gaps.md`, `<application>/report.md` | Gaps and result of one application | Its agent |
 | `<application>/review.md`, `<application>/evaluation.md` | Independent review; missed and false Code Scan findings | Reviewer; evaluator |

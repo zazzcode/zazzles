@@ -2,7 +2,6 @@ package codescan
 
 import (
 	"cmp"
-	"encoding/json"
 	"maps"
 	"slices"
 	"strings"
@@ -76,13 +75,17 @@ func holdsFunctionOf(at span, sha string, e *entry) bool {
 		(l.SHA256 == "" || l.SHA256 == sha)
 }
 
-// entryLine is what a reader sees of an entry, its descriptor and its line: a route with two
-// functions in its call can be two entries, which count once.
-func entryLine(e *entry) string {
-	d := deriveDescriptorEntry(*e, "")
-	d.InstanceSHA256 = nil
-	raw, _ := json.Marshal([]any{d, e.Location.Span.File, e.Location.Span.StartLine})
-	return string(raw)
+// entryLine is what a reader sees of an entry: its kind, its saved name and its line. A route
+// with two functions in its call can be two entries, which count once. It is the scanner's
+// analysis.EntryLineOf, by which the page counts. The packet's descriptor of an entry is no
+// measure: it leaves out a path that it does not take, such as one with an optional part.
+type entryLine struct {
+	kind, name, file string
+	line             int
+}
+
+func entryLineOf(e *entry) entryLine {
+	return entryLine{e.Kind, e.Name, e.Location.Span.File, e.Location.Span.StartLine}
 }
 
 // holding returns the index of the smallest definition whose span holds start..end of file
@@ -216,20 +219,13 @@ func buildRegistrationContext(r report) *registrationContext {
 	slices.SortFunc(order, func(a, b key) int {
 		return cmp.Or(strings.Compare(a.file, b.file), cmp.Compare(a.start, b.start), cmp.Compare(a.end, b.end), strings.Compare(a.sha, b.sha))
 	})
-	lines := map[string]string{}
-	line := func(id string) string {
-		if lines[id] == "" {
-			lines[id] = entryLine(entries[id])
-		}
-		return lines[id]
-	}
 	for _, k := range order {
 		d, sets := defs[k], collected[k]
-		seen := map[string]bool{}
+		seen := map[entryLine]bool{}
 		keep := func(set map[string]bool) []string {
 			out := []string{}
 			for _, id := range slices.Sorted(maps.Keys(set)) {
-				if at := line(id); !seen[at] {
+				if at := entryLineOf(entries[id]); !seen[at] {
 					seen[at] = true
 					out = append(out, id)
 				}

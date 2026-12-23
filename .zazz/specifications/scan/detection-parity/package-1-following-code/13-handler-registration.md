@@ -71,8 +71,9 @@ of today.
   names them, in any case) is the handler of that verb. A framework line may name a prefix for such methods (Falcon: `on_`). A verb
   method that the class inherits from the package gives an entry with the gap `handler_in_package` and no body.
 - **More than one callable in a call** (Python and PHP, one order: `parse.HandlerRankOf`). The handler is the one whose argument name or
-  array key is `handler`, in PHP at any depth of an array; else one by position (Python the last, PHP the first); else one under another name
-  (Python the last, PHP the first). No other word counts: `view` and `endpoint` mean a template or the name of a route as often. When this
+  array key is `handler`; else one by position (Python the last, PHP the first); else one under another name
+  (Python the last, PHP the first). In PHP the name `handler` counts beside the path and in an array beside the path; deeper it is a
+  name like any other. A callable in a nested array counts by the name or place of that array. No other word counts: `view` and `endpoint` mean a template or the name of a route as often. When this
   gives a Python class without a method for a request, the last callable of the call counts instead. A part that is not read does not
   count, so a guard can still take the route of a handler that is not read: a wrong route keeps more findings than no route, because returned
   HTML, and in PHP a request to an address from outside, are found only under a route.

@@ -314,6 +314,7 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 	for _, tc := range []struct{ code, want string }{
 		{`$app->get('/a', guard: 'audit', handler: 'show');`, "show"},
 		{`$app->get('/a', handler: 'show', guard: 'audit');`, "show"},
+		{`$app->get('/a', guard: ['handler' => 'audit'], handler: 'show');`, "show"},
 		{`$app->get('/a', 'audit', handler: 'show');`, "show"},
 		{`$app->get('/a', 'show', guard: 'audit');`, "show"},
 		{`$app->get('/a', ['guard' => 'audit', 'handler' => 'show']);`, "show"},
@@ -333,10 +334,16 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 		{`$app->get('/a', 'show', handler: $unknown);`, "show"},
 		{`$app->get('/a', ['timeout' => $t], uses: 'show');`, "show"},
 
-		// The name handler counts at any depth of an array.
-		{`$app->get('/a', ['guard' => 'audit', 'options' => ['handler' => 'show']]);`, "show"},
-		{`$app->get('/a', ['guard' => 'audit', 'x' => ['y' => ['handler' => 'show']]]);`, "show"},
-		{`$app->get('/a', guard: 'audit', options: ['handler' => 'show']);`, "show"},
+		// The array beside the path, and the array that holds the path.
+		{`$app->get('/a', ['guard' => 'audit', 'handler' => 'show'], 'audit');`, "show"},
+		{`return [['path' => '/a', 'guard' => 'audit', 'handler' => 'show']];`, "show"},
+		// Deeper the name handler says nothing about the function around it.
+		{`$app->get('/a', ['callback' => 'show', 'errors' => ['handler' => 'audit']]);`, "show"},
+		{`$app->get('/a', 'show', ['errors' => ['handler' => 'audit']]);`, "show"},
+		{`$app->get('/a', 'show', ['handler' => 'audit']);`, "show"},
+		{`return [['path' => '/a', 'callback' => 'show', 'errors' => ['handler' => 'audit']]];`, "show"},
+		{`$app->get('/a', ['options' => ['callback' => 'show', 'handler' => 'audit']]);`, "show"},
+		{`$app->get('/a', options: ['guard' => 'audit', 'handler' => 'show']);`, "show"},
 
 		// Of several under other names the first one counts.
 		{`$app->get('/a', run: 'show', guard: 'audit');`, "show"},
@@ -351,7 +358,6 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 
 		// LIMIT: right without this rule, and the form does not say which one it is.
 		{`$app->get('/a', 'show', handler: 'audit');`, "audit"},
-		{`$app->get('/a', ['callback' => 'show', 'errors' => ['handler' => 'audit']]);`, "audit"},
 		{`$app->get('/a', ['callback' => 'show', ['x' => 'audit']]);`, "audit"},
 
 		// LIMIT: wrong without this rule too.
@@ -362,7 +368,8 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 		{`$app->get('/a', handler: $unknown, guard: 'audit');`, "audit"},
 		{`add_route('v1', '/a', ['callback' => $unknown, 'args' => ['id' => ['validate_callback' => 'audit']]]);`, "audit"},
 		{`add_route('v1', '/a', ['args' => ['id' => ['validate_callback' => 'audit']], 'callback' => 'show']);`, "audit"},
-		{`$app->get('/a', guard: ['handler' => 'audit'], handler: 'show');`, "audit"},
+		{`$app->get('/a', ['guard' => 'audit', 'options' => ['handler' => 'show']]);`, "audit"},
+		{`$app->get('/a', guard: 'audit', options: ['handler' => 'show']);`, "audit"},
 	} {
 		t.Run(tc.code, func(t *testing.T) {
 			report := phpAnalyze(t, phpFixture(t, map[string]string{"index.php": functions + tc.code}), "")

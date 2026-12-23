@@ -150,7 +150,7 @@ func (r *routeReader) call(call *sitter.Node, prefix string) []generalRoute {
 	parts := phpArguments(m, args)
 	site := phpRouteSite{}
 	if call.Kind() != "function_call_expression" || !phpLanguageCallback(name) {
-		site = r.site(parts)
+		site = r.site(parts, 0)
 	}
 	chained := r.chainPath(call)
 	inner := prefix
@@ -327,8 +327,9 @@ func phpResultUsed(call *sitter.Node) bool {
 
 // site reads the path, the function and the verbs of a list of parts.
 // parse.HandlerRankOf says which function is the handler; of several with the same rank it
-// is the first. The name handler counts in a nested array too.
-func (r *routeReader) site(parts []phpElement) phpRouteSite {
+// is the first. A function in a nested array has the rank of that array. depth counts the arrays
+// around the parts: the name handler counts beside the path and in an array beside it.
+func (r *routeReader) site(parts []phpElement, depth int) phpRouteSite {
 	var site phpRouteSite
 	s, m := r.set, r.module
 	for _, p := range parts {
@@ -355,8 +356,8 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 			site.path, site.hasPath = text, true // 'users/{id}' without a slash before it
 		case !strings.Contains(key, "middleware") && !strings.Contains(key, "permission"):
 			rank := parse.HandlerRankOf(key)
-			if p.key != nil && key == "" {
-				rank = parse.HandlerByOtherName // a key that is not read is no position
+			if p.key != nil && key == "" || rank == parse.HandlerByName && depth > 1 {
+				rank = parse.HandlerByOtherName // a key that is not read, or handler deeper in options
 			}
 			if h := s.functionOf(m, p.value, 0); h != nil {
 				if site.handler == nil || rank < site.rank {
@@ -365,10 +366,7 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 				continue
 			}
 			if p.value.Kind() == "array_creation_expression" { // ['callback' => f, 'methods' => 'GET']
-				in := r.site(phpElements(p.value))
-				if in.handler != nil && in.rank == parse.HandlerByName {
-					rank = in.rank
-				}
+				in := r.site(phpElements(p.value), depth+1)
 				if in.handler != nil && (site.handler == nil || rank < site.rank) || site.handler == nil && in.prefixed != "" {
 					site.handler, site.node, site.prefixed, site.rank = in.handler, p.value, in.prefixed, rank
 					if len(in.methods) > 0 {
@@ -395,7 +393,7 @@ func (r *routeReader) table(n *sitter.Node, prefix string) []generalRoute {
 			continue
 		}
 		keyed = true
-		site := r.site([]phpElement{{value: p.value}})
+		site := r.site([]phpElement{{value: p.value}}, 0)
 		if site.handler != nil {
 			out = append(out, generalRoute{module: r.module, at: p.value.Parent(), path: joinRoute(prefix, path), handler: *site.handler, methods: site.methods})
 		}
@@ -405,7 +403,7 @@ func (r *routeReader) table(n *sitter.Node, prefix string) []generalRoute {
 		if p := n.Parent(); p != nil && p.Kind() == "argument" {
 			return nil
 		}
-		if site := r.site(parts); site.slash && site.handler != nil {
+		if site := r.site(parts, 0); site.slash && site.handler != nil {
 			out = append(out, generalRoute{module: r.module, at: n, path: joinRoute(prefix, site.path), handler: *site.handler, methods: site.methods})
 		}
 	}
@@ -455,7 +453,7 @@ func (r *routeReader) mark(declaration *sitter.Node) (phpRouteSite, *sitter.Node
 		}
 		name = name[strings.LastIndex(name, `\`)+1:]
 		verb := phpHTTPVerb(name)
-		site := r.site(phpArguments(m, phpField(attr, "parameters")))
+		site := r.site(phpArguments(m, phpField(attr, "parameters")), 0)
 		if site.prefixed != "" && !site.hasPath {
 			site.path, site.hasPath = site.prefixed, true
 		}
@@ -474,7 +472,7 @@ func (r *routeReader) mark(declaration *sitter.Node) (phpRouteSite, *sitter.Node
 // A verb there is a request of a client: $http->get('/a')->then(f).
 func (r *routeReader) before(call *sitter.Node) phpRouteSite {
 	for n := phpField(call, "object"); n != nil && strings.HasSuffix(n.Kind(), "call_expression"); n = phpField(n, "object") {
-		if site := r.site(phpArguments(r.module, phpField(n, "arguments"))); site.slash {
+		if site := r.site(phpArguments(r.module, phpField(n, "arguments")), 0); site.slash {
 			if phpHTTPVerb(phpText(r.module, phpCallee(n))) != "" {
 				return phpRouteSite{}
 			}
@@ -500,12 +498,12 @@ func (r *routeReader) chainPath(call *sitter.Node) string {
 // chainVerbs returns the verbs that another call of the chain gives: ->methods(['GET']).
 func (r *routeReader) chainVerbs(call *sitter.Node) []string {
 	for n := call.Parent(); n != nil && n.Kind() == "member_call_expression"; n = n.Parent() {
-		if verbs := r.site(phpArguments(r.module, phpField(n, "arguments"))).methods; len(verbs) > 0 {
+		if verbs := r.site(phpArguments(r.module, phpField(n, "arguments")), 0).methods; len(verbs) > 0 {
 			return verbs
 		}
 	}
 	for n := phpField(call, "object"); n != nil && strings.HasSuffix(n.Kind(), "call_expression"); n = phpField(n, "object") {
-		if verbs := r.site(phpArguments(r.module, phpField(n, "arguments"))).methods; len(verbs) > 0 {
+		if verbs := r.site(phpArguments(r.module, phpField(n, "arguments")), 0).methods; len(verbs) > 0 {
 			return verbs
 		}
 	}
@@ -527,7 +525,7 @@ func (r *routeReader) otherRoute(call *sitter.Node) bool {
 			if n.Kind() != "member_call_expression" && n.Kind() != "scoped_call_expression" || phpHTTPVerb(phpText(r.module, phpCallee(n))) == "" {
 				return
 			}
-			site := r.site(phpArguments(r.module, phpField(n, "arguments")))
+			site := r.site(phpArguments(r.module, phpField(n, "arguments")), 0)
 			if key := receiver(n); key != "" && site.handler != nil && (site.slash || site.hasPath && strings.ContainsAny(site.path, "/{")) {
 				r.receivers[n.Kind()+key] = append(r.receivers[n.Kind()+key], n.Id())
 			}

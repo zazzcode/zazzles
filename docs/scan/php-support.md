@@ -40,7 +40,8 @@ A route is also found by the form of the code, whatever the framework is called:
 
 A call can hold more than one function. The handler is then, in this order:
 
-1. The function under the argument name or array key `handler`, at any depth of an array: `show` in `$app->get('/files', guard: 'audit', handler: 'show')`.
+1. The function under the argument name or array key `handler`: `show` in `$app->get('/files', guard: 'audit', handler: 'show')`. The name
+   counts beside the path and in an array beside the path. Deeper it is a name like any other: `['callback' => 'show', 'errors' => ['handler' => 'check']]` gives `show`.
 2. The first function without a name or key: `show` in `$app->get('/files', 'show', guard: 'audit')`.
 3. The first function under any other name or key: `show` in `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`.
 
@@ -50,11 +51,10 @@ file path in it is found [under the function](#functions-without-a-route). HTML 
 
 The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
 
-- `check` has the name `handler`, or a deeper one has: `$app->get('/files', 'show', handler: 'check')`,
-  `['callback' => 'show', 'errors' => ['handler' => 'check']]`.
+- `check` has the name `handler`: `$app->get('/files', 'show', handler: 'check')`.
 - `check` has no name and the handler has another one: `$app->get('/files', 'check', view: 'show')`, `['callback' => 'show', ['x' => 'check']]`.
 - The handler is not read: `['callback' => $unknown, 'args' => ['id' => ['validate_callback' => 'check']]]`.
-- Both have another name and `check` is the first: `['before' => 'check', 'uses' => 'show']`.
+- Both have another name and `check` is the first: `['before' => 'check', 'uses' => 'show']`, `['guard' => 'check', 'options' => ['handler' => 'show']]`.
 
 A closure that only registers routes is the body of a group, not the handler of a route. The exact rule and its limits:
 [a closure that only registers routes](how-it-works/entries.md#php-route-groups).

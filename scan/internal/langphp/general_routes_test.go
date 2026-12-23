@@ -343,15 +343,18 @@ func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
 		{`add_route('v1', '/a', ['args' => ['id' => ['validate_callback' => 'audit']], 'methods' => 'GET', 'callback' => 'show']);`, "show"},
 		{`add_route('v1', '/a', ['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'audit'], 'x' => ['validate_callback' => function ($v) { return $v; }]]]);`, "show"},
 		{`add_route('v1', '/a', ['methods' => 'GET', 'args' => ['id' => ['run' => 'show']]]);`, "show"},
-		{`$app->get('/a', guard: ['x' => 'audit'], uses: 'show');`, "show"},
-		{`$app->get('/a', x: ['run' => 'show'], y: ['z' => ['check' => 'audit']]);`, "show"},
+		{`$app->get('/a', ['x' => ['run' => 'show'], 'y' => ['z' => ['check' => 'audit']]]);`, "show"},
+		// The arguments of the call stand side by side, whatever is nested in them.
+		{`$app->get('/a', options: ['uses' => 'show'], guard: 'audit');`, ""},
+		{`$app->get('/a', guard: ['x' => 'audit'], uses: 'show');`, ""},
+		{`$app->get('/a', view: $t, options: ['run' => 'show']);`, "show"},
 		{`add_route('v1', '/a', ['callback' => 'show', 'schema' => 'audit', 'args' => ['id' => ['run' => 'show']]]);`, ""},
 		{`add_route('v1', '/a', ['callback' => $unknown, 'args' => ['id' => ['validate_callback' => 'audit']]]);`, ""},
 		{`add_route('v1', '/a', ['callback' => [\Pkg\X::class, 'm'], 'args' => ['check' => 'audit']]);`, ""},
 
 		// LIMIT: a word other than handler says nothing.
 		{`$app->get('/a', 'audit', view: 'show');`, "audit"},
-		{`$app->get('/a', options: ['uses' => 'show'], guard: 'audit');`, "audit"},
+		{`$app->get('/a', ['options' => ['uses' => 'show'], 'guard' => 'audit']);`, "audit"},
 		{`$app->get('/a', ['callback' => $unknown], guard: 'audit');`, "audit"},
 		{`return ['/a' => ['uses' => 'show', 'view' => 'audit']];`, ""},
 

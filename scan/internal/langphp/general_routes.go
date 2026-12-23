@@ -360,7 +360,9 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 			nested := in.handler == nil && p.value.Kind() == "array_creation_expression"
 			if nested { // ['callback' => f, 'methods' => 'GET']
 				in = r.site(phpElements(p.value))
-				part.Depth = in.depth + 1
+				if p.name == "" { // the arguments of a call stand side by side
+					part.Depth = in.depth + 1
+				}
 			}
 			if in.handler != nil {
 				part.Function = in.handler.key()

@@ -12,6 +12,7 @@
 .agents/skills/remediate/references/ecosystems/symfony.md
 .agents/skills/remediate/references/ecosystems/yarn.md
 .agents/skills/remediate/references/migration.md
+.agents/skills/remediate/references/prepare-text.md
 .agents/skills/remediate/references/project-settings.md
 .agents/skills/remediate/references/recommendations.md
 .agents/skills/remediate/references/records.md
@@ -69,6 +70,7 @@
 .zazzles/docs/remediation/references/ecosystems/symfony.md
 .zazzles/docs/remediation/references/ecosystems/yarn.md
 .zazzles/docs/remediation/references/migration.md
+.zazzles/docs/remediation/references/prepare-text.md
 .zazzles/docs/remediation/references/project-settings.md
 .zazzles/docs/remediation/references/recommendations.md
 .zazzles/docs/remediation/references/records.md

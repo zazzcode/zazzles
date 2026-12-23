@@ -1,7 +1,8 @@
 # Make the tests work before the first upgrade
 
-Do this before the first dependency or runtime change. "All tests pass" proves
-something only when the tests run and cover the code that the upgrade touches.
+Do this after [step 0](prepare-text.md) and before the first dependency or
+runtime change. "All tests pass" proves something only when the tests run and
+cover the code that the upgrade touches.
 Write tests as the project's indexed standards for tests say (starters
 `.zazzles/standards/writing-tests.md` and its file for the language).
 

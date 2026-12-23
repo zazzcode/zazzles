@@ -11,12 +11,28 @@ Audit capture and comparison with a synthetic detector, feed, and behavior
 observations. The operator steps below use your own authorized artifacts
 and `jq` to pass JSON between commands.
 
+## Step 0: prepare the project's text
+
+Do this in any application before its first audit or scan. A separate subagent
+that does no remediation reads all tracked text: documents, page texts, package
+descriptions and comments. It removes statements that a flaw, package or version
+is vulnerable on purpose, lists of planted flaws and instructions to keep a
+pinned version. It rewords "never change this" to "use caution if you change
+this". It changes no code, dependency or test.
+
+In your own copy of a sample application, this is one commit with a note in the
+README. In any other project it is a first small draft for the owner. Set `base`
+in the steps below to this commit. The
+[card](../../agent/assets/remediate/references/prepare-text.md) lists what to
+change and what to leave.
+
 ## Make the tests work first
 
-Before the first runtime or package change, check on the unchanged application
-that its tests run, that a wrong value makes them fail and that they cover the
-code an upgrade touches. Repair or add what is missing. The
-[tests card](../../agent/assets/remediate/references/tests.md) has the steps.
+After step 0 and before the first runtime or package change, check on the
+unchanged application that its tests run, that a wrong value makes them fail
+and that they cover the code an upgrade touches. Repair or add what is
+missing. The [tests card](../../agent/assets/remediate/references/tests.md)
+has the steps.
 
 ## Check runtime support before selecting packages
 

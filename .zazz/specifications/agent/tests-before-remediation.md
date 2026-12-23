@@ -7,9 +7,10 @@ one test command succeeded with zero tests, and one browser suite could not star
 because its tool was upgraded after the runtime. The owner accepted on 2026-12-23 that tests come before upgrades, and
 asked for default standards for writing them, one for each supported language.
 
-This deliverable adds the card `tests.md` to the installed `remediate` skill and four starters to the target's
-`.zazzles/standards/`. The card says when tests are needed and what they must prove. The standards say how they are
-written, and the team can change them.
+The work comes after [step 0](prepare-project-text.md), which prepares the project's text. This deliverable adds the
+card `tests.md` to the installed `remediate` skill and four starters to the target's `.zazzles/standards/`. The card
+says when tests are needed and what they must prove. The standards say how they are written, and the team can change
+them.
 
 ## 2. Required reading
 

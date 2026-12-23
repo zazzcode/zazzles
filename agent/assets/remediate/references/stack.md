@@ -20,7 +20,9 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 `independent` actions, `relations` and the caller inventory. Aim for under
 70 counted files per unit where the prerequisites allow.
 
-- Put [working tests](tests.md) first. They need a draft of their own when they
+- The draft with the [prepared text](prepare-text.md), if there is one, is the
+  base for everything else. Treat its commit as the original base.
+- Put [working tests](tests.md) first after it. They need a draft of their own when they
   are more than a few files or when sibling drafts follow. That draft is then
   the base for the runtime layer and the `independent` actions.
 - For an [end-of-life release](runtimes.md), upgrade the runtime before the

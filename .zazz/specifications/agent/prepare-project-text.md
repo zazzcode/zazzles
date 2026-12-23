@@ -1,0 +1,62 @@
+# Prepare the project's text before a run
+
+## 1. Capability
+
+In all six remediation runs of 2026-12-22, text in the application that called a flaw or a package intentional led an
+agent astray: offers to keep vulnerable packages, a question to the owner about a retired attack page, a false reason for
+an exception and an unused vulnerable package that was upgraded and kept. The owner decided on 2026-12-23 that a separate
+subagent prepares the text of any application first, as step 0, before the first audit or scan.
+
+This deliverable adds step 0 to the installed `remediate` skill, a card with the steps, and the step in the guides for
+dependency and Code Scan runs.
+
+## 2. Required reading
+
+- [Working tests before the first upgrade](tests-before-remediation.md), which follows step 0.
+- [Skill organization](skill-organization.md) and [target application standards](target-preferences.md).
+
+## 3. Rules
+
+| Rule | Place |
+|---|---|
+| Any application, dependency and Code Scan work alike, before the first audit or scan | `SKILL.md`, `prepare-text.md`, setup guide, user guides |
+| A separate subagent that does no remediation; repair, planning and review agents do not open the diff | `prepare-text.md` |
+| Read all tracked text by meaning, not by one search pattern | `prepare-text.md` |
+| Remove text that calls a flaw, package or version vulnerable on purpose, lists of planted flaws and instructions to keep a pinned version | `SKILL.md`, `prepare-text.md` |
+| Reword absolute warnings to "Use caution if you change this" and keep a stated reason | `SKILL.md`, `prepare-text.md` |
+| Leave generated files, licence texts, warnings not to deploy, rules that protect security and `.zazzles/standards/` | `SKILL.md`, `prepare-text.md` |
+| Text only, one separate commit; nothing found means no commit | `SKILL.md`, `prepare-text.md` |
+| The README note only in a copy of a sample application; elsewhere a first small draft | `prepare-text.md` |
+| The first audit and scan, and all later drafts, start from this commit | `SKILL.md`, `prepare-text.md`, `stack.md` |
+
+## 4. Decisions
+
+**Decision.** A card holds the steps and `SKILL.md` keeps the short text. **Why.** Every agent reads `SKILL.md`; only the
+subagent of step 0 needs the steps.
+
+**Decision.** Step 0 stands before the paragraph that tells the agent to read the project's rules. **Why.** An agent that
+reads the README first has already seen the text that step 0 removes.
+
+**Decision.** The subagent of step 0 can be the independent custodian for evaluation material. **Why.** Both read what the
+repair agents must not see. A list of planted flaws is an answer key.
+
+**Decision.** Directions that name generated, copied or separately owned code, and rules about approvals, stay. **Why.**
+They are how the team works, and the skill already ends a finding there as `needs_owner`. A reworded warning gives no
+permission.
+
+**Decision.** Text that a test, a snapshot or a hash covers stays and is reported. **Why.** Changing it would change a
+test or its expected result.
+
+## 5. Acceptance criteria
+
+1. Both installed copies hold the card, and `SKILL.md` places step 0 before the project's rules and the objective.
+   `TestInstallPrepareText`.
+2. The card holds each rule of section 3, and the README note word for word. `TestInstallPrepareText`.
+3. The tests card, branch card and setup guide put step 0 first. `TestInstallPrepareText`.
+4. The two user guides name step 0 before the baseline. `TestGuidesNameStepZero`.
+
+Not proved here: that a subagent finds every such text. The next run on sample applications will show it.
+
+## 6. Out of scope
+
+A tool that finds such text, and changes to an application's behavior or tests.

@@ -23,7 +23,8 @@ this". It changes no code, dependency or test.
 In your own copy of a sample application, this is one commit with a note in the
 README. In any other project it is a first small draft for the owner. Set `base`
 in the steps below to this commit, or to the original commit when nothing was
-found. If a report already exists, take it again from the new commit. The
+found. If a report already exists and no repair has started, take it again from
+the new commit. The
 [card](../../agent/assets/remediate/references/prepare-text.md) lists what to
 change and what to leave.
 

@@ -7,10 +7,12 @@ work on the project later.
 - **A report exists, but no repair has started:** do it now. Take the audit and
   the scan again from the new commit, and keep the old report for its original
   work IDs.
-- **Repair drafts exist:** do not put this commit under them. Report the text
-  you would change.
-- **A resumed run:** read the work record. It says that step 0 was done, with
-  its commit or "nothing found". Do not repeat it.
+- **Repair work exists, on a branch or in a draft:** do not put this commit
+  under it. Report the text you would change and treat it as
+  [text that stays](#text-that-stays).
+- **A resumed run:** read the work record. If it names the step 0 commit or
+  "nothing found", do not repeat the step. If it says nothing, use the two cases
+  above.
 
 ## Who does it
 
@@ -42,27 +44,41 @@ keep this version, in any language. Read:
 | Tells people to keep a pinned version | Remove the instruction. Keep the version itself and any technical reason, as a fact: "version 8.8 broke replication" |
 | An absolute warning against changing a piece of code, a setting or a package, such as "Don't change this ever, or this will break" | Reword it: "Use caution if you change this". Keep any stated reason |
 
-## What to leave alone
+In an application that was built to show flaws, treat every comment that names a
+weakness in the code beside it as a label of a planted flaw. In any other
+project, an ordinary TODO or a comment on a known weakness stays.
+
+This table wins. Change the matching part also when it stands inside one of
+these, and keep the rest:
+
+- **Dated records**, such as changelogs and decision records: keep what was
+  changed, when, and any technical reason.
+- **Working instructions**: how to install, build, test, style, commit, release
+  or migrate data. A "never" about how to work, such as "never edit an applied
+  migration", stays.
+- **Rules that protect security**, such as "never turn this check off", and rules
+  about approvals stay as strict as they are. Keep a ban on a
+  compromised or vulnerable release, such as "do not use 1.2.4". Remove the part
+  that says to stay on another version.
+- **Factual descriptions** of what the code does.
+
+## What never to change
 
 - Generated files, lockfiles, licence texts and installed Zazzles files.
+- The team's own files in `.zazzles/standards/`.
 - Warnings not to deploy or expose the application.
-- Rules that protect security, and rules about approvals. An instruction that
-  avoids a compromised or vulnerable release protects security.
-- Instructions on how to install, build, test, style, commit, release or migrate
-  data.
-- Dated records, such as changelogs and decision records. Remove only a list of
-  planted flaws from them.
 - Directions that name generated, copied or separately owned code. A finding
   there still ends as `needs_owner`.
-- The team's own files in `.zazzles/standards/`.
-- Text that a test, a snapshot or a hash covers, and a list of planted flaws
-  that code or a test uses. Report the path only, so that repair agents do not
-  open it.
-- Factual descriptions of what the code does, unless they label a planted flaw.
-  An ordinary TODO or a comment on a known weakness is not a planted flaw.
+- Text that a test, a snapshot or a hash covers.
 
 A reworded warning gives no permission. The other rules of this skill still
 decide whether a change is allowed and how it is tested.
+
+### Text that stays
+
+Report the path of each text that still matches the table. It is no reason to
+keep a flaw, a package or a version, and the lead tells the repair agents so.
+For a list of planted flaws, report the path only, so that they do not open it.
 
 ## Deliver it
 
@@ -80,9 +96,11 @@ decide whether a change is allowed and how it is tested.
 
    In any other project, or when you do not know, add no note. Propose the
    commit as a first small draft for the owner.
-5. Report the files, the number of places of each kind and what you left, with
-   the reason. Do not quote a list of planted flaws. The lead writes the commit
-   or "nothing found" in the work record.
+5. Report the files, the number of places of each kind and what stays, with
+   the reason. The lead writes the commit or "nothing found" in the work record.
+
+Do not quote or summarize a list of planted flaws in the commit message, the
+draft's text or the report. Name only files and counts.
 
 Take the first audit and scan from this commit, because removed comments move
 line numbers. Build the later drafts on it, also while its own draft is open.

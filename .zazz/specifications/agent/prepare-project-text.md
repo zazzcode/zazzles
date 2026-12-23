@@ -21,14 +21,14 @@ dependency and Code Scan runs.
 |---|---|
 | Any application, dependency and Code Scan work alike, before the first audit or scan | `SKILL.md`, `prepare-text.md`, setup guide, user guides |
 | A separate subagent that does no remediation; repair, planning and review agents do not open the diff, and another agent that does no remediation checks it | `SKILL.md`, `prepare-text.md`, `stack.md` |
-| An existing report is taken again from the new commit; open repair drafts keep their base; a resumed run reads the record | `prepare-text.md` |
+| An existing report is taken again from the new commit; existing repair work keeps its base; a resumed run reads the record | `prepare-text.md` |
 | Read all tracked text by meaning, not by one search pattern | `prepare-text.md` |
 | Remove text that calls a flaw, package or version vulnerable on purpose, lists of planted flaws, also as single comments beside the code, and instructions to keep a pinned version; keep a technical reason | `SKILL.md`, `prepare-text.md` |
 | Reword absolute warnings to "Use caution if you change this" and keep a stated reason | `SKILL.md`, `prepare-text.md` |
 | Leave generated files, licence texts, warnings not to deploy, rules that protect security and `.zazzles/standards/` | `SKILL.md`, `prepare-text.md` |
 | Text only, one separate commit; nothing found means no commit | `SKILL.md`, `prepare-text.md` |
 | The README note only in a copy of a sample application; elsewhere a first small draft | `prepare-text.md` |
-| The first audit and scan, and all later drafts, start from this commit | `SKILL.md`, `prepare-text.md`, `stack.md` |
+| The first audit and scan, and all later drafts, start from this commit | `SKILL.md`, `prepare-text.md`, `stack.md`, `dependencies.md` |
 
 ## 4. Decisions
 
@@ -41,12 +41,16 @@ reads the README first has already seen the text that step 0 removes.
 **Decision.** The subagent of step 0 can be the independent custodian for evaluation material. **Why.** Both read what the
 repair agents must not see. A list of planted flaws is an answer key.
 
-**Decision.** Directions that name generated, copied or separately owned code, rules about approvals, working
-instructions such as how to install or migrate, and dated records stay. **Why.** They are how the team works, and the
-skill already ends a finding there as `needs_owner`. A reworded warning gives no permission.
+**Decision.** The table of texts to change wins. A matching part is also changed inside a dated record, a working
+instruction, a rule about security or approvals, or a factual description; the rest of that text stays, and a "never" that
+protects security or says how to work is not weakened. **Why.** Pins and
+"on purpose" statements often stand there, and the owner wants all of them cleaned.
 
-**Decision.** Text that a test, a snapshot or a hash covers stays and is reported. **Why.** Changing it would change a
-test or its expected result.
+**Decision.** Directions that name generated, copied or separately owned code stay. **Why.** The skill already ends a
+finding there as `needs_owner`. A reworded warning gives no permission.
+
+**Decision.** Text that a test, a snapshot or a hash covers stays and is reported, and the lead tells the
+repair agents that it is no reason to keep a flaw. **Why.** Changing it would change a test or its expected result.
 
 ## 5. Acceptance criteria
 

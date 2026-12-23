@@ -62,6 +62,9 @@ func Read(data []byte, versions map[string]string, dev, direct map[string]bool) 
 				Change: "unknown", Source: "tool", Unresolved: []string{},
 			}}, true
 	}
+	// Every record counts for the ranges, also one whose ID is already listed.
+	records := map[string][]model.Advisory{}
+	unreadable := map[string]bool{}
 	advisories, advisoryMap := readMap[[]advisory](output["advisories"])
 	if !advisoryMap {
 		e.incomplete("Composer audit advisory coverage is missing or malformed")
@@ -79,8 +82,10 @@ func Read(data []byte, versions map[string]string, dev, direct map[string]bool) 
 			a, ok := row.normalize(l.Name)
 			if !ok {
 				e.incomplete("Composer audit contained an invalid advisory")
+				unreadable[l.Name] = true
 				continue
 			}
+			records[l.Name] = append(records[l.Name], a)
 			if !slices.ContainsFunc(l.Advisories, func(prior model.Advisory) bool { return prior.IDs[0] == a.IDs[0] }) {
 				l.Advisories = append(l.Advisories, a)
 				l.Fix.Unresolved = append(l.Fix.Unresolved, a.IDs[0])
@@ -119,6 +124,10 @@ func Read(data []byte, versions map[string]string, dev, direct map[string]bool) 
 	e.readPolicy(output, versions)
 	for _, l := range byName {
 		slices.Sort(l.Fix.Unresolved)
+		if unreadable[l.Name] {
+			records[l.Name] = nil
+		}
+		model.JoinToolRanges(l.Advisories, records[l.Name])
 		e.Libraries = append(e.Libraries, l)
 	}
 	model.SortLibraries(e.Libraries)
@@ -149,7 +158,8 @@ func (row advisory) normalize(pkg string) (model.Advisory, bool) {
 	}
 	a := model.Advisory{IDs: []string{id}, Source: "composer",
 		Title: model.CleanText(row.Title), URL: model.AdvisoryURL(row.URL),
-		Affected: model.CleanDescription(row.Affected), Severity: strings.ToLower(row.Severity)}
+		Affected: model.CleanDescription(row.Affected), Severity: strings.ToLower(row.Severity),
+		ToolRanges: []model.ToolRange{{Expression: row.Affected}}}
 	switch a.Severity {
 	case "medium":
 		a.Severity = "moderate"

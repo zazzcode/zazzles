@@ -125,10 +125,10 @@ func pyValueLimit(kind string) bool {
 }
 
 func fmtInt(n int) string { return strconv.Itoa(n) }
-func (f *pythonFlow) renderTemplate(n *sitter.Node) {
+func (f *pythonFlow) renderTemplate(n *sitter.Node) map[string]pythonValue {
 	args := pyArgs(n)
 	if len(args) == 0 {
-		return
+		return nil
 	}
 	name, ok := pyLiteral(f.module, args[0])
 	folder := f.route.receiver.templates
@@ -136,14 +136,14 @@ func (f *pythonFlow) renderTemplate(n *sitter.Node) {
 		v := f.evalChildren(n.ChildByFieldName("arguments"))
 		v.gaps = append(v.gaps, f.gap("template_parse_unresolved", "template path/configuration is not statically resolved", n))
 		f.recordXSS(f.module.evidence("template_render", n), pyProtect(v, "unknown"), "unknown", f.pageSource(n, name))
-		return
+		return nil
 	}
 	file, found := f.set.text.Read(filepath.ToSlash(filepath.Join(folder, name)))
 	if !found {
 		v := f.evalChildren(n.ChildByFieldName("arguments"))
 		v.gaps = append(v.gaps, f.gap("template_parse_unresolved", "template could not be read inside target", n))
 		f.recordXSS(f.module.evidence("template_render", n), pyProtect(v, "unknown"), "unknown", f.pageSource(n, name))
-		return
+		return nil
 	}
 	locals := f.templateLocals(n)
 	auto := false
@@ -152,6 +152,7 @@ func (f *pythonFlow) renderTemplate(n *sitter.Node) {
 		auto = true
 	}
 	f.templateOutputs(n, file, locals, auto)
+	return locals
 }
 func (f *pythonFlow) templateLocals(n *sitter.Node) map[string]pythonValue {
 	locals := map[string]pythonValue{}

@@ -141,11 +141,25 @@ func TestPageCallShowsTheCodeThatNamesThePage(t *testing.T) {
 			t.Errorf("the code that names the page is shown: %v, want %v", got, want)
 		}
 	}
+	// An output can write the results of two page calls.
+	two := pageCallRecord("a.py", "v/p.pt")
+	for line, text := range map[int]string{4: "first()", 6: "second()"} {
+		two.Context = append(two.Context, analysis.Evidence{Kind: parse.PageCallKind, Text: text, Span: analysis.Span{File: "a.py", StartLine: line, EndLine: line}})
+	}
+	payload, err := c.payload(two)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"first()", "second()", "a.py:4", "a.py:6"} {
+		if _, by, _ := strings.Cut(string(payload), "page_named_at"); !strings.Contains(by, want) {
+			t.Errorf("the request does not show %s", want)
+		}
+	}
 }
 
 // TestOutputOfAPageCall: an output that writes the result of a page call is asked both questions, in
-// every language, also when the code sets no content type. When the call is no render, the output
-// stays in Review: it is one, and only its page is not known.
+// every language, also when the code sets no content type. When the call is no render, the output is
+// judged as one without a page, and stays in Review when nothing says that it is HTML.
 func TestOutputOfAPageCall(t *testing.T) {
 	high := 0.99
 	for content, asked := range map[string]bool{"text/html": true, "": true, "unknown": false} {
@@ -167,7 +181,11 @@ func TestOutputOfAPageCall(t *testing.T) {
 				t.Errorf("%s %q: %+v", code, content, r.Uses)
 				continue
 			}
-			for answer, want := range map[string]string{"renders_page": "confirmed_vulnerability", analysispacks.NotThisOperation: "needs_evidence", analysispacks.OperationUnknown: "needs_evidence"} {
+			notIt := "needs_evidence"
+			if content != "" {
+				notIt = "confirmed_vulnerability" // as without the page
+			}
+			for answer, want := range map[string]string{"renders_page": "confirmed_vulnerability", analysispacks.NotThisOperation: notIt, analysispacks.OperationUnknown: "needs_evidence"} {
 				a := analysis.Assessment{Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage), Resolutions: []analysis.Resolution{
 					{Question: renderQuestion, Answer: analysispacks.OutputWrittenRaw}, {Question: namedQuestion, Answer: answer, Probability: &high}}}
 				if applyPolicy(r.Uses[0], &a); a.FindingStatus != want {

@@ -83,6 +83,14 @@ func TestPageCallForms(t *testing.T) {
 		"a cache":                     {"show.set('list', req.query.q); res.locals.old = show.set('list', req.query.q)", "", ""},
 		"set on a page that answers":  {"const p = new show.Page(res); p.set('q', req.query.q); p.set('list', req.query.n); p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
 		"values by themselves":        {"res.view('list', req.query.q, req.query.n)", "", ""},
+		"two pages of one object":     {"const p = show.open(); res.locals.a = p.end('mail', { q: req.query.q }); res.locals.b = p.end('list', { n: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |", "req.query.q"},
+		"set on a page, then shown":   {"const p = show.load('list'); p.set('q', req.query.q); res.locals.out = p.end()", "p.end() | web/list.mst | app.js show.load('list')", "req.query.q"},
+		"a page that is a function":   {"res.locals.out = show.load('list')({ q: req.query.q })", "show.load('list')({ q: req.query.q }) | web/list.mst | app.js show.load('list')", "req.query.q"},
+		"a text in backticks":         {"res.locals.out = show(`list`, { q: req.query.q })", "show(`list`, { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a text with a value":         {"res.locals.out = show(`${'list'}`, { q: req.query.q })", "", ""},
+		"another name of res":         {"const out = res; show.fill(out, 'list', { q: req.query.q })", "show.fill(out, 'list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a module named like a page":  {"const list = require('./list'); res.locals.out = list.create({ q: req.query.q })", "", ""},
+		"a module that is loaded":     {"const list = await import('./list'); res.locals.out = list.create({ q: req.query.q })", "", ""},
 		"a cookie":                    {"res.cookie('list', req.query.q)", "", ""},
 		"a key with a colon":          {"res.locals.out = show('user:list', { q: req.query.q })", "", ""},
 		"an object of Node":           {"const E = require('events'), bus = new E(); res.locals.out = bus.emit('list', { q: req.query.q })", "", ""},
@@ -181,9 +189,10 @@ func TestPageCallWithoutARoute(t *testing.T) {
 	}
 }
 
-// TestPageCallOfAnObjectOfThis: this can be the response of a framework, and this.jobs is another object.
+// TestPageCallOfAnObjectOfThis: this can be the response of a framework or hold it, and nothing tells
+// this.view from this.jobs. A part of the response counts too, and an object of the module does not.
 func TestPageCallOfAnObjectOfThis(t *testing.T) {
-	for call, want := range map[string]int{"this.show('list', { q })": 1, "this.jobs.add('list', { q })": 0, "this.body = this.pages.fill('list', { q })": 1} {
+	for call, want := range map[string]int{"this.show('list', { q })": 1, "this.view.show('list', { q })": 1, "const { view } = this; view.show('list', { q })": 1, "const { page } = q; page('list', { q })": 1, "jobs.add('list', { q })": 0, "this.body = this.pages.fill('list', { q })": 1} {
 		got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "job.js": "module.exports.run = async function run(q){ await 0; " + call + " };"})
 		if len(got) != want {
 			t.Errorf("%s: %q", call, got)
@@ -279,12 +288,20 @@ func TestPageCallInAnOutput(t *testing.T) {
 		"const p = show.load('list'); res.send(p.fill({ q: req.query.q }))":                           "html_response web/list.mst",
 		"const p = show.open(); p.set('q', req.query.q); res.send(p.end('list'))":                     "template_render web/list.mst",
 		"res.send(await show('list', { q: req.query.q, n: req.query.n }))":                            "html_response web/list.mst",
+		"res.send(show('mail', { q: req.query.q }) + show('list', { n: req.query.n }))":               "html_response web/list.mst web/mail.mst",
+		"res.send(show('list', { n: 1, q: show('mail', { q: req.query.q }) }))":                       "html_response web/list.mst web/mail.mst",
 		"const p = show.open(); p.set('n', req.query.n); res.send(p.end('list', { q: req.query.q }))": "html_response web/list.mst; template_render web/list.mst",
 	} {
 		for _, pkg := range []string{"eta", "nunjucks-like", "made-up-pages"} {
 			var got []string
-			for _, u := range pageUses(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>", "app.js": strings.ReplaceAll(pageApp(body), "PACKAGE", pkg)}) {
-				got = append(got, u.Sink.Kind+" "+strings.Fields(shown(u, analysis.TemplateSource) + " none")[0])
+			for _, u := range pageUses(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>", "web/mail.mst": "<p>{{{ q }}}</p>", "app.js": strings.ReplaceAll(pageApp(body), "PACKAGE", pkg)}) {
+				record := u.Sink.Kind
+				for _, page := range []string{"web/list.mst", "web/mail.mst"} {
+					if strings.Contains(shown(u, analysis.TemplateSource), page) {
+						record += " " + page
+					}
+				}
+				got = append(got, record)
 				if u.Sink.Kind != analysis.TemplateRender && !strings.Contains(shown(u, parse.PageCallKind), "list") {
 					t.Errorf("%s: the call is not shown", body)
 				}

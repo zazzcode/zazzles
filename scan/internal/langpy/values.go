@@ -221,6 +221,7 @@ func (f *pythonFlow) evalNative(n *sitter.Node) pythonValue {
 			v.built = true
 		}
 		v = pyTransfer(v, m.evidence("assignment", n))
+		f.setElement(n, v)
 		if left != nil && left.Kind() == "identifier" {
 			f.env[pyText(m, left)] = f.keepLate(v)
 		} else if left != nil && n.Kind() == "assignment" && (left.Kind() == "pattern_list" || left.Kind() == "tuple_pattern") {

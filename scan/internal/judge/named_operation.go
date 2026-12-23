@@ -25,7 +25,8 @@ import (
 //
 // An output that a page call feeds, as res.send(show('list', { q })), is asked the question of the
 // page call too, because its page answers for the value only when the call renders it. There
-// not_this_operation gives Review: the output itself is certain.
+// not_this_operation takes nothing away: the output is certain, and it was asked about before its
+// call named a page. Without a known content type nothing says that it is HTML, and it is Review.
 
 const namedQuestion = analysispacks.NamedOperationQuestion
 
@@ -59,11 +60,16 @@ func (c *Client) withNamedQuestion(payload []byte, use analysis.CandidateUse) ([
 	id := namedContract(use)
 	code := map[string]string{"at": fmt.Sprintf("%s:%d", use.Sink.Span.File, use.Sink.Span.StartLine), "code": shortText(use.Sink, maxNamedCode)}
 	if id == analysispacks.PageCallContract {
-		// The name of the page can stand in other code than the one that hands the values over.
+		// The name of the page can stand in other code than the one that hands the values over. An
+		// output can write the results of several page calls.
+		var at, by []string
 		for _, e := range use.Context {
 			if e.Kind == parse.PageCallKind {
-				code["page_named_at"], code["page_named_by"] = fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine), shortText(e, maxNamedCode)
+				at, by = append(at, fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine)), append(by, shortText(e, maxNamedCode))
 			}
+		}
+		if len(by) > 0 {
+			code["page_named_at"], code["page_named_by"] = strings.Join(at, ", "), strings.Join(by, "\n")
 		}
 	}
 	return c.withQuestion(payload, "named_operation", code, namedQuestion, analysispacks.NamedOperationInstructions(id, frameworkUnknown(use)), analysispacks.NamedOperationChoices(id))
@@ -126,10 +132,15 @@ func applyNamedOperation(use analysis.CandidateUse, a *analysis.Assessment) {
 	if !namedOperation(use) {
 		return
 	}
+	reason := "The model could not tell whether the named call is this operation. "
 	switch analysispacks.NamedOperationOutcome(namedContract(use), *a) {
 	case analysispacks.NamedOperationNotIt:
 		if pageOutput(use) {
-			break // the output stays one, and only its page is not known
+			if use.XSS.ContentType != "" {
+				return
+			}
+			reason = "The model answered that the named call does not render the page, and nothing else says that the output is HTML. "
+			break
 		}
 		a.FindingStatus, a.Protection = "not_applicable", "not_applicable"
 		a.Reason = "The named call is not this operation: the model answered that the code does not do what its name suggests."
@@ -139,7 +150,7 @@ func applyNamedOperation(use analysis.CandidateUse, a *analysis.Assessment) {
 	}
 	if slices.Contains([]string{"confirmed_vulnerability", "poor_practice", "supported_potential", "protected_for_claim"}, a.FindingStatus) {
 		a.FindingStatus, a.Protection = "needs_evidence", "uncertain"
-		a.Reason = strings.TrimSpace("The model could not tell whether the named call is this operation. " + a.Reason)
+		a.Reason = strings.TrimSpace(reason + a.Reason)
 		for _, g := range analysis.UnreadAround(use) {
 			if !slices.Contains(a.BlockingGaps, g) {
 				a.BlockingGaps = append(a.BlockingGaps, g)

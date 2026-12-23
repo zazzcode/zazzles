@@ -50,6 +50,7 @@ func TestCalledPage(t *testing.T) {
 		"code alone":                   {files: "lib/list.php=code", from: "app.x", texts: "list"},
 		"data under a key":             {files: "conf/settings.xml=data", from: "app.x", texts: "settings"},
 		"a fixed page under a key":     {files: "public/help.html=plain", from: "app.x", texts: "help"},
+		"a fixed page with a style":    {files: "public/help.html=style", from: "app.x", texts: "help"},
 		"a fixed page by its file":     {files: "public/help.html=plain", from: "app.x", texts: "help.html", want: "public/help.html public"},
 		"a page of attributes":         {files: "web/slot.pt=attribute", from: "app.x", texts: "slot", want: "web/slot.pt web"},
 		"a page with code":             {files: "web/list.phtml=mixed", from: "app.x", texts: "list", want: "web/list.phtml web"},
@@ -60,7 +61,7 @@ func TestCalledPage(t *testing.T) {
 			files := map[string]string{}
 			for _, f := range strings.Fields(tt.files) {
 				file, kind, _ := strings.Cut(f, "=")
-				files[file] = map[string]string{"": "<p>{{ q }}</p>", "plain": "<p>Hello</p>", "words": "one\ntwo", "data": "<a><name>x</name></a>", "attribute": `<p tal:content="q">x</p>`, "mixed": "<p><?= $q ?></p>", "code": "<?php $a = '<p>' . f($q) . '</p>';"}[kind]
+				files[file] = map[string]string{"": "<p>{{ q }}</p>", "plain": "<p>Hello</p>", "style": "<style>p{color:red}</style><p>Hello</p><script>go({a:1})</script>", "words": "one\ntwo", "data": "<a><name>x</name></a>", "attribute": `<p tal:content="q">x</p>`, "mixed": "<p><?= $q ?></p>", "code": "<?php $a = '<p>' . f($q) . '</p>';"}[kind]
 			}
 			if tt.top == "" {
 				tt.top = "."
@@ -193,6 +194,9 @@ func TestPageSets(t *testing.T) {
 	if got := s.Before("a", 0, 30); len(got) != 2 {
 		t.Error(got)
 	}
+	if !s.Any("a", 0, 15) || s.Any("a", 0, 10) || s.Any("a", 21, 30) || s.Any("c", 0, 30) || s.Before("c", 0, 30) != nil {
+		t.Error("Any and Before differ")
+	}
 	if got := s.Before("a", 15, 30); len(got) != 1 || got[0].Name != "r" {
 		t.Errorf("set on the object that the variable had before: %v", got)
 	}
@@ -227,6 +231,12 @@ func TestSettlePageCalls(t *testing.T) {
 	output := func(entry, content, protection string, values ...analysis.Dependency) analysis.CandidateUse {
 		return analysis.CandidateUse{ID: "output", Kind: "xss_candidate", EntryID: entry, Sink: at("html_response", 10), Dependencies: values, XSS: &analysis.XSSFacts{ContentType: content, Protection: protection}}
 	}
+	second := call(value(2))
+	second.Sink, second.Context = at(analysis.TemplateRender, 8), []analysis.Evidence{{Kind: analysis.TemplateSource, Span: analysis.Span{File: "head.html"}}, at(PageCallKind, 7)}
+	shows := call(value(1, 9))
+	shows.ID, shows.Sink = "shows", at(analysis.TemplateRender, 12)
+	other := shows
+	other.Context = second.Context
 	known := call(value(1))
 	known.XSS = &analysis.XSSFacts{ContentType: "text/html", Protection: "unknown"}
 	cut := call(value(1))
@@ -245,6 +255,9 @@ func TestSettlePageCalls(t *testing.T) {
 		"an unknown content type":   {[]analysis.CandidateUse{call(value(1)), output("e", "unknown", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
 		"an output that escapes it": {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "encoded", value(1, 9))}, "output 1 0"},
 		"a page in a page":          {[]analysis.CandidateUse{call(value(1)), own}, "call 1 1, output 1 1"},
+		"two calls, one output":     {[]analysis.CandidateUse{second, call(value(1)), output("e", "text/html", "unknown", value(1, 9), value(2, 8))}, "output 2 2"},
+		"set, then shown":           {[]analysis.CandidateUse{call(value(1)), shows}, "shows 1 1"},
+		"into another page":         {[]analysis.CandidateUse{call(value(1)), other}, "call 1 1, shows 1 1"},
 		"a page that was cut":       {[]analysis.CandidateUse{cut, output("e", "text/html", "unknown", value(1, 9))}, "output 1 0"},
 	} {
 		report := &analysis.AnalysisReport{Uses: tt.uses}
@@ -252,6 +265,20 @@ func TestSettlePageCalls(t *testing.T) {
 		var got []string
 		for _, u := range report.Uses {
 			pages := 0
+			if name == "set, then shown" && len(u.Context) != 2 {
+				t.Errorf("the later call got evidence of the first: %+v", u.Context)
+			}
+			if name == "two calls, one output" {
+				var by []int
+				for _, e := range u.Context {
+					if e.Kind == PageCallKind {
+						by = append(by, e.Span.StartLine)
+					}
+				}
+				if !slices.Equal(by, []int{7, 9}) {
+					t.Errorf("the code that names the pages: %v", by)
+				}
+			}
 			for _, e := range u.Context {
 				if name == "a known render" && e.Kind == PageCallKind {
 					t.Error("a known render is asked whether it is one")

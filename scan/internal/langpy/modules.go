@@ -86,11 +86,12 @@ type pythonSet struct {
 	// forms holds what the forms of constant_tables.go and templates.go read once.
 	forms pyFormFacts
 	// pages and pageSetups find the pages of render calls (page_templates.go).
-	pages      *parse.PageTemplates
-	pageSets   parse.PageSets[pythonValue]
-	given      parse.ScopeValues // what made the objects of page calls
-	handlers   map[string]bool   // the functions of the known entries, for the page calls
-	pageSetups map[bool]*pageSetup
+	pages        *parse.PageTemplates
+	pageSets     parse.PageSets[pythonValue]
+	given        parse.ScopeValues          // what made the objects of page calls
+	handlerNames map[string]map[string]bool // what each function gets, for page calls
+	handlers     map[string]bool            // the functions of the known entries, for the page calls
+	pageSetups   map[bool]*pageSetup
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues
 }

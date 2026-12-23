@@ -113,7 +113,7 @@ source of the page. A decorator or an attribute of the handler, or an earlier ca
 (`page_calls.go` of `langjs`, `langpy`, `langphp`) only give it the texts and the values. Such a record has the gap `operation_from_name` and gets both questions in one request: `resolve_named_operation` (does this code render that page?) and
 `resolve_render_output`. Its content type is `unknown`, because only the first answer establishes that the response is a page; no other contract may have that and be asked. It is Confirmed only when the code renders the page and an
 unsafe output is established, and never Protected ([specification](../specifications/scan/page-calls.md)). When the result of the call reaches an output that has its own record, `settlePageCalls` (`parse/page_objects.go`, from
-`parse.AssembleXSSClaims`) keeps the record of the output and gives it the page. `pageOutput` recognizes it: it is asked both questions with its own contract, and every answer but `renders_page` gives Review.
+`parse.AssembleXSSClaims`) keeps the record of the output and gives it the page. `pageOutput` recognizes it: it is asked both questions with its own contract. `not_this_operation` leaves its result as it is, or gives Review when the code sets no content type; an unsure answer gives Review.
 
 A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the
 start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v4`). `applyDestinationStart` runs after the policy of the

@@ -19,7 +19,12 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	q := f.qualified(name)
 	if q == "flask.render_template" {
 		f.set.followedCall(m, n)
-		f.renderTemplate(n)
+		before := len(f.report.Uses)
+		f.templateUsed = map[string]bool{}
+		locals := f.renderTemplate(n)
+		unread := f.unreadLocals(locals, nil)
+		f.templateUsed = nil
+		f.pageRest(n, unread, before)
 		return pythonValue{rendered: true}
 	}
 	if v, ok := f.constantLookup(n); ok {

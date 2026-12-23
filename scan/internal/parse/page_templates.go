@@ -38,7 +38,6 @@ func NewPageTemplates(texts *TextSources, inputs *analysis.InputRecorder) *PageT
 }
 
 const (
-	maxPageFiles       = 50000
 	maxPageTemplate    = 256 << 10 // a larger file is no page that a person wrote
 	maxWholeTemplate   = 12 << 10  // a longer template is shown around the names that it uses
 	maxIncludedParts   = 4
@@ -63,7 +62,7 @@ func (p *PageTemplates) list() []string {
 		}
 	}
 	p.inputs.Limit("directory_inventory_unrecorded")
-	root, seen := p.texts.Root(), 0
+	root := p.texts.Root()
 	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
@@ -73,9 +72,6 @@ func (p *PageTemplates) list() []string {
 				return fs.SkipDir
 			}
 			return nil
-		}
-		if seen++; seen > maxPageFiles {
-			return fs.ErrInvalid
 		}
 		rel, err := filepath.Rel(root, file)
 		if err != nil {

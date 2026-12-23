@@ -21,17 +21,24 @@ import (
 //   - give the values with the names under which the page gets them: handed over by the call, set
 //     earlier on the same object, handed later to the object that the call made, or returned by
 //     the handler that the annotation is on;
-//   - leave out functions of the language and of its standard library, and methods of the objects
-//     that they give: what they do is fixed;
+//   - leave out functions of the language and of its standard library, methods of the objects that
+//     they give, and the loading of a module, which has a path too: what they do is fixed;
+//   - have NamesPage in the list of calls for which a function without a route is read, also for a
+//     call without a value: the values can be set before it;
 //   - mark a value that the call gets by itself with Alone, unless it is a whole part of the
 //     request: set('user', name) hands one value to a key, and a page gets its values by names;
 //   - in a language whose calls cannot print, leave out a call whose result nobody uses and that
 //     gets nothing of the handler: it cannot reach the response;
-//   - ask ScopeValues for what made an object, and keep what is set on it in PageSets;
+//   - ask ScopeValues for what made an object, and keep what is set on it in PageSets. A call that
+//     names a page itself sets nothing: its values belong to that page and not to the next one;
+//   - leave out with PageRecorded and ValueOrigins what another record has;
+//   - give the result of the call a transfer with the place of the call: that links the call to the
+//     output that writes its result;
 //   - record an xss_candidate with the sink kind analysis.TemplateRender, the content type
 //     "unknown", the contract analysispacks.PageCallContract, the gap
 //     analysis.OperationFromNameGap, the evidence of Source, and the import or the code of what
-//     is called. Where the name stands in other code than the sink, that code is PageCallKind.
+//     is called. Where the name stands in other code than the sink, that code is PageCallKind. The
+//     ID gets the suffix ":page", because another record can have the same place.
 //
 // AssembleXSSClaims then gives one record to a value whose page call ends in another output.
 //
@@ -193,6 +200,9 @@ func pageStem(file, name string) string {
 	}
 }
 
+// pageBlock is a style sheet or a script in a page. Its braces are no places of an engine.
+var pageBlock = regexp.MustCompile(`(?is)<style\b.*?</style>|<script\b.*?</script>`)
+
 // pageSign is a place where an engine writes a value: {x}, ${x}, #{x}, code in a page, or an
 // attribute of an engine such as tal:content.
 var pageSign = regexp.MustCompile(`\{[^\s{}][^{}\n]*\}|<\?|<[^<>]*\s[\w-]+:[\w-]+\s*=`)
@@ -209,7 +219,7 @@ func (p *PageTemplates) isPage(file string, whole bool) bool {
 		if e, ok := p.texts.peekBounded(file, maxPageTemplate); ok {
 			rest := codeBlock.ReplaceAllString(e.Text, "")
 			tag := templateTag.MatchString(rest)
-			look = pageLook{markup: tag || pageMarkup.MatchString(rest), sign: tag || pageSign.MatchString(e.Text)}
+			look = pageLook{markup: tag || pageMarkup.MatchString(rest), sign: tag || pageSign.MatchString(pageBlock.ReplaceAllString(e.Text, ""))}
 		}
 		if p.markup == nil {
 			p.markup = map[string]pageLook{}
@@ -290,7 +300,9 @@ func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templ
 	for _, u := range since {
 		output := u.Kind == "xss_candidate"
 		whole = whole || u.Sink.Span == at && output == known && u.Kind != "input_validation_candidate"
-		if output && (known || u.Sink.Span != at) {
+		// A page call in the arguments has a page of its own, and this one writes its result.
+		argument := u.Sink.Kind == analysis.TemplateRender && u.Sink.Span != at && u.Sink.Span.File == at.File && at.StartByte <= u.Sink.Span.StartByte && u.Sink.Span.EndByte <= at.EndByte
+		if output && !argument && (known || u.Sink.Span != at) {
 			note(u)
 		}
 	}
@@ -308,7 +320,17 @@ type PageValue[V any] struct {
 
 // PageSets keeps the values that calls set on an object, for a later call on the same object that
 // names the page: view.assign('q', q), then view.display('list.tpl').
-type PageSets[V any] struct{ sets map[string][]pageSet[V] }
+type PageSets[V any] struct{ sets map[string]*objectSets[V] }
+
+type objectSets[V any] struct {
+	list  []pageSet[V]
+	index map[setPlace]int // where the list has the value that a call sets under a name
+}
+
+type setPlace struct {
+	at   uint
+	name string
+}
 
 type pageSet[V any] struct {
 	at uint
@@ -319,22 +341,42 @@ type pageSet[V any] struct {
 // function and entry. A call that is read again replaces its value.
 func (s *PageSets[V]) Add(object string, at uint, h PageValue[V]) {
 	if s.sets == nil {
-		s.sets = map[string][]pageSet[V]{}
+		s.sets = map[string]*objectSets[V]{}
 	}
-	list := s.sets[object]
-	for i, old := range list {
-		if old.at == at && old.Name == h.Name {
-			list[i].Value = h.Value
-			return
+	o := s.sets[object]
+	if o == nil {
+		o = &objectSets[V]{index: map[setPlace]int{}}
+		s.sets[object] = o
+	}
+	place := setPlace{at, h.Name}
+	if i, known := o.index[place]; known {
+		o.list[i].Value = h.Value
+		return
+	}
+	o.index[place] = len(o.list)
+	o.list = append(o.list, pageSet[V]{at, h})
+}
+
+// Any reports that Before has a value. Every call on an object asks this, and only the one that
+// names a page needs the values, so it looks at the last ones first and makes no list.
+func (s *PageSets[V]) Any(object string, since, at uint) bool {
+	if o := s.sets[object]; o != nil {
+		for _, h := range slices.Backward(o.list) {
+			if since <= h.at && h.at < at {
+				return true
+			}
 		}
 	}
-	s.sets[object] = append(list, pageSet[V]{at, h})
+	return false
 }
 
 // Before returns the values that were set on the object before this place and after since, where its
 // variable got the object. One that a branch sets counts too: it can reach the page.
 func (s *PageSets[V]) Before(object string, since, at uint) (out []PageValue[V]) {
-	for _, h := range s.sets[object] {
+	if s.sets[object] == nil {
+		return nil
+	}
+	for _, h := range s.sets[object].list {
 		if since <= h.at && h.at < at {
 			out = append(out, h.PageValue)
 		}

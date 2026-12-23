@@ -51,8 +51,7 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 		return
 	}
 	object, key, since := f.pageObject(fn)
-	earlier := f.set.pageSets.Before(key, since, n.StartByte())
-	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) && len(earlier) == 0 {
+	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return len(h.Value.deps) > 0 }) && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
 	// set('q', q) gives a value its name. The name can be the name of a page too, and the call still
@@ -61,20 +60,19 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 	if len(texts[0]) == 1 && len(handed) == 1 && handed[0].Name == "" {
 		set = []pageHanded{{Name: texts[0][0], Value: handed[0].Value}}
 	}
-	if key != "" {
-		for _, h := range set {
-			if h.Name != "" && len(h.Value.deps) > 0 {
-				f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: f.transfer(h.Value, "call_argument_dependency", n)})
-			}
-		}
-	}
-	if !f.reachesResponse(n, fn, args) {
-		return
-	}
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
 		page, ok = f.calledPage(texts)
+	}
+	for _, h := range set {
+		// What a call hands to the page that it names is not set for the next page of the object.
+		if !ok && key != "" && h.Name != "" && len(h.Value.deps) > 0 {
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: f.transfer(h.Value, "call_argument_dependency", n)})
+		}
+	}
+	if !f.reachesResponse(n, fn, args) {
+		return
 	}
 	if !ok && object != nil {
 		if p.named = f.madeBy(object); p.named != nil {
@@ -83,13 +81,14 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 		}
 	}
 	if ok {
-		f.recordPage(p, page, append(slices.Clone(handed), earlier...), start)
+		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
 	}
 }
 
 // reachesResponse reports a call whose result is used, or that gets something of the handler: its
 // response, its context, this, or a callback. Any other call, such as log.info('list', { q }) or
-// jobs.add('list', { q }), cannot give a page to the browser.
+// jobs.add('list', { q }), cannot give a page to the browser. What this.view is cannot be seen, so
+// a call on it counts, and the question about the operation tells a page from a log.
 func (f *flow) reachesResponse(n, fn, args *sitter.Node) bool {
 	at := n.Parent()
 	for at != nil && (at.Kind() == "await_expression" || at.Kind() == "parenthesized_expression") {
@@ -99,16 +98,7 @@ func (f *flow) reachesResponse(n, fn, args *sitter.Node) bool {
 		return true
 	}
 	src := f.module.src
-	given := map[string]bool{"this": true}
-	for around := functionAround(n); around != nil; around = functionAround(around) {
-		for _, field := range []string{"parameters", "parameter"} {
-			walkNodes(around.ChildByFieldName(field), func(p *sitter.Node) {
-				if p.Kind() == "identifier" || p.Kind() == "shorthand_property_identifier_pattern" {
-					given[p.Utf8Text(src)] = true
-				}
-			})
-		}
-	}
+	given := f.handlerNames(functionAround(n))
 	var gets func(callee, args *sitter.Node, depth int) bool
 	gets = func(callee, args *sitter.Node, depth int) bool {
 		for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
@@ -120,11 +110,7 @@ func (f *flow) reachesResponse(n, fn, args *sitter.Node) bool {
 		for step := 0; root != nil && step < maxValueDepth; step++ {
 			switch root.Kind() {
 			case "member_expression":
-				object := root.ChildByFieldName("object")
-				if object != nil && object.Kind() == "member_expression" && object.ChildByFieldName("object").Kind() == "this" {
-					return false // this.jobs.add(...) is a call of another object
-				}
-				root = object
+				root = root.ChildByFieldName("object")
 			case "call_expression", "new_expression":
 				if gets(nil, root.ChildByFieldName("arguments"), depth) {
 					return true
@@ -142,9 +128,6 @@ func (f *flow) reachesResponse(n, fn, args *sitter.Node) bool {
 				if depth == 0 || len(made) != 1 {
 					return len(made) > 1
 				}
-				if made[0].Kind() == "identifier" {
-					return given[made[0].Utf8Text(src)]
-				}
 				return gets(made[0], nil, depth-1)
 			default:
 				return false
@@ -153,6 +136,39 @@ func (f *flow) reachesResponse(n, fn, args *sitter.Node) bool {
 		return false
 	}
 	return gets(fn, args, 2)
+}
+
+// handlerNames are the names of what a function and the functions around it get: this, their
+// parameters, and variables that are one of these or a part of it, as in const out = res or
+// const { page } = res.
+func (f *flow) handlerNames(fn *sitter.Node) map[string]bool {
+	if fn == nil {
+		return map[string]bool{"this": true}
+	}
+	key := fmt.Sprintf("%s:%d", f.module.file, fn.StartByte())
+	if known := f.set.handlerNames[key]; known != nil {
+		return known
+	}
+	names := maps.Clone(f.handlerNames(functionAround(fn)))
+	add := func(pattern *sitter.Node) {
+		walkNodes(pattern, func(p *sitter.Node) {
+			if p.Kind() == "identifier" || p.Kind() == "shorthand_property_identifier_pattern" {
+				names[p.Utf8Text(f.module.src)] = true
+			}
+		})
+	}
+	add(fn.ChildByFieldName("parameters"))
+	add(fn.ChildByFieldName("parameter"))
+	walkNodes(fn.ChildByFieldName("body"), func(n *sitter.Node) {
+		if v := n.ChildByFieldName("value"); n.Kind() == "variable_declarator" && v != nil && (v.Kind() == "identifier" || v.Kind() == "this") && names[v.Utf8Text(f.module.src)] {
+			add(n.ChildByFieldName("name"))
+		}
+	})
+	if f.set.handlerNames == nil {
+		f.set.handlerNames = map[string]map[string]bool{}
+	}
+	f.set.handlerNames[key] = names
+	return names
 }
 
 // given are the values that the code around a variable assigns to it: those of the nearest function
@@ -361,6 +377,9 @@ func (f *flow) pageText(a *sitter.Node) string {
 	if text, ok := stringLiteral(a, f.module.src); ok {
 		return text
 	}
+	if a.Kind() == "template_string" { // with a value in it, it is no name
+		return strings.Trim(a.Utf8Text(f.module.src), "`")
+	}
 	var parts []string
 	add := func(n *sitter.Node) {
 		if text, ok := stringLiteral(n, f.module.src); ok {
@@ -404,6 +423,9 @@ func (f *flow) knownPage(name string) parse.CalledPage {
 // pageObject is the object that a method is called on, the key of what is set on it, and where its
 // variable got the object. An object that a call gives has no key.
 func (f *flow) pageObject(fn *sitter.Node) (object *sitter.Node, key string, since uint) {
+	if fn.Kind() == "call_expression" {
+		return fn, "", 0 // load('list')({ q })
+	}
 	if fn.Kind() != "member_expression" {
 		return nil, "", 0
 	}
@@ -436,6 +458,9 @@ func (f *flow) madeBy(object *sitter.Node) *sitter.Node {
 			object = object.NamedChild(0)
 		case "call_expression":
 			fn := object.ChildByFieldName("function")
+			if fn != nil && (fn.Kind() == "import" || fn.Utf8Text(f.module.src) == "require") {
+				return nil // require('./user') is the module user.js, and no use of the page user.html
+			}
 			if _, ok := f.calledPage(f.pageTexts(object.ChildByFieldName("arguments"))); ok || fn == nil || fn.Kind() != "member_expression" {
 				return object
 			}

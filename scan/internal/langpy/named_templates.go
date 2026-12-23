@@ -146,14 +146,20 @@ func (f *pythonFlow) renderNamed(n *sitter.Node) (bool, pythonValue, []pageHande
 			rest = pyCombine(rest, v)
 		}
 	}
-	var unread []pageHanded
+	unread := f.unreadLocals(locals, mapped)
+	f.templateUsed = nil
+	return true, rest, unread
+}
+
+// unreadLocals are the values that a template gets and that no output which was read writes. mapped
+// are names of whole dictionaries, whose fields have names of their own.
+func (f *pythonFlow) unreadLocals(locals map[string]pythonValue, mapped map[string]bool) (unread []pageHanded) {
 	for _, k := range slices.Sorted(maps.Keys(locals)) {
 		if !f.templateUsed[k] && !mapped[k] {
 			unread = append(unread, pageHanded{Name: k, Value: locals[k]})
 		}
 	}
-	f.templateUsed = nil
-	return true, rest, unread
+	return unread
 }
 
 // handedOver is what a call that names a template gives the template: each keyword under

@@ -56,10 +56,12 @@ view.set('q', req.query.q); view.show('list')
 
 The name can also stand in a decorator or an attribute of the handler that returns the values, or in the call that made the object which gets them
 (`view('list')->with('q', $q)`). A value that is handed over by name counts only when a shown part of the page uses the name. One value by itself, as in `cache.set('list', q)`, does not count, but
-a whole part of the request does (`show('list', req.query)`). In JavaScript and Python, a call whose result is not used counts only when it gets the response, the context or a callback of the handler.
-When the result reaches an output that has its own finding, as in `res.send(show('list', { q }))`, that finding gets the page and the questions, and there is no second one.
+a whole part of the request does (`show('list', req.query)`). In JavaScript and Python, a call whose result is not used counts only when it gets a parameter or a callback of the handler, or is called on something of `this` or `self`.
+When the result reaches an output that has its own finding, as in `res.send(show('list', { q }))`, that finding gets the page and the questions, and there is no second one. An output that writes the results of
+several page calls gets the page of each.
 The request then asks two questions: whether this code renders that page (`renders_page`, `not_this_operation`, `unknown`), and what the page does with the value.
-Only `renders_page` together with an unsafe output gives a Confirmed vulnerability. `not_this_operation` with a probability of 0.95 or more gives Not applicable (Review for an output that has its own finding), everything else is Review.
+Only `renders_page` together with an unsafe output gives a Confirmed vulnerability. `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
+An output that has its own finding is judged as one without a page then, or is Review when the code sets no content type.
 A route, a key or a message can have the name of a page: `redirect()->route('users.index', ['q' => $q])` is recorded, and the first question tells it from a render.
 Values from a database, a page that a class setting names, and a value that is set as a property (`$view->q = $q`) are not recorded this way.
 

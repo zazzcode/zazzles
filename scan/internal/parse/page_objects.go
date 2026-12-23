@@ -60,11 +60,18 @@ var pageOf = []string{analysis.TemplateSource, analysis.TemplateSetting, "helper
 // settlePageCalls gives one value one record when the result of a page call reaches an output that
 // has its own record, as in res.send(show('list', { q })) or body = show(...); return body. The
 // output stands for the finding, because the response is certain there, and it gets the page: the
-// questions of the page call are then asked for the output. The page call keeps only
-// the values that no such output has. The rule reads the records alone, so it is the same for every
-// language.
+// questions of the page call are then asked for the output. An output of several page calls gets
+// the page of each. The page call keeps only the values that no such output has. Where a value is set
+// on the object of a page and a later call shows that page, the later call has the value. The rule
+// reads the records alone, so it is the same for every language.
 func settlePageCalls(report *analysis.AnalysisReport) {
 	gone := map[int]bool{}
+	pages := make([]string, len(report.Uses)) // the page that the reader gave a record
+	for i, u := range report.Uses {
+		if at := slices.IndexFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }); at >= 0 {
+			pages[i] = u.Context[at].Span.File
+		}
+	}
 	for i := range report.Uses {
 		call := &report.Uses[i]
 		if call.Sink.Kind != analysis.TemplateRender || call.XSS == nil {
@@ -73,8 +80,11 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 		written := ValueOrigins{}
 		for j := range report.Uses {
 			out := &report.Uses[j]
-			if i == j || gone[j] || out.Kind != "xss_candidate" || out.XSS == nil || out.EntryID != call.EntryID || out.InvocationContextID != call.InvocationContextID ||
-				out.XSS.ContentType == "unknown" || slices.ContainsFunc(out.Context, func(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }) {
+			if i == j || gone[j] || out.Kind != "xss_candidate" || out.XSS == nil || out.EntryID != call.EntryID || out.InvocationContextID != call.InvocationContextID {
+				continue
+			}
+			later := out.Sink.Kind == analysis.TemplateRender && pages[j] == pages[i]
+			if !later && (pages[j] != "" || out.XSS.ContentType == "unknown") {
 				continue
 			}
 			through := ValueOrigins{}
@@ -91,7 +101,7 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 			}
 			// An output that escapes what the call gives needs no page, and a page whose setup a
 			// limit cut answers nothing.
-			if out.XSS.Protection == "unknown" && !slices.ContainsFunc(call.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) {
+			if !later && out.XSS.Protection == "unknown" && !slices.ContainsFunc(call.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) {
 				showPage(out, call)
 			}
 		}
@@ -113,11 +123,12 @@ func settlePageCalls(report *analysis.AnalysisReport) {
 	report.Uses = kept
 }
 
-// showPage adds the page of a call to the record of an output. The call is the code that names the
-// page, unless the reader knows it as a render: nobody has to ask whether it is one.
+// showPage adds the page of a call to the record of an output, and the code that names the page: a
+// decorator or the like, or else the call. Of a render that the reader knows, nobody has to ask
+// whether it is one.
 func showPage(out, call *analysis.CandidateUse) {
 	context, shown := slices.Clone(out.Context), slices.Clone(call.Context)
-	if call.XSS.ContentType == "unknown" {
+	if call.XSS.ContentType == "unknown" && !slices.ContainsFunc(shown, func(e analysis.Evidence) bool { return e.Kind == PageCallKind }) {
 		named := call.Sink
 		named.Kind = PageCallKind
 		shown = append(shown, named)

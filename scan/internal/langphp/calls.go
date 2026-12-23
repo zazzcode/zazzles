@@ -56,7 +56,15 @@ func (f *phpFlow) call(n *sitter.Node) phpValue {
 		expansions = *f.work
 	}
 	result := f.callValues(n, nodes, values, all)
+	pages := recorded
+	if f.report != nil {
+		pages = len(f.report.Uses)
+	}
 	f.pageCall(n, nodes, values, result, f.work != nil && *f.work != expansions, recorded)
+	if n.Kind() == "scoped_call_expression" && f.report != nil && len(f.report.Uses) > pages && len(result.deps) > 0 {
+		// The value of any other call has this step already. An output of it gets the page.
+		result = phpTransfer(phpProtect(result, "unknown"), f.module.evidence("call_argument_dependency", n))
+	}
 	// A call no contract recorded may still pass SQL statement text. A call that
 	// expanded a helper of the repository passes it on: the operation, if there
 	// is one, is inside, where the hook sees it.

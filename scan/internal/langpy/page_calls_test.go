@@ -89,6 +89,13 @@ func TestPageCallForms(t *testing.T) {
 		"a log":                       {"show.info('list', q=ARG); return ''", "", ""},
 		"a log of Python":             {"log = logging.getLogger('list'); request.out = log.info('list', {'q': ARG}); return ''", "", ""},
 		"values by themselves":        {"request.out = show.page('list', ARG, request.args['n']); return ''", "", ""},
+		"two pages of one object":     {"p = show.new(); request.a = p.end('mail', q=ARG); request.out = p.end('list', n='fixed'); return ''", "p.end('mail', q=ARG) | web/mail.pt |", pageSource},
+		"set on a page, then shown":   {"p = show.load('list'); p.put('q', ARG); request.out = p.end(); return ''", "p.end() | web/list.pt | app.py show.load('list')", pageSource},
+		"a page that is a function":   {"request.out = show.load('list')(q=ARG); return ''", "show.load('list')(q=ARG) | web/list.pt | app.py show.load('list')", pageSource},
+		"a dictionary made in steps":  {"data = {'n': 1}; data['q'] = ARG; request.out = show.page('list', data); return ''", "show.page('list', data) | web/list.pt |", pageSource},
+		"steps from an empty one":     {"data = {}; data['q'] = ARG; request.out = show.page('list', values=data); return ''", "show.page('list', values=data) | web/list.pt |", pageSource},
+		"steps after the page":        {"data = {}; request.out = show.page('list', data); data['q'] = ARG; return ''", "", ""},
+		"steps of another dictionary": {"data = {}; data['q'] = ARG; data = {}; request.out = show.page('list', data); return ''", "", ""},
 		"a cache":                     {"show.put('list', ARG); request.old = show.put('list', ARG); return ''", "", ""},
 		"a key with a colon":          {"request.out = show.page('user:list', q=ARG); return ''", "", ""},
 	} {
@@ -165,7 +172,7 @@ func TestPageCallOfAProjectFunction(t *testing.T) {
 // TestPageCallWithoutAUsedResult: only a call that gets something of the handler can answer.
 func TestPageCallWithoutAUsedResult(t *testing.T) {
 	for call, want := range map[string]int{"made_up_pages.show(request, 'list', q=q)": 1, "made_up_pages.Page(request).show('list', q=q)": 1, "self.show('list', q=q)": 1,
-		"p = made_up_pages.Page(request); p.put('q', q); p.put('list', q); p.end('list')": 1, "self.jobs.add('list', q=q)": 0, "made_up_pages.add('list', q=q)": 0} {
+		"p = made_up_pages.Page(request); p.put('q', q); p.put('list', q); p.end('list')": 1, "self.view.show('list', q=q)": 1, "out = request\n        made_up_pages.show(out, 'list', q=q)": 1, "made_up_pages.add('list', q=q)": 0} {
 		got, _ := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": "import made_up_pages\n\nclass Songs(made_up_pages.Handler):\n    def get(self, request):\n        q = request.params['q']\n        " + call + "\n"})
 		if len(got) != want {
 			t.Errorf("%s: %q, want %d", call, got, want)
@@ -179,6 +186,26 @@ func TestPageCallAtItsOwnOutput(t *testing.T) {
 	uses := pageProject(t, map[string]string{"web/list.html": "<p>{{ q|safe }}</p>", "app.py": "from flask import Flask, request\nfrom jinja2 import Environment, FileSystemLoader\napp = Flask(__name__)\nenv = Environment(loader=FileSystemLoader('web'))\n@app.get('/s')\ndef s():\n    return env.get_template('list.html').render(q=request.args.get('q'))\n"})
 	if len(uses) != 1 || !strings.HasPrefix(shownText(uses[0], analysis.TemplateSource), "web/list.html") {
 		t.Errorf("%+v", uses)
+	}
+}
+
+// TestPageCallNamedByADecorator: the output that a decorator gives a page shows the decorator as the
+// code that names the page.
+func TestPageCallNamedByADecorator(t *testing.T) {
+	uses := pageProject(t, map[string]string{"web/list.pt": "<p>${q}</p>", "app.py": "import made_up_pages as show\nfrom flask import Flask, request\napp = Flask(__name__)\n@app.get('/s')\n@show.shown('list.pt')\ndef s():\n    return {'q': request.args.get('q')}\n"})
+	if len(uses) != 1 || !strings.Contains(shownText(uses[0], parse.PageCallKind), "@show.shown('list.pt')") || strings.Contains(shownText(uses[0], parse.PageCallKind), "return") || strings.Contains(shownText(uses[0], parse.PageCallKind), "{'q'") {
+		t.Errorf("%+v", uses)
+	}
+}
+
+// TestPageCallOfFlask: the render of Flask gets a record for a value that only an included page writes.
+func TestPageCallOfFlask(t *testing.T) {
+	for part, want := range map[string]int{"<b>{{ extra|safe }}</b>": 2, "<b>static</b>": 1} {
+		uses := pageProject(t, map[string]string{"templates/list.html": "<p>{{ q|safe }}</p>{% include 'part.html' %}", "templates/part.html": part,
+			"app.py": "from flask import Flask, request, render_template\napp = Flask(__name__)\n@app.get('/s')\ndef s():\n    return render_template('list.html', q=request.args.get('q'), extra=request.args.get('e'))\n"})
+		if len(uses) != want {
+			t.Errorf("%s: %+v", part, uses)
+		}
 	}
 }
 

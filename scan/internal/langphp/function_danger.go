@@ -74,7 +74,9 @@ func (s *phpSet) phpDangerousNode(m *phpModule, n *sitter.Node, kind string) (da
 			return true, false
 		}
 		if !phpTakesValue(phpArgs(n)) {
-			return false, false // a call known by its words records a value: Cache::get('key') gives none
+			// A call known by its words records a value: Cache::get('key') gives none. A page can have
+			// its values from calls before, as in $page->assign('q', $q); $page->display('list.tpl').
+			return s.namesPage(m, phpField(n, "arguments")), true
 		}
 		own := phpWords(callee)
 		if kind != "function_call_expression" && phpSQLFragmentWords(own) || s.namedDanger(m, n, callee, own) || s.namesPage(m, phpField(n, "arguments")) {

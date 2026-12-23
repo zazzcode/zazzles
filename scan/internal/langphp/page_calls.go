@@ -49,6 +49,9 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	if f.report == nil || f.inHandler(n) || len(values) < len(nodes) || n.Kind() == "function_call_expression" && phpBuiltinFunction(f.callName(n)) && f.builtin(strings.TrimPrefix(f.callName(n), `\`)) {
 		return // a function of PHP itself renders no page from a name
 	}
+	if f.languageObject(n) {
+		return
+	}
 	texts := f.pageTexts(phpField(n, "arguments"))
 	var handed []pageHanded
 	for i, a := range nodes {
@@ -62,8 +65,7 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 		return // the reader knows the call, and it is no render
 	}
 	object, key, since := f.pageObject(n)
-	earlier := f.set.pageSets.Before(key, since, n.StartByte())
-	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) && len(earlier) == 0 {
+	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return phpTextFromOutside(h.Value) }) && !f.set.pageSets.Any(key, since, n.StartByte()) {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
 	// assign('cake', $cake) gives a value its name. The name can be the name of a page too, and the
@@ -72,17 +74,16 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 	if len(texts[0]) == 1 && len(handed) == 1 && handed[0].Name == "" {
 		set = []pageHanded{{Name: texts[0][0], Value: handed[0].Value}}
 	}
-	if key != "" {
-		for _, h := range set {
-			if h.Name != "" && phpTextFromOutside(h.Value) {
-				f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: phpTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
-			}
-		}
-	}
 	var page parse.CalledPage
 	ok := false
 	if len(handed) != 1 || !handed[0].Alone {
 		page, ok = f.calledPage(texts)
+	}
+	for _, h := range set {
+		// What a call hands to the page that it names is not set for the next page of the object.
+		if !ok && key != "" && h.Name != "" && phpTextFromOutside(h.Value) {
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: phpTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
+		}
 	}
 	if !ok && object != nil {
 		if p.named = f.madeBy(object); p.named != nil {
@@ -91,8 +92,31 @@ func (f *phpFlow) pageCall(n *sitter.Node, nodes []*sitter.Node, values []phpVal
 		}
 	}
 	if ok {
-		f.recordPage(p, page, append(slices.Clone(handed), earlier...), start)
+		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
 	}
+}
+
+// languageObject reports a method of a class of PHP itself, as after $bag = new ArrayObject(): what it
+// does is fixed.
+func (f *phpFlow) languageObject(n *sitter.Node) bool {
+	class := phpField(n, "scope") // Name::method(...)
+	if object := phpField(n, "object"); object != nil {
+		if object.Kind() == "variable_name" {
+			given := f.given(object)
+			if len(given) != 1 {
+				return false
+			}
+			object = given[0]
+		}
+		for object.Kind() == "parenthesized_expression" {
+			object = object.NamedChild(0)
+		}
+		if object.Kind() != "object_creation_expression" {
+			return false
+		}
+		class = phpClassNode(object)
+	}
+	return class != nil && phpBuiltinClass(f.set.classIndex().qualify(f.module, phpText(f.module, class), class.StartByte()))
 }
 
 // setElement keeps $data['q'] = $q for an array that the code never made before: PHP makes it then,

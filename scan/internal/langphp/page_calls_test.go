@@ -50,6 +50,12 @@ func TestPageCallForms(t *testing.T) {
 		"a value named like the page": {"$p = new Pages(); $p->put('q', $_GET['q']); $p->put('list', $_GET['q']); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
 		"a new object":                {"$p = new Pages(); $p->put('q', $_GET['q']); $p = new Pages(); $p->end('list.tpl');", ""},
 		"values by themselves":        {"shown('list', $_GET['q'], $_GET['n']);", ""},
+		"two pages of one object":     {"$p = new Pages(); $p->end('mail.tpl', ['q' => $_GET['q']]); $p->end('list.tpl', ['n' => 'fixed']);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |"},
+		"set on a page, then shown":   {"$p = shown('list'); $p->put('q', $_GET['q']); $p->end();", "$p->end() | web/list.tpl | s.php shown('list')"},
+		"set in a function":           {"function page() { $p = new Pages(); $p->assign('q', $_GET['q']); $p->end('list.tpl'); }", "$p->end('list.tpl') | web/list.tpl |"},
+		"an object of PHP":            {"$bag = new \\ArrayObject(); $bag->offsetSet('list', ['q' => $_GET['q']]); (new \\ArrayObject())->offsetSet('list', ['q' => $_GET['q']]);", ""},
+		"an object of PHP before":     {"$p = new \\ArrayObject(); $p = new Pages(); $p->end('list.tpl', ['q' => $_GET['q']]);", "$p->end('list.tpl', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"a class of PHP":              {"\\DateTime::createFromFormat('list', ['q' => $_GET['q']]);", ""},
 		"a cache":                     {"Pages::put('list', $_GET['q']); $p = new Pages(); $p->put('list', $_GET['q']);", ""},
 		"a key with a colon":          {"shown('user:list', ['q' => $_GET['q']]);", ""},
 		"a page in the options":       {"shown(['page' => 'list', 'q' => $_GET['q']]);", "shown(['page' => 'list', 'q' => $_GET['q']]) | web/list.tpl |"},
@@ -228,8 +234,10 @@ func TestPageCallOfAKnownRender(t *testing.T) {
 // record of the value, with the page and the call that names it.
 func TestPageCallInAnOutput(t *testing.T) {
 	for body, want := range map[string]string{
-		"echo shown('list', ['q' => $_GET['q']]);":              "web/list.tpl",
-		"$out = shown('list', ['q' => $_GET['q']]); echo $out;": "web/list.tpl",
+		"echo shown('list', ['q' => $_GET['q']]);":                                   "web/list.tpl",
+		"$out = shown('list', ['q' => $_GET['q']]); echo $out;":                      "web/list.tpl",
+		"echo '<b>' . Made\\Up\\Pages::shown('list', ['q' => $_GET['q']]) . '</b>';": "web/list.tpl",
+		"$out = Made\\Up\\Pages::shown('list', ['q' => $_GET['q']]); echo $out;":     "web/list.tpl",
 	} {
 		uses := phpAnalyze(t, phpFixture(t, map[string]string{"web/list.tpl": "<p>{$q}</p>", "s.php": "<?php\nuse function Made\\Up\\shown;\n" + body + "\n"}), "").Uses
 		uses = slices.DeleteFunc(uses, func(u analysis.CandidateUse) bool { return u.Kind != "xss_candidate" })

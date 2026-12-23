@@ -2,7 +2,8 @@ package publisher
 
 import "slices"
 
-// Stated is one advisory of a package's publishers, read for that package.
+// Stated is one advisory of a package's publishers, read for that package. It keeps only the entries
+// that name the package.
 type Stated struct {
 	Repository string
 	Advisory
@@ -24,6 +25,11 @@ func (s Saved) Of(ecosystem, name string) (p Package, stated []Stated, found boo
 		for _, a := range r.Advisories {
 			line, named := Match(ecosystem, name, a.Entries)
 			if named && !slices.ContainsFunc(stated, func(other Stated) bool { return other.ID == a.ID }) {
+				own := []Entry{}
+				for _, e := range entriesFor(ecosystem, name, a.Entries) {
+					own = append(own, e.Entry)
+				}
+				a.Entries = own
 				stated = append(stated, Stated{r.Name, a, line})
 			}
 		}

@@ -205,10 +205,11 @@ func (s sourceBuilder) publisherRow(p model.Project, scope string, check model.P
 		return slices.ContainsFunc(l.Advisories, func(a model.Advisory) bool { return a.Source == model.SourcePublisher })
 	})
 	v := verdict{stateNoMatches, "", ""}
+	status, never := projectStatus(p.Status)
 	switch {
-	case p.Status == "excluded":
-		v, _ = projectStatus(p.Status)
-	case check.State == "offline":
+	case never:
+		v = status
+	case check.State == "offline" && check.PackagesChecked == 0:
 		v = verdict{stateMissingInput, "skipped_offline", stepEnableSource}
 	case check.State == "failed" || check.State == "rate_limited" && check.PackagesChecked == 0:
 		v = verdict{stateFailed, "lookup_failed", stepRerunSource}

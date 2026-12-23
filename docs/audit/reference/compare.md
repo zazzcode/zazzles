@@ -268,7 +268,8 @@ without a version change remains `feed_omission_same_version`.
 
 An advisory that only a package's publisher reported has the reason `publisher_check_incomplete` when
 the package is installed on both sides and the side without it did not check that publisher with
-`--publisher-advisories`, or its check does not show the installed version clear.
+`--publisher-advisories`, or its check does not show the installed version clear. A copy or record
+without a counterpart is held against every version of the package that the other side has installed.
 
 Copies are matched by their anchor and peer context, then by a unique reciprocal declaring-edge
 lineage; nearest-version guesses and subtracted counts are never used. A copy affected by two

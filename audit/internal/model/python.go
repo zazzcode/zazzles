@@ -56,7 +56,7 @@ func MergePythonLibraries(input []Library, scope string) []Library {
 	byVersion := map[key]int{}
 	result := []Library{}
 	for _, lib := range input {
-		k := key{lib.Name, pythonVersionKey(lib.Version)}
+		k := key{lib.Name, PythonVersionKey(lib.Version)}
 		index, ok := byVersion[k]
 		if !ok {
 			index = len(result)

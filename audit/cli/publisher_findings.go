@@ -87,9 +87,9 @@ func (b bundle) addProjectAdvisories(i int, p *model.Project, scope string, save
 	installed, _ := b.installedPackages(i, scope)
 	copies := map[facts.RecordKey]publisher.Installed{}
 	for _, in := range installed {
-		if key := (facts.RecordKey{Name: in.Name, Version: in.Version}); in.Public {
+		if key := recordKey(p.Ecosystem, in.Name, in.Version); in.Public {
 			if prior, seen := copies[key]; seen {
-				in.Direct = in.Direct || prior.Direct
+				in.Version, in.Direct = prior.Version, in.Direct || prior.Direct
 				if prior.Scope == "prod" {
 					in.Scope = "prod"
 				}
@@ -101,7 +101,7 @@ func (b bundle) addProjectAdvisories(i int, p *model.Project, scope string, save
 	added := map[facts.RecordKey]bool{}
 	for key, in := range copies {
 		_, stated, _ := saved.Of(p.Ecosystem, in.Name)
-		at := slices.IndexFunc(p.Libraries, func(l model.Library) bool { return l.Name == key.Name && l.Version == key.Version })
+		at := slices.IndexFunc(p.Libraries, func(l model.Library) bool { return recordKey(p.Ecosystem, l.Name, l.Version) == key })
 		for _, s := range stated {
 			ids := advisoryIDs(s.Advisory)
 			if at >= 0 && slices.ContainsFunc(p.Libraries[at].Advisories, func(a model.Advisory) bool { return shareID(a.IDs, ids) }) {
@@ -122,7 +122,7 @@ func (b bundle) addProjectAdvisories(i int, p *model.Project, scope string, save
 				}
 				if at < 0 {
 					at = len(p.Libraries)
-					p.Libraries = append(p.Libraries, model.Library{Name: in.Name, Version: in.Version, Scope: in.Scope, Direct: in.Direct,
+					p.Libraries = append(p.Libraries, model.Library{Name: in.Name, Version: in.Version, Scope: in.Scope, Direct: in.Direct && p.Ecosystem != "python",
 						DirectnessUnknown: p.Ecosystem == "python", PythonVersion: p.Ecosystem == "python", Paths: []model.Path{}, Advisories: []model.Advisory{},
 						Fix: model.Fix{Package: in.Name, Change: "unknown", Source: "tool", Unresolved: []string{}}})
 					added[key] = true
@@ -144,6 +144,14 @@ func (b bundle) addProjectAdvisories(i int, p *model.Project, scope string, save
 	model.SortLibraries(p.Libraries)
 	p.Counts = model.Count(p.Libraries)
 	return undecided
+}
+
+// recordKey identifies a record. Python tools can write a version in another way than the input does.
+func recordKey(ecosystem, name, version string) facts.RecordKey {
+	if ecosystem == "python" {
+		version = model.PythonVersionKey(version)
+	}
+	return facts.RecordKey{Name: name, Version: version}
 }
 
 func advisoryIDs(a publisher.Advisory) []string {
@@ -210,15 +218,31 @@ func foldPublisherFixes(f *model.Findings, saved *publisher.Saved, enriched bool
 	}
 	for i := range f.Projects {
 		p := &f.Projects[i]
+		stated := func(name string) []publisher.Stated {
+			if saved == nil {
+				return recordStatements(*f, p.Ecosystem, name)
+			}
+			_, stated, _ := saved.Of(p.Ecosystem, name)
+			return stated
+		}
 		for n := range p.Libraries {
 			l := &p.Libraries[n]
-			var stated []publisher.Stated
-			if saved != nil {
-				_, stated, _ = saved.Of(p.Ecosystem, l.Name)
-			} else {
-				stated = recordStatements(*f, p.Ecosystem, l.Name)
+			if saved == nil {
+				// The answers that left no release are not all in the records, so that result stands.
+				original := l.Fix
+				if l.ToolFix != nil {
+					original = *l.ToolFix
+				}
+				if original.Source == model.SourcePublisher && original.Target == "" {
+					l.Fix, l.ToolFix = original, nil
+					continue
+				}
 			}
-			fix, changed := foldFix(*l, stated, versionPolicy(p.Ecosystem))
+			var parent []publisher.Stated
+			if parentFix(*l) {
+				parent = stated(l.Fix.Package)
+			}
+			fix, changed := foldFix(*l, stated(l.Name), parent, versionPolicy(p.Ecosystem))
 			if !changed {
 				continue
 			}
@@ -229,6 +253,11 @@ func foldPublisherFixes(f *model.Findings, saved *publisher.Saved, enriched bool
 			l.Fix = fix
 		}
 	}
+}
+
+// parentFix reports a fix that upgrades a package above the library.
+func parentFix(l model.Library) bool {
+	return l.Fix.Available && l.Fix.Package != "" && l.Fix.Package != l.Name
 }
 
 // recordStatements reads the publishers' advisories of a package from the records alone.
@@ -251,77 +280,121 @@ func recordStatements(f model.Findings, ecosystem, name string) (stated []publis
 	return stated
 }
 
-func foldFix(l model.Library, stated []publisher.Stated, policy facts.VersionPolicy) (model.Fix, bool) {
+// foldFix returns the fix that holds for the advisories stated for the library, and whether it is
+// another one. parent holds those of the package a parent upgrade names: its target stays, and the
+// advisories that do not leave it clear are unresolved.
+func foldFix(l model.Library, stated, parent []publisher.Stated, policy facts.VersionPolicy) (model.Fix, bool) {
 	// An advisory that settles no version would block every target.
-	stated = slices.DeleteFunc(slices.Clone(stated), func(s publisher.Stated) bool { return s.Unsettled() })
+	settling := func(all []publisher.Stated) []publisher.Stated {
+		return slices.DeleteFunc(slices.Clone(all), func(s publisher.Stated) bool { return s.Unsettled() })
+	}
+	stated, parent = settling(stated), settling(parent)
 	fix := l.Fix
-	parent := fix.Available && fix.Package != "" && fix.Package != l.Name
-	affected := slices.ContainsFunc(stated, func(s publisher.Stated) bool { return s.State(l.Version) == publisher.Affected })
-	if len(stated) == 0 || len(l.Advisories) == 0 {
+	if len(stated)+len(parent) == 0 || len(l.Advisories) == 0 {
 		return fix, false
 	}
-	target := fix.Target
-	if parent {
-		target = l.Version
-	}
-	// A target is sought only when there is one to check or a finding to clear.
-	for !parent && (affected || target != "") {
-		at := cmp.Or(target, l.Version)
-		next, blocked := "", false
+	if parentFix(l) {
+		unresolved := slices.Clone(fix.Unresolved)
 		for _, s := range stated {
-			if s.State(at) == publisher.Clear {
-				continue
-			}
-			named := s.Fix(at)
-			blocked = blocked || named == ""
-			if named != "" && (next == "" || policy.Compare(named, next) > 0) {
-				next = named
+			if s.State(l.Version) != publisher.Clear {
+				unresolved = append(unresolved, recordID(l, s))
 			}
 		}
-		if blocked {
-			target = ""
-			break
+		for _, s := range parent {
+			if fix.Target != "" && s.State(fix.Target) != publisher.Clear {
+				unresolved = append(unresolved, s.ID)
+			}
 		}
-		if next == "" {
-			break
-		}
-		target = next
+		return withUnresolved(fix, unresolved)
+	}
+
+	target := fix.Target
+	// A target is sought only when there is one to check or a finding to clear.
+	if target != "" || slices.ContainsFunc(stated, func(s publisher.Stated) bool { return s.State(l.Version) == publisher.Affected }) {
+		target = clearTarget(cmp.Or(target, l.Version), stated, policy)
 	}
 
 	unresolved := slices.Clone(fix.Unresolved)
-	if target == "" {
-		// No release is known to clear the record, so nothing in it is resolved.
-		for _, a := range l.Advisories {
+	inToolRange := map[string]bool{}
+	for _, a := range l.Advisories {
+		if target == "" {
+			// No release is known to clear the record, so nothing in it is resolved.
 			unresolved = append(unresolved, a.IDs[0])
+		} else if affected, supported := policy.Match(target, a.Affected); a.Source != model.SourcePublisher && a.Affected != "" && affected && supported {
+			inToolRange[a.IDs[0]] = true
+			if target != fix.Target {
+				unresolved = append(unresolved, a.IDs[0])
+			}
 		}
 	}
-	at := cmp.Or(target, l.Version)
 	for _, s := range stated {
-		id := s.ID
-		if own := slices.IndexFunc(l.Advisories, func(a model.Advisory) bool { return slices.Contains(a.IDs, s.ID) }); own >= 0 {
-			id = l.Advisories[own].IDs[0]
-		}
-		if s.State(at) != publisher.Clear {
+		id := recordID(l, s)
+		if s.State(cmp.Or(target, l.Version)) != publisher.Clear {
 			unresolved = append(unresolved, id)
+		} else if target != "" && !inToolRange[id] {
+			unresolved = slices.DeleteFunc(unresolved, func(open string) bool { return open == id })
 		}
 	}
-	slices.Sort(unresolved)
-	unresolved = slices.Compact(unresolved)
-	if parent {
-		changed := len(unresolved) != len(fix.Unresolved)
-		fix.Unresolved = unresolved
-		return fix, changed
+	if target == fix.Target {
+		same, changed := withUnresolved(fix, unresolved)
+		if !changed || target != "" {
+			return same, changed
+		}
 	}
-	if target == fix.Target && len(unresolved) == len(fix.Unresolved) {
-		return fix, false
-	}
-	if unresolved == nil {
-		unresolved = []string{}
-	}
-	fix = model.Fix{Package: l.Name, Change: "unknown", Source: model.SourcePublisher, Unresolved: unresolved}
+	fix = model.Fix{Package: l.Name, Change: "unknown", Source: model.SourcePublisher, Unresolved: []string{}}
 	if target != "" {
 		fix.Available, fix.Target, fix.Change = true, target, policy.ChangeSize(l.Version, target)
 	}
+	fix, _ = withUnresolved(fix, unresolved)
+	return fix, true
+}
+
+// clearTarget returns the first version, from at on, that every stated advisory leaves clear, using
+// the fixes they name: the highest one needed, and where none is named for an open advisory, the
+// next named one. It is empty without such a release. Each step rises, so it ends.
+func clearTarget(at string, stated []publisher.Stated, policy facts.VersionPolicy) string {
+	for {
+		needed, next, open := "", "", false
+		for _, s := range stated {
+			named := s.Fix(at)
+			if s.State(at) != publisher.Clear {
+				open = true
+				if named != "" && (needed == "" || policy.Compare(named, needed) > 0) {
+					needed = named
+				}
+			}
+			if named != "" && (next == "" || policy.Compare(named, next) < 0) {
+				next = named
+			}
+		}
+		if !open {
+			return at
+		}
+		if at = cmp.Or(needed, next); at == "" {
+			return ""
+		}
+	}
+}
+
+// recordID is the ID under which a record lists a stated advisory, or the advisory's own.
+func recordID(l model.Library, s publisher.Stated) string {
+	ids := advisoryIDs(s.Advisory)
+	if own := slices.IndexFunc(l.Advisories, func(a model.Advisory) bool { return shareID(a.IDs, ids) }); own >= 0 {
+		return l.Advisories[own].IDs[0]
+	}
+	return s.ID
+}
+
+// withUnresolved sets the unresolved advisories and reports whether they differ from before.
+func withUnresolved(fix model.Fix, unresolved []string) (model.Fix, bool) {
+	unresolved = append([]string{}, unresolved...)
+	slices.Sort(unresolved)
+	unresolved = slices.Compact(unresolved)
+	before := slices.Compact(slices.Sorted(slices.Values(fix.Unresolved)))
+	if slices.Equal(unresolved, before) {
+		return fix, false
+	}
+	fix.Unresolved = unresolved
 	return fix, true
 }
 

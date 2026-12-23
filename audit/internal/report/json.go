@@ -145,8 +145,9 @@ func validPublisherAdvisories(f model.Findings) bool {
 	return true
 }
 
+// safeStatement accepts an empty list of entries: an advisory without one is undecided.
 func safeStatement(s model.PublisherStatement) bool {
-	return s.Repository != "" && !unsafeText(s.Published) && len(s.Entries) > 0 && !unsafeText(s.Repository) &&
+	return s.Repository != "" && !unsafeText(s.Published) && s.Entries != nil && !unsafeText(s.Repository) &&
 		!slices.ContainsFunc(s.Entries, func(e model.PublisherEntry) bool {
 			return slices.ContainsFunc([]string{e.Ecosystem, e.Package, e.Range, e.Patched}, unsafeText)
 		})
@@ -353,7 +354,7 @@ func safeLibrary(l model.Library) bool {
 			slices.ContainsFunc(a.IDs, model.HasFilePath) || slices.ContainsFunc(a.FixVersions, func(v string) bool { return !model.IsPythonVersion(v) }) || slices.ContainsFunc(a.CWE, model.HasFilePath) ||
 			a.CVSS != nil && model.HasFilePath(a.CVSS.Vector) ||
 			a.URL != "" && model.AdvisoryURL(a.URL) != a.URL ||
-			(a.Source == model.SourcePublisher) != (a.Publisher != nil) || a.Publisher != nil && !safeStatement(*a.Publisher) {
+			(a.Source == model.SourcePublisher) != (a.Publisher != nil) || a.Publisher != nil && (len(a.Publisher.Entries) == 0 || !safeStatement(*a.Publisher)) {
 			return false
 		}
 	}

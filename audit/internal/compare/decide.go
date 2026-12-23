@@ -227,27 +227,52 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 	if e != nil && e.ambiguous != "" {
 		return g.inconclusive(e.ambiguous)
 	}
+	if !inBefore && b.publisherOpen(0, g, e) || !inAfter && b.publisherOpen(1, g, e) {
+		return g.inconclusive(ReasonPublisherIncomplete)
+	}
 	if !inBefore {
-		if len(g.before) == 1 && e != nil && fromPublisher(e.after) && !publisherClear(b.pp.Before.p, g.before[0], e) {
-			return g.inconclusive(ReasonPublisherIncomplete)
-		}
 		return b.decideAfterOnly(g, prec)
 	}
 	if len(g.after) == 0 {
 		return b.decideRemoved(g, prec)
 	}
-	if !inAfter && e != nil && fromPublisher(e.before) && !publisherClear(b.pp.After.p, g.after[0], e) {
-		return g.inconclusive(ReasonPublisherIncomplete)
-	}
 	return b.decideCopy(g, e, inAfter, prec)
 }
 
-func fromPublisher(a *Advisory) bool { return a != nil && a.Source == model.SourcePublisher }
+// publisherOpen looks at a side on which the group does not have a publisher's advisory. Its absence
+// proves nothing while the package is installed there, unless that side checked the publisher and
+// the version is clear. A group without a unit on that side stands for every version installed there
+// that does not have the advisory.
+func (b *builder) publisherOpen(side int, g group, e *entry) bool {
+	if e == nil {
+		return false
+	}
+	states, units := [2]*state{b.pp.Before, b.pp.After}, [2][]*unit{g.before, g.after}
+	other := 1 - side
+	if !slices.ContainsFunc(units[other], func(u *unit) bool { return b.fromPublisher(other, u, e) }) {
+		return false
+	}
+	s, name := states[side], units[other][0].name
+	var versions []string
+	for _, u := range units[side] {
+		versions = append(versions, u.version)
+	}
+	if len(units[side]) == 0 {
+		versions = slices.DeleteFunc(slices.Clone(s.versions[name]), func(v string) bool {
+			return slices.ContainsFunc(s.units, func(u *unit) bool { return u.name == name && u.version == v && u.affected[e.key] })
+		})
+	}
+	return slices.ContainsFunc(versions, func(v string) bool {
+		return s.p.PublisherClear == nil || !s.p.PublisherClear(name, v, entryIDs(e))
+	})
+}
 
-// publisherClear asks the side on which an installed unit does not have a publisher's advisory. Its
-// absence there proves nothing unless that side checked the publisher too.
-func publisherClear(p *Project, u *unit, e *entry) bool {
-	return p.PublisherClear != nil && p.PublisherClear(u.name, u.version, entryIDs(e))
+// fromPublisher reports whether a unit has the advisory from the package's publisher. Another version
+// on the same side can have it from the audit tool.
+func (b *builder) fromPublisher(side int, u *unit, e *entry) bool {
+	return u.affected[e.key] && u.record != nil && slices.ContainsFunc(u.record.Advisories, func(a Advisory) bool {
+		return a.Source == model.SourcePublisher && b.cat.keyOf(side, u.name, a) == e.key
+	})
 }
 
 // inconclusive builds an inconclusive outcome for the group with the given reasons.

@@ -17,6 +17,7 @@ func TestPublisherAdvisoriesValid(t *testing.T) {
 		"":                 func(*model.PublisherAdvisories) {},
 		"unknown state":    func(c *model.PublisherAdvisories) { c.State = "clean" },
 		"open but done":    func(c *model.PublisherAdvisories) { c.State = "done" },
+		"no entry list":    func(c *model.PublisherAdvisories) { c.Undecided[0].Entries = nil },
 		"no list":          func(c *model.PublisherAdvisories) { c.NotChecked = nil },
 		"path in a cause":  func(c *model.PublisherAdvisories) { c.NotChecked[0].Cause = "open /Users/a/b" },
 		"absolute project": func(c *model.PublisherAdvisories) { c.Undecided[0].Project = "/a" },
@@ -30,6 +31,11 @@ func TestPublisherAdvisoriesValid(t *testing.T) {
 		if got := validPublisherAdvisories(model.Findings{PublisherAdvisories: c}); got != (name == "") {
 			t.Errorf("%q: valid %t", name, got)
 		}
+	}
+	open := check()
+	open.Undecided[0].Entries = []model.PublisherEntry{}
+	if !validPublisherAdvisories(model.Findings{PublisherAdvisories: open}) {
+		t.Error("an open advisory without entries is refused")
 	}
 	a := model.Advisory{IDs: []string{"GHSA-2222-2222-2222"}, Severity: "high", Source: model.SourcePublisher, Publisher: &statement}
 	f := model.Findings{Projects: []model.Project{{Libraries: []model.Library{{Name: "p", Advisories: []model.Advisory{a}}}}}}

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/publisher"
 	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
@@ -135,6 +136,8 @@ func TestPublisherFindings(t *testing.T) {
 	}{
 		{"npm", "undici", "", "8.12.4", "GHSA-fgj4-8x8v-fqhm", "8.14.1", "8.14.1"},
 		{"python", "urllib3", "", "2.8.0", "GHSA-rhw4-jf8v-p749", "2.8.1", "2.8.1"},
+		// GHSA-pq67-6m6q-mj2v (<2.5.0) names no fix; 2.8.1 clears it too.
+		{"python", "urllib3", "", "2.4.0", "GHSA-rhw4-jf8v-p749", "2.8.1", "2.8.1"},
 		{"composer", "egulias/email-validator", "egulias/EmailValidator", "4.0.4", "GHSA-9h5m-6mj8-8r36", "4.0.5", "4.0.5"},
 		{"composer", "phpunit/phpunit", "sebastianbergmann/phpunit", "9.6.32", "GHSA-vvj3-c3rp-c85p", "9.6.33", "9.6.39"},
 	} {
@@ -166,7 +169,8 @@ func TestPublisherFindings(t *testing.T) {
 				a.Publisher.Entries[0].Range == "" || !strings.HasPrefix(a.URL, "https://github.com/"+a.Publisher.Repository) || a.Affected == "" {
 				t.Errorf("%s %s: %+v", tc.name, version, a)
 			}
-			if !l.Fix.Available || l.Fix.Target != tc.fix || l.Fix.Source != "publisher" || l.Fix.Package != tc.name || len(l.Fix.Unresolved) != 0 || l.Scope != "prod" {
+			if !l.Fix.Available || l.Fix.Target != tc.fix || l.Fix.Source != "publisher" || l.Fix.Package != tc.name || len(l.Fix.Unresolved) != 0 || l.Scope != "prod" ||
+				l.Direct == l.DirectnessUnknown {
 				t.Errorf("%s %s: fix %+v", tc.name, version, l.Fix)
 			}
 			if got.code != 1 || f.Totals.Advisories.High == 0 || f.Totals.PublisherOnly.High != f.Totals.Advisories.High || *f.Totals.PublisherNotCompared != 0 {
@@ -196,6 +200,10 @@ func TestPublisherCounts(t *testing.T) {
 		advisoryOf(oneRecord(t, f.Projects[1], "undici", "8.14.0"), id)
 	if tool.Source != "npm" || wide.Source != "publisher" || other.Source != "publisher" || !slices.Equal(tool.IDs, wide.IDs) || !slices.Equal(tool.IDs, other.IDs) {
 		t.Errorf("%+v\n%+v\n%+v", tool, wide, other)
+	}
+	// The publisher's fix also settles what the audit tool reports without a target.
+	if fix := oneRecord(t, f.Projects[0], "undici", "8.12.4").Fix; fix.Target != "8.14.1" || len(fix.Unresolved) != 0 {
+		t.Errorf("fix %+v", fix)
 	}
 	if want := len(jsonLines(t, queryOK(t, "advisories", "--bundle", out))); f.Totals.Advisories.Total() != want || f.Totals.PublisherOnly.Total() != want {
 		t.Errorf("%d advisories, totals %+v %+v", want, f.Totals.Advisories, f.Totals.PublisherOnly)
@@ -284,6 +292,53 @@ func TestPublisherUndecided(t *testing.T) {
 		if want := map[string]string{"4.0.8": "affected", "4.0.9": "unknown advisory_range_unknown"}[c.Version]; strings.TrimSpace(c.Status+" "+c.Reason) != want {
 			t.Errorf("%s: %s %s", c.Version, c.Status, c.Reason)
 		}
+	}
+}
+
+// An advisory without any entry settles nothing: it is listed, and the audit still completes.
+func TestPublisherWithoutEntries(t *testing.T) {
+	parallel(t)
+	target := filepath.Join(t.TempDir(), "target")
+	npmProject(t, target, "undici", "8.14.1", "")
+	p := recordedPublishers(t)
+	p.advisories["npm/undici"] = []byte(`[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","severity":"high","summary":"s","vulnerabilities":[]}]`)
+	out, _ := ingestPublishers(t, p.env(), target, [][2]string{{"npm", "."}})
+	f := bundleFindings(t, out)
+	if open := f.PublisherAdvisories.Undecided; len(open) != 1 || !open[0].EveryVersion || len(f.Projects[0].Libraries) != 0 {
+		t.Errorf("%+v", f.PublisherAdvisories)
+	}
+}
+
+// Composer names an advisory by its own ID and the CVE. The publisher's advisory with that CVE is the
+// same one, and its fix settles it.
+func TestPublisherSharesCVE(t *testing.T) {
+	parallel(t)
+	target := filepath.Join(t.TempDir(), "target")
+	composerProject(t, target, "phpunit/phpunit", "9.6.32", "sebastianbergmann/phpunit")
+	put(t, filepath.Join(target, "audit.json"), []byte(`{"advisories":{"phpunit/phpunit":[{"advisoryId":"PKSA-aaaa-bbbb-cccc","packageName":"phpunit/phpunit",`+
+		`"cve":"CVE-2026-24765","title":"t","link":"https://example.com/a","affectedVersions":">=9.0.0,<9.6.33","severity":"high","sources":[]}]},"abandoned":[]}`))
+	out, _ := ingestPublishers(t, recordedPublishers(t).env(), target, [][2]string{{"composer", "."}})
+	l := oneRecord(t, bundleFindings(t, out).Projects[0], "phpunit/phpunit", "9.6.32")
+	if len(l.Advisories) != 1 || l.Advisories[0].Source != "composer" || l.Fix.Target != "9.6.33" || len(l.Fix.Unresolved) != 0 {
+		t.Errorf("%+v", l)
+	}
+}
+
+// pip-audit writes the version of a pin in its normal form. Both forms are one record.
+func TestPublisherPythonVersionForms(t *testing.T) {
+	parallel(t)
+	target := filepath.Join(t.TempDir(), "target")
+	put(t, filepath.Join(target, "requirements.txt"), []byte("urllib3==2.8.0RC1\n"))
+	put(t, filepath.Join(target, "audit.json"), []byte(`{"dependencies":[{"name":"urllib3","version":"2.8.0rc1","vulns":[{"id":"PYSEC-2026-1","aliases":["CVE-2026-141412"],"fix_versions":["2.8.1"]}]}]}`))
+	out, input := filepath.Join(t.TempDir(), "out"), filepath.Join(target, "audit.json")
+	got := invoke(ownEnv(t, recordedPublishers(t).env()), "ingest", "--target", target, "--out", out, "--sources", "osv", "--publisher-advisories",
+		"--pip-prod", input, "--fail-on", "high")
+	if got.code != 1 {
+		t.Fatalf("exit %d %s", got.code, got.stderr)
+	}
+	f := bundleFindings(t, out)
+	if libraries := f.Projects[0].Libraries; len(libraries) != 1 || len(libraries[0].Advisories) < 2 || advisoryOf(libraries[0], "GHSA-rhw4-jf8v-p749") != nil {
+		t.Errorf("%+v\n%s", libraries, got.stderr)
 	}
 }
 
@@ -386,6 +441,9 @@ func TestPublisherFix(t *testing.T) {
 		{"raised past a wider range", "1.0.0", "1.1.0", "p", nil, [][2]string{{">=1.0.5, <1.2.0", "1.2.0"}, {">=1.2.0, <1.3.0", "1.3.0"}}, "1.3.0", ""},
 		{"kept", "1.0.0", "1.4.0", "p", []string{"T"}, [][2]string{{"<1.2.0", "1.2.0"}}, "1.4.0", "T"},
 		{"no fix", "1.0.0", "1.1.0", "p", nil, [][2]string{{">=1.0.5", ""}}, "", "T"},
+		{"no fix, but another one clears it", "1.0.0", "", "", nil, [][2]string{{"<1.2.0", ""}, {"<1.4.0", "1.4.0"}}, "1.4.0", ""},
+		{"no fix in between", "1.0.0", "", "", nil, [][2]string{{"<1.2.0", "1.2.0"}, {">=1.2.0, <1.3.0", ""}, {">=1.3.5, <1.4.0", "1.4.0"}}, "1.4.0", ""},
+		{"settled by the raised target", "1.0.0", "1.1.0", "p", []string{"G0", "T"}, [][2]string{{"<1.2.0", "1.2.0"}}, "1.2.0", "T"},
 		{"settles nothing", "1.0.0", "1.1.0", "p", nil, [][2]string{{"some versions", ""}}, "1.1.0", ""},
 		{"undecided alone", "1.0.5", "", "", []string{"T"}, [][2]string{{"<1.0.5", "1.0.6"}}, "", "G0 T"},
 		{"parent upgrade", "1.0.0", "9.0.0", "parent", nil, [][2]string{{"<1.2.0", "1.2.0"}}, "9.0.0", "G0"},
@@ -399,9 +457,51 @@ func TestPublisherFix(t *testing.T) {
 			f.Projects[0].Libraries = append(f.Projects[0].Libraries, model.Library{Name: "p", Version: "0.0.0", Advisories: []model.Advisory{
 				{IDs: []string{fmt.Sprintf("G%d", i)}, Source: "publisher", Publisher: &model.PublisherStatement{Entries: entries[i]}}}})
 		}
-		got, _ := foldFix(l, recordStatements(f, "npm", "p"), policy)
+		got, _ := foldFix(l, recordStatements(f, "npm", "p"), nil, policy)
 		if got.Target != tc.want || got.Available != (tc.want != "") || strings.Join(got.Unresolved, " ") != tc.left {
 			t.Errorf("%s: %+v", tc.name, got)
+		}
+	}
+}
+
+func publisherRecord(name, version, id, affected, patched string, fix model.Fix) model.Library {
+	return model.Library{Name: name, Version: version, Fix: fix, Advisories: []model.Advisory{{IDs: []string{id}, Source: "publisher",
+		Publisher: &model.PublisherStatement{Entries: []model.PublisherEntry{{Ecosystem: "npm", Package: name, Range: affected, Patched: patched}}}}}}
+}
+
+func TestPublisherFixOfRecords(t *testing.T) {
+	policy := versionPolicy("npm")
+	entry := []model.PublisherEntry{{Ecosystem: "npm", Package: "p", Range: "<1.2.0", Patched: "1.2.0"}}
+	line, _ := publisher.Match("npm", "p", entry)
+	stated := []publisher.Stated{{Advisory: publisher.Advisory{ID: "G0"}, Line: line}}
+	// The audit tool's own range still covers the target that the publisher names.
+	l := model.Library{Name: "p", Version: "1.0.0", Advisories: []model.Advisory{{IDs: []string{"T0", "G0"}, Source: "npm", Affected: "<1.3.0"},
+		{IDs: []string{"T1"}, Source: "npm", Affected: "<1.1.0 || >=1.2.0 <1.5.0"}}, Fix: model.Fix{Available: true, Package: "p", Target: "1.1.0"}}
+	if fix, _ := foldFix(l, stated, nil, policy); fix.Target != "1.2.0" || strings.Join(fix.Unresolved, " ") != "T0 T1" {
+		t.Errorf("covered by the tool's range: %+v", fix)
+	}
+
+	// A parent upgrade is checked with the parent's own advisories.
+	f := model.Findings{PublisherAdvisories: &model.PublisherAdvisories{}, Projects: []model.Project{{Ecosystem: "npm", Libraries: []model.Library{
+		{Name: "p", Version: "1.0.0", Advisories: []model.Advisory{{IDs: []string{"T"}}}, Fix: model.Fix{Available: true, Package: "parent", Target: "9.0.0"}},
+		publisherRecord("parent", "8.0.0", "G9", "<9.1.0", "9.1.0", model.Fix{}),
+	}}}}
+	foldPublisherFixes(&f, nil, false)
+	if fix := f.Projects[0].Libraries[0].Fix; fix.Target != "9.0.0" || fix.Package != "parent" || strings.Join(fix.Unresolved, " ") != "G9" {
+		t.Errorf("parent upgrade: %+v", fix)
+	}
+
+	// The records alone cannot show what left no release, so enrichment names none either.
+	none := model.Fix{Package: "p", Change: "unknown", Source: "publisher", Unresolved: []string{"G0", "G1"}}
+	for _, enriched := range []bool{false, true} {
+		f.Projects[0].Libraries = []model.Library{publisherRecord("p", "1.0.0", "G0", "<1.2.0", "1.2.0", none)}
+		l := &f.Projects[0].Libraries[0]
+		if enriched {
+			l.Fix, l.ToolFix = model.Fix{Available: true, Package: "p", Target: "1.2.0", Source: "osv"}, &none
+		}
+		foldPublisherFixes(&f, nil, true)
+		if l.Fix.Target != "" || len(l.Fix.Unresolved) != 2 || l.ToolFix != nil {
+			t.Errorf("enriched %t: %+v", enriched, l.Fix)
 		}
 	}
 }

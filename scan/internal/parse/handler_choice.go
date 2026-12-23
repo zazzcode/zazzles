@@ -8,6 +8,8 @@ type HandlerPart struct {
 	Function string
 	// Unread says that it can be a function and that none is found for it.
 	Unread bool
+	// Depth is how many lists of options deeper than the part the function stands.
+	Depth int
 }
 
 // HandlerName is the only name that says what a function beside a path is for. Other words,
@@ -19,11 +21,13 @@ const HandlerName = "handler"
 //
 //  1. a function under the name handler
 //  2. a function by position: of several the last one, or the first
-//  3. the only function under other names; two different ones name no handler
+//  3. the only function under other names; two different ones name no handler. Those at the
+//     least depth count first: a check of a parameter stands deeper than the handler
 //
 // A part under the name handler that is not read ends the search, and so does one by
 // position without a function by position. So a guard under a name does not get the route
-// of a handler that is not read.
+// of a handler that is not read. Under other names an unread part only keeps out what
+// stands deeper.
 func ChooseHandler(parts []HandlerPart, last bool) int {
 	var found [3][]int
 	var unread [3]bool
@@ -50,13 +54,17 @@ func ChooseHandler(parts []HandlerPart, last bool) int {
 			return -1
 		}
 	}
+	choice := -1
 	for _, i := range found[2] {
-		if parts[i].Function != parts[found[2][0]].Function {
+		if choice < 0 || parts[i].Depth < parts[choice].Depth {
+			choice = i
+		}
+	}
+	for _, p := range parts {
+		if choice >= 0 && p.Name != "" && (p.Unread && p.Depth < parts[choice].Depth ||
+			p.Function != "" && p.Function != parts[choice].Function && p.Depth == parts[choice].Depth) {
 			return -1
 		}
 	}
-	if len(found[2]) == 0 {
-		return -1
-	}
-	return found[2][0]
+	return choice
 }

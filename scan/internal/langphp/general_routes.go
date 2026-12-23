@@ -131,6 +131,7 @@ type phpRouteSite struct {
 	node     *sitter.Node // the part that names the handler
 	methods  []string
 	prefixed string // the value of a key "prefix"
+	depth    int    // how many arrays of options deeper the handler stands
 	unread   bool   // no handler is chosen, and one stands among the parts
 }
 
@@ -359,15 +360,17 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 			nested := in.handler == nil && p.value.Kind() == "array_creation_expression"
 			if nested { // ['callback' => f, 'methods' => 'GET']
 				in = r.site(phpElements(p.value))
+				part.Depth = in.depth + 1
 			}
 			if in.handler != nil {
 				part.Function = in.handler.key()
+			} else if part.Unread = in.unread; s.canBeCallable(m, p.value, 0) {
+				part.Unread, part.Depth = true, 0 // the pair [X::class, 'm'] is no list of options
 			}
-			part.Unread = in.unread || in.handler == nil && s.canBeCallable(m, p.value, 0)
 			seen = append(seen, part)
 			chosen := parse.ChooseHandler(seen, false) == len(seen)-1
 			if chosen {
-				site.handler, site.node = in.handler, p.value
+				site.handler, site.node, site.depth = in.handler, p.value, part.Depth
 			}
 			if nested && (chosen || site.handler == nil && in.prefixed != "") {
 				site.node, site.prefixed = p.value, in.prefixed

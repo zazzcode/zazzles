@@ -42,8 +42,9 @@ public is never looked up and is listed as `not_public`. A project whose audit g
 (failed, no lockfile, unsupported) is not looked up; it is listed as `project_not_audited`. A Python
 project in which only some requirement lines could not be audited is looked up for its other packages
 and listed as `inventory_incomplete`. When an include could not be read, no package of that input is
-proven public, because the file can name another index. Neither is a pinned package that another line
-installs from a source repository, a URL or a path.
+proven public, because the file can name another index. Neither is a pinned package when another line
+that names it installs it from a source repository, a URL or a path. The requirements files of a project
+count together: a package that one of them does not prove to be public is not looked up for the others.
 
 **From package to repository**, one address per package name:
 

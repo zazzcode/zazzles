@@ -111,6 +111,9 @@ pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versi
 lockfiles and Yarn projects. Advisory enrichment sends validated identifiers to public advisory sources.
 Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
 against locked versions locally. When package freshness is enabled, Audit looks up eligible public package names at the npm registry.
+With `--publisher-advisories`, public package names go to the npm registry and PyPI, and public
+repository names, for some packages with the public package name, go to `api.github.com`
+([details](reference/rules/advisories.md#publishers-own-advisories)).
 A manually approved Node lockfile operation can also resolve dependencies using the configured
 registries. Saved evidence can contain private registry names, paths or other sensitive data. Review it before sharing. [Tool boundaries](reference/rules/evidence.md#what-audit-never-does)
 
@@ -266,8 +269,8 @@ Use `--runtime-evidence` with a `zazzles.audit.runtime-observation/v1` record to
 measured in an environment, such as `{"schema": "zazzles.audit.runtime-observation/v1",
 "project": "services/api", "environment": "production", "runtime": "python", "version":
 "3.11.9"}`. It gets an `observed:production` row of its own and never governs a declared row.
-A `--php-runtime-evidence` record's `php` version yields the same row; the flag is an alias that
-also accepts the `ext_mongodb` fields above. A measured-release record is bound to the run by
+`--php-runtime-evidence` accepts the same record for `"runtime": "php"`. It also accepts its own
+form with `php` and `ext_mongodb`, described above. Both give the same row. A measured-release record is bound to the run by
 its `record_sha256`. The flag accepts release lines with up to four digits per component.
 [Runtime lifecycle rules](reference/rules/lifecycle.md#runtime-lifecycle) and
 [fields](findings-schema.md#runtime-lifecycle)

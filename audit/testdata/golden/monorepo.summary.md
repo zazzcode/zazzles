@@ -10,6 +10,8 @@ Not audited: `services/ml` (python): `requirements.txt: requirements not pinned;
 Planned: 0 cleared by 0 rows. Left: 4 in 4 lines. Code change likely: 0 rows.
 Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 1 | 1 | 1 | 0 | 3 |
@@ -23,6 +25,7 @@ Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; 
 - Project `services/ml` (python): tool `pip-audit`; copies not computed (unsupported: ecosystem).
 - Project `tools/gen` (go): tool ``; copies not computed (unsupported: ecosystem).
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: `clients/web` complete, 4 files, 7 categories; `services/api` complete, 3 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `repository discovery skipped 2 build, cache, metadata or output directories`; `services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage`; `services/ml (python): directness is unknown from flattened requirements pins`; `services/ml (python): 1 requirements line not audited: requirements.txt line 1 (requests, no exact version)`.

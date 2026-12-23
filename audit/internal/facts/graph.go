@@ -56,6 +56,9 @@ type Node struct {
 	// ReleaseAge is the package manager's minimum release age for this project, nil when none
 	// applies or it is not evidenced.
 	ReleaseAge *ReleaseAgePolicy
+	// AdvisoryUndecided is set when the text of a publisher's advisory does not settle whether it
+	// affects this version.
+	AdvisoryUndecided bool
 }
 
 // Override is a recorded declaration that applies to the locked copy.

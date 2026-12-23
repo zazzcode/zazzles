@@ -353,6 +353,8 @@ func TestSupportPython(t *testing.T) {
 		"requirements, index line":                    {map[string]string{"requirements.txt": "--index-url https://pypi.internal.example/simple\nDjango==5.2\n"}, true, "source_not_public"},
 		"requirements, index after a byte order mark": {map[string]string{"requirements.txt": "\ufeff--index-url https://pypi.internal.example/simple\nDjango==5.2\n"}, true, "source_not_public"},
 		"requirements, short include":                 {map[string]string{"requirements.txt": "-rother.txt\nDjango==5.2\n", "other.txt": "requests==2.32.3\n"}, true, ""},
+		"requirements, two indexes in one line":       {map[string]string{"requirements.txt": "-i https://pypi.org/simple --extra-index-url https://pypi.internal.example/simple\nDjango==5.2\n"}, true, "source_not_public"},
+		"requirements, include that was not read":     {map[string]string{"requirements.txt": "-r ../other.txt\nDjango==5.2\n"}, true, "source_not_public"},
 		"requirements, option with a comment":         {map[string]string{"requirements.txt": "--require-hashes # comment\nDjango==5.2\n"}, true, ""},
 		"requirements, index after a form feed":       {map[string]string{"requirements.txt": "# note\f--index-url https://pypi.internal.example/simple\nDjango==5.2\n"}, true, "source_not_public"},
 		"requirements, byte order mark":               {map[string]string{"requirements.txt": "\ufeffDjango==5.2\n"}, true, ""},
@@ -391,7 +393,7 @@ func TestSupportPython(t *testing.T) {
 				args = append(args, "--remediation-facts")
 			}
 			got := invoke(ownEnv(t, env), args...)
-			if got.code == 3 {
+			if got.code == 3 && !strings.Contains(got.stderr, "requirements line not audited") {
 				t.Fatalf("%+v", got)
 			}
 			replay := filepath.Join(t.TempDir(), "replay")

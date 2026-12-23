@@ -138,6 +138,10 @@
       "description": "Path and digest of the saved platform evidence.",
       "$ref": "#/$defs/File"
     },
+    "publisher_advisories": {
+      "description": "Path and digest of raw/publisher-advisories.json, the packages and publisher advisories audit run --publisher-advisories saves; absent without the option.",
+      "$ref": "#/$defs/File"
+    },
     "comparison_context": {
       "description": "Path and digest of raw/comparison-context.json, the sanitized capture audit run --comparison-context saves; absent without the option.",
       "$ref": "#/$defs/File"
@@ -258,6 +262,15 @@
         "replacement": {
           "description": "The replacement of this abandoned.",
           "type": "string"
+        },
+        "packagist": {
+          "description": "Current status on Packagist. unknown: there is no answer, for example after a failed request or in an offline run. Absent: it was not asked. In both cases the mark comes from composer.lock alone.",
+          "type": "string",
+          "enum": ["abandoned", "not_abandoned", "unknown"]
+        },
+        "not_in_lock": {
+          "description": "Set when only Packagist marks the package as abandoned, not composer.lock.",
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -1617,7 +1630,9 @@
             "epss",
             "kev",
             "registry",
-            "schedules"
+            "schedules",
+            "publisher",
+            "repository"
           ]
         },
         "requests": {

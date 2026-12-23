@@ -108,6 +108,8 @@ func TestYarnDigestCommands(t *testing.T) {
 				lock = bytes.Replace(lock, []byte("  version: 10\n"), []byte("  version: 6\n"), 1)
 			}
 			put(t, filepath.Join(target, "yarn.lock"), lock)
+			// A referenced package is updated; Yarn 4 would remove an unreferenced one without a command.
+			put(t, filepath.Join(target, "index.js"), []byte("require('zz-tool')\n"))
 			yarnScanner(t, journeyOSV(), 1, "")
 			env := testEnv()
 			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
@@ -172,5 +174,32 @@ func TestYarnDigestCommands(t *testing.T) {
 				t.Error("raw replay does not reproduce digest.md")
 			}
 		})
+	}
+}
+
+// TestYarnRemovalNamesInstallScript: a Yarn 4 package without a reference or a command becomes
+// remove-unused, and the row itself says that its install script is unknown.
+func TestYarnRemovalNamesInstallScript(t *testing.T) {
+	parallel(t)
+	target := t.TempDir()
+	put(t, filepath.Join(target, "package.json"), get(t, filepath.Join(yarnCommandsDir, "journey", "package.json")))
+	put(t, filepath.Join(target, "yarn.lock"), get(t, filepath.Join(yarnCommandsDir, "journey", "4", "yarn.lock")))
+	yarnScanner(t, journeyOSV(), 1, "")
+	env := testEnv()
+	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+	env.packageTransport = adviceTransport(journeyRegistry)
+	out := filepath.Join(t.TempDir(), "out")
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
+	if mode, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil || mode != schema.Current {
+		t.Fatalf("bundle does not validate: %s %v", mode, err)
+	}
+	for _, r := range digestRecords(t, out) {
+		if r.ID == "dep:package.json:zz-tool" && (r.Action.Class != "remove-unused" || !slices.Contains(r.Notes, "install_script_unknown")) {
+			t.Errorf("zz-tool: %+v, notes %q", r.Action, r.Notes)
+		}
+	}
+	const text = "Read `scripts` in its published `package.json` before you remove it."
+	if !strings.Contains(string(get(t, filepath.Join(out, "digest.md"))), text) {
+		t.Errorf("digest.md lacks %q", text)
 	}
 }

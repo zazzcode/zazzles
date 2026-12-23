@@ -106,6 +106,7 @@ var inconclusiveNeedTable = [][3]string{
 	{"discovery_incomplete", "complete_discovery", "Make every directory of the target readable, and audit each state again"},
 	{"second_step_not_cleared", "second_step_clear", "Inspect the advisory in the immediate comparison"},
 	{"replaced_or_provided", "provider_evidence", "Inspect the providing package"},
+	{"publisher_check_incomplete", "publisher_check", "Run both sides with --publisher-advisories until the package is checked"},
 	{"alias_conflict", "alias_evidence", "Inspect the linked advisory IDs"},
 	{"identity_ambiguous", "alias_evidence", "Inspect the linked advisory IDs"},
 }

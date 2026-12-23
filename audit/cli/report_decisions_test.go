@@ -206,8 +206,14 @@ func TestReportTableMatchesRecords(t *testing.T) {
 		}
 	}
 	verdict := text(doc[s.verdict:s.conditions])
+	// The line on the publishers' own advisories names its unit; the rest counts affected copies.
+	before, publishers, found := strings.Cut(verdict, "Publishers' own advisories: ")
+	_, after, _ := strings.Cut(publishers, "Scope ")
+	if !found {
+		t.Errorf("verdict does not say whether the publishers were asked: %s", verdict)
+	}
 	for _, unit := range []string{"advisory", "advisories", "occurrence", "package version", "affected package"} {
-		if strings.Contains(strings.ToLower(verdict), unit) {
+		if strings.Contains(strings.ToLower(before+after), unit) {
 			t.Errorf("verdict uses another unit %q: %s", unit, verdict)
 		}
 	}

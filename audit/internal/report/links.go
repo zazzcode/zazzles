@@ -61,7 +61,12 @@ func advisoryLinks(a model.Advisory, cves []string) []adviceLink {
 			links = append(links, adviceLink{Label: label, URL: url})
 		}
 	}
-	add("Advisory database record", advisoryRecordURL(a))
+	if a.Source == model.SourcePublisher {
+		// GitHub's database can lack it.
+		add("Publisher's advisory", a.URL)
+	} else {
+		add("Advisory database record", advisoryRecordURL(a))
+	}
 	for i, cve := range cves {
 		if i == 2 {
 			break

@@ -71,6 +71,8 @@ type manifest struct {
 	// ingest_raw or enrich. Fresh runs and external ingests omit it.
 	LifecycleReplayedBy string      `json:"lifecycle_replayed_by,omitempty"`
 	PlatformEvidence    *model.File `json:"platform_evidence,omitempty"`
+	// PublisherAdvisories is what audit run --publisher-advisories asked and got.
+	PublisherAdvisories *model.File `json:"publisher_advisories,omitempty"`
 	// ComparisonContext is the sanitized capture audit run --comparison-context saves.
 	ComparisonContext *model.File `json:"comparison_context,omitempty"`
 	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
@@ -295,6 +297,9 @@ func (b *bundle) normalize() model.Findings {
 			}
 		}
 		f.Projects = append(f.Projects, computed)
+	}
+	if saved := b.publisherAnswers(); saved != nil {
+		b.addPublisherAdvisories(&f, *saved)
 	}
 	return f
 }
@@ -529,6 +534,10 @@ func (b bundle) measureCopies(f *model.Findings, derive *time.Duration) ([]byte,
 	captured := b.candidates.captureTime()
 	projected := b.candidates.projectionDuration()
 	companion, trace, err := b.deriveCopies(f)
+	// Its requests are candidate capture, which the evaluation time includes.
+	attach := b.run.now()
+	b.attachPublisherStatus(f)
+	b.run.addEvaluation(b.run.now().Sub(attach))
 	total := b.run.now().Sub(start)
 	*derive += total
 	evaluation := b.run.evaluationTime() - evaluated

@@ -28,6 +28,7 @@ type proposal struct {
 	Phase                                                   int
 	Refactor                                                bool
 	Next                                                    []string
+	Publisher                                               []*advisoryBlock
 }
 
 func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
@@ -63,6 +64,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 				for _, lib := range project.Libraries {
 					if lib.Name == row.Package && lib.Version == row.Current {
 						row.Scope = lib.Scope
+						row.Publisher = publisherAdvice(lib, x.advice)
 						break
 					}
 				}

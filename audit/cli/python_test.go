@@ -406,7 +406,7 @@ minimist@0.0.8:
 		expect(t, 0, testEnv(), "ingest", "--target", filepath.Join(root, tc.target), "--out", out, "--scope", tc.scope,
 			tc.option, ".="+filepath.Join(root, tc.target+".json"))
 		for _, name := range []string{"digest.md", "summary.md"} {
-			if text := string(get(t, filepath.Join(out, name))); !strings.Contains(text, tc.want+"\n") {
+			if text := string(get(t, filepath.Join(out, name))); !strings.Contains(text, tc.want+" The packages' own publishers were not asked.\n") {
 				t.Errorf("%s of %s lacks %q", name, tc.target, tc.want)
 			}
 		}

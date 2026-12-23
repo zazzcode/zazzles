@@ -11,6 +11,8 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 Planned: 4 cleared by 3 rows. Left: 0 in 0 lines. Code change likely: 2 rows.
 Decision set: rows 1, 2, 3, 4. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 1 | 1 | 1 | 0 | 3 |
@@ -21,6 +23,7 @@ Decision set: rows 1, 2, 3, 4. Open their records; every other row is complete h
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured.
 - Advisory sources: none selected.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.
@@ -52,7 +55,7 @@ Decision set: rows 1, 2, 3, 4. Open their records; every other row is complete h
 
 ## Left open
 
-The plan covers all 4 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm.
+The plan covers all 4 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm. The packages' own publishers were not asked.
 
 ## Not shown
 

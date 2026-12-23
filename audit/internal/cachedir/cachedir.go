@@ -45,10 +45,13 @@ const (
 	KEV       = "kev"
 	Registry  = "registry"
 	Schedules = "schedules"
+	// Publisher holds the advisories of a repository, Repository a package's repository address.
+	Publisher  = "publisher"
+	Repository = "repository"
 )
 
 // Sources lists every source name in report order.
-var Sources = []string{OSV, NVD, EPSS, KEV, Registry, Schedules}
+var Sources = []string{OSV, NVD, EPSS, KEV, Registry, Schedules, Publisher, Repository}
 
 const (
 	layout   = "v1"

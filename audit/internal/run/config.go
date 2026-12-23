@@ -59,7 +59,7 @@ func validatedConfig(vars sysenv.Vars, name, dir, target, searchPath, toolPath s
 		}
 		if strings.HasPrefix(upper, "COREPACK_") || strings.HasPrefix(upper, "DYLD_") ||
 			strings.HasPrefix(upper, "LD_") || slices.Contains([]string{"PATH", "NODE_PATH", "NODE_OPTIONS",
-			"NODE_ENV", "NVD_API_KEY", "FORCE_COLOR", "CLICOLOR_FORCE", "PNPM_WORKSPACE_DIR", "PNPM_PACKAGE_MANAGEMENT_CMD", "PNPM_SCRIPT_SRC_DIR", "BASH_ENV", "ENV"}, upper) {
+			"NODE_ENV", "NVD_API_KEY", "ZAZZLES_AUDIT_GITHUB_TOKEN", "FORCE_COLOR", "CLICOLOR_FORCE", "PNPM_WORKSPACE_DIR", "PNPM_PACKAGE_MANAGEMENT_CMD", "PNPM_SCRIPT_SRC_DIR", "BASH_ENV", "ENV"}, upper) {
 			continue
 		}
 		env = append(env, item)

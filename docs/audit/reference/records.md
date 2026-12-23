@@ -155,14 +155,15 @@ four facts that relate units without adding them.
 `enable_source`), `failed` (`rerun_source`), `stale` (`recapture`) and `partial`
 (`rerun_source`). Failure text maps to a reason by a fixed table of prefixes; unmatched text is
 `unclassified_failure`. `acquired` is `{from, to, basis}`, with `to` the folder's
-`generated_at` as an upper bound and basis `upper_bound_bundle_written` or `cache_window`; it is
-null for supplied output. `feed` names the feed's `identity` and its `snapshot` (the KEV catalog
+`generated_at` as an upper bound and basis `upper_bound_bundle_written`, `cache_window`, or
+`answers_fetched` for the publishers; it is null for supplied output. `feed` names the feed's `identity` and its `snapshot` (the KEV catalog
 version, the newest NVD modification, or a frozen fixture's digest), or `live_source`.
 Enrichment rows have `response_sha256` null with `response_not_captured`.
 
 **Disagreement reasons.** `range_excludes_reported_version`, `range_invalid_interval`,
 `range_unsupported_syntax`, `advisory_absent_from_source`, `alias_unlinked` and
-`fix_version_disagrees`. Each claim has `source`, `advisory`, `aliases`, `range`, `range_state`
+`fix_version_disagrees`. An advisory of a package's publisher has the claim source `publisher`, and
+its range is not held against the detector's. Each claim has `source`, `advisory`, `aliases`, `range`, `range_state`
 (`valid`, `invalid_interval`, `unsupported_syntax`, `absent`) and `claim` (`affected`,
 `not_affected`, `unknown`). Inconsistent edges have reason `range_unsatisfied` or
 `declared_not_locked`; unchecked edges count `override`, `alias_spec`, `local_spec`,
@@ -266,7 +267,8 @@ A dependency record's `usage` copies the status, adds `confidence: hint`, and ke
 `commands`, `command_reason`) the class ladder gives without the removal rule; `fallback`
 changes no count. An `inconclusive` dependency keeps its other class, with the note
 `usage_inconclusive`, its `guards` and the flag `usage?`; a `referenced` one matched only on
-`ci` or `scripts` carries the note `referenced_by_tooling_only`. A removal clears an affected
+`ci` or `scripts` carries the note `referenced_by_tooling_only`. A `not-found` one whose install script no saved
+file records carries the note `install_script_unknown`. A removal clears an affected
 copy when every one of its `paths` starts at a removed declaration, and no copy of a project
 whose paths were cut by `route_limit`. A copy that a removed dependency's own upgrade would
 have cleared, but that a kept declaration still reaches, stays open with the reason

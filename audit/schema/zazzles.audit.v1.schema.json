@@ -96,6 +96,10 @@
     "runtimes": {
       "description": "The runtime lifecycle of every recognized project; absent from bundles written before lifecycle capture.",
       "$ref": "#/$defs/Runtimes"
+    },
+    "publisher_advisories": {
+      "description": "The check of the installed packages with their own publishers; absent when it was not asked for, which means not checked.",
+      "$ref": "#/$defs/PublisherAdvisories"
     }
   },
   "required": [
@@ -326,6 +330,15 @@
         "replacement": {
           "description": "The replacement of this abandoned.",
           "type": "string"
+        },
+        "packagist": {
+          "description": "Current status on Packagist. unknown: there is no answer, for example after a failed request or in an offline run. Absent: it was not asked. In both cases the mark comes from composer.lock alone.",
+          "type": "string",
+          "enum": ["abandoned", "not_abandoned", "unknown"]
+        },
+        "not_in_lock": {
+          "description": "Set when only Packagist marks the package as abandoned, not composer.lock.",
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -394,6 +407,14 @@
           "items": {
             "type": "string"
           }
+        },
+        "publisher": {
+          "description": "Where the publisher's advisory comes from and what the publisher wrote; only for source publisher.",
+          "$ref": "#/$defs/PublisherStatement"
+        },
+        "publisher_only": {
+          "description": "True when OSV does not have a publisher's advisory, false when it has; absent for another source, and when it was not compared.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -2855,6 +2876,14 @@
         "band_source": {
           "description": "The band source of this totals.",
           "type": "string"
+        },
+        "publisher_only": {
+          "description": "Distinct advisories that OSV does not have, by band; also in the other totals. Only with a check with the publishers.",
+          "$ref": "#/$defs/SeverityCounts"
+        },
+        "publisher_not_compared": {
+          "description": "Distinct publisher advisories that were not compared with OSV. Only with a check with the publishers.",
+          "type": "integer"
         }
       },
       "required": [
@@ -3325,6 +3354,247 @@
         "kind",
         "normalized",
         "limits"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherEntry": {
+      "description": "One package entry of a publisher's advisory, as written.",
+      "type": "object",
+      "properties": {
+        "ecosystem": {
+          "description": "Ecosystem as written.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package name as written.",
+          "type": "string"
+        },
+        "range": {
+          "description": "Affected versions as written.",
+          "type": "string"
+        },
+        "patched": {
+          "description": "Fixed versions as written.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "package",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherStatement": {
+      "description": "Where a publisher's advisory comes from and what the publisher wrote.",
+      "type": "object",
+      "properties": {
+        "repository": {
+          "description": "GitHub repository, as owner/name.",
+          "type": "string"
+        },
+        "published_at": {
+          "description": "Time the publisher published the advisory.",
+          "type": "string"
+        },
+        "entries": {
+          "description": "The publisher's entries for the package, as written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublisherEntry"
+          }
+        }
+      },
+      "required": [
+        "repository",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherAdvisories": {
+      "description": "State of the check with the packages' publishers.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "How far the check came. Only done means that every installed package was checked and decided.",
+          "type": "string",
+          "enum": [
+            "done",
+            "partial",
+            "rate_limited",
+            "failed",
+            "offline",
+            "nothing_to_ask"
+          ]
+        },
+        "from": {
+          "description": "Time of the oldest answer.",
+          "type": "string"
+        },
+        "to": {
+          "description": "Time of the newest answer.",
+          "type": "string"
+        },
+        "packages": {
+          "description": "Installed packages from a public registry, by name.",
+          "type": "integer"
+        },
+        "packages_checked": {
+          "description": "Packages whose repositories all answered.",
+          "type": "integer"
+        },
+        "repositories": {
+          "description": "Repositories to ask.",
+          "type": "integer"
+        },
+        "repositories_answered": {
+          "description": "Repositories that answered.",
+          "type": "integer"
+        },
+        "not_checked": {
+          "description": "Packages and projects that were not checked.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublisherNotChecked"
+          }
+        },
+        "undecided": {
+          "description": "Advisories whose text does not settle whether they affect an installed version.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublisherUndecided"
+          }
+        }
+      },
+      "required": [
+        "state",
+        "packages",
+        "packages_checked",
+        "repositories",
+        "repositories_answered",
+        "not_checked",
+        "undecided"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherNotChecked": {
+      "description": "A package or project that was not checked.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Project directory; absent for a package of a public registry.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Ecosystem of the package or project.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package name; absent for a project.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version, for a package not proven public.",
+          "type": "string"
+        },
+        "repositories": {
+          "description": "Repositories of the package.",
+          "type": "array",
+          "items": {
+            "description": "GitHub repository, as owner/name.",
+            "type": "string"
+          }
+        },
+        "reason": {
+          "description": "Why it was not checked.",
+          "type": "string",
+          "enum": [
+            "no_repository",
+            "not_on_github",
+            "published_elsewhere",
+            "not_public",
+            "repository_not_found",
+            "no_access",
+            "rate_limited",
+            "offline",
+            "failed",
+            "project_not_audited",
+            "inventory_incomplete"
+          ]
+        },
+        "cause": {
+          "description": "Short cause of a failure.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ecosystem",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "PublisherUndecided": {
+      "description": "An advisory that neither covers nor clears an installed version.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Project directory.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Ecosystem of the project.",
+          "type": "string"
+        },
+        "package": {
+          "description": "Package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version.",
+          "type": "string"
+        },
+        "id": {
+          "description": "GHSA ID.",
+          "type": "string"
+        },
+        "severity": {
+          "description": "Severity the publisher gave: critical, high, moderate, low or unknown.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The advisory's page.",
+          "type": "string"
+        },
+        "repository": {
+          "description": "GitHub repository, as owner/name.",
+          "type": "string"
+        },
+        "published_at": {
+          "description": "Time the publisher published the advisory.",
+          "type": "string"
+        },
+        "entries": {
+          "description": "The publisher's entries for the package, as written.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublisherEntry"
+          }
+        },
+        "every_version": {
+          "description": "Set when the text settles no version at all; such an advisory does not take part in target selection.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project",
+        "ecosystem",
+        "package",
+        "version",
+        "id",
+        "severity",
+        "url",
+        "repository",
+        "entries"
       ],
       "additionalProperties": false
     },

@@ -40,6 +40,7 @@ func cell(s string) string { return strings.ReplaceAll(span(s), "|", "\\|") }
 type collapse struct {
 	devNone, devNoCommand, setLines, devLeft, devNotes bool
 	devCommands, support                               bool
+	publisher                                          bool
 }
 
 // view is the records of one project, indexed for rendering.
@@ -74,6 +75,7 @@ func settle(h Header, records []Record) settled {
 	data := render(h, views, c, nil)
 	steps := []func(*collapse){
 		func(c *collapse) { c.support = true },
+		func(c *collapse) { c.publisher = true },
 		func(c *collapse) { c.devNone = true }, func(c *collapse) { c.devNoCommand = true },
 		func(c *collapse) { c.setLines = true }, func(c *collapse) { c.devLeft = true },
 		func(c *collapse) { c.devNotes = true },
@@ -131,7 +133,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 		audit += " (" + span(h.Revision) + ")"
 	}
 	unit := ""
-	if h.uncounted() {
+	if h.countsAdvisories() {
 		unit = ", except where the text counts advisories and package versions"
 	}
 	w("# Dependency audit digest\n\n")
@@ -150,6 +152,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	}
 	writeSets(&b, views, c)
 	writeLeftOpen(&b, h, views, c)
+	h.Publisher.write(&b, c.publisher)
 	w("## Not shown\n\n")
 	if len(applied) == 0 {
 		w("- Nothing collapsed by the overflow rules.\n")
@@ -253,6 +256,7 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	} else if len(clauses) > 0 {
 		w("Decision set: %s. Open their records; every other row is complete here.\n\n", strings.Join(clauses, "; "))
 	}
+	w("%s\n\n", h.Publisher.Verdict)
 	if total == 0 {
 		return
 	}
@@ -382,7 +386,7 @@ func conditions(h Header, views []view) []Condition {
 		limits = strings.Join(items, "; ") + "."
 	}
 	otherUnits := "Other units, not used below"
-	if h.uncounted() {
+	if h.countsAdvisories() {
 		otherUnits = "Other units"
 	}
 	units := quantity(h.Records, "affected package version") + "; " + quantity(h.Advisories, "advisory") + "; " +
@@ -394,7 +398,7 @@ func conditions(h Header, views []view) []Condition {
 			units += " Not every project was audited."
 		}
 	}
-	for _, c := range []Condition{{Term: "Advisory sources", Text: sources}, {Term: "Usage scan", Text: usageConditions(views) + "."},
+	for _, c := range []Condition{{Term: "Advisory sources", Text: sources}, {Term: PublisherTerm, Text: h.Publisher.Condition}, {Term: "Usage scan", Text: usageConditions(views) + "."},
 		{Term: "Vendored contents", Text: vendored}, {Term: "Limits", Text: limits}, {Term: otherUnits, Text: units}} {
 		c.Sep, c.Plain, c.Project = ": ", c.Text, -1
 		out = append(out, c)

@@ -141,6 +141,10 @@
             ]
           }
         },
+        "install_script_unknown": {
+          "description": "Limits a not-found result: the package can have an install script that no saved file records.",
+          "type": "boolean"
+        },
         "members": {
           "description": "For a dependency declared in a manifest below the scan root, the where samples of each surface in the order of each declaring manifest directory (repository-relative, '.' for the repository root): locations under a nested declaring directory first, or for a root declaration shared with a nested one, locations outside every nested declaring directory first. Written only where that order differs from where; counts stay project-wide.",
           "type": "object",

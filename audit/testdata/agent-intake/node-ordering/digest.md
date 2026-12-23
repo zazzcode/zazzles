@@ -11,6 +11,8 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 Planned: 1 cleared by 1 row. Left: 0 in 0 lines. Code change likely: 1 row.
 Decision set: rows 2. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 0 | 1 | 0 | 0 | 1 |
@@ -21,6 +23,7 @@ Decision set: rows 2. Open their records; every other row is complete here.
 - Scope `all`.
 - Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:c0097006`. Candidate evaluation: on. Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` `18.19.0` (eol); evaluated on `26.x`; target `26.x` (`newest_maintained`; fallback `24.x`).
 - Advisory sources: `OSV` `not_applicable`.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 6 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: none.
@@ -47,7 +50,7 @@ Information only: it changes no target. All dates: `projects[].support` in `find
 
 ## Left open
 
-The plan covers the 1 affected copy. Nothing has been changed yet. Run Audit again after the work to confirm.
+The plan covers the 1 affected copy. Nothing has been changed yet. Run Audit again after the work to confirm. The packages' own publishers were not asked.
 
 ## Not shown
 

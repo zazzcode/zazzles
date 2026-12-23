@@ -84,24 +84,34 @@ func TestFixFromAdvisorySources(t *testing.T) {
 			}
 		})
 	}
-	row := &advisoryTarget{ecosystem: "Packagist", library: &l, advisory: &l.Advisories[1], cves: []string{"CVE-2025-29927"}}
+	// A Composer project takes no fix from NVD, whoever reported the advisory.
+	row := &advisoryTarget{ecosystem: "npm", library: &l, advisory: &l.Advisories[1], cves: []string{"CVE-2025-29927"}}
 	row.advisory.Enrichment = &model.Enrichment{}
 	r := &nvdRecord{ID: "CVE-2025-29927", Descriptions: []localized{{Language: "en", Value: "The vulnerability is fixed in version 1.5.0."}}}
 	r.Affected = append(r.Affected, struct {
 		Source string       `json:"source"`
 		Data   []nvdProduct `json:"affectedData"`
 	}{Source: "test-provider", Data: []nvdProduct{syntheticProduct()}})
-	other := syntheticProduct()
+	r.Affected[0].Data[0].Collection = "https://registry.npmjs.org"
+	other := r.Affected[0].Data[0]
 	other.Package = "other/package"
 	r.Affected[0].Data = append(r.Affected[0].Data, other)
 	r.Descriptions[0].Value = "Package other/package is affected. The issue is fixed in version 1.5.0."
-	if d := r.detail("Packagist", l.Name, l.Version); d.FixedRelease != nil {
+	if d := r.detail("npm", l.Name, l.Version); d.FixedRelease != nil {
 		t.Fatal("accepted prose attributed to a different affected product")
 	}
 	r.Affected[0].Data = r.Affected[0].Data[:1]
 	r.Descriptions[0].Value = "The vulnerability is fixed in version 1.5.0."
 	row.applyCVE(&model.Findings{}, []Source{NVD}, map[string]result[*nvdRecord]{"CVE-2025-29927": {r, success}},
 		"", nil, lookupStatus{state: skipped}, nil)
+	php := *row
+	php.ecosystem, php.fix = "Packagist", ""
+	r.Affected[0].Data[0].Collection = "https://packagist.org"
+	php.applyCVE(&model.Findings{}, []Source{NVD}, map[string]result[*nvdRecord]{"CVE-2025-29927": {r, success}},
+		"", nil, lookupStatus{state: skipped}, nil)
+	if php.fix != "" {
+		t.Fatal("a Composer project took a fix from NVD")
+	}
 	fillFixes([]*advisoryTarget{row})
 	if l.Fix.Target != "1.5.0" || l.Fix.Source != "nvd" || len(l.Fix.Unresolved) != 0 {
 		t.Fatalf("incorrect NVD fallback: %+v", l.Fix)

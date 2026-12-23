@@ -387,12 +387,14 @@ func loadManifestSide(dir string, q *queryBundle, f model.Findings, side *compar
 	for _, input := range slices.Sorted(maps.Keys(b.Raw)) {
 		side.Evidence = append(side.Evidence, compare.Evidence{Path: input, SHA256: digest(b.Raw[input])})
 	}
+	answers := b.publisherAnswers()
 	for i, p := range f.Projects {
 		if i >= len(m.Projects) {
 			return nil, bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", "run.json lists fewer projects than findings.json"})
 		}
 		sp := sideProject(p, findingsRef, &m.Projects[i])
 		readGraph(b, i, p, f.Scope, &sp)
+		sp.PublisherClear = publisherClear(answers, p.Ecosystem)
 		side.Projects = append(side.Projects, sp)
 	}
 	side.Downgrades = slices.Compact(slices.Sorted(slices.Values(side.Downgrades)))
@@ -632,7 +634,7 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 	}
 	replayed, err := b.replay()
 	if err != nil {
-		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "the findings cannot be derived again from the raw evidence"})
+		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "the findings cannot be derived again from the raw evidence" + otherBuildHelp})
 	}
 	// Without a recorded digest the whole project list must be the one the raw evidence gives
 	// again: members, markers, inputs and counts included, not only the advisory facts. The
@@ -652,7 +654,7 @@ func checkReplayedFindings(raw string, saved model.Findings) error {
 	discovery := saved.DiscoveryIncomplete == replayed.DiscoveryIncomplete &&
 		run.DiscoveryGapsNamed(saved.Limits) == run.DiscoveryGapsNamed(replayed.Limits)
 	if err1 != nil || err2 != nil || !bytes.Equal(want, got) || !discovery {
-		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "findings.json does not match the findings derived from the raw evidence"})
+		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "findings.json does not match the findings derived from the raw evidence" + otherBuildHelp})
 	}
 	return nil
 }

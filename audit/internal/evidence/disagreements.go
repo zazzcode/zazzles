@@ -131,7 +131,11 @@ func (t tuple) recordRows(a model.Advisory) []Disagreement {
 		absent := []Claim{detector}
 		for source, state := range map[string]string{"osv": e.Status.OSV, "nvd": e.Status.NVD} {
 			if state == "not_found" {
-				absent = append(absent, Claim{Source: source, Advisory: id, Aliases: aliasesOf(a, id), RangeState: rangeAbsent, Claim: claimUnknown})
+				asked := id
+				if own := a.PublisherID(); source == "osv" && own != "" {
+					asked = own
+				}
+				absent = append(absent, Claim{Source: source, Advisory: asked, Aliases: aliasesOf(a, asked), RangeState: rangeAbsent, Claim: claimUnknown})
 			}
 		}
 		if len(absent) > 1 {
@@ -145,8 +149,16 @@ func (t tuple) recordRows(a model.Advisory) []Disagreement {
 	return rows
 }
 
+// claimant names who claims a record's advisory: the detector, or the package's publisher.
+func claimant(a model.Advisory) string {
+	if a.Source == model.SourcePublisher {
+		return model.SourcePublisher
+	}
+	return sourceDetector
+}
+
 func (t tuple) detectorClaim(a model.Advisory) Claim {
-	c := Claim{Source: "detector", Advisory: a.ID(), Aliases: aliasesOf(a, a.ID()), RangeState: rangeAbsent, Claim: claimAffected}
+	c := Claim{Source: claimant(a), Advisory: a.ID(), Aliases: aliasesOf(a, a.ID()), RangeState: rangeAbsent, Claim: claimAffected}
 	if a.Affected != "" {
 		c.Range, c.RangeState = text(model.CleanText(a.Affected)), facts.RangeUnsupportedSyntax
 		if _, supported := t.policy.Match(t.version, a.Affected); supported {
@@ -250,6 +262,9 @@ func (t tuple) conflict(libraries []model.Library) []Disagreement {
 			continue
 		}
 		for _, a := range l.Advisories {
+			if a.Source == model.SourcePublisher {
+				continue
+			}
 			if matches, supported := t.policy.Match(t.version, a.Affected); a.Affected == "" || !supported || matches {
 				continue
 			}

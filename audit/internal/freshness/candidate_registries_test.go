@@ -71,3 +71,31 @@ func TestPackagistCandidateEvidence(t *testing.T) {
 		t.Fatalf("minification lost absent-field evidence: %+v", pkg)
 	}
 }
+
+func TestPyPIAddresses(t *testing.T) {
+	bodies := map[string]string{
+		"links":  `{"info":{"name":"links","home_page":"https://example.com","project_urls":{"Homepage":"https://h","source code":"https://s","Docs":"https://d","Repository":"https://r"}}}`,
+		"home":   `{"info":{"name":"home","home_page":"https://github.com/a/home","project_urls":null}}`,
+		"other":  `{"info":{"name":"different"}}`,
+		"broken": `<html>`,
+	}
+	registry := NewRegistry(stubTransport(func(req *http.Request) (*http.Response, error) {
+		status, name := 200, strings.Split(req.URL.Path, "/")[2]
+		if name == "missing" {
+			status = 404
+		} else if name == "down" {
+			status = 503
+		}
+		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(bodies[name]))}, nil
+	}), nil, time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC), false, 0)
+	for name, want := range map[string][]string{
+		"links": {"https://s", "https://r", "https://h", "https://example.com", "", ""},
+		"home":  {"https://github.com/a/home", "", ""}, "missing": {"no_repository", ""}, "down": {"failed", "HTTP 503"},
+		"other": {"failed", "unrecognized response"}, "broken": {"failed", "unrecognized response"},
+	} {
+		addresses, reason, cause := registry.PyPIAddresses(t.Context(), name)
+		if got := append(addresses, reason, cause); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
+	}
+}

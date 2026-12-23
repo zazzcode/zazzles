@@ -12,6 +12,8 @@ Selection for `.` (pnpm): **2 affected copies** (1 production, 1 development). W
 Planned: 0 cleared by 0 rows. Left: 2 in 2 lines. Code change likely: 0 rows.
 Decision set: left-open groups `res:.:shared:zz-private`, `res:.:shared:zz-shared`. Open their records; every other row is complete here.
 
+Publishers' own advisories: not checked. An advisory that only a package's publisher lists would be missing here.
+
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | prod | 0 | 1 | 0 | 0 | 1 |
@@ -22,6 +24,7 @@ Decision set: left-open groups `res:.:shared:zz-private`, `res:.:shared:zz-share
 - Scope `all`.
 - Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:1f31f197`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off). Selection: `apps/a`. Closure: `apps/a`, `libs/common`.
 - Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
+- Publisher advisories: not checked (`--publisher-advisories` was not used).
 - Usage scan: complete, 7 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `. (pnpm): package manager's own packages: 1 advisories, not attributed to the project`; `. (pnpm): package-manager lockfile document present; its packages are not audited`.

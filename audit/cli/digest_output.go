@@ -185,7 +185,8 @@ func (b bundle) trialReplay(f model.Findings, candidates []facts.ProjectCandidat
 	}
 	cache := map[int]prepared{}
 	replay := &candidateEvidence{evaluator: b.candidates.evaluator, assessedAt: b.candidates.assessedAt, floor: b.candidates.floor,
-		inspect: b.candidates.inspect, snapshot: b.candidates.snapshot, runtimes: b.candidates.runtimes, reevaluate: b.candidates.reevaluate}
+		inspect: b.candidates.inspect, snapshot: b.candidates.snapshot, runtimes: b.candidates.runtimes, reevaluate: b.candidates.reevaluate,
+		publishers: b.candidates.publishers}
 	saved := b
 	saved.candidates = replay
 	return func(i int, controller, target string) ([]string, bool) {

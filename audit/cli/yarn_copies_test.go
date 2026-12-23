@@ -177,8 +177,9 @@ func TestYarnUsageInstallScript(t *testing.T) {
 	if d := result.Dependencies["minimist"]; !slices.Contains(d.Guards, usagescan.GuardInstallScript) || slices.Contains(d.Guards, usagescan.GuardBinUnknown) {
 		t.Fatalf("minimist %+v", d)
 	}
-	// lodash is not installed: its bins and install script are unknown, and bin_unknown says so.
-	if d := result.Dependencies["lodash"]; d.Status == usagescan.StatusNotFound || slices.Contains(d.Guards, usagescan.GuardInstallScript) {
+	// lodash is not installed. The Yarn 4 lockfile has no bin block for it, so it has no command;
+	// its install script stays unknown, and the result says so.
+	if d := result.Dependencies["lodash"]; d.Status != usagescan.StatusNotFound || !d.InstallScriptUnknown || slices.Contains(d.Guards, usagescan.GuardInstallScript) {
 		t.Fatalf("lodash %+v", d)
 	}
 }

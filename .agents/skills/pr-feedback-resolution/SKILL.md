@@ -72,7 +72,8 @@ resolve the feedback, then merge the fixed branch into the upper branches and re
 **A stacked PR where another agent is working on a higher branch.** Read this only when it
 applies. A stacked lane normally keeps all its branches in one worktree. When another agent is
 working on a higher branch there, the PR's head branch is not checked out, and switching branches
-would break that agent's work. In that case:
+would break that agent's work. A subagent never creates a worktree
+([AGENTS.md](../../../AGENTS.md#delegated-agents) wins): it tells its lead and stops. Otherwise:
 
 1. **Do not switch, stash or reset the shared worktree.** Leave its branch, index and files as
    they are.

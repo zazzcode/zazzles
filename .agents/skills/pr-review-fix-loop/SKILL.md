@@ -1,6 +1,6 @@
 ---
 name: pr-review-fix-loop
-description: "Take a draft pull request of the zazzles repository through review passes and fixes until it is ready for the owner. Use it right after an agent opens a draft, for each draft of a stack, or to resume an interrupted review. Use pr-builder to write the title and body, pr-review for one review without fixes, and pr-feedback-resolution for findings that already exist."
+description: "Take a draft pull request of the zazzles repository through review passes and fixes until it is ready for the owner. Use it right after an agent opens a draft, for each draft of a stack, or to resume a draft whose review was interrupted or has open findings. Use pr-builder to write the title and body, pr-review for one review without fixes, and pr-feedback-resolution to resolve one set of findings when another session leads the passes."
 ---
 
 # Review and fix a draft pull request
@@ -19,7 +19,8 @@ standard wins.
 Choose the models from [models for each role](../../../.zazz/standards/project-preferences.md#models-for-each-role), unless
 the owner named others for the current work. Pass each model explicitly and show it, as
 [AGENTS.md](../../../AGENTS.md#delegated-agents) says. A loop that does not close is difficult work: there the lead may call
-in the reserved model of that table.
+in the reserved model of that table. A loop does not close when the first or second row of the
+[decision table](#decide-what-comes-next) fits.
 
 ## Start
 
@@ -27,6 +28,8 @@ in the reserved model of that table.
 - An agent that opened a draft for a lead returns the pull request and its checkout to the lead at once. If its brief says that
   it leads the passes, it is the lead of this loop instead. Everything for the owner, and the choice of a reserved model,
   goes through the one who gave the brief.
+- A lead that cannot start a fresh agent does not review its own change. It returns the draft to the one who gave the brief,
+  or tells the owner that a reviewer session is needed, and says which pass is due.
 - Confirm repository, number, draft state, head branch and base first. If it is not clear whether a draft was created, look on
   GitHub before you create another.
 - In a stack, finish the review of one pull request before the next is built on it. If several drafts exist already, go from
@@ -40,9 +43,11 @@ in the reserved model of that table.
 
 1. Check worktree, branch, identity and remote as [AGENTS.md](../../../AGENTS.md#worktree-location) says. The head on GitHub must match
    the checkout. If the checkout is ahead only by commits or changes that belong to the open pass, check them against its
-   findings and go on from there. Discard nothing. For any other difference stop and say what differs. Never switch a checkout that another session uses.
+   findings and go on from there. Discard nothing. For any other difference stop and say what differs. Never switch a checkout
+   that another session uses.
 2. Read the whole conversation, reviews, inline threads and checks, all pages. Match each pass to its head commit, findings,
-   outcomes, fix commits and evidence.
+   outcomes, fix commits and evidence. An owner's choice counts when it is posted on the pull request or the owner says it in
+   this session.
 3. Count each started pass once, also across sessions. Go on at the first unfinished step. If a fix was pushed and its comment is
    missing, check the commit and post the comment. Do not push again.
 4. If something cannot be posted or pushed, keep the exact text, and say what is missing. A prepared comment is not a posted
@@ -51,8 +56,9 @@ in the reserved model of that table.
 ## One pass
 
 1. **Pin.** The lead records pass number, base and head commit, and checks that no earlier pass is open.
-2. **Review.** Give the reviewer the [reviewer brief](#reviewer-brief). A missing contract, a skipped axis or missing evidence is
-   settled before the pass counts as complete.
+2. **Review.** Give the reviewer the [reviewer brief](#reviewer-brief). The same reviewer completes a skipped axis, missing evidence or
+   a missing table of criteria before the pass counts. If no contract was found, the lead names it. For a change that has none,
+   such as a one-line fix, the purpose stated in the pull request is the contract.
 3. **Findings on the pull request.** The reviewer posts them, or the lead posts them unchanged with the reviewer's model.
 4. **Fix.** Look at the first two rows of the [table](#decide-what-comes-next) before any fix. If neither fits, the fixer uses
    `pr-feedback-resolution`: reproduce, fix with a failing test first, run the checks, push normally. It checks base and head
@@ -109,13 +115,13 @@ greatest number, ask the owner first. After the last allowed pass leave a `[sand
 
 | Situation | Next step |
 |---|---|
-| The last allowed pass, or a later one, found a `[boulder]`, `[rock]` or `[pebble]`, and the owner has not chosen yet | Fix nothing yet. Tell the owner what is open and why, and propose to split, to simplify, or to fix it and do one more pass. Wait for the answer, then follow it |
+| The last allowed pass, or a later one, found a `[boulder]`, `[rock]` or `[pebble]`, and the owner has not chosen yet | Fix nothing yet. Post on the pull request what is open and why, and your proposal: split, simplify, or fix it and do one more pass. Tell the owner the same. If nobody answers, end with your report and leave the draft as it is. When the owner has chosen, post the choice on the pull request, then follow it |
 | A third pass found one more form of the same problem, and the approach has not changed yet | Do not fix that form. Change the approach: a simpler rule, less scope or a split. Post the decision. The owner decides if the scope of the contract changes. Another pass follows |
 | A finding is neither fixed nor rejected with evidence, or a comment, push or check is unfinished | Finish it. Do not start a pass |
 | The pass led to a change, also for a `[pebble]` or a fixed `[sand]` | Another pass |
 | Head or base changed after the pass in a way that the PR process counts as a change | Another pass, which reviews the new comparison |
 | Fewer passes than the least number | Another pass, also when nothing was found |
-| A rejected finding waits for the owner | Wait. The rejection does not hold up a pass, but the pull request is not ready |
+| A rejected finding waits for the owner | Wait. The rejection comment on the pull request is the question; if nobody answers, end with your report. The rejection does not hold up a pass, but the pull request is not ready |
 | None of these | Check readiness |
 
 ## Ready
@@ -133,5 +139,5 @@ greatest number, ask the owner first. After the last allowed pass leave a `[sand
 ## Only in zazzles
 
 The rules for passes, models, ready and worktrees are links to `.zazz/standards/` and `AGENTS.md` of this repository. To use
-the skill elsewhere, replace these links. The repository is public, so no comment has local
-paths, secrets or private notes. The steps, the reviewer brief and the comment form are general.
+the skill elsewhere, replace these links. The repository is public, so no comment has local paths,
+secrets or private notes. The steps, the reviewer brief and the comment form are general.

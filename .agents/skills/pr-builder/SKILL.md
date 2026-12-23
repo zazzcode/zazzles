@@ -46,7 +46,7 @@ human-in-the-loop review workflow. It can be used by a Contributor Agent before
 
 It does not review code, replace implementation, QA judgment, Deliverable Owner
 judgment, approval, or merge authority. It may help create or refine PR content, but it
-must never approve, mark ready on behalf of the Deliverable Owner, or merge a PR.
+must never approve or merge a PR. Mark one ready only when the owner asked for it in the current work.
 
 ## Use This Skill When
 
@@ -94,8 +94,8 @@ If the PR is ready for review:
 2. Do not include draft markers in the title or body.
 3. Present the PR as a bounded, reviewable change with verification evidence.
 
-The skill may explain what is missing before ready-for-review, but it should not decide to convert a PR from draft to
-ready on its own. That transition is interactive and Deliverable Owner-controlled.
+The skill may explain what is missing before ready-for-review, but it does not decide that. A draft is marked
+ready only when the owner asked for it in the current work.
 
 ## Tracking Context Detection
 
@@ -297,4 +297,5 @@ A PR package is complete when a human reviewer can quickly answer:
   If the count is at the cap and the specification planned no exception, stop and split the work before opening the draft
   ([PR slices](../../../.zazz/standards/pr-slices.md)).
 - **Public text:** the repository is public. Write no local paths, secrets or private notes.
-- **After the draft is open:** start [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md).
+- **After the draft is open:** the agent that opened it starts [pr-review-fix-loop](../pr-review-fix-loop/SKILL.md) or returns
+  the draft to its lead. If a person asked only for a title and body, give the text and stop.

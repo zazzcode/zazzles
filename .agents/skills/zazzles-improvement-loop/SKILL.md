@@ -1,6 +1,6 @@
 ---
 name: zazzles-improvement-loop
-description: "Improve zazzles itself (Remediation Framework, Dependency Audit, Code Scan): use 5 or 6 sample applications as a test bench to find gaps, combine them into one list of recommendations, discuss it with the owner one at a time, build the accepted ones as zazzles pull requests, and repeat. Use to start or resume at any phase, such as only discussing a list. Not for remediating, upgrading or repairing an application; that is the `remediate` skill."
+description: "Improve zazzles itself (Remediation Framework, Dependency Audit, Code Scan): lead agents that remediate sample applications as a test bench, find the gaps, combine them into one list of recommendations, discuss it with the owner one at a time, build the accepted ones as zazzles pull requests, and run again. Use to start or resume at any phase, such as a first or next run on the test applications, or only discussing a list. Not for the agent that remediates, upgrades or repairs an application; that is the installed `remediate` skill."
 ---
 
 # Zazzles improvement loop
@@ -71,12 +71,12 @@ worktrees that `git worktree list` names, or where the owner says. The newest lo
 
 | What exists | Enter at |
 |---|---|
-| A hand-over for the next run | Phase 9. If an accepted item is not merged, it says what to do first |
+| A hand-over for the next run, and the final report was sent | Phase 9. If an accepted item is not merged, it says what to do first |
 | Open recommendations, and also accepted items not built or open pull requests of this loop | Phases 5 and 6 side by side |
 | A list with open recommendations | Phase 5; phase 4 first if it has no order or decision table |
 | Every recommendation decided, some not built | Phase 6 |
-| Draft pull requests not finished | Phase 7 |
-| Pull requests ready, or finished and left as drafts by the agreed scope, not all merged | Phase 8 |
+| Draft pull requests of zazzles not finished | Phase 7 |
+| Pull requests of zazzles ready, or finished and left as drafts by the agreed scope, not all merged | Phase 8 |
 | A test bench record, no combined list, and an application whose run or review has not ended | Phase 2, or phase 1 for a copy that is not prepared |
 | Gap files of all applications, no combined list | Phase 3; after an earlier run first [compare the gaps](references/next-run.md#compare-the-gaps) |
 | Everything merged | Phase 9 |
@@ -113,9 +113,9 @@ Copy the folder to another worktree of the repository before this one is removed
 
 ### 1. Prepare the test bench
 
-- For a first run choose 5 or 6 applications (a next run keeps the recorded ones) that cover different languages, frameworks
-  and package managers, and for Code Scan different weaknesses: [samples](references/zazzles.md#sample-applications). Build
-  and install as [the commands](references/zazzles.md#build-install-audit-scan) show.
+- Use the set of applications that the owner confirmed. For a first run propose some (a next run keeps the recorded ones)
+  that cover different languages, frameworks and package managers, and for Code Scan different weaknesses:
+  [samples](references/zazzles.md#sample-applications). Build and install as [the commands](references/zazzles.md#build-install-audit-scan) show.
 - Record one zazzles commit. Every application of the run uses it, and nothing in zazzles changes for the run until it ends.
 - Check the [free disk space](../../../.zazz/docs/terminal-cheat-sheet.md#disk-space): at least 100 GB. Build caches and
   scratch folders grew to about 350 GB in one run.

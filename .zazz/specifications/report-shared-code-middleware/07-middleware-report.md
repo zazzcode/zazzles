@@ -241,6 +241,8 @@ one line of why. M means modify and N means new.
 | M | `A/{registrations,registrations_test}.go`, `C/{wire_registrations,wire_registrations_test}.go` | Files of 06: the `runs` values `called_inside_handlers` and `answers_unmatched_requests` join the closed list under rule 5 in both validators, from the source `model` only. |
 | N | `R/{registrations,registrations_test}.go`, `R/testdata/registrations-cards.html` | Cards of registered functions, their “Similar routes without it”, the lines on route records and rosters. |
 | M | `R/{review,homes,html,html_types,text}.go`, `R/report.html`, `R/report-sort.js` | Cards in the shared code part, route lines, the repair list, links, filters and the text output. |
+| M | `A/registration_view.go`, `R/{shared_code,shared_code_test,homes_test,labels_test}.go`, `R/testdata/shared-code-section.html` | Unlisted, for the page: the view gives the rows that it read, so the page reads no second copy; the terminal line counts registered functions instead of “middleware not listed”; the tests of texts that this step replaces; print opens the rosters of the part that the reader opened. |
+| M | `docs/scan/{detection-capabilities,findings-schema}.md`, `docs/scan/how-it-works/{introduction,middleware-and-shared-code}.md`, `scan/cli/registrations_parity_test.go` | Unlisted, for the page: 07.U names the table; the other pages said that no page shows a registration, or promised routes from a later step. The parity test says what its page and text digests now stand for. |
 | M | `C/{packet_v2,packet_context,packet_shared,wire_shape}.go`, `C/packet_v2_test.go`, `agent/cli/{scan_packet_v2,scan_packet_shared}_test.go` | Fill the reserved fields within the limits of 05. |
 | M | `C/{packet_index,packet_index_test}.go`, `docs/agent/schema/zazzles.agent.scan-index.v1.schema.json`, `agent/cli/scan_index_test.go` | The selectors `registration_ids` and `protection_ids` and the index kinds `registration` and `protection`. |
 | M | `docs/agent/schema/zazzles.agent.scan-packet.v1.schema.json` | One more fixed sentence of `shared_code_notes`: several entries reach the function, not each operation in it. The shape stays. |
@@ -398,6 +400,9 @@ reports written by hand.
   | `runs` `cannot_tell` from the model | The words without an answer, then “The model could not tell” |
   | `package_values` on an object | “N values from packages are handed to `bus`”, with its first lines |
   | `unresolved_values` on an object | “N values handed to `bus` name no definition of the project” |
+  | A line that calls the function | “the result of `limiter()`”, “its result handed to `bus`”: the called function does not run for the route |
+  | A route whose own line names it, no reader's record of the order | “Registered for this route: `x` (file:line), handed over at file:line; whether it runs here is not established” |
+  | The limit `files_unread` | “A file of tests was not read: a part of this registration may be missing” |
   | A record's check answer, beside a protection line or alone | “Runs here; ” with `runs_here`, “Runs here only on some paths; ” with `conditional`, nothing without a line; then “this record's check answer for SQL injection: ” and the words of `scanmeaning.AnswerWords` ([05](05-agent-packet.md#4-decisions)), “protects”, “does not protect” or “not judged”, followed by “; the record's status is ”, the outcome words of `OutcomeOf` and the record's reason or limit wherever that function says the status is printed with them |
   | Limit `conditional` | “Handed over inside a branch or loop: it may not be registered on every run” |
   | Limit `object_unresolved` | “The object could not be followed to one binding: entries on other names of it are not counted” |
@@ -912,3 +917,15 @@ lacked: the cases of a place that one entry reaches without a card, of a place o
 of an included page whose function its own function entry reaches (fixture `readers/pages`) are in the shared corpus. An
 operation read in two file versions is tested in each package, since both readers refuse a report with two
 digests of one file. (3) Section 2 says what changes in SARIF: not the message of a result.
+
+2026-12-23 · The page and the text output (07.1 to 07.4, 07.6 for the page, 07.7, 07.13, 07.D, 07.U) · The build
+settles these details. (1) The words of a model answer stand with the function and on the roster of its object,
+never on a route: a reader of a route would take them as settled. (2) “Similar routes without it” lists entries of
+the kinds that the function's own lines have, and stands only when every row of the function is tied by its own line, has no
+limit and its object's roster is whole. (3) The count line of a route leaves out the rows with the answers
+`not_for_requests`, `answers_unmatched_requests` and `is_the_handler`. (4) A reader's record of the order on an
+object that the scan could not follow does not say on a route that the function runs. (5) The rosters stand in one folded
+part below the cards, “Registered functions and the objects they are handed to”. (6) The cards say “that reach this
+function”; “behind this place” stays for a code line without a function. The list of rows without an object names
+each function. The answers of a protection line with the source `registration` come with the packet (07.8): beside a
+registered function on the page they would read as a statement that it protects. Section 3 names the unlisted files.

@@ -27,6 +27,7 @@ type Review struct {
 	// Homes is the home index the page is built from.
 	Homes *analysis.Homes
 	words *homeWords
+	reg   *registered
 	// links are the shared places of each use.
 	links map[string][]htmlSharedLink
 	// Start is the Start here panel, or nil when no item asks for a repair
@@ -78,6 +79,9 @@ type reviewCaller struct {
 	// Note says why the record stays at its entry, when the home index
 	// names a reason (analysis.Homes.Notes).
 	Note string
+	// Registered says that the operation lies in a registered function, for a record at an
+	// entry: what hands the function over, and that its routes are not established.
+	Registered factLine
 }
 
 // BuildReview projects the saved presentation without rewriting findings or
@@ -96,6 +100,7 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 	}
 	v := Review{Run: run, Homes: homes, words: newHomeWords(r, homes),
 		Counts: reviewCounts{ContextualRecords: len(r.Uses), PracticeObservations: len(r.Practice), ReportGaps: len(r.Gaps)}}
+	v.reg = newRegistered(v.words)
 	labels := reviewLabels{refs: map[string]reviewLabel{}}
 	callables := indexReviewCallables(r, &labels)
 	rows := buildReviewEntries(r, &labels, callables)
@@ -166,7 +171,7 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 		callers[i] = call
 	}
 	v.links = sharedPlaceLinks(r)
-	b := &reviewBuilder{r: r, homes: homes, callers: callers, words: v.words, labels: &labels, rows: rows, counts: &v.Counts, links: v.links}
+	b := &reviewBuilder{r: r, homes: homes, callers: callers, words: v.words, labels: &labels, rows: rows, counts: &v.Counts, links: v.links, reg: v.reg}
 	// A saved fold stays a group only within one home. A member whose home is
 	// not its representative's is shown in its own home, with a link to the
 	// representative's record.
@@ -202,6 +207,12 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 		list := append([]int{i}, members[i]...)
 		slices.SortStableFunc(list[1:], func(a, b int) int { return strings.Compare(callers[a].Anchor, callers[b].Anchor) })
 		row := ensureReviewEntry(rows, home.ID, &labels)
+		// The members of a group repeat the sentence only for another function.
+		for _, n := range list {
+			if n == list[0] || v.reg.at(n) != v.reg.at(list[0]) {
+				callers[n].Registered = v.reg.atEntry(n)
+			}
+		}
 		row.Items = append(row.Items, b.item(list))
 	}
 	v.Settings = b.settings(sharedEntryScoped(r))
@@ -227,11 +238,39 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 			return a.Finding.ID < b.Finding.ID
 		})
 		row.Types = rowTypePills(row.Items)
+		row.Registered, row.OnObjects = v.reg.routeFacts(row.ID)
 		v.Rows = append(v.Rows, row)
 	}
 	sort.Slice(labels.full, func(i, j int) bool { return labels.full[i].Anchor < labels.full[j].Anchor })
 	v.FullLabels = labels.full
 	return v, nil
+}
+
+// rosters gives the rosters of the registered functions with the links of their entries.
+func (v *Review) rosters() []htmlRoster {
+	anchors := make(map[string]string, len(v.Rows))
+	for _, row := range v.Rows {
+		anchors[row.ID] = row.Anchor
+	}
+	links := func(ids []string) []reviewLink {
+		out := make([]reviewLink, 0, len(ids))
+		for _, id := range ids {
+			out = append(out, reviewLink{Anchor: anchors[id], Label: boundedReviewText(v.words.label(id))})
+		}
+		return out
+	}
+	lines := func(all []rosterLine) []htmlRosterLine {
+		var out []htmlRosterLine
+		for _, l := range all {
+			out = append(out, htmlRosterLine{rosterLine: l, Links: links(l.Entries)})
+		}
+		return out
+	}
+	var out []htmlRoster
+	for _, r := range v.reg.rosters() {
+		out = append(out, htmlRoster{roster: r, Links: links(r.Entries), Tied: lines(r.Tied), Untied: lines(r.Untied), NotRequests: lines(r.NotRequests)})
+	}
+	return out
 }
 
 func reviewAnchor(kind, id string) string {

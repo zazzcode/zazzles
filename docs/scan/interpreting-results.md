@@ -559,11 +559,10 @@ beside the sort line to get the repair order back.
 
 **Routes of middleware are often not established.** Middleware that the scan traces from two or more
 routes, such as [`audit`](#one-function-one-place-to-repair), has a row with these routes. Any other
-middleware is shown for repair too, with its weakness and its function, under its own `function` entry: a
-function handed to the server with `app.use(check)`, `@app.before_request` or `$app->add($check)`, a
-decorator such as `@guarded`, and a method of a class that is handed over. The scan did not establish the
-routes that it runs for, so the report names none, also when route lines name the function. The scan
-summary on the terminal says "middleware not listed".
+middleware is shown for repair too, with its weakness and its function, under its own `function` entry.
+The scan did not establish the routes that it runs for, so no route is counted for it, also when route
+lines name the function. The page shows what the lines say as facts: see
+[registered functions](#registered-functions).
 [Supported scenarios](detection-capabilities.md#supported-scenarios)
 
 A row has the columns of the entry rows. The six result columns count the problems at the
@@ -605,8 +604,8 @@ affects and how many have each result, such as "Confirmed vulnerability · 1 rou
   record. Only a summary is written once in a problem, as `summary 1: …`, and each record names it
   with `summary=1`. A saved fold's text stands on its record, labelled as in HTML.
 
-Below an open row, **All entries behind this place** lists each caller once, with its own result for
-each problem there and links to its record and back to its entry. The first ten are shown; the rest
+Below an open row, a list such as **All 3 routes that reach this function** has each caller once, with its
+own result for each problem there and links to its record and back to its entry. The first ten are shown; the rest
 open with one control. A link from an entry row shows that caller's line even when the row is
 closed.
 
@@ -618,8 +617,7 @@ Read it as a guide to repair, not as proof:
 - Recorded callers only: others may exist. Search the code before you change a shared place.
 - A run of selected entries sees only those, and says so; a place shared with other entries can then
   stay at its entry.
-- The page does not list which functions and middleware are registered for which entries, so a missing
-  middleware proves nothing. The JSON report has the [registrations](findings-schema.md#registered-functions).
+- A function that is missing on a route proves nothing: the scan records the lines that it can read.
 - A report without function rows, written before they were recorded, shows one row for each shared
   code line and says so.
 
@@ -639,6 +637,51 @@ evidence does not hold the name. In SARIF each problem of a row is one result wi
 `scan.cardId`, and names the places as related locations, each with its own count: "reached by 1 of
 the 2 entries that reach its function". JSON has the places and the rows in
 [`shared_code`](findings-schema.md#shared-code).
+
+<a id="registered-functions"></a>
+
+### Registered functions
+
+A **registered function** is a function of your project that a line hands to other code, such as
+`check` in `app.use(check)`. The page shows which line hands which function to which object, here
+`app`. These are facts about lines. A registration is not a problem, it does not say that the
+function runs for a route or protects it, and it changes no count, result or order of repair.
+
+| Where | What you see |
+|---|---|
+| Below the rows of shared code and middleware | The folded list **Registered functions and the objects they are handed to**: for each object its entries, the functions handed to it with their lines, and links to the problems inside them |
+| On a row or a problem inside such a function | The kind **Registered function** on the row, and a sentence that names the lines and the object |
+| On an entry | **Registered functions, facts about lines**: the functions that the entry's own registration names, or that the scan read as a step of this route, and one count for the rest of its object |
+
+For the [small shop](how-it-works/introduction.md#one-example-a-small-shop), where `shop.use(audit)` hands
+`audit` to the router of two routes, the report says:
+
+- At each of the two problems in `audit`: "Registered function `audit()`, handed over at app.js:8 to `shop`,
+  which holds 2 recorded routes; whether it runs for them is not established."
+- On `GET /shop/orders`: "Handed to `shop`, the object of this route: 1 function, whether it runs here is not
+  established." The route does not name `audit`, because its own line does not. A function on the same
+  object can be added after the route, run at the start only, or answer other requests. The link opens the
+  list of `shop`, which names it.
+
+How to read the other sentences:
+
+- **"In the registration of 3 recorded routes"**: the lines of these routes name the function. It is no count
+  of routes that reach it. That count stands under **Entries behind it** and has only entries that the scan
+  followed into the function, so the two can differ.
+- **"Routes: not established"**: the problem is real work, but the scan cannot say which routes it concerns.
+  Read the named line in your code to find them.
+- **"Runs before the handler (read from the registration order)"**: an existing reader, such as the one for
+  Express, read the order of this route.
+- **"The result of `limiter()`"**: the line calls `limiter()` and hands over what it returns.
+- **"Similar routes without it"**: other routes on the same object whose own lines do not name the function.
+  Compare them if the function is a check. It is a fact about lines, not a missing protection. The list is
+  left out when the lines alone cannot answer the question, for example when the function is also handed to the
+  whole object.
+- **"Handed over inside a branch or loop"**, **"Only selected entries were scanned"** and similar sentences
+  name what the scan did not read.
+
+The text output has the same sentences. SARIF has none of them. The JSON report has the
+[rows](findings-schema.md#registered-functions).
 
 <a id="xss-and-remediation-view"></a>
 

@@ -158,8 +158,12 @@ func outcomeStatus(o analysis.Outcome) string {
 	return ""
 }
 
-// cardKind is the Kind column of a card.
-func cardKind(c *analysis.Card) string {
+// cardKind is the Kind column of a card: a registered function when a problem on it lies in
+// a registered definition.
+func cardKind(c *analysis.Card, registered bool) string {
+	if registered {
+		return "Registered function"
+	}
 	if c.FunctionID != "" {
 		return "Function"
 	}
@@ -506,6 +510,8 @@ type reviewBuilder struct {
 	counts  *reviewCounts
 	// settingRow is the anchor of each setting problem's row.
 	settingRow map[int]string
+	// reg holds the registered functions and their words.
+	reg *registered
 	// links are the shared places of each use.
 	links map[string][]htmlSharedLink
 	// excerpts numbers the excerpts of cards and settings rows, units their
@@ -1371,13 +1377,23 @@ func (b *reviewBuilder) cards() []*htmlCard {
 	for ci := range h.Cards {
 		c := &h.Cards[ci]
 		file, lines := cardLines(c)
-		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c), Place: w.cardPlace(c), File: file, Lines: lines,
+		defs := b.reg.ofCard(c)
+		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c, len(defs) > 0), Place: w.cardPlace(c), File: file, Lines: lines,
 			OutcomeCounts: c.Counts, Mixed: mixedMarks(h, c.Problems),
 			Behind: w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
 			Active: c.EntriesActive, Repair: b.homes.RankOf(scanmeaning.HomeCard, c.ID)}
 		card.RankLabel = w.rankLabel(card.Repair)
 		head, rest, _ := strings.Cut(card.Behind, " · ")
 		card.CallerHeading = "All " + head + " behind this place"
+		if c.FunctionID != "" {
+			card.CallerHeading = "All " + head + " that reach this function"
+		}
+		for _, d := range defs {
+			card.Registered = append(card.Registered, joinFacts(b.reg.facts(d, false)))
+			for _, n := range b.reg.similar(d, c.Entries) {
+				card.Similar = append(card.Similar, b.similarRoutes(n))
+			}
+		}
 		if rest != "" {
 			card.CallerHeading += " · " + rest
 		}
@@ -1400,7 +1416,11 @@ func (b *reviewBuilder) cards() []*htmlCard {
 				if pr.Operation != oi {
 					continue
 				}
-				hop.Problems = append(hop.Problems, b.problem(pr, p, x, own))
+				hp := b.problem(pr, p, x, own)
+				if len(pr.Callers) < len(c.Entries) {
+					hp.Affects += fmt.Sprintf(" · reached by %d of the %d", len(pr.Callers), len(c.Entries))
+				}
+				hop.Problems = append(hop.Problems, hp)
 				o, seen := worst[pr.Type]
 				if !seen {
 					types, o = append(types, pr.Type), analysis.OutcomeNotApplicable
@@ -1447,6 +1467,18 @@ func (b *reviewBuilder) cards() []*htmlCard {
 			card.CallersMore += max(len(l.Callers)-cardCallerLimit, 0)
 		}
 		out = append(out, card)
+	}
+	return out
+}
+
+// similarRoutes is one list "Similar routes without it" of a card: ten links, and the
+// roster of the object for the rest.
+func (b *reviewBuilder) similarRoutes(n neighbors) htmlSimilar {
+	out := htmlSimilar{Head: n.words(b.reg), Roster: objectLink(n.object), More: max(len(n.entries)-registeredEntryLimit, 0)}
+	for _, id := range n.entries[:len(n.entries)-out.More] {
+		link := b.entryLink(id)
+		link.Label = b.words.label(id)
+		out.Entries = append(out.Entries, link)
 	}
 	return out
 }
@@ -1672,10 +1704,23 @@ type htmlCard struct {
 	AffectedAnchor string
 	Views          []htmlRouteView
 	FilterDetail   string
+	// Registered are the sentences about each registered definition that holds a problem of
+	// the card, and Similar its lists of similar routes without it.
+	Registered []factLine
+	Similar    []htmlSimilar
 	// Repair is the card's repair rank and impact, and RankLabel its rank
 	// label (homeWords.rankLabel).
 	Repair    *analysis.RankedHome
 	RankLabel string
+}
+
+// htmlSimilar is a list of entries beside those whose own lines name a function, a fact of
+// the registrations.
+type htmlSimilar struct {
+	Head    factLine
+	Entries []reviewLink
+	More    int
+	Roster  factPart
 }
 
 type htmlCardOperation struct {

@@ -24,7 +24,8 @@ named with its reason, so a clean result says what it rests on.
 | Does the endpoint need a token? | No. Without one GitHub allows 60 requests an hour, with one 5,000 |
 | What does it return? | 430 published advisories from 15 public repositories, all with a package entry. `symfony/symfony` needs a second page. A renamed repository answers 301 to `api.github.com/repositories/<id>/…`, a missing one 404 |
 | Is the ecosystem named? | Yes: `npm`, `pip`, `composer`, and also `go` and `other`. Letter case of names varies (`Werkzeug`) |
-| How are ranges written? | By hand. `>=1.26.0, <2.8.1`; `<=2.0.5,>2`; `> 1.1.1 < 2.0.0`; `7.0.0 < 7.29.0; 8.0.0 < 8.9.0`; `>1.0.0,<1.44.7  \|\| >2.0.0,<2.15.3`; `≤ 3.4.1`; `18.0.0,18.0.1`; `12.5.21`; `>=1.13.0` with the fix `>=1.20.0`; and `>= 16.0.0 < 16.3.?`, which nobody can read. A comma also separates alternatives: `>= 13.3, >= 14, >=15, >=16`; `>=13.0.0 < 15.5.15, >= 16.0 < 16.2.3`; `<=12.3.5, <=13.5.9, <=14.2.25` |
+| How are ranges written? | By hand. `>=1.26.0, <2.8.1`; `<=2.0.5,>2`; `> 1.1.1 < 2.0.0`; `7.0.0 < 7.29.0; 8.0.0 < 8.9.0`; `>1.0.0,<1.44.7  \|\| >2.0.0,<2.15.3`; `≤ 3.4.1`; `18.0.0,18.0.1`; `12.5.21`; `>=1.13.0` with the fix `>=1.20.0`; and `>= 16.0.0 < 16.3.?`, which nobody can read. A comma also separates alternatives: `>= 13.3, >= 14, >=15, >=16`; `>=13.0.0 < 15.5.15, >= 16.0 < 16.2.3`; `<=12.3.5, <=13.5.9, <=14.2.25`. Also seen: `10.x`, `2.16.*`, `15.0.0 - 15.4.4`, `=<`, `=>`, `≥`, `and`, a `v` before the version, and fixes such as `16.3.?` and `>= 5.28.4 < 6.0.0` |
+| Does the range always reach the fix? | No. `<= 1.7.9` with the fix 1.8.2 (axios), `< 4.0.9` with the fix 4.0.10 (marked) |
 | Does a package's address always name the publishing repository? | No. In the `vuln-symfony` fixture 70 of 131 packages are `symfony/*` and point to read-only split repositories. All 100 recorded advisories of `symfony/symfony` name such components |
 | Can a range be too broad? | Yes. GHSA-vvj3-c3rp-c85p has the PHPUnit entries `<= 8.5.51` to `<= 12.5.7`, one per release line. 9.6.39 lies in three of them and is fixed since 9.6.33 |
 | Where is an npm repository address? | `registry.npmjs.org/<name>/latest` holds it in about 7 KB. The lockfiles do not hold it |
@@ -51,14 +52,15 @@ public is never looked up and is listed as `not_public`. A project whose audit g
 The npm request holds only the package name and goes to a registry Audit already asks. Only an
 address on `github.com` with exactly an owner and a repository of `[A-Za-z0-9_.-]`, neither `.`
 nor `..`, is used. For npm the forms `https`, `git+https`, `git`, `git+ssh`, `ssh` and
-`github:owner/repo` are read. Packages of one repository share one lookup. A repository speaks only
+`github:owner/repo` and `owner/repo` are read. Packages of one repository share one lookup. A repository speaks only
 for packages mapped to it: its advisory about another package is ignored.
 
 **Split repositories.** A small table in the code maps a vendor's split packages to the repository
-that publishes: `symfony/*` to `symfony/symfony`, `illuminate/*` to `laravel/framework`. Such a
-package is checked with its own repository **and** that one, and is `checked` only when both
-answered. The guide says that another vendor's split packages are checked with the address they
-state.
+that publishes: `symfony/*` to `symfony/symfony`, `illuminate/*` to `laravel/framework`, `twig/*`
+to `twigphp/Twig`. Such a package is checked with its own repository **and** that one, and is
+`checked` only when both answered. Audit cannot recognize another vendor's split from the lockfile
+without marking most PHP vendors. So `checked` means "asked at the address the package states", the
+saved file lists the repositories asked for each package, and the report's limits say this.
 
 **The advisory request** is `GET https://api.github.com/repos/OWNER/REPO/security-advisories`
 with `state=published&per_page=100` and up to 10 pages. It holds the public repository name and
@@ -121,32 +123,45 @@ decides only what the text says clearly. For one installed version the result is
 affected or `undecided`.
 
 1. **Name.** The entry's ecosystem and name must equal the package's, normalized as Audit does
-   (PEP 503 for Python, lower case for Composer). A near miss counts as the package's entry, but
-   can only give `undecided` where a match would give affected: ecosystem `other` or empty, a
-   trailing `/`, or the repository's name or `owner/name` instead of the package's (recorded:
-   `axios/`, `next.js`, `nodejs/undici`).
-2. **Read the range.** `;` and `||` separate alternatives. Within one, a comma or space joins at
-   most one lower and one upper bound; a second bound of the same direction starts a new
-   alternative. A bare version before `<` or `<=` is a lower bound. Only bare versions are a list of
-   exact ones. An empty interval or anything else is unreadable, and the entry is `undecided`.
-3. **Read the fixes** in the same way: a list of versions, each with an optional `>=`.
-4. **Take the fixed releases out.** A range that contains a fixed version `F` of the same advisory
-   **and package** is broader than the publisher means:
-   - From `F` to the end of its minor version is not affected, unless a higher fix lies in that
-     same minor version.
-   - From there to the end of the major version is not affected when `F` is the highest fix of the
-     major and an alternative with an upper bound ends at `F`. Without such an alternative this
-     part is `undecided`.
-   - In an alternative without an upper bound, everything from the highest fix on is not affected.
-     If a fix of that entry cannot be read, the alternative is `undecided`.
-   - A version above a bare exact one and below its fix is `undecided`.
-5. **Decide** with the version order Audit has for the ecosystem. What is left is written in the
-   ecosystem's own syntax as the advisory's `affected`, and the publisher's text is kept beside it.
-   The matcher that decides copies (`facts.Assess`) must give the same answer for the installed
-   version; if not, the result is `undecided`.
-6. **The fixed version** is the lowest readable fix above the installed version in its major
-   version, else the lowest above it, and never one that this advisory still covers. Without one the
-   finding has no fix.
+   (PEP 503 for Python, lower case for Composer). When an advisory has no exact entry for the
+   package, a near miss counts, but can only give `undecided` where a match would give affected or
+   `undecided`: the ecosystem is `other` or empty, or the entry's name equals the package's after
+   removing a trailing `/`, an `owner/` prefix and a `.js` suffix (recorded: `axios/`, `next.js`,
+   `nodejs/undici`).
+2. **Read the range** into alternatives, each with at most one lower and one upper bound. `;` and
+   `||` separate them. A comma, a space or `and` joins two bounds, unless both have the same
+   direction or the joined interval would be empty; then a new alternative starts. `=<`, `≤`, `=>`
+   and `≥` are read as usual, a `v` is dropped, `a - b` includes both, `10.x` and `2.16.*` are that
+   line. A bare version before `<` or `<=` is a lower bound; otherwise it is an exact version. npm
+   bounds with fewer than three parts are completed with zeros. Everything else is unreadable.
+3. **Read the fixes** of each entry in the same way: versions, each with an optional `>=`, and an
+   optional upper bound that is ignored. `16.3.?` counts as the fix 16.4.0, with everything from
+   16.3.0 up to it `undecided`. Any other text is an unreadable fix.
+4. **Decide for a version `v`.** The first rule that applies to an alternative gives its result:
+   1. `v` lies above the alternative's upper bound (or its exact version) and below the entry's
+      next fix above that bound: `undecided`, unless rule 3 or 4 clears it. The publisher left a gap.
+   2. `v` lies outside the alternative: not affected.
+   3. A fix `F` of this advisory and package has the same major and minor version as `v`, `F <= v`,
+      and no higher fix of that minor version is above `v`: not affected.
+   4. The alternative has an upper bound, and `v` is above the highest fix `F` of its major version:
+      not affected when some alternative ends at `F` or in `F`'s major version below `F`, else
+      `undecided`.
+   5. The alternative has no upper bound: not affected from the highest fix of its own entry on;
+      `undecided` when that entry has an unreadable fix, or when `v` is above the highest fix of its
+      major version; else affected.
+   6. Affected.
+
+   An unreadable range gives `undecided`, except that `v` is not affected from the advisory's highest
+   fix for the package on, when all of those are readable. Over all alternatives, affected wins,
+   then `undecided`.
+5. **Order and text.** Versions are ordered as Audit orders the ecosystem. An installed version the
+   ecosystem cannot order (`dev-main`) gives `undecided` for each advisory of the package. The
+   affected range, for all versions, comes from the same rules applied between the versions the
+   advisory names. It is written in the ecosystem's syntax as the advisory's `affected`; the
+   publisher's text is kept beside it. The existing matcher must give the same answer for the
+   installed version, else the result is `undecided`.
+6. **The fixed version** is the lowest readable fix above `v` in its major version, else the lowest
+   above it, and never one that this advisory still covers. Without one the finding has no fix.
 
 ## 6. Data
 
@@ -163,22 +178,36 @@ affected or `undecided`.
   advisory's IDs (GHSA or CVE), nothing is added. Otherwise the advisory joins the version's record,
   or a new record with scope, directness and paths from the lockfile graph. When the tool reports
   the same ID for another version or project, the publisher's advisory takes over the tool's ID
-  list, so that `id`, totals and queries see one advisory.
+  list, so that `id`, totals and queries see one advisory. In the copy assessment
+  (`assessCopy` in `audit/internal/facts/copies.go`) a publisher's range can make a copy affected but
+  never takes part in `advisory_conflict`: two sources with different ranges are a union.
 - **`publisher_only`** is written by the marshaller, like `id`, and has three values: `true` when OSV
   answered that it does not have the ID, `false` when OSV has it, and absent when OSV was not
-  asked or did not answer ("not compared"). NVD does not count, because it lists a CVE without
+  asked or did not answer ("not compared"). For a cached
+  answer the saved OSV details decide between the first two. NVD does not count, because it lists a CVE without
   saying which package version is affected. The advisory is in all ordinary totals once and counts
   for `--fail-on`. `medium` is stored as `moderate`.
-- **Fix of the record.** `Library.Fix.Target` is never a version that a saved publisher advisory
-  covers, also when that advisory does not cover the installed version. It is raised to that
-  advisory's fix, or, without one, the record has no target and lists the ID in `unresolved`. This
-  is applied in `normalize()` and again after `fillFixes`, whose original stays in `tool_fix`.
+- **Fix of the record.** The advisories of a package's publisher are folded into `Library.Fix` as
+  `fillFixes` does it: with the library itself as `package`, the highest needed fix wins, the source
+  is `publisher`, and the ID leaves `unresolved`. This repeats until no saved publisher advisory of
+  that package covers the target, including those that do not cover the installed version. When
+  one covers it and names no later fix, the record has no target and lists the ID as unresolved.
+  When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
+  `unresolved`; the parent's target is checked against the parent's own advisories. The rule runs in
+  `normalize()` and again after `fillFixes`, whose original stays in `tool_fix`. `audit enrich` on a
+  folder with only `findings.json` applies it with the advisories in the records.
+- **NVD guard.** The rule that takes no fix from NVD text for Composer looks at the project's
+  ecosystem, no longer at the advisory's source, so that it holds for publisher advisories too.
 - **Evidence.** The detector's rows and claims leave out advisories from the publisher.
 - **Queries.** `audit query advisories --source publisher` filters. `audit query evidence` lists
   the source row.
 - **Compare.** An advisory from the publisher counts as cleared only when the after side checked
-  that package. Otherwise it is inconclusive with `publisher_check_incomplete`.
-- **`audit enrich`** keeps the saved publisher check and does not repeat it.
+  that package and did not leave the advisory undecided. An advisory that only the after side has is
+  new only when the before side checked that package. Otherwise both are inconclusive with
+  `publisher_check_incomplete`.
+- **Commands.** `audit run` and external `audit ingest` accept the flag. `ingest --raw` and `audit
+  enrich` keep the saved check and refuse the flag. The saved file itself records that it was asked;
+  the run options in `findings.json` do not change.
 - **Schemas** stay at their versions with optional fields; an older bundle validates and replays
   with the bytes it has. An older Audit rejects a bundle that has the new fields, as is usual.
 
@@ -208,8 +237,8 @@ OSV-style intervals have no exclusive lower bound, so `>2` also rejects 2 itself
 | 6 Report text and guides | `audit-publisher-report` | slice 5 | 25 | #525 merged to `stage`, or merged into this branch once reviewed | Verdict, run conditions, actions, marks, limits |
 
 Slice 3 owns the change of the run manifest: it saves the answers and writes nothing to
-`findings.json`. Slice 4 owns the findings and evidence schemas. The flag is hidden from the help
-until slice 6, so that `stage` never offers a half-finished check: after slice 3 answers are only
+`findings.json`. Slice 4 owns the findings and evidence schemas. Until slice 6 the flag's help
+text says that the check is not finished: after slice 3 answers are only
 saved, after slice 4 a covered release can still be an evaluated target, and after slice 5 the
 report shows the findings without the mark and the list of unchecked packages.
 
@@ -225,12 +254,15 @@ All with recorded answers and no live network.
 - [ ] A1: `urllib3` 2.8.0, `undici` 8.12.4 and `egulias/email-validator` 4.0.4 give high
   `publisher_only` findings; 2.8.1, 8.14.1 and 4.0.5 give none (`TestPublisherFindings`).
 - [ ] A2: PHPUnit 9.6.39 gives none and 9.6.32 one with the fix 9.6.33; axios 0.36.0 gives none from
-  the advisory fixed in 0.31.1 and 1.15.1 (`TestMatchRecorded`).
+  the advisory fixed in 0.31.1 and 1.15.1; axios 1.8.1 and marked 4.0.9 are `undecided`;
+  next 16.5.2 and undici 8.14.1 have nothing undecided; `lodash.merge` gets nothing from `lodash`
+  (`TestMatchRecorded`).
 - [ ] A3: A release that a publisher's advisory covers is neither recommended nor shown as the fix,
   with and without `--remediation-facts`; a Python plan names `urllib3` 2.8.1
   (`TestPublisherTargets`, `TestPublisherFix`).
 - [ ] A4: The advisory is in the report, `findings.json`, the plan and `audit query advisories`,
-  marked, and is counted once, also with two versions and two projects (`TestPublisherCounts`).
+  marked, and is counted once, also with two versions and two projects, and the copies of
+  both versions are `affected` (`TestPublisherCounts`).
 - [ ] A5: An older bundle reads as not checked, validates and replays with the bytes it has.
 - [ ] A6: A package without a readable source is listed, and no text calls the result clean without
   that note. `symfony/http-foundation` is checked with `symfony/symfony` (`TestPublisherMap`).

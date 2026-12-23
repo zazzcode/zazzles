@@ -172,6 +172,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 62 | [Dependency remediation](agent/README.md) | Agent-led strategy, Go verification, signed evidence and independent review | 2026-12-12 | Core workflow implemented for qualified locked npm and pnpm projects |
 | 72 | [Target application standards and team preferences](agent/target-preferences.md) | Installed README for project standards and a team preferences starter read before every repair | 2026-12-15 | Merged (PR #233) |
 | 73 | [Source remediation workflow and automation](agent/source-remediation-workflow/README.md), specifications 01 to 05 | One repeatable loop for Code Scan findings, team settings, and a guide to running Audit and Code Scan in CI or on a schedule | 2026-12-15 | Slice 1, the automation guide, merged (PR #232); slices 3 and 4 not implemented |
+| 85 | [Skill organization and rules from the first end-to-end run](agent/skill-organization.md) | One card per package manager, a grouped skill entry, eight accepted rules for dependency upgrades, and two clearer card names | 2026-12-22 | In progress |
 | 82 | [Remediation outcome workflow](agent/result-outcomes/01-installed-workflow.md) | Installed skills, review history and verification of Sensitive Data Exposure | 2026-12-19 | Prerequisites in 350, workflow after checkpoint |
 
 <a id="5-repository-and-release"></a>

@@ -8,8 +8,8 @@ import (
 )
 
 // TestInstallRefusesOtherReferenceDirectories is AC-11 of the strategy cards:
-// references/strategies/ is the only directory below references. Another
-// directory, a deeper path, a link or an invalid name is refused, and the
+// references/strategies/ and references/ecosystems/ are the only directories
+// below references. Another directory, a deeper path, a link or an invalid name is refused, and the
 // target is untouched.
 func TestInstallRefusesOtherReferenceDirectories(t *testing.T) {
 	const refs = "agent/assets/remediate/references"
@@ -22,6 +22,17 @@ func TestInstallRefusesOtherReferenceDirectories(t *testing.T) {
 		}},
 		{"deeper path", "references/strategies/deeper", func(t *testing.T, source string) {
 			writeFixture(t, source, refs+"/strategies/deeper/card.md", "# Deeper\n", 0o644)
+		}},
+		{"deeper ecosystem path", "references/ecosystems/deeper", func(t *testing.T, source string) {
+			writeFixture(t, source, refs+"/ecosystems/deeper/card.md", "# Deeper\n", 0o644)
+		}},
+		{"linked ecosystem directory", "references/ecosystems", func(t *testing.T, source string) {
+			if err := os.RemoveAll(filepath.Join(source, refs, "ecosystems")); err != nil {
+				t.Fatal(err)
+			}
+			outside := t.TempDir()
+			writeFixture(t, outside, "card.md", "# Outside\n", 0o644)
+			symlink(t, outside, filepath.Join(source, refs, "ecosystems"))
 		}},
 		{"linked card", "references/strategies/linked.md", func(t *testing.T, source string) {
 			outside := filepath.Join(t.TempDir(), "outside.md")
@@ -63,6 +74,7 @@ func TestInstallRefusesOtherReferenceDirectories(t *testing.T) {
 		invoke(t, source, target, "install", "--detected")
 		for _, dir := range []string{skillDir, guidesDir} {
 			assertContents(t, target, dir+"/references/strategies/fixture-card.md", "# Fixture card\n")
+			assertContents(t, target, dir+"/references/ecosystems/fixture-card.md", "# Fixture card\n")
 		}
 		invoke(t, source, target, "verify", "--detected")
 	})
@@ -79,6 +91,12 @@ func TestManagedStrategyPaths(t *testing.T) {
 			"references/strategies/a/b.md":         false,
 			"references/strategies/":               false,
 			"references/strategies/Bad.md":         false,
+			"references/ecosystems/pnpm.md":        true,
+			"references/ecosystems/index.md":       true,
+			"references/ecosystems/a/b.md":         false,
+			"references/ecosystems/":               false,
+			"references/ecosystems/../sources.md":  false,
+			"ecosystems/pnpm.md":                   false,
 			"references/other/card.md":             false,
 			"strategies/bind-values.md":            false,
 			"references/strategies/../sources.md":  false,
@@ -107,11 +125,12 @@ func TestManagedStrategyPaths(t *testing.T) {
 	}
 }
 
-// strategySource is the fixture source with one strategy card.
+// strategySource is the fixture source with one card in each card directory.
 func strategySource(t *testing.T) string {
 	t.Helper()
 	source := fixtureSource(t)
 	writeFixture(t, source, "agent/assets/remediate/references/strategies/fixture-card.md", "# Fixture card\n", 0o644)
+	writeFixture(t, source, "agent/assets/remediate/references/ecosystems/fixture-card.md", "# Fixture card\n", 0o644)
 	return source
 }
 

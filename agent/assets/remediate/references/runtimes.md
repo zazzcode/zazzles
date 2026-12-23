@@ -38,6 +38,9 @@ making changes, including both dependency scopes and their original advisory IDs
 - Record a measured release as a `--runtime-evidence` record
   (`zazzles.audit.runtime-observation/v1`) for the next authorized capture.
 
+This card is about runtimes. For packages, read
+[the support dates](strategy.md#read-the-support-dates).
+
 ## Establish which releases are in use or supported
 
 - Inspect development, test, CI, build and deployment configuration. Follow
@@ -125,7 +128,7 @@ making changes, including both dependency scopes and their original advisory IDs
 - Verify the actual runtime version in clean test and deployment environments
   or their authorized equivalent. Validate lockfiles using the target's pinned
   resolver and confirm intended installations. Exercise the relevant test
-  matrix, build, startup and representative behavior. Rebuild and exercise
+  matrix, build, [startup](behavior.md#run-the-application-safely) and representative behavior. Rebuild and exercise
   affected images and check the pinned production artifact when authorized.
 - Once the upgraded runtime is verified, select the dependent package changes
   and regenerate their lockfiles on the new runtime with the target's pinned

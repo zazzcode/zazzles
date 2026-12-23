@@ -128,15 +128,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at auth.ts:9: execSync(\"quotactl check \" + req.headers[\"x-client\"]). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at auth.ts:9: control_flow",
           "Resolve function_origin_unread at auth.ts:8: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -150,18 +149,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "auth.ts",
-            "start_line": 9,
-            "end_line": 9,
-            "start_byte": 251,
-            "end_byte": 304
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -189,15 +176,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at auth.ts:14: execSync(\"logger visited \" + req.path). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at auth.ts:14: control_flow",
           "Resolve function_origin_unread at auth.ts:13: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -211,18 +197,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "auth.ts",
-            "start_line": 14,
-            "end_line": 14,
-            "start_byte": 362,
-            "end_byte": 400
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -250,15 +224,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at auth.ts:18: execSync(\"ratectl hit \" + req.ip). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at auth.ts:18: control_flow",
           "Resolve function_origin_unread at auth.ts:17: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -272,18 +245,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "auth.ts",
-            "start_line": 18,
-            "end_line": 18,
-            "start_byte": 466,
-            "end_byte": 499
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -311,15 +272,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at handlers.ts:6: execSync(\"grep \" + req.query.q + \" orders.csv\"). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at handlers.ts:6: control_flow",
           "Resolve function_origin_unread at handlers.ts:5: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -333,18 +293,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "handlers.ts",
-            "start_line": 6,
-            "end_line": 6,
-            "start_byte": 177,
-            "end_byte": 224
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -419,15 +367,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at handlers.ts:10: execSync(\"payctl charge \" + req.body.amount). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at handlers.ts:10: control_flow",
           "Resolve function_origin_unread at handlers.ts:9: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -441,18 +388,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "handlers.ts",
-            "start_line": 10,
-            "end_line": 10,
-            "start_byte": 294,
-            "end_byte": 338
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -527,15 +462,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at handlers.ts:16: execSync(\"cat reports/\" + req.query.name). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at handlers.ts:16: control_flow",
           "Resolve function_origin_unread at handlers.ts:15: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -549,18 +483,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "handlers.ts",
-            "start_line": 16,
-            "end_line": 16,
-            "start_byte": 447,
-            "end_byte": 488
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -635,15 +557,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at ops.ts:8: execSync(\"notify-ops \" + event.text). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at ops.ts:8: control_flow",
           "Resolve function_origin_unread at ops.ts:7: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -657,18 +578,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "ops.ts",
-            "start_line": 8,
-            "end_line": 8,
-            "start_byte": 147,
-            "end_byte": 183
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -696,15 +605,14 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.execSync under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at server.ts:20: execSync(\"echo \" + req.query.msg). Its current Review status does not establish a code defect.",
-          "Resolve command_evidence_missing at server.ts:20: control_flow",
           "Resolve function_origin_unread at server.ts:19: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -718,18 +626,6 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
-        {
-          "kind": "command_evidence_missing",
-          "detail": "control_flow",
-          "source": "policy",
-          "at": {
-            "file": "server.ts",
-            "start_line": 20,
-            "end_line": 20,
-            "start_byte": 618,
-            "end_byte": 651
-          }
-        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -2766,6 +2662,35 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "execSync(\"quotactl check \" + req.headers[\"x-client\"]);",
+            "span": {
+              "file": "auth.ts",
+              "start_line": 9,
+              "end_line": 9,
+              "start_byte": 251,
+              "end_byte": 305
+            },
+            "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "next();",
+            "span": {
+              "file": "auth.ts",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 308,
+              "end_byte": 315
+            },
+            "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -2793,6 +2718,20 @@
                 "end_line": 9,
                 "start_byte": 260,
                 "end_byte": 303
+              },
+              "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  execSync(\"quotactl check \" + req.headers[\"x-client\"]);\n  next();\n}",
+              "span": {
+                "file": "auth.ts",
+                "start_line": 8,
+                "end_line": 11,
+                "start_byte": 247,
+                "end_byte": 317
               },
               "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
             }
@@ -3224,7 +3163,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "a5d0c5835e139f7ad545dfb8e95b67892e95a992a782ea7a517ad3c40831cbff",
+        "request_digest": "6f712a0029cd5748ac32d1093a07f98590cd3d69b62cb6cc0de711f8c86d132f",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -3280,17 +3219,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "auth.ts",
-              "start_line": 9,
-              "end_line": 9,
-              "start_byte": 251,
-              "end_byte": 304
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -3319,7 +3247,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -3469,6 +3397,20 @@
                 "end_line": 14,
                 "start_byte": 371,
                 "end_byte": 399
+              },
+              "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  execSync(\"logger visited \" + req.path);\n}",
+              "span": {
+                "file": "auth.ts",
+                "start_line": 13,
+                "end_line": 15,
+                "start_byte": 358,
+                "end_byte": 403
               },
               "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
             }
@@ -3814,7 +3756,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "e6e394a0ff926991e9054a6447847c5b70fb5e006be85f6b720e398df84c367a",
+        "request_digest": "1f40efc497971cd8c0a89b5e68c113a52fbaaf438c82e77855f4996a43ac4c34",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -3870,17 +3812,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "auth.ts",
-              "start_line": 14,
-              "end_line": 14,
-              "start_byte": 362,
-              "end_byte": 400
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -3909,7 +3840,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -4032,6 +3963,35 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "execSync(\"ratectl hit \" + req.ip);",
+            "span": {
+              "file": "auth.ts",
+              "start_line": 18,
+              "end_line": 18,
+              "start_byte": 466,
+              "end_byte": 500
+            },
+            "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "next();",
+            "span": {
+              "file": "auth.ts",
+              "start_line": 19,
+              "end_line": 19,
+              "start_byte": 503,
+              "end_byte": 510
+            },
+            "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -4059,6 +4019,20 @@
                 "end_line": 18,
                 "start_byte": 475,
                 "end_byte": 498
+              },
+              "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  execSync(\"ratectl hit \" + req.ip);\n  next();\n}",
+              "span": {
+                "file": "auth.ts",
+                "start_line": 17,
+                "end_line": 20,
+                "start_byte": 462,
+                "end_byte": 512
               },
               "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
             }
@@ -4452,7 +4426,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "5f777034f632c32c2c41f0ff9e37f4921a4f3c9ab58d0d265746812e1bff3877",
+        "request_digest": "98e693653beb6b4d843bfef9ce1687d100f95bfc21e2b284659871eed81383f0",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -4508,17 +4482,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "auth.ts",
-              "start_line": 18,
-              "end_line": 18,
-              "start_byte": 466,
-              "end_byte": 499
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -4547,7 +4510,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -4697,6 +4660,20 @@
                 "end_line": 6,
                 "start_byte": 186,
                 "end_byte": 223
+              },
+              "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  res.send(execSync(\"grep \" + req.query.q + \" orders.csv\").toString());\n}",
+              "span": {
+                "file": "handlers.ts",
+                "start_line": 5,
+                "end_line": 7,
+                "start_byte": 164,
+                "end_byte": 239
               },
               "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
             }
@@ -5128,7 +5105,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "bf1bec4f5bbefad0131362485be675a58943763536d6f753f0e91e1f106299b8",
+        "request_digest": "1a3ef010e215a5fd3d7d1826881ff8c8ef6cd7b71e61d2968f38b7a23f19487e",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -5184,17 +5161,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "handlers.ts",
-              "start_line": 6,
-              "end_line": 6,
-              "start_byte": 177,
-              "end_byte": 224
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -5223,7 +5189,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -5841,6 +5807,20 @@
               "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
             }
           ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  res.send(execSync(\"payctl charge \" + req.body.amount).toString());\n}",
+              "span": {
+                "file": "handlers.ts",
+                "start_line": 9,
+                "end_line": 11,
+                "start_byte": 281,
+                "end_byte": 353
+              },
+              "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
+            }
+          ],
           "dispatch_binding": [
             {
               "kind": "function_definition",
@@ -6256,7 +6236,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "2f8b668e4908b961939c573b64b1fe9b01bccc84b6dd432fe338f765d2a0482c",
+        "request_digest": "45740fd607a444126d71ee97b1296e704f3af0a95e4b61bb46ca5a92bc98ed9b",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -6312,17 +6292,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "handlers.ts",
-              "start_line": 10,
-              "end_line": 10,
-              "start_byte": 294,
-              "end_byte": 338
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -6351,7 +6320,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -6957,6 +6926,20 @@
               "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
             }
           ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n    res.send(execSync(\"cat reports/\" + req.query.name).toString());\n  }",
+              "span": {
+                "file": "handlers.ts",
+                "start_line": 15,
+                "end_line": 17,
+                "start_byte": 432,
+                "end_byte": 505
+              },
+              "sha256": "17a05d0e16b7a86a3be710495ebea3b247f0b95562820ead6bf7dab1928045fd"
+            }
+          ],
           "control_statement": [
             {
               "kind": "control_statement",
@@ -7400,7 +7383,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "7e33097e55a24ddacd0ee0edb1f01a4f19f1fcfbec8ed75902b5105854867f1d",
+        "request_digest": "b4c88485b003deeb362075b8855a36ec859bfeebc5e25f014aab6edb97014cc7",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -7456,17 +7439,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "handlers.ts",
-              "start_line": 16,
-              "end_line": 16,
-              "start_byte": 447,
-              "end_byte": 488
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -7495,7 +7467,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -8113,6 +8085,20 @@
               "sha256": "4614603e62ae8110782effb660025b9fc14e7e53613a342b37bed3f3f134740c"
             }
           ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  execSync(\"notify-ops \" + event.text);\n}",
+              "span": {
+                "file": "ops.ts",
+                "start_line": 7,
+                "end_line": 9,
+                "start_byte": 143,
+                "end_byte": 186
+              },
+              "sha256": "4614603e62ae8110782effb660025b9fc14e7e53613a342b37bed3f3f134740c"
+            }
+          ],
           "dispatch_binding": [
             {
               "kind": "function_definition",
@@ -8504,7 +8490,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "d371ab6631042ae23bf5f3eb0925189dbad679af09c24a1d814ba274db4ce417",
+        "request_digest": "292e99b00923c0e05ea00a01c22b070aa10cdf8c6bb5e78789bd9be18c576a61",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -8560,17 +8546,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "ops.ts",
-              "start_line": 8,
-              "end_line": 8,
-              "start_byte": 147,
-              "end_byte": 183
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -8599,7 +8574,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",
@@ -8722,6 +8697,62 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
+      "control_edges": [
+        {
+          "from": {
+            "kind": "statement",
+            "text": "res.once(\"finish\", logFinish);",
+            "span": {
+              "file": "server.ts",
+              "start_line": 21,
+              "end_line": 21,
+              "start_byte": 666,
+              "end_byte": 696
+            },
+            "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "res.send(out);",
+            "span": {
+              "file": "server.ts",
+              "start_line": 22,
+              "end_line": 22,
+              "start_byte": 699,
+              "end_byte": 713
+            },
+            "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+          },
+          "kind": "NEXT"
+        },
+        {
+          "from": {
+            "kind": "statement",
+            "text": "const out = execSync(\"echo \" + req.query.msg).toString();",
+            "span": {
+              "file": "server.ts",
+              "start_line": 20,
+              "end_line": 20,
+              "start_byte": 606,
+              "end_byte": 663
+            },
+            "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+          },
+          "to": {
+            "kind": "statement",
+            "text": "res.once(\"finish\", logFinish);",
+            "span": {
+              "file": "server.ts",
+              "start_line": 21,
+              "end_line": 21,
+              "start_byte": 666,
+              "end_byte": 696
+            },
+            "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+          },
+          "kind": "NEXT"
+        }
+      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -8749,6 +8780,20 @@
                 "end_line": 20,
                 "start_byte": 627,
                 "end_byte": 650
+              },
+              "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "invoked_callable",
+              "text": "{\n  const out = execSync(\"echo \" + req.query.msg).toString();\n  res.once(\"finish\", logFinish);\n  res.send(out);\n}",
+              "span": {
+                "file": "server.ts",
+                "start_line": 19,
+                "end_line": 23,
+                "start_byte": 602,
+                "end_byte": 715
               },
               "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
             }
@@ -9168,7 +9213,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "491b6e630a90c99a55987c8d6b57f59c574f5e758086f43a68b0e103a25b5b6f",
+        "request_digest": "1ad727be61c04698298900791231a65f2fa24ca0837b6128c6bb4ee06056e825",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -9224,17 +9269,6 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
-            "kind": "command_evidence_missing",
-            "detail": "control_flow",
-            "at": {
-              "file": "server.ts",
-              "start_line": 20,
-              "end_line": 20,
-              "start_byte": 618,
-              "end_byte": 651
-            }
-          },
-          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -9263,7 +9297,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
         "resolutions": [
           {
             "question": "resolve_function_origin",

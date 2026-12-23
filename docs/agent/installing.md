@@ -1,16 +1,44 @@
 # Install Remediation Skills
 
+## Start here
+
+These steps are enough for a person or a coding agent. You need macOS or Linux, Git and the Go
+version in [go.mod](../../go.mod).
+
+1. **Get Zazzles.** Clone the public repository into a new folder outside your project. Its default
+   branch is `stage`.
+
+   ```sh
+   git clone --depth 1 https://github.com/zazzcode/zazzles.git /path/to/zazzles
+   ```
+
+2. **Install.** Look at the dry run, install, then verify.
+
+   ```sh
+   installer=/path/to/zazzles/agent/install/install.sh
+   "$installer" install --target /path/to/application --dry-run
+   "$installer" install --target /path/to/application
+   "$installer" verify --target /path/to/application
+   ```
+
+   If you cloned Zazzles only for this, delete the clone after `verify` succeeds.
+3. **Commit the installed files** on a new branch, in one commit of their own and before any other
+   change: `git add .agents .zazzles`. The installed ignore file leaves out what must stay local, as the
+   [table](#check-the-target-layout) shows. Check with `git diff --cached --stat` that nothing else is
+   in the commit. Propose it as a small draft pull request in your project's own repository, the one that
+   `origin` names: `gh pr create --draft --repo OWNER/REPO`. Without `--repo`, the pull request of a fork
+   can go to the repository that it was forked from. Step 0 and
+   every later draft build on this commit. It is no change of the application and no finding is fixed by
+   it. Without a remote, or without permission to publish, it stays a local commit.
+4. **Go on in your project.** Open `.zazzles/SETUP.md` there and follow it. Do not run an audit
+   before that. You need nothing else from the Zazzles repository.
+
+## About the installer
+
 Use a trusted Zazzles checkout and the Go version declared in its [go.mod](../../go.mod).
 The installer builds native Remediation and Dependency Audit binaries for macOS or Linux.
 It installs into an existing application directory. Use either an explicit path or
 `--detected` from inside the application.
-
-```sh
-installer=/path/to/trusted/zazzles/agent/install/install.sh
-"$installer" install --target /path/to/application --dry-run
-"$installer" install --target /path/to/application
-"$installer" verify --target /path/to/application
-```
 
 `--detected` selects the closest Git worktree root from the current directory.
 Outside a worktree, it selects the current directory. Both forms work without a TTY.

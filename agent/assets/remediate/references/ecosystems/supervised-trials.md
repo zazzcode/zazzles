@@ -30,7 +30,8 @@ is only missing from the list proves nothing.
 `inventory` refuses these projects, so `inspect`, `outcome`, `trials` and
 `relations` have no input. Use these commands:
 
-1. Capture the baseline from a clean checkout: `audit run` once with `--scope all`
+1. Capture the baseline from a clean checkout with the
+   [command for Audit](../dependencies.md#run-audit), once with `--scope all`
    and once with `--scope prod`, each into its own folder. Run
    [`coverage`](#check-both-scopes) on both.
 2. Commit the trial. Capture that commit in the same way and run `coverage` again.
@@ -54,6 +55,9 @@ is only missing from the list proves nothing.
      with the advisory's range in the baseline's `findings.json`, by the version
      rules of the package manager. Write both in the PR. If that does not settle it,
      it stays open.
+   - `publisher_check_incomplete`: the publisher was not checked on one side. Capture both
+     sides with the [flag](../publisher-advisories.md#let-audit-look-first). If the reason
+     stays, the advisory stays undecided.
    - `binding_unbound`, for a package that you removed or replaced: there is no new
      version to compare. It is fixed when no copy in an affected version is left, in the
      lockfile and in a clean install, and the feature still works. With a list that
@@ -65,8 +69,10 @@ is only missing from the list proves nothing.
 If the stack has a runtime upgrade, capture that layer before you change any package
 on top of it, and use this capture as `PARENT`. The output then has three comparisons, named
 by `role`. `full_stack` can say `unverified` with `environment_changed` for every
-advisory, because the runtime changed. Then read the two steps. The advisory is fixed
-when both are true:
+advisory, because the runtime changed. If its row says `remediated`, that is settled. If
+its reasons name a step, such as `first_step_incomplete`, correct what they name where you
+can and compare again. If the row stays `unverified`, read the two steps. The advisory is
+fixed when both are true:
 
 - `parent_step`, from the baseline to the runtime layer, says `open`, and
   `tracking.libraries[]` shows the same package version before and after.

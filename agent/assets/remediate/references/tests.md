@@ -46,14 +46,17 @@ version that the plan moves to.
   must fail.
 - If the new tool cannot run on the old runtime, upgrade the tool and the
   runtime in the same draft. That draft is then the tests draft: base the
-  independent units on it too.
+  independent units on it too. In that case the removals of unused packages come first,
+  tested with the old tool on the old runtime. If no test runs there, they come directly
+  after this draft, and the PR says so.
 
 ## Add the missing tests
 
 Write and run them on the old version, before any upgrade. Cover only the code
 that uses a package that will change:
 
-- the application starts, and sign-in works if there is one;
+- the application starts ([safely](behavior.md#run-the-application-safely)), and sign-in
+  works if there is one;
 - the main page or request of each such place gives its normal result;
 - a request that must be refused is refused;
 - missing, empty and wrong-typed input is handled.

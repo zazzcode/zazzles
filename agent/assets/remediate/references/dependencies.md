@@ -14,7 +14,9 @@
    Then [look up the publishers' own advisories](publisher-advisories.md) for every
    installed package.
    A missing project, unsupported source or failed detector is an open coverage gap.
-2. Make the [tests work](tests.md) before the first upgrade. Then, for confirmed end of
+2. Make the [tests work](tests.md) before the first upgrade. Then
+   [remove what nothing uses](#find-out-whether-anything-uses-a-package), for every
+   package manager. Then, for confirmed end of
    life, make the runtime upgrade the first implementation layer for affected work. Use
    the Audit target by default and the fallback only for a recorded reason. Follow
    `runtime_layer.state`: put the `runtime` layer first for `required` or
@@ -162,9 +164,12 @@ when its row says `replace` or that its use is inconclusive, or when it has no r
    does, or the removal breaks the install or the tests, keep it and go on with the
    upgrade.
 
-Put the removals into their own draft, before the upgrades. List each removed package
-there with the reason. The tests must pass before and after. When the tests cannot run
-yet, make them [work](tests.md) first.
+Put the removals into their own draft, before the upgrades, also before a runtime
+upgrade. List each removed package there with the reason. The tests must pass before and
+after. When the tests cannot run yet, make them [work](tests.md) first.
+
+Base every later draft on this one. Where another card names the base or the tests
+draft, use this draft. Compare Audit results with the original baseline as before.
 
 ## Apply a plan row
 
@@ -181,8 +186,9 @@ in these rows. Composer and Python projects have no rows; their plan is in
 Apply rows in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
 Apply the runtime row (class `runtime-prerequisite`,
 the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
-says, and the rows in a row's `action.requires` before it. Before each other row,
-[find out whether anything uses the package](#find-out-whether-anything-uses-a-package).
+says, and the rows in a row's `action.requires` before it. Before all of them,
+[find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):
+removals come first.
 Apply the members of
 a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
 order from its `cwd`, relative to the repository root. When

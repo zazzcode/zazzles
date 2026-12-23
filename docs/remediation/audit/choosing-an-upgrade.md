@@ -105,7 +105,7 @@ package with the reason. The tests pass before and after.
 require approval.
 
 [How Audit finds uses](../../audit/reference/rules/maintenance.md#usage-evidence) ·
-[Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#apply-a-plan-row)
+[Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#find-out-whether-anything-uses-a-package)
 
 ## Move packages together only when they block each other
 

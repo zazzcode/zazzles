@@ -28,12 +28,15 @@ func TestInstallFindUnusedPackages(t *testing.T) {
 			"list what it registers", "one normal and one refused request", "every package that only it needs",
 			"into their own draft, before the upgrades", "with the reason", "the tests must pass before and after")
 		const link = "#find-out-whether-anything-uses-a-package"
-		assertPhrases(t, "plan rows", guidanceSection(t, "dependencies.md", card, "Apply a plan row"), "before each other row, [find out", link)
+		assertPhrases(t, "place", uses, "also before a runtime upgrade", "base every later draft on this one")
+		assertOrder(t, "loop", flat(card), "make the [tests work]", "[remove what nothing uses]("+link, "for confirmed end of life")
+		assertPhrases(t, "stack.md", read("stack.md"), "it takes the place of the tests draft as the base")
+		assertPhrases(t, "plan rows", guidanceSection(t, "dependencies.md", card, "Apply a plan row"), "before all of them, [find out", link, "removals come first")
 		for _, name := range []string{"stack.md", "substitution.md", "ecosystems/python.md"} {
 			assertPhrases(t, name, read(name), "dependencies.md"+link)
 		}
 		assertPhrases(t, "supervised-trials.md", read("ecosystems/supervised-trials.md"), "`binding_unbound`", "no copy in an affected version is left",
-			"for a package that only development uses, the full project is enough")
+			"for a package that only development uses, the full project is enough", "for a package that you removed or replaced there is no new version")
 	})
 }
 
@@ -45,7 +48,7 @@ func TestInstallJointMoves(t *testing.T) {
 			"move every pinned package that they exclude in the same unit", "whose own exact pin excludes the target",
 			"never upgrade everything at once", "exactly the command and package list that it commits")
 		assertPhrases(t, "composer.md", read("ecosystems/composer.md"), "name all of them in one command and add `--with-all-dependencies`",
-			"a locked package that you did not name, add it by name", "add no others")
+			"a locked package that you did not name, add it by name", "add no others", "add `--dev` for a package in `require-dev`")
 	})
 }
 
@@ -55,8 +58,9 @@ func TestInstallPythonOrder(t *testing.T) {
 	eachInstalledCopy(t, func(t *testing.T, read func(string) string) {
 		card := read("ecosystems/python.md")
 		assertOrder(t, "python.md", flat(card), "## find what nothing uses", "`requires-dist`", "main requests", "python-dotenv",
-			"## upgrade the python version", "install the old packages on the new python version first", "move only the packages that fail there",
-			"cannot be installed there at all", "## write down the full installed list", "throwaway container", "no passwords or keys",
+			"## upgrade the python version", "only when the [runtime card]", "install the old packages on the new python version first", "move only the packages that fail there",
+			"cannot be installed there at all", "## write down the full installed list", "also for a complete one", "throwaway container", "no passwords or keys",
+			"the list is complete: stop here", "`requirements-dev.lock.txt`",
 			"before and after the upgrades", "separate generated file", "how it is made and used")
 	})
 }

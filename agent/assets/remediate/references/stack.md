@@ -27,7 +27,8 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
   are more than a few files or when sibling drafts follow. That draft is then
   the base for the runtime layer and the `independent` actions.
 - Put the [removal of unused packages](dependencies.md#find-out-whether-anything-uses-a-package)
-  into its own draft after the tests and before the upgrades.
+  into its own draft after the tests and before the upgrades. When there is one, it takes
+  the place of the tests draft as the base for the drafts below.
 - For an [end-of-life release](runtimes.md), upgrade the runtime before the
   packages. Use the Audit target by default and the fallback only for a
   recorded reason.

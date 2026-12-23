@@ -15,13 +15,14 @@ and the user pages.
 ## 3. Rules
 
 - Before an agent upgrades, replaces or overrides a package, in any language, it finds out whether anything uses it. If nothing
-  does, it removes the package and what only that package needs, in a draft of its own before the upgrades.
+  does, it removes the package and what only that package needs, in a draft of its own before the upgrades, also before a
+  runtime upgrade. Every later draft is based on it.
 - A package can act without being named. The agent compares what the package registers, and tests a normal and a refused request.
 - A proposed target is not a change that installs alone. Only packages that block each other move together, each with its
   reason. The agent never upgrades everything at once.
 - A Python runtime upgrade starts with the old packages. Only what fails there moves with it.
 - When Audit covered only listed packages, the full installed list is made in a throwaway container without secrets, audited
-  before and after, and saved as a separate generated file.
+  before and after, and saved as a separate generated file. Production and development each get their own.
 
 ## 4. Decisions
 

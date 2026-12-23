@@ -97,6 +97,8 @@ package that only development uses, the full project is enough:
    - Composer: the saved output lists only packages with an advisory. Read the trial's
      `composer.lock` instead: it has the fixed package with a version number, not a
      branch.
+   - For a package that you removed or replaced there is no new version. Follow
+     `binding_unbound` in step 3 of [Prove a fix](#prove-a-fix) in place of points 2 and 3.
 3. Points 2 and 3 above hold. `audit compare` can leave these advisories out. Then
    compare the new locked version with the affected range in the baseline's
    `findings.json`, and write both in the PR.

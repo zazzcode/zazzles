@@ -32,6 +32,8 @@ example, Flask reads `.env` files only when python-dotenv is installed.
 
 ## Upgrade the Python version
 
+Do this only when the [runtime card](../runtimes.md) asks for an upgrade.
+
 1. Install the old packages on the new Python version first. Start the application and
    run the tests.
 2. Move only the packages that fail there, and record why for each.
@@ -42,10 +44,15 @@ example, Flask reads `.env` files only when python-dotenv is installed.
 ## Write down the full installed list
 
 Do this when Audit says that only listed packages were audited. The packages that they
-bring in are then unchecked.
+bring in are then unchecked. Audit says this for every requirements file, also for a
+complete one.
 
 1. Install the project's list in a clean, throwaway container on the target Python
-   version. It holds no passwords or keys. Save the result of `pip freeze`.
+   version. It holds no passwords or keys. Save the result of `pip freeze`. If it names no
+   package that the project's list does not have, the list is complete: stop here.
+   This file is for production alone. If the project also has a list for development,
+   make a second file with `dev` in its name, such as `requirements-dev.lock.txt`: Audit reads
+   the scope from the name.
 2. Audit this full list before and after the upgrades. Audit reads exact versions from a
    file such as `requirements.txt` or `requirements.lock.txt`. It does not check a file
    that is only named with `-c`.

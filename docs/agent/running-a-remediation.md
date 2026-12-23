@@ -398,8 +398,9 @@ it is merged. Record approval and merge separately.
    each draft's branch, parent, prerequisites, review areas, estimated
    counted files, checks and any planned exception.
 2. Implement one planned unit per isolated branch. Start with
-   [working tests](#make-the-tests-work-first), then end-of-life runtimes, then
-   compatible packages. Stack dependent changes on their immediate
+   [working tests](#make-the-tests-work-first), then the
+   [removal of unused packages](../remediation/audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses),
+   then end-of-life runtimes, then compatible packages. Stack dependent changes on their immediate
    parent. Run clean installs, behavior
    tests and both audit scopes. Compare each head with its parent and the
    original baseline. Keep failures and remaining findings visible.

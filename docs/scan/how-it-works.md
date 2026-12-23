@@ -63,15 +63,19 @@ does not try to prove in its own code that a value is safe. That is the model's 
 | [Static analysis](how-it-works/static-analysis.md) | What the scanner proves from the code, how it finds routes and SQL without the name of the framework or the driver, and what still comes from a list |
 | [Entries: routes and frameworks](how-it-works/entries.md) | How a route is found, with an example for each web framework and for one that nobody knows |
 | [Other entries](how-it-works/other-entries.md) | GraphQL, gRPC, messages, jobs, tools for AI models, and the function that nobody calls |
-| [Middleware and shared code](how-it-works/middleware-and-shared-code.md) | Functions that are handed to the server once and run for many routes |
+| [Shared code](how-it-works/shared-code.md) | How a function that several entries reach is shown once, with each weakness and each caller |
+| [Middleware](how-it-works/middleware.md) | How a weakness is found in a function that is handed to the server once, and where it stands in the report |
+| [The routes of a middleware](how-it-works/middleware-routes.md) | Why the report says "Routes: not established", what was tried, and what you do instead |
+| [Middleware by language](how-it-works/middleware-by-language.md) | Which lines are saved in JavaScript, TypeScript, Python and PHP, and for HTTP, GraphQL, gRPC and queues |
 | [Following values](how-it-works/following-values.md) | How a value is followed to the dangerous call, operations known by their name, and who can set a value |
 | [Decision model](how-it-works/decision-model.md) | What the model is asked, how answers become results, and why a gap means never Protected |
 | [Settings and configuration](how-it-works/settings-and-configuration.md) | Which settings are read, and which are not |
 | [Bounds and gaps](how-it-works/bounds-and-gaps.md) | What is not found, and the limits of time and memory |
 
-Each topic page after the first two has the same five parts: how it works, what it does well, limits and nuances, known cases in the sample
-applications, and where to read more. What each language reads is on its own page: [Node.js](analysis/node-inputs.md),
-[Next.js](nextjs-support.md), [Python](python-support.md), [PHP](php-support.md) and [Symfony](symfony-support.md).
+Most topic pages after the first two have the same five parts: how it works, what it does well, limits and nuances, known cases in the sample
+applications, and where to read more. The four pages on shared code and middleware each start with the answer to one question. What each
+language reads is on its own page: [Node.js](analysis/node-inputs.md), [Next.js](nextjs-support.md), [Python](python-support.md),
+[PHP](php-support.md) and [Symfony](symfony-support.md).
 
 The example on this page, and those on the pages for entries, other entries and following values, are scanned by a test of the project. It
 checks the entry, the record and the gaps that the page names.

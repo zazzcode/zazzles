@@ -87,6 +87,7 @@ func TestReviewCopies(t *testing.T) {
 	os.Symlink(filepath.Join(parent, "secret.txt"), filepath.Join(app, "src", "link.js"))
 	os.Symlink(parent, filepath.Join(app, "up"))
 	os.MkdirAll(filepath.Join(app, ".zazzles", "runs"), 0o755)
+	os.WriteFile(filepath.Join(app, ".zazzles", "runs", "README.md"), []byte("# Records\n"), 0o644) // as the installer writes it
 	dir := filepath.Join(app, ".zazzles", "runs", "review")
 	runReview(t, 0, "init", dir, map[string]any{"reason": "first_log", "by": engineer})
 	packet := writeSynthPacket(t, app,

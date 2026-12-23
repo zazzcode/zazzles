@@ -1,7 +1,9 @@
 package digest
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -104,7 +106,8 @@ func (h Header) countsAdvisories() bool {
 // checked with its own publisher.
 func outcomes(h Header, views []view) []Outcome {
 	var requested, open, unaudited []ProjectHeader
-	excluded, clean := 0, 0
+	var clean []ProjectHeader
+	excluded := 0
 	for _, p := range h.Projects {
 		if p.outcome.status == "excluded" {
 			excluded++
@@ -117,7 +120,7 @@ func outcomes(h Header, views []view) []Outcome {
 		if p.outcome.status != "audited" {
 			unaudited = append(unaudited, p)
 		} else if len(p.outcome.advisories) == 0 {
-			clean++
+			clean = append(clean, p)
 		}
 	}
 	several := len(requested) > 1
@@ -127,7 +130,7 @@ func outcomes(h Header, views []view) []Outcome {
 	}
 	planned := plannedOutcomes(h, views, several)
 	// These read as complete too. One sentence with the note is enough.
-	if note := h.Publisher.Note(); clean == 0 && len(planned) > 0 && note != "" {
+	if note := h.Publisher.Note(); len(clean) == 0 && len(planned) > 0 && note != "" {
 		planned[len(planned)-1].Found += " " + note
 	}
 	out = append(out, planned...)
@@ -135,7 +138,7 @@ func outcomes(h Header, views []view) []Outcome {
 		out = append(out, Outcome{Found: unauditedText(unaudited, several)})
 	}
 	if h.DiscoveryIncomplete {
-		out = append(out, Outcome{Found: "Audit did not cover the whole repository. The limits in the run conditions say what is missing. This is not a clean result."})
+		out = append(out, Outcome{Found: "Audit did not cover the whole repository. The " + LimitsPlace + " say what is missing. This is not a clean result."})
 	}
 	switch {
 	case len(requested) == 0:
@@ -143,12 +146,15 @@ func outcomes(h Header, views []view) []Outcome {
 		if excluded > 0 {
 			out[len(out)-1].Found = "Not audited: every project is outside the requested ecosystems. This is not a clean result."
 		}
-	case clean == len(requested) && !h.DiscoveryIncomplete:
-		out = append(out, Outcome{Found: cleanText(h, excluded, "")})
-	case clean == len(requested):
-		out = append(out, Outcome{Found: cleanText(h, excluded, "the "+pluralWas(clean, "project that was", "projects that were")+" audited")})
-	case clean > 0:
-		out = append(out, Outcome{Found: cleanText(h, excluded, pluralWas(clean, "other project", "other projects"))})
+	case len(clean) == len(requested) && !h.DiscoveryIncomplete:
+		out = append(out, Outcome{Found: cleanText(h, excluded, "") + notChecked(h, clean, several)})
+	case len(clean) == len(requested):
+		out = append(out, Outcome{Found: cleanText(h, excluded, "the "+pluralWas(len(clean), "project that was", "projects that were")+" audited") + notChecked(h, clean, several)})
+	case len(clean) > 0:
+		out = append(out, Outcome{Found: cleanText(h, excluded, pluralWas(len(clean), "other project", "other projects")) + notChecked(h, clean, several)})
+	}
+	if note := h.Publisher.Note(); len(clean) > 0 && note != "" {
+		out[len(out)-1].Found += " " + note
 	}
 	return out
 }
@@ -190,8 +196,43 @@ func cleanText(h Header, excluded int, projects string) string {
 	if h.imageIncomplete {
 		text += " The image check is incomplete. This is not a clean result."
 	}
-	if open := h.Publisher.Note(); open != "" {
-		text += " " + open
+	return text
+}
+
+// LimitsPlace is where the paragraphs send the reader for the recorded limits; report.html links it.
+const LimitsPlace = "limits in the run conditions"
+
+// notChecked names what Audit could not check in the clean projects: the most important reason,
+// with its projects when several were requested, and the number of further reasons.
+func notChecked(h Header, clean []ProjectHeader, several bool) string {
+	ranks, projects := map[string]int{}, map[string][]ProjectHeader{}
+	for _, p := range clean {
+		for _, limit := range h.Limits {
+			limit, own := strings.CutPrefix(limit, p.Dir+" ("+p.Ecosystem+"): ")
+			if !own {
+				continue
+			}
+			rank, text, ok := model.NotChecked(limit, h.Scope)
+			if last := len(projects[text]) - 1; ok && (last < 0 || projects[text][last].index != p.index) {
+				ranks[text], projects[text] = rank, append(projects[text], p)
+			}
+		}
+	}
+	if len(ranks) == 0 {
+		return ""
+	}
+	texts := slices.SortedFunc(maps.Keys(ranks), func(a, b string) int {
+		return cmp.Or(cmp.Compare(ranks[a], ranks[b]), cmp.Compare(projects[a][0].index, projects[b][0].index), strings.Compare(a, b))
+	})
+	text := " Not checked: " + texts[0]
+	if in := projects[texts[0]]; len(in) > 1 {
+		text += ", in each of " + projectNames(in)
+	} else if several {
+		text += ", in " + projectNames(in)
+	}
+	text += "."
+	if rest := len(texts) - 1; rest > 0 {
+		text += " The " + LimitsPlace + " give " + quantity(rest, "more reason") + "."
 	}
 	return text
 }

@@ -21,7 +21,7 @@ func TestInstallForcedVersions(t *testing.T) {
 func TestInstallCooldown(t *testing.T) {
 	eachInstalledCopy(t, func(t *testing.T, read func(string) string) {
 		card := read("cooldown.md")
-		assertPhrases(t, "cooldown.md", card, "24 hours, or longer when the project sets a longer one", "every command that you run",
+		assertPhrases(t, "cooldown.md", card, "24 hours, or longer when the project's preferences or its package manager settings say so", "every command that you run",
 			"`--before time`", "`minimumreleaseage: 1440`", "`yarn_npm_preapproved_packages=name@version`", "`--min-release-age-exclude=name`", "`policy.cooldown.ignore`", "`--uploaded-prior-to time`",
 			"none may be younger than the limit", "for python and composer, audit applies none", "these settings replace it",
 			"none of them may be younger than the limit", "write that one in place of 24 hours")

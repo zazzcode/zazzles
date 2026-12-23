@@ -62,13 +62,13 @@ func (s *screen) setOutcomes(plan *packagePlan) {
 					", without a count of installed copies. It has no plan for " + digest.ProjectNames(rest) + "."
 			}
 			for i, line := range s.Verdict {
-				if line == inline(text) {
-					s.Verdict[i] = inline(o.Text())
+				if line == outcome(text) {
+					s.Verdict[i] = outcome(o.Text())
 				}
 			}
 			text = o.Text()
 		}
-		s.Outcomes = append(s.Outcomes, inline(text))
+		s.Outcomes = append(s.Outcomes, outcome(text))
 	}
 }
 
@@ -278,7 +278,7 @@ func verdictLines(s *screen, verdict string) {
 			}
 			s.Table = append(s.Table, row)
 		default:
-			s.Verdict = append(s.Verdict, inline(line))
+			s.Verdict = append(s.Verdict, outcome(line))
 		}
 	}
 }

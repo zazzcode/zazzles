@@ -12,7 +12,28 @@ that you do not change:
   brings into the lockfile;
 - on the final head.
 
+## Let Audit look first
+
+If `audit run --help` shows `--publisher-advisories`, add that flag to every `audit run`.
+Then read `publisher_advisories` in `findings.json`:
+
+| `state` | What to do |
+|---|---|
+| `done` | Every installed package was checked. Skip the steps below. |
+| `partial` | Do the steps below only for the packages in `not_checked` and the advisories in `undecided`. An entry without a package name stands for its whole project. Never look up a package with the reason `not_public`. |
+| `nothing_to_ask` | No package is proven to be public. Look up none, and list them as not checked. |
+| Any other, or no such object | Do the steps below for every package. |
+
+Audit counts these advisories in its totals. Where `advisories[].publisher_only` is
+`true`, name the publisher as the source in the PR.
+
+Audit does not check a package that an upgrade would newly bring in. Do the steps below for
+it before you choose the version, and for a version that Audit did not recommend. In a
+comparison, `publisher_check_incomplete` means that the fix is not proven.
+
 ## Steps
+
+Without the flag, or for what Audit left open:
 
 1. **List** the name and version of each installed package: from the lockfile, or
    from the installed environment when the project has none. Set private packages
@@ -57,7 +78,7 @@ that you do not change:
    does not settle it.
 5. **Plan** a match like a finding from Audit: choose a version outside the range,
    or report that there is none. Name the publisher as the source in the PR. Keep
-   these findings apart from Audit's counts and from the signed records.
+   the findings of your own lookup apart from Audit's counts and from the signed records.
 
 ## Report
 

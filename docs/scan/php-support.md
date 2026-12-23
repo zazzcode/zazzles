@@ -38,6 +38,10 @@ A route is also found by the form of the code, whatever the framework is called:
 | A group around calls | `Route::prefix('v1')->group(...)`, `$app->group('/v1', ...)` |
 | A text with a slash before a path | `register_rest_route('myplugin/v1', '/author/(?P<id>\d+)', ...)` gives `/myplugin/v1/author/(?P<id>\d+)`; a prefix that the framework adds itself, such as `/wp-json`, is not shown |
 
+A call can hold more than one function. The handler is the one whose argument name or array key is `handler`, `view`, `endpoint`, `callback`
+or `controller`, else the first without a name, else the first with any other name: `show` in `$app->get('/files', guard: 'audit', handler: 'show')`.
+Limit: when the handler is a method of a package, a function of the project under another name, such as `guard: 'audit'`, still gets the route.
+
 A closure that only registers routes is the body of a group, not the handler of a route. The exact rule and its limits:
 [a closure that only registers routes](how-it-works/entries.md#php-route-groups).
 

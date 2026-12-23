@@ -35,7 +35,7 @@ that hands it over. A login check without a dangerous call in the same place, `a
 
 - **The route's own call.** Python reads the last function without a keyword as the handler, so `app.get('/a', audit, show)` and
   `app.get('/a', show, guard=audit)` give `function audit` and a row
-  ([which function is the handler](../python-support.md#which-function-is-the-handler)). PHP reads the first function as
+  ([which function is the handler](../python-support.md#which-function-is-the-handler)). PHP reads the first function without a name as
   the handler: with `audit` before `show`, `audit` stands under `GET /a` with no row, and a dangerous call in `show` under `function show`.
 - **A path and one function.** `app.use('/shop', audit)` is read as a route: `audit` stands under `ALL /shop` in Python and under `ANY /shop` in
   PHP, with no row.

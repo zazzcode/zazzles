@@ -70,9 +70,10 @@ of today.
   class (`View.as_view()`), each method named for an HTTP verb (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, as the HTTP standard
   names them, in any case) is the handler of that verb. A framework line may name a prefix for such methods (Falcon: `on_`). A verb
   method that the class inherits from the package gives an entry with the gap `handler_in_package` and no body.
-- **More than one callable in a call.** The handler is the one whose keyword names it (`handler`, `view`, `view_func`, `endpoint`,
-  `callback`, `controller`), else the last one by position, else the last one under another keyword. So `guard=f` beside a handler by
-  position registers nothing, and a keyword that stands alone needs no known name.
+- **More than one callable in a call** (Python and PHP). The handler is the one whose argument name or array key says so (`handler`, `view`,
+  `endpoint`, `callback`, `controller`), else one by position (Python the last, PHP the first), else one under another name. The list of
+  words is closed: it finds no route, it only chooses between several functions of one call, and a function that stands alone needs none of them.
+  In Python an operand that can be the handler and is not read ends the search, so a guard under a keyword never takes its route.
 - A wrapper or decorator from the project is followed. A wrapper or decorator from a package that receives the handler as its only
   function argument gives an entry with the handler's body and the gap `handler_wrapper_unknown`. Its records are never Protected
   because of the wrapper.
@@ -299,4 +300,4 @@ middleware ran. No new connector is added. The fixed registry name in WSGI is go
 
 - 2026-12-15 · Drafted.
 - 2026-12-15 · Reviews 1 to 3 of the plan applied; the plan's change log says what changed.
-- 2026-12-22 · 4.3 says which of several callables in one Python call is the handler: a guard under a keyword took the route.
+- 2026-12-22 · 4.3 says which of several callables in one call is the handler: a guard under a name took the route.

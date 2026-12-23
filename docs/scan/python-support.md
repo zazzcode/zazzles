@@ -49,13 +49,20 @@ A route is also found by the form of the code, whatever the framework is called:
 
 A call can hold more than one function. The handler is then, in this order:
 
-1. The function under the keyword `handler`, `view`, `view_func`, `endpoint`, `callback` or `controller`.
+1. The function under the keyword `handler`, `view`, `endpoint`, `callback` or `controller`.
 2. The last function without a keyword: `show` in `app.get('/files', check, show, guard=audit)`.
-3. The last function under any other keyword: `show` in `app.get('/files', run=show)`.
+3. The last function under any other keyword: `show` in `app.get('/files', view_func=show)`.
+
+The search ends at an argument that can be the handler and is not read: a name, a field, an item of a table, the result of a call, `*args`, or a
+class of the project that answers nothing. `app.get('/files', package.show, guard=audit)` gives what it gives without `guard=audit`, so `audit`
+does not get the route. Fixed texts, numbers, lists and dictionaries, also under a name of the module, do not end it.
 
 A function that is not the handler, such as `audit`, keeps its dangerous calls under an
-[entry of its own](#functions-without-a-route). Limit: in `app.get('/files', check, run=show)` the scan takes `check`, because the word `run`
-does not say that `show` is the handler.
+[entry of its own](#functions-without-a-route). Limits:
+
+- In `app.get('/files', check, run=show)` the scan takes `check`, because the word `run` does not say that `show` is the handler.
+- In `app.get('/files', options, run=show)` no route is found when the scan does not know what `options` is.
+- In `app.get('/files', run=show, guard=audit)` the scan takes `audit`, the last one: neither word says which is the handler.
 
 The handler can stand in another file. Django paths have no slash at the start, so `path`, `re_path`, `url` and
 `include` are known by name, with the prefixes of included files.

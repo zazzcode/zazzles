@@ -215,9 +215,10 @@ selects the affected version, or another affected version of the package, again.
 release of an npm, pnpm or Yarn project installs: a new package, or a locked package that another
 change drops, can need the old version. npm takes the nearest copy above a package, pnpm
 any locked copy, and Yarn a locked copy only for a range the lockfile already has; npm and pnpm also install a missing peer that is not optional; a verified root
-override replaces the range. A copy that only a planned
-release replaces, without a refresh command of its own, can stay when another planned release that
-admits the old version is installed first. Such a copy moves from `covered` to `remaining` with
+override replaces the range. Audit settles each dependency twice, against
+the lockfile of today and against the planned state, because either upgrade can come first. An old
+version can stay with pnpm when a planned release that admits it is installed before the change that
+replaces it, and with npm only when that range also excludes the new version. Such a copy moves from `covered` to `remaining` with
 `selected_again` and the version in `target`, also when it comes back for only one order of the changes. The chosen releases do
 not change. The check makes no request. Where the release metadata the run read ends, or after
 20,000 dependencies, `plan.unconfirmed` names the planned release and where the check stopped.

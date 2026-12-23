@@ -201,6 +201,26 @@ func TestPlanSelectsAgainByPlacement(t *testing.T) {
 			edges:    []string{"parent>child 1.0.0"},
 			releases: map[string]Release{"parent@1.0.1": deps("child", "^1.2.0"), "host@1.0.1": deps("child", "^1.0.0")},
 			covered:  []string{"host"}},
+		"pnpm keeps a replaced package that holds the old version": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			nodes:    []string{"mid=mid@1.0.0", "child=child@1.0.0"},
+			edges:    []string{"parent>mid 1.0.0", "mid>child 1.0.0"},
+			releases: map[string]Release{"parent@1.0.0": deps("mid", "1.0.0"), "parent@1.0.1": deps("mid", "^1.1.0"), "mid@1.0.0": deps("child", "1.0.0"), "mid@1.1.0": deps(), "host@1.0.1": deps("mid", "^1.0.0")},
+			covered:  []string{"host"}},
+		"npm keeps a replaced package for a range that excludes the new one": {ecosystem: "npm", childAffected: "<=1.0.0",
+			nodes:    []string{n + "mid=mid@1.0.0", n + "child=child@1.0.0"},
+			edges:    []string{n + "parent>" + n + "mid 1.0.0", n + "mid>" + n + "child 1.0.0"},
+			releases: map[string]Release{"parent@1.0.0": deps("mid", "1.0.0"), "parent@1.0.1": deps("mid", "^1.1.0"), "mid@1.0.0": deps("child", "1.0.0"), "mid@1.0.1": deps(), "mid@1.1.0": deps(), "host@1.0.1": deps("mid", "~1.0.0")},
+			covered:  []string{n + "host"}},
+		"pnpm keeps the old version of a declared package for a range that excludes the new one": {ecosystem: "pnpm", childAffected: "<=1.0.0",
+			nodes:    []string{"child=child@1.0.0"},
+			edges:    []string{">child 1.0.0"},
+			releases: map[string]Release{"host@1.0.1": deps("child", "~1.0.0"), "child@1.0.5": deps(), "child@1.5.0": deps()},
+			covered:  []string{"host"}},
+		"npm moves a declared package for every dependent": {ecosystem: "npm", childAffected: "<=1.0.0",
+			nodes:    []string{n + "child=child@1.0.0"},
+			edges:    []string{">" + n + "child 1.0.0"},
+			releases: map[string]Release{"host@1.0.1": deps("child", "~1.0.0"), "child@1.0.5": deps(), "child@1.5.0": deps()},
+			covered:  []string{n + "child", n + "host"}},
 		"npm places a new package above the copy nested in its dependent": {ecosystem: "npm", childAffected: "<=1.0.0",
 			nodes:    []string{n + "child=child@1.0.0", n + "host/node_modules/child=child@1.2.0"},
 			edges:    []string{n + "parent>" + n + "child 1.0.0", n + "host>" + n + "host/node_modules/child 1.2.0"},
@@ -248,7 +268,14 @@ func TestPlanSelectsAgainByPlacement(t *testing.T) {
 				name, version, _ := strings.Cut(id, "@")
 				setRelease(evidence, name, version, release)
 			}
-			plan := evaluateProjection(graph, project, evidence, projectionPolicy()).Plan
+			policy := projectionPolicy()
+			policy.Match = func(version, selector string) (bool, bool) {
+				if selector == "~1.0.0" {
+					return strings.HasPrefix(version, "1.0."), true
+				}
+				return caretMatch(version, selector)
+			}
+			plan := evaluateProjection(graph, project, evidence, policy).Plan
 			if !slices.Equal(plan.Covered, c.covered) || len(plan.Unconfirmed) != 0 {
 				t.Errorf("covered %q, want %q; remaining %+v, unconfirmed %+v", plan.Covered, c.covered, plan.Remaining, plan.Unconfirmed)
 			}

@@ -37,8 +37,7 @@ type againCheck struct {
 	*coordinatedSearch
 	// moved maps each location the plan moves to its new version.
 	moved map[string]string
-	// forced holds the moved locations that no command of their own moves: a planned release's
-	// selector excludes the locked version. Before that release is installed the old one can be reused.
+	// forced holds the moved locations that no command of their own moves (replaced).
 	forced  map[string]bool
 	covered map[string]Copy
 	seen    map[string]bool
@@ -103,7 +102,8 @@ func (p *planSearch) selectedAgain(plan *ConsolidatedPlan) {
 
 // replaced reports whether a refresh has no command of its own, by the rule the digest uses for
 // its rows (selectedByPlanMove): only releases that other plan actions install select the copy,
-// one of them excludes the locked version, and the ranges locked today exclude the target.
+// one of them excludes the locked version, and the ranges locked today exclude the target. Until
+// one of them is installed, another release can take the locked version.
 func (c *againCheck) replaced(a PlanAction, actions []PlanAction) bool {
 	if a.Action != "child-refresh" && a.Action != "intermediate-refresh" || len(a.Selectors) == 0 {
 		return false
@@ -234,8 +234,54 @@ func (c *againCheck) overridden(item againItem, name, selector string) (string, 
 	return selector, true
 }
 
-// resolve settles one dependency as the package manager would: a copy that stays installed, a
-// locked copy the plan drops, or the highest release the selector admits.
+// find is the locked copy the package manager gives an item, "" for none: with before, while the
+// lockfile is unchanged, else once every change is applied. It is false when a selector cannot
+// be read. npm looks no further than the nearest copy of the name.
+func (c *againCheck) find(item againItem, name, selector string, before bool) (string, bool) {
+	for _, location := range c.reusable(item, name, selector) {
+		node := c.graph.nodes[location]
+		version, moved := c.moved[location]
+		if before || !moved {
+			version = node.Version
+		}
+		if !before && !moved && (c.leaves(location) || !c.stays(location)) {
+			continue
+		}
+		admitted, known := c.match(version, selector)
+		if !known && node.Name == name {
+			return "", false
+		}
+		// An installed copy that a peer range excludes is reported, not replaced.
+		if node.Name == name && (admitted || item.peer) {
+			return location, true
+		}
+		if c.npmPaths() && location != item.to {
+			return "", true
+		}
+	}
+	return "", true
+}
+
+// keepsOld reports whether a copy that an item uses at its locked version keeps that version, or
+// is dropped later, although the plan changes it: the item can come first.
+func (c *againCheck) keepsOld(location, selector string) bool {
+	version, moved := c.moved[location]
+	if !moved {
+		return c.leaves(location) || !c.stays(location)
+	}
+	admitted, _ := c.match(version, selector)
+	// Rule: the upgrade of a package the project declares moves npm's copy for every dependent,
+	// and pnpm's and Yarn's for each range that admits the new version.
+	if slices.ContainsFunc(c.graph.roots, func(e Edge) bool { return e.To == location }) {
+		return !c.npmPaths() && !admitted
+	}
+	// Rule: a refresh command moves the copy for every dependent. Where only another planned
+	// release replaces the copy, npm moves it for a range that admits the new version.
+	return c.forced[location] && !(admitted && c.npmPaths())
+}
+
+// resolve settles one dependency twice, as it would be before and after the plan's other changes,
+// and returns what both answers bring: a locked copy, or the highest release the selector admits.
 func (c *againCheck) resolve(item againItem) []againItem {
 	name, selector := c.constraint(item.name, item.selector)
 	key := fmt.Sprint(item)
@@ -252,68 +298,32 @@ func (c *againCheck) resolve(item againItem) []againItem {
 		c.unknown(item.name, projectionOpaque)
 		return nil
 	}
-	dropped, reused := "", false
-	for _, location := range c.reusable(item, name, selector) {
-		node := c.graph.nodes[location]
-		version, moved := c.moved[location]
-		if !moved {
-			version = node.Version
-		}
-		stays := moved || !c.leaves(location) && c.stays(location)
-		admitted, known := c.match(version, selector)
-		if node.Name != name {
-			admitted, known = false, true
-		}
-		// Rule: a copy another planned release replaces is still there when this one is installed
-		// first. npm then keeps it only for a range that excludes the new version.
-		if _, ok := c.covered[location]; ok && c.forced[location] && dropped == "" && !(admitted && c.npmPaths()) {
-			if old, _ := c.match(node.Version, selector); old {
-				dropped = location
-			}
-		}
-		switch {
-		case !known:
-			c.unknown(name, projectionSelector)
-			return nil
-		case stays && (admitted || item.peer):
-			// An installed copy a peer range excludes is reported, not replaced.
-			reused = true
-		case !stays && admitted && dropped == "":
-			dropped = location
-		}
-		// npm looks no further than the nearest copy that stays.
-		if reused || stays && c.npmPaths() && location != item.to {
-			break
-		}
-	}
-	if reused && dropped == "" {
+	old, knownOld := c.find(item, name, selector, true)
+	reused, knownNew := c.find(item, name, selector, false)
+	if !knownOld || !knownNew {
+		c.unknown(name, projectionSelector)
 		return nil
 	}
-	version, release, fresh := "", Release{}, false
-	if !reused {
-		version, release, fresh = c.newest(name, selector)
-	}
-	// A locked copy the plan drops is reused before the drop and resolved anew after it.
 	var next []againItem
-	if dropped != "" {
-		same := fresh && version == c.graph.nodes[dropped].Version
-		if copy, ok := c.covered[dropped]; ok {
-			c.returned[dropped] = copy.Version
+	if old != "" && c.keepsOld(old, selector) {
+		if copy, ok := c.covered[old]; ok {
+			c.returned[old] = copy.Version
 		}
-		for _, edge := range c.graph.outgoing[dropped] {
+		for _, edge := range c.graph.outgoing[old] {
 			if traversable(edge.Kind) && edge.ExcludedBy == "" && (edge.Kind != "peer" || c.installsPeers()) {
-				next = append(next, againItem{edge.Name, edge.Range, dropped, edge.To, edge.Kind == "peer"})
+				next = append(next, againItem{edge.Name, edge.Range, old, edge.To, edge.Kind == "peer"})
 			}
 		}
-		if same {
-			return next
-		}
 	}
-	if fresh {
-		c.installs(name, version)
-		next = append(next, c.dependencies(c.placed(item), name, release)...)
+	if reused != "" {
+		return next
 	}
-	return next
+	version, release, ok := c.newest(name, selector)
+	if !ok || len(next) > 0 && version == c.graph.nodes[old].Version {
+		return next
+	}
+	c.installs(name, version)
+	return append(next, c.dependencies(c.placed(item), name, release)...)
 }
 
 // newest is the release the package manager selects when no locked copy fits.

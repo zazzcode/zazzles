@@ -66,8 +66,10 @@ Choose from the requested scope, even when an input is missing.
 - **Code Scan work is combined by default**, including when both reports arrive
   together. Pin the pre-upgrade callers, folded members, controls and exclusions.
   Run the dependency loop first. Hold the source baseline until the integrated
-  dependency handoff is independently verified. Refresh the full Code Scan on
-  that exact commit and tree. Reconcile every original caller, including
+  dependency handoff is independently verified. Hand over the Audit report and the
+  dependency report with its
+  [required follow-ups](references/behavior.md#required-follow-up). Refresh the
+  full Code Scan on that exact commit and tree. Reconcile every original caller, including
   missing callers, and record additions separately.
 - **Source-only** requires an explicit `source_only` objective. Use the source
   handoff and leave dependency readiness unanswered. Missing Audit evidence

@@ -351,6 +351,10 @@ runtime, or permission stays pending.
 
 ## Code Scan handoff
 
+In combined work, the Code Scan agent also receives the Audit report and the dependency report, because a
+[required follow-up](../../agent/assets/remediate/references/behavior.md#required-follow-up)
+is a change in the application's own code.
+
 Keep each original Code Scan fingerprint, rule, source span, revision, affected
 callers, analyzer coverage, and any existing reproduction evidence together.
 Carry that record into a separately authorized source repair, with reviewed

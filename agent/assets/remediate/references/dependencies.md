@@ -50,6 +50,8 @@
    changes and assertions. For signed dispatch, use the controller and collect any
    approvals it requires. Have the verifier
    observe the result and run fresh checks. Recheck every affected copy and advisory.
+   Lead, worker and reviewer all follow step 2 of [behavior and delivery](behavior.md):
+   what proves that an attack is stopped, and what to do when it cannot be tested.
 5. Run `outcome REPO BEFORE.json AFTER.json` on both inventory requests. Check
    changed lock versions, distinct affected instances, all original associations,
    new findings and source holds. A control or a missing advisory cannot prove
@@ -61,7 +63,8 @@
    evidence at the final candidate revision. Capture and read its
    recommendation evidence and record any remaining recommendation gaps.
 6. Repeat on each exact published head and the exact integrated commit. Report the
-   original total, verified IDs, regressions, residuals, unknowns, unresolved runtime
+   original total, open [required follow-ups](behavior.md#required-follow-up),
+   verified IDs, regressions, residuals, unknowns, unresolved runtime
    work, recommendation gaps and pending decisions.
    Package-only clearance or a partial result cannot establish closure. Follow
    [recovery](recovery.md) for interrupted or blocked work.

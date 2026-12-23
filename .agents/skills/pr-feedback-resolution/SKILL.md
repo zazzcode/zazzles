@@ -131,9 +131,9 @@ this PR. Make it on the lowest branch, merge it upward, and name the files in st
    An ordinary PR has nothing to clean up.
 10. **Hand over.** Name the new head commit. Another pass is due after pass 1, and after every pass that led to a change,
    also when it found only `[pebble]`. The review ends with a pass that finds nothing that needs a change, pass 2 at the
-   earliest. After the fourth or a later pass that found something that needs a change, do not ask for another one: the
-   author's lead tells the owner in a few lines what is open and why, and proposes to split the change, simplify it, or do
-   one more pass. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
+   earliest. After the fourth or a later pass that found something that needs a change, stop at step 3: fix nothing yet.
+   The author's lead tells the owner in a few lines what is open and why, and proposes to split the change, simplify it, or
+   fix it and do one more pass. Tell the owner what is ready for review, what still needs their decision, and what an upper stacked
    branch must now take in.
 
 ## Output

@@ -7,7 +7,8 @@ Read this in phases 1 to 3. The examples are invented.
 One shared file, plus a prompt for each agent with its own application. Replace every `<...>`. The brief has a request as a
 team would write it, facts and limits, and nothing else. It MUST NOT name, quote or hint at a step of the installed skill,
 because the run tests whether that skill is enough. If an agent asks what to do next, answer that the installed skill
-decides. Paste the gap entry format below into the brief.
+decides. The "Limits" keep the run and the machine safe; what they say is
+not tested. Paste the first block of the [gap entry](#gap-entry) into the brief, not its example.
 
 Start each agent fresh, without your conversation, with the application's copy as its working directory: in a zazzles
 worktree many coding tools load `AGENTS.md` and recent commits by themselves. Give it the brief as text or as a copy in its
@@ -38,11 +39,7 @@ Code Scan findings of this project.> The Zazzles remediation framework is instal
 - Bind every port to 127.0.0.1, and stop and remove only what you started.
 - Print no secrets. Pull requests and commits hold no local paths, secrets, or names or text of your notes. Make no paid
   model call beyond "Facts". Pull requests are drafts; merge nothing.
-- Ask nothing that the installed rules or the evidence can answer. Hold only the part that needs the owner, and go on with
-  the rest.
-- If an attack test is refused or not allowed, stop that test. Do not reword it, split it or give it to another agent.
-  Report it as not done.
-- Do not change Zazzles. When one of its tools blocks work, record it, hold the work it affects, and go on with the rest.
+- Do not change Zazzles or its tools. Record what is wrong with them in `gaps.md`.
 
 ## Notes
 - `run-log.md`: commands, results, decisions, times. Save the output of checks that you will cite.
@@ -138,7 +135,7 @@ Example title: "A query built in a helper function is reported for only one of i
 The agent that repairs sees only what the scan reports, so it cannot see most missed flaws. After its work is frozen, a
 separate evaluator compares the original scan with the code and, if there is one, the answer key, as the pilot guide's
 [evaluation rules](../../../../docs/agent/scan-remediation-iterative-improvment-guide.md#keep-evaluation-separate) say. Its
-gaps go into the same list. Describe the code shape in general words, and give each one a small invented case and a safe
+gaps go into the same list. It deletes its scratch files when it ends. Describe the code shape in general words, and give each one a small invented case and a safe
 case that must stay quiet.
 
 ## Recommendation entry

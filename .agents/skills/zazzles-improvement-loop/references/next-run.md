@@ -38,7 +38,8 @@ application out of the comparison.
 
 ## Keep the earlier run out of sight
 
-- **Copy:** it has no branches, tags or remote of the earlier run. Fetch only the start commit.
+- **Copy:** it has no branches, tags or remote of the earlier run. Fill it as in
+  [the test repository](zazzles.md#sample-applications).
 - **Pull requests:** push to an empty repository that the owner created for this run, or work locally. The "Pushed to"
   repository of the earlier run holds its pull requests, so it qualifies only if the owner deleted it and created it again.
   Agents never delete or create a repository.
@@ -63,8 +64,8 @@ safety and privacy, but with this name and content:
 Start: open the skill `zazzles-improvement-loop`, phase 9. The owner <has said go on <date> | still has to say go>.
 
 - **State:** merged <pull requests>; open <pull requests, what is missing>.
-- **Accepted recommendations:** for each one its number, its pull request, and where to see it in `stage`. The agreed
-  behavior is in the decisions file.
+- **Accepted recommendations:** for each one its number and its pull request. The agreed behavior, and where to see it
+  in `stage`, is in the decisions file.
 - **Not in this run:** deferred, rejected and issues, one line each.
 - **Decisions:** <path of decisions.md>. **Test bench:** <path of test-bench.md>. Applications that change, and why.
 - **Agreed scope:** what the owner confirmed: pushes, models, paid calls, marking ready. What must be asked again: <...>.

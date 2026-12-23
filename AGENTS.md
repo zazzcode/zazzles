@@ -15,8 +15,7 @@ skill, standard or evaluation record. Use the task table below and the orientati
 load only the relevant sections before acting. In particular, load the worktree setup guide for
 worktree operations, and from the terminal cheat sheet only the section for the command you look up, such
 as `wt`, plain Git or disk space; routine edits or builds in an already verified checkout do not require
-either guide. Mandatory rules
-in this file apply regardless of which reference sections are loaded.
+either guide. Mandatory rules in this file apply regardless of which reference sections are loaded.
 
 The [README](README.md) introduces the project; root [user documentation](docs/README.md) owns
 shared guides (`contributing.md`, `technical-approach.md`, `philosophy.md`,

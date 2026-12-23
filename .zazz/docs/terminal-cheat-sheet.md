@@ -196,8 +196,8 @@ The [contributor guide](../../docs/contributing.md#verification) owns the checks
 | See the size of Go's build cache | `du -sh "$(go env GOCACHE)"` |
 | Clear Go's build cache | `go clean -cache` |
 
-Go's build cache can grow beyond 100 GB when many agents build at once. It holds only compiled results, so clearing it
-loses no work. The next builds take longer.
+Go's build cache can grow beyond 100 GB when many agents build at once. It holds only what Go can make again, such
+as compiled code and saved test results, so clearing it loses no work. The next builds take longer.
 
 - Do not clear it while other agents test, unless the disk is almost full. A test that runs at that moment may have to
   run again.
@@ -206,6 +206,7 @@ loses no work. The next builds take longer.
 ## Pull requests with gh
 
 The [PR process](../standards/pr-process.md) owns titles, drafts, reviews and merging. Agents never merge.
+Run these inside a worktree. Elsewhere, also in the container, add `--repo <owner>/<repo>`.
 
 | Purpose | Command |
 |---|---|

@@ -100,4 +100,5 @@ Write it before you do anything else with a decision. While a condition is still
 - **Conditions and limits:** <when it applies, when it does not, what must stay. Mark your own reading as "lead's reading">
 - **Replaces:** <earlier text that no longer counts, or "none">
 - **Depends on, and grouped with:** <numbers, pull request>
+- **To see it in `stage`:** <file and section, or test; filled in when it is merged>
 ```

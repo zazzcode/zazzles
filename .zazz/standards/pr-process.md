@@ -206,10 +206,11 @@ Standards and Spec axes of one pass may run side by side. Different pull request
 - **At least two passes, at most four** (owner, 2026-12-23). The last pass finds nothing that needs a change, and nothing is
   changed after it. So a pass that led to a change is followed by another one, also when it found only a `[pebble]`, and
   pass 2 runs even when pass 1 found nothing. A `[sand]` that stays needs no change; if it is fixed after all, another pass
+  follows. Merging `stage` or the parent branch is no such change, unless a conflict had to be resolved; then another pass
   follows. The fix comment of each pass ends with one line per pass so far: its head commit and its counts per size.
-- **Stop after the fourth pass.** If it still finds something that needs a change, the author's lead tells the owner in a few
-  lines what is open and why, and proposes a way on: split the change, simplify it, or do one more pass. Every pass after the
-  fourth needs the owner's word. A pull request with an open `[boulder]`, `[rock]` or `[pebble]` is never called ready,
+- **Stop after the fourth pass.** If it still finds something that needs a change, do not fix it yet. The author's lead tells
+  the owner in a few lines what is open and why, and proposes a way on: split the change, simplify it, or fix it and do one
+  more pass. Fixes and further passes wait for the owner's word. A pull request with an open `[boulder]`, `[rock]` or `[pebble]` is never called ready,
   whatever the number of passes.
 - **An independent agent reviews.** It also says whether the approach is right, not only whether the code is.
   [Models for each role](project-preferences.md#models-for-each-role) says which model reviews, builds and fixes. That table

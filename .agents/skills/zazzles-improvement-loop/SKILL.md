@@ -119,11 +119,11 @@ Copy the folder to another worktree of the repository before this one is removed
 - Record one zazzles commit. Every application of the run uses it, and nothing in zazzles changes for the run until it ends.
 - Check the [free disk space](../../../.zazz/docs/terminal-cheat-sheet.md#disk-space): at least 100 GB. Build caches and
   scratch folders grew to about 350 GB in one run.
-- Set each application up like somebody who just cloned it. The owner creates an empty test repository for each one. Clone
-  the original source, check out the recorded start commit, push it to the test repository as its default branch, and make
-  that repository the copy's only remote. Never push to the original project. Write the start commit, before the
+- Set each application up like somebody who just cloned it. The owner creates an empty test repository for each one.
+  [Fill it](references/zazzles.md#sample-applications) from the original source at the start commit. Never push to the
+  original project. Write the start commit, before the
   installation, in the [test bench record](references/next-run.md#test-bench-record).
-- Then install the framework and commit it separately. The agent starts from this **base commit**; note it in `status.md`.
+- Then install the framework, commit it separately and push it to the test repository's default branch. The agent starts from this **base commit**; note it in `status.md`.
 - **Change nothing else in the application**, its documents and comments included, and tell nobody in the run what you left.
   The run shows whether the installed skill alone leads an agent to everything it asks for. A step that you do, or that a
   brief mentions, is not tested.
@@ -132,14 +132,14 @@ Copy the folder to another worktree of the repository before this one is removed
 
 ### 2. Run
 
-Start one agent per application with an ordinary request, such as "Remediate the Audit findings of this project", and the
-limits of the [run brief](references/run.md#run-brief). No text for an agent names a step of the installed skill. The agent
-finds the skill, runs the tools itself, as a team would, and records [every gap](references/run.md#gap-entry) when it
-happens. It runs on the [model for an application agent](references/zazzles.md#agents-and-models).
- It does not repair zazzles. You freeze and reconcile its first
-Code Scan report by the [pilot guide's evidence rules](references/zazzles.md#which-text-owns-what). An independent agent
-reviews the application's pull requests. Check the results against the evidence, not against the agent's report. After a
-Code Scan run a separate evaluator looks for [missed and false findings](references/run.md#code-scan-gaps).
+Start one agent per application with an ordinary request, such as "Remediate the Audit findings of this project", and
+the limits of the [run brief](references/run.md#run-brief). No text for this agent, or for one that it starts, names a
+step of the installed skill. The agent finds the skill, runs the tools itself, as a team would, and records [every
+gap](references/run.md#gap-entry) when it happens. It runs on the [model for an application
+agent](references/zazzles.md#agents-and-models). It does not repair zazzles. You freeze and reconcile its first Code
+Scan report by the [pilot guide's evidence rules](references/zazzles.md#which-text-owns-what). An independent agent
+reviews the application's pull requests. Check the results against the evidence, not against the agent's report. After
+a Code Scan run a separate evaluator looks for [missed and false findings](references/run.md#code-scan-gaps).
 
 When an agent has ended, do the [skill check](references/run.md#skill-check): what did it do from the skill alone? Do not
 remind an agent of a step while it works.

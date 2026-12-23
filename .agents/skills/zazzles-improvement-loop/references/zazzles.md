@@ -30,7 +30,16 @@ covers. Both hold answers: they are for you and the evaluator, never for the age
 Yarn, Python and PHP, a server framework of each language, and one larger application.
 
 Work on a copy: a clone outside every zazzles worktree, pushed only to a test repository that the owner created empty, such
-as `<application>-test`.
+as `<application>-test`. Fill it like this, for a first and for a next run. The copy then has the history up to the start
+commit, and no tags, other branches or later commits, which can hold fixes or an earlier run:
+
+```bash
+git init -b main "$APP"
+git -C "$APP" fetch --no-tags <original source> <full start commit>
+git -C "$APP" checkout -B main FETCH_HEAD
+git -C "$APP" remote add origin <test repository>
+git -C "$APP" push -u origin main
+```
 
 ## Build, install, audit, scan
 

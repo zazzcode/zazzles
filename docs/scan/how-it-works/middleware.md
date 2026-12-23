@@ -5,8 +5,8 @@
 **Code Scan finds weaknesses inside middleware too, although no code of the project calls the function.** They usually stand under the function
 itself, not under a route. The report also names the line that hands the function over.
 
-Middleware is a function that one line gives to a server, and the server runs it: a login check, a request logger, a guard named in a mark on
-a controller.
+Middleware is a function that one line gives to a server, and the server runs it: a login check, a request logger, a guard named in a
+mark on a controller (a decorator such as `@UseGuards`, or an attribute in PHP).
 
 ## From the code to the report
 
@@ -15,13 +15,14 @@ the request into a command, and in a callback it reads a file whose path holds a
 
 | What | Where it stands |
 |---|---|
-| The command, line 5 of `audit.js` | In Review, under the entry `function audit (audit.js:4)` |
+| The command, line 5 of `audit.js` | In Review, under the entry `audit (audit.js)` |
 | The file path, line 6 of `audit.js` | In Review, a second record under the same entry |
 | The line `shop.use(audit)` | At both problems: "Registered function `audit()`, handed to `shop` at app.js:8. 2 routes are recorded on `shop`; whether it runs for them is not established." |
 | `GET /shop/orders` and `GET /shop/items` | "Handed to `shop`, the object of this route: 1 function, whether it runs here is not established." |
 | `GET /health` | Nothing about `audit`: this route is not on `shop` |
 
-The result is the same with a framework that the scanner does not know ([side by side](static-analysis.md#the-same-shop-without-a-known-name)).
+In the report, look at the entries of the kind **Function** and at the folded list **Registered functions, such as middleware**. It is the same
+with a framework that the scanner does not know ([side by side](static-analysis.md#the-same-shop-without-a-known-name)).
 
 **How it is found.** The scan starts at the dangerous call and goes up to a function that the project does not call
 ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)). The line is recognized by its form: it gives a function
@@ -43,22 +44,25 @@ It depends on how the function is handed over. Here `audit` has the dangerous ca
 | In the route's own call, `app.get('/a', audit, show)` | `GET /a`, in a second entry with the name of the route. With two such routes `audit` has a [card](shared-code.md) | No |
 | With a path in Express, `app.use('/shop', audit)` | `USE /shop`, an entry of its own | No |
 | With a path in an unknown framework | The function | Yes |
-| Next.js `middleware.ts` | `function middleware` | Yes, with the routes that its matcher covers |
+| Next.js `middleware.ts` | `middleware (middleware.ts)` | Yes, with the routes that its matcher covers |
 
-In the second and third form the scan reads `audit` as a handler, and then it saves no line for it, also not for another one: with
-`app.use('/shop', audit)` and `app.use(audit)` the report names only `USE /shop`. [Python and PHP](middleware-by-language.md) read a
-call with a path in another way.
+In the second and third form the scan reads `audit` as a handler. It then saves no line for `audit` anywhere: with `app.use('/shop', audit)`
+and `app.use(audit)` the report names only `USE /shop`. A login check without a dangerous call in the same place does get its line:
+`app.get('/a', check, show)` is recorded for `GET /a`. [Python and PHP](middleware-by-language.md) read a call with a path in another way.
 
 ## Limits
 
-- **A route without a finding can still have a weakness in its middleware.** Look at the entries of the kind `function` too, and in Express at
-  `USE`.
+- **A route without a finding can still have a weakness in its middleware.** Look at the entries of the kind **Function** too, and in
+  Express at `USE`.
+- **HTML that middleware returns can be missed,** although the same code in a route is found: a returned text in Python and PHP, and
+  `new Response(html, ...)` in a Next.js `middleware.ts`. So is one form of a PHP request to another server. Read such functions yourself
+  ([the forms that we ran](middleware-by-language.md#html-that-is-missed)).
 - **Under the function itself a result is never Protected,** because how the function is called was not read. An unsafe call can be a Confirmed
   vulnerability when the model also says that its values [come from outside](following-values.md#who-can-set-the-values-of-a-function).
-- **The code of a package is not read.** Middleware from a package, such as `app.use(cors())`, is only counted.
-- **The scan can miss lines and functions.** That no middleware is named proves nothing about a route.
-
-No sample application has a pinned row for a weakness inside middleware yet.
+- **The code of a package is not read.** Middleware from a package, such as `app.use(cors())`, is not shown in the report.
+  `findings.json` has a number for it when another line on the same object is saved.
+- **The scan can miss lines and functions.** That no middleware is named proves nothing about a route, and a function that is listed without a
+  problem is not shown to be safe.
 
 ## Read more
 

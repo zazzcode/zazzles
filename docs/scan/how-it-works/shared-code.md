@@ -23,13 +23,13 @@ app.get('/photos', (req, res) => { archive(req.query.name); res.end() })
 app.get('/orders', (req, res) => { archive(req.query.name, req.query.note); res.end() })
 ```
 
-A scan without a model gives one card, `archive()`, `server.js:6, 7`, with 2 routes behind it. The routes' own records
-about input validation are left out here:
+A scan without a model gives one card, `archive()`, `server.js:6, 7`, with 2 routes behind it. In the report it is a row of the part
+**Shared code and middleware**. The routes' own records about input validation are left out here:
 
 | Weakness | Affects | `GET /photos` | `GET /orders` |
 |---|---|---|---|
 | Line 6, command injection | 2 routes | Review | Review |
-| Line 7, command injection | 1 route | Not reached | Review |
+| Line 7, command injection | 1 route | No result | Review |
 
 ## What a card says
 
@@ -37,7 +37,7 @@ about input validation are left out here:
 - **A callback belongs to the function that it is written in.** Line 7 stands in a callback and is on the card of `archive()`. Line 7 is there
   although only one route reaches it.
 - **Each caller is listed once, with its own result for each weakness.** One caller can check the value and another one not.
-- **Only entries that the scan followed into the function count.** A route that only names a function, in its own line or in a mark, does not.
+- **Only entries that the scan followed into the function count.** A route that only names a function, in its own line or in a decorator, does not.
 - **With fewer than two entries there is no card.** The weakness then stands at its entry.
 
 It works the same in JavaScript, TypeScript, Python and PHP. The exact rule, with the functions that keep a row of their own, is in
@@ -47,8 +47,8 @@ It works the same in JavaScript, TypeScript, Python and PHP. The exact rule, wit
 
 - **The list of callers can be incomplete.** Search the code before you change a shared function.
 - **One repair is not always enough.** Callers can need different repairs, so check each one.
-- **One function can stand in two places.** A callback that it hands to an object with routes of its own, as in
-  `bus.after_response(lambda res: ...)`, has its own row.
+- **One function can stand in two places.** A callback that it hands to an object with routes of its own has its own row, as in Python
+  `bus.after_response(lambda res: ...)`.
 
 ## In the samples
 

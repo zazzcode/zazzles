@@ -46,8 +46,8 @@ A call can hold more than one function. The handler is then, in this order:
 3. The first function under any other name or key: `show` in `['callback' => 'show', 'args' => ['id' => ['validate_callback' => 'check']]]`.
 
 A value that the scan does not read as a function does not count. A function that is not the handler has no route of its own. A command, SQL or a
-file path in it is found [under the function](#functions-without-a-route). HTML that it returns, and a request to an address from outside with
-`file_get_contents($url)`, are not found, because they need a route.
+file path in it is found [under the function](#functions-without-a-route). HTML that it returns as text is not found, because
+that needs a route, and `file_get_contents($_GET['u'])` gives only the file path ([the forms](how-it-works/middleware-by-language.md#html-that-is-missed)).
 
 The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
 

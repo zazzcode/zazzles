@@ -58,7 +58,8 @@ the rule gives a class that has no method for a request, the last function or cl
 `app.post('/files', Item, view_func=show)` gives `show`.
 
 A function that is not the handler, such as `audit`, has no route of its own. A command, SQL or a file path in it is found
-[under the function](#functions-without-a-route). HTML that it returns is not found, because that needs a route.
+[under the function](#functions-without-a-route). HTML that it returns as text is not found, because that needs a route
+([the forms](how-it-works/middleware-by-language.md#html-that-is-missed)).
 
 The form of a call does not always say which function is the handler. The scan takes the wrong one, `check`, in these calls:
 

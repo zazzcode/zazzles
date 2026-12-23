@@ -4,10 +4,10 @@
 
 **For most middleware the report does not say.** It says "Routes: not established", or "2 routes are recorded on `app`; whether it runs for
 them is not established". It names the line that hands the function over, and you decide with the code. We looked for a reliable way to name
-the routes and found none, so Code Scan has no route finder.
+the routes and found none, so Code Scan has no route finder ([the whole record](../../../.zazz/learnings/report-shared-code-middleware/README.md)).
 
 Two cases say more. When the scan [followed a route into the function](middleware.md#where-the-weakness-stands), the weakness stands at that
-route. And where the reader for Express or Next.js read the order, the line says "Runs before the handler (read by the scan)".
+route. And where the scanner has its own rules for Express or Next.js and read the order, the line says "Runs before the handler (read by the scan)".
 
 ## Why a list of routes would not help
 
@@ -27,16 +27,16 @@ app.get('/admin/users', (req, res) => res.send('ok'))
 Express runs `trace` for both routes. The weak line, which writes a credential to the log, runs only for `/admin/users`. A correct list for the
 **function** would name `/orders` too, where nothing is wrong.
 
-Real code looks like this. In one Django application that we use in development, four middleware functions have a weakness. By our reading of the
-code, each function runs for nearly every request, and its weak line for only 2 to 4 of the 287 entries. We did not start the application.
+Real code looks like this. In one Django application, four middleware functions have a weakness. By our reading of the code, each function runs
+for nearly every request, and its weak line for only 2 to 4 of the 287 entries. We did not start the application.
 
 **A wrong list does harm.** It sends you to routes that are not affected, and a route that is missing from it looks clean.
 
 ## What we tried
 
 - **Rules over the code.** A line can name a function that a wrapper drops, or that runs only once at the start. Each new rule met another form
-  that broke it ([why a line gives no route](../../../.zazz/learnings/report-shared-code-middleware/registration-gives-no-route.md)).
-- **A saved fact: which function does the line really run?** The next review found more causes of wrong routes, and the work was stopped.
+  that broke it, also with a saved fact about which function the line really runs ([why a line gives no
+  route](../../../.zazz/learnings/report-shared-code-middleware/registration-gives-no-route.md)).
 - **Asking the decision model.** Two paid tests failed. In the second one, with 100 new cases, two wrong routes passed, although an answer counted only
   when the model gave it again with the options in reverse order ([both
   tests](../../../.zazz/learnings/report-shared-code-middleware/asking-the-model-for-routes.md)).
@@ -58,15 +58,13 @@ If you find no such request, that does not show that the line is unreachable. Th
 packet](../../agent/code-scan-evidence.md#registered-functions) gives a coding agent the lines and the same advice.
 
 **You judge the risk,** for a finding in Review, for a repair that somebody else made, or after a leak. You may need every route and every condition,
-and the report does not have them. Take the weak line, its conditions and the words "not established" as the open question, and answer it in
-the code of your framework and your application.
+and the report does not have them. Start from the weak line and its conditions, and answer the rest in the code of your application.
 
 ## What it costs
 
-- **A weak middleware can stand too low in the order of repairs.** Repairs with the same result are ordered by the entries that they affect. Here
-  the report says "1 affected entry", which is the function itself, however many routes run it. Findings in Review have no such count at all.
-  No repair is left out.
-- **You do the last step by hand,** for each such function.
+**A weak middleware can stand too low in the order of repairs.** Repairs with the same result are ordered by the entries that they affect. Here
+the report says "1 affected entry", which is the function itself, however many routes run it. Findings in Review have no such count at all. No
+repair is left out.
 
 ## No promise of protection
 

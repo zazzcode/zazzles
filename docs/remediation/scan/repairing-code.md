@@ -78,8 +78,7 @@ before the work starts. The agent adds the limit that you state. It calls the fi
 repaired only if another place in your project shows the same limit. If your answer allows more than your code
 shows, you get a question.
 
-[Instructions for the
-agent](../../../agent/assets/remediate/references/sources.md#check-what-a-plain-value-reaches)
+[Instructions for the agent](../../../agent/assets/remediate/references/sources.md#check-what-a-plain-value-reaches)
 
 ## Keep ordinary input working
 
@@ -116,5 +115,4 @@ what waits for you.
 **Can you change it?** You cannot change the number in advance. You can answer in your own words that the
 agent should change something else, leave the finding, or try again.
 
-[Instructions for the
-agent](../../../agent/assets/remediate/references/sources.md#limit-attempts-and-report-to-the-owner)
+[Instructions for the agent](../../../agent/assets/remediate/references/sources.md#limit-attempts-and-report-to-the-owner)

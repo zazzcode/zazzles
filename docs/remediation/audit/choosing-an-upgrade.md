@@ -25,8 +25,7 @@ reasons.
 **Can you change it?** Yes, in part. Your preferences can name libraries to use or avoid, and say who
 approves a new one. There is no setting to skip the trials.
 
-[Instructions for the
-agent](../../../agent/assets/remediate/references/dependencies.md#keep-one-plan-for-the-stack)
+[Instructions for the agent](../../../agent/assets/remediate/references/dependencies.md#keep-one-plan-for-the-stack)
 
 ## Remove a package that nothing uses
 
@@ -74,8 +73,7 @@ that a later move needs.
 **Can you change it?** There is no setting. The draft gives you the comparison, and you can ask for the
 other version.
 
-[Instructions for the
-agent](../../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack)
+[Instructions for the agent](../../../agent/assets/remediate/references/strategy.md#choose-the-major-version-before-you-build-the-stack)
 
 ## Prove a forced version
 

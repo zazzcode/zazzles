@@ -19,9 +19,9 @@ The [shared rules on proof](../shared/proof.md) apply first. The rules here are 
 **Example.** The agent cannot find a harmless input that shows a confirmed weakness, and nothing in the code
 protects against it. The result is a question for the owner and not "no change needed".
 
-**In the pull request.** You see the result and its evidence for each caller. If no harmless
-input shows a finding of Poor practice, a simpler proof is enough: the dangerous code is gone and ordinary use
-still works.
+**In the pull request.** You see the result and its evidence for each caller. If no harmless input
+shows a finding of Poor practice, a simpler proof is enough: the dangerous code is gone and ordinary use still
+works.
 
 **Can you change it?** You answer the questions. A finding with an open doubt cannot be marked as repaired.
 

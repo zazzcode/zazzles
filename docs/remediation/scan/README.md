@@ -1,7 +1,6 @@
 # Fix your own code
 
-[How the remediation agent works](../README.md) · [Shared rules](../shared/README.md) · [Packages and
-runtimes](../audit/README.md)
+[How the remediation agent works](../README.md) · [Shared rules](../shared/README.md) · [Packages and runtimes](../audit/README.md)
 
 This work starts from a [Code Scan](../../scan/README.md). It finds places in your code that can be
 dangerous, such as a database query that contains text from a request. The agent reads the code,

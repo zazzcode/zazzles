@@ -30,8 +30,7 @@ because nobody can be sure of that.
 **Can you change it?** No setting turns this off. In your preferences you can name what must stay the
 same for existing users.
 
-[Instructions for the
-agent](../../../agent/assets/remediate/references/behavior.md#compare-the-old-and-the-new-version)
+[Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#compare-the-old-and-the-new-version)
 
 ## Start the application
 
@@ -54,9 +53,8 @@ wrote for agents.
 
 ## Accept proof by version for upgrades only
 
-**What the agent does.** Sometimes [an attack cannot be
-tested](../shared/proof.md#stop-when-an-attack-cannot-be-tested). For a package upgrade, the agent then
-shows four things:
+**What the agent does.** Sometimes [an attack cannot be tested](../shared/proof.md#stop-when-an-attack-cannot-be-tested).
+For a package upgrade, the agent then shows four things:
 
 - The fixed version is in the lockfile and installed.
 - The running application, or the tool that uses the package, loads that version.

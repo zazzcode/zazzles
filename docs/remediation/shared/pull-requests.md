@@ -35,8 +35,7 @@ findings and how to undo it. The agent recommends one. Merge only one of them.
 
 **Can you change it?** You choose the solution. The agent does not close the other draft.
 
-[Instructions for the
-agent](../../../agent/assets/remediate/references/stack.md#compare-mutually-exclusive-options)
+[Instructions for the agent](../../../agent/assets/remediate/references/stack.md#compare-mutually-exclusive-options)
 
 ## Never weaken a check to get a green result
 

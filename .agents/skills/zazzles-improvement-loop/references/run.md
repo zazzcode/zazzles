@@ -16,9 +16,9 @@ tools, from <Audit | Code Scan | both>. Follow them as written, and log where th
 the repaired application is its evidence.
 
 ## Fixed values
-- Tools: <folder with the built `scan`; `audit` and `remediate` are installed in the application>. Framework installed in
-  commit <commit>.
-- Application copy: <path>. Start commit: <full commit>. Push only to: <repository>, or "do not push".
+- Objective: <dependency-only | `source_only` | combined>, the words of the installed skill for Audit, Code Scan or both.
+- Tools: <folder with the built `scan`; `audit` and `remediate` are installed in the application>. Framework installed.
+- Application copy: <path>. Base commit: <full commit of the installation>. Push only to: <repository>, or "do not push".
 - Code Scan: checks and scope <...>. Model judgment: <none, or the provider, model and scope that the owner allowed>.
 - Your notes: <folder outside every zazzles worktree>. Machine limits: <port range, container names, and how to take
   turns, for example the lock folder that an audit creates before it starts and removes when it ends>.
@@ -26,19 +26,21 @@ the repaired application is its evidence.
 ## Read
 1. The installed skill and the guides it routes you to. They win over this brief on how a step is done.
 2. Nothing else about zazzles or this application: no zazzles checkout, repository or website, no other copy, branch or
-   pull request of the application, no published report or answer key.
+   pull request of the application, no published report or answer key. No commit older than the base commit, and no diff
+   against one: only text and installed files changed there, so the base commit has the original code.
 
 ## Work
 - Code Scan: first scan the whole unchanged application with `<exact command>`. Keep that run folder whole and unchanged,
   and tell the lead its path. Its list of findings is your work list: account for every item to the end. After a repair
   scan again with the same settings into a new folder.
 - When a tool gap blocks work, record it, hold the work it affects, and go on with the rest.
-- Step 0 is done: commit <commit>. Start with the installed skill's first step.
+- Step 0, the preparation of the project's text, is done. Start with the installed skill's step after it.
 - Keep `run-log.md`: commands, results, decisions, times. Save the output of checks that you will cite.
 - Write a gap entry in `gaps.md` when it happens, not at the end. Do not change zazzles.
 - Ask nothing that the skill or the evidence can answer. Hold only the part that needs the owner, and go on with the rest.
 - The application may be vulnerable. Bind every port to 127.0.0.1, and remove only what you started.
-- Print no secrets. Make no paid model call beyond "Fixed values". Pull requests are drafts; merge nothing.
+- Print no secrets. Pull requests and commits hold no local paths, secrets, or names or text of your notes. Make no paid
+  model call beyond "Fixed values". Pull requests are drafts; merge nothing.
 - If an attack test is refused or not allowed, stop that test. Do not reword it, split it or give it to another agent.
   Report it as not done.
 
@@ -49,16 +51,16 @@ Ask each for its exact model.
 ## Return
 Write this to `report.md` and return it.
 Findings before and after, with the audit or scan they come from; for Code Scan every original work item, also held and
-unjudged ones. What is not cleared, and why. Pull request links. Tests on the start commit and on the final commit. Gaps.
+unjudged ones. What is not cleared, and why. Pull request links. Tests on the base commit and on the final commit. Gaps.
 Open questions with your advice. Required follow-up for the development team. What you did not test, and each rule that
 you did not follow. What is still running. The exact model of every agent.
 ```
 
 **Reviewer of an application.** Start one independent agent after the work is finished. Give it the pull requests, the
-installed rules and the audit or scan results, not the notes or the conclusions of the agent that did the work. It changes
-nothing. It checks:
+installed rules, the base commit and the audit or scan results, not the notes or the conclusions of the agent that did the
+work. The limits under "Read" in the brief hold for it too. It changes nothing. It checks:
 
-- the final evidence for each finding, a clean install, and the application's own tests on the start and final commits;
+- the final evidence for each finding, a clean install, and the application's own tests on the base and final commits;
 - whether each new test fails on the old version;
 - whether each statement in the pull request texts is true, and which installed rules were not followed.
 

@@ -25,7 +25,7 @@ Stop and wait at these points. Everything between them goes on without asking.
 |---|---|
 | Start | The scope below, confirmed once |
 | Each recommendation | One decision, before the next one is shown |
-| A decision is missing, or agreed wording turns out wrong | A new decision for that item; other items go on |
+| A decision is missing, agreed wording turns out wrong, an accepted item is too large, a review finding is rejected, or the PR process stops after many passes | A decision for that item; other items go on |
 | A paid model call, such as a judged scan | Their word for that scope, as [AGENTS.md](../../../AGENTS.md#credentials-and-live-model-calls) says |
 | Merge | The owner merges. Agents never do |
 | Next run | Their word, after the merges |
@@ -67,7 +67,7 @@ Read it before phase 1, 3 or 6. Files without a folder are in the [loop folder](
 ## Find the phase
 
 Look for an earlier loop first: `.zazz/ephemeral/improvement-loop/` in your worktree, then, read only, in the sibling
-worktrees that `git worktree list` names, or where the owner says. Then enter at the first row that fits:
+worktrees that `git worktree list` names, or where the owner says. The newest loop counts. Enter at the first row that fits:
 
 | What exists | Enter at |
 |---|---|
@@ -77,7 +77,8 @@ worktrees that `git worktree list` names, or where the owner says. Then enter at
 | Every recommendation decided, some not built | Phase 6 |
 | Draft pull requests not finished | Phase 7 |
 | Pull requests ready, not all merged | Phase 8 |
-| Gap files, no combined list | Phase 3 |
+| A test bench record, no combined list, and an application whose run or review has not ended | Phase 2, or phase 1 for a copy that is not prepared |
+| Gap files of all applications, no combined list | Phase 3 |
 | Everything merged | Phase 9 |
 | Nothing | Phase 1 |
 
@@ -104,8 +105,8 @@ one.
 | `<application>/review.md`, `<application>/evaluation.md` | Independent review; missed and false Code Scan findings | Reviewer; evaluator |
 | `recommendations.md`, `decisions.md` | The numbered list; order, decision table, agreed wording | Lead |
 
-The folder exists only in this worktree. Copy it to another worktree of the repository before this one is removed. Use the
-[handoff](../handoff/SKILL.md) skill when the work moves to another session.
+Copy the folder to another worktree of the repository before this one is removed. For a move to another session use the
+[handoff](../handoff/SKILL.md) skill.
 
 ## Phases in detail
 
@@ -122,8 +123,9 @@ The folder exists only in this worktree. Copy it to another worktree of the repo
   such as "never change this" to "use caution if you change this" and keeps the stated reason. It leaves warnings not to
   deploy, rules that protect security, licences and generated files. It changes text only, in one commit, and you read the
   diff. If the remediation skill has its own step for this, follow that text.
-- Then install the framework and commit it separately. The application agent starts from that commit.
-- Agents of a run MUST NOT see results, notes or pull requests of earlier runs, or an answer key.
+- Then install the framework and commit it separately. The agent starts from this **base commit**; note it in `status.md`.
+- Agents of a run MUST NOT see results, notes or pull requests of earlier runs, an answer key, or the history before the base
+  commit: the diff of step 0 shows the planted flaws that it removed.
 
 ### 2. Run
 
@@ -173,10 +175,10 @@ Read [how to discuss a recommendation](references/discussion.md) before the firs
 
 ### 7. Review and fix
 
-The building agent takes its pull request through review and fixes with [pr-review](../pr-review/SKILL.md) and
-[pr-feedback-resolution](../pr-feedback-resolution/SKILL.md), by the
-[PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series). A pull request is finished before the next
-one is stacked on it. The builder leaves it in draft and reports to you.
+The builder uses [pr-review](../pr-review/SKILL.md) and [pr-feedback-resolution](../pr-feedback-resolution/SKILL.md), by the
+[PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series), and leaves the pull request in draft. It is
+finished before the next one is stacked on it. You are the "author's lead" of that process: you check the fixes when pass 2 or
+a later one found only pebbles, create the issues for extensions, and take rejected findings to the owner.
 
 ### 8. Finish
 
@@ -190,8 +192,7 @@ so. Then give the owner the [final report with the merge order](references/repor
 The next run is a new session on the same clean applications, with every accepted recommendation in `stage`. Read
 [the next run](references/next-run.md).
 
-- With the final report, write the [hand-over](references/next-run.md#hand-over-to-the-new-session). A new session must be
-  able to start from it alone.
+- With the final report, write the [hand-over](references/next-run.md#hand-over-to-the-new-session), enough to start from alone.
 - After the owner has merged and says go, check that each accepted item is in the new zazzles commit. Then start at phase 1
   from exactly the recorded start commits, where the agents cannot see the earlier run.
 - When the run has ended, compare the gaps, not the number of advisories:

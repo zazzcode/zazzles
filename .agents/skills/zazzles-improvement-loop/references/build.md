@@ -58,15 +58,17 @@ You build, have the change reviewed, and fix it. The lead checks the result. The
 - Open the pull request as a draft. Take it through review and fixes with the skills `pr-review` and
   `pr-feedback-resolution`, by `.zazz/standards/pr-process.md`. Reviewers are independent and get the change, the contract
   and the decisions, not your conclusions. They run on <model>. The owner decided this for the current work; it applies in
-  place of the reviewer model that the standard names.
-- Give the lead the texts of issues for extensions that a review proposes. If the standard's checkpoint for many passes is
-  reached, stop and report.
+  place of the reviewer model that the standard names. The rule on public text holds for their comments too: say so to them.
+- The lead is the "author's lead" of the standard. Give the lead the text of an issue for each extension that a review
+  proposes. Report these three and wait before that pull request goes on: a finding that you reject, with your evidence;
+  pass 2 or a later one that found only pebbles, because the lead checks those fixes; the standard's checkpoint for many
+  passes.
 - Finish the review of one pull request before you stack the next on it. Leave each one in draft.
 - Pass an explicit model to every agent you start, and begin its description with that model.
 
 ## Return
-Pull request links. What changed. Review passes with counts for each size. Checks and results. What is not tested. Every
-difference from the agreed text. Decisions that are missing. The model of every agent.
+Pull request links. What changed. Review passes with counts for each size. Rejected findings. Checks and results. What is
+not tested. Every difference from the agreed text. Decisions that are missing. The model of every agent.
 ```
 
 When a decision changes while its builder works, send the new record at once and say which earlier text it replaces.
@@ -79,7 +81,10 @@ stops and reports, and the owner chooses between a smaller part, more pull reque
 
 ## Issue for a large item
 
-The lead creates it when the owner agrees. Write it for someone who has not seen this loop:
+The lead creates it when the owner agrees. An issue for an extension from a review needs no question: the
+[PR process](../../../../.zazz/standards/pr-process.md#review-passes-run-in-series) requires it before the pull request is
+ready. Both get the type Feature, set through the API, and the labels `enhancement` and the area: `code scan`,
+`dependency audit` or `remediation framework`. Write it for someone who has not seen this loop:
 
 ```markdown
 Title: <what the tool should do>

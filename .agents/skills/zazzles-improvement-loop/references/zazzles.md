@@ -80,10 +80,13 @@ names; every other rule there stays.
 gofmt -l audit agent scan tools
 go vet ./audit/... ./agent/... ./scan/...
 go test ./audit/... ./agent/... ./scan/... ./tools/docguard
+go run ./tools/mdlint -base "$(git merge-base origin/stage HEAD)"
 go run ./tools/prsize -base "$(git merge-base origin/stage HEAD)"
 ```
 
-For a stacked pull request, use its parent branch in place of `origin/stage`.
+Commit before you run the last two. For a skill in `.agents/skills/` also run the front matter command of
+[agent skills](../../../../.zazz/standards/agent-skills.md#validation). For a stacked pull request, use its parent branch in
+place of `origin/stage`.
 
 ## Which text owns what
 

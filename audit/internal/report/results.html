@@ -75,7 +75,7 @@
 {{range .Instances}}<details data-record="instance" id="instance-{{.ID}}">{{template "identity" .}}{{template "installation" .}}</details>{{else}}<p>No installation records available. See <a href="#packages">affected packages</a>.</p>{{end}}</section>
 {{end}}{{end}}
 {{- define "proposal-summary"}}<summary><strong>{{.Name}}</strong> <span>{{.Label}}</span> <small>{{.Scope}}</small> <b>{{.Kind}}</b>{{if .Refactor}}<em>Refactor likely</em>{{end}}</summary>{{end}}
-{{- define "publisherAdvice"}}{{with .}}<p>From the publisher: {{range $i, $a := .}}{{if $i}}, {{end}}<a href="#{{$a.Anchor}}">{{$a.ID}}</a>{{template "publisherMark" $a.Publisher}}{{end}}</p>{{end}}{{end}}
+{{- define "publisherAdvice"}}{{with .}}<p>From the publisher: {{range $i, $a := .}}{{if $i}}, {{end}}<a href="#{{$a.Anchor}}">{{$a.Shown}}</a>{{template "publisherMark" $a.Publisher}}{{end}}</p>{{end}}{{end}}
 {{- define "proposal-evidence"}}{{template "publisherAdvice" .Publisher}}{{with .Location}}<pre>{{.}}</pre>{{end}}<p>{{with .Library}}<a href="#{{.}}">Affected package and advisories</a> · {{end}}{{if .Source}}<a href="#{{.Source}}">Saved assessment</a>{{else}}<a href="#coverage">Coverage &amp; limitations</a>{{end}}</p>{{end}}
 {{- define "tools"}}<div class="tools" hidden></div><div class="status" role="status"></div>
 <div class="layout"><div class="choices" hidden></div><div class="pane"><div class="pane-nav" tabindex="-1" hidden><strong></strong><button>Previous</button><button>Next</button><button>Back to list</button></div></div></div>{{end}}
@@ -105,7 +105,7 @@
 <h4>Installed location{{if .Package}} · <a href="#{{.Package}}">Package</a>{{end}}</h4><pre>{{.Location}}</pre>
 <p>Plan coverage · {{if .ClearedBy}}Covered{{if .Target}} → {{.Target}}{{else}} · version not predicted{{end}}{{else if .Decision}}<a href="#{{.Decision}}">Needs a decision</a>{{else}}Not assessed{{end}}
 {{range .Links}} · <a href="#{{.Anchor}}">{{.Label}}</a>{{end}}</p>
-<details class="linked"><summary>Security advisories ({{len .Advice}})</summary>{{if .Shared}}<a class="shared" href="#instance-{{.Shared}}">Shared advisory list</a> · {{range .Advice}}{{.ID}} · {{.Band}}<br>{{end}}{{else}}{{range .Advice}}<p><b class="badge {{.Band}}">{{.Band}}</b> <a href="#{{.Anchor}}">{{.Title}} · {{.ID}}</a> {{join .Aliases ", "}}{{template "publisherMark" .Publisher}}</p>{{end}}{{end}}</details>
+<details class="linked"><summary>Security advisories ({{len .Advice}})</summary>{{if .Shared}}<a class="shared" href="#instance-{{.Shared}}">Shared advisory list</a> · {{range .Advice}}{{.Shown}} · {{.Band}}<br>{{end}}{{else}}{{range .Advice}}<p><b class="badge {{.Band}}">{{.Band}}</b> <a href="#{{.Anchor}}">{{.Title}} · {{.Shown}}</a> {{join .Aliases ", "}}{{template "publisherMark" .Publisher}}</p>{{end}}{{end}}</details>
 {{end}}
 {{- define "settings"}}<details class="disclosure" id="run-settings"><summary>Run settings</summary>
 <a href="#coverage">Return to coverage</a><p>Scope {{.Scope}} · {{.GeneratedAt}} · Audit {{.AuditVersion}} · {{join .ToolVersions ", "}}</p>

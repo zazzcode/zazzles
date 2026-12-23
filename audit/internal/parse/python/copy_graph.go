@@ -2,6 +2,7 @@
 package python
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -141,7 +142,7 @@ func CopyGraphForProjection(input string, data, declaration []byte, workspace ma
 func detectorEnvironment(markers *model.PythonMarkers) map[string]string {
 	environment := make(map[string]string)
 	if markers != nil {
-		model.BindPythonVersion(environment, markers.Version)
+		model.BindPythonVersion(environment, cmp.Or(markers.Measured, markers.Version))
 		if markers.Platform != "" && markers.Platform != "unknown" {
 			environment["sys_platform"] = markers.Platform
 		}
@@ -150,6 +151,12 @@ func detectorEnvironment(markers *model.PythonMarkers) map[string]string {
 		}
 	}
 	return environment
+}
+
+// MarkerActive reports whether a marker selects a package for the project's interpreter, and
+// whether that can be told.
+func MarkerActive(marker string, markers *model.PythonMarkers) (active, known bool) {
+	return model.PythonMarker(marker, detectorEnvironment(markers))
 }
 
 // CopyGraphIn builds the graph in a prebuilt marker environment, such as a projected one. The

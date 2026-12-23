@@ -1434,6 +1434,10 @@
         "machine": {
           "description": "The machine of this python markers.",
           "type": "string"
+        },
+        "measured": {
+          "description": "The application's own Python release from --runtime-evidence. Markers are evaluated for it.",
+          "type": "string"
         }
       },
       "required": [

@@ -86,6 +86,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 			in.Projects[i].YarnLock, in.Projects[i].YarnLine = b.yarnLine(i, p)
 		}
 	}
+	in.AssessedAt = b.runtimeAssessedTime()
 	in.Support = b.recordSupport(f)
 	if b.candidates != nil {
 		in.Packages = candidateFacts(b.candidates.snapshot)

@@ -316,6 +316,8 @@ func (b *builder) decideRemoved(g group, prec string) outcome {
 		return g.inconclusive(ReasonAfterGraphIncomplete)
 	case !b.comparable:
 		return g.inconclusive()
+	case b.droppedByMarker(g):
+		return g.inconclusive(ReasonEnvironmentChanged)
 	default:
 		return outcome{result: OutcomeCleared, basis: g.basis, precision: prec, reasons: []string{ReasonRouteRemoved}}
 	}

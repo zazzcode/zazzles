@@ -23,6 +23,9 @@ var clearSuffixes = []string{BasisSuffixFrozenSource, BasisSuffixCommonPredicate
 // only the runtime and kept the advisory on the same version, and the second cleared it by version on one
 // runtime. The baseline's own range must clear the successor too.
 func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
+	if b.sameMarkerResult(g) {
+		return b.decidePredicate(g, e, g.before[0].version, g.after[0].version, prec)
+	}
 	if b.first == nil {
 		return g.inconclusive(ReasonEnvironmentChanged)
 	}
@@ -56,6 +59,46 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 		b.d.reasons = append(b.d.reasons, ReasonDiscoveryIncomplete)
 	}
 	return o
+}
+
+// sameMarkerResult reports whether only the measured Python changed: the audit tool ran on the same
+// interpreter, and the package is installed on both sides. Then the package's own version
+// decides, as on one runtime.
+func (b *builder) sameMarkerResult(g group) bool {
+	if b.pp.Ecosystem != "python" {
+		return false
+	}
+	var before, after model.PythonMarkers
+	if json.Unmarshal([]byte(b.pp.Before.p.Runtime), &before) != nil || json.Unmarshal([]byte(b.pp.After.p.Runtime), &after) != nil {
+		return false
+	}
+	before.Measured, after.Measured = "", ""
+	return before == after && model.IsPythonVersion(before.Version) &&
+		installs(b.pp.Before.p, g.before[0]) && installs(b.pp.After.p, g.after[0])
+}
+
+// installs reports whether the project's graph holds the unit's package release and no marker
+// leaves it out.
+func installs(p *Project, u *unit) bool {
+	found := false
+	if p.Graph != nil {
+		for _, n := range p.Graph.Nodes {
+			if n.Name == u.name && n.Version == u.version {
+				if n.ExcludedBy != "" {
+					return false
+				}
+				found = true
+			}
+		}
+	}
+	return found
+}
+
+// droppedByMarker reports whether a package without a unit in the changed state is still listed
+// there, so that the other runtime's markers can have left it out.
+func (b *builder) droppedByMarker(g group) bool {
+	return b.pp.Ecosystem == "python" && len(g.before) > 0 && b.pp.Before.p.Runtime != b.pp.After.p.Runtime &&
+		b.pp.After.p.Listed[g.before[0].name]
 }
 
 // runtimeOnlyStep returns "" when the first step changed the project's runtime and nothing else

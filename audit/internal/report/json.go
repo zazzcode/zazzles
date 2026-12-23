@@ -307,7 +307,8 @@ func safeProject(p model.Project) bool {
 		}
 	}
 	if p.Markers != nil && (p.Tool.Name != "pip-audit" ||
-		slices.ContainsFunc([]string{p.Markers.Version, p.Markers.Platform, p.Markers.Machine}, model.HasFilePath)) {
+		slices.ContainsFunc([]string{p.Markers.Version, p.Markers.Platform, p.Markers.Machine}, model.HasFilePath) ||
+		p.Markers.Measured != "" && !model.IsVersion(p.Markers.Measured)) {
 		return false
 	}
 	if len(p.PythonInputs) > 0 && p.Ecosystem != "python" {

@@ -115,7 +115,7 @@ func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePa
 	if json.Unmarshal(body, &data) != nil || model.PythonPackage(data.Info.Name) != name || data.Releases == nil {
 		return CandidatePackage{Reason: "metadata_unavailable"}
 	}
-	record := CandidatePackage{Fetched: fetched, Complete: true, Releases: map[string]CandidateRelease{}}
+	record := CandidatePackage{Fetched: fetched, Complete: true, WheelsRead: true, Releases: map[string]CandidateRelease{}}
 	for _, key := range []string{"Source", "Source Code", "Repository", "Code", "source", "repository"} {
 		if repository := model.RepositoryURL(data.Info.ProjectURLs[key]); repository != "" {
 			record.Repository = repository
@@ -138,6 +138,7 @@ func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePa
 		}
 		files := data.Releases[version]
 		release := pypiArtifact(files)
+		release.Wheels = model.PythonWheelTags(wheelNames(files))
 		if release.Ineligible == "" && release.EligibilityUnknown == "" && release.Artifact != "" && release.DependencyReason == "" {
 			switch {
 			case c.limits.lookups == 0:
@@ -260,6 +261,17 @@ func pypiArtifact(files []pypiFile) CandidateRelease {
 		release.DependencyReason = "artifact_dependencies_ambiguous"
 	}
 	return release
+}
+
+// wheelNames lists the file names of a release that are not withdrawn.
+func wheelNames(files []pypiFile) []string {
+	var names []string
+	for _, file := range files {
+		if file.Yanked != nil && !*file.Yanked && safeArtifactName.MatchString(file.Filename) {
+			names = append(names, file.Filename)
+		}
+	}
+	return names
 }
 
 func readPyPIRelease(body []byte, name, version string, release *CandidateRelease) {
@@ -426,6 +438,9 @@ func validRegistryRelease(ecosystem, version string, release CandidateRelease) b
 				return false
 			}
 		}
+		if slices.ContainsFunc(release.Wheels, func(tag string) bool { return !model.PythonWheelTag(tag) }) {
+			return false
+		}
 		if release.Requirements != nil {
 			for _, requirement := range *release.Requirements {
 				if _, ok := model.ParsePythonRequirement(requirement); !ok {
@@ -433,7 +448,7 @@ func validRegistryRelease(ecosystem, version string, release CandidateRelease) b
 				}
 			}
 		}
-	} else if !model.IsComposerStable(version) || release.Artifact != "" || release.Requirements != nil {
+	} else if !model.IsComposerStable(version) || release.Artifact != "" || release.Wheels != nil || release.Requirements != nil {
 		return false
 	}
 	for key, value := range release.Engines {

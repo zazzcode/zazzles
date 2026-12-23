@@ -1,6 +1,8 @@
 package digest
 
 import (
+	"time"
+
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/usage"
@@ -33,6 +35,9 @@ type Input struct {
 	RuntimeLines map[string][]string
 	// Commands overrides the confirmed-template table; tests set it.
 	Commands *Confirmations
+	// AssessedAt is the saved candidate assessment time, zero when none was saved. Release age is
+	// measured against it.
+	AssessedAt time.Time
 	// Archives counts the archive entries of the saved candidate inputs: the published archives
 	// inspected for vendored contents.
 	Archives int

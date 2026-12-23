@@ -286,7 +286,7 @@
 {{end}}
 {{end -}}
 {{define "advisory"}}<article class="advisory" data-record="advisory" data-title="{{.Title}}" id="{{.Anchor}}" data-advisory="{{.ID}}">
-<h4>{{.ID}}</h4>
+<h4>{{.Shown}}</h4>
 {{with .Aliases}}<p class="sub">Aliases: {{join . ", "}}</p>{{end}}
 <p><strong class="advisory-severity">{{.Band}}</strong> · {{.Title}}{{with .Score}} · {{.}}{{end}}{{if .Exploited}} · <span class="flag">known exploited</span>{{end}}{{with .EPSS}} · EPSS {{.}}{{end}}</p>
 {{- with .Publisher}}

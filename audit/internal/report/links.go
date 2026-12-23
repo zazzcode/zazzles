@@ -100,9 +100,9 @@ func advisoryLinks(a model.Advisory, cves []string) []adviceLink {
 // advisoryRecordURL is the advisory database's page for the advisory: the GitHub advisory for
 // a GHSA ID, else the tool's advisory link when it is not an NVD page, else the OSV page.
 func advisoryRecordURL(a model.Advisory) string {
-	id := a.ID()
+	id := a.ShownID()
 	if strings.HasPrefix(id, "GHSA-") {
-		return "https://github.com/advisories/" + id
+		return model.GitHubAdvisoryURL + id
 	}
 	if url := model.AdvisoryURL(a.URL); url != "" && !slices.ContainsFunc(a.IDs, func(id string) bool { return model.NVDURL(id) == url }) {
 		return url

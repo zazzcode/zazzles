@@ -188,6 +188,10 @@
           "description": "The advisory reason of this candidate package.",
           "type": "string"
         },
+        "wheels_read": {
+          "description": "`wheels_read` marks a PyPI record read by a build that captures the wheel tags of its releases.",
+          "type": "boolean"
+        },
         "publish_times_read": {
           "description": "`publish_times_read` marks a record read by a build that captures release publish times.",
           "type": "boolean"
@@ -217,6 +221,13 @@
         "artifact": {
           "description": "The artifact of this candidate release.",
           "type": "string"
+        },
+        "wheels": {
+          "description": "Python and ABI tags of a PyPI release with wheels only for some Pythons or systems, such as `cp311-cp311` or `cp39-abi3`. Absent when a wheel serves every Python 3 and when the release has no wheel.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "ineligible": {
           "description": "The ineligible of this candidate release.",

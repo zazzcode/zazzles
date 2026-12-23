@@ -77,6 +77,9 @@ type PythonMarkers struct {
 	Version  string `json:"version"`
 	Platform string `json:"platform"`
 	Machine  string `json:"machine"`
+	// Measured is the application's own Python release from --runtime-evidence. Markers are evaluated for it
+	// instead of Version, which is the audit tool's interpreter.
+	Measured string `json:"measured,omitempty"`
 }
 
 // Tool identifies the package manager that provided the evidence.
@@ -190,6 +193,18 @@ type Advisory struct {
 // ID is the advisory's primary identifier: the first GHSA ID in IDs, else the first CVE, else
 // the first entry. It is derived, never stored, and written to findings.json as `id`.
 func (a Advisory) ID() string { return PrimaryAdvisoryID(a.IDs) }
+
+// GitHubAdvisoryURL starts the page of an advisory in the GitHub Advisory Database.
+const GitHubAdvisoryURL = "https://github.com/advisories/"
+
+// ShownID is the identifier a reader sees. It is ID, unless the advisory's link names another of
+// its IDs: the record whose own range holds the installed version. Results are matched by ID only.
+func (a Advisory) ShownID() string {
+	if id, ok := strings.CutPrefix(a.URL, GitHubAdvisoryURL); ok && slices.Contains(a.IDs, id) {
+		return id
+	}
+	return a.ID()
+}
 
 // PrimaryAdvisoryID picks the first GHSA ID, else the first CVE, else the first entry.
 func PrimaryAdvisoryID(ids []string) string {

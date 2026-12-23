@@ -14,6 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/osvscanner"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pipaudit"
+	"github.com/zazzcode/zazzles/audit/internal/parse/python"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -100,7 +101,7 @@ func (b *bundle) runPython(project int, target string, env Env, stderr io.Writer
 			tool = run.CheckTool(env.Context, env.vars, p.Project.Tool.Name, target, dir, "", timeout)
 			checked = true
 			if tool.Supports() {
-				p.Project.Tool.Version, p.Project.Markers = tool.Version, tool.Markers
+				p.Project.Tool.Version, p.Project.Markers = tool.Version, b.withMeasuredPython(p.Project.Dir, tool.Markers)
 				if !tool.Tested {
 					b.projectLimit(*p, p.Project.Tool.Name+" "+tool.Version+" is untested")
 				}
@@ -116,6 +117,50 @@ func (b *bundle) runPython(project int, target string, env Env, stderr io.Writer
 		toolDiagnostic(stderr, result.Stderr)
 		b.savePythonPass(project, index, result)
 	}
+}
+
+// withMeasuredPython adds the application's own Python release to the audit tool's markers, when
+// the runtime evidence names exactly one for the project.
+func (b *bundle) withMeasuredPython(dir string, markers *model.PythonMarkers) *model.PythonMarkers {
+	measured := ""
+	for _, o := range b.observed {
+		if o.Project != dir || o.Runtime != "python" || o.Version == measured {
+			continue
+		}
+		if measured != "" {
+			return markers
+		}
+		measured = o.Version
+	}
+	if markers == nil || measured == "" {
+		return markers
+	}
+	bound := *markers
+	bound.Measured = measured
+	return &bound
+}
+
+// leftOutForMeasured lists the packages that the measured Python installs and that pip-audit,
+// which reads the markers for its own interpreter, left out.
+func (b bundle) leftOutForMeasured(p projectRun) []string {
+	markers := p.Project.Markers
+	if markers == nil || markers.Measured == "" {
+		return nil
+	}
+	var out []string
+	for _, entry := range p.Python {
+		if entry.Pass == nil || entry.Snapshot == nil {
+			continue
+		}
+		audited := pipaudit.Listed(b.Raw[entry.Pass.Input.Path])
+		for _, pin := range python.FlatEntries(entry.Source, b.Raw[entry.Snapshot.Path]) {
+			if active, known := python.MarkerActive(pin.Marker, markers); (active || !known) && !audited[pin.Name] {
+				out = append(out, pin.Name+" "+pin.Version)
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func (b *bundle) ingestPython(project int, target string, bindings, versions map[string]string) {
@@ -194,6 +239,10 @@ func (b bundle) pythonLibraries(p projectRun) ([]model.Library, []model.PythonIn
 	if len(skipped) != 0 {
 		limits = append(limits, model.UnauditedLinesText(skipped))
 	}
+	if names := b.leftOutForMeasured(p); len(names) != 0 {
+		limits = append(limits, fmt.Sprintf("pip-audit ran on Python %s and left out packages that the measured Python %s installs. They were not audited: %s",
+			p.Project.Markers.Version, p.Project.Markers.Measured, model.CleanText(strings.Join(names, ", "))))
+	}
 	var err error
 	if len(reasons) != 0 {
 		err = errors.New(strings.Join(reasons, "; "))
@@ -251,7 +300,8 @@ func validPythonRuns(i int, project projectRun, m manifest) bool {
 		return false
 	}
 	if p.Markers != nil && (p.Tool.Name != run.PipAudit ||
-		slices.ContainsFunc([]string{p.Markers.Version, p.Markers.Platform, p.Markers.Machine}, model.HasFilePath)) {
+		slices.ContainsFunc([]string{p.Markers.Version, p.Markers.Platform, p.Markers.Machine}, model.HasFilePath) ||
+		p.Markers.Measured != "" && !model.IsVersion(p.Markers.Measured)) {
 		return false
 	}
 	seen := map[string]bool{}

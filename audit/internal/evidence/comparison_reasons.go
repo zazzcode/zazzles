@@ -55,7 +55,7 @@ var inconclusiveNeeds = map[string]need{
 	compare.ReasonAfterGraphIncomplete:         needGraph,
 	compare.ReasonBeforeUnitUnknown:            needUnitStatus,
 	compare.ReasonAfterUnitUnknown:             needUnitStatus,
-	compare.ReasonEnvironmentChanged:           needEnvironment,
+	compare.ReasonEnvironmentChanged:           needRuntimeStep,
 	compare.ReasonEnvironmentUnobserved:        needEnvironment,
 	compare.ReasonPublisherIncomplete:          needPublisher,
 	compare.ReasonFirstStepIncomplete:          needRuntimeStep,

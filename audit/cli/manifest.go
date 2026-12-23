@@ -172,6 +172,8 @@ type bundle struct {
 	usageExclude []string
 	// memberLocks are the member lockfiles discovery excluded, captured by captureLockDrift.
 	memberLocks []run.MemberLock
+	// observed holds the runtime evidence of a live run.
+	observed []model.RuntimeObservation
 	// yarnReleaseAge is the release age prepareYarn read from .yarnrc.yml, by project index, so
 	// captureCopyDeclarations saves the policy whose limits the findings state without reading
 	// the settings again. It is not saved.

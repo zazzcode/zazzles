@@ -21,6 +21,23 @@ type dependency struct {
 	} `json:"vulns"`
 }
 
+// Listed names every package the report says was audited.
+func Listed(raw []byte) map[string]bool {
+	var report struct {
+		Dependencies []dependency `json:"dependencies"`
+	}
+	names := map[string]bool{}
+	if json.Unmarshal(raw, &report) != nil {
+		return names
+	}
+	for _, d := range report.Dependencies {
+		if d.Skip == "" {
+			names[model.PythonPackage(d.Name)] = true
+		}
+	}
+	return names
+}
+
 // Read returns valid records even when another dependency could not be audited.
 func Read(raw []byte, scope string) ([]model.Library, error) {
 	var report struct {

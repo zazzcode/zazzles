@@ -544,6 +544,12 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 			}
 			graph := python.CopyGraph(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest, declarations.Workspaces,
 				declarations.PublicDefaults, p.Markers, entry.Scope)
+			for _, pin := range python.FlatEntries(entry.Source, b.Raw[entry.Snapshot.Path]) {
+				if sp.Listed == nil {
+					sp.Listed = map[string]bool{}
+				}
+				sp.Listed[pin.Name] = true
+			}
 			for location, node := range graph.Nodes {
 				merged.Nodes[path.Join(entry.Source)+"|"+location] = node
 			}

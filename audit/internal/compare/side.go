@@ -55,6 +55,8 @@ type Project struct {
 	EdgesAvailable bool
 	Records        []Record
 	Findings       Evidence
+	// Listed names every package a flat Python input lists, also one whose marker leaves it out.
+	Listed map[string]bool
 	// Provided lists package names another locked package replaces or provides (Composer).
 	Provided []string
 	// PublisherClear reports that this side checked the publisher of a package and that its

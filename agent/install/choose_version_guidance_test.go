@@ -22,8 +22,9 @@ func TestInstallCooldown(t *testing.T) {
 	eachInstalledCopy(t, func(t *testing.T, read func(string) string) {
 		card := read("cooldown.md")
 		assertPhrases(t, "cooldown.md", card, "24 hours, or longer when the project sets a longer one", "every command that you run",
-			"`--before time`", "`minimumreleaseage: 1440`", "`npmpreapprovedpackages`", "`policy.cooldown.ignore`", "`--uploaded-prior-to time`",
-			"none may be younger than the limit")
+			"`--before time`", "`minimumreleaseage: 1440`", "`yarn_npm_preapproved_packages=name@version`", "`--min-release-age-exclude=name`", "`policy.cooldown.ignore`", "`--uploaded-prior-to time`",
+			"none may be younger than the limit", "for python and composer, audit applies none", "these settings replace it",
+			"none of them may be younger than the limit", "write that one in place of 24 hours")
 		assertOrder(t, "young fix", flat(card), "if an older release fixes the weakness too, use that one", "names this version as the fixed one",
 			"new install scripts", "throwaway container without passwords or keys", "do not open a draft with this version",
 			"separate draft with only this change", "put nothing on top of it", "never the whole limit", "\"not fixed, and why\"",
@@ -41,7 +42,8 @@ func TestInstallVersionCorrections(t *testing.T) {
 				"`action.edits_more`", "without a command never means that there is nothing to do"},
 			"ecosystems/pnpm.md": {"11.25.0 and 12.23.0", "for every pnpm row", "from a capture by an older audit", "set a temporary [override]",
 				"only if the target stays without the override and no other package moved"},
-			"ecosystems/yarn.md":     {"from the yarn commands, commit only `package.json` and `yarn.lock` files"},
+			"ecosystems/yarn.md":     {"from the yarn commands, commit only `package.json` and `yarn.lock` files", "[cooldown period](../cooldown.md)"},
+			"recovery.md":            {"if only the base moved, first check whether the [audited commit still counts]"},
 			"ecosystems/composer.md": {"`composer validate --strict --no-check-publish`", "first on the unchanged base"},
 			"ecosystems/npm.md":      {"`npm install-scripts approve name`"},
 			"recommendations.md":     {"use the group's target"},

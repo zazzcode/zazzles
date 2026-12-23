@@ -45,8 +45,8 @@ license, even with `--no-check-publish`.
 5. The user pages describe each rule. `TestRemediationRulePages`.
 
 Tried: the pnpm steps on 11.25.0 and 12.23.0 with a workspace in which one range already admits the target; the limit
-with npm 12, pnpm 11 and 12, Yarn 4.12, Composer 2.11 and pip 26; the exception for one version with pnpm, Yarn and Composer. Not proved here: that an agent
-follows the cards.
+with npm 12, pnpm 11 and 12, Yarn 4.12, Composer 2.11 and pip 26; the exception for one
+version with pnpm, Yarn and Composer, and for one package with npm 12. Not proved here: that an agent follows the cards.
 
 ## 6. Out of scope
 

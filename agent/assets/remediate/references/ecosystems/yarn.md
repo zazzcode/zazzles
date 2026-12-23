@@ -86,7 +86,7 @@ Do this only for a Yarn project that inspect admitted (see
 5. Verify as for npm: capture Audit on the trial commit, run `outcome` on both
    inventory requests, reconcile with `audit compare` and check that only the
    row's package moved. Check the landed version against the row's target and
-   the project's release-age policy, as for an npm refresh row. Audit saves one
+   the [cooldown period](../cooldown.md), as for an npm refresh row. Audit saves one
    detector pass for a Yarn project, with scope `all`; intake and the comparison
    accept it for both scopes.
 6. With a frozen feed, `verify` and, when every association is cleared,

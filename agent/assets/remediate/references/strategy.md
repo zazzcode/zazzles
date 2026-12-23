@@ -72,6 +72,7 @@ Record for each candidate:
   where it is recorded, otherwise from the publisher's policy. Write "unknown"
   if there is none.
 - **Findings:** what it clears, what it leaves, and which overrides it still needs.
+  Include its [publisher's advisories](publisher-advisories.md).
 - **Impact:** the breaking changes of every major version crossed, matched
   against the callers in this repository; runtime and peer changes; other
   packages that must move. Use the list from

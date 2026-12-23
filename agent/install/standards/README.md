@@ -66,10 +66,10 @@ working if Zazzles is removed; the files here stay.
 
 ## Upgrades
 
-An upgrade adds starter files that are missing and never changes a file that
-already exists here, edited or not. When it adds a starter beside an index
-you already have, it lists the new file and asks you to review the routes.
-Add the route yourself. Verify, rollback and remove leave this folder as it
+An upgrade adds starter files that are missing. It updates a file only when it
+still has an earlier starter text, and never changes a file that you edited.
+When it adds a starter beside an index that you edited, it lists the new file
+and asks you to review the routes. Add the route yourself. Verify, rollback and remove leave this folder as it
 is. To retire a topic starter, remove its entry from the index. To stop
 using a preference, set it back to `Not decided`.
 

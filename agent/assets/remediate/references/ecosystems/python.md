@@ -34,8 +34,8 @@ example, Flask reads `.env` files only when python-dotenv is installed.
 
 Do this only when the [runtime card](../runtimes.md) asks for an upgrade.
 
-1. Install the old packages on the new Python version first. Start the application and
-   run the tests.
+1. Install the old packages on the new Python version first. Start the application
+   [safely](../behavior.md#run-the-application-safely) and run the tests.
 2. Move only the packages that fail there, and record why for each.
 3. If the old packages cannot be installed there at all, record that. Move just those
    that fail together with the runtime.
@@ -54,11 +54,16 @@ complete one.
      version, that list is complete and needs no new file. Go on with the next list.
    - Otherwise the result is the full list. Put `dev` in the name of the file for
      development, such as `requirements-dev.lock.txt`: Audit reads the scope from the name.
+   Before the first change, install each list once in the same way on the old Python
+   version, and save its `pip freeze` with the run records. If that version can no longer be
+   installed, say so. The first Audit run counted only the listed packages: write that in
+   the overview, with the number of packages that the full list added.
 2. Audit each full list before and after the upgrades. Audit reads exact versions from a
    file such as `requirements.txt` or `requirements.lock.txt`. It does not check a file
    that is only named with `-c`.
 3. Commit each full list, with exact versions, as a separate generated file. The team's
-   own list stays as it is and stays readable. Follow the project's own lockfile tool if
+   own list stays as it is and stays readable. The full lists get a draft of their own,
+   after the runtime draft, and the package upgrades build on it. Follow the project's own lockfile tool if
    it has one.
 4. Say at the top of the generated file and in the PR how it is made and used. Let the
    image and CI install from it, so that Audit checks what is installed.

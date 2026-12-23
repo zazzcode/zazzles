@@ -1,3 +1,5 @@
+# Work with Zazzles begins with step 0, before any audit, scan or repair:
+# ../docs/remediation/references/prepare-text.md. No standard switches it off.
 # Paths are relative to the repository root. Activities apply across paths.
 # File names are relative to this index.
 standards:

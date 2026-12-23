@@ -201,8 +201,8 @@ func TestInstallInvestigationTriageRecord(t *testing.T) {
 				"isolation rules above still apply", "only scan evidence, source, project standards and ordinary behavior tests",
 				"protected controls remain regression controls", "a missing finding or a zero count closes nothing")
 			requirePhrases(t, "isolation", normalizedGuide(body),
-				"keep answer keys, expected findings, prior solutions and evaluator hints out of planning, design and implementation",
-				"separate evaluator", "restart in a fresh context")
+				"keep lists of planted flaws and earlier solutions out of planning, design and implementation",
+				"if an implementer has read one", "restart in a fresh context")
 			_, review, _ := strings.Cut(body, "### `investigate`")
 			review, _, _ = strings.Cut(review, "\n### ")
 			requirePhrases(t, "investigation review", normalizedGuide(review),

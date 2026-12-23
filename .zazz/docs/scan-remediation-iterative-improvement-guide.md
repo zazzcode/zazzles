@@ -24,7 +24,7 @@ evaluation material and application-specific assumptions behind.
 
 | Stage | What to retain before moving on |
 |---|---|
-| Prepare the text ([step 0](../../docs/agent/running-a-remediation.md#step-0-prepare-the-projects-text)) | One text-only commit in your own copy, with the README note, made and checked by agents that do no remediation. Keep its diff away from repair agents |
+| Prepare the text ([step 0](../../docs/agent/running-a-remediation.md#step-0-prepare-the-projects-text)) | One text-only commit in your own copy, made and checked by agents that do no remediation. Keep its diff away from repair agents |
 | Establish the baseline | The commit and tree of step 0, before any repair, verified setup, full authorized capture, paid decisions where required and the bound work list for every reported caller |
 | Iterate on a repair | One route or resolver, original work IDs, a failing behavior check, the smallest supported edit, a passing retest and a comparable focused rescan |
 | Correct a tool gap | Generic failing regression, reviewed Zazzles commit and draft PR, rebuilt tools, verified framework refresh and a comparison on unchanged inputs |

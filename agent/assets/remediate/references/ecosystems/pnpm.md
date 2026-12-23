@@ -46,7 +46,8 @@ nothing and hold the row. Keep install scripts off while you change versions.
    Then show the version that the application loads.
 7. **Clean installs.** In a fresh clone, run `pnpm install --frozen-lockfile`,
    with the project's own script settings, and the project's checks. In a second
-   one, add `--prod`. Then capture Audit again.
+   one, add `--prod`. Then capture Audit again. If the tool can do it, also
+   [list what the install put on disk](npm.md#check-the-installed-graph).
 
 ## Overrides
 

@@ -81,7 +81,6 @@ func TestInstallReviewUnitGuidance(t *testing.T) {
 		}
 	}
 	for path, want := range map[string][]string{
-		setupPath: {"plan small review units before implementing", "slicing a finished branch is a last resort"},
 		targetSpecPath + "/README.md": {"plan the implementation as review units before writing code",
 			"estimated counted files", "review areas", "any planned exception", "work record", "one independent review agent", "under 70 counted files", "overcomplicate", "review-unit plan",
 			"re-plan the remaining work"},

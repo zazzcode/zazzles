@@ -198,6 +198,7 @@ Specifications live in [`audit/`](audit/README.md).
 | 108 | [Review-fix loop for pull requests](agent/pr-review-fix-loop.md) | One skill that takes a draft through review passes and fixes until it is ready for the owner, and pull request skills that work without questions | 2026-12-23 | In review |
 | 109 | [Choose a safe version and prove it is used](agent/choose-version.md) | Parents before forced versions, the cooldown period, the lockfile check, and corrections in the package manager cards | 2026-12-23 | In progress |
 | 110 | [Replace a package that has no safe version](agent/replace-library.md) | Own code for the used part first, then another package, otherwise not fixed | 2026-12-23 | In progress |
+| 111 | [Organize the installed skill and standards](agent/skill-index.md) | One index of all cards, step 0 first, a stronger model when stuck, shorter standards, new preferences | 2026-12-23 | In progress |
 | 113 | [Starter files on an update of the installation](agent/starter-file-updates.md) | The installer renews a starter file that nobody changed and names each file it keeps; the install guide keeps private files out of container images; the message of a full review log says what an unattended agent does | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>

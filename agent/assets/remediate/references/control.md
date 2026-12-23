@@ -1,5 +1,7 @@
 # Control interface
 
+Finish [step 0](prepare-text.md) before the first command on a capture or a report.
+
 Run the target-local `./.zazzles/bin/remediate` with the following arguments.
 Use private storage for inputs and outputs, separate from the journal directory.
 Read JSON results, including qualification and holds. A successful command can

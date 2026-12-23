@@ -40,11 +40,15 @@ type Confirmations map[string]map[Template][]int
 //     left another installed version of the same name alone; the tree passes the gate.
 //   - remove, run on 2026-12-08 (npm 12.2.0, pnpm 12.23.0): npm uninstall and pnpm remove each
 //     dropped the declaration from the manifest and its copy from the lockfile and left the
-//     other dependencies locked, with no request beyond the local stub. A workspace member's
-//     pnpm --filter form was not exercised.
-//   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
-//     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
+//     other dependencies locked, with no request beyond the local stub.
+//   - pnpm 12: install passed (pnpm add writes the exact target as the declared range; pnpm 11 keeps
+//     the declared caret). override
 //     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
+//   - pnpm 11 and 12, run on 2026-12-22 (pnpm 11.25.0 and 12.23.0): install, remove and
+//     refresh passed, in a single project and in a workspace: the root (-w), one member
+//     (--filter) and a refresh of every member (-r). Refresh needs --no-save: without it pnpm
+//     update rewrote a declared dependency's range in package.json. override is unverified on
+//     both: pnpm 11 also ignores overrides in package.json.
 //
 // The yarn row is keyed on the Yarn line, not the tool version, and follows the recorded runs of
 // real Yarn 1.22.22 and Yarn 4.19.0 (audit/testdata/yarn-commands/confirmations.json, written by
@@ -54,7 +58,7 @@ type Confirmations map[string]map[Template][]int
 // dependencies. Yarn has no version-scoped resolutions key.
 var confirmed = Confirmations{
 	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
-	"pnpm": {TemplateInstall: {12}, TemplateRemove: {12}},
+	"pnpm": {TemplateInstall: {11, 12}, TemplateRefresh: {11, 12}, TemplateRemove: {11, 12}},
 	"yarn": {TemplateInstall: {1, 4}, TemplateRemove: {1, 4}, TemplateOverride: {1, 4}, TemplateRefresh: {4}},
 }
 
@@ -209,8 +213,11 @@ func (cc commandContext) refreshCommand(names []string) ([]string, string) {
 	slices.Sort(valid)
 	valid = slices.Compact(valid)
 	args := []string{cc.tool, "update"}
-	if cc.tool == "pnpm" && cc.workspace {
-		args = append(args, "-r")
+	if cc.tool == "pnpm" {
+		if cc.workspace {
+			args = append(args, "-r")
+		}
+		args = append(args, "--no-save")
 	}
 	return []string{strings.Join(append(args, valid...), " ")}, ""
 }

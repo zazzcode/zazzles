@@ -338,7 +338,7 @@ func TestDigestCommands(t *testing.T) {
 	if got, _ := npm12.refreshCommand([]string{"zz-b", "zz-a.js", "zz-b", "@zz-scope/c"}); !slices.Equal(got, []string{"npm update @zz-scope/c zz-a.js zz-b"}) {
 		t.Errorf("refresh %v", got)
 	}
-	if got, _ := cc("pnpm", "12.23.0", true, allConfirmed).refreshCommand([]string{"zz-b"}); !slices.Equal(got, []string{"pnpm update -r zz-b"}) {
+	if got, _ := cc("pnpm", "12.23.0", true, allConfirmed).refreshCommand([]string{"zz-b"}); !slices.Equal(got, []string{"pnpm update -r --no-save zz-b"}) {
 		t.Errorf("pnpm workspace refresh %v", got)
 	}
 	got, _ := npm12.overrideCommands([][2]string{{"zz-a.js", "1.0.1"}, {"@zz-scope/c", "2.0.0"}, {"bad name!", "1.0.0"}})
@@ -349,14 +349,26 @@ func TestDigestCommands(t *testing.T) {
 	if want := []string{"pnpm pkg set 'pnpm.overrides[zz-a.js]=1.0.1'", "pnpm install --lockfile-only"}; !slices.Equal(got, want) {
 		t.Errorf("pnpm override %v", got)
 	}
-	// The recorded table: npm 12 templates and the pnpm 12 install template are confirmed;
-	// pnpm 12 refresh and override are not.
-	pnpmRecorded := cc("pnpm", "12.23.0", false, confirmed)
-	if _, reason := pnpmRecorded.refreshCommand([]string{"zz-a"}); reason != commandUnverified {
-		t.Errorf("pnpm refresh reason %q", reason)
+	// The recorded table: the pnpm 11 and 12 install, refresh and remove templates are
+	// confirmed; override is not, and neither is any template on pnpm 10.
+	for _, version := range []string{"11.25.0", "12.23.0"} {
+		pnpm := cc("pnpm", version, false, confirmed)
+		s := subject{name: "zz-a", section: "dependencies", declared: "^1.0.0", manifest: "package.json"}
+		if got, reason := pnpm.installCommand(&s, "1.2.0", "."); !slices.Equal(got, []string{"pnpm add zz-a@1.2.0"}) {
+			t.Errorf("pnpm %s install %v %q", version, got, reason)
+		}
+		if got, reason := pnpm.removeCommand(&s, "."); !slices.Equal(got, []string{"pnpm remove zz-a"}) {
+			t.Errorf("pnpm %s remove %v %q", version, got, reason)
+		}
+		if got, reason := pnpm.refreshCommand([]string{"zz-a"}); !slices.Equal(got, []string{"pnpm update --no-save zz-a"}) {
+			t.Errorf("pnpm %s refresh %v %q", version, got, reason)
+		}
+		if _, reason := pnpm.overrideCommands([][2]string{{"zz-a", "1.0.0"}}); reason != commandUnverified {
+			t.Errorf("pnpm %s override reason %q", version, reason)
+		}
 	}
-	if _, reason := pnpmRecorded.overrideCommands([][2]string{{"zz-a", "1.0.0"}}); reason != commandUnverified {
-		t.Errorf("pnpm override reason %q", reason)
+	if _, reason := cc("pnpm", "10.9.0", false, confirmed).refreshCommand([]string{"zz-a"}); reason != commandUnverified {
+		t.Errorf("pnpm 10 refresh reason %q", reason)
 	}
 	// manifest_edit follows the table through the builder.
 	f := newFixture(t)

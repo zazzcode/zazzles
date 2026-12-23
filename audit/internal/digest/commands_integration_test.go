@@ -259,3 +259,106 @@ func TestTemplatesIntegration(t *testing.T) {
 		})
 	}
 }
+
+// TestPnpmWorkspaceTemplatesIntegration runs the pnpm templates in a workspace: each command
+// changes only the manifest of the declaration it names, a refresh changes none and moves only
+// the packages it names, and the lockfile still agrees with every manifest.
+func TestPnpmWorkspaceTemplatesIntegration(t *testing.T) {
+	r := newStubRegistry(t)
+	env := isolated(t, t.TempDir(), r)
+	version := toolVersion(t, "pnpm", env)
+	t.Logf("pnpm %s", version)
+	cc := commandContext{tool: "pnpm", version: version, workspace: true, confirmations: confirmed}
+	for _, name := range []string{"zz-child", "zz-lib", "zz-tool", "zz-still"} {
+		r.publish(name, stubRelease{version: "1.0.0"})
+	}
+	r.publish("zz-parent", stubRelease{version: "1.0.0", deps: map[string]string{"zz-child": "^1.0.0", "zz-still": "^1.0.0"}})
+	files := map[string]string{
+		"pnpm-workspace.yaml":     "packages:\n  - apps/*\n",
+		"package.json":            `{"name":"zz-root","version":"1.0.0","private":true,"dependencies":{"zz-lib":"^1.0.0"},"devDependencies":{"zz-tool":"1.0.0"}}` + "\n",
+		"apps/one/package.json":   `{"name":"zz-one","version":"1.0.0","private":true,"dependencies":{"zz-lib":"^1.0.0","zz-parent":"1.0.0"},"devDependencies":{"zz-tool":"1.0.0"}}` + "\n",
+		"apps/other/package.json": `{"name":"zz-other","version":"1.0.0","private":true,"dependencies":{"zz-lib":"^1.0.0","zz-parent":"1.0.0"}}` + "\n",
+	}
+	base := filepath.Join(t.TempDir(), "zz-app")
+	write := func(dir, name string, body []byte) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), body, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, body := range files {
+		write(base, name, []byte(body))
+	}
+	if !runIn(t, base, env, "pnpm install") {
+		t.Fatal("initial install failed")
+	}
+	for _, name := range []string{"zz-child", "zz-lib", "zz-tool", "zz-still"} {
+		r.publish(name, stubRelease{version: "1.0.1"})
+	}
+	const root, one = "package.json", "apps/one/package.json"
+	command := func(lines []string, reason string) []string {
+		t.Helper()
+		if reason != "" {
+			t.Errorf("no command on pnpm %s: %s", version, reason)
+		}
+		return lines
+	}
+	lib := func(manifest string) *subject {
+		return &subject{name: "zz-lib", section: "dependencies", declared: "^1.0.0", manifest: manifest}
+	}
+	tool := func(manifest string) *subject {
+		return &subject{name: "zz-tool", section: "devDependencies", declared: "1.0.0", manifest: manifest}
+	}
+	for _, tc := range []struct {
+		name     string
+		commands []string
+		edited   string // the one manifest that may change, or "" for none
+		has, not string // text of that manifest afterwards
+		versions map[string][]string
+	}{
+		{"install at the root", command(cc.installCommand(lib(root), "1.0.1", ".")), root, `"zz-lib":"1.0.1"`, "", map[string][]string{"zz-lib": {"1.0.0", "1.0.1"}, "zz-still": {"1.0.0"}}},
+		{"install in a member", command(cc.installCommand(lib(one), "1.0.1", ".")), one, `"zz-lib":"1.0.1"`, "", map[string][]string{"zz-lib": {"1.0.0", "1.0.1"}, "zz-still": {"1.0.0"}}},
+		{"install dev in a member", command(cc.installCommand(tool(one), "1.0.1", ".")), one, `"zz-tool":"1.0.1"`, "", map[string][]string{"zz-tool": {"1.0.0", "1.0.1"}, "zz-still": {"1.0.0"}}},
+		{"remove at the root", command(cc.removeCommand(tool(root), ".")), root, `"zz-lib"`, `"zz-tool"`, map[string][]string{"zz-tool": {"1.0.0"}}},
+		{"remove in a member", command(cc.removeCommand(tool(one), ".")), one, `"zz-parent"`, `"zz-tool"`, map[string][]string{"zz-tool": {"1.0.0"}}},
+		{"refresh", command(cc.refreshCommand([]string{"zz-child", "zz-lib"})), "", "", "", map[string][]string{"zz-child": {"1.0.1"}, "zz-lib": {"1.0.1"}, "zz-tool": {"1.0.0"}, "zz-still": {"1.0.0"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "zz-app")
+			for name := range files {
+				write(dir, name, read(t, filepath.Join(base, name)))
+			}
+			write(dir, "pnpm-lock.yaml", read(t, filepath.Join(base, "pnpm-lock.yaml")))
+			for _, line := range tc.commands {
+				if !runIn(t, dir, env, line) {
+					t.Fatalf("command failed: %s", line)
+				}
+			}
+			for name := range files {
+				after := read(t, filepath.Join(dir, name))
+				// pnpm 11 keeps a caret range, pnpm 12 writes the exact target.
+				text := bytes.ReplaceAll(after, []byte(`"^1.0.1"`), []byte(`"1.0.1"`))
+				if changed := !bytes.Equal(after, read(t, filepath.Join(base, name))); changed != (name == tc.edited) {
+					t.Errorf("%s changed = %v after %v", name, changed, tc.commands)
+				}
+				if name == tc.edited && (!bytes.Contains(text, []byte(tc.has)) || tc.not != "" && bytes.Contains(after, []byte(tc.not))) {
+					t.Errorf("%s after %v:\n%s", name, tc.commands, after)
+				}
+			}
+			for name, want := range tc.versions {
+				if got := installedVersions(t, "pnpm", filepath.Join(dir, "pnpm-lock.yaml"), name); !slices.Equal(got, want) {
+					t.Errorf("installed %s %v, want %v", name, got, want)
+				}
+			}
+			if !runIn(t, dir, env, "pnpm install --frozen-lockfile") {
+				t.Error("the lockfile does not agree with the manifests")
+			}
+			if len(r.foreign) > 0 {
+				t.Fatalf("%d requests reached an address other than the stub", len(r.foreign))
+			}
+		})
+	}
+}

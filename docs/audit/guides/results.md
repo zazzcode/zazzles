@@ -189,7 +189,7 @@ Audit prints commands only for templates confirmed by a manual integration check
 | Tool | Verified templates |
 |---|---|
 | npm 12 | `npm install`, `npm update`, `npm uninstall` and version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'` |
-| pnpm 12 | `pnpm add` and `pnpm remove` |
+| pnpm 11 and 12 | `pnpm add`, `pnpm update --no-save` and `pnpm remove`, also for the root and one member of a workspace |
 
 If an action has no command, check `action.command_reason` in the
 [dependency record](../reference/records.md#digest-and-dependency-records)

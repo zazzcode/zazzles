@@ -145,6 +145,9 @@ What a policy compares:
 
 - **Roles.** Evidence must exist for the roles of the record, of the selected components and of the policy itself. A missing role
   is a blocking gap.
+  The control flow of a JavaScript record comes from the handler of its entry, and under a `function` entry from the body of the function (`functionBody` in
+  `langjs/function_claims.go`), when every statement of it is followed. A template record and a query with a driver contract (`langjs/checks.go`) do not get
+  it under a `function` entry, so they stay in Review.
 - **Answers against facts.** An answer that contradicts a recorded fact gives Review with a gap whose kind ends in
   `answers_inconsistent` or that names the conflict, such as `bound_parameters_only`.
 - **One unsafe path is enough for Confirmed vulnerability; Protected needs all paths.** Command, path, SSRF, code and redirect judge each path

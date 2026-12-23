@@ -76,6 +76,9 @@ func (p ProjectHeader) uncounted() bool {
 // LeftOut reports whether counts of installed copies say nothing about the project.
 func (p ProjectHeader) LeftOut() bool { return p.uncounted() || p.NothingChecked() }
 
+// notCounted reports whether a zero for the project's copies would not be a count.
+func (p ProjectHeader) notCounted() bool { return p.State == stateNoCopies || p.LeftOut() }
+
 // NothingChecked reports whether the project was requested, was not audited and has no advisory
 // from a part of its inputs, so a zero for it is not a count.
 func (p ProjectHeader) NothingChecked() bool {
@@ -461,7 +464,7 @@ func (h Header) uncountedLine() string {
 func (h Header) uncountedClauses() string {
 	var clauses []string
 	for _, p := range h.Projects {
-		if p.State != stateNoCopies || p.Reason == "not_requested" {
+		if !p.notCounted() || p.Reason == "not_requested" {
 			continue
 		}
 		clause := projectNames([]ProjectHeader{p})
@@ -475,7 +478,7 @@ func (h Header) uncountedClauses() string {
 			clause += ": no known advisories"
 		}
 		clause += ", copies not counted"
-		if model.NodeEcosystem(p.Ecosystem) {
+		if model.NodeEcosystem(p.Ecosystem) && p.Reason != "" {
 			clause += " (" + codeText(p.Reason) + ")"
 		}
 		if !slices.Contains([]string{"", "audited"}, p.outcome.status) {

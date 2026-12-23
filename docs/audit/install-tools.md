@@ -42,7 +42,7 @@ Homebrew's shared folder, such as `/opt/homebrew/bin`, is often writable for a g
 does not use a tool there, although your shell does. `audit tools` says "it is installed, but not
 used because other accounts can write to its folder", and names the folder on standard error.
 Installing the tool again with Homebrew does not help. **Do not change the rights of Homebrew's
-folder.** Choose one of these instead.
+folder.** Choose one of these instead. With a source checkout, write `./bin/audit` for `audit`.
 
 ### Use the tool's own folder
 
@@ -64,7 +64,8 @@ export PATH="$HOME/audit-tools:$PATH"
 audit tools
 ```
 
-- **Copy** a tool that is a single file, such as Composer or OSV-Scanner. Copy it again to update it.
+- **Copy** a tool that is a single file, such as Composer or OSV-Scanner. To update the copy, copy the
+  new file by its full path, such as `"$(brew --prefix)/bin/composer"`: `command -v` now finds the copy.
 - **Link** a program that needs its other files, such as PHP.
 - **pip-audit** needs its Python packages. Use a virtual environment. If your shell creates files that
   a group can write to, run `umask 022` first:

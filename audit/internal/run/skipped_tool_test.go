@@ -46,6 +46,8 @@ func TestSkippedToolIsExplained(t *testing.T) {
 	}
 	shared, cellar := folder("shared", 0o775), folder("cellar/composer", 0o755)
 	link(tool(cellar, Composer, "exit 9", 0o755), filepath.Join(shared, Composer))
+	renamed := folder("renamed", 0o775)
+	link(tool(cellar, "composer.phar", "exit 9", 0o755), filepath.Join(renamed, Composer))
 	copied := folder("copied", 0o775)
 	tool(copied, Composer, "exit 9", 0o755)
 	loose := folder("loose", 0o755)
@@ -57,6 +59,7 @@ func TestSkippedToolIsExplained(t *testing.T) {
 	for _, tc := range []struct{ name, path, why, stderr, own string }{
 		{"shared folder with links", shared, "other accounts can write to its folder", "found in " + shared + ",", cellar},
 		{"shared folder with the file", copied, "other accounts can write to its folder", "found in " + copied + ",", ""},
+		{"shared folder with a link to another name", renamed, "other accounts can write to its folder", "found in " + renamed + ",", ""},
 		{"file that others can change", loose, "other accounts can change its file", "found in " + loose + ",", ""},
 		{"inside the project", project, "it is inside the audited project", "found in " + project + ",", ""},
 		{"not installed", plain, "", "", ""},
@@ -85,17 +88,51 @@ func TestSkippedToolIsExplained(t *testing.T) {
 			if tc.own == "" && strings.Contains(text, "first on PATH") || tc.own != "" && !strings.HasSuffix(text, ": "+tc.own+"\n") {
 				t.Errorf("standard error %q, want folder %q", text, tc.own)
 			}
+			if tc.own != "" {
+				if path, _ := trustedTool(sysenv.Of([]string{"PATH=" + tc.own}), Composer, project); path == "" {
+					t.Errorf("the check does not accept the named folder %q", tc.own)
+				}
+			}
 		})
 	}
 	t.Run("interpreter", func(t *testing.T) {
 		tool(shared, "php", "", 0o755)
-		got := CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + cellar + ":" + shared}), Composer, project, root, "", time.Minute)
-		if !strings.HasPrefix(got.Reason, "php was not found on a trusted absolute PATH; it is installed") || !strings.Contains(string(got.Diagnostic), "php: found in "+shared) {
+		needsOther := folder("needs-other", 0o755)
+		if err := os.WriteFile(filepath.Join(needsOther, Composer), []byte("#!/usr/bin/env php\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		got := CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + needsOther + ":" + shared}), Composer, project, root, "", time.Minute)
+		if !strings.HasPrefix(got.Reason, "php was not found on a trusted absolute PATH; it is installed") || !strings.Contains(string(got.Diagnostic), "env: ") || !strings.Contains(string(got.Diagnostic), "php: found in "+shared) {
 			t.Errorf("reason %q, standard error %q", got.Reason, got.Diagnostic)
 		}
-		got = CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + cellar}), Composer, project, root, "", time.Minute)
+		got = CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + needsOther}), Composer, project, root, "", time.Minute)
 		if !strings.HasPrefix(got.Reason, "composer version check failed; ") {
 			t.Errorf("reason without php on PATH %q", got.Reason)
+		}
+		// Composer started and failed by itself: php is not the cause, and its message stays.
+		broken := folder("broken", 0o755)
+		tool(broken, Composer, "echo own message >&2; exit 9", 0o755)
+		got = CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + broken + ":" + shared}), Composer, project, root, "", time.Minute)
+		if !strings.HasPrefix(got.Reason, "composer version check failed; ") || string(got.Diagnostic) != "own message\n" {
+			t.Errorf("reason %q, standard error %q", got.Reason, got.Diagnostic)
+		}
+		tool(shared, "node", "", 0o755)
+		for name, pin := range map[string]string{"npm": "", "pnpm": "pnpm@11.25.0"} {
+			if err := os.WriteFile(filepath.Join(needsOther, name), []byte("#!/usr/bin/env node\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			got = CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + needsOther + ":" + shared, "HOME=" + root}), name, project, root, pin, time.Minute)
+			if !strings.HasPrefix(got.Reason, "node was not found on a trusted absolute PATH; it is installed") || !strings.Contains(string(got.Diagnostic), "node: found in "+shared) {
+				t.Errorf("%s: reason %q, standard error %q", name, got.Reason, got.Diagnostic)
+			}
+		}
+	})
+	t.Run("control characters", func(t *testing.T) {
+		odd := folder("odd\nline\x1b[2J", 0o775)
+		tool(odd, Composer, "exit 9", 0o755)
+		got := CheckTool(t.Context(), sysenv.Of([]string{"PATH=" + odd}), Composer, project, root, "", time.Minute)
+		if text := string(got.Diagnostic); strings.Count(text, "\n") != 1 || !strings.Contains(text, `odd\nline\x1b[2J", but not used`) {
+			t.Errorf("standard error %q", text)
 		}
 	})
 }

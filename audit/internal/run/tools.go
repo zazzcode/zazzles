@@ -7,8 +7,10 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/sysenv"
@@ -98,8 +100,8 @@ func CheckTool(ctx context.Context, vars sysenv.Vars, name, target, dir, pin str
 			tool.Reason = "packageManager pins pnpm@" + expected + ", which is not installed; run corepack install in the project; see " + installGuide
 		default:
 			tool.Reason = name + " version check failed; " + InstallHint(name, runtime.GOOS)
-			tool.explainInterpreter("node", target)
 		}
+		tool.explainInterpreter("node", target, result)
 		return tool
 	}
 	tool.Version = version
@@ -213,23 +215,39 @@ func notFound(vars sysenv.Vars, name, target string) (string, []byte) {
 	if folder == "" {
 		return reason + InstallHint(name, runtime.GOOS), nil
 	}
-	text := name + ": found in " + folder + ", but not used: " + why + ".\n"
+	text := name + ": found in " + shownPath(folder) + ", but not used: " + why + ".\n"
 	if own != "" {
-		text += "The file itself is in a folder that Audit accepts. For this command, put it first on PATH: " + own + "\n"
+		text += "The file itself is in a folder that Audit accepts. For this command, put it first on PATH: " + shownPath(own) + "\n"
 	}
 	return reason + "it is installed, but not used because " + why + "; put a folder that only you can write to first on PATH; see " +
 		installGuide + "#trusted-folders", []byte(text)
 }
 
+// exitNotFound is how env and sh end when the program they should start is not on PATH.
+const exitNotFound = 127
+
 // explainInterpreter replaces the reason of a failed version check when the program that runs
-// the tool is on PATH but not used.
-func (t *CheckedTool) explainInterpreter(name, target string) {
+// the tool could not be started because it is on PATH but not used. The tool's own standard error
+// stays.
+func (t *CheckedTool) explainInterpreter(name, target string, result Result) {
+	if result.Exit != exitNotFound {
+		return
+	}
 	if path, _ := trustedTool(t.vars, name, target); path != "" {
 		return
 	}
 	if folder, _, _ := skippedTool(t.vars, name, target); folder != "" {
-		t.Reason, t.Diagnostic = notFound(t.vars, name, target)
+		reason, text := notFound(t.vars, name, target)
+		t.Reason, t.Diagnostic = reason, slices.Concat(result.Stderr, text)
 	}
+}
+
+// shownPath quotes a folder name with characters that could change the terminal or add a line.
+func shownPath(path string) string {
+	if strings.ContainsFunc(path, func(r rune) bool { return !unicode.IsPrint(r) }) {
+		return strconv.Quote(path)
+	}
+	return path
 }
 
 func within(parent, child string) bool {

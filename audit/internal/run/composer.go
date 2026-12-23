@@ -92,7 +92,7 @@ func checkComposer(ctx context.Context, tool CheckedTool, target string) Checked
 		tool.Reason, tool.Diagnostic = version.Reason, version.Stderr
 		if tool.Reason == "" {
 			tool.Reason = "composer version check failed; " + hint
-			tool.explainInterpreter("php", target)
+			tool.explainInterpreter("php", target, version)
 		}
 		return tool
 	}

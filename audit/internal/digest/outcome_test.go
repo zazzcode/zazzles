@@ -277,6 +277,16 @@ func TestConsoleLineWithoutCopies(t *testing.T) {
 		}}.ConsoleLine(nil, "out/digest.md"),
 			"1 affected copy in computed projects (1 prod): 0 planned in 0 rows, 1 left; `a` (php): 1 advisory, copies not counted; `b` (npm) not audited; " +
 				"`c` (python): 1 advisory, copies not counted, not fully audited; `d` (yarn): no known advisories, copies not counted (companion_limit). See out/digest.md"},
+		// Copies were read, but the audit failed or no copy could be matched to the advisory.
+		{Header{Projects: []ProjectHeader{{Dir: ".", Ecosystem: "npm", State: 1, outcome: projectOutcome{status: "failed", reason: "npm audit timed out"}}}}.ConsoleLine(nil, "out/digest.md"),
+			"Not audited: `npm audit timed out`. This is not a clean result. See out/digest.md"},
+		{Header{Scope: "prod", Projects: []ProjectHeader{
+			{Dir: ".", Ecosystem: "npm", State: 1},
+			{Dir: "a", Ecosystem: "npm", State: 1, outcome: projectOutcome{status: "audited", advisories: map[string]string{"x": "high"}}},
+			{Dir: "b", Ecosystem: "php", State: stateNoCopies, outcome: projectOutcome{status: "audited"}},
+		}}.ConsoleLine(nil, "out/digest.md"),
+			"0 affected copies in computed projects (0 prod): 0 planned in 0 rows, 0 left; `a` (npm): 1 advisory, copies not counted; " +
+				"`b` (php): no known advisories, copies not counted. Development packages were not requested. See out/digest.md"},
 	} {
 		if tc.got != tc.want {
 			t.Errorf("console line:\n%s\nwant:\n%s", tc.got, tc.want)

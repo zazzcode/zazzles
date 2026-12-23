@@ -187,7 +187,7 @@ func (r Result) ConsoleLine(path string) string {
 func (h Header) ConsoleLine(records []Record, path string) string {
 	affected, prod, counted := 0, 0, false
 	for _, p := range h.Projects {
-		if p.State == stateNoCopies {
+		if p.notCounted() {
 			continue
 		}
 		counted = true
@@ -208,7 +208,7 @@ func (h Header) ConsoleLine(records []Record, path string) string {
 	line := fmt.Sprintf("%s (%d prod): %d planned in %s, %d left.", quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned)
 	if clauses := h.uncountedClauses(); clauses != "" {
 		line = fmt.Sprintf("%s in computed projects (%d prod): %d planned in %s, %d left; %s.",
-			quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned, clauses)
+			quantity(affected, "affected copy"), prod, planned, quantity(rows, "row"), affected-planned, clauses) + scopeNote(h.Scope)
 	}
 	return line + " See " + path
 }

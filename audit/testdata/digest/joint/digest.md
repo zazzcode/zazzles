@@ -48,7 +48,7 @@ Decision set: rows 1, 2, 3, 4. Open their records; every other row is complete h
 
 ## Left open
 
-Nothing is left open.
+The plan covers all 4 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm.
 
 ## Not shown
 

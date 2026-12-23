@@ -27,7 +27,8 @@ with the project before relying on them. Check one matching and one unrelated
 change. Link the applicable rule in the PR and commit it with the target.
 
 Fresh installs seed a README for the folder, team preferences, and rules for
-logging, validation, query binding, document queries and text output.
+logging, validation, query binding, document queries, text output and writing
+tests, the last with one more file for each language.
 Updates restore missing starter files and preserve existing files. Review new
 routes against a customized index. A file outside the index is inactive,
 except `project-preferences.md`, which is always read. To retire a topic

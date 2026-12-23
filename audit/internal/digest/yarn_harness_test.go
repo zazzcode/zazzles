@@ -212,7 +212,7 @@ func TestYarnHarness(t *testing.T) {
 	h.logForms = stubForms(t, h.stub)
 	h.phaseOne(t)
 	for _, p := range yarnPhaseTwo {
-		h.stub.publish(p.name, stubRelease{version: p.version, deps: p.deps})
+		h.stub.Publish(p.name, stubRelease{Version: p.version, Deps: p.deps})
 	}
 	records, lockfiles := h.runCases(t)
 	for _, line := range yarnLines {
@@ -261,9 +261,9 @@ func startYarnHarness(t *testing.T) *yarnHarness {
 	t.Logf("Yarn 1 %s and Yarn 4 %s from the Corepack cache; sandbox %q", tools.version[1], tools.version[4], tools.sandbox)
 	h := &yarnHarness{tools: tools, root: root, stub: newStubRegistry(t), lines: map[int]*yarnLineRun{}}
 	for _, p := range yarnPhaseOne {
-		h.stub.publish(p.name, stubRelease{version: p.version, deps: p.deps})
+		h.stub.Publish(p.name, stubRelease{Version: p.version, Deps: p.deps})
 	}
-	origin := h.stub.server.URL
+	origin := h.stub.URL()
 	for _, line := range yarnLines {
 		env, home := yarnEnv(t, root, line, origin+"/", origin, tools)
 		lr := &yarnLineRun{env: env, home: home, phaseOne: map[string]string{}}
@@ -273,7 +273,7 @@ func startYarnHarness(t *testing.T) *yarnHarness {
 		if r.code != 0 || !strings.HasPrefix(lr.yarnVersion, fmt.Sprint(line)+".") || !versionShape.MatchString(lr.yarnVersion) {
 			t.Fatalf("HALT (3): Yarn %d: yarn --version gave %q (status %d)", line, lr.yarnVersion, r.code)
 		}
-		if halt := foreignHalt(h.stub.takeForeign(), false); halt != "" {
+		if halt := foreignHalt(h.stub.TakeForeign(), false); halt != "" {
 			t.Fatal(halt)
 		}
 	}
@@ -314,7 +314,7 @@ func (h *yarnHarness) runCases(t *testing.T) ([]yarnRecord, map[string][]byte) {
 	for _, line := range yarnLines {
 		lr := h.lines[line]
 		for fixture, dir := range lr.phaseOne {
-			lockfiles[beforeLockPath(fixture, line)] = rewriteOrigin(read(t, filepath.Join(dir, "yarn.lock")), h.stub.server.URL)
+			lockfiles[beforeLockPath(fixture, line)] = rewriteOrigin(read(t, filepath.Join(dir, "yarn.lock")), h.stub.URL())
 		}
 		for _, c := range yarnCases {
 			kind, ok := c.kinds[line]
@@ -343,10 +343,10 @@ func (h *yarnHarness) runCases(t *testing.T) ([]yarnRecord, map[string][]byte) {
 func stubForms(t *testing.T, stub *stubRegistry) func(step string) (proxied, direct, tunneled int) {
 	var p0, d0, n0 int
 	return func(step string) (int, int, int) {
-		p, d, n := stub.forms()
+		p, d, n := stub.Forms()
 		proxied, direct, tunneled := p-p0, d-d0, n-n0
 		t.Logf("%s: own-origin requests: %d in proxy form, %d plain, %d CONNECTs tunneled (tunnel agents so far %q)", step, proxied, direct,
-			tunneled, stub.agentsTunneled())
+			tunneled, stub.AgentsTunneled())
 		p0, d0, n0 = p, d, n
 		return proxied, direct, tunneled
 	}
@@ -361,10 +361,10 @@ func lastLine(output string) string {
 // the proxy. Its request must reach the stub as a refused CONNECT, and nothing else may.
 func yarnCanary(t *testing.T, root string, line int, stub *stubRegistry, tools yarnTools) string {
 	t.Helper()
-	if halt := foreignHalt(stub.takeForeign(), false); halt != "" {
+	if halt := foreignHalt(stub.TakeForeign(), false); halt != "" {
 		t.Fatal(halt)
 	}
-	env, _ := yarnEnv(t, root, line, canaryRegistry, stub.server.URL, tools)
+	env, _ := yarnEnv(t, root, line, canaryRegistry, stub.URL(), tools)
 	dir, err := os.MkdirTemp(root, fmt.Sprintf("canary-%d-", line))
 	if err != nil {
 		t.Fatal(err)
@@ -378,9 +378,9 @@ func yarnCanary(t *testing.T, root string, line int, stub *stubRegistry, tools y
 	command := map[int]string{1: "yarn add --ignore-scripts 'zz-canary@^1.0.0'", 4: "yarn add --mode=update-lockfile 'zz-canary@^1.0.0'"}[line]
 	start := time.Now()
 	r := runYarnLine(dir, env, command)
-	foreign := stub.takeForeign()
+	foreign := stub.TakeForeign()
 	summary := fmt.Sprintf("status %d after %s, refused %q (agents %q)", r.code, time.Since(start).Round(time.Second), foreign,
-		slices.Compact(stub.takeAgents()))
+		slices.Compact(stub.TakeAgents()))
 	t.Logf("Yarn %d canary: %s", line, summary)
 	if halt := foreignHalt(foreign, true); halt != "" || r.code == 0 {
 		t.Fatalf("Yarn %d: %s (canary %s); no further case runs", line, halt, summary)
@@ -402,11 +402,11 @@ func yarnPhaseOneProject(t *testing.T, root string, line int, fixture string, en
 		command = "yarn install --mode=update-lockfile --no-immutable"
 	}
 	r := runYarnLine(dir, env, command)
-	if halt := foreignHalt(stub.takeForeign(), false); halt != "" {
-		t.Fatalf("Yarn %d phase one of %s: %s (agents %q)", line, fixture, halt, stub.takeAgents())
+	if halt := foreignHalt(stub.TakeForeign(), false); halt != "" {
+		t.Fatalf("Yarn %d phase one of %s: %s (agents %q)", line, fixture, halt, stub.TakeAgents())
 	}
 	if r.code != 0 {
-		t.Fatalf("Yarn %d: phase one of %s failed: %q", line, fixture, commandFailures(0, r, root, stub.server.URL, false))
+		t.Fatalf("Yarn %d: phase one of %s failed: %q", line, fixture, commandFailures(0, r, root, stub.URL(), false))
 	}
 	for _, file := range yarnFixtures[fixture] {
 		if !bytes.Equal(read(t, filepath.Join(dir, filepath.FromSlash(file))), read(t, filepath.Join(yarnCommandsDir, fixture, filepath.FromSlash(file)))) {
@@ -421,7 +421,7 @@ func yarnPhaseOneProject(t *testing.T, root string, line int, fixture string, en
 // rewritten.
 func runYarnCase(t *testing.T, root string, c yarnCase, kind string, line int, lines map[int]*yarnLineRun, stub *stubRegistry) (yarnRecord, []byte) {
 	t.Helper()
-	origin := stub.server.URL
+	origin := stub.URL()
 	base := lines[c.lockLine(line)].phaseOne[c.fixture]
 	dir := copyProject(t, root, fmt.Sprintf("case-%d-%s-", line, c.name), c.fixture, base, base)
 	manifests := func() map[string][]byte {
@@ -440,8 +440,8 @@ func runYarnCase(t *testing.T, root string, c yarnCase, kind string, line int, l
 	failures := []string{}
 	for i, command := range c.commands[line] {
 		r := runYarnLine(dir, lines[line].env, command)
-		if halt := foreignHalt(stub.takeForeign(), false); halt != "" {
-			t.Fatalf("Yarn %d %s: %s (agents %q)", line, c.name, halt, stub.takeAgents())
+		if halt := foreignHalt(stub.TakeForeign(), false); halt != "" {
+			t.Fatalf("Yarn %d %s: %s (agents %q)", line, c.name, halt, stub.TakeAgents())
 		}
 		failures = append(failures, commandFailures(i, r, root, origin, kind == kindWrongLine)...)
 		if r.code != 0 || r.timedOut {

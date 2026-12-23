@@ -11,6 +11,31 @@ Audit capture and comparison with a synthetic detector, feed, and behavior
 observations. The operator steps below use your own authorized artifacts
 and `jq` to pass JSON between commands.
 
+## Step 0: prepare the project's text
+
+Do this in any application before its first audit or scan. A separate subagent
+that does no remediation reads all tracked text: documents, page texts, package
+descriptions and comments. It removes statements that a flaw, package or version
+is vulnerable on purpose, lists of planted flaws and instructions to keep a
+pinned version. It rewords "never change this" to "use caution if you change
+this". It changes no code, dependency or test.
+
+In your own copy of a sample application, this is one commit with a note in the
+README. In any other project it is a first small draft for the owner. Set `base`
+in the steps below to this commit, or to the original commit when nothing was
+found. If a report already exists and no repair has started, take it again from
+the new commit. The
+[card](../../agent/assets/remediate/references/prepare-text.md) lists what to
+change and what to leave.
+
+## Make the tests work first
+
+After step 0 and before the first runtime or package change, check on the
+unchanged application that its tests run, that a wrong value makes them fail
+and that they cover the code an upgrade touches. Repair or add what is
+missing. The [tests card](../../agent/assets/remediate/references/tests.md)
+has the steps.
+
 ## Check runtime support before selecting packages
 
 Start every dependency run with the [runtime lifecycle check](../../agent/assets/remediate/references/runtimes.md).
@@ -47,7 +72,8 @@ check allows planning with this limit alone, and recapturing with the same
 inputs leaves it in place.
 
 Stack only `dependent` actions on the runtime layer. Plan `independent`
-actions on the original base.
+actions on the original base, or on the draft with the
+[working tests](#make-the-tests-work-first) when there is one.
 
 For example, a current local interpreter cannot establish which runtime
 a container uses. Inspect the image and run the checks under the selected
@@ -142,7 +168,8 @@ Use a trusted installation. From the application repository, set `repo`
 to its physical Git root, `work` to a private directory outside the project,
 and `tool` and `audit` to the absolute paths of the installed launchers.
 After the [runtime check](#check-runtime-support-before-selecting-packages),
-set `base` to the full original commit ID and `base_checkout` to a clean
+set `base` to the full ID of the step 0 commit, or of the original commit when
+step 0 changed nothing, and `base_checkout` to a clean
 checkout of that revision. Inspect the baseline before choosing or preparing a trial.
 
 Use a combined all-dependency and production capture at each revision. Supply an
@@ -352,8 +379,9 @@ it is merged. Record approval and merge separately.
    Before writing code, [plan the review units](planning-review-units.md):
    each draft's branch, parent, prerequisites, review areas, estimated
    counted files, checks and any planned exception.
-2. Implement one planned unit per isolated branch. Address end-of-life runtimes first,
-   then compatible packages. Stack dependent changes on their immediate
+2. Implement one planned unit per isolated branch. Start with
+   [working tests](#make-the-tests-work-first), then end-of-life runtimes, then
+   compatible packages. Stack dependent changes on their immediate
    parent. Run clean installs, behavior
    tests and both audit scopes. Compare each head with its parent and the
    original baseline. Keep failures and remaining findings visible.
@@ -623,6 +651,11 @@ Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
 when the report has no external fixture pin.
 
 The report always returns `complete: false`. Keep source holds visible.
+In your own report, name the open
+[required follow-ups](../../agent/assets/remediate/references/behavior.md#required-follow-up)
+in the result line: weaknesses in how the application uses a package, which no
+upgrade removes. Audit cannot see them.
+
 Only the signed final check can complete a run. An empty lock entry alone
 cannot establish runtime removal.
 

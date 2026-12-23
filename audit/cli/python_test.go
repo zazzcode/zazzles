@@ -378,7 +378,10 @@ func TestPipFindingsGolden(t *testing.T) {
 	parallel(t)
 	target := cloneFixture(t, t.TempDir(), "pip-audit/threatbyte")
 	out := filepath.Join(t.TempDir(), "out")
-	expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--pip-all", filepath.Join(target, "audit.json"), "--tool-version", "pip-audit=2.10.1")
+	env := testEnv()
+	// The support dates depend on the pip settings, which differ between machines.
+	env.publicPyPIDefaults = func(string) bool { return true }
+	expect(t, 0, env, "ingest", "--target", target, "--out", out, "--pip-all", filepath.Join(target, "audit.json"), "--tool-version", "pip-audit=2.10.1")
 	checkGolden(t, "threatbyte", "findings.json", out)
 	html := string(get(t, filepath.Join(out, "report.html")))
 	if !strings.Contains(html, "Directness unknown") || !strings.Contains(html, "transitive dependencies not listed") {

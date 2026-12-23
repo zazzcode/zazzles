@@ -27,7 +27,7 @@ repeatable loop for Code Scan findings, and a guide to running Audit, Scan and R
 | Audit, Scan and Remediation in CI and on a schedule | `docs/automation.md` | New user page; tool pages keep flags and exit codes | Zazzles |
 | The loop for the lead agent | `agent/assets/remediate/references/workflow.md` | New installed guide, both copies | Zazzles |
 | Shared code rules for engineers and leads | `agent/assets/remediate/references/shared-code.md` | New installed guide ([06](../../scan/remediation-strategies/06-shared-code.md)) | Zazzles |
-| How this team runs the loop: runs, drafts, people, where the log lives, which CI or cron file holds the schedules | `.zazzles/standards/remediation-workflow.md` | Seeded once, never overwritten, routed in `index.yaml` | The application team |
+| How this team runs the loop: runs, drafts, people, where the log lives, which CI or cron file holds the schedules | `.zazzles/standards/remediation-workflow.md` | Seeded once, never overwritten once the team edited it, routed in `index.yaml` | The application team |
 | How this team writes code: record access, data layer, dependencies and approval, validation, tests, style, compatibility | `.zazzles/standards/project-preferences.md` | Seeded starter of the planned target-preferences slice | The application team |
 
 Nothing else restates the loop. Reasons, and the rejected `.zazzles/workflow/` directory, are in

@@ -9,9 +9,8 @@ import (
 // list (spec 06, 4.4 and 4.5). They are the HTML report's sentences, so the
 // engineer reads the same limits in both.
 const (
-	sharedIntroNote = "Several entries reach each of these places in the code, or the function that holds it. " +
-		"One entry alone can reach an operation in such a function: each place has its own count of entries. " +
-		"A repair here can affect every entry that reaches the place or its function. " +
+	sharedIntroNote = "Several entries reach each of these places, or the function that holds it, so a repair here can affect all of them. " +
+		"One entry alone can reach an operation in such a function: read the entries of each place. " +
 		"Sharing is a fact; it does not show that one repair is enough. An item can meet several places, and a repair at " +
 		"one place covers only the values that pass through it. Check every entry listed, also those without a finding."
 	sharedMiddlewareNote = "Middleware is not listed in this report. That no middleware is listed proves nothing about an entry."

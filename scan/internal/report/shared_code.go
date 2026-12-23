@@ -101,7 +101,8 @@ func sharedCodeRunProperty(s *analysis.SharedCodeReport, h *analysis.Homes) map[
 // SharedCodeConsoleLinePrepared is the one stderr line a scan prints after
 // its judgment line: the cards of the shared code part, the places on them, the
 // problems to check there and in the whole report, each counted once, and
-// the value steps and wrappers listed as facts. No middleware is listed.
+// the value steps and wrappers listed as facts. No middleware is listed, and
+// a report without a card says nothing about cards.
 func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
 	r, h := p.Report, p.Homes
 	s := r.SharedCode
@@ -129,8 +130,12 @@ func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
 		scope += "; analyzer families selected, unjudged records counted with their unjudged status"
 	}
 	t := h.Totals
-	fmt.Fprintf(w, "scan: shared code and middleware: %s on %s, one card for each function that 2+ entries reach, hold %s to check (%s review=%d); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
-		plural(t.Places, "place"), plural(t.Cards, "card"), plural(t.Shared.Active(), "problem"), repairCounts(t.Shared), t.Shared.Review,
+	cards := ""
+	if t.Cards > 0 {
+		cards = fmt.Sprintf("%s on %s, each card reached by 2+ entries, hold ", plural(t.Places, "place"), plural(t.Cards, "card"))
+	}
+	fmt.Fprintf(w, "scan: shared code and middleware: %s%s to check (%s review=%d); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
+		cards, plural(t.Shared.Active(), "problem"), repairCounts(t.Shared), t.Shared.Review,
 		t.Settings.Active()+t.Shared.Active()+t.Entries.Active(), t.Settings.Active(), t.Entries.Active(), functions, plural(wrappers, "wrapper"), scope)
 }
 

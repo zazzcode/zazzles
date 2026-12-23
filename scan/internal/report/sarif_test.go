@@ -70,7 +70,7 @@ func TestSARIFDoesNotInventRegistrationValueFlow(t *testing.T) {
 // TestSARIFRule5Cards is 07.12 for the texts of a card: in the capture of readers/functions two
 // routes reach lookup(), each of its two operations by one of them. Each problem is a result on
 // the one card, and its related location gives the operation's own count beside that of the
-// function. The terminal line says of the function, not of the places, that several reach it.
+// function. The terminal line says of the card, not of the places, that several reach it.
 func TestSARIFRule5Cards(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "cli", "testdata", "registrations", "capture", "functions", "findings.json"))
 	if err != nil {
@@ -120,7 +120,7 @@ func TestSARIFRule5Cards(t *testing.T) {
 	}
 	var line strings.Builder
 	SharedCodeConsoleLinePrepared(&line, p)
-	if want := "scan: shared code and middleware: 2 places on 1 card, one card for each function that 2+ entries reach, hold 2 problems to check "; !strings.HasPrefix(line.String(), want) {
+	if want := "scan: shared code and middleware: 2 places on 1 card, each card reached by 2+ entries, hold 2 problems to check "; !strings.HasPrefix(line.String(), want) {
 		t.Errorf("terminal line %q, want it to begin %q", line.String(), want)
 	}
 }

@@ -183,7 +183,8 @@ The values, limits and codes are in [run manifest](../../docs/scan/findings-sche
 ## Shared code
 
 `shared_code` lists the places that two or more entries reach: the same operation, a function that a request value passes through,
-or a wrapper that the framework analysis recorded. `analysis.SharedCode` computes it last, only from saved fields, so any reader
+or a wrapper that the framework analysis recorded. From rule 5 it also lists an operation that one entry reaches, when it stands on
+the card of its function. `analysis.SharedCode` computes it last, only from saved fields, so any reader
 can compute it again.
 
 - It is a fact about the code, not advice. It does not say that one repair is enough, or that an entry without a finding is safe.

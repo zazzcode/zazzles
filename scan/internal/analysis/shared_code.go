@@ -108,7 +108,8 @@ func sharedListed(p SharedPlace) bool {
 	return p.Role != SharedRoleOperation && p.Role != SharedRoleValueStep || p.Counts.Active() > 0
 }
 
-// SharedPlace is one place reached by at least two entries.
+// SharedPlace is one listed place: at least two entries reach it, or one
+// reaches an operation that stands on the card of its function.
 type SharedPlace struct {
 	ID              string             `json:"id"`
 	Role            string             `json:"role"`

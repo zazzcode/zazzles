@@ -14,11 +14,18 @@ a design even when the dependency version change looks small.
 
 Read `.zazzles/specs/README.md`. Add a specification and a row in
 `.zazzles/specs/specs-index.md`. Follow target conventions for any required
-alternative location and link the document from the index. Identify affected
+alternative location and link the document from the index.
+`.zazzles/specs/` is the default place. If the project's preferences or the
+owner name another one, use it. When that place is private, keep the same
+review and pinned revision, and give the owner its location in the report. In
+the PR, state the decision, the reasons, the checks and that a reviewed design
+exists, without a link or a local path. Open no specification-only draft for a
+private design, and put no link to it in the index or a draft. Identify affected
 findings and the owner. Plan the implementation's review units in the
 specification before writing code, as described below. When authorized, open
 a specification-only draft. Get independent review of the design and its
-unit plan: boundaries, parents, estimates and planned exceptions. Pin the reviewed revision in the
+unit plan: boundaries, parents, estimates and planned exceptions. Save the
+report as [branch management](stack.md#publish-and-maintain) says. Pin the reviewed revision in the
 index and link each implementation draft. Repeat review if the design changes.
 The draft PR is the owner review gate. Implement and test authorized changes
 without waiting for owner approval unless explicit target rules require it.
@@ -38,7 +45,9 @@ they are satisfied. Follow [branch management](stack.md) for alternatives.
 Plan implementation as [review units](stack.md#choose-review-units) that
 each install and pass checks. Before implementation, list each layer in the
 specification with its branch, parent, prerequisites, review areas, estimated
-counted files, checks and any planned exception. Keep each layer reviewable by one independent
+counted files, checks and any planned exception. For each layer also state what
+behavior changes, or that none does, and what will prove it. Include the layers
+that need no design of their own, such as a refresh or an override. Keep each layer reviewable by one independent
 review agent in one pass. Estimate from the caller inventory: callers, tests, manifests and
 locks per group. A unit that outgrows its estimate means re-planning the
 remaining work, not cutting up a finished branch.

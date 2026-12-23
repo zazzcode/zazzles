@@ -1,5 +1,15 @@
 # npm
 
+## Files
+
+`package-lock.json` decides the installed versions. `package.json` files
+declare them.
+
+## Overrides
+
+Write `overrides` in the root `package.json`, refresh the lock, then
+[prove the override](../dependencies.md#prove-an-override).
+
 ## Measure a native fix
 
 Follow the [shared rules](../strategy.md#measure-a-native-fix-first).

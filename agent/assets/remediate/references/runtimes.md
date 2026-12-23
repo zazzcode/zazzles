@@ -101,7 +101,9 @@ making changes, including both dependency scopes and their original advisory IDs
   a public support contract changes. Pin the independently reviewed design
   revision before implementation. Implement and test within the grant without
   waiting for owner approval unless stricter instructions apply. Link the
-  reviewed design from each authorized draft. Keep the PR in draft through
+  reviewed design from each authorized draft, or follow the
+  [rule for a private design](migration.md#propose-the-design-in-the-target-repository).
+  Keep the PR in draft through
   independent agent review, fixes and passing re-review on the final head.
   Present the proposal for owner acceptance through its PR. Only the owner
   marks it ready. Follow [branch management](stack.md) for publication and

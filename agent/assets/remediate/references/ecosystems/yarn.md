@@ -49,6 +49,11 @@ Yarn project cannot reach `finish` or an `observed_zero` outcome. The outcome
 lists its associations among the current ones; report them as open, never as
 cleared.
 
+## Overrides
+
+Write `resolutions` in the root `package.json`, refresh the lock, then
+[prove the override](../dependencies.md#prove-an-override).
+
 ## Measure a native fix
 
 There is no native fix step for Yarn. Skip that trial and record it.

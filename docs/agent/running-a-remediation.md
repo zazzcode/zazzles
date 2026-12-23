@@ -149,7 +149,22 @@ Use a combined all-dependency and production capture at each revision. Supply an
 [Audit comparison context declaration](../audit/query.md#capture-context)
 as `base_context`. Set `baseline_revision` to `base`, the full commit ID;
 intake rejects a tag or a short ID. Set `project_roots` to exactly
-the project directories that `inventory` reports. Record the lineage, runtime
+the project directories that `inventory` reports. `inventory` needs a finished
+capture, so for the first one take the directories that hold a lockfile. A
+workspace member without its own lockfile is not a root. This lists them, with
+`.` for the repository root:
+
+```sh
+git -C "$repo" -c core.quotePath=false ls-tree -r --name-only "$base" |
+  grep -E '(^|/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock)$' |
+  sed -E 's#^[^/]+$#.#; s#/[^/]+$##' | sort -u
+```
+
+Take vendored and build folders, such as `vendor` or `dist`, out of the list.
+After the capture, compare the roots you declared with the project directories in
+the first `inventory` output, `baseline.json`. If they differ, correct the
+declaration and capture again before you go on: `inspect` does not check this, and
+`outcome` refuses such a capture at the end. Record the lineage, runtime
 and resolver. The context must describe the actual capture. Run the inspection
 blocks as scripts with the paths above in scope.
 

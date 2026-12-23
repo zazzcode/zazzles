@@ -33,7 +33,9 @@ target spec and avoid duplicating a design across implementation layers.
 
 Read `.zazzles/specs/README.md`. Add a stable ID, filename and Proposed row to
 `.zazzles/specs/specs-index.md`. Follow the target's location rules and link
-any alternate location. Fill in these sections with concrete decisions.
+any alternate location. When the project or the owner keeps designs in a private
+place, write it there, add no index row and no link, and follow
+`.zazzles/docs/remediation/references/migration.md`. Fill in these sections with concrete decisions.
 
 1. **Problem and scope.** Cite finding IDs, affected callers and operations.
    Describe current and intended behavior, protected controls,
@@ -61,6 +63,7 @@ in the index and repeat review after material changes. Continue authorized
 implementation and testing. Prefer one solution. For mutually exclusive
 options with meaningful tradeoffs, use separate drafts from the same parent
 and the same controls. Link the spec at its reviewed revision in each PR body.
+For a private design, state the decision, reasons and checks there instead.
 
 Follow the target's `.zazzles/docs/remediation/references/behavior.md` checklist
 and the applicable source or dependency strategy. Keep drafts open through

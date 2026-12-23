@@ -48,12 +48,16 @@ A new language is added as new cards and table rows.
 | Plans are kept in `.zazzles/specs/` unless the project or owner names another place | `migration.md`, `stack.md` |
 | Each review report is saved as returned, with model, round and revision, before it is acted on | `stack.md`, `migration.md` |
 
+The user guide `docs/agent/running-a-remediation.md` also says how to list the project roots of a first capture from
+the committed lockfiles. It is not installed in a target.
+
 ## 6. Acceptance
 
 1. A fresh install and an upgrade hold every card in both copies, and every link between them resolves.
 2. The installer refuses a folder other than the two, a deeper folder and a linked folder, and leaves the target untouched.
 3. `SKILL.md` routes each task it routed before, once.
-4. Each rule of section 5 is present in the installed copies; a test names each.
+4. Each rule of section 5 is present in the installed copies; a test names each. A test reads the root listing in
+   the user guide.
 5. After slice 3 a target that was set up earlier still resolves the link in its own preferences file.
 
 ## 7. Out of scope

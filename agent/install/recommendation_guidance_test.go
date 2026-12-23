@@ -87,6 +87,8 @@ func TestInstallRecommendationEvidenceGuidance(t *testing.T) {
 func TestRecommendationWalkthroughOrdersStrictChecks(t *testing.T) {
 	body := readFixture(t, filepath.Join("..", ".."), "docs/agent/running-a-remediation.md")
 	for _, step := range []string{
+		`-c core.quotePath=false ls-tree -r --name-only "$base"`,
+		"`inspect` does not check this",
 		`"$audit" run --target "$base_checkout"`,
 		`"$tool" inventory "$repo" "$base"`,
 		`"$tool" inspect --require-recommendations "$work/baseline.json"`,

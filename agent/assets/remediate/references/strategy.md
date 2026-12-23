@@ -43,14 +43,45 @@ Establish a [CI control](ci.md) on the parent and watch every corrected draft.
 If the component appears abandoned or no viable release clears the finding,
 compare [library substitution and removal](substitution.md) on the same base.
 
-When migration effort and risk are comparable, preserve trials for the minimum
-clearing and latest supported stable releases on the same base. Compare caller
-edits, runtime, tests, risk and release policy. Offer both choices to the owner.
+When a row crosses a major version, [choose the version](#choose-the-major-version-before-you-build-the-stack)
+before you build the stack.
 For mutually exclusive solutions, compare the pros and cons in separate
 draft PRs from the same parent when publication is authorized. Recommend one
 option and explain the tradeoff. Leave both in draft through fixes and
 independent re-review. Only the owner marks a choice ready once satisfied
 and review passes. Preserve signed approval rules for the selected trial.
+
+## Choose the major version before you build the stack
+
+Do this when a row crosses a major version, or when its target's line loses
+security support within twelve months. Do not stop at the row's target. Look
+at the higher version too: the row's `alternatives`, and the newest release of
+the newest supported line. Decide once for every place in the repository that
+uses the package.
+
+Record for each candidate:
+
+- **Support:** when its security fixes end, with the source. Take it from Audit
+  where it is recorded, otherwise from the publisher's policy. Write "unknown"
+  if there is none.
+- **Findings:** what it clears, what it leaves, and which overrides it still needs.
+- **Impact:** the breaking changes of every major version crossed, matched
+  against the callers in this repository; runtime and peer changes; other
+  packages that must move.
+
+Then try the higher version in a separate checkout: change the version,
+install, build and run the tests. Stop when it is clear that it needs more
+rework, and record what you found.
+
+- **Similar rework:** take the higher version.
+- **More rework:** take the lower one, while it still gets security fixes.
+  Record its end date and the rework found as a follow-up, in the PR and first
+  in the report.
+- **More rework, and the support date is unknown:** take the lower one too.
+  Say in the PR and first in the report that its support is unknown, and record
+  the rework found as a follow-up.
+- **Support of the lower one has ended:** do not settle on it. Give the owner
+  the size of the move to the higher one.
 
 ## Check the test runner before comparing upgrades
 

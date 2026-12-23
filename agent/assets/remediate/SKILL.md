@@ -57,7 +57,8 @@ Choose from the requested scope, even when an input is missing.
 - **Design change.** For a new dependency or framework, shared behavior change,
   caller migration, changed trust boundary or public contract, use
   `zazzles-spec-builder` before implementation. The same guide is installed at
-  `.zazzles/docs/remediation/spec-builder.md`. Link the reviewed design in the PR.
+  `.zazzles/docs/remediation/spec-builder.md`. Link the reviewed design in the PR,
+  or follow the [rule for a private one](references/migration.md#propose-the-design-in-the-target-repository).
   Decide by impact, even for a one-line edit.
 - **Delivery.** Default to one draft for the best solution to a repair.
   [Compare alternatives](references/stack.md#compare-mutually-exclusive-options)

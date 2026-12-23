@@ -173,6 +173,9 @@ func TestInstallUnattendedRun(t *testing.T) {
 			"3. [run audit](references/dependencies.md#run-audit) on the commit of step 0", "4. make the [tests work]", "5. remove", "6. upgrade an [end-of-life runtime]",
 			"do not depend on it need not wait", "7. upgrade and [replace]", "8. do code scan work, if the request includes it", `"code scan: not run"`)
 		stack := read("stack.md")
+		assertPhrases(t, "The order of a run", guidanceSection(t, "SKILL.md", skill, "The order of a run"), "(references/stack.md#keep-a-log-of-the-run) when it happens")
+		assertPhrases(t, "Keep a log of the run", guidanceSection(t, "stack.md", stack, "Keep a log of the run"), "`.zazzles/runs/remediation-log.md`", "write an entry when it happens, not at the end",
+			"how you solved it or why it is still open", "what you chose, the other options and the reason", "never write secrets in it and never commit it", "what the team must know still stands in the [pull request]")
 		assertPhrases(t, "Integrate the drafts", guidanceSection(t, "stack.md", stack, "Integrate the drafts"), "do not wait for a merge",
 			"take the head of the top draft", `"integration only, do not merge"`, "base the code scan drafts on that commit")
 		assertPhrases(t, "stack.md", stack, "four review rounds for one draft are the limit", "when the second still finds problems, you may [call in a stronger model]",

@@ -5,6 +5,18 @@ guide, CI, templates and signing requirements. Verify the actual destination,
 identity, default or assigned base and pinned head. Check existing drafts and
 branch ownership. Preserve local changes and other contributors' work.
 
+## Keep a log of the run
+
+Beside the work record, the lead keeps `.zazzles/runs/remediation-log.md`. Write an entry
+when it happens, not at the end:
+
+- **A difficulty:** what happened, and how you solved it or why it is still open.
+- **A decision that you made without the team:** what you chose, the other options and
+  the reason.
+
+Never write secrets in it and never commit it. What the team must know still stands in the
+[pull request](behavior.md#start-with-the-overview).
+
 ## Choose review units
 
 Plan review units before writing code so each draft starts small. Size each

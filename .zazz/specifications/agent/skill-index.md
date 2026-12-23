@@ -32,6 +32,7 @@ team finds a rule by topic and can answer the questions that came up in the firs
   installation guide begins with the steps for an agent that installs Zazzles itself.
 - Drafts open as soon as their unit is done, only in the project's own repository. The application runs only on the same
   computer or in a closed container network. A missing package tool goes into a private folder.
+- The lead logs each difficulty and each decision made without the team in `.zazzles/runs/remediation-log.md`.
 - The support end dates of Audit are read and never taken as advice.
 - A standard says when to use it, its rules, what is desired and not desired, and how to prove it.
 - Four entries of the team preferences say what holds without an answer. The settings card repeats it, because an existing

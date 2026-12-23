@@ -67,6 +67,9 @@ The lead sees only the file list and that lockfiles did not change.
    installs no Code Scan tool here, so this needs a saved report. Without one, write "Code
    Scan: not run" and the reason under "Not fixed, and why".
 
+Write each difficulty, and each decision you make without the team, in the
+[log of the run](references/stack.md#keep-a-log-of-the-run) when it happens.
+
 Publish each draft [as soon as its unit is done](references/stack.md#publish-and-maintain),
 not all at the end. Every draft gets its reviews there and starts with the
 [overview](references/behavior.md#start-with-the-overview). Each time you start the

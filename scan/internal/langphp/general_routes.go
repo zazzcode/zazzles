@@ -324,10 +324,13 @@ func phpResultUsed(call *sitter.Node) bool {
 	return false
 }
 
-// site reads the path, the function and the verbs of a list of parts.
+// site reads the path, the function and the verbs of a list of parts. Of several functions
+// the handler is the one whose name says so, else the first without a name, else the first
+// with any other name.
 func (r *routeReader) site(parts []phpElement) phpRouteSite {
 	var site phpRouteSite
 	s, m := r.set, r.module
+	best := 0 // how well the name of the handler that is found says that it is one
 	for _, p := range parts {
 		key := strings.ToLower(p.name)
 		if text, ok := s.textOf(m, p.key, 0); ok {
@@ -338,6 +341,12 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 			site.methods, text = phpVerbs(verb), strings.TrimSpace(path) // 'GET /a'
 		}
 		verbs := r.verbList(p.value)
+		rank := 1
+		if parse.NamesHandler(key) {
+			rank = 3
+		} else if key == "" {
+			rank = 2
+		}
 		switch {
 		case key == "prefix" && isText:
 			site.prefixed = text
@@ -350,13 +359,16 @@ func (r *routeReader) site(parts []phpElement) phpRouteSite {
 			site.path, site.hasPath, site.slash = text, true, true
 		case key == "" && isText && !site.hasPath && phpPlainPath.MatchString(text):
 			site.path, site.hasPath = text, true // 'users/{id}' without a slash before it
-		case site.handler == nil && !strings.Contains(key, "middleware") && !strings.Contains(key, "permission"):
+		case rank > best && !strings.Contains(key, "middleware") && !strings.Contains(key, "permission"):
 			if h := s.functionOf(m, p.value, 0); h != nil {
-				site.handler, site.node = h, p.value
+				site.handler, site.node, best = h, p.value, rank
 				continue
 			}
 			if p.value.Kind() == "array_creation_expression" { // ['callback' => f, 'methods' => 'GET']
-				if in := r.site(phpElements(p.value)); in.handler != nil || in.prefixed != "" {
+				if in := r.site(phpElements(p.value)); in.handler != nil || in.prefixed != "" && site.handler == nil {
+					if in.handler != nil {
+						best = rank
+					}
 					site.handler, site.node, site.prefixed = in.handler, p.value, in.prefixed
 					if len(in.methods) > 0 {
 						site.methods = in.methods

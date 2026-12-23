@@ -306,3 +306,41 @@ func TestGeneralRouteGroupBodyKeepsItsRecords(t *testing.T) {
 		t.Errorf("records under %q, want one under %q and none under a route", records, want)
 	}
 }
+
+// Of several functions in one call the handler is the one whose name says so, else the
+// first without a name, else the first with any other name. Python has the same words.
+func TestTheHandlerOfACallWithNamedFunctionsPHP(t *testing.T) {
+	const functions = "<?php\nfunction show($r) { exec('ls ' . $r->d); }\nfunction audit($r) { exec('ps ' . $r->d); }\n"
+	for _, tc := range []struct{ code, want string }{
+		{`$app->get('/a', guard: 'audit', handler: 'show');`, "show"},
+		{`$app->get('/a', handler: 'show', guard: 'audit');`, "show"},
+		{`$app->get('/a', 'audit', handler: 'show');`, "show"},
+		{`$app->get('/a', 'show', guard: 'audit');`, "show"},
+		{`$app->get('/a', ['guard' => 'audit', 'callback' => 'show']);`, "show"},
+		{`$app->get('/a', ['guard' => 'audit', show(...)]);`, "show"},
+		{`$app->get('/a', guard: 'audit', handler: ['callback' => 'show']);`, "show"},
+		{`$app->get('/a', handler: 'show', options: ['prefix' => 'v1']);`, "show"},
+		{`return ['/a' => ['guard' => 'audit', 'controller' => 'show']];`, "show"},
+		{`$app->get('/a', run: 'show');`, "show"},
+		{`$app->get('/a', ['run' => 'show', 'x' => 'audit']);`, "show"},
+		{`$app->get('/a', 'show', 'audit');`, "show"},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			report := phpAnalyze(t, phpFixture(t, map[string]string{"index.php": functions + tc.code}), "")
+			names, got := map[string]string{}, []string{}
+			for _, c := range report.Callables {
+				names[c.ID] = c.Name
+			}
+			for _, e := range report.Entries {
+				for _, b := range report.DispatchBindings {
+					if b.EntryID == e.ID && e.HTTP != nil && strings.HasSuffix(e.Name, " /a") {
+						got = append(got, names[b.CallableID])
+					}
+				}
+			}
+			if !slices.Equal(got, []string{tc.want}) {
+				t.Errorf("handlers %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

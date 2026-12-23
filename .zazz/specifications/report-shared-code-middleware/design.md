@@ -74,7 +74,7 @@ report needs a rule based on the code that the scan actually recorded.
 | --- | --- | --- |
 | Entry | Which route, event or other entry reached this operation? | Recorded entry ID, even when labels coincide. |
 | Operation | Which exact part of the source do these records describe? | File, revision digest and byte range. Sharing is decided here. |
-| Enclosing callable | Which function or method contains the operation? | The innermost supported named definition. Its identity groups shared sites on a card. |
+| Enclosing callable | Which function or method contains the operation? | The innermost callable, with a name or without. A card groups the sites of its [block](07-middleware-report.md#the-block-of-a-function): a callback is part of the function around it. |
 | Owner | Where is that callable declared? | A class, object binding, service, module, receiver or type can qualify the display name when the adapter can prove it. |
 | Registration | Where is a function handed to other code, and which entries share that line or object? | A recorded line and its tie. A registration by itself never transfers ownership of an operation and never shows that the function ran. |
 
@@ -204,10 +204,10 @@ Save definitions once in optional `functions`. A use can reference one with `fun
 }
 ```
 
-Use the smallest named definition enclosing the entire sink in the same file and revision. For a method, qualify with its proven declaring owner where available. A uniquely bound local
+Use the smallest definition enclosing the entire sink in the same file and revision. For a method, qualify with its proven declaring owner where available. A uniquely bound local
 arrow, lambda or closure can take its declaration's name. A bare anonymous callback is no reason to move a handler's work to the wrapper that receives it. Stop at
-an unnamed callable boundary, always. A rule that continued past it for callbacks that run at once would need a list of library methods, and that list grows with every review ([02](02-functions.md#4-decisions)). No unique holder, top-level code or unavailable syntax means no reference. A present
-table with no reference means “Function unknown or outside a named function”. An absent table means “Function not recorded”.
+an unnamed callable boundary, always: that callable is a definition of its own, labelled by its file and line as its entry is, `function (no name) (server.js:12)`. A rule that continued past it for callbacks that run at once would need a list of library methods, and that list grows with every review ([02](02-functions.md#4-decisions)). The row of a callback names the function directly around it (`parent_id`), and the row of a function that another returns names that one (`returned`), so that a card can hold the whole [block](07-middleware-report.md#the-block-of-a-function) without a list. No unique holder, top-level code or unavailable syntax means no reference. A present
+table with no reference means “Function unknown or outside a function”. An absent table means “Function not recorded”.
 
 The language adapters already own syntax and bindings. Capture spans while those trees are alive, using a lexical stack or a single ordered walk over sink positions
 per module. Carry the result through final use assembly without feeding ID, context or request builders. Intern only referenced definitions after selection. Reject
@@ -243,8 +243,9 @@ never enter a card, even on a mixed span. Rule 2 states two predicates apart. A 
 places with only quiet statuses have rows too; rule 1 omitted these. A place is eligible for a card when two entries have a non-setting use there; a place of
 settings only stays a row and is in no card. Existing place IDs and the other roles stay stable.
 
-The function table can include functions without cards. A single-entry operation elsewhere in a card's function has an independent route home. Link to it as “Other
-work in this function”. Build the reverse index by function once. Including every line on the card would move single-route work away from the route.
+The function table can include functions without cards. Rules 2 to 4 give a card to the operations of a function that two entries reach and leave a single-entry
+operation of the same function at its route. From rule 5 a card is one code item, as a route is (owner, 2026-12-22): it holds every operation of its function, and
+each problem shows the entries that reach it ([2.5](#25-identity-validation-and-compatibility)).
 
 ### 2.4 Registered functions
 
@@ -293,9 +294,9 @@ bus.route("/pay", pay)              # line 4, entry e2
 | `site_kind` | `value` (the name stands as a value, or a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (supplied by an existing reader, with no line that hands the function over). |
 | `name`, `definition`, `result_handed` | The function, method, class or inline function of the project: its display name or null, and its location. `result_handed` is true when the line calls it and hands over the result of the call, as in `app.use(limit(10))`. Never null: a value that names no definition is the count `unresolved_values` of its object, not a row. |
 | `object_id` | The object the call is made on, or null. An object row is saved once, only when a saved row names it (by `object_id` or a placement group), and holds the entries whose own lines name it; `handed_to` lists only saved objects. |
-| `object_tie` | Which entries of the object row the row is tied to: `none`, `all_entries`, or `not_function_entries` (those not of the kind `function`: the row of a function entry, as two function entries are never tied to each other). Any value but `none` needs an object and reaches at least one of its entries. A row states its ties: a reader reads them from `entry_ids` and `object_tie`, never from the object row for a row whose `object_tie` is `none`. |
+| `object_tie` | Which entries of the object row the row is tied to: `none`, `all_entries`, or `not_function_entries` (those not of the kind `function`: the row of a function entry, as the same object alone never ties two function entries to each other). A settled group can hold function entries: they are members like routes ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)). Any value but `none` needs an object and reaches at least one of its entries. A row states its ties: a reader reads them from `entry_ids` and `object_tie`, never from the object row for a row whose `object_tie` is `none`. |
 | `entry_ids` | The entries tied by their **own lines**: the registration of the entry or a mark on its handler. Entries tied through the object are those of the object row that `object_tie` names. When an existing reader adds entries (`placement` with the source `reader`), `entry_ids` holds the own lines and the entries that the reader records, and the `reach` `these_entries` says that the reader records every one of them. A tie by the same object stays on the object row, which `object_tie` names, and is never mixed into `entry_ids`: proven and unproven entries stay apart (the Owner bar of step 06). |
-| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","group":null,"order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`. `reach` is `these_entries`, `group` or `cannot_tell`. `group` is null unless `reach` is `group`, which only the source `model` writes: then `{"by","object_id","path","kind"}` names one group of entries of one kind that [step 08](08-registration-question.md#4-decisions) listed, with `by` `object` (the row's object and objects handed to it), `named_object` (another object, by `object_id`) or `folder` (by `path`). Both readers count its members again from the saved rows. `order` is a number only from a reader that knows a whole chain. |
+| `placement` | Null, or `{"source":"reader","runs":"before_the_handler","reach":"these_entries","group":null,"order":0}`. `source` is `reader` or `model`. `runs` is `before_the_handler`, `after_the_handler`, `is_the_handler` (the function is itself the handler of an entry), `not_for_requests` or `cannot_tell`, and from rule 5 ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also `called_inside_handlers` (handlers call it in their own code) and `answers_unmatched_requests` (a fallback, which answers only requests that no recorded entry handles), which only the source `model` writes and which settle no entry. `reach` is `these_entries`, `group` or `cannot_tell`. `group` is null unless `reach` is `group`, which only the source `model` writes: then `{"by","object_id","path","kind"}` names one group of entries of one kind that [step 08](08-registration-question.md#4-decisions) listed, with `by` `object` (the row's object and objects handed to it), `named_object` (another object, by `object_id`) or `folder` (by `path`). Both readers count its members again from the saved rows. `order` is a number only from a reader that knows a whole chain. |
 | `limits` | A sorted subset of `conditional`, `object_unresolved`, `lines_left_out`, `entries_left_out` and `files_unread`. 06 does not set `entries_left_out`. |
 | `lines_left_out` | On a row: the further lines of the same definition after the budget of 64, more than 0 exactly with the limit `lines_left_out`. |
 | `unresolved_values` | On an object: the values handed to it that name no definition and no package. A name that the language binds in every module, as Python's `__name__`, is a value of the language and not counted; each language decides it by its own grammar and runtime, never by a framework. |
@@ -305,7 +306,7 @@ bus.route("/pay", pay)              # line 4, entry e2
 
 All keys of a row are required. Go fills everything except a `placement` with the source `model`, which only [step 08](08-registration-question.md) writes.
 A `placement` with the source `reader` comes from the existing Express and Next.js readers and from no new one. There is no list of framework phases: the
-five values of `runs` describe an entry of any kind, a route, a resolver, a service method or a queue handler.
+values of `runs` describe an entry of any kind, a route, a resolver, a service method or a queue handler.
 
 A registration describes a line. It does not prove that the function is invoked for any request. It is no finding, gives no status and never makes a result
 Protected. It stays out of ID inputs, dispatch, `EntryAccess`, controls, gaps and request serialization. A function that checks the login protects, at most, its
@@ -313,17 +314,21 @@ own claim, and what it checks is not read here.
 
 Save one roster for each object and never one for each row. A function handed to an object with 2,000 entries costs one reference. A function in the registration
 of twelve routes is twelve rows with one entry each. The reader groups rows by definition. Join a registered definition to problems by position only: a use belongs
-to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. A tie adds an entry behind
-the place: it is listed with the card's callers, marked by its source, has no result of its own, and [section 3](#3-assigning-homes-and-counting-problems) counts it.
+to it when the sink lies inside the definition's span in the same file and digest. Never join by name or by a list of routes. No row gives an entry to a card (owner,
+2026-12-22: “No routes until 08”): an entry of a row's `entry_ids`, one tied by the same object and one that a saved placement names are facts beside the
+problem ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)). [Step 08](08-registration-question.md) builds the path from a placement to a card.
 
 Budgets are 64 saved lines for one definition, 64 untied rows for one file and 512 untied rows for one scan. The scan-wide cut is `shared_code.untied_left_out`.
 A language applies the budgets of a definition and a file; the scan applies the budgets of a file and of the scan once, after the languages merge. A row is untied
 when it states no entry: an empty `entry_ids` and the `object_tie` `none`. The scan's last budget and both readers count the same rows. Count the two arrays and
 every reference against the existing reader budgets. `SelectEntries` keeps only present entry IDs on objects and rows.
 
-For presentation, compare only inside one object: the entries on an object that do not have a function in their own lines. Show ten with an exact remainder and a
+For presentation, a card may list as a fact the entries on the same object that do not have the function in their own lines. The list gives no status and no
+Review; the comparison that can is [step 11](11-route-checks.md). Show ten with an exact remainder and a
 link to the roster of the object at the fragment `review-object-` followed by the hexadecimal part of the object ID. No comparison across objects, folders or
-applications, and none when a roster is cut. Say “Registered” and “Handed to”, never “runs”, unless a placement says so. Then name its source.
+applications, and none when a roster is cut. Say “Registered” and “Handed to”, never “runs”, unless a placement says so. Then name its source. Beside a route
+stand only the rows whose `entry_ids` hold it and the rows that a model placement settles for it (step 08); the other rows on its object are one count with a link
+to the roster.
 
 ### 2.5 Identity, validation and compatibility
 
@@ -339,7 +344,6 @@ digest, start byte and exclusive end byte, in that order. Lines are one-based. K
 | `reg:v1:` | `["registration",site kind,site file,site digest,site start,site end,definition file,definition start,definition end,result_handed,object ID or null]`: one line that hands a function over and the result of calling it, or names two objects, gives two rows. Not saved: each reader derives it from the row, with the site's digest from `files` or `file_digests` ([section 2.4](#24-registered-functions)) |
 | `prot:v1:` | `["protection",file,digest,start,end]` of a protection line: the saved span of an access source or, for a registration, the row's site. Written in the packet by step 05 with these coordinates in the row, so that both packet readers recompute it |
 | `setting:` | `["application",application ID]`, `["group",qualifier or null,sorted exact entry IDs or null]` or `["unknown",problem]`: the key of a setting group, defined below. Computed by the one function of [section 2](#2-data-contract), which the page and the packet call, so step 01 saves nothing new |
-| `gap:v1:` | `["gap",entry_id,function_id]` of a route gap: the route's entry ID and the `fn:v1:` ID of the function its similar routes have. Written in the packet by step 07, checked by both packet readers |
 
 **Setting group, one definition for the page, the packet and the index.** A setting group is one group of the settings part, and the
 same set of records is one `setting` item of `repair_order`, one `setting` line of the index and one `setting_groups` row of the packet.
@@ -365,19 +369,19 @@ ID, and the existing order for `places`. Count all new tables and references aga
 object and entry reference resolves, that a row with entries of its own lines or an object is not counted as untied, that each kind and limit is a known value,
 that a `placement` has a known source and values, and that every location in a file that `files` lists lies within that file's lines and bytes.
 
-**Eligible operation, one definition for rules 2, 3, 4 and 5.** An operation is eligible for a card when two or more entries stand behind it.
-The entries are counted as `entries_by_source` over the sources that the saved rule counts for a home: the roster under rules 2 through 4;
-from rule 5 on ([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) also the ties of the innermost registered
-definition that holds it and the members of a group chosen by a saved placement. A rule 4 file holds ties as facts only. One function
-computes the count; the scanner and the Agent each implement it once over the saved rows, from the same definition (a reader's check that [section 2](#2-data-contract) names), and the shared corpus compares the two. The
-scanner counts from the full set before any budget cut. A saved row that was cut says so with its `entries_left_out` or
-`lines_left_out`; a reader accepts a saved count that is at least the count it recomputes from the saved rows and at most that count plus
-the entries left out, and recomputes it exactly when nothing was left out. Both readers require, for each eligible operation, exactly one
-card or included-page relation with its `places` row, and reject any other; `count_sources` and `entries_by_source` must equal the counts
-so checked. Rule 5 saves a card for every eligible operation that rules 2 through 4 did not already save, and adds no other case: a roster card
-that gains a place or entries by ties keeps its card and its ID and gains the place and the sources; `publicScope` gets its card when the
-group of [step 08](08-registration-question.md) makes it eligible. The scanner's `A/homes.go` writes the cards; the Agent only follows the
-saved cards and the saved index.
+**Eligible for a card, one definition.** Under rules 2 to 4 an operation is eligible when two or more entries reach it. Under rule 5
+([step 07](07-middleware-report.md#2-invariants-and-cross-branch-contract)) the unit is the **function** whose
+[block](07-middleware-report.md#the-block-of-a-function) holds the operation: the innermost recorded function, or for a callback the function around it, and
+the operation itself when no function is recorded. A function is eligible when two or more distinct entries reach it, without the function entries of its own
+block, or when two or more entries reach one operation in it. The entries that reach it are the union over its operations of those that reach them with a
+record that is no setting. No registration row adds one, by its own line, its object or a placement. When exactly the two entries of an included page reach a function, it is on no card: an operation that both reach is on the
+page, and one that a single entry reaches stays at that entry.
+
+An eligible function has one card, with the `places` row of **every** operation in its block, also of one that a single entry reaches. It
+saves no source of its count: the entries of its places are the only source. The scanner and the Agent each implement the rule once over the saved rows, from
+this definition (a reader's check that [section 2](#2-data-contract) names), and the shared corpora compare the two. Both readers require exactly one card or included-page
+relation for each such place and reject any other. The key of a problem does not depend on its card. The scanner's `A/homes.go` writes the
+cards; the Agent only follows the saved cards and the saved index.
 
 | Boundary | Responsibility |
 | --- | --- |
@@ -386,7 +390,7 @@ saved cards and the saved index.
 | Agent | `agent/internal/codescan/wire_scan.go`, `decodeReport`, `wire_report.go`, `index`, and `shared_code.go`, `validateSharedCode` check the same new fields, references and coverage constraints on independent wire types. Read primary type IDs where needed. Use a shared corpus of valid and mutated JSON through both CLIs. |
 | Published contract | Change `docs/scan/schema/zazzles.scan.findings.v4.schema.json`, `docs/scan/findings-schema.md` and both readers in the field's first PR. Exercise schema, scanner `saved_schema_test.go` and Agent `wire_shape_test.go`. Keep `scan-run.json` closed. |
 
-For rules 2 to 5 both readers check each eligible operation (above) against the saved uses at that span, including omitted places, and require exactly one matching card or
+Both readers check each operation of an eligible function (above) against the saved uses at that span, including omitted places, and require exactly one matching card or
 included-page relation. Reject missing, doubled, split, misplaced or forged members, even with corrected counts. Check page evidence and function equality. No
 consumer may recompute a different home as a fallback for an invalid known rule. The Agent verifies relations, then follows the saved index. The scanner alone
 builds it. No reader can establish from JSON alone that a source label is truthful. Preserve the distinction between consistent records and a trusted capture.
@@ -430,13 +434,14 @@ services with identical labels.
    explicit include evidence avoid asserting how control reached the file. Two including pages,
    multiple possible owners or insufficient proof leave the shared operation on a card.
 5. Otherwise two or more entries **behind** the operation put it on a card: the entries that reached it and, from rule 5 on, the entries
-   behind the innermost registered definition that holds it ([step 07](07-middleware-report.md#4-decisions)). Ties and a model group count
+   behind the registered definition that its function is or that returns it ([2.5](#25-identity-validation-and-compatibility)). From rule 5 the
+   count is that of the operation's function, and all operations of its block stand on its one card. Ties and a model group count
    for the home from rule 5 on; a report of rule 4, written by the build of 06, has the homes of rule 3 and shows its tie counts as facts on the
    record, and a build of 07 asks for a rescan of it ([2.5](#25-identity-validation-and-compatibility)). A registration is never an
    owner. The same home is the item of `repair_order` (decision 19). From step 07 the scanner saves a card for every eligible
-   operation ([2.5](#25-identity-validation-and-compatibility)) under rule 5, with its `places` row, so that every reader and SARIF follow
+   function ([2.5](#25-identity-validation-and-compatibility)) under rule 5, with its `places` row, so that every reader and SARIF follow
    the saved card. Group by referenced function ID,
-   falling back to one card per precise operation. Leave one-entry operations with their route.
+   falling back to one card per precise operation. Leave the operations of a function with one entry behind it with their route.
    A wrapper or transfer by itself cannot own a problem. An operation inside one follows the
    same rule as any other. A wrapper used by 64 routes must never acquire their 118 handler rows.
 6. Attach the home to **every** record before rendering folds. Use existing `grouped_into`
@@ -520,20 +525,20 @@ and definitions separately.
    as the entries part. Opening it reveals operations in line order, each excerpt once, then one
    block for each problem, worst first, then one list of callers for the place.
    With [step 07](07-middleware-report.md#4-decisions) a problem inside a registered function is on a card here when two or more entries
-   stand behind its operation, roster and ties joined, with “Also used by” and “Similar routes without it”. A flaw inside a middleware or protection stands on that card. Before rule 4 exists the
+   reach its function, with “Similar routes without it” as a fact. A flaw inside a middleware or protection stands on that card, each problem as its own item. Before rule 4 exists the
    part says once that registered functions were not recorded.
 3. **Routes** (the entries part) retains its two tables, “Server / API entries” and “Browser / client-side”, other entry kinds, registration
-   locations, sorting, gaps and entries with no local problem. A row counts only its own problems, a route gap included, and the
+   locations, sorting, gaps and entries with no local problem. A row counts only its own problems, and the
    column “Shared findings” counts linked repair findings owned elsewhere,
    each once by its `zazzlesProblem/v1` key: on a card, at an including page or in a setting group whose members include the entry.
    Use the [350 default count sort](350-result-columns.md#priority-ordering-and-units), then
    linked findings, label and ID. Keep links for shared Review and context separately. Follow the [filter walkthrough](350-repair-impact.md#middleware-filter-walkthrough).
    Entries with neither local nor shared active work stay listed last, as today; step 03 does not fold them behind a count. Each has an
    addressable summary, its own gaps and access to settings. With step 07 each route record also shows the registered functions of its own
-   lines and its object, whether they run (“not established” or “conditional” unless a placement says so), and a function that similar routes
-   on its object have and it does not: a route gap, a problem at the route with status Review, “found by comparison, not judged by the
-   model”. A problem with fewer than two entries behind its operation stays here, and so do the facts of a registered function without
-   a problem inside; “not established” then describes the tie count on the record.
+   lines, of its reader's records and, from step 08, of a model answer that settles it, whether they run (“not established” unless a placement says so),
+   and one count line for the other functions on its object. A problem whose function fewer than two entries reach stays here. Inside a
+   registered function it says Kind “Registered function” and “Routes: not established”: the weakness is shown for repair, and unknown routes are a limit. The facts of a registered function without
+   a problem inside stay here too.
 
 After step 05, [the six-column layout and checks](350-result-columns.md#html-layout-and-interaction) govern the grid, labels, sorting, filters, contrast, narrow screens and print.
 
@@ -573,7 +578,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 | Shared card | The distinct recorded entries of its roster | Problem counts by worst outcome on the row; distinct entries for each outcome on each problem line |
 | Application setting | The distinct members of its application, or “reach not recorded” | The setting's own status |
 | Setting for a group | Its exact members, or its qualifier when members are not listed | The setting's own status |
-| Card of a registered function with a problem inside | The card of the function. Its count is the union of its roster and the entries tied by the two ties of [06](06-middleware.md#4-decisions): entries tied by their own lines, entries on its object and on objects handed to it, each source named. After [08](08-registration-question.md), the model can pick one listed group of entries, and its members join the union, marked as such. A problem with fewer than two entries behind its operation stays with its entry, which says “Entries behind it: not established” when the ties are unknown | The outcomes of the problems inside |
+| Card of a registered function with a problem inside | The card of the function, when two or more entries reach it. Its count is its roster. Entries that only a registration connects to the function are facts, not joined. A problem whose function fewer than two entries reach stays with its entry, which says “Routes: not established” | The outcomes of the problems inside |
 
 - Name the kinds when they are mixed: “44 entries · 42 routes · 2 function entries”.
 - Use [350 P](350-repair-impact.md#sequence-repairs-by-impact) for repair order. Keep the default
@@ -581,8 +586,8 @@ handler reaches one. A person or the repair Agent who orders the work needs that
   Display the global rank independently. Count affected entries once at the highest repair priority of
   each item. Keep registration-only connections in the verification scope. They cannot raise the
   evidenced count. The same entry behind multiple problems can require several checks.
-- Unknown reach is a limit, not zero. A problem with fewer than two entries behind its operation stays with its entry, and the record
-  says when the tie count is not established.
+- Unknown reach is a limit, not zero. A problem whose function fewer than two entries reach stays with its entry, and the record
+  says that its routes are not established.
 - The shared code part starts in this order and says “Repair once, check each caller” in its muted line. There is no separate list.
   [Step 07](07-middleware-report.md#4-decisions) adds registered functions as rows, each its own row.
   Broad settings keep their own part above and their own counts. The packet carries the same order as `repair_order`.
@@ -592,7 +597,7 @@ handler reaches one. A person or the repair Agent who orders the work needs that
 
 Example · a hook has two problems on a single function entry. A helper of equal priority with two
 evidenced callers takes precedence. A third function with evidence on nine distinct routes comes
-first. In 08 the hook can gain a card through a model-selected group of 140 additional routes.
+first. In 08 the hook can gain a card through a model-selected group, the routes of the gateway's folder.
 Show the source of that count and verify those routes. Its impact remains one evidenced entry,
 so the helper and the nine-route function still come first.
 
@@ -702,18 +707,15 @@ stays as saved. A file of another rule is a report of another version ([2.5](#25
 
 SARIF reads the saved cards, so a problem on a card that rule 5 adds (step 07) is a card result with `scan.home` `shared`, its
 `scan.cardId` and the card form of the key, like any other card problem. Its message counts the union, as the page does: “10 entries:
-Review on 1 recorded route, 9 in the registration”. `scan.members` keeps only the roster members with a result. For a card problem whose
-roster has one entry, the local key that the same problem had without rule 5 (the owner entry ID appended) is written once to the array
-property `scan.previousProblemKeys`; no other result gets it. The migration note is in the SARIF section of the
-[running scans guide](../../../docs/scan/running-scans.md#sarif): it names the property and says when a key changes, when a registration
-is added or a group of step 08 is chosen.
+Review on 1 recorded route, 9 in the registration”. `scan.members` keeps only the roster members with a result. A
+problem that one entry reaches keeps the key with that entry ID on a card too, so a registration that is added or a group of step 08 that is chosen changes no key.
 
 For `zazzlesProblem/v1` hash compact Go JSON [file, start byte, exclusive end byte, primary type].
 Append the setting target [kind, application ID or null, effective qualifier or null, sorted
-exact entry IDs or null] for settings. For local results append the owner entry ID.
+exact entry IDs or null] for settings. For local results, and for a card problem that one entry reaches, append that entry ID.
 Every result whose record has reliable coordinates carries the key, a single record included; without reliable coordinates omit it. Exclude status, incidental callers, representative and card ID. From step 04 SARIF keeps only `zazzlesProblem/v1`: no
 earlier key (`zazzlesSinkGroup/v1`, `zazzlesOutboundGroup/v1`) is carried and there is no `scan.previousFingerprints` (owner direction, no compatibility for
-saved reports). `scan.previousProblemKeys` holds `zazzlesProblem/v1` values only and is written from step 07 only, as above. Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim
+saved reports). Publish a migration note. Compare exports for caller changes, status changes, file moves and mixed proofs. No claim
 about a host's alert continuity without a host test. GitHub code scanning uses only `primaryLocationLineHash`, which zazzles never wrote, so neither old key was
 its alert identity; merged results or a result that keeps the worst member's rule can still move an alert. Do not emit fixes or middleware-only results.
 
@@ -778,7 +780,7 @@ requested entries with no work items. Keep the empty-selection and hold semantic
 Step 05 reserves four nullable fields and fixes no inner shape: `registrations`, `objects` and `registration_context` on the response and
 `registration_ids` on each entry. They are null before rule 4 and before [step 07](07-middleware-report.md#4-decisions), which defines their shape in the
 change that first writes them. Step 05 also names the optional keys and values that step 07 adds: `registered_in` on a selected item, the
-`repair_order` values `registered` for `place_kind` and `route_gap` for `kind`, `ties` and `model` in `count_sources`, and protection lines
+`repair_order` value `registered` for `place_kind`, and protection lines
 with the source `registration`.
 [Step 07](07-middleware-report.md#the-packet-shape) gives every key, type and nullability, with a worked
 example. In short, `registrations` and `objects` hold the rows and objects that the requested entries and the selected items' enclosing
@@ -788,11 +790,9 @@ scanner. Include selected entries plus up to 128 others for each object within t
 HTML report when available. It never authorizes opening an external URL. Avoid recursive expansion of registrations reached only through context.
 
 Each `cards`, `applications` and `setting_groups` row carries `entries_total` and `outcomes` over the full recorded roster, as
-[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. On a `cards` row `entries_total` is the union of
-roster and ties, as on its item; `entries_by_source` holds the counts by source, `entry_ids` every entry behind it with tied ones marked in
-`entry_sources`, and `outcomes` the roster entries only. `entry_sources` is an object from entry ID to a sorted list of `model`, `roster`
-and `ties`, holding only the entries that are not roster-only; it is `{}` in step 05 and on a report without rule 5. For example
-`"entry_sources":{"e7":["ties"],"e9":["roster","ties"]}`. Each `cards` row also has `problems`, one row for
+[impact](#impact-what-to-repair-first) defines them, and `kinds` when the roster is mixed. On a `cards` row `entries_total` is the
+roster, as on its item; `count_sources` is `["roster"]`, `entries_by_source` holds its count, `entry_ids` lists its entries and `entry_sources` is `{}`. A step that adds a
+source names it there. Each `cards` row also has `problems`, one row for
 each problem with its `zazzlesProblem/v1` key, place, primary type, line, worst outcome, distinct entries for each outcome and work IDs:
 `{"key","place_id","type","start_line","worst","outcomes","work_ids"}`. The page, SARIF and the packet use this one key, and a problem inside
 a card is still queried by its `work_ids` like any other record. These counts do not shrink when context is omitted.
@@ -801,23 +801,22 @@ a card is still queried by its `work_ids` like any other record. These counts do
 Today's interface stays: the private `scan-inspect` intake, lookup by Finding ID, Use ID and entry, and packets by `work_ids` or `entry_ids`.
 Step 05 adds the selector `card_ids` and the `scan-index` command, which lists settings and cards in pages of 256 with a cursor.
 [350 P](350-repair-impact.md#discover-every-repair-from-the-package) adds route lines to discover every repair before selecting work. Step 07 adds
-`registration_ids`, `protection_ids`, `gap_ids` and index lines for registrations, protection lines and route gaps. A selection of more
+`registration_ids`, `protection_ids` and index lines for registrations and protection lines. A selection of more
 than 256 items through these selectors comes in pages with the same cursor. Nothing the Agent does today is removed or narrowed
 ([issue 338](https://github.com/zazzcode/zazzles/issues/338)).
 
 `repair_order` is the Agent's list: the referenced items in the order of [`repair_rank` by impact](350-repair-impact.md#sequence-repairs-by-impact). Every referenced work ID is in exactly one item: the item of a record is its home of
 [section 3](#3-assigning-homes-and-counting-problems) (setting group, the page of an included file, the card of its place, or its entry),
-and nothing else groups work ([step 05](05-agent-packet.md#0-capability), decision 19). A registration is a fact about the entries behind
-a place, never an item. Selectors and index lines are queries and may overlap. There are four kinds, also after step 07:
+and nothing else groups work ([step 05](05-agent-packet.md#0-capability), decision 19). A registration is a fact,
+never an item. Selectors and index lines are queries and may overlap. There are three kinds, also after step 07:
 
 | Kind | What it is | `id` |
 | --- | --- | --- |
 | `setting` | One [setting group](#25-identity-validation-and-compatibility): the records whose home it is. Use proven members for impact. A setting problem whose scope is not recorded is a group of its own, “scope not recorded” | The group's key, `setting:` |
-| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for a card with `registered_in`. Counted by the union of roster and ties, with `count_sources` and `entries_by_source` | The `card:v1:` ID |
+| `card` | A shared place: one repair, then a check of each caller. `place_kind` is `shared_function` (a shared function, or the shared operation when no function is recorded) or, from step 07, `registered` for a card with `registered_in`. Counted by its roster | The `card:v1:` ID |
 | `route` | The problems whose home is an entry of any kind, including an included file's records on its owning page and records with an unknown home | The entry ID |
-| `route_gap` | A route that lacks a function its similar routes have, from step 07: a problem at the route with status Review, found by comparison and not judged by the model | The `gap:v1:` ID |
 
-A route item with no record left is not written. A registration row without a flaw is a fact, not an item. A `route_gap` is an investigation item with no repair impact.
+A route item with no record left is not written. A registration row without a flaw is a fact, not an item. The comparison of routes is [step 11](11-route-checks.md).
 
 **A protection is never a blanket.** It holds for some attacks and not others. A saved assessment holds one `protection` answer for its
 record and a reason, and names no protecting line. So each record shows its own answer for its own claim, from Code Scan's one function `ProtectionAnswer` ([section 2](#2-data-contract),

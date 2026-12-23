@@ -1,0 +1,2702 @@
+{
+  "finding_types": [
+    {
+      "id": "dom-xss",
+      "label": "Client-side XSS",
+      "description": "Browser or API data reaches a DOM or framework rendering operation in an active output context.",
+      "interpretation": "Client entries identify browser sources and verified sinks. Raw flows are construction findings; unknown origin, trust-to-template linkage or API response mapping remains Review. Framework defaults can protect a specific output.",
+      "remediation": "Prefer text APIs and default framework escaping/sanitization. Sanitize rich HTML before rendering, remove unnecessary trust bypasses and verify API origins.",
+      "coverage": "bounded browser DOM and Angular/React/Vue analysis"
+    },
+    {
+      "id": "rendering-flow-review",
+      "label": "Rendering Flow Review",
+      "description": "Data returned by an API needs its browser consumer linked before a rendering claim can be assessed.",
+      "interpretation": "JSON output alone is not an XSS sink or a vulnerability. This record is incomplete flow context for further analysis.",
+      "remediation": "Locate the browser consumer, establish its output context and protections, and assess that rendering flow before changing API data handling.",
+      "coverage": "bounded API response evidence"
+    },
+    {
+      "id": "sql-injection",
+      "label": "SQL Injection",
+      "description": "Input changes executable SQL structure instead of remaining a data value, potentially changing what the database reads or writes.",
+      "interpretation": "An SQL Injection pill identifies the risk family being reviewed. String-built executable SQL is poor practice to remediate even without a proven exploit; a library-managed search value may remain unresolved. The finding status and evidence determine the actual claim. The pill alone does not confirm injection.",
+      "remediation": "Use the verified driver's parameter-binding API for values. Review dynamic identifiers separately. Keep business-field validation independent of query-structure protection.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "nosql-injection",
+      "label": "NoSQL Injection",
+      "description": "Untrusted input changes a NoSQL query's operators, selector structure, or executable expression rather than remaining an allowed data value.",
+      "interpretation": "Executable $where string construction is poor practice to refactor even without a proven exploit. An unmodeled document constraint alone is Review, not an established defect. Inspect actual value types, keys, transformations, library behavior, and the named status.",
+      "remediation": "Prefer data-only query APIs, constrain scalar slots and permitted keys/operators, and avoid building executable $where strings from input.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "command-injection",
+      "label": "Command Injection",
+      "description": "Request-controlled values reach an operating-system process: shell command text, the executable, a separate argument or process shell configuration.",
+      "interpretation": "One record per process use, with separate shell-syntax, executable-selection and argument facets under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment, not runtime exploitation or independent Findings Review. Shell-disabled argument arrays do not by themselves establish protection; an unknown utility's options and unmodeled platform behavior remain Review.",
+      "remediation": "Prefer eliminating process execution. Otherwise use a fixed trusted absolute executable, pass values as separate arguments with the shell disabled, and enforce utility-specific constraints such as a finite set of permitted values. Do not rely on stripping punctuation or on `--` as a universal option terminator.",
+      "coverage": "bounded Node child_process and Python os/subprocess analysis"
+    },
+    {
+      "id": "path-traversal",
+      "label": "Path Traversal",
+      "description": "A request-controlled value selects the file a read or write operation opens, so '..' segments, an absolute path or an unconstrained name can reach files outside the intended directory.",
+      "interpretation": "One record per filesystem use, with separate traversal, containment-control and coverage assessments under a declared POSIX assumption. A Confirmed vulnerability record is a static source judgment (CWE-22), not runtime exploitation or independent Findings Review. Normalization, join or resolve calls, a '..' blacklist, a prefix check without a separator and error handling do not establish containment. Framework file-serving wrappers, uploads, deletes, archives and symbolic-link or race behavior are not modeled and stay Review or uncovered.",
+      "remediation": "Select files by a trusted identifier or a finite allow-list. Otherwise resolve the final path and enforce a path-component-boundary containment check against the trusted directory before the operation, and decide deliberately how symbolic links are treated.",
+      "coverage": "bounded Node fs and Python open/io.open/pathlib read and write analysis"
+    },
+    {
+      "id": "input-validation",
+      "label": "Input Validation",
+      "description": "Server-side checks enforce the business requirements for a field, such as required presence, runtime type, permitted format, range, or length.",
+      "interpretation": "Poor input validation means an applicable requirement is not adequately enforced. This neutral family label also covers unresolved checks and supported protection: no validator identified in an analyzed slice is not proof that every execution path lacks validation. Free-text punctuation is not itself a defect.",
+      "remediation": "Define field-specific requirements and enforce them before use on all applicable paths. Verify guard behavior and middleware. Apply destination-specific protection separately.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "account-creation-validation",
+      "label": "Account Creation Validation",
+      "description": "Required account fields and enforcing guards must be checked before an account is persisted.",
+      "interpretation": "Review field requirements, conditional bypasses, and generated persistence behavior. A modeled create operation alone does not prove a registration bypass.",
+      "remediation": "Enforce required fields before persistence, terminate rejected paths, add appropriate database constraints, and test the persisted result.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "server-side-request-forgery",
+      "label": "Server-Side Request Forgery",
+      "description": "A request-controlled value chooses the destination of an outbound HTTP request the server makes, so it can reach hosts the requester cannot reach directly.",
+      "interpretation": "One record per outbound call whose destination operand a request value reaches through a verified client, with separate destination-control, restriction and coverage assessments. A Confirmed vulnerability record is a static source judgment (CWE-918), not network reachability, DNS, redirect or deployment-policy analysis. A string prefix test is poor practice, not a restriction. Second-order destinations and unverified clients stay outbound observations.",
+      "remediation": "Select destinations from a fixed table of trusted URLs. Otherwise parse the URL, allow-list scheme and host before the request, and disable or re-check redirects.",
+      "coverage": "bounded global fetch, axios and Python requests/httpx/urllib destination analysis"
+    },
+    {
+      "id": "outbound-request-safety",
+      "label": "Outbound Request Safety",
+      "description": "Input used in an outbound request may affect its destination, headers, or other request values. Unrestricted destination control can lead to server-side request forgery (SSRF).",
+      "interpretation": "The current scanner records bounded outbound-use evidence. A pill does not establish SSRF, destination reachability, or complete response-flow analysis.",
+      "remediation": "Verify allowed destinations and protocols, redirect handling, network boundaries, and sensitive request values for the specific HTTP client.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "reflected-xss",
+      "label": "Reflected XSS",
+      "description": "Request-controlled content is reflected into a browser response in a context that allows it to execute as script.",
+      "interpretation": "Request input reaches an HTML response or template output. Raw output is a construction finding; unknown context or sanitizers remain Review. Escaping protects only its modeled output context. Runtime exploitation is not implied.",
+      "remediation": "Use context-appropriate output encoding and safe template or DOM APIs. Input validation alone does not replace correct output handling.",
+      "coverage": "bounded server response and template analysis"
+    },
+    {
+      "id": "stored-xss",
+      "label": "Stored XSS",
+      "description": "Untrusted data is persisted and later rendered in an active browser context.",
+      "interpretation": "A matching model and field link source writes to rendering reads. Unresolved write origins remain Review; a verified raw path is a construction finding. A dependency version alone does not establish a reachable XSS flow.",
+      "remediation": "Preserve the intended stored data; apply context-appropriate escaping or maintained sanitization at every rendering sink, and review existing stored content.",
+      "coverage": "bounded model-field write/read and server template analysis"
+    },
+    {
+      "id": "sensitive-data-logging",
+      "label": "Sensitive Data Logging",
+      "description": "Logs expose credentials, tokens, personal information, or other sensitive values to readers or storage that should not receive them.",
+      "interpretation": "Covers verified console and winston calls in analyzed route handlers that receive request values with credential or personal-data evidence. A field name is a hint for review, not proof; Authorization and Cookie headers are credentials by HTTP semantics. Morgan request logging that records URLs is checked against credentials read from the query string. Constant messages are not leaks. Non-request secrets and logger redaction configuration are not yet analyzed.",
+      "remediation": "Avoid logging secrets; minimize sensitive fields and apply verified redaction before emission. Review log access and retention.",
+      "coverage": "bounded analysis"
+    },
+    {
+      "id": "sensitive-operation-review",
+      "label": "Sensitive Operation Review",
+      "description": "A possible sensitive use was recorded but does not yet map to a more specific supported risk family.",
+      "interpretation": "This is an analysis category. Inspect the evidence and missing operation semantics before making a security claim.",
+      "remediation": "Resolve the source, operation, API behavior, and required protection before selecting a fix.",
+      "coverage": "bounded analysis"
+    }
+  ],
+  "presentation_version": 7,
+  "findings": [
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:519fd3750bc912d1fe0cad98303a7ef65521228caa773b649241c97d07547d07",
+      "use_id": "candidate:v1:519fd3750bc912d1fe0cad98303a7ef65521228caa773b649241c97d07547d07",
+      "entry_id": "entry:v1:76207c9c05294b76817ff71751ff6f3b01d095a25b3547cc7339f5bc8bffea58",
+      "invocation_context_id": "invocation:v1:c5f3d585da4cb66ef966564920811a3721cbdfc7a635ccd8d40e3ae7a4902d2d",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching shell_exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets. This row stands for 3 records from 3 entries that reach this sink with status needs_evidence (grouped_use_ids lists the other 2; each keeps its own evidence and judgment in JSON). Origins across them: input source in 3.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at inc/panel.php:11: shell_exec('logger panel ' . $_GET['panel']). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "grouped_use_ids": [
+        "candidate:v1:e098a1ddf683dce6fda6e68f422d05305500fe13696bc748c643212cd797d985",
+        "candidate:v1:e75c67f76fdcc8a41c16ef23e1cba829b84c8a76cc10493e244f9a1e78f508d2"
+      ]
+    },
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:e098a1ddf683dce6fda6e68f422d05305500fe13696bc748c643212cd797d985",
+      "use_id": "candidate:v1:e098a1ddf683dce6fda6e68f422d05305500fe13696bc748c643212cd797d985",
+      "entry_id": "entry:v1:606760cb9e9e501ce6ecd74772e5b02af831fe3b836a615518d95c5ff1b928be",
+      "invocation_context_id": "invocation:v1:029a06d6a1339c7e93bb9fac1cbcb710131ee8e63730e9675f1e260f0cb96635",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching shell_exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at inc/panel.php:11: shell_exec('logger panel ' . $_GET['panel']). Its current Review status does not establish a code defect.",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "grouped_into": "finding:candidate:v1:519fd3750bc912d1fe0cad98303a7ef65521228caa773b649241c97d07547d07"
+    },
+    {
+      "type_ids": [
+        "command-injection"
+      ],
+      "id": "finding:candidate:v1:e75c67f76fdcc8a41c16ef23e1cba829b84c8a76cc10493e244f9a1e78f508d2",
+      "use_id": "candidate:v1:e75c67f76fdcc8a41c16ef23e1cba829b84c8a76cc10493e244f9a1e78f508d2",
+      "entry_id": "entry:v1:12858d301361046e3f60aecd31c65a7945f30b75ae77810a36e85aa8004f1729",
+      "invocation_context_id": "invocation:v1:e752483f78e71b09e4b47ff2e9380c804826f07c49902bdef5a26aff77a9abaa",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Process execution needs review",
+      "summary": "Scan identified a request-derived value reaching shell_exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
+      "input_validation": "Not established from the supplied evidence.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
+      "recommendations": {
+        "title": "Resolve the specific claim blockers",
+        "actions": [
+          "Investigate the operation at inc/panel.php:11: shell_exec('logger panel ' . $_GET['panel']). Its current Review status does not establish a code defect.",
+          "Resolve function_origin_unread at inc/panel.php:9: the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+        ],
+        "example_status": "no patch proposed while the claim is inconclusive"
+      },
+      "strategy": {
+        "primary": "constrain-the-process-call",
+        "also": [],
+        "established": false,
+        "basis": "kind",
+        "matched": {},
+        "reason": null
+      },
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "source": "policy",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 10,
+            "start_byte": 223,
+            "end_byte": 257
+          }
+        }
+      ],
+      "grouped_into": "finding:candidate:v1:519fd3750bc912d1fe0cad98303a7ef65521228caa773b649241c97d07547d07"
+    }
+  ],
+  "selected_scope": {},
+  "schema_version": 4,
+  "root": "app",
+  "registrations": [
+    {
+      "id": "registration:v1:3b3782187ad3eebd046d5a0369b6ac803c6b382aae740bef0a7ae6c51854dc28",
+      "entry_id": "entry:v1:606760cb9e9e501ce6ecd74772e5b02af831fe3b836a615518d95c5ff1b928be",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "index.php",
+          "start_line": 1,
+          "end_line": 4,
+          "start_byte": 0,
+          "end_byte": 32
+        },
+        "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+      },
+      "framework": "php"
+    },
+    {
+      "id": "registration:v1:83baf6e94a767f8f058b690fe447b9469e292fe0113597e364723011d18cfe21",
+      "entry_id": "entry:v1:12858d301361046e3f60aecd31c65a7945f30b75ae77810a36e85aa8004f1729",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "public static function show()\n    ",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 9,
+          "end_line": 10,
+          "start_byte": 223,
+          "end_byte": 257
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "gaps": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 10,
+            "start_byte": 223,
+            "end_byte": 257
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration:v1:9e379c34d04a845c00ef3ce6ae1d68a0f206ee5b4687fbea15cac8b70cdef19e",
+      "entry_id": "entry:v1:360bb53b2c1690b3738b12a93df0d6066a38f47f8e5a66811e1f387ea190c6b0",
+      "origin": {
+        "kind": "entry_registration",
+        "text": "$app-\u003eget('/panels', function ($req) ",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 18,
+          "end_line": 18,
+          "start_byte": 356,
+          "end_byte": 393
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "framework": "unknown",
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 356,
+            "end_byte": 393
+          }
+        }
+      ]
+    },
+    {
+      "id": "registration:v1:b89fd53d51111a7686b7546d3494dde31e36e656c82f4eabca74b1b3e6c50496",
+      "entry_id": "entry:v1:76207c9c05294b76817ff71751ff6f3b01d095a25b3547cc7339f5bc8bffea58",
+      "origin": {
+        "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 1,
+          "end_line": 19,
+          "start_byte": 0,
+          "end_byte": 445
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "framework": "php"
+    }
+  ],
+  "dispatch_bindings": [
+    {
+      "id": "dispatch:v1:1779cf1b372eff2128d7046514329d6f7586dadd47dacbccf5b32cae6438a9b3",
+      "entry_id": "entry:v1:606760cb9e9e501ce6ecd74772e5b02af831fe3b836a615518d95c5ff1b928be",
+      "registration_id": "registration:v1:3b3782187ad3eebd046d5a0369b6ac803c6b382aae740bef0a7ae6c51854dc28",
+      "callable_id": "callable:v1:230f39259d1684bb513bb410373b67f67aeb5c50617d9c1ed14eb25d00a41459",
+      "mechanism": "server_file_mapping",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:256d488d735b97cec02a00aa69c1791dc00689d58438d0672363c4e641e013ae",
+      "entry_id": "entry:v1:360bb53b2c1690b3738b12a93df0d6066a38f47f8e5a66811e1f387ea190c6b0",
+      "registration_id": "registration:v1:9e379c34d04a845c00ef3ce6ae1d68a0f206ee5b4687fbea15cac8b70cdef19e",
+      "callable_id": "callable:v1:01a01781a202b2b82e7234f14480e0d1f6abc7be4ef78b180c68f9f650daa962",
+      "mechanism": "registration",
+      "resolution": "resolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 356,
+            "end_byte": 393
+          }
+        }
+      ]
+    },
+    {
+      "id": "dispatch:v1:2f82005abf03074e0f896a0716d2042186ebfb13de1db7d3158b1c58080a2880",
+      "entry_id": "entry:v1:76207c9c05294b76817ff71751ff6f3b01d095a25b3547cc7339f5bc8bffea58",
+      "registration_id": "registration:v1:b89fd53d51111a7686b7546d3494dde31e36e656c82f4eabca74b1b3e6c50496",
+      "callable_id": "callable:v1:759cc39bdf7c27f655c6af7e4eef85c7d8c63a5e3893149428cdd51a47df1312",
+      "mechanism": "server_file_mapping",
+      "resolution": "resolved",
+      "stage": 0
+    },
+    {
+      "id": "dispatch:v1:4e09938fb6282761d5bc4836d972107616ae911496fce6ae3246683962139dd4",
+      "entry_id": "entry:v1:12858d301361046e3f60aecd31c65a7945f30b75ae77810a36e85aa8004f1729",
+      "registration_id": "registration:v1:83baf6e94a767f8f058b690fe447b9469e292fe0113597e364723011d18cfe21",
+      "callable_id": "callable:v1:1d1deaaf8a2f02641c73b62305f57ced0750410c688aed3cef9272d54767f239",
+      "mechanism": "function_called_from_outside",
+      "resolution": "resolved",
+      "stage": 0,
+      "gaps": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 10,
+            "start_byte": 223,
+            "end_byte": 257
+          }
+        }
+      ]
+    }
+  ],
+  "callables": [
+    {
+      "id": "callable:v1:01a01781a202b2b82e7234f14480e0d1f6abc7be4ef78b180c68f9f650daa962",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "function ($req) { return 'panels'; }",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 18,
+          "end_line": 18,
+          "start_byte": 377,
+          "end_byte": 413
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      }
+    },
+    {
+      "id": "callable:v1:1d1deaaf8a2f02641c73b62305f57ced0750410c688aed3cef9272d54767f239",
+      "name": "Panel::show",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 9,
+          "end_line": 12,
+          "start_byte": 223,
+          "end_byte": 318
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      }
+    },
+    {
+      "id": "callable:v1:230f39259d1684bb513bb410373b67f67aeb5c50617d9c1ed14eb25d00a41459",
+      "language": "php",
+      "definition": {
+        "kind": "invoked_callable",
+        "text": "\u003c?php\n\nrequire 'inc/panel.php';\n",
+        "span": {
+          "file": "index.php",
+          "start_line": 1,
+          "end_line": 4,
+          "start_byte": 0,
+          "end_byte": 32
+        },
+        "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+      }
+    },
+    {
+      "id": "callable:v1:759cc39bdf7c27f655c6af7e4eef85c7d8c63a5e3893149428cdd51a47df1312",
+      "language": "php",
+      "definition": {
+        "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+        "kind": "invoked_callable",
+        "text": "\u003c?php\n\nuse Slate\\App;\n\n// index.php includes this file and a request can open it directly: both run the call below.\n// The method is handed over too, so its own function entry reaches the line as a third.\nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 1,
+          "end_line": 19,
+          "start_byte": 0,
+          "end_byte": 445
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      }
+    }
+  ],
+  "functions": [
+    {
+      "id": "fn:v1:e699e5daa8d4997c9a4ccbf6d02cfd41de74962ea3b93db623a8405e723bf326",
+      "name": "Panel::show",
+      "span": {
+        "file": "inc/panel.php",
+        "start_line": 9,
+        "end_line": 12,
+        "start_byte": 223,
+        "end_byte": 318
+      },
+      "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+    }
+  ],
+  "invocation_contexts": [
+    {
+      "id": "invocation:v1:029a06d6a1339c7e93bb9fac1cbcb710131ee8e63730e9675f1e260f0cb96635",
+      "entry_id": "entry:v1:606760cb9e9e501ce6ecd74772e5b02af831fe3b836a615518d95c5ff1b928be",
+      "dispatch_binding_id": "dispatch:v1:1779cf1b372eff2128d7046514329d6f7586dadd47dacbccf5b32cae6438a9b3",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:029a06d6a1339c7e93bb9fac1cbcb710131ee8e63730e9675f1e260f0cb96635",
+          "dispatch_binding_id": "dispatch:v1:1779cf1b372eff2128d7046514329d6f7586dadd47dacbccf5b32cae6438a9b3",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\n\nrequire 'inc/panel.php';\n",
+            "span": {
+              "file": "index.php",
+              "start_line": 1,
+              "end_line": 4,
+              "start_byte": 0,
+              "end_byte": 32
+            },
+            "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:8871722b8401239bc84b76e32e0b1478928e5f703254be3be7dd6330ab5fdc12",
+      "entry_id": "entry:v1:360bb53b2c1690b3738b12a93df0d6066a38f47f8e5a66811e1f387ea190c6b0",
+      "dispatch_binding_id": "dispatch:v1:256d488d735b97cec02a00aa69c1791dc00689d58438d0672363c4e641e013ae",
+      "inputs": [
+        {
+          "role": "http.value",
+          "parameter": "req",
+          "origin": {
+            "kind": "external",
+            "evidence": [
+              {
+                "kind": "input_source",
+                "text": "$req",
+                "span": {
+                  "file": "inc/panel.php",
+                  "start_line": 18,
+                  "end_line": 18,
+                  "start_byte": 387,
+                  "end_byte": 391
+                },
+                "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+              }
+            ]
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 356,
+            "end_byte": 393
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:c5f3d585da4cb66ef966564920811a3721cbdfc7a635ccd8d40e3ae7a4902d2d",
+      "entry_id": "entry:v1:76207c9c05294b76817ff71751ff6f3b01d095a25b3547cc7339f5bc8bffea58",
+      "dispatch_binding_id": "dispatch:v1:2f82005abf03074e0f896a0716d2042186ebfb13de1db7d3158b1c58080a2880",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:c5f3d585da4cb66ef966564920811a3721cbdfc7a635ccd8d40e3ae7a4902d2d",
+          "dispatch_binding_id": "dispatch:v1:2f82005abf03074e0f896a0716d2042186ebfb13de1db7d3158b1c58080a2880",
+          "evidence": {
+            "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+            "kind": "invoked_callable",
+            "text": "\u003c?php\n\nuse Slate\\App;\n\n// index.php includes this file and a request can open it directly: both run the call below.\n// The method is handed over too, so its own function entry reaches the line as a third.\nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 1,
+              "end_line": 19,
+              "start_byte": 0,
+              "end_byte": 445
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invocation:v1:e752483f78e71b09e4b47ff2e9380c804826f07c49902bdef5a26aff77a9abaa",
+      "entry_id": "entry:v1:12858d301361046e3f60aecd31c65a7945f30b75ae77810a36e85aa8004f1729",
+      "dispatch_binding_id": "dispatch:v1:4e09938fb6282761d5bc4836d972107616ae911496fce6ae3246683962139dd4",
+      "controls": [
+        {
+          "invocation_context_id": "invocation:v1:e752483f78e71b09e4b47ff2e9380c804826f07c49902bdef5a26aff77a9abaa",
+          "dispatch_binding_id": "dispatch:v1:4e09938fb6282761d5bc4836d972107616ae911496fce6ae3246683962139dd4",
+          "evidence": {
+            "kind": "invoked_callable",
+            "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 9,
+              "end_line": 12,
+              "start_byte": 223,
+              "end_byte": 318
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          }
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 10,
+            "start_byte": 223,
+            "end_byte": 257
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "entry:v1:12858d301361046e3f60aecd31c65a7945f30b75ae77810a36e85aa8004f1729",
+      "kind": "function",
+      "name": "function Panel::show (inc/panel.php:9)",
+      "instance_id": "php:inc/panel.php:5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2:Panel::show",
+      "location": {
+        "kind": "entry_registration",
+        "text": "public static function show()\n    ",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 9,
+          "end_line": 10,
+          "start_byte": 223,
+          "end_byte": 257
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "function": {
+        "name": "Panel::show",
+        "handed_over": [
+          {
+            "kind": "function_handed_over",
+            "text": "$app-\u003eget('/panels', function ($req) ",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 18,
+              "end_line": 18,
+              "start_byte": 356,
+              "end_byte": 393
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "kind": "function_import",
+            "text": "use Slate\\App;",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 7,
+              "end_byte": 21
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          }
+        ],
+        "project_calls": [
+          {
+            "kind": "function_call",
+            "text": "Panel::show()",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 15,
+              "end_line": 15,
+              "start_byte": 322,
+              "end_byte": 335
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          }
+        ],
+        "mentions": [
+          {
+            "kind": "function_mention",
+            "text": "require 'inc/panel.php';",
+            "span": {
+              "file": "index.php",
+              "start_line": 3,
+              "end_line": 3,
+              "start_byte": 7,
+              "end_byte": 31
+            },
+            "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+          }
+        ]
+      },
+      "gaps": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 10,
+            "start_byte": 223,
+            "end_byte": 257
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry:v1:360bb53b2c1690b3738b12a93df0d6066a38f47f8e5a66811e1f387ea190c6b0",
+      "kind": "http",
+      "name": "GET /panels",
+      "instance_id": "php:inc/panel.php:5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2:",
+      "location": {
+        "kind": "entry_registration",
+        "text": "$app-\u003eget('/panels', function ($req) ",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 18,
+          "end_line": 18,
+          "start_byte": 356,
+          "end_byte": 393
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "http": {
+        "source_path": "inc/panel.php",
+        "framework": "unknown",
+        "method": "GET",
+        "path": "/panels"
+      },
+      "gaps": [
+        {
+          "kind": "framework_unknown",
+          "detail": "the route is known by its shape only: each parameter of the handler can hold input, and what runs before the handler is not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 356,
+            "end_byte": 393
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry:v1:606760cb9e9e501ce6ecd74772e5b02af831fe3b836a615518d95c5ff1b928be",
+      "kind": "http",
+      "name": "FILE /index.php",
+      "instance_id": "php:index.php:1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1",
+      "location": {
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "index.php",
+          "start_line": 1,
+          "end_line": 4,
+          "start_byte": 0,
+          "end_byte": 32
+        },
+        "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+      },
+      "http": {
+        "source_path": "index.php",
+        "framework": "php",
+        "path": "/index.php"
+      }
+    },
+    {
+      "id": "entry:v1:76207c9c05294b76817ff71751ff6f3b01d095a25b3547cc7339f5bc8bffea58",
+      "kind": "http",
+      "name": "FILE /inc/panel.php",
+      "instance_id": "php:inc/panel.php:5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2",
+      "location": {
+        "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+        "kind": "entry_registration",
+        "text": "",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 1,
+          "end_line": 19,
+          "start_byte": 0,
+          "end_byte": 445
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "http": {
+        "source_path": "inc/panel.php",
+        "framework": "php",
+        "path": "/inc/panel.php"
+      }
+    }
+  ],
+  "uses": [
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 1,
+            "end_line": 19,
+            "start_byte": 0,
+            "end_byte": 445
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 296,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            "transfers": [
+              {
+                "kind": "string_construction",
+                "text": "'logger panel ' . $_GET['panel']",
+                "span": {
+                  "file": "inc/panel.php",
+                  "start_line": 11,
+                  "end_line": 11,
+                  "start_byte": 278,
+                  "end_byte": 310
+                },
+                "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+            "kind": "invoked_callable",
+            "text": "\u003c?php\n\nuse Slate\\App;\n\n// index.php includes this file and a request can open it directly: both run the call below.\n// The method is handed over too, so its own function entry reaches the line as a third.\nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 1,
+              "end_line": 19,
+              "start_byte": 0,
+              "end_byte": 445
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 1,
+              "end_line": 19,
+              "start_byte": 0,
+              "end_byte": 445
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 9,
+              "end_line": 12,
+              "start_byte": 223,
+              "end_byte": 318
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "kind": "call_binding",
+            "text": "Panel::show()",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 15,
+              "end_line": 15,
+              "start_byte": 322,
+              "end_byte": 335
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "kind": "command_operand",
+            "text": "'logger panel ' . $_GET['panel']",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 278,
+              "end_byte": 310
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "shell_exec",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 267,
+              "end_byte": 277
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.php-program-execution-v1",
+            "version": "1",
+            "digest": "9d8501e03ce707916812462313859efd4e32d1fd4eaa6b7197f51504aca4b9f6"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.php",
+            "version": "1",
+            "digest": "f21b6b81af29b4a0eee4ee0138d23a009e91d1a95ffe3dbb0f4f14cd11f2bd02"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "aa199b876a144142a9b400c01c1c3a7cb26537386ce60090455a9ea4307aca58"
+          }
+        ],
+        "digest": "0e738aed8cd7f85a6395ba21fd31b92d419fca3be240121dd28b728a2abc2851",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "shell_exec",
+        "contract_id": "php-program-execution-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              0
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "php-program-execution-v1",
+        "library": "php",
+        "semantics": "system, exec, shell_exec, passthru, popen and proc_open pass their command-string argument to the platform shell (/bin/sh -c on POSIX); the backtick operator is shell_exec. Request text in that operand can add commands, substitutions, redirection and separators. exec's second (output array) and third (status) arguments are results, not command text; popen's mode and proc_open's descriptor-specification arrays are configuration, not command text. escapeshellarg quotes one argument and escapeshellcmd escapes shell metacharacters: they are argument-quoting controls on the value they wrap, never evidence that an already-constructed command string is safe. This contract is not evidence of the deployed platform.",
+        "reference": "https://www.php.net/manual/en/function.system.php"
+      },
+      "completeness": {
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "'logger panel ' . $_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 278,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "shell_exec('logger panel ' . $_GET['panel'])",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 311
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            {
+              "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+              "kind": "invoked_callable",
+              "text": "\u003c?php\n\nuse Slate\\App;\n\n// index.php includes this file and a request can open it directly: both run the call below.\n// The method is handed over too, so its own function entry reaches the line as a third.\nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 1,
+                "end_line": 19,
+                "start_byte": 0,
+                "end_byte": 445
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            {
+              "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 1,
+                "end_line": 19,
+                "start_byte": 0,
+                "end_byte": 445
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 9,
+                "end_line": 12,
+                "start_byte": 223,
+                "end_byte": 318
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            {
+              "kind": "call_binding",
+              "text": "Panel::show()",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 15,
+                "end_line": 15,
+                "start_byte": 322,
+                "end_byte": 335
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 1,
+                "end_line": 19,
+                "start_byte": 0,
+                "end_byte": 445
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "entry_registration": [
+            {
+              "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 1,
+                "end_line": 19,
+                "start_byte": 0,
+                "end_byte": 445
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "operation",
+              "text": "shell_exec('logger panel ' . $_GET['panel'])",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 311
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 296,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+              "kind": "invoked_callable",
+              "text": "\u003c?php\n\nuse Slate\\App;\n\n// index.php includes this file and a request can open it directly: both run the call below.\n// The method is handed over too, so its own function entry reaches the line as a third.\nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 1,
+                "end_line": 19,
+                "start_byte": 0,
+                "end_byte": 445
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "shell_exec",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 277
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "Bounded PHP source-to-process flow; every listed operation passes its command string to a shell."
+      },
+      "id": "candidate:v1:519fd3750bc912d1fe0cad98303a7ef65521228caa773b649241c97d07547d07",
+      "entry_id": "entry:v1:76207c9c05294b76817ff71751ff6f3b01d095a25b3547cc7339f5bc8bffea58",
+      "invocation_context_id": "invocation:v1:c5f3d585da4cb66ef966564920811a3721cbdfc7a635ccd8d40e3ae7a4902d2d",
+      "function_id": "fn:v1:e699e5daa8d4997c9a4ccbf6d02cfd41de74962ea3b93db623a8405e723bf326",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "shell_exec('logger panel ' . $_GET['panel'])",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 267,
+          "end_byte": 311
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "$_GET['panel']",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 296,
+              "end_byte": 310
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          "transfers": [
+            {
+              "kind": "string_construction",
+              "text": "'logger panel ' . $_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 278,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+          "kind": "invoked_callable",
+          "text": "\u003c?php\n\nuse Slate\\App;\n\n// index.php includes this file and a request can open it directly: both run the call below.\n// The method is handed over too, so its own function entry reaches the line as a third.\nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 1,
+            "end_line": 19,
+            "start_byte": 0,
+            "end_byte": 445
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "model_text": "\u003c?php\n\nuse Slate\\App;\n\n                                                                                            \n                                                                                        \nclass Panel\n{\n    public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }\n}\n\nPanel::show();\n\n$app = new App();\n$app-\u003eget('/panels', function ($req) { return 'panels'; })-\u003eadd([Panel::class, 'show']);\n",
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 1,
+            "end_line": 19,
+            "start_byte": 0,
+            "end_byte": 445
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 12,
+            "start_byte": 223,
+            "end_byte": 318
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "call_binding",
+          "text": "Panel::show()",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 15,
+            "end_line": 15,
+            "start_byte": 322,
+            "end_byte": 335
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "command_operand",
+          "text": "'logger panel ' . $_GET['panel']",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 278,
+            "end_byte": 310
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "shell_exec",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 267,
+            "end_byte": 277
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "ecc8a621f558f3ebd9f0e31af9f52669a7c0b1d87adfc44da6484c8c7a930a97",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+      }
+    },
+    {
+      "input_facts": {
+        "version": 1,
+        "acquisition": "http",
+        "framework": "php",
+        "binding": {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "index.php",
+            "start_line": 1,
+            "end_line": 4,
+            "start_byte": 0,
+            "end_byte": 32
+          },
+          "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+        },
+        "values": [
+          {
+            "dependency": 0,
+            "origin": "http.query",
+            "initial_type": "unknown",
+            "sink_type": "unknown",
+            "source": {
+              "kind": "input_source",
+              "text": "$_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 296,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            "transfers": [
+              {
+                "kind": "string_construction",
+                "text": "'logger panel ' . $_GET['panel']",
+                "span": {
+                  "file": "inc/panel.php",
+                  "start_line": 11,
+                  "end_line": 11,
+                  "start_byte": 278,
+                  "end_byte": 310
+                },
+                "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+              }
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "kind": "invoked_callable",
+            "text": "\u003c?php\n\nrequire 'inc/panel.php';\n",
+            "span": {
+              "file": "index.php",
+              "start_line": 1,
+              "end_line": 4,
+              "start_byte": 0,
+              "end_byte": 32
+            },
+            "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+          },
+          {
+            "kind": "entry_registration",
+            "text": "",
+            "span": {
+              "file": "index.php",
+              "start_line": 1,
+              "end_line": 4,
+              "start_byte": 0,
+              "end_byte": 32
+            },
+            "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+          },
+          {
+            "kind": "helper_definition",
+            "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 9,
+              "end_line": 12,
+              "start_byte": 223,
+              "end_byte": 318
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "kind": "call_binding",
+            "text": "Panel::show()",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 15,
+              "end_line": 15,
+              "start_byte": 322,
+              "end_byte": 335
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "kind": "command_operand",
+            "text": "'logger panel ' . $_GET['panel']",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 278,
+              "end_byte": 310
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          {
+            "kind": "sink_binding",
+            "text": "shell_exec",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 267,
+              "end_byte": 277
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          }
+        ]
+      },
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.php-program-execution-v1",
+            "version": "1",
+            "digest": "9d8501e03ce707916812462313859efd4e32d1fd4eaa6b7197f51504aca4b9f6"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.http",
+            "version": "1",
+            "digest": "03f0809dda0170820f7a3c8aa0d6148173f4c37a8c0c7be803177778cda166bc"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.php",
+            "version": "1",
+            "digest": "f21b6b81af29b4a0eee4ee0138d23a009e91d1a95ffe3dbb0f4f14cd11f2bd02"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          },
+          {
+            "id": "source.php-input-v1",
+            "version": "1",
+            "digest": "aa199b876a144142a9b400c01c1c3a7cb26537386ce60090455a9ea4307aca58"
+          }
+        ],
+        "digest": "0e738aed8cd7f85a6395ba21fd31b92d419fca3be240121dd28b728a2abc2851",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "existing bounded PHP adapters; runtime types remain unknown; unresolved helper bodies, loops and dynamic includes retain existing gaps",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not",
+          "verified registration/dispatch/invocation only; context-specific effects"
+        ]
+      },
+      "command": {
+        "operation": "shell_exec",
+        "contract_id": "php-program-execution-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              0
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "php-program-execution-v1",
+        "library": "php",
+        "semantics": "system, exec, shell_exec, passthru, popen and proc_open pass their command-string argument to the platform shell (/bin/sh -c on POSIX); the backtick operator is shell_exec. Request text in that operand can add commands, substitutions, redirection and separators. exec's second (output array) and third (status) arguments are results, not command text; popen's mode and proc_open's descriptor-specification arrays are configuration, not command text. escapeshellarg quotes one argument and escapeshellcmd escapes shell metacharacters: they are argument-quoting controls on the value they wrap, never evidence that an already-constructed command string is safe. This contract is not evidence of the deployed platform.",
+        "reference": "https://www.php.net/manual/en/function.system.php"
+      },
+      "completeness": {
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "'logger panel ' . $_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 278,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "shell_exec('logger panel ' . $_GET['panel'])",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 311
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\n\nrequire 'inc/panel.php';\n",
+              "span": {
+                "file": "index.php",
+                "start_line": 1,
+                "end_line": 4,
+                "start_byte": 0,
+                "end_byte": 32
+              },
+              "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+            },
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "index.php",
+                "start_line": 1,
+                "end_line": 4,
+                "start_byte": 0,
+                "end_byte": 32
+              },
+              "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+            },
+            {
+              "kind": "helper_definition",
+              "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 9,
+                "end_line": 12,
+                "start_byte": 223,
+                "end_byte": 318
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            {
+              "kind": "call_binding",
+              "text": "Panel::show()",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 15,
+                "end_line": 15,
+                "start_byte": 322,
+                "end_byte": 335
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "index.php",
+                "start_line": 1,
+                "end_line": 4,
+                "start_byte": 0,
+                "end_byte": 32
+              },
+              "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "",
+              "span": {
+                "file": "index.php",
+                "start_line": 1,
+                "end_line": 4,
+                "start_byte": 0,
+                "end_byte": 32
+              },
+              "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "operation",
+              "text": "shell_exec('logger panel ' . $_GET['panel'])",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 311
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 296,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "\u003c?php\n\nrequire 'inc/panel.php';\n",
+              "span": {
+                "file": "index.php",
+                "start_line": 1,
+                "end_line": 4,
+                "start_byte": 0,
+                "end_byte": 32
+              },
+              "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "shell_exec",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 277
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "Bounded PHP source-to-process flow; every listed operation passes its command string to a shell."
+      },
+      "id": "candidate:v1:e098a1ddf683dce6fda6e68f422d05305500fe13696bc748c643212cd797d985",
+      "entry_id": "entry:v1:606760cb9e9e501ce6ecd74772e5b02af831fe3b836a615518d95c5ff1b928be",
+      "invocation_context_id": "invocation:v1:029a06d6a1339c7e93bb9fac1cbcb710131ee8e63730e9675f1e260f0cb96635",
+      "function_id": "fn:v1:e699e5daa8d4997c9a4ccbf6d02cfd41de74962ea3b93db623a8405e723bf326",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "shell_exec('logger panel ' . $_GET['panel'])",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 267,
+          "end_byte": 311
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "$_GET['panel']",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 296,
+              "end_byte": 310
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          "transfers": [
+            {
+              "kind": "string_construction",
+              "text": "'logger panel ' . $_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 278,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "\u003c?php\n\nrequire 'inc/panel.php';\n",
+          "span": {
+            "file": "index.php",
+            "start_line": 1,
+            "end_line": 4,
+            "start_byte": 0,
+            "end_byte": 32
+          },
+          "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+        },
+        {
+          "kind": "entry_registration",
+          "text": "",
+          "span": {
+            "file": "index.php",
+            "start_line": 1,
+            "end_line": 4,
+            "start_byte": 0,
+            "end_byte": 32
+          },
+          "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+        },
+        {
+          "kind": "helper_definition",
+          "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 12,
+            "start_byte": 223,
+            "end_byte": 318
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "call_binding",
+          "text": "Panel::show()",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 15,
+            "end_line": 15,
+            "start_byte": 322,
+            "end_byte": 335
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "command_operand",
+          "text": "'logger panel ' . $_GET['panel']",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 278,
+            "end_byte": 310
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "shell_exec",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 267,
+            "end_byte": 277
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        }
+      ],
+      "gaps": [],
+      "assessment": {
+        "request_digest": "fb1d325185a15a2123f1169eaeefb0a2171b4913ddf63a56e31ff9f7b64f1148",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+      }
+    },
+    {
+      "analysis_components": {
+        "pack": {
+          "id": "pack.command",
+          "version": "1",
+          "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+        },
+        "components": [
+          {
+            "id": "api.php-program-execution-v1",
+            "version": "1",
+            "digest": "9d8501e03ce707916812462313859efd4e32d1fd4eaa6b7197f51504aca4b9f6"
+          },
+          {
+            "id": "claim.command",
+            "version": "1",
+            "digest": "416d838d7588522148772cf3c76e2ee83c38db1c07b729c0b8a447ac9593eb5d"
+          },
+          {
+            "id": "entry.function",
+            "version": "1",
+            "digest": "5e48bc7b06f31d3b3ba08d2915c459280aac25cacdf97d4d7241f9892fcb2367"
+          },
+          {
+            "id": "evidence.command",
+            "version": "1",
+            "digest": "50f6a90b0528b6a2b986cb6b9d36a93e864f681d8bb44d5cd566245a7086ea97"
+          },
+          {
+            "id": "flow.command",
+            "version": "1",
+            "digest": "1076e8d524e4bcddc9e123b58df8a4aa194fb1f49a830cccb5f6b465872490ea"
+          },
+          {
+            "id": "language.command.php",
+            "version": "1",
+            "digest": "f21b6b81af29b4a0eee4ee0138d23a009e91d1a95ffe3dbb0f4f14cd11f2bd02"
+          },
+          {
+            "id": "pack.command",
+            "version": "1",
+            "digest": "591df1751016a81a74f2dc9aab2c697e2ff00f22820e23eef2ea3f517e408496"
+          }
+        ],
+        "digest": "6a65c287628975f1627dd02c8635cd406c054cf1df576b35d8aa0146910c6c36",
+        "required": [
+          "command_operands",
+          "control_flow",
+          "dispatch_binding",
+          "entry_registration",
+          "execution_configuration",
+          "input_source",
+          "invoked_callable",
+          "sink_binding"
+        ],
+        "limits": [
+          "bounded existing adapters only; no additional discovery or safety guarantees",
+          "bounded static adapters only; POSIX is a declared assumption, not inferred from the scanner host",
+          "runtime/library version not inferred; only the verified operation and operand contract applies",
+          "supported transfers: direct assignment, string concatenation/templates, regex capture, supported helper parameters and branches; unsupported calls, spreads and *args/**kwargs stay gaps",
+          "the registration was not read; who sets the values is a question to the model",
+          "unknown relevant pre-sink helpers, mutable operands, dispatch or guards block the affected witness; unrelated response/output gaps do not"
+        ]
+      },
+      "command": {
+        "operation": "shell_exec",
+        "contract_id": "php-program-execution-v1",
+        "platform": "posix",
+        "api_shell_mode": "enabled",
+        "effective_shell_mode": "enabled",
+        "argv_shape": "none",
+        "operands": [
+          {
+            "slot": "shell_command",
+            "dependencies": [
+              0
+            ],
+            "context": [
+              0
+            ],
+            "dynamic": true
+          }
+        ],
+        "paths": [
+          {
+            "dependency": 0,
+            "operand": "shell_command",
+            "protection": "raw"
+          }
+        ]
+      },
+      "api_model": {
+        "id": "php-program-execution-v1",
+        "library": "php",
+        "semantics": "system, exec, shell_exec, passthru, popen and proc_open pass their command-string argument to the platform shell (/bin/sh -c on POSIX); the backtick operator is shell_exec. Request text in that operand can add commands, substitutions, redirection and separators. exec's second (output array) and third (status) arguments are results, not command text; popen's mode and proc_open's descriptor-specification arrays are configuration, not command text. escapeshellarg quotes one argument and escapeshellcmd escapes shell metacharacters: they are argument-quoting controls on the value they wrap, never evidence that an already-constructed command string is safe. This contract is not evidence of the deployed platform.",
+        "reference": "https://www.php.net/manual/en/function.system.php"
+      },
+      "completeness": {
+        "claim_kind": "command_execution",
+        "required": [
+          "input_source",
+          "sink_binding",
+          "invoked_callable",
+          "control_flow",
+          "command_operands",
+          "execution_configuration",
+          "entry_registration",
+          "dispatch_binding"
+        ],
+        "evidence": {
+          "command_operands": [
+            {
+              "kind": "command_operand",
+              "text": "'logger panel ' . $_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 278,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "control_flow": [
+            {
+              "kind": "operation",
+              "text": "shell_exec('logger panel ' . $_GET['panel'])",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 311
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            },
+            {
+              "kind": "invoked_callable",
+              "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 9,
+                "end_line": 12,
+                "start_byte": 223,
+                "end_byte": 318
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "dispatch_binding": [
+            {
+              "kind": "entry_registration",
+              "text": "public static function show()\n    ",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 9,
+                "end_line": 10,
+                "start_byte": 223,
+                "end_byte": 257
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "entry_registration": [
+            {
+              "kind": "entry_registration",
+              "text": "public static function show()\n    ",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 9,
+                "end_line": 10,
+                "start_byte": 223,
+                "end_byte": 257
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "execution_configuration": [
+            {
+              "kind": "operation",
+              "text": "shell_exec('logger panel ' . $_GET['panel'])",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 311
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "input_source": [
+            {
+              "kind": "input_source",
+              "text": "$_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 296,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "invoked_callable": [
+            {
+              "kind": "invoked_callable",
+              "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 9,
+                "end_line": 12,
+                "start_byte": 223,
+                "end_byte": 318
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ],
+          "sink_binding": [
+            {
+              "kind": "sink_binding",
+              "text": "shell_exec",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 267,
+                "end_byte": 277
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ]
+        },
+        "blockers": [],
+        "coverage": [],
+        "scope": "Bounded PHP source-to-process flow; every listed operation passes its command string to a shell."
+      },
+      "id": "candidate:v1:e75c67f76fdcc8a41c16ef23e1cba829b84c8a76cc10493e244f9a1e78f508d2",
+      "entry_id": "entry:v1:12858d301361046e3f60aecd31c65a7945f30b75ae77810a36e85aa8004f1729",
+      "invocation_context_id": "invocation:v1:e752483f78e71b09e4b47ff2e9380c804826f07c49902bdef5a26aff77a9abaa",
+      "function_id": "fn:v1:e699e5daa8d4997c9a4ccbf6d02cfd41de74962ea3b93db623a8405e723bf326",
+      "kind": "command_execution_candidate",
+      "sink": {
+        "kind": "command_execution_candidate",
+        "text": "shell_exec('logger panel ' . $_GET['panel'])",
+        "span": {
+          "file": "inc/panel.php",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 267,
+          "end_byte": 311
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+      },
+      "dependencies": [
+        {
+          "sink_slot": "shell_command",
+          "source": {
+            "kind": "input_source",
+            "text": "$_GET['panel']",
+            "span": {
+              "file": "inc/panel.php",
+              "start_line": 11,
+              "end_line": 11,
+              "start_byte": 296,
+              "end_byte": 310
+            },
+            "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+          },
+          "transfers": [
+            {
+              "kind": "string_construction",
+              "text": "'logger panel ' . $_GET['panel']",
+              "span": {
+                "file": "inc/panel.php",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 278,
+                "end_byte": 310
+              },
+              "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "kind": "invoked_callable",
+          "text": "public static function show()\n    {\n        shell_exec('logger panel ' . $_GET['panel']);\n    }",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 12,
+            "start_byte": 223,
+            "end_byte": 318
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "command_operand",
+          "text": "'logger panel ' . $_GET['panel']",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 278,
+            "end_byte": 310
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        },
+        {
+          "kind": "sink_binding",
+          "text": "shell_exec",
+          "span": {
+            "file": "inc/panel.php",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 267,
+            "end_byte": 277
+          },
+          "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "function_origin_unread",
+          "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+          "at": {
+            "file": "inc/panel.php",
+            "start_line": 9,
+            "end_line": 10,
+            "start_byte": 223,
+            "end_byte": 257
+          }
+        }
+      ],
+      "assessment": {
+        "request_digest": "610bfe80080fa46d0cc498d75748eade72341c9bd20dcf60a23287263c0cb865",
+        "answer_details": {
+          "argument_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "executable_control": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "guard_bypass": {
+            "choice": "not_applicable",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "not_applicable",
+                "probability": 0.97
+              }
+            ]
+          },
+          "protection_coverage": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          },
+          "shell_syntax_protection": {
+            "choice": "unknown",
+            "confidence": 0.5,
+            "probabilities": [
+              {
+                "value": "unknown",
+                "probability": 0.97
+              }
+            ]
+          }
+        },
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "function_origin_unread",
+            "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+            "at": {
+              "file": "inc/panel.php",
+              "start_line": 9,
+              "end_line": 10,
+              "start_byte": 223,
+              "end_byte": 257
+            }
+          }
+        ],
+        "answers": {
+          "argument_control": "unknown",
+          "executable_control": "unknown",
+          "guard_bypass": "not_applicable",
+          "protection_coverage": "unknown",
+          "shell_syntax_protection": "unknown"
+        },
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "status": "completed",
+        "provider": "openai",
+        "model": "fixture-model",
+        "question_version": "command-components-v5",
+        "protection": "uncertain",
+        "protection_answer": "not_judged",
+        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+        "resolutions": [
+          {
+            "question": "resolve_function_origin",
+            "question_version": "function-origin-v4",
+            "blocker": {
+              "kind": "function_origin_unread",
+              "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
+              "at": {
+                "file": "inc/panel.php",
+                "start_line": 9,
+                "end_line": 10,
+                "start_byte": 223,
+                "end_byte": 257
+              }
+            },
+            "answer": "cannot_tell",
+            "verified": false,
+            "provider": "openai",
+            "probability": 0.97,
+            "model": "fixture-model"
+          }
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "files": [
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "inc/panel.php",
+        "start_line": 1,
+        "end_line": 19,
+        "start_byte": 0,
+        "end_byte": 445
+      },
+      "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "index.php",
+        "start_line": 1,
+        "end_line": 4,
+        "start_byte": 0,
+        "end_byte": 32
+      },
+      "sha256": "1f65ac4224c91c6af36980cf6e59d6278c239ad6037c9b23ff5e273ca6357ed1"
+    }
+  ],
+  "limitations": [
+    "ESM relative imports, literal CommonJS requires and direct exported handlers are resolved; dynamic imports, re-exports and mutated module bindings remain uncertain",
+    "Verified Express receiver construction required, with direct registrations or route(path) chains on it; a stored route object and effective middleware are not resolved",
+    "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
+    "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
+    "PHP supports server-mapped file entries with literal and finite-alternative include composition; unresolvable dynamic includes, loops, mutation and whole-program class hierarchies remain gaps",
+    "PHP helper expansion is bounded to depth 4 and 256 calls per entry; framework adapters and template engines are not modeled",
+    "PHP SQL text, command strings, output rendering and file operands are candidate findings, not confirmed vulnerabilities",
+    "Analyzer family selection: skipped [], only [sql,xss,command]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
+    "Judged 3 distinct candidate signatures across 3 total entry contexts (0 derived across equivalent entry contexts)."
+  ],
+  "analysis_guidelines": [
+    {
+      "id": "php",
+      "version": "2",
+      "languages": [
+        "php"
+      ]
+    }
+  ],
+  "only_families": [
+    "sql",
+    "xss",
+    "command"
+  ],
+  "shared_code": {
+    "version": 5,
+    "places": [
+      {
+        "id": "place:v1:e58cc24189c4ef89c5ab94127dc2209b6c09a321ca7dfa88363f545b07db141d",
+        "role": "operation",
+        "evidence_kind": "command_execution_candidate",
+        "location": {
+          "file": "inc/panel.php",
+          "start_line": 11,
+          "end_line": 11,
+          "start_byte": 267,
+          "end_byte": 311
+        },
+        "sha256": "5fad0096484b6ce4d5430d99d3c0aa55801a5b5a95da20c45fd28dea3d0402f2",
+        "title": "public static function show()",
+        "counts": {
+          "entries": 3,
+          "entries_to_repair": 0,
+          "vulnerable": 0,
+          "exposed": 0,
+          "poor_practice": 0,
+          "review": 3,
+          "protected": 0,
+          "not_applicable": 0
+        },
+        "entries": [
+          {
+            "entry_id": "entry:v1:12858d301361046e3f60aecd31c65a7945f30b75ae77810a36e85aa8004f1729",
+            "use_ids": [
+              "candidate:v1:e75c67f76fdcc8a41c16ef23e1cba829b84c8a76cc10493e244f9a1e78f508d2"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:606760cb9e9e501ce6ecd74772e5b02af831fe3b836a615518d95c5ff1b928be",
+            "use_ids": [
+              "candidate:v1:e098a1ddf683dce6fda6e68f422d05305500fe13696bc748c643212cd797d985"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          },
+          {
+            "entry_id": "entry:v1:76207c9c05294b76817ff71751ff6f3b01d095a25b3547cc7339f5bc8bffea58",
+            "use_ids": [
+              "candidate:v1:519fd3750bc912d1fe0cad98303a7ef65521228caa773b649241c97d07547d07"
+            ],
+            "statuses": [
+              "needs_evidence"
+            ],
+            "input_source_here": null
+          }
+        ],
+        "siblings_without": []
+      }
+    ],
+    "cards": [
+      {
+        "id": "card:v1:a156f402b5e2b176c4bf7c123d67ce33d72a8a1a72b194cb76f31fc70582c8e3",
+        "function_id": "fn:v1:e699e5daa8d4997c9a4ccbf6d02cfd41de74962ea3b93db623a8405e723bf326",
+        "place_ids": [
+          "place:v1:e58cc24189c4ef89c5ab94127dc2209b6c09a321ca7dfa88363f545b07db141d"
+        ]
+      }
+    ],
+    "included_pages": [],
+    "registrations": [
+      {
+        "site_kind": "value",
+        "site": "inc/panel.php:18-18@356-443",
+        "name": "Panel::show",
+        "result_handed": false,
+        "definition": "9-12@223-318",
+        "object_id": "obj:v1:387f06b233695da829a4f62163722c61969d81a0b39f6781119150d5ba17eceb",
+        "object_tie": "none",
+        "entry_ids": [
+          "entry:v1:360bb53b2c1690b3738b12a93df0d6066a38f47f8e5a66811e1f387ea190c6b0"
+        ],
+        "placement": null,
+        "limits": [],
+        "lines_left_out": 0
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj:v1:387f06b233695da829a4f62163722c61969d81a0b39f6781119150d5ba17eceb",
+        "label": "$app",
+        "binding": "inc/panel.php:17-17@338-354",
+        "entry_ids": [
+          "entry:v1:12858d301361046e3f60aecd31c65a7945f30b75ae77810a36e85aa8004f1729",
+          "entry:v1:360bb53b2c1690b3738b12a93df0d6066a38f47f8e5a66811e1f387ea190c6b0"
+        ],
+        "entries_left_out": 0,
+        "entries_outside_selection": 0,
+        "handed_to": [],
+        "package_values": {
+          "total": 0,
+          "lines": []
+        },
+        "unresolved_values": 0
+      }
+    ],
+    "file_digests": [],
+    "untied_left_out": 0,
+    "untied_without_object": 0
+  },
+  "sensitive_fields": {
+    "source": "foundation",
+    "sha256": "f8be457fef15e970068a3d52ca3bc7eca0cce8986d8edb47fda72816e0b10e85",
+    "entries": {
+      "credentials": [
+        "*password*",
+        "*passwd*",
+        "*secret*",
+        "*token",
+        "*_token_*",
+        "*_pwd_*",
+        "*_passphrase_*",
+        "*_passcode_*",
+        "*_recovery_code_*",
+        "*_otp_*",
+        "*_totp_*",
+        "*_mfa_*",
+        "*_credential_*",
+        "*_credentials_*",
+        "*_jwt_*",
+        "*_bearer_*",
+        "*_api_key_*",
+        "*_private_key_*",
+        "*_access_key_*",
+        "*_session_id_*",
+        "*_cvv_*",
+        "*_cvv2_*",
+        "*_cvc_*",
+        "authorization",
+        "cookie"
+      ],
+      "identifiers": [
+        "username",
+        "address",
+        "*_email_*",
+        "*_email_address_*",
+        "*_phone_*",
+        "*_phone_number_*",
+        "*_telephone_*",
+        "*_cellphone_*",
+        "*_mobile_*",
+        "*_full_name_*",
+        "*_first_name_*",
+        "*_given_name_*",
+        "*_last_name_*",
+        "*_surname_*",
+        "*_family_name_*",
+        "*_street_address_*",
+        "*_dob_*",
+        "*_date_of_birth_*",
+        "*_birthdate_*",
+        "*_birthday_*",
+        "*_national_id_*",
+        "*_passport_*",
+        "*_driver_license_*",
+        "*_drivers_license_*",
+        "*_driver_licence_*",
+        "*_drivers_licence_*",
+        "*_driving_licence_*",
+        "*_diagnosis_*",
+        "*_medical_record_number_*",
+        "*_iban_*",
+        "*_bank_account_*",
+        "*_bank_acct_*",
+        "*_account_number_*",
+        "*_account_no_*",
+        "*_credit_card_*",
+        "*_credit_card_number_*",
+        "*_card_number_*",
+        "*_card_no_*"
+      ],
+      "tax_ids": [
+        "*_ssn_*",
+        "*_ss_number_*",
+        "*_ss_no_*",
+        "*_social_security_number_*",
+        "*_social_security_no_*",
+        "*_national_insurance_number_*",
+        "*_tax_id_*",
+        "*_taxpayer_identification_number_*",
+        "*_vat_number_*",
+        "tin",
+        "itin",
+        "ein"
+      ]
+    }
+  }
+}

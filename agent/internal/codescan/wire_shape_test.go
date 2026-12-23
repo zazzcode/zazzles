@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -98,5 +99,43 @@ func TestManifestShapeSchemaPin(t *testing.T) {
 	}
 	if actual := digest(raw); actual != recorded {
 		t.Fatalf("public manifest schema changed to %s; re-audit private shape table", actual)
+	}
+}
+
+// TestRule5Corpus is 07.12 and 07.14 for the Agent: the rule 5 cases of the shared mutation
+// corpus (scan/cli/testdata/registrations/mutations.json), which the scanner writes, are read
+// by the Agent's own rule: a placement gives no card, and each forged, missing or miscounted
+// card is refused by the card index, never by the rescan message.
+func TestRule5Corpus(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(registrationCaptureRoot, "mutations.json"))
+	var corpus struct{ Valid, Invalid []registrationMutation }
+	if err != nil || json.Unmarshal(raw, &corpus) != nil {
+		t.Fatalf("registration corpus: %v", err)
+	}
+	rule5 := func(c registrationMutation) bool { return strings.HasPrefix(c.Name, "rule 5:") }
+	valid, invalid := 0, 0
+	for _, c := range corpus.Valid {
+		if !rule5(c) {
+			continue
+		}
+		valid++
+		data := applyRegistrationMutation(t, c)
+		if _, err := readCardReport(data); err != nil {
+			t.Errorf("%s refused: %v", c.Name, err)
+			continue
+		}
+	}
+	for _, c := range corpus.Invalid {
+		if !rule5(c) {
+			continue
+		}
+		invalid++
+		_, err := readCardReport(applyRegistrationMutation(t, c))
+		if err == nil || c.Rescan || !strings.Contains(err.Error(), "card") && !strings.Contains(err.Error(), "place") {
+			t.Errorf("%s: %v", c.Name, err)
+		}
+	}
+	if valid < 4 || invalid < 12 {
+		t.Fatalf("the corpus holds %d valid and %d invalid cases of rule 5", valid, invalid)
 	}
 }

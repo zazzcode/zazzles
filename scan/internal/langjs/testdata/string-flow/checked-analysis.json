@@ -109,6 +109,20 @@
         "start_byte": 35,
         "end_byte": 197
       },
+      "sha256": "598706290a8d051e5ac73ace1d64ffa0d5f097ca44103d0194cc9109b19c73cd",
+      "parent_id": "fn:v1:ae41f1c0296916c1a3b8c27d38e7607f78ee3d554241072955a5a07d69cdc6e9",
+      "returned": true
+    },
+    {
+      "id": "fn:v1:ae41f1c0296916c1a3b8c27d38e7607f78ee3d554241072955a5a07d69cdc6e9",
+      "name": "login",
+      "span": {
+        "file": "handler.ts",
+        "start_line": 1,
+        "end_line": 7,
+        "start_byte": 7,
+        "end_byte": 199
+      },
       "sha256": "598706290a8d051e5ac73ace1d64ffa0d5f097ca44103d0194cc9109b19c73cd"
     }
   ],

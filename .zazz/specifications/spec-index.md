@@ -153,6 +153,7 @@ Specifications live in [`scan/`](scan/).
 | 81.17 | [Packet site needs an operation](report-shared-code-middleware/465-packet-site-operation.md) | A sink without a byte range or file digest is no operation, so it has no packet site and no same-operation peers | 2026-12-22 | In work |
 | 81.18 | [A route-group closure is no handler](report-shared-code-middleware/php-route-group-closure.md) | A PHP closure whose body registers routes is a group body, not the handler of a route `ANY /` | 2026-12-22 | In work |
 | 81.19 | [Candidates for the judge](report-shared-code-middleware/06c-judge-candidates.md) | The registration collector keeps the lines that the positive sign only counted, with their entry sets, in memory for the decision model; no saved byte changes | 2026-12-22 | In work |
+| 81.20 | [What a middleware function does](report-shared-code-middleware/14-middleware-behavior.md) | Two closed questions for each placed middleware function: what the code does, then whether that is weak; Review at most | 2026-12-22 | Planned. After step 08 |
 
 ## 2. Dependency Audit (`audit/`)
 

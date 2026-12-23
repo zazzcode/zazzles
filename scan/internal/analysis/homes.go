@@ -3,8 +3,10 @@ package analysis
 // This file gives every record of a report one home: the place where the
 // report for people shows it and counts it. The home is decided by the
 // record's own operation, in one order (BuildHomes): its setting group; else
-// the page that includes its file; else the card of its place, when two or
-// more entries stand behind the operation; else its own entry. Nothing here
+// the page that includes its file; else the card of the function whose block
+// holds it (functionBlocks), when two or more entries reach that function;
+// else its own entry.
+// An operation without a recorded function stands for itself. Nothing here
 // is saved: homes, keys and orders are computed when a report is shown.
 
 import (
@@ -100,9 +102,9 @@ func (c OutcomeCounts) Plus(o OutcomeCounts) OutcomeCounts {
 		c.Review + o.Review, c.Protected + o.Protected, c.NotApplicable + o.NotApplicable}
 }
 
-// CardEligible is the one rule of a card: two or more distinct entries stand
-// behind the operation. The kind of an entry is never read.
-func CardEligible(entriesBehind int) bool { return entriesBehind >= 2 }
+// CardEligible is the one rule of a card: two or more distinct entries reach
+// the function (operationSet.relations).
+func CardEligible(entries int) bool { return entries >= 2 }
 
 // ProblemKey is the identity of one problem, zazzlesProblem/v1
 // (internal/scanmeaning).
@@ -188,15 +190,16 @@ type Problem struct {
 	Operation int
 }
 
-// Card is one place that two or more entries reach: a function, or one
-// operation when no function is recorded around it.
+// Card is one function that two or more entries reach, with every
+// problem inside it, or one operation when no function is recorded around it.
 type Card struct {
 	ID, FunctionID, FunctionName string
 	Operations                   []Operation
 	// Problems are indexes into Homes.Problems in display order: operation
 	// by line, then worst outcome, then type.
 	Problems []int
-	// Entries are the distinct entries behind the card, sorted.
+	// Entries are the distinct entries that reach its operations, sorted: the
+	// roster. Each problem's own are its Callers.
 	Entries       []string
 	EntriesActive int
 	Counts        OutcomeCounts
@@ -414,6 +417,8 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		relations = set.relations(r, h.Use, functions)
 	}
 	cards := map[string]*Card{}
+	// single marks the records on a card whose operation one entry reaches.
+	single := make([]bool, n)
 	for _, k := range set.order {
 		o := set.ops[k]
 		if len(o.records) == 0 {
@@ -445,7 +450,7 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 		c.Operations = append(c.Operations, op)
 		c.Entries = append(c.Entries, op.Entries...)
 		for _, i := range o.records {
-			h.Of[i] = Home{HomeCard, rel.card}
+			h.Of[i], single[i] = Home{HomeCard, rel.card}, len(op.Entries) == 1
 		}
 	}
 
@@ -465,6 +470,10 @@ func BuildHomes(r *AnalysisReport) (*Homes, error) {
 			target = u.EntryID
 		case h.Of[i].Kind == HomePage:
 			target = h.Of[i].ID
+		case single[i]:
+			// The key names the operation and the one entry that reaches it, on a
+			// card as at the entry: a card moves a problem and never renames it.
+			target = u.EntryID
 		}
 		key := ""
 		if scanmeaning.Located(s.File, s.StartByte, s.EndByte) {
@@ -1092,12 +1101,6 @@ func collectOperations(r *AnalysisReport, uses []int, notes map[string][]int) op
 	return set
 }
 
-// eligible reports an operation that stands on a card or an included page:
-// one file version, and two or more entries behind it (CardEligible).
-func (o *operationRecords) eligible() bool {
-	return len(o.records) > 0 && len(o.digests) == 1 && CardEligible(len(o.entries))
-}
-
 // newOperation is the operation of a group of records, described by its
 // first use in report order.
 func newOperation(r *AnalysisReport, uses []int, o *operationRecords) Operation {
@@ -1107,36 +1110,111 @@ func newOperation(r *AnalysisReport, uses []int, o *operationRecords) Operation 
 		PlaceID: SharedPlaceID(SharedRoleOperation, s.Span, s.SHA256), Use: uses[first], Records: slices.Clone(o.records), Entries: sortedKeys(o.entries)}
 }
 
-// operationRelation is the home of one eligible operation place: a card and
-// its function, or an included page with its owner and direct entry.
+// operationRelation is the home of one operation place: a card and its
+// function, or an included page with its owner and direct entry.
 type operationRelation struct {
 	card, function string
 	owner, direct  string
 }
 
-// relations decides, once, the home of each eligible operation of a report:
-// an included page when the page predicate holds, else the card of its
-// function, else a card of the operation alone. Keyed by place ID.
+// functionGroup is the operations of one function's block, the unit of a card,
+// or one operation without a recorded function. roster are the entries that
+// reach it, without the function entries of the block itself: a function and its
+// callbacks are no caller of it.
+type functionGroup struct {
+	function string
+	ops      []Operation
+	roster   map[string]bool
+}
+
+// eligible reports a group with a card: two or more entries that reach the
+// function, or an operation in it that two or more entries reach, whichever
+// they are, since the one problem there has no single entry to stay at.
+func (g *functionGroup) eligible() bool {
+	return CardEligible(len(g.roster)) || slices.ContainsFunc(g.ops, func(op Operation) bool { return CardEligible(len(op.Entries)) })
+}
+
+// relations decides, once, the home of each operation of a report that does
+// not stay at its entry, keyed by place ID.
+//
+// The unit is the function whose block holds the operation (functionBlocks; 07
+// section 4, "One card per function"): two or more distinct
+// entries that reach the function, joined over all of its operations, put every
+// operation inside it on its one card. An operation without a recorded
+// function is a unit of its own. Only an entry that tracing finds counts: a
+// registration row gives an entry to no card, whatever ties or places it.
+//
+// A function reached by exactly the two entries of an included page is on no
+// card: the page owns the operations that both reach, and an operation that
+// one of them reaches stays at that entry.
 func (set operationSet) relations(r *AnalysisReport, uses []int, functions map[string]EnclosingFunction) map[string]operationRelation {
 	pages := pageIndex(r)
-	out := map[string]operationRelation{}
+	blocks := newFunctionBlocks(r, BuildRegistrationView(r))
+	groups := map[string]*functionGroup{}
+	var order []string
 	for _, k := range set.order {
 		o := set.ops[k]
-		if !o.eligible() {
+		if len(o.records) == 0 || len(o.digests) != 1 {
 			continue
 		}
 		op := newOperation(r, uses, o)
-		if owner, direct, ok := pages.owner(op); ok {
-			out[op.PlaceID] = operationRelation{owner: owner, direct: direct}
-			continue
-		}
 		fn := o.fn
 		if _, ok := functions[fn]; !ok {
 			fn = ""
 		}
-		out[op.PlaceID] = operationRelation{card: CardID(fn, op.PlaceID), function: fn}
+		fn = blocks.root(fn)
+		card := CardID(fn, op.PlaceID)
+		g := groups[card]
+		if g == nil {
+			g = &functionGroup{function: fn, roster: map[string]bool{}}
+			groups[card] = g
+			order = append(order, card)
+		}
+		g.ops = append(g.ops, op)
+		for _, id := range op.Entries {
+			if !blocks.own(id, fn) {
+				g.roster[id] = true
+			}
+		}
+	}
+	out := map[string]operationRelation{}
+	for _, card := range order {
+		g := groups[card]
+		if owner, direct, ok := pages.owns(g); ok {
+			for _, op := range g.ops {
+				if len(op.Entries) == 2 {
+					out[op.PlaceID] = operationRelation{owner: owner, direct: direct}
+				}
+			}
+			continue
+		}
+		if !g.eligible() {
+			continue
+		}
+		for _, op := range g.ops {
+			out[op.PlaceID] = operationRelation{card: card, function: g.function}
+		}
 	}
 	return out
+}
+
+// owns returns the page that owns every operation of a function (owner), read
+// with the entries that reach the function. Its two entries are the only ones
+// that reach an operation together.
+func (ev pageEvidence) owns(g *functionGroup) (owner, direct string, ok bool) {
+	roster := sortedKeys(g.roster)
+	for n, op := range g.ops {
+		if len(op.Entries) > 1 && !slices.Equal(op.Entries, roster) {
+			return "", "", false
+		}
+		op.Entries = roster
+		o, d, held := ev.owner(op)
+		if !held || n > 0 && (o != owner || d != direct) {
+			return "", "", false
+		}
+		owner, direct = o, d
+	}
+	return owner, direct, true
 }
 
 // savedRelations reads the homes of a saved index, keyed by place ID.

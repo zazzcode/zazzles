@@ -161,8 +161,8 @@ func workAt(t *testing.T, dir string, report map[string]any, line int) []string 
 	return out
 }
 
-// TestPacketV2Function is 05.1: one selected record shows its card with both
-// operations, every caller once and every record there, and selects nothing
+// TestPacketV2Function is 05.1: one selected record shows its card with every
+// operation of the function (07.15), every caller once and every record there, and selects nothing
 // else.
 func TestPacketV2Function(t *testing.T) {
 	t.Parallel()
@@ -184,7 +184,7 @@ func TestPacketV2Function(t *testing.T) {
 	for _, p := range tableRows(doc, "places") {
 		lines[doc["locations"].([]any)[int(p["location"].(float64))].(map[string]any)["start_line"].(float64)] = len(indexList(p["members"]))
 	}
-	if !maps.Equal(lines, map[float64]int{18: 6, 40: 5}) {
+	if !maps.Equal(lines, map[float64]int{18: 6, 25: 1, 40: 5}) {
 		t.Errorf("records by operation line are %v", lines)
 	}
 	if n := len(tableRows(doc, "entries")); n != 6 {
@@ -205,17 +205,17 @@ func TestPacketV2Function(t *testing.T) {
 	}
 }
 
-// TestPacketV2LocalFunction is 05.9: a record that stands on no card keeps
-// its caller and home and gets the function around it, with the function's
-// card when it has one and the other work inside it.
+// TestPacketV2LocalFunction is 05.9: a record that one entry reaches stands on
+// the card of its function when that has one (07.15). One that stands on no
+// card gets the function around it and the other work inside it.
 func TestPacketV2LocalFunction(t *testing.T) {
 	t.Parallel()
 	report, notify := notifyReport(t)
 	dir := writeScanPair(t, scanJSON(t, report), nil)
 	doc := askPacketV2(t, dir, "work_ids", workAt(t, dir, report, 25)[0])
 	p := tableRows(doc, "packets")[0]
-	if home := p["home"].(map[string]any); home["kind"] != "route" || home["entry_id"] != builtEntryID(0) || p["function_id"] != notify.id() {
-		t.Errorf("the local record has the home %v and the function %v", home, p["function_id"])
+	if home := p["home"].(map[string]any); home["kind"] != "shared" || home["card_id"] != notify.cardID() || p["function_id"] != notify.id() {
+		t.Errorf("the record that one entry reaches in a card's function has the home %v and the function %v", home, p["function_id"])
 	}
 	if f := tableRows(doc, "functions"); len(f) != 1 || f[0]["card_id"] != notify.cardID() || f[0]["other_total"] != 0.0 || len(tableRows(doc, "cards")) != 1 {
 		t.Errorf("the function row is %v", f)
@@ -468,7 +468,7 @@ func TestPacketV2SelectCards(t *testing.T) {
 	report, notify := notifyReport(t)
 	raw := scanJSON(t, report)
 	dir := writeScanPair(t, raw, nil)
-	work := slices.Concat(workAt(t, dir, report, 18), workAt(t, dir, report, 40))
+	work := slices.Concat(workAt(t, dir, report, 18), workAt(t, dir, report, 25), workAt(t, dir, report, 40))
 	slices.Sort(work)
 	_, byCard, _ := askSelection(t, packetV2Request(intakeRequest(dir), "card_ids", notify.cardID()))
 	_, byWork, _ := askSelection(t, packetV2Request(intakeRequest(dir), "work_ids", work...))

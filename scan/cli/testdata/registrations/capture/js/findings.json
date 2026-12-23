@@ -1387,6 +1387,18 @@
       "sha256": "22c272087d69a3441334fa44089837d835f2230f53f31527aa90435100e95893"
     },
     {
+      "id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
+      "name": "function (no name) (server.ts:19)",
+      "span": {
+        "file": "server.ts",
+        "start_line": 19,
+        "end_line": 23,
+        "start_byte": 578,
+        "end_byte": 715
+      },
+      "sha256": "c370c1eee44486e0ea379d7e2e21f14df53a11c35b8fd48733bd17e9cdd128d1"
+    },
+    {
       "id": "fn:v1:c709a1b24adc92409b0dceeb0b7687b01e0a7cd6350e48d246a49c42b172e3b9",
       "name": "ReportsHandler.get",
       "span": {
@@ -8951,6 +8963,7 @@
       "id": "candidate:v1:d922d50913404383537a7e1056903d6f2d75c578c3b8ce78fca6394e4a69cb7a",
       "entry_id": "entry:v1:55094b27e2428cf1cbdf4d0d1138ea7195c486967f0ae1d78a30179f5add6b25",
       "invocation_context_id": "invocation:v1:ce2d9876eff9e18ec8fb19c95e8d317db55f0e406cc075a91a5b3577cf1334d3",
+      "function_id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
       "kind": "command_execution_candidate",
       "sink": {
         "kind": "command_execution_candidate",
@@ -9505,6 +9518,7 @@
       "id": "candidate:v1:b01749cd16892ec90bb94f68fdf2a1466c6b80cd9e02e7c692a1a4ab6fec9584",
       "entry_id": "entry:v1:55094b27e2428cf1cbdf4d0d1138ea7195c486967f0ae1d78a30179f5add6b25",
       "invocation_context_id": "invocation:v1:ce2d9876eff9e18ec8fb19c95e8d317db55f0e406cc075a91a5b3577cf1334d3",
+      "function_id": "fn:v1:82ce08d2a69ba444042ad4ee32e3f52d1679aaa830a38b57795a21062e858c8f",
       "kind": "xss_candidate",
       "sink": {
         "kind": "html_response",
@@ -9827,7 +9841,7 @@
     "command"
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [],
     "cards": [],
     "included_pages": [],

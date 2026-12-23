@@ -132,8 +132,13 @@ func newHomeIndex(c capture, prose map[string]packetProse) (*homeIndex, error) {
 			target = scanmeaning.SettingTarget(*r.setting)
 		} else {
 			r.home = h.operationHome(c.index, u)
-			if r.home.item == repairRoute {
+			switch {
+			case r.home.item == repairRoute:
 				target = r.home.id
+			case c.index.cards.single[sharedPlaceID("operation", u.Sink.Span, u.Sink.SHA256)]:
+				// One entry reaches the operation: its problem keeps, on the card of
+				// its function, the key that it has at that entry.
+				target = u.EntryID
 			}
 		}
 		key := ""

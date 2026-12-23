@@ -98,7 +98,7 @@ func (s *pythonSet) commandTampered(m *pythonModule, module string) bool {
 				switch n.Kind() {
 				case "assignment", "augmented_assignment":
 					left := n.ChildByFieldName("left")
-					if left == nil || left.Kind() != "attribute" {
+					if left == nil || left.Kind() != "attribute" || declaresOnly(n) {
 						return
 					}
 					root := strings.Split(pyText(mod, left), ".")[0]
@@ -137,7 +137,7 @@ func pythonReassigned(m *pythonModule, name string) bool {
 	pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
 		if n.Kind() == "assignment" || n.Kind() == "augmented_assignment" || n.Kind() == "delete_statement" {
 			left := n.ChildByFieldName("left")
-			if left != nil && left.Kind() == "identifier" && pyText(m, left) == name {
+			if left != nil && left.Kind() == "identifier" && pyText(m, left) == name && !declaresOnly(n) {
 				count++
 			}
 		}

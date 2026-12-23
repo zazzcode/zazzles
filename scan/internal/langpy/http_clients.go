@@ -180,7 +180,7 @@ func (f *pythonFlow) clientMaker(object *sitter.Node, depth int) ([]analysis.Evi
 			pyWalk(p, func(n *sitter.Node) {
 				switch n.Kind() {
 				case "assignment":
-					if left := n.ChildByFieldName("left"); left != nil && pyText(m, left) == name {
+					if left := n.ChildByFieldName("left"); left != nil && pyText(m, left) == name && !declaresOnly(n) {
 						at, typed = n.ChildByFieldName("right"), false
 					}
 				case "as_pattern":

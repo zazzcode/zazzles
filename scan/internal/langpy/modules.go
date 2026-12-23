@@ -242,6 +242,12 @@ func eachNode(nodes []*sitter.Node, fn func(*sitter.Node)) {
 	}
 }
 
+// declaresOnly reports a type without a value, name: str or self.name: str. It binds nothing,
+// so it is no write: the name keeps the value that it has.
+func declaresOnly(n *sitter.Node) bool {
+	return n.Kind() == "assignment" && n.ChildByFieldName("right") == nil
+}
+
 func pyText(m *pythonModule, n *sitter.Node) string {
 	if n == nil {
 		return ""
@@ -350,10 +356,9 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 		return
 	case "assignment":
 		if top {
-			// name: str declares a type and binds nothing, so it is no variable of the module.
-			left, right := n.ChildByFieldName("left"), n.ChildByFieldName("right")
-			if left != nil && left.Kind() == "identifier" && right != nil {
-				m.vars[pyText(m, left)] = right
+			left := n.ChildByFieldName("left")
+			if left != nil && left.Kind() == "identifier" && !declaresOnly(n) {
+				m.vars[pyText(m, left)] = n.ChildByFieldName("right")
 			}
 		}
 		return

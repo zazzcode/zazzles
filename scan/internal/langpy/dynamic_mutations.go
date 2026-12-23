@@ -32,7 +32,7 @@ func (s *pythonSet) indexStaticMutations() {
 			s.staticInvalid[m.file+":"+name] = true
 		}
 		pyWalk(m.tree.RootNode(), func(n *sitter.Node) {
-			if n.Kind() == "assignment" || n.Kind() == "augmented_assignment" {
+			if (n.Kind() == "assignment" || n.Kind() == "augmented_assignment") && !declaresOnly(n) {
 				left := n.ChildByFieldName("left")
 				if left == nil {
 					return

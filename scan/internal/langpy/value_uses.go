@@ -465,6 +465,9 @@ func (s *pythonSet) localBindings(m *pythonModule, fn *sitter.Node, name string)
 			case "function_definition", "class_definition", "lambda":
 				continue
 			case "assignment", "augmented_assignment", "for_statement", "for_in_clause":
+				if declaresOnly(c) {
+					continue
+				}
 				left := c.ChildByFieldName("left")
 				count(left)
 				if c.Kind() == "assignment" && left != nil && left.Kind() == "identifier" && pyText(m, left) == name && c.ChildByFieldName("right") != nil {

@@ -95,6 +95,23 @@ func Read(data []byte, versions map[string]string, dev, direct map[string]bool) 
 			byName[l.Name] = l
 		}
 	}
+	// A record that the project ignores can share an ID with a listed one.
+	ignored, ignoredMap := readMap[[]advisory](output["ignored-advisories"])
+	if _, exists := output["ignored-advisories"]; exists && !ignoredMap {
+		for name := range byName {
+			unreadable[name] = true
+		}
+	}
+	for name, rows := range ignored {
+		name = canonicalName(name)
+		for _, row := range rows {
+			if a, ok := row.normalize(name); ok {
+				records[name] = append(records[name], a)
+			} else {
+				unreadable[name] = true
+			}
+		}
+	}
 	abandoned, abandonmentMap := readMap[*string](output["abandoned"])
 	if !abandonmentMap {
 		e.incomplete("Composer audit abandonment coverage is missing or malformed")

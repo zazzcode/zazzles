@@ -936,9 +936,9 @@ package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affecte
   Only pip-audit gives no range; for another tool a missing or unreadable range also leaves the advisory
   undecided. Commits or a list of versions alone are no range.
 - The tool's range is what all its records say about the advisory: also a record of an alias, of another installed
-  version of the package, or one that `findings.json` leaves out or shortens. `findings.json` does not hold all of
-  this. So a later `audit enrich` reads the ranges from the raw evidence, and without it settles nothing, except for
-  pip-audit.
+  version of the package, one that `findings.json` leaves out or shortens, or one that a Composer project ignores.
+  `findings.json` does not hold all of this. So a later `audit enrich` reads the ranges from the raw evidence, and
+  without it settles nothing, except for pip-audit.
 - `audit compare` uses the same entries when pip-audit names no fixed release above the installed version. For
   OSV-Scanner in a Python project the predicate stays unsupported, because `findings.json` does not hold its range.
   The tools of the other ecosystems already report a range with its end.
@@ -949,5 +949,6 @@ package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affecte
 `TestLastAffectedEndsRange` (recorded OSV answers; target, group, report, comparison, and a failed lookup),
 `TestReadAliases` (which records are read), `TestSettleLastAffectedEvidence` (evidence that contradicts the tool),
 `TestEnrichKeepsToolRange` and `TestEnrichKeepsYarnRange` (OSV-Scanner's range, also missing or unreadable, in a run
-and a later enrich), `TestToolRangesOfEveryRecord` (all records of each tool), `TestKeepToolRangesOfEveryCopy`,
-`TestOSVRangesHold` (lists of versions) and `TestComparePythonRange` (when the comparison uses the OSV range).
+and a later enrich), `TestToolRangesOfEveryRecord` (all records of each tool), `TestToolRangesInAnyOrder`,
+`TestKeepToolRangesOfEveryCopy`, `TestOSVRangesHold` (lists of versions) and
+`TestComparePythonRange` (when the comparison uses the OSV range).

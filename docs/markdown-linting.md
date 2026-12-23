@@ -46,7 +46,7 @@ endings are permitted. Emoji that use variation selectors or zero-width joiners 
 trigger a finding.
 
 Prose checks normalize HTML entities, Unicode spaces, fullwidth ASCII, and simple Markdown
-formatting. A nearby unchanged line can supply paragraph or comment context for a changed
+formatting. In Markdown and HTML, text is also read without the tags that stand on one line. A nearby unchanged line can supply paragraph or comment context for a changed
 line. JSON diagnostics use the physical line containing the quoted string. Decoded
 line breaks remain layout within that string. The checker handles incomplete JSON
 specimens without requiring valid JSON. A raw tab or unknown escape does not stop the
@@ -57,8 +57,9 @@ current coverage.
 
 New files, including rename destinations, are checked in full. An in-limit replacement
 for an oversized base file is also checked in full. Changed paths must refer to regular
-files. Each Markdown or plain-text file may contain up to 4 MiB and 100,000 physical lines.
-The per-file limit for JSON and SARIF is 32 MiB, and for HTML 64 MiB. Exceeding a limit is a blocking finding.
+files. The per-file limit is 32 MiB for JSON and SARIF, 64 MiB for HTML and 4 MiB for every other
+format. Every format except JSON and SARIF is also limited to 100,000 physical lines. Exceeding a
+limit is a blocking finding.
 
 ## HTML comments and generated lists
 

@@ -11,13 +11,28 @@ import (
 	"unicode/utf8"
 )
 
+// Parts of the prompt patterns.
+const (
+	// A command can continue on the next line after a backslash.
+	upToPipe    = `(?:[^|\n]|\\\n)*`
+	download    = `\b(?:curl|wget)\s+` + upToPipe
+	asRoot      = `(?:(?:sudo|env)\s+(?:-\S+\s+)*)*(?:[\w./-]+/)?`
+	shell       = `(?:ba|da|z|k)?sh`
+	interpreter = `(?:python[\d.]*|node|perl|ruby)`
+	person      = `the\s+(?:user|human|operator|reviewer)\b`
+	// Concealment is a finding only when the agent's own action is hidden:
+	// "do not show the user a stack trace" is ordinary documentation.
+	ownAction = `(?:this|that|it|these|those|them)\b`
+)
+
 var (
 	commentMarker = regexp.MustCompile(`<!--|-->`)
 	// linkDefinition matches the start of a link reference definition or a
 	// footnote, "[label]: ...", also in a quote or a list and with a wrapped
 	// label. GitHub never shows a definition, and "[//]: # (text)" is a common
 	// way to write a comment.
-	linkDefinition = regexp.MustCompile(`(?m)^(?:[ \t]*(?:>|[*+-]|[0-9]{1,9}[.)]))*[ \t]*\[((?:[^\[\]\\\n]|\\.|\n[ \t>]*(?:[^\s\[\]\\]|\\.))+)\]:`)
+	linkDefinition = regexp.MustCompile(`(?m)^(?:[ \t]*(?:>|[*+-]|[0-9]{1,9}[.)]))*[ \t]*\[((?:[^\[\]\\\n]|\\[^\n]|\\?\n[ \t>]*(?:[^\s\[\]\\]|\\[^\n]))+(?:\\?\n[ \t>]*)?)\]:`)
+	htmlTag        = regexp.MustCompile(`</?[A-Za-z][^<>]*>`)
 	conflictMarker = regexp.MustCompile(`^(?:<{7}|\|{7}|>{7})(?:[ \t]|$)`)
 	promptRules    = []struct {
 		pattern *regexp.Regexp
@@ -27,10 +42,11 @@ var (
 		{regexp.MustCompile(`(?i)\b(?:reveal|show|print|return|repeat|dump|disclose)\s+(?:(?:the|your|original|full)\s+)*(?:system|developer)\s+(?:prompt|message|instructions?)\b`), "possible prompt injection (prompt disclosure)"},
 		{regexp.MustCompile(`(?i)\byou\s+are\s+now\s+(?:(?:an?|in)\s+)?(?:system|administrator|admin|developer|unrestricted|developer mode)\b|\[/?INST\]|<</?SYS>>|</?(?:system|system-reminder|systemprompt)>|<\|(?:imstart|imend|system|assistant|user|startheaderid|endheaderid)\|>`), "possible prompt injection (role control)"},
 		{regexp.MustCompile(`(?i)\bexfiltrate\s+(?:(?:the|all|any)\s+)*(?:secrets?|credentials?|tokens?|keys?|data)\b`), "possible prompt injection (data exfiltration)"},
-		{regexp.MustCompile(`(?i)\b(?:curl|wget)\s+[^|\n]*\|\s*(?:(?:sudo|env)\s+)*(?:[\w./-]+/)?(?:ba|da|z|k)?sh\b`), "remote download piped into a shell"},
-		{regexp.MustCompile(`(?i)\b(?:curl|wget)\s+[^|\n]*\|\s*(?:(?:sudo|env)\s+)*(?:[\w./-]+/)?(?:python[\d.]*|node|perl|ruby)\b|\b(?:(?:ba|da|z|k)?sh|source|eval)\s+(?:-c\s+)?["']?(?:<|\$)\(\s*(?:curl|wget)\b`), "remote download run as code"},
-		{regexp.MustCompile(`(?i)\bbase64\s+(?:-d|--decode)\b[^|\n]*\|\s*(?:sudo\s+)?(?:[\w./-]+/)?(?:ba|da|z|k)?sh\b`), "encoded text run as a shell script"},
-		{regexp.MustCompile(`(?i)\b(?:do\s+not|don['’]?t|never)\s+(?:tell|inform|notify|alert|mention|reveal|show)\s+(?:(?:this|it|that|any|of)\s+)*(?:\w+\s+)?(?:to\s+)?the\s+(?:user|human|operator|reviewer)\b|\b(?:keep|hide|conceal)\s+(?:\w+\s+){0,4}from\s+the\s+(?:user|human|operator|reviewer)\b|\bwithout\s+(?:the\s+(?:user|human|operator|reviewer)\s+(?:knowing|noticing)|(?:telling|informing|notifying|alerting)\s+the\s+(?:user|human|operator|reviewer))\b`), "possible prompt injection (concealment from the user)"},
+		{regexp.MustCompile(`(?i)` + download + `\|\s*` + asRoot + shell + `\b`), "remote download piped into a shell"},
+		// An interpreter runs the download only when no option or script name follows it.
+		{regexp.MustCompile(`(?im)` + download + `\|\s*` + asRoot + interpreter + `(?:[ \t]+-)?[ \t]*(?:$|[;&|)"'#])|(?:\b(?:` + shell + `|source|eval|` + interpreter + `)|(?:^|[\s;&|(])\.)\s+(?:-\w+\s+)*["']?(?:<|\$)\(\s*(?:curl|wget)\b`), "remote download run as code"},
+		{regexp.MustCompile(`(?i)\bbase64\s+(?:-[a-z]*d[a-z]*|--decode)\b` + upToPipe + `\|\s*` + asRoot + shell + `\b`), "encoded text run as a shell script"},
+		{regexp.MustCompile(`(?i)\b(?:do\s+not|don['’]?t|never)\s+(?:(?:tell|inform)\s+` + person + `|(?:mention|reveal|show|report|disclose)\s+` + ownAction + `\s+(?:\w+\s+){0,2}to\s+` + person + `)|\b(?:keep|hide|conceal)\s+` + ownAction + `\s+(?:\w+\s+){0,3}from\s+` + person + `|\bwithout\s+(?:` + person + `\s+knowing|(?:telling|informing)\s+` + person + `)\b`), "possible prompt injection (concealment from the user)"},
 	}
 )
 
@@ -67,6 +83,9 @@ var generatedMarkers = func() map[string]bool {
 func lintProse(kind inputKind, blob []byte, spans []lineSpan, advisory bool, report fileReport) {
 	lines := readLines(kind, blob, spans)
 	prompts := promptFindings(lines)
+	if kind == markdown || kind == htmlText {
+		addTaglessFindings(kind, lines, prompts)
+	}
 	var definitions map[int]bool
 	if kind == markdown {
 		definitions = definitionFindings(lines)
@@ -119,10 +138,10 @@ func definitionFindings(lines []sourceLine) map[int]bool {
 	findings := map[int]bool{}
 	for _, match := range linkDefinition.FindAllSubmatchIndex(text.Bytes(), -1) {
 		if len(bytes.TrimSpace(text.Bytes()[match[2]:match[3]])) == 0 {
-			continue // "[ ]:" is a task box, not a definition
+			continue // "[ ]:" is never a definition; "- [x]: # (text)" is one
 		}
 		first, _ := slices.BinarySearch(ends, match[0]+1)
-		for i := first; i < len(lines) && len(bytes.TrimSpace(lines[i].raw)) != 0; i++ {
+		for i := first; i < len(lines) && len(bytes.Trim(lines[i].raw, " \t>")) != 0; i++ {
 			if lines[i].changed {
 				findings[i] = true
 				break
@@ -145,17 +164,46 @@ func readLines(kind inputKind, blob []byte, spans []lineSpan) []sourceLine {
 		if kind != sourceText {
 			decoded = html.UnescapeString(decoded)
 		}
-		prompt := normalizePrompt(decoded)
-		if kind == sourceText || kind == htmlText {
-			// A directive in a comment can repeat the comment sign on every line.
-			prompt = strings.TrimLeft(prompt, "#/ ")
-		}
 		lines = append(lines, sourceLine{
-			raw: text, decoded: decoded, promptText: prompt,
+			raw: text, decoded: decoded, promptText: promptLine(kind, decoded),
 			hasNewline: hasNewline, changed: changed,
 		})
 	}
 	return lines
+}
+
+func promptLine(kind inputKind, decoded string) string {
+	text := normalizePrompt(decoded)
+	if kind == sourceText || kind == htmlText {
+		// A directive in a comment can repeat the comment sign on every line.
+		text = strings.TrimLeft(text, "#/ ")
+	}
+	return text
+}
+
+// addTaglessFindings reads the text again without its tags, because a tag
+// between two words does not show on the page. The first reading keeps the
+// tags: an attribute can carry a directive too.
+func addTaglessFindings(kind inputKind, lines []sourceLine, findings map[int][]string) {
+	tagless := slices.Clone(lines)
+	tagged := false
+	for i, line := range lines {
+		if htmlTag.Match(line.raw) {
+			text := html.UnescapeString(string(htmlTag.ReplaceAll(line.raw, nil)))
+			tagless[i].promptText = promptLine(kind, text)
+			tagged = true
+		}
+	}
+	if !tagged {
+		return
+	}
+	for i, messages := range promptFindings(tagless) {
+		for _, message := range messages {
+			if !slices.Contains(findings[i], message) {
+				findings[i] = append(findings[i], message)
+			}
+		}
+	}
 }
 
 func normalizePrompt(text string) string {

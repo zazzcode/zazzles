@@ -131,7 +131,7 @@ func collectPython(root string, dirs map[string]*directory, order []string, resu
 			}
 			if slices.ContainsFunc(locks, func(name string) bool { return name != "Pipfile.lock" }) {
 				p.ScopeRule = "lockfile has no split"
-				limit("TOML lockfiles report all packages as production; development dependencies were not told apart")
+				limit(model.LimitNoScopeSplit)
 			} else {
 				p.ScopeRule = "Pipfile.lock default and develop"
 			}

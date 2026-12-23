@@ -366,6 +366,31 @@ func TestPythonScope(t *testing.T) {
 	}
 }
 
+// TestCleanNamesLimits checks the clean sentence of real runs: a requirements file, and a uv.lock
+// whose advisories a development audit leaves out because the lockfile gives no scope.
+func TestCleanNamesLimits(t *testing.T) {
+	parallel(t)
+	root := t.TempDir()
+	put(t, filepath.Join(root, "pip", "requirements.txt"), []byte("flask==3.0.0\n"))
+	put(t, filepath.Join(root, "pip.json"), []byte(`{"dependencies":[{"name":"flask","version":"3.0.0","vulns":[]}]}`))
+	put(t, filepath.Join(root, "uv", "uv.lock"), fixture(t, "osv-scanner/uv", "uv.lock"))
+	put(t, filepath.Join(root, "uv.json"), fixture(t, "osv-scanner/uv", "audit.json"))
+	for _, tc := range []struct{ target, scope, option, want string }{
+		{"pip", "all", "--pip-all", "No known advisories found. Not checked: the packages that the listed ones bring in, if the requirements files do not list them."},
+		{"uv", "dev", "--osv-python", "No known advisories found in development packages. Production packages were not requested. " +
+			"Not checked: packages that Audit cannot tell apart from production packages."},
+	} {
+		out := filepath.Join(root, "out-"+tc.target)
+		expect(t, 0, testEnv(), "ingest", "--target", filepath.Join(root, tc.target), "--out", out, "--scope", tc.scope,
+			tc.option, ".="+filepath.Join(root, tc.target+".json"))
+		for _, name := range []string{"digest.md", "summary.md"} {
+			if text := string(get(t, filepath.Join(out, name))); !strings.Contains(text, tc.want+"\n") {
+				t.Errorf("%s of %s lacks %q", name, tc.target, tc.want)
+			}
+		}
+	}
+}
+
 func TestIngestPip(t *testing.T) {
 	parallel(t)
 	setenv(t, "PATH", t.TempDir())

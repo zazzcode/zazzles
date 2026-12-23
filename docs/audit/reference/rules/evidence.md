@@ -71,11 +71,13 @@ whether project files reference a declared dependency, at three levels (`referen
 **A clean result names what Audit could not check.** After "No known advisories found." the reports
 add the most important of these reasons for the clean projects, and how many more there are:
 
-1. A requirements file has no list of what its packages bring in. Audit checks only the listed ones.
-2. An `osv-scanner.toml` can tell OSV-Scanner to ignore packages or advisories.
-3. `yarn.lock` holds packages from a source that Audit does not read.
-4. `package.json` declares packages that `yarn.lock` does not hold.
-5. Requirements files were skipped because a lockfile is present.
+1. With `--scope dev`: Audit does not know the scope of some packages, such as all packages of a
+   `uv.lock`. It counts them as production packages, so their advisories are not in the result.
+2. A requirements file has no list of what its packages bring in. Audit checks only the listed ones.
+3. An `osv-scanner.toml` can tell OSV-Scanner to ignore packages or advisories.
+4. `yarn.lock` holds packages from a source that Audit does not read.
+5. `package.json` declares packages that Audit does not find in `yarn.lock`.
+6. Requirements files were skipped because a lockfile is present.
 
 Example, for a `requirements.txt` that lists only `flask`: "No known advisories found. Not checked:
 the packages that the listed ones bring in, if the requirements files do not list them." Audit does

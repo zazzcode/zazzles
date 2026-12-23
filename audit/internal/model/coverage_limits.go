@@ -15,9 +15,17 @@ const (
 	LimitSkippedRequirements = "requirements skipped because a lockfile is present: "
 )
 
-// NotChecked words what a project's run limit leaves unchecked. rank orders the reasons, the
-// most important first. ok is false for a limit that is not about coverage.
-func NotChecked(limit string) (rank int, text string, ok bool) {
+// The run limits that name packages Audit reports as production because it does not know their
+// scope. A development audit leaves them, and their advisories, out.
+const (
+	LimitNoScopeSplit = "TOML lockfiles report all packages as production; development dependencies were not told apart"
+	LimitUnreached    = " locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production"
+	LimitNotRegistry  = " vulnerable packages are not registry copies; their scope and paths are not known"
+)
+
+// NotChecked words what a project's run limit leaves unchecked in an audit of the scope. rank
+// orders the reasons, the most important first. ok is false for a limit that is not about coverage.
+func NotChecked(limit, scope string) (rank int, text string, ok bool) {
 	counted := func(suffix, one, many string) (string, bool) {
 		digits, found := strings.CutSuffix(limit, suffix)
 		n, err := strconv.Atoi(digits)
@@ -29,20 +37,23 @@ func NotChecked(limit string) (rank int, text string, ok bool) {
 		}
 		return digits + " " + many, true
 	}
+	if scope == "dev" && (limit == LimitNoScopeSplit || strings.HasSuffix(limit, LimitUnreached) || strings.HasSuffix(limit, LimitNotRegistry)) {
+		return 0, "packages that Audit cannot tell apart from production packages", true
+	}
 	if limit == LimitUnlisted {
-		return 0, "the packages that the listed ones bring in, if the requirements files do not list them", true
+		return 1, "the packages that the listed ones bring in, if the requirements files do not list them", true
 	}
 	if strings.HasPrefix(limit, "osv-scanner.toml beside ") && strings.HasSuffix(limit, LimitSuppressed) {
-		return 1, "what `osv-scanner.toml` tells OSV-Scanner to ignore", true
+		return 2, "what `osv-scanner.toml` tells OSV-Scanner to ignore", true
 	}
 	if text, ok = counted(LimitUnread, "locked package whose source Audit does not read", "locked packages whose source Audit does not read"); ok {
-		return 2, text, true
-	}
-	if text, ok = counted(LimitNotLocked, "entry of `package.json` that `yarn.lock` does not hold", "entries of `package.json` that `yarn.lock` does not hold"); ok {
 		return 3, text, true
 	}
+	if text, ok = counted(LimitNotLocked, "entry of `package.json` that Audit does not find in `yarn.lock`", "entries of `package.json` that Audit does not find in `yarn.lock`"); ok {
+		return 4, text, true
+	}
 	if strings.HasPrefix(limit, LimitSkippedRequirements) {
-		return 4, "the requirements files beside a lockfile", true
+		return 5, "the requirements files beside a lockfile", true
 	}
 	return 0, "", false
 }

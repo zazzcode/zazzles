@@ -195,7 +195,7 @@ func notChecked(h Header, clean []ProjectHeader, several bool) string {
 			if !own {
 				continue
 			}
-			rank, text, ok := model.NotChecked(limit)
+			rank, text, ok := model.NotChecked(limit, h.Scope)
 			if last := len(projects[text]) - 1; ok && (last < 0 || projects[text][last].index != p.index) {
 				ranks[text], projects[text] = rank, append(projects[text], p)
 			}
@@ -208,8 +208,10 @@ func notChecked(h Header, clean []ProjectHeader, several bool) string {
 		return cmp.Or(cmp.Compare(ranks[a], ranks[b]), cmp.Compare(projects[a][0].index, projects[b][0].index), strings.Compare(a, b))
 	})
 	text := " Not checked: " + texts[0]
-	if several {
-		text += ", in " + projectNames(projects[texts[0]])
+	if in := projects[texts[0]]; len(in) > 1 {
+		text += ", in each of " + projectNames(in)
+	} else if several {
+		text += ", in " + projectNames(in)
 	}
 	text += "."
 	if rest := len(texts) - 1; rest > 0 {

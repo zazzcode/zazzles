@@ -129,6 +129,15 @@ func TestOutcomesWithoutCopies(t *testing.T) {
 		{"a limit of a project that is not clean", Input{Findings: model.Findings{Limits: []string{"api (python): " + model.LimitUnlisted},
 			Projects: []model.Project{project("api", "python", "failed", "bad"), project("web", "npm", "audited", "")}}},
 			"Not audited: `api` (python): `bad`. This is not a clean result.\n\nNo known advisories found in 1 other project."},
+		{"scope not known, development only", Input{Findings: model.Findings{Scope: "dev", Limits: []string{
+			"api (python): " + model.LimitNoScopeSplit, "web (yarn): 2" + model.LimitUnreached, "web (yarn): 1" + model.LimitNotRegistry, "web (yarn): 1" + model.LimitNotLocked},
+			Projects: []model.Project{project("api", "python", "audited", ""), project("job", "npm", "audited", ""), project("web", "yarn", "audited", "")}}},
+			"No known advisories found in development packages. Production packages were not requested. Not checked: packages that Audit cannot tell apart from production packages, " +
+				"in each of `api` (python) and `web` (yarn). The limits in the run conditions give 1 more reason."},
+		{"scope not known, every scope requested", Input{Findings: model.Findings{Scope: "all", Limits: []string{
+			". (yarn): 2" + model.LimitUnreached, ". (yarn): 3" + model.LimitNotLocked},
+			Projects: []model.Project{project(".", "yarn", "audited", "")}}},
+			"No known advisories found. Not checked: 3 entries of `package.json` that Audit does not find in `yarn.lock`."},
 		{"no project", Input{}, "Not audited: Audit found no project to audit. This is not a clean result."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

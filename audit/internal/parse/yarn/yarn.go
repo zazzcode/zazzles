@@ -420,7 +420,7 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 	}
 	limits := slices.Clone(g.lock.Limits)
 	if unreached > 0 {
-		limits = append(limits, fmt.Sprintf("%d locked packages are reached from no declared root, likely installed peers; their scope is not known and they are reported as production", unreached))
+		limits = append(limits, strconv.Itoa(unreached)+model.LimitUnreached)
 	}
 	if g.unlisted > 0 {
 		limits = append(limits, strconv.Itoa(g.unlisted)+model.LimitUnread)
@@ -464,7 +464,7 @@ func Libraries(raw, lockData, declData []byte, scope string) ([]model.Library, [
 		libraries = append(libraries, l)
 	}
 	if other > 0 {
-		limits = append(limits, fmt.Sprintf("%d vulnerable packages are not registry copies; their scope and paths are not known", other))
+		limits = append(limits, strconv.Itoa(other)+model.LimitNotRegistry)
 	}
 	libraries = slices.DeleteFunc(libraries, func(l model.Library) bool { return scope != "all" && l.Scope != scope })
 	model.SortLibraries(libraries)

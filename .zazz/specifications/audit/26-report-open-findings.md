@@ -45,9 +45,10 @@ Where a sentence would not be true, another one takes its place:
   "Not checked: …" follows, with the most important reason, its projects when several were requested,
   and the number of further reasons with a pointer to the limits (a link in `report.html`).
   `model.NotChecked` holds the closed list and its order. Other limits do not appear: skipped build and
-  cache directories, unknown directness or scope, tool versions, and the package manager's own lockfile
+  cache directories, unknown directness, tool versions, and the package manager's own lockfile
   document, whose advisories have their own sentence. A project with unaudited requirement lines or
-  incomplete Composer evidence is not audited, so no clean text stands for it.
+  incomplete Composer evidence is not audited, so no clean text stands for it. An unknown scope appears
+  only with `--scope dev`: Audit reports such packages as production, so that result leaves them out.
 - **A member selection:** it has its own sentence, with the number of open copies outside it.
 - **`report.html` with package recommendations:** the page does list proposed changes, so it says
   "This page lists Audit's assessment of each package, without a count of installed copies."
@@ -82,7 +83,7 @@ decided that a correct report needs no warning there).
 | ID | Check | Test |
 |---|---|---|
 | AC1 | Every case without counted copies has its text in the verdict and in `Left open`, and no zero | `TestOutcomesWithoutCopies` |
-| AC6 | A clean text names a coverage limit, counts further ones, and is unchanged without one | `TestOutcomesWithoutCopies`, `TestReportsSayWhatWasFound` |
+| AC6 | A clean text names a coverage limit, counts further ones, and is unchanged without one | `TestOutcomesWithoutCopies`, `TestReportsSayWhatWasFound`, `TestCleanNamesLimits` |
 | AC2 | A covered plan, an incomplete count, a mixed repository and a plan that leaves copies | `TestOutcomesWithCopies` |
 | AC3 | Many projects and long reasons stay short | `TestOutcomesNameFewProjects` |
 | AC4 | `report.html` and `summary.md` say the same, and the page has no zero for an unaudited project | `TestReportsSayWhatWasFound`, `TestPageNamesProjectsWithAssessments`, `TestPlanFiguresLeaveOutUncountedProjects`, `TestPageShowsRequestedScopes`, `TestThresholdCountsWhatWasCounted` |

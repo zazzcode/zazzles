@@ -1,6 +1,6 @@
 ---
 name: pr-review-fix-loop
-description: "Take a draft pull request of the zazzles repository through review passes and fixes until it is ready for the owner. Use it right after an agent opens a draft, for each draft of a stack, or to resume a draft whose review was interrupted or has open findings. Use pr-builder to write the title and body, pr-review for one review without fixes, and pr-fix-findings to resolve one set of findings when another session leads the passes."
+description: "Take a draft pull request of the zazzles repository through review passes and fixes until it is ready for the owner. Use it right after an agent opens a draft, for each draft of a stack, or to resume a draft whose review was interrupted or has open findings. Use pr-builder to write the title and body, pr-review for one review without fixes, and pr-fix-findings to resolve only one existing set of findings, such as comments by a person, without leading further passes."
 ---
 
 # Review and fix a draft pull request

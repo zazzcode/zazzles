@@ -226,7 +226,9 @@ class this way:
   package; do not run them again.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.
   [Find out whether anything uses it](#find-out-whether-anything-uses-a-package),
-  then run the remove command. If you find a use, or the removal breaks the
+  then run the remove command. If the record has the note `install_script_unknown`,
+  first read `scripts` in the package's published `package.json`: a `preinstall`,
+  `install` or `postinstall` script can do work that the project needs. If you find a use, or the removal breaks the
   install or tests, apply the record's `fallback` action instead (`digest.md`:
   "If a reference is found").
 - **`replace`**: no release clears the copies.

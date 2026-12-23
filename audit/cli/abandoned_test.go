@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
-	"github.com/zazzcode/zazzles/audit/schema"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // TestAbandonedOnPackagist: composer.lock's mark is as old as the entry, so remediation facts read

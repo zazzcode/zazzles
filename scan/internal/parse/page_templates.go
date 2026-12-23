@@ -192,7 +192,7 @@ func (p *PageTemplates) only(files []string, name string) (analysis.Evidence, st
 func (p *PageTemplates) plainHTML(file string) bool {
 	plain, known := p.plain[file]
 	if !known {
-		e, ok := p.texts.PeekBounded(file, maxPageTemplate)
+		e, ok := p.texts.peekBounded(file, maxPageTemplate)
 		plain = ok && !possibleCode.MatchString(e.Text)
 		if p.plain == nil {
 			p.plain = map[string]bool{}

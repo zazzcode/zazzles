@@ -88,12 +88,49 @@ type pageSetup struct {
 	// folders counts the settings of a template folder. A second one can belong to an application
 	// inside this one, so then no folder is established for a route.
 	folders int
-	// engine says that a call can give an engine a template folder of its own. The engine then
-	// does not use the one of the application.
-	engine bool
+	// engines are the calls that hand the application to a template engine. The engine then uses
+	// the folder of that call and not the one of the application.
+	engines []engineCall
 }
 
-var engineSetting = regexp.MustCompile(`\.configure\(`)
+// engineCall hands an application to a template engine. folder is the argument that can name the
+// folder of the engine, or nil.
+type engineCall struct {
+	module *sourceModule
+	folder *sitter.Node
+}
+
+var engineWord = regexp.MustCompile(`\bexpress\b['"]?\s*[:(]`)
+
+// engineCalls lists the calls of a file that hand it an application: engine.configure('folder',
+// {express: app}) and environment.express(app). An imported name is a package and no application.
+func engineCalls(m *sourceModule) (out []engineCall) {
+	if !engineWord.Match(m.src) {
+		return nil
+	}
+	application := func(n *sitter.Node) bool {
+		return n != nil && (n.Kind() == "member_expression" || n.Kind() == "identifier" && m.imports[n.Utf8Text(m.src)].module == "")
+	}
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
+		if fn == nil || args == nil || args.NamedChildCount() == 0 {
+			return
+		}
+		if prop := fn.ChildByFieldName("property"); prop != nil && prop.Utf8Text(m.src) == "express" && application(args.NamedChild(0)) {
+			out = append(out, engineCall{m, nil})
+		}
+		for i := uint(0); i < args.NamedChildCount(); i++ {
+			options := args.NamedChild(i)
+			for k := uint(0); options.Kind() == "object" && k < options.NamedChildCount(); k++ {
+				if key := options.NamedChild(k).ChildByFieldName("key"); key != nil && strings.Trim(key.Utf8Text(m.src), `"'`) == "express" && application(options.NamedChild(k).ChildByFieldName("value")) {
+					out = append(out, engineCall{m, args.NamedChild(0)})
+				}
+			}
+		}
+	})
+	return out
+}
+
 var folderSetting = regexp.MustCompile(`\.set\(\s*['"\x60]views['"\x60]`)
 
 // layoutSetting names the page around every page in the settings of an engine.
@@ -127,7 +164,7 @@ func (s *moduleSet) pageSettings(of pageScope) pageSetup {
 	out := pageSetup{}
 	for _, file := range files {
 		out.folders += len(folderSetting.FindAllIndex(s.modules[file].src, -1))
-		out.engine = out.engine || engineSetting.Match(s.modules[file].src)
+		out.engines = append(out.engines, engineCalls(s.modules[file])...)
 	}
 	seen := map[analysis.Span]bool{}
 	var add func(m *sourceModule, n *sitter.Node, certain bool)

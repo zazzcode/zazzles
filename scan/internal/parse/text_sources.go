@@ -43,16 +43,16 @@ func (t *TextSources) Read(file string) (analysis.Evidence, bool) {
 // ReadBounded reads a regular file inside the scan root, outside skipped
 // directories and symlink escapes, no larger than limit bytes.
 func (t *TextSources) ReadBounded(file string, limit int64) (analysis.Evidence, bool) {
-	e, ok := t.PeekBounded(file, limit)
+	e, ok := t.peekBounded(file, limit)
 	if ok {
 		t.files[e.Span.File] = e
 	}
 	return e, ok
 }
 
-// PeekBounded is ReadBounded without a snapshot: for a file that only decides something and is
+// peekBounded is ReadBounded without a snapshot: for a file that only decides something and is
 // not shown. It is still recorded as an input of the scan.
-func (t *TextSources) PeekBounded(file string, limit int64) (analysis.Evidence, bool) {
+func (t *TextSources) peekBounded(file string, limit int64) (analysis.Evidence, bool) {
 	file = filepath.ToSlash(filepath.Clean(file))
 	if file == "." || filepath.IsAbs(file) || strings.HasPrefix(file, "../") {
 		return analysis.Evidence{}, false

@@ -47,8 +47,9 @@ Stored values (step 3), other template defects such as a template built from req
 4. **The right page or none**, by one rule (`parse.PageTemplates.Page`):
    - When a reader ties a template folder to the route, the file with exactly this name in it, or none. The JavaScript reader ties the folder that is set in the
      file that registers the route. Without a setting it ties the default folder `views` of Express, when that folder has the page. It ties none when that file makes
-     two application objects, when the package of that file or of the route has another folder setting, or when a `.configure(` call there can give the engine a folder of its own. A path
-     without `__dirname` starts at the package or at a folder on the way from it to the file. The Python reader reads the pages of a folder that it ties itself, so it gives none here.
+     two application objects, or when the package of that file or of the route has another folder setting. When a call hands the application to an engine (an option `express`, or
+     `.express(app)`), the engine uses the folder of that call. It is tied when the same file names it, and otherwise none is. A call in another package that sets up the engine is not seen; this is a known limit.
+     A path without `__dirname` starts at the package or at a folder on the way from it to the file. The Python reader reads the pages of a folder that it ties itself, so it gives none here.
    - Else exactly one file of the application may have the name at the end of its path. The application is the nearest folder above that declares its packages.
      The files of a package inside it count too. Files of tests do not count. A page that is a program (`.jsx`, `.tsx`) counts and is never shown.
    - In both cases plain HTML without a sign of an engine does not count beside another file.
@@ -113,7 +114,7 @@ All runs on 2026-12-22 with `gemini-decision-1`.
 | **Second set, closed until the build was fixed, measured once** | **7 of 23 (30 %): missed** | **1 of 29 (3 %)** |
 
 The table shows the final build. The second set decided on an earlier build, with 7 of 23 and 1 of 29. Changes came after it was opened: two corrections that a scan of the
-samples led to (rule 8 and the last sentence of rule 6), and the fixes of review passes 1 to 5. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
+samples led to (rule 8 and the last sentence of rule 6), and the fixes of review passes 1 to 6. One wording of the remark about settings gave 5 of 23 on the second set and was replaced
 by the wording that gives 7 of 23. So the second set no longer proves the final build; no set that the author had not seen does. No weak place was Protected.
 
 **The second set misses the goal for weak places.** For 15 of its 23 weak places there is no record at all, so there was nothing to hold back or to send. For the

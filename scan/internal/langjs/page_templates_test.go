@@ -165,25 +165,54 @@ func TestPageFolderOfTwoApplications(t *testing.T) {
 	}
 }
 
-// TestPageFolderOfTheEngine: an engine that is set up with a folder of its own does not use the
-// one of the application, so the name has to fit one file.
+// TestPageFolderOfTheEngine: an engine that gets the application uses the folder of that call.
+// When it can not be read, the name has to fit one file. Other calls change nothing.
 func TestPageFolderOfTheEngine(t *testing.T) {
-	for name, tt := range map[string]struct{ set, pages, want string }{
-		"beside the default folder": {"", "views/found.tpl pages/found.tpl", ""},
-		"beside a set folder":       {"app.set('views',__dirname+'/views');", "views/found.tpl pages/found.tpl", ""},
-		"one page":                  {"", "pages/found.tpl", "pages/found.tpl {{q}}"},
+	for name, tt := range map[string]struct{ setup, other, pages, want string }{
+		"beside the default folder":    {"engine.configure('pages',{express:app});", "", "views pages", "pages"},
+		"a set folder is not used":     {"engine.configure('pages',{express:app});app.set('views',__dirname+'/views');", "", "views pages", "pages"},
+		"two set folders do not count": {"engine.configure('pages',{express:app});app.set('views','a');app.set('views','b');", "", "views pages", "pages"},
+		"from the folder of the file":  {"configure(__dirname+'/pages',{'express':app});", "", "views pages", "pages"},
+		"the folder has no such page":  {"engine.configure('pages',{express:app});", "", "views", ""},
+		"the folder of the setting":    {"app.set('views','./pages');engine.configure(app.get('views'),{express:app});", "", "views pages", "pages"},
+		"a computed folder":            {"engine.configure(process.env.PAGES,{express:app});", "", "views pages", ""},
+		"a computed folder, one page":  {"engine.configure(process.env.PAGES,{express:app});", "", "pages", "pages"},
+		"an environment":               {"new engine.Environment(loader).express(app);", "", "views pages", ""},
+		"an application in a field":    {"engine.configure('pages',{express:this.app});", "", "views pages", "pages"},
+		"two engines":                  {"engine.configure('pages',{express:app});engine.configure('views',{express:app});", "", "views pages", ""},
+		"in another file":              {"", "module.exports=(app)=>{require('some-engine').configure('pages',{express:app})};", "views pages", ""},
+		"another call":                 {"logger.configure({appenders:{}});", "// engine.configure('pages',{express:app})", "views pages", "views"},
+		"the package itself":           {"wrap({express:express});tool.express(express);", "", "views pages", "views"},
 	} {
-		files := map[string]string{"app.js": "const express=require('express');const engine=require('some-engine');const app=express();engine.configure('pages',{express:app});app.set('view engine','tpl');" + tt.set + "app.use('/x',require('./r'));app.listen(1);", "r.js": pageRoute}
-		for _, f := range strings.Fields(tt.pages) {
-			files[f] = "{{q}}"
+		files := map[string]string{"app.js": "const express=require('express');const engine=require('some-engine');const app=express();app.set('view engine','tpl');" + tt.setup + "app.use('/x',require('./r'));app.listen(1);", "r.js": pageRoute, "setup.js": tt.other}
+		for _, dir := range strings.Fields(tt.pages) {
+			files[dir+"/found.tpl"] = "{{q}}"
 		}
 		got := ""
 		for _, u := range pageUses(t, files) {
 			got += shown(u, analysis.TemplateSource)
 		}
+		if tt.want != "" {
+			tt.want += "/found.tpl {{q}}"
+		}
 		if got != tt.want {
 			t.Errorf("%s: %q", name, got)
 		}
+	}
+}
+
+// TestPageOfARouteMountedByATest: a test that mounts a route of the application has its own
+// folder, and it does not take the one of the application away.
+func TestPageOfARouteMountedByATest(t *testing.T) {
+	app := "const express=require('express');const app=express();app.set('view engine','tpl');app.set('views',__dirname+'/views');app.use('/x',require('R'));app.listen(1);"
+	var got []string
+	for _, u := range pageUses(t, map[string]string{"app.js": strings.Replace(app, "'R'", "'./r'", 1), "test/server.js": strings.Replace(app, "'R'", "'../r'", 1), "r.js": pageRoute,
+		"views/found.tpl": "{{q}}", "test/views/found.tpl": "{{{q}}}"}) {
+		got = append(got, shown(u, analysis.TemplateSource))
+	}
+	slices.Sort(got)
+	if want := []string{"test/views/found.tpl {{{q}}}", "views/found.tpl {{q}}"}; !slices.Equal(got, want) {
+		t.Errorf("%q", got)
 	}
 }
 

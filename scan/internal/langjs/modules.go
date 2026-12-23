@@ -54,6 +54,9 @@ type sourceModule struct {
 	imports         map[string]importBinding
 	express         map[string]bool
 	receivers       map[string]bool
+	// applicationCount caches applications.
+	applicationCount int
+	applicationsRead bool
 	// uses caches the use calls on verified receivers; see guard_order.go.
 	uses     []receiverCall
 	usesRead bool

@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: "Review a pull request, branch, or local diff along two independent axes — Standards (does the code follow documented coding standards?) and Spec (does the code match what was asked for?) — using parallel sub-agents; use when the user wants draft-PR self-review, reviewer-side PR feedback, standards-guided findings, or review readiness assessment."
+description: "Review a pull request, branch, or local diff once along two independent axes: Standards (does the code follow documented coding standards?) and Spec (does the code match what was asked for?). Use it for one review pass, a self-review of a draft, feedback on another author's PR, or a check whether a PR is approvable. It changes nothing: use pr-review-fix-loop to take a draft through all passes and fixes, and pr-fix-findings to resolve findings that exist."
 ---
 
 # PR Review Skill
@@ -24,13 +24,14 @@ Actor boundary:
 - `pr-builder` drafts or updates the PR title/body from the author's evidence.
 - `pr-review` inspects the code, tests, evidence, and standards alignment. It may run on the author's own draft branch
   or on someone else's submitted PR.
+- `pr-fix-findings` resolves the findings, and `pr-review-fix-loop` runs both until the draft is ready.
 
 This skill does not approve, merge, mark a PR ready, or replace human judgment.
 
 ## One Pass At A Time
 
 One run of this skill is one review pass over one head commit. Its two axes run side by side and belong to the same pass.
-When the repo's PR process standard has rules for review passes, follow them. Otherwise:
+The repo's PR process standard has the rules for review passes. If it differs from this list, it wins.
 
 - Do not start a pass on a PR while an earlier pass is open. An earlier pass is open until its findings are posted, fixed or
   challenged, committed, pushed, and the outcome is posted. If one is open, stop and say what is missing.
@@ -38,13 +39,18 @@ When the repo's PR process standard has rules for review passes, follow them. Ot
 - On a later pass, first read the findings and outcomes posted on the PR. Check in the code that each earlier finding is
   really fixed; a reply that says so is not evidence. Then review what changed since the last reviewed commit, and what
   earlier passes may have missed.
-- At least two passes per PR and at most four. The last pass finds nothing that needs a change, and nothing is changed after
-  it. Every pass that led to a change is followed by another one, also when it found only `[pebble]`
-  ([PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series)).
-- When this is the fourth pass or a later one and it finds something that needs a change, recommend that the author's lead
-  stops and asks the owner: split the change, simplify it, or do one more pass.
+- How many passes a PR gets, and what ends the review, stands in the
+  [PR process](../../../.zazz/standards/pr-process.md#review-passes-run-in-series). When this is the last allowed pass or a
+  later one and it finds something that needs a change, recommend that the author's lead stops and asks the owner: split the
+  change, simplify it, or do one more pass.
 - When this is the third pass that finds one more form of the same problem, say so in the summary. Do not ask for a fix of that
   form: recommend another approach.
+
+## Work Without Questions
+
+Most reviews run with no person present. Find the target, base, standards and spec from the PR and the repo, and do not wait
+for an answer. State in the review what you assumed and what was missing. Ask only when a person is there and the answer
+changes the review. Each "ask the user" below means this.
 
 ## Startup Sequence
 
@@ -58,8 +64,8 @@ conventions when available.
 1. `AGENTS.md` or `CLAUDE.md` declares a docs root (e.g., `.zazz/` or `docs/`) → look for `<docs-root>/standards/index.yaml`.
 1. The environment variable `ZAZZ_DOCS_ROOT` is set → use its value as the docs root.
 1. Convention: check `.zazz/standards/index.yaml`, then `docs/standards/index.yaml`, at the repo root.
-1. If none of the above finds a standards index, ask the user: "I couldn't find a standards index. Where are your
-   coding standards (a directory path), or should I run without standards-driven review?"
+1. If none of the above finds a standards index, run without one and report the gap, or ask the user where the standards
+   are.
 
 Do not infer that a directory literally named `docs/` is the docs root when a repo has a
 declared Zazz root such as `.zazz/`. In those repos, `.zazz/docs/` may be imported
@@ -71,9 +77,9 @@ using general engineering judgment but notes the gap as residual risk.
 
 **Integration branch discovery** — resolve using this order:
 
-1. `AGENTS.md` declares the integration/target branch.
-1. Convention: check for `dev`, then `main`, then `master`.
-1. If ambiguous, ask the user.
+1. The base of the PR. A stacked PR is reviewed against its parent branch.
+1. Without a PR, the integration/target branch that `AGENTS.md` declares.
+1. If neither answers it, use the repo's default branch and say so, or ask the user.
 
 ### 2. Identify The Review Target
 
@@ -94,8 +100,7 @@ sub-agents.
 Establish the fixed point for the diff. Whatever the user said is the fixed point — a commit SHA, branch name, tag,
 `main`, `HEAD~5`, etc. Don't be opinionated; pass it through.
 
-If they didn't specify one, ask: "Review against what — a branch, a commit, or the integration branch?" Don't proceed
-until you have it.
+If none was given, use the PR's base, or the integration branch when there is no PR, and name it in the review.
 
 Once established, pin the merge base:
 
@@ -157,38 +162,28 @@ Classify the spec situation into one of three tiers:
   sub-agent reviews against it with full methodology checks.
 - **Tier 2 — Lightweight spec**: only a PR description, brief issue, or user-stated intent exists. The Spec sub-agent
   reviews against it but frames findings as lower-confidence.
-- **Tier 3 — No spec**: nothing found, and the user confirms there isn't one. The Spec sub-agent runs in reduced mode
+- **Tier 3 — No spec**: nothing found. The Spec sub-agent runs in reduced mode
   or is skipped if there is literally no PR body and no issue context.
 
-If no spec source is found, ask the user: "I didn't find a spec, PRD, or linked issue. Is there one I should look at,
-or should I review against the PR description / your stated intent only?"
+If no spec source is found, review against the PR description or the stated intent, and say in the review that no spec was
+found, or ask the user for one. If the description is too thin to review against, skip the Spec axis and note it as residual
+risk.
 
-If they say there isn't one and the PR description is too thin to review against, skip the Spec axis and note it as
-residual risk.
+### 7. State The Preamble
 
-### 7. Preamble Confirmation
-
-Before dispatching, present a short summary of what was discovered so the user can correct any misdetection. This is a
-single confirmation, not a multi-step interview:
+Before dispatching, state what was discovered. Put it at the top of the review too. Then dispatch without waiting. If a person
+corrects something, update the context.
 
 ```
-**Review preamble — please confirm or correct:**
+**Review preamble:**
 
-- **Target**: <branch/PR> against `<integration-branch>` (merge base: `<short-sha>`)
+- **Target**: <branch/PR> against `<base-branch>` (merge base: `<short-sha>`)
 - **Pass**: <N> at head `<short-sha>`; earlier findings: <none, or N to check>
 - **Standards**: <N standards matched from `<docs-root>/standards/index.yaml`> [or "none found — running with general judgment"]
 - **Spec**: <tier> — <spec source description> [or "none found — Spec axis will be skipped"]
 - **Changed files**: <N files> across <services/areas>
-
-Proceed with review, or should I adjust anything?
+- **Assumed or missing**: <what no source answered, or none>
 ```
-
-If the user says to proceed (or does not object), dispatch immediately. If they correct something (e.g., "the spec is
-at docs/specs/foo.md"), update the context and re-confirm only if the correction changes the tier.
-
-When the skill is invoked with enough context to resolve all inputs unambiguously (e.g., the user passed a PR URL, the
-repo has AGENTS.md with standards, and the PR body links a spec), the preamble may be compressed to a single line:
-"Reviewing PR #123 against dev with 4 matched standards and the linked spec. Dispatching."
 
 ### 8. Dispatch Sub-Agents
 

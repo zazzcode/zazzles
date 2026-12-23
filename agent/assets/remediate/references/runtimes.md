@@ -94,7 +94,7 @@ making changes, including both dependency scopes and their original advisory IDs
   matrices and documentation. Make the runtime upgrade the first implementation
   layer for affected work, after the [tests work](tests.md). Stack only Audit's
   `dependent` actions on it and plan `independent` actions on the base, or on the
-  tests draft when there is one. Include
+  last of the [tests and removals drafts](stack.md#choose-review-units) when there is one. Include
   the minimum dependency or caller changes needed to build and run that layer. If compatibility requires intermediate
   steps, identify the blockers and keep the path to the maintained release explicit.
 - Investigate unknown versions, environments or support. If a dependency on
@@ -125,7 +125,7 @@ making changes, including both dependency scopes and their original advisory IDs
   affected images and check the pinned production artifact when authorized.
 - Once the upgraded runtime is verified, select the dependent package changes
   and regenerate their lockfiles on the new runtime with the target's pinned
-  resolver. Independent actions stay on the base or the tests draft. Get
+  resolver. Independent actions stay where you planned them. Get
   fresh dependency evidence for all and production scopes. Compare both scopes against
   the original baselines and the immediate parent for any stacked layer.
 - Recheck the runtime inventory, support evidence and changed pins on the final

@@ -50,6 +50,7 @@ For a specific decision, choose the question below.
 | <a id="reason-codes"></a>[Reason codes](reference/rules/reasons.md) | What each reason code in the machine outputs means and what to check next. |
 | <a id="usage-evidence"></a>[Usage evidence](reference/rules/maintenance.md#usage-evidence) | A lexical scan reports each declared dependency as referenced, not-found or inconclusive; only not-found becomes `remove-unused`. |
 | <a id="dependency-maintenance"></a>[Dependency maintenance](reference/rules/maintenance.md#dependency-maintenance) | Vulnerability auditing checks resolved direct and transitive versions; `--package-freshness` adds maintenance rows. |
+| <a id="support-dates"></a>[Support dates](reference/rules/maintenance.md#support-dates) | Until when a version line gets security fixes. It is shown only, and an unknown date never means supported. |
 | <a id="shared-maintenance-terminology"></a>[Shared maintenance terminology](reference/rules/maintenance.md#shared-maintenance-terminology) | How maintenance status differs from vulnerability severity. |
 | <a id="advisory-enrichment"></a>[Advisory enrichment](reference/rules/advisories.md#advisory-enrichment) | How audit adds public advisory sources to findings; see the linked rules. |
 | <a id="four-public-advisory-sources"></a>[Four public advisory sources](reference/rules/advisories.md#four-public-advisory-sources) | OSV resolves advisory IDs and aliases; NVD, KEV and EPSS use the CVEs, and enrichment sends only identifiers. |

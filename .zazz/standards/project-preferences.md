@@ -87,7 +87,7 @@ Rules and briefs MUST name the family only, never a version number. A report of 
 - **The most difficult work** is strategy, a difficult specification, a difficult review, and a review-fix loop that does not
   close. Fable and Carbon are reserved for it.
 - The lead MAY call in the model of the last column for a part of the work that is stuck. An application agent of the
-  improvement loop MAY do so too. Any other agent that is stuck tells its lead.
+  improvement loop MAY do so when the scope that the owner confirmed includes it. Any other agent that is stuck tells its lead.
 - This table is no permission for paid calls. The models that judge findings in Code Scan are a separate choice
   ([live model calls](../../AGENTS.md#credentials-and-live-model-calls)).
 

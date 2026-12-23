@@ -27,7 +27,7 @@ apply to both.
    because an upgrade can change the code that a finding is in.
 3. It takes a new Code Scan of the upgraded application and repairs the application's own code.
 4. It proves each change, proposes it as a draft and has the draft reviewed by another agent.
-5. It reports what is fixed, what is still open and why.
+5. It says in the pull requests what is fixed, what is still open and why.
 
 You can also ask for only one kind of work. For your own code, say clearly that packages and runtimes are
 not part of it. Without that, the agent does both.
@@ -46,7 +46,7 @@ not part of it. Without that, the agent does both.
 | Major version | The first part of a version number. A new one can break existing code |
 | Owner | The person in your team who decides about the pull requests |
 
-## Phrases in a draft or a report
+## Phrases in a draft
 
 | Phrase | Meaning |
 |---|---|
@@ -77,7 +77,7 @@ Each group follows the order in which things happen.
 | [Have every change reviewed](shared/pull-requests.md#have-every-change-reviewed) | Another agent reviews the final version of each draft. |
 | [Keep secrets out](shared/pull-requests.md#keep-secrets-out) | Drafts hold no passwords, keys or real user data. |
 | [Leave every decision to merge to you](shared/pull-requests.md#leave-every-decision-to-merge-to-you) | The agent opens drafts only. It never marks one ready, merges or closes it. |
-| [Say what is still open](shared/pull-requests.md#say-what-is-still-open) | A problem stops only the work that depends on it, and it is reported. |
+| [Say what is fixed, what is not and why](shared/pull-requests.md#say-what-is-fixed-what-is-not-and-why) | Each draft starts with two tables. A problem stops only the work that depends on it. |
 
 ### Packages and runtimes
 
@@ -85,8 +85,13 @@ Each group follows the order in which things happen.
 |---|---|
 | [Make the tests work first](audit/before-an-upgrade.md#make-the-tests-work-first) | Working tests come before the first upgrade. |
 | [Upgrade an old runtime first](audit/before-an-upgrade.md#upgrade-an-old-runtime-first) | A runtime without security fixes is upgraded before the packages that depend on it. |
+| [Write down everything that a Python project installs](audit/before-an-upgrade.md#write-down-everything-that-a-python-project-installs) | Packages that no list names are written down, so that Audit can check them. |
 | [Follow one plan](audit/choosing-an-upgrade.md#follow-one-plan) | Audit's plan guides the work, and each step is tried before it is accepted. |
+| [Ask the publishers for their advisories](audit/choosing-an-upgrade.md#ask-the-publishers-for-their-advisories) | Every installed package is looked up at its publisher, because databases can be days behind. |
+| [Look up a package that Audit cannot check](audit/choosing-an-upgrade.md#look-up-a-package-that-audit-cannot-check) | A package that was not checked is reported as such, never as clean. |
+| [Fix a package from Git to one commit](audit/choosing-an-upgrade.md#fix-a-package-from-git-to-one-commit) | A branch or tag is replaced by the commit that you use now. |
 | [Remove a package that nothing uses](audit/choosing-an-upgrade.md#remove-a-package-that-nothing-uses) | A package goes only after a search confirms that nothing uses it. |
+| [Move packages together only when they block each other](audit/choosing-an-upgrade.md#move-packages-together-only-when-they-block-each-other) | Only packages that do not allow each other's new version move in one step. |
 | [Look at the higher major version too](audit/choosing-an-upgrade.md#look-at-the-higher-major-version-too) | With similar work, the agent takes the higher version. |
 | [Prove a forced version](audit/choosing-an-upgrade.md#prove-a-forced-version) | A successful installation does not prove that a forced version works. |
 | [Compare options when no release helps](audit/choosing-an-upgrade.md#compare-options-when-no-release-helps) | The agent compares removing, replacing and rewriting what the package does. |
@@ -132,8 +137,8 @@ preference or standard can hide a finding or switch off the proof.
 ## When these rules do not apply in full
 
 - **Packages.** The rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects. Work on other pnpm
-  versions and on Python and PHP packages needs supervision: the agent tests and proposes changes, but
-  Zazzles cannot confirm the result in the same way. Package work for other Yarn projects, such as Yarn 2
+  versions and on Python and PHP packages needs supervision: the agent plans, tests and proposes changes
+  as usual, but Zazzles cannot sign the result. Package work for other Yarn projects, such as Yarn 2
   and 3, and for any other package manager is on hold, and the agent reports that. Read the
   [coverage limits](../agent/how-it-works.md#coverage-limits).
 - **Signed results.** Zazzles has steps in which each participant signs the result. They do not work

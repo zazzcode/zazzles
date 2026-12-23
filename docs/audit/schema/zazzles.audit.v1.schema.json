@@ -111,6 +111,214 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "Support": {
+      "description": "Until when a version's line gets security fixes that are free for everyone. unknown never means supported.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "supported: a stated end more than twelve months away. ending: a stated end within twelve months. ended: the last day has passed, or the source says so. unknown: everything else, with a reason.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "ended",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "Why the status is unknown.",
+          "type": "string",
+          "enum": [
+            "no_policy",
+            "line_not_listed",
+            "no_end_date",
+            "prerelease",
+            "not_a_release",
+            "source_not_public",
+            "not_pinned"
+          ]
+        },
+        "line": {
+          "description": "The release line of the version.",
+          "type": "string"
+        },
+        "until": {
+          "description": "Last day (YYYY-MM-DD) or month (YYYY-MM) with security fixes, as the source states it.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}(?:-[0-9]{2})?$"
+        },
+        "source": {
+          "description": "Page that states the date.",
+          "type": "string"
+        },
+        "checked": {
+          "description": "Day that page was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectSupport": {
+      "description": "The direct dependencies of a project with the support of their versions. It is information and changes no recommendation.",
+      "type": "object",
+      "properties": {
+        "as_of": {
+          "description": "Day for which every status was computed, in UTC.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "snapshot": {
+          "description": "Identifier of the support date snapshot saved in raw/run.json.",
+          "type": "string"
+        },
+        "retrieved": {
+          "description": "Oldest day on which a source of the snapshot was read.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "stale": {
+          "description": "True when the snapshot was more than 90 days old at as_of.",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "Why dependencies are missing. Without packages, all are. With packages, a Python project has another input that could not be read.",
+          "type": "string",
+          "enum": [
+            "no_lockfile",
+            "lockfile_not_readable"
+          ]
+        },
+        "packages": {
+          "description": "One row for each direct dependency and installed version, unknown ones included.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageSupport"
+          }
+        }
+      },
+      "required": [
+        "as_of",
+        "snapshot",
+        "retrieved"
+      ],
+      "additionalProperties": false
+    },
+    "PackageSupport": {
+      "description": "A direct dependency at one installed version.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Real package name, also for an npm alias.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version; absent when the saved files name none.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "prod or dev.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev"
+          ]
+        },
+        "directness_unknown": {
+          "description": "True when the input does not say which packages are direct, so every installed package is listed.",
+          "type": "boolean"
+        },
+        "support": {
+          "description": "Support of the installed version.",
+          "$ref": "#/$defs/Support"
+        },
+        "proposed": {
+          "description": "Versions Audit proposes for this package.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProposedVersion"
+          }
+        },
+        "newest": {
+          "description": "The newest release that the release age allows, when it is on another line than the target. Information, not advice.",
+          "$ref": "#/$defs/NewestRelease"
+        },
+        "newest_reason": {
+          "description": "Why the newest release is not known. Without it and newest, the target is on the newest line.",
+          "type": "string",
+          "enum": [
+            "not_captured",
+            "list_incomplete",
+            "no_eligible_release"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "scope",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "ProposedVersion": {
+      "description": "A version Audit proposes.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version.",
+          "type": "string"
+        },
+        "role": {
+          "description": "fix: the record's own fix. recommended and alternative: from remediation.json.",
+          "type": "string",
+          "enum": [
+            "fix",
+            "recommended",
+            "alternative"
+          ]
+        },
+        "support": {
+          "description": "Support of this version.",
+          "$ref": "#/$defs/Support"
+        }
+      },
+      "required": [
+        "version",
+        "role",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "NewestRelease": {
+      "description": "The highest release that is stable, not deprecated, yanked or without files, and old enough.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version.",
+          "type": "string"
+        },
+        "published": {
+          "description": "Publish time; absent for Python and PHP, where Audit checks no release age.",
+          "type": "string"
+        },
+        "support": {
+          "description": "Support of this version, whose line can end before the target's.",
+          "$ref": "#/$defs/Support"
+        },
+        "affected": {
+          "description": "Whether a known advisory covers it; absent when that was not checked.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version",
+        "support"
+      ],
+      "additionalProperties": false
+    },
     "Abandoned": {
       "description": "Abandoned is publisher status reported by the audit tool.",
       "type": "object",
@@ -1982,6 +2190,10 @@
         "maintenance": {
           "description": "Package freshness and runtime support findings, when requested.",
           "$ref": "#/$defs/Maintenance"
+        },
+        "support": {
+          "description": "Until when the direct dependencies get security fixes. Absent when the bundle did not record it, which does not mean that they are supported.",
+          "$ref": "#/$defs/ProjectSupport"
         },
         "release_age_policy": {
           "description": "The captured release-age policy of an npm or pnpm project: the declared setting, Audit's floor and the effective minimum. Omitted when the declaration was not captured.",

@@ -65,6 +65,8 @@ func (b *bundle) replay() (model.Findings, error) {
 		base.Projects[i].Maintenance = nil
 		// The policy record is derived at publish from the saved declarations and floor.
 		base.Projects[i].ReleaseAgePolicy = nil
+		// The support dates are derived at publish from the saved snapshot and assessment time.
+		base.Projects[i].Support = nil
 	}
 	want, _ := json.Marshal(f)
 	got, _ := json.Marshal(base)

@@ -26,6 +26,13 @@ Decision set: rows 2. Open their records; every other row is complete here.
 - Limits: none.
 - Other units, not used below: 1 affected package version; 1 advisory; 1 advisory ID set; 1 occurrence.
 
+## Support ends within twelve months or is unknown
+
+Information only: it changes no target. All dates: `projects[].support` in `findings.json`.
+
+- `.` (npm): Status on 2026-12-12, from dates read on or after 2026-11-29.
+  - The end of the installed, a proposed or the newest version is unknown, which does not mean supported: `zz-server`.
+
 ## Actions in order: `.` (npm, `package.json`)
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |

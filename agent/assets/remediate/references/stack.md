@@ -26,12 +26,16 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 - Put [working tests](tests.md) first after it. They need a draft of their own when they
   are more than a few files or when sibling drafts follow. That draft is then
   the base for the runtime layer and the `independent` actions.
+- Put the [removal of unused packages](dependencies.md#find-out-whether-anything-uses-a-package)
+  into its own draft after the tests and before the upgrades. When there is one, it takes
+  the place of the tests draft as the base for the drafts below.
 - For an [end-of-life release](runtimes.md), upgrade the runtime before the
   packages. Use the Audit target by default and the fallback only for a
   recorded reason.
   Include only the dependency and caller changes required to make that
   layer testable. Stack only Audit's `dependent` actions on it and branch
-  `independent` actions from the base or the tests draft. If the test tool had to
+  `independent` actions from the last of the tests and removals drafts, or from
+  the base when there is none. If the test tool had to
   move together with the runtime, that layer is the tests draft and carries
   both kinds. If the target requires an atomic
   change, test the runtime transition inside that proposal. Preserve

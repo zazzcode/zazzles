@@ -30,7 +30,9 @@ Use a verified package-manager preview and a new audit to establish installed cl
 | Composer 2 lock with manifest | Production and development declarations, numeric stable releases and Composer constraints, Packagist release metadata including `conflict`, `provide` and `replace`, and evidenced PHP, extension and plugin API versions. Symfony uses this adapter. Ambiguous aliases, platform conflicts, or unbound runtimes hold the affected paths. [Composer repository metadata ↗](https://getcomposer.org/doc/05-repositories.md#metadata-url-available-packages-and-available-package-patterns) |
 
 Python uses normalized PyPI identities, PEP 440 versions and selectors, and the marker
-values the saved inputs establish. Unknown extras, groups, platform variants, and
+values the saved inputs establish. When `pyproject.toml` of the project or of a folder above it names
+another package index, for example for uv or pip-tools, a package without a recorded index is not looked
+up on PyPI. Its name can be private. Unknown extras, groups, platform variants, and
 unbound markers hold the affected path. Yanked files are ineligible. Audit can use a
 public portable artifact to establish release availability. Clearance through new
 dependencies needs release metadata tied to the applicable artifact. A pip-audit

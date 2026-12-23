@@ -14,17 +14,20 @@
    Then [look up the publishers' own advisories](publisher-advisories.md) for every
    installed package.
    A missing project, unsupported source or failed detector is an open coverage gap.
-2. Make the [tests work](tests.md) before the first upgrade. Then, for confirmed end of
+2. Make the [tests work](tests.md) before the first upgrade. Then
+   [remove what nothing uses](#find-out-whether-anything-uses-a-package), for every
+   package manager. Then, for confirmed end of
    life, make the runtime upgrade the first implementation layer for affected work. Use
    the Audit target by default and the fallback only for a recorded reason. Follow
    `runtime_layer.state`: put the `runtime` layer first for `required` or
    `floor_only`, and measure the release first for `unverified`. Stack
    only `dependent` actions on that layer and hold them until it is verified. Plan
-   `independent` actions on the base revision, or on the tests draft when there is
-   one. After a runtime change, verify the upgrade
+   `independent` actions on the base revision, or on the last of the
+   [tests and removals drafts](stack.md#choose-review-units) when there is one.
+   After a runtime change, verify the upgrade
    and capture and read recommendation evidence before selecting the `dependent` actions.
    Then select and resolve the dependent package changes on the new runtime; independent
-   actions proceed on the base or the tests draft. Use the [strategy](strategy.md) and
+   actions proceed where you planned them. Use the [strategy](strategy.md) and
    [branch management](stack.md) guides for subsequent package choices and dependent layers.
    Apply Audit's plan rows as [Apply a plan row](#apply-a-plan-row) says, including
    `remove-unused` rows. For a change of library, or a removal that needs code
@@ -58,7 +61,10 @@
    to do when it cannot be tested, new limits, and the start of the application.
    For each upgrade, also
    [compare the old and the new version](behavior.md#compare-the-old-and-the-new-version).
-5. Run `outcome REPO BEFORE.json AFTER.json` on both inventory requests. Check
+5. For Python and Composer, use the steps in
+   [prove a fix](ecosystems/supervised-trials.md#prove-a-fix) in place of `outcome`.
+   For npm, pnpm and Yarn, run `outcome REPO BEFORE.json AFTER.json` on both inventory
+   requests. Check
    changed lock versions, distinct affected instances, all original associations,
    new findings and source holds. A control or a missing advisory cannot prove
    replacement. Compare both scopes to the original baseline and to the immediate parent
@@ -79,8 +85,9 @@
    [recovery](recovery.md) for interrupted or blocked work.
 
 A Composer lock needs platform, plugin and advisory matcher proof. A Python environment
-needs exact resolved groups and immutable origins. Keep these projects held for
-separate [ecosystem qualification](ecosystems/supervised-trials.md). A lockfile result alone cannot certify an image or runtime.
+needs exact resolved groups and immutable origins. Without that proof the result of these
+projects cannot be signed. Do the work and open the drafts as usual, as the
+[trial guidance](ecosystems/supervised-trials.md) says. A lockfile result alone cannot certify an image or runtime.
 
 ## Signed steps and a real capture
 
@@ -90,7 +97,80 @@ receipts, which Audit does not produce for a live capture. On a real
 application, use the unsigned path: `inventory`, `inspect`, trial commits,
 recapture of each trial, `discover`, `objective`, `pin`, `relations`,
 `outcome`, `trials`, `stack` and `audit compare`. Report the result as unsigned
-and name the open signed steps.
+and name the open signed steps. Python and Composer projects have
+[their own commands](ecosystems/supervised-trials.md#prove-a-fix).
+
+## Look up a package that Audit does not check
+
+Audit can list a line or a package as not audited, for example one that comes from a
+Git address. Do these steps for each such package:
+
+1. Find its source repository and the full commit that the project
+   [installs](#pin-a-package-from-git-to-a-commit). For a package from a registry,
+   use its exact version in place of the commit.
+2. Read which packages it needs from its own files, such as `pyproject.toml`,
+   `setup.py`, `package.json` or `composer.json`. Do not run its code.
+3. Look up published advisories for the package and for each package it needs that
+   Audit did not check: in the source repository's security advisories, as the
+   [lookup card](publisher-advisories.md) says, and in OSV. The rule for private
+   packages there applies here too.
+4. Report the package in the PR's [overview](behavior.md#start-with-the-overview),
+   under "Not fixed, and why", as "not audited by Audit", with the commit, the sources that you searched, the
+   date and what you found. If you found nothing, write "no advisory found in these
+   sources", not "clean".
+
+## Pin a package from Git to a commit
+
+When a requirement follows a branch or a tag of a Git repository, replace the branch
+or tag with the full commit, without asking. Use the commit that the application has
+now. Newer code is an upgrade and gets the checks of an upgrade.
+
+| Manager | Where the commit is | How to write it |
+|---|---|---|
+| npm | `resolved` in `package-lock.json`, after `#` | `github:OWNER/NAME#COMMIT` |
+| pnpm | the package's `resolution` in `pnpm-lock.yaml` | the same |
+| Yarn 1 | `resolved` in `yarn.lock`, at the end of the address | the same |
+| Yarn 4 | `resolution` in `yarn.lock`, after `#commit=` | the same |
+| Composer | `source.reference` in `composer.lock` | `dev-BRANCH#COMMIT` or `1.x-dev#COMMIT` |
+| Python lockfile | the package's `source`, `resolved_reference`, `revision` or `ref` | the manager's own setting for a revision |
+| Python requirements | `pip freeze` in the environment that the baseline installed, or `vcs_info.commit_id` in the package's `direct_url.json` | `NAME @ git+https://HOST/OWNER/NAME@COMMIT` |
+
+- Keep the address that the project uses and change only the part that names the
+  branch or tag.
+- Refresh the lockfile and check that the commit in it did not change.
+- In Composer, do this only for a branch. A version such as `^1.2` stays, also when it
+  comes from a Git tag: the lockfile holds its commit, and Audit needs the version.
+- npm 12 refuses packages from Git. Add `--allow-git=root` to the command that refreshes
+  the lockfile and to `npm ci`, not to the project's settings.
+- `composer validate --strict` then fails with a warning about the commit. That is
+  expected: check that it is the only new message.
+- If the commit cannot be found, change nothing. Record that, and do not take the
+  newest commit in its place without the checks of an upgrade.
+- Say in the PR's [overview](behavior.md#start-with-the-overview) that changes from
+  that branch, also security fixes, no longer arrive by themselves.
+
+## Find out whether anything uses a package
+
+Do this for every package that you are about to upgrade, replace or override, also
+when its row says `replace` or that its use is inconclusive, or when it has no row.
+
+1. Search code, scripts, configuration, CI and container files for it. A mention in
+   a comment, a page or a document is not a use. A command in a document that people
+   follow is one.
+2. Check what the other packages need. A package that a used package needs is used.
+3. A package can act without being named, such as a bundle, a plugin or a middleware.
+   List what it registers in the application before and after the removal. Test one
+   normal and one refused request through what takes over.
+4. If nothing uses it, remove it and every package that only it needs. If something
+   does, or the removal breaks the install or the tests, keep it and go on with the
+   upgrade.
+
+Put the removals into their own draft, before the upgrades, also before a runtime
+upgrade. List each removed package there with the reason. The tests must pass before and
+after. When the tests cannot run yet, make them [work](tests.md) first.
+
+Base every later draft on this one. Where another card names the base or the tests
+draft, use this draft. Compare Audit results with the original baseline as before.
 
 ## Apply a plan row
 
@@ -107,7 +187,10 @@ in these rows. Composer and Python projects have no rows; their plan is in
 Apply rows in their order, under [one plan for the stack](#keep-one-plan-for-the-stack).
 Apply the runtime row (class `runtime-prerequisite`,
 the plan's `runtime-upgrade` action) first, as [runtime lifecycle](runtimes.md)
-says, and the rows in a row's `action.requires` before it. Apply the members of
+says, and the rows in a row's `action.requires` before it. Before all of them,
+[find out whether anything uses the packages](#find-out-whether-anything-uses-a-package):
+removals come first.
+Apply the members of
 a joint row (`action.with`, flag `joint:#n`) together. Run a row's commands in
 order from its `cwd`, relative to the repository root. When
 `action.commands_more` is above zero, take the full command from `digest.md`
@@ -136,8 +219,8 @@ class this way:
   the project root. Member `package` records repeat the set's commands per
   package; do not run them again.
 - **`remove-unused`**: the usage scan found no reference, which is a hint.
-  Confirm that no code, script, configuration or CI file references the package,
-  then run the remove command. If you find a reference, or the removal breaks the
+  [Find out whether anything uses it](#find-out-whether-anything-uses-a-package),
+  then run the remove command. If you find a use, or the removal breaks the
   install or tests, apply the record's `fallback` action instead (`digest.md`:
   "If a reference is found").
 - **`replace`**: no release clears the copies. Use the

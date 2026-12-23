@@ -82,6 +82,13 @@ func TestGoldensValidate(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
+	data, err := os.ReadFile(filepath.Join("..", "support", "support-dates.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(SupportDates, data, Current); err != nil {
+		t.Errorf("support-dates.json: %v", err)
+	}
 	// legacy10 is the frozen evaluator-10 fixture bundle, validated in legacy mode.
 	if mode, err := ValidateBundle(filepath.Join(testdata, "recommendations", "legacy10"), currentEvaluator); err != nil || mode != Legacy {
 		t.Fatalf("legacy10 bundle: mode %s, %v", mode, err)
@@ -205,7 +212,7 @@ func TestValidatorRejects(t *testing.T) {
 
 func TestSchemaKeywordSubset(t *testing.T) {
 	names := Names()
-	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings, Comparison, ComparisonObjective, ComparisonContext, Evidence, ComparisonEvidence, RuntimeSchedules, RuntimeLifecycle, RuntimeObservation}
+	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings, Comparison, ComparisonObjective, ComparisonContext, Evidence, ComparisonEvidence, RuntimeSchedules, RuntimeLifecycle, RuntimeObservation, SupportDates}
 	slices.Sort(want)
 	if !slices.Equal(names, want) {
 		t.Fatalf("embedded schemas %v, want %v", names, want)

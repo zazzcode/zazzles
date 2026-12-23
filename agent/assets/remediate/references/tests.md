@@ -64,11 +64,14 @@ shows a flaw, and turn it around in the draft that fixes the flaw.
 ## Deliver the tests
 
 - A few files, and every later draft builds on the first one: a commit of their
-  own before the upgrade, in the first upgrade's draft.
+  own at the start of that draft, before it removes or upgrades anything.
 - Otherwise: a draft of their own, the first one after the prepared text. It can
   be merged alone. Base the runtime layer and the independent units on it. Where
   another card says to plan, branch or trial on the base or the original base,
-  use this draft. Compare Audit results with the original baseline as before.
+  use this draft. A draft that
+  [removes what nothing uses](dependencies.md#find-out-whether-anything-uses-a-package)
+  comes directly after this one and then takes its place as that base.
+  Compare Audit results with the original baseline as before.
 - Every later draft must be able to run these tests, also in the hosted checks.
 - Write in the PR how tests are written and run, so the team can put the answer in
   `.zazzles/standards/project-preferences.md`.

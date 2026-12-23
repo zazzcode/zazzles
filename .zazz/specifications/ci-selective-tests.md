@@ -81,7 +81,9 @@ The [contributor guide](../../docs/contributing.md#verification) describes the r
   `TestRunDocumentationExcludesRuntimeAndConfiguration` verify early exit without a Go graph,
   Markdown additions, deletions and renames, mixed PRs, full push fallback and sensitive paths.
 - `TestRunDataOnly` and `TestCheckJobRunsEvaluationTests` cover the data in the lane and the Python
-  tests. `TestUnreadDataIsNotRead` fails when a Go test names a path that the lane treats as unread.
+  tests. `TestUnreadDataIsNotRead` fails when a Go test names a file that the lane treats as unread, or
+  a folder above one, unless its package is on the reviewed list `sampleFolderReaders`. It cannot
+  see a listed package open another file of its folder, or a path that no literal names.
 - On the pull request, probe commits show that an audit-only, a scan-only and an agent-only change
   each run only their area; documentation-only changes run Markdown lint and the result gate;
   a workflow or `go.mod`

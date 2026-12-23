@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -81,30 +82,67 @@ func TestRunDataOnly(t *testing.T) {
 	}
 }
 
-// TestUnreadDataIsNotRead: no Go test names a path that unreadData sends to the
-// documentation-only lane. A test that starts to read one must take it out of there.
+// sampleFolderReaders lists the packages whose tests name a folder that holds data
+// unreadData accepts. The trace sees the folder and not the file opened in it, so an
+// entry is added only after reading the tests: each of these joins the folder with
+// findings.json, findings.json.gz or scan-run.json, which stay on the Go lane.
+var sampleFolderReaders = map[string][]string{
+	"agent/cli":               {"docs/samples"},
+	"agent/internal/codescan": {"docs/samples/vuln-symfony", "docs/samples/vulnerable-typescript-app"},
+	"scan/cli":                {"docs/samples"},
+	"scan/internal/analysis":  {"docs/samples"},
+	"scan/internal/report":    {"docs/samples"},
+}
+
+// holdsUnreadData reports whether dir is a folder with data that unreadData accepts below it.
+func holdsUnreadData(dir string) bool {
+	if path.Ext(dir) != "" && dir != ".zazz" && dir != "." {
+		return false
+	}
+	return slices.ContainsFunc([]string{"docs/samples/app/semgrep/x.json", ".zazz/evaluation/x.json", ".zazz/x.json"}, func(file string) bool {
+		return within(file, dir)
+	}) || unreadData(dir+"/x.json") || unreadData(dir+"/semgrep/x.json")
+}
+
+// TestUnreadDataIsNotRead: no Go test names a file that unreadData sends to the
+// documentation-only lane, and only the reviewed packages name a folder that holds
+// one. It cannot see a reviewed package open another file of its folder, or a path
+// that no literal names. Whoever adds such a read must take the data out of
+// unreadData.
 func TestUnreadDataIsNotRead(t *testing.T) {
 	m, err := loadModule("../..") // TestRepositoryReads reviews this literal
 	if err != nil {
 		t.Fatal(err)
 	}
-	seen := false
+	found := map[string]bool{}
 	for _, p := range m.Pkgs {
 		if p.Dir == "tools/testselect" || p.Dir == "tools/docguard" {
 			continue // fixtures that are never opened; the guard, which this lane runs
 		}
 		for read := range p.ReadTests {
-			seen = seen || strings.HasPrefix(read, "docs/samples")
 			if proseMarkdown(read) {
-				continue // docLaneTests covers the pages that tests read
+				// The older rule for prose. docLaneTests runs the tests of some pages;
+				// others are read by tests that the lane does not run:
+				// https://github.com/zazzcode/zazzles/issues/504
+				continue
 			}
-			if unreadData(read) || path.Ext(read) == "" && unreadData(read+"/x.json") {
+			if unreadData(read) {
 				t.Errorf("a test of %s reads %s, which takes the documentation-only lane", p.Path, read)
+			}
+			if holdsUnreadData(read) {
+				if !slices.Contains(sampleFolderReaders[p.Dir], read) {
+					t.Errorf("a test of %s reads the folder %s, which holds data of the documentation-only lane: review it for sampleFolderReaders", p.Path, read)
+				}
+				found[p.Dir+" "+read] = true
 			}
 		}
 	}
-	if !seen {
-		t.Fatal("no read under docs/samples was found; the check sees nothing")
+	for dir, reads := range sampleFolderReaders {
+		for _, read := range reads {
+			if !found[dir+" "+read] {
+				t.Errorf("no test of %s reads %s: remove the entry", dir, read)
+			}
+		}
 	}
 }
 

@@ -781,6 +781,8 @@ the advisories of every other package in the file. Branch `audit-python-unchecka
 - Audit checks every exact pin. Each line from a source repository, a URL or a path, without an exact
   version, with an unsupported option, or with an include that cannot be read is listed with file,
   line and kind. `pip-audit` never receives such a line.
+- Audit reads a file as pip does: it splits lines at every line end pip knows, and `-r` inside a
+  constraints file adds requirements.
 - The input is `partial`, the project stays `failed` and the run exits 3, also without any advisory.
   The lines are in `findings.json` (`python_inputs[].not_audited`), in `evidence.json` (the detector's
   source row, gap `requirement_not_auditable`), in the limits and in the count of the SBOM gap.

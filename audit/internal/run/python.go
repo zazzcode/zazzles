@@ -31,6 +31,9 @@ var pythonMetadata = []string{"pyproject.toml", "setup.py", "setup.cfg", "Pipfil
 var requirementName = regexp.MustCompile(`(?i)(?:^|[-_.])requirements(?:[-_.]|$)`)
 var requirementPin = regexp.MustCompile(`(?i)^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?(?:\[\s*[a-z0-9][a-z0-9._-]*(?:\s*,\s*[a-z0-9][a-z0-9._-]*)*\s*\])?\s*==\s*([^\s;]+)\s*(;.*)?$`)
 var includeOption = regexp.MustCompile(`^(--requirement|--constraint|-r|-c)(?:\s+|=)?(.+)$`)
+
+// pipLineEnd matches each line end of Python's str.splitlines, which pip and pip-audit use.
+var pipLineEnd = regexp.MustCompile(`\r\n|[\n\v\f\r\x{1c}-\x{1e}\x{85}\x{2028}\x{2029}]`)
 var hashOption = regexp.MustCompile(`(?:[ \t]+--hash(?:=|[ \t]+)[a-zA-Z0-9]+:[a-fA-F0-9]+)+$`)
 
 func PythonLock(name string) bool { return slices.Contains(pythonLocks, name) }
@@ -342,8 +345,8 @@ func (g *requirementGraph) read(name string, constraint bool) string {
 	}
 	g.seen[key], g.active[name] = true, true
 	defer delete(g.active, name)
-	// pip splits requirements at CR, LF and CRLF: a bare CR must not join two lines.
-	s := bufio.NewScanner(bytes.NewReader(LF(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")))))
+	// A line that only pip sees would escape the check or reach pip-audit inside another line.
+	s := bufio.NewScanner(bytes.NewReader(pipLineEnd.ReplaceAll(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), []byte("\n"))))
 	s.Buffer(make([]byte, 4096), 1024*1024)
 	var logical strings.Builder
 	start := 1
@@ -393,7 +396,8 @@ func (g *requirementGraph) line(name string, number int, line string, constraint
 				return
 			}
 		}
-		asConstraint := constraint || match[1] == "-c" || match[1] == "--constraint"
+		// As in pip, -r installs its file's requirements even when a constraints file holds it.
+		asConstraint := match[1] == "-c" || match[1] == "--constraint"
 		if asConstraint {
 			g.constraints[child] = true
 		} else {
@@ -474,7 +478,7 @@ func pinned(line string) bool {
 	line = strings.TrimSpace(hashOption.ReplaceAllString(line, ""))
 	match := requirementPin.FindStringSubmatch(line)
 	return match != nil && model.IsPythonVersion(match[1]) &&
-		!strings.ContainsAny(line, "\x00\r\n\\") && !strings.Contains(match[2], "--")
+		!strings.ContainsAny(line, "\x00\r\n\\") && !strings.Contains(match[2], "--") && !strings.Contains(match[2], " -")
 }
 
 func includePath(parent, child string) (string, []string, bool) {

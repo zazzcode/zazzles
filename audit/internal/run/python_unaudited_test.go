@@ -64,7 +64,7 @@ func TestPrepareRequirementsKeepsPins(t *testing.T) {
 	write("base.txt", "--require-hashes\nJinja2==2.10 --hash=sha256:ab\nfoo @ https://example.org/foo.whl \\\n  --hash=sha256:cd\n")
 	write("constraints.txt", "urllib3<2\n")
 	write("requirements.txt", "Flask==2.2.5\n# comment\n-r base.txt\n-c constraints.txt\ngit+https://github.com/o/tool \\\n  ; python_version > '3'\n"+
-		"-r https://example.org/more.txt\n-r missing.txt\n-e .\nrequests==2.19.1 ; python_version > '3'\n")
+		"-r https://example.org/more.txt\n-r missing.txt\n-e .\nsix==1.16.0; python_version > '3' -e git+https://example.org/o/six\nrequests==2.19.1 ; python_version > '3'\n")
 	got := PreparePython(dir, "requirements.txt")
 	if got.Status != "" || !got.validated ||
 		string(got.Snapshot) != "Flask==2.2.5\nJinja2==2.10\nrequests==2.19.1 ; python_version > '3'\n" {
@@ -77,6 +77,8 @@ func TestPrepareRequirementsKeepsPins(t *testing.T) {
 		{File: "requirements.txt", Line: 7, Kind: "include"},
 		{File: "requirements.txt", Line: 8, Kind: "include"},
 		{File: "requirements.txt", Line: 9, Kind: "path"},
+		// pip-audit rejects the whole file for an option after a marker.
+		{File: "requirements.txt", Line: 10, Kind: "unsupported", Package: "six"},
 	}
 	if !slices.Equal(got.NotAudited, want) {
 		t.Fatalf("not audited %v, want %v", got.NotAudited, want)
@@ -86,6 +88,16 @@ func TestPrepareRequirementsKeepsPins(t *testing.T) {
 	want = []model.UnauditedLine{{File: "constraints.txt", Line: 1, Kind: "unpinned", Package: "urllib3"}}
 	if got := PreparePython(dir, "requirements.txt"); !slices.Equal(got.NotAudited, want) {
 		t.Fatalf("constraint and requirement: %v, want %v", got.NotAudited, want)
+	}
+	// pip installs what -r names inside a constraints file.
+	write("constraints.txt", "urllib3<2\n-r base.txt\n")
+	write("requirements.txt", "Flask==2.2.5\n-c constraints.txt\n")
+	want = []model.UnauditedLine{
+		{File: "constraints.txt", Line: 1, Kind: "constraint", Package: "urllib3"},
+		{File: "base.txt", Line: 3, Kind: "url", Package: "foo"},
+	}
+	if got := PreparePython(dir, "requirements.txt"); string(got.Snapshot) != "Flask==2.2.5\nJinja2==2.10\n" || !slices.Equal(got.NotAudited, want) {
+		t.Fatalf("requirements in a constraints file: snapshot %q, not audited %v", got.Snapshot, got.NotAudited)
 	}
 	// Without any pin there is nothing to check: the input keeps its status and lists its lines.
 	write("requirements.txt", "flask\n-e .\n")

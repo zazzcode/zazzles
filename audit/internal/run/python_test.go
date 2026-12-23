@@ -138,14 +138,21 @@ func TestDetectPython(t *testing.T) {
 	}
 }
 
-// TestPrepareRequirementsLineEnds checks the requirements reader splits lines as pip does, at
-// CR, LF and CRLF, so a bare CR hides no requirement from the pin check and line numbers hold.
+// TestPrepareRequirementsLineEnds checks the requirements reader splits lines as pip does, so
+// no line end hides a requirement from the pin check, and line numbers hold.
 func TestPrepareRequirementsLineEnds(t *testing.T) {
 	dir := t.TempDir()
 	write := func(data string) {
 		t.Helper()
 		if err := os.WriteFile(filepath.Join(dir, "requirements.txt"), []byte(data), 0600); err != nil {
 			t.Fatal(err)
+		}
+	}
+	for _, end := range []string{"\v", "\f", "\x1c", "\x1d", "\x1e", "\u0085", "\u2028", "\u2029"} {
+		write("# note" + end + "Flask==2.2.5; python_version > '3'" + end + "git+https://example.org/o/tool\n")
+		want := []model.UnauditedLine{{File: "requirements.txt", Line: 3, Kind: "vcs"}}
+		if got := PreparePython(dir, "requirements.txt"); string(got.Snapshot) != "Flask==2.2.5; python_version > '3'\n" || !slices.Equal(got.NotAudited, want) {
+			t.Errorf("line end %q: snapshot %q, not audited %v", end, got.Snapshot, got.NotAudited)
 		}
 	}
 	write("Flask==2.2.5\rrequests>=1.0\r")

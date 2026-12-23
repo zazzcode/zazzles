@@ -13,14 +13,14 @@ expands into those topics.
 Links are references, not automatic includes. Agents MUST NOT recursively load every linked guide,
 skill, standard or evaluation record. Use the task table below and the orientation's topic maps to
 load only the relevant sections before acting. In particular, load the worktree setup guide for
-worktree operations and the Worktrunk cheat sheet only when using `wt` or configuring its hooks;
-routine edits or builds in an already verified checkout do not require either guide. Mandatory rules
-in this file apply regardless of which reference sections are loaded.
+worktree operations, and from the terminal cheat sheet only the section for the command you look up, such
+as `wt`, plain Git or disk space; routine edits or builds in an already verified checkout do not require
+either guide. Mandatory rules in this file apply regardless of which reference sections are loaded.
 
 The [README](README.md) introduces the project; root [user documentation](docs/README.md) owns
 shared guides (`contributing.md`, `technical-approach.md`, `philosophy.md`,
 `dependency-remediation-flow.md`, `samples/`) and module
-user guides (`docs/audit/`, `docs/agent/`, `docs/scan/`). Product analysis rules and guidelines belong
+user guides (`docs/audit/`, `docs/agent/`, `docs/remediation/`, `docs/scan/`). Product analysis rules and guidelines belong
 in [docs/scan/analysis](docs/scan/analysis/README.md), not `.zazz/`. Agents MUST load the matching
 analysis guide when changing scanner evidence or judgment.
 Current assignments, progress, evaluation results, and session restrictions belong in the project
@@ -38,7 +38,8 @@ results, verify imports and test callers with scoped search and report the fallb
 | Task | Load |
 |---|---|
 | Run zazzles or configure a decision provider | [README](README.md), then [decision-model user guide](docs/scan/decision-models.md) when needed |
-| Lead a Code Scan remediation pilot | [Build, evidence, repair and repeat workflow](docs/agent/scan-remediation-iterative-improvment-guide.md) in this repository. Keep pilot instructions and evaluation records out of target applications. |
+| Lead a Code Scan remediation pilot | [Build, evidence, repair and repeat workflow](.zazz/docs/scan-remediation-iterative-improvement-guide.md) in this repository. Keep pilot instructions and evaluation records out of target applications. |
+| Improve zazzles itself from runs on several sample applications: find gaps in the framework, Audit or Code Scan, discuss the recommendations with the owner, build the accepted ones | `zazzles-improvement-loop` skill |
 | Product, scope, or architecture decisions | Orientation's [documentation map](.zazz/docs/zazzles-agent-orientation.md#documentation-map); select the document that owns the topic |
 | Support a framework, library or driver, or extend its support, in any language | **[Frameworks and libraries: the general rule first](.zazz/standards/general-detection.md#frameworks-and-libraries-the-general-rule-first).** Read it before any code that names one |
 | Change how Code Scan detects, records, asks the model, saves results or recommends repairs | [Scan design](.zazz/standards/scan-design.md); [tracing](.zazz/standards/tracing.md) when code is followed; for what the model is sent or asked, [requests to the decision model](.zazz/standards/decision-model-requests.md); [analyzers](.zazz/standards/analyzers.md) to change, extend or create one; then the matching [analysis guide](docs/scan/analysis/README.md); [project preferences](.zazz/standards/project-preferences.md) for how work is planned, recorded, reviewed and measured |
@@ -47,12 +48,13 @@ results, verify imports and test callers with scoped search and report the fallb
 | Graph structure or outbound service paths | [Repository graph design](.zazz/architecture/repository-graph.md), then relevant architecture sections |
 | Author or refine a spec | Relevant [plan](.zazz/project/implementation-plan.md) and contract, `spec-builder`, and [spec hygiene](.zazz/standards/spec-hygiene.md) |
 | Implement, test, resume, or verify work | Assigned contract and local run log, [execution discipline](.zazz/docs/agent-execution-discipline.md), `spec-driven`, and matched [standards](.zazz/standards/index.yaml) |
-| Create or manage a worktree | [Worktree setup](.zazz/docs/worktree-setup.md); [Worktrunk cheat sheet](.zazz/docs/wt-cheat-sheet.md) only when using Worktrunk |
+| Create or manage a worktree | [Worktree setup](.zazz/docs/worktree-setup.md); [Worktrunk commands](.zazz/docs/terminal-cheat-sheet.md#worktrees-with-worktrunk) only when using Worktrunk |
+| Look up a terminal command: worktrees, branches, build and test, disk space, pull requests | The matching section of the [terminal cheat sheet](.zazz/docs/terminal-cheat-sheet.md) |
 | Set up or troubleshoot Go navigation in Claude Code, Codex or Antigravity | [gopls setup](.zazz/docs/gopls-setup.md) |
 | Use a coding tool that can create its own worktrees, branches, sessions or subagents | [Agent tool integrations](.zazz/docs/agent-tool-integrations.md) |
 | Refine SDLC or ownership/process rules | [Zazz methodology](.zazz/docs/zazz-methodology.md) |
 | Edit documentation or standards | Matched [standards](.zazz/standards/index.yaml) and `doc-check` |
-| Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md) and matching `pr-builder`/`pr-review`/`pr-feedback-resolution` skill; [human-review guide](.zazz/docs/human-in-loop-pr-review-strategy.md) only for review policy |
+| Prepare, review, or resolve feedback on a PR | [PR process](.zazz/standards/pr-process.md) and matching `pr-builder`/`pr-review`/`pr-fix-findings` skill, or `pr-review-fix-loop` to take a draft through all passes; [human-review guide](.zazz/docs/human-in-loop-pr-review-strategy.md) only for review policy |
 
 Skills live in `.agents/skills/`; agents MUST load only the matching skill. Procedures belong in their
 owning guides so this entry point stays small and stable.
@@ -108,10 +110,11 @@ These rules apply to every coding tool that starts subagents or separate session
 - No subagent gets its own worktree, clone or other copy of the repository. Subagents share the
   assigned checkout and own disjoint files.
 - Subagents on lower-cost models are acceptable for scoped implementation. The lead reviews their
-  diffs and runs the gates.
+  diffs and runs the gates. [Models for each role](.zazz/standards/project-preferences.md#models-for-each-role)
+  says which model leads, reviews and builds.
 - Every agent's model is visible. Pass an explicit model when starting a subagent or session, because
   an agent started without one can inherit the parent's model. Begin each agent's description with its
-  model, for example `[fable] plan review r1` or `[sonnet] phase 03 implementer`. Show an agent, role and
+  model, for example `[opus] plan review r1` or `[sonnet] phase 03 implementer`. Show an agent, role and
   model table when starting agents and in every progress or final report. A brief for an agent that can
   start its own agents requires the same labeling and asks it to report the models it used.
 

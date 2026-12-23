@@ -164,6 +164,7 @@ qualification.
 
 An authorized agent can prepare, test and publish draft PRs. Independent review,
 the workflow's signed checks and the owner's approval apply to the exact changes.
+[What the agent does, and why](docs/remediation/README.md) ·
 [Draft PR workflow](docs/agent/running-a-remediation.md#work-in-draft-prs) ·
 [From audit to fixed dependencies](docs/dependency-remediation-flow.md) · [Remediation philosophy](docs/philosophy.md)
 

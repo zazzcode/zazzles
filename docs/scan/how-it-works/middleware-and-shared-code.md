@@ -23,7 +23,7 @@ each caller with its own result
 
 | How `audit` is handed over | Where its weakness stands | Row for the line in `findings.json` |
 |---|---|---|
-| With no path, `app.use(audit)`, in the options of a route, `{ preHandler: audit }`, or in a mark, `@UseGuards(AuthGuard)` | `function audit`, the function's own entry ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)) | Yes. In PHP not for a mark ([known limit](#php)) |
+| With no path, `app.use(audit)`, in the options of a route, `{ preHandler: audit }`, or in a mark, `@UseGuards(AuthGuard)` | `function audit`, the function's own entry ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)) | Yes |
 | In the route's own call, `app.get('/a', audit, show)`, in JavaScript and TypeScript | `GET /a`: a second entry with the name of the route, beside the one of `show` | No |
 | With a path in Express, `app.use('/shop', audit)` | `USE /shop`, an entry of its own | No |
 | The same line in an unknown framework, in JavaScript and TypeScript | `function audit` | Yes |
@@ -181,8 +181,8 @@ in `Flask(__name__)`, is no such value.
 ### PHP
 
 - **A name as a value**, `$app->add([Auth::class, 'check'])`, and a class named in an attribute,
-  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes. **Known limit of this build:** when a method of that class is a
-  `function` entry, because it holds a dangerous call, the line gives no row. The weakness still stands under that entry.
+  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes. When a method of that class holds a dangerous call, its
+  weakness stands under its own `function` entry: the row says which routes name the class, and gives them no weakness.
 - **A called factory**, `$app->add(Auth::limit(10))`: the row has `result_handed`, and its definition is the factory `limit`.
 - **An inline function**, `$app->add(function ($req, $next) { ... })`.
 - **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list
@@ -191,7 +191,9 @@ in `Flask(__name__)`, is no such value.
   and else counts it, on no route.
 
 A row is tied to the entries that have the line as their own, such as the routes of a marked
-controller, and else to the entries registered on the same object. A tie is not a call: it says
+controller, and else to the entries registered on the same object. A route that an attribute
+registers is on no object: beside `$app->registerControllers([Shop::class])`, a line
+`$app->add([Auth::class, 'check'])` is tied to no route of `Shop`. A tie is not a call: it says
 that the function is registered beside the routes, not that it runs for them. A variable bound to a
 closure, `$check = function (...) { ... }; $app->add($check)`, gives the row of that closure. A value
 that names no definition, such as a parameter or an array element, is counted on the object

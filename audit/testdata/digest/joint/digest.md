@@ -26,6 +26,10 @@ Decision set: rows 1, 2, 3, 4. Open their records; every other row is complete h
 - Limits: none.
 - Other units, not used below: 0 affected package versions; 4 advisories; 0 advisory ID sets; 0 occurrences.
 
+## Support ends within twelve months or is unknown
+
+- Support dates were not recorded in this bundle. That does not mean that the versions are supported.
+
 ## Actions in order: `.` (npm, `package.json`)
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
@@ -48,7 +52,7 @@ Decision set: rows 1, 2, 3, 4. Open their records; every other row is complete h
 
 ## Left open
 
-Nothing is left open.
+The plan covers all 4 affected copies. Nothing has been changed yet. Run Audit again after the work to confirm.
 
 ## Not shown
 

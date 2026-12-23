@@ -13,6 +13,8 @@ type packagePlan struct {
 	Projects                 []packageProject
 	Actions, Reviews         []*proposal
 	Coordinated, Independent bool
+	// listed holds the projects the plan has a row for.
+	listed map[projectKey]bool
 }
 
 type packageProject struct {
@@ -31,7 +33,7 @@ type proposal struct {
 func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 	c := f.CandidateReport
 	labels := recommendationLabels(c)
-	out := &packagePlan{}
+	out := &packagePlan{listed: map[projectKey]bool{}}
 	var ecosystem string
 	for i, project := range f.Projects {
 		key := projectKey{project.Dir, project.Ecosystem}
@@ -139,6 +141,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 		out.Coordinated = out.Coordinated || plan != nil
 		out.Independent = out.Independent || plan == nil
 		out.Projects = append(out.Projects, summary)
+		out.listed[key] = true
 		if ecosystem == "" {
 			ecosystem = key.eco
 		} else if ecosystem != key.eco {
@@ -200,10 +203,17 @@ func toolFixNote(project model.Project, name, version string) string {
 		if lib.ToolFix != nil {
 			fix = *lib.ToolFix
 		}
+		if len(lib.Fix.AboveLastAffected) != 0 && lib.Fix.Target == fix.Target {
+			fix = lib.Fix
+		}
 		if fix.Source != "tool" || fix.Package != "" && fix.Package != lib.Name {
 			return ""
 		}
 		open := strings.Join(fix.Unresolved, ", ")
+		above := ""
+		for _, last := range fix.AboveLastAffected {
+			above += " It is above the last affected version " + last.Version + " of " + last.ID + "."
+		}
 		switch {
 		case fix.Target == "" && fix.Available:
 			// npm reports a fix without a release when it is a parent change or uncertain.
@@ -213,9 +223,9 @@ func toolFixNote(project model.Project, name, version string) string {
 		case fix.Target == "":
 			return ""
 		case open == "":
-			return "The audit tool names " + fix.Target + " as its fix."
+			return "The audit tool names " + fix.Target + " as its fix." + above
 		default:
-			return "The audit tool names " + fix.Target + " as its fix. That release leaves " + open + " open."
+			return "The audit tool names " + fix.Target + " as its fix. That release leaves " + open + " open." + above
 		}
 	}
 	return ""

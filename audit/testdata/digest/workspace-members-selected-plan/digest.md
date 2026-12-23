@@ -35,6 +35,10 @@ Decision set: rows 2, 3; left-open groups `res:.:selection:zz-sp`. Open their re
 | `c-b354b19a89` | `zz-sp 1.0.0` | dev | exclusive |  |
 | `c-f249cf9c2d` | `zz-core 1.0.0` | prod | shared | `apps/b` |
 
+## Support ends within twelve months or is unknown
+
+- Support dates were not recorded in this bundle. That does not mean that the versions are supported.
+
 ## Actions in order: `.` (npm, `package.json`)
 
 | # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |

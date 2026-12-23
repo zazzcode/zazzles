@@ -65,6 +65,8 @@ func (b *bundle) replay() (model.Findings, error) {
 		base.Projects[i].Maintenance = nil
 		// The policy record is derived at publish from the saved declarations and floor.
 		base.Projects[i].ReleaseAgePolicy = nil
+		// The support dates are derived at publish from the saved snapshot and assessment time.
+		base.Projects[i].Support = nil
 	}
 	want, _ := json.Marshal(f)
 	got, _ := json.Marshal(base)
@@ -78,6 +80,7 @@ func (b *bundle) replay() (model.Findings, error) {
 	if err != nil {
 		return model.Findings{}, err
 	}
+	keepToolRanges(f, &final)
 	if migrateLimits {
 		limits := slices.Clone(f.Limits)
 		for _, limit := range final.Limits {
@@ -98,6 +101,32 @@ func (b *bundle) replay() (model.Findings, error) {
 		return model.Findings{}, err
 	}
 	return b.restoreCopies(final)
+}
+
+// keepToolRanges gives saved findings the ranges the audit tool reported. They are read from its
+// raw output, because findings.json does not hold all of them.
+func keepToolRanges(raw model.Findings, saved *model.Findings) {
+	for i, p := range saved.Projects {
+		for _, l := range p.Libraries {
+			for j := range l.Advisories {
+				a := &l.Advisories[j]
+				// Two copies can share a name and version, such as a registry and a git copy.
+				var records []model.Advisory
+				for _, from := range raw.Projects[i].Libraries {
+					if from.Name != l.Name || from.Version != l.Version {
+						continue
+					}
+					for _, record := range from.Advisories {
+						if slices.Equal(record.IDs, a.IDs) {
+							a.PythonFix = record.PythonFix
+							records = append(records, record)
+						}
+					}
+				}
+				model.JoinToolRanges(l.Advisories[j:j+1], records)
+			}
+		}
+	}
 }
 
 // Recompute the entire historical base from the saved tool and lockfile bytes.

@@ -116,6 +116,7 @@ func enrichFindings(f *model.Findings, o enrichmentFlags, env Env, rc *runContex
 			return
 		}
 		enrich.Apply(env.Context, f, cache, o.selected)
+		settleLastAffected(f)
 	})
 }
 
@@ -192,6 +193,10 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
 		f.Remediation = nil
+		for i := range f.Projects {
+			// New fixes have no dates here: the snapshot is in raw/, which this bundle lacks.
+			f.Projects[i].Support = nil
+		}
 		stripCopyCounts(&f)
 		computeTotals(&f)
 		names := append(slices.Clone(legacyNames), companionName, digestName, dependenciesName, evidenceName, sbom.Filename, "report.html", "summary.md", "findings.json")

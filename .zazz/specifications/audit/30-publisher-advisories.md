@@ -1,4 +1,4 @@
-# Dependency Audit 25: Check every installed package against its publisher's own advisories
+# Dependency Audit 30: Check every installed package against its publisher's own advisories
 
 **Issue:** #523
 **Feature:** Dependency Audit (`audit/`), [series index](README.md)

@@ -245,6 +245,7 @@ func TestAFurtherMethodStandsInTheSameBlock(t *testing.T) {
 		"LIMIT: the object of another file": {"main.py": "import kit\napp = kit.App()\n" + one, "more.py": "from main import app\n" + two},
 		"two packages":                      {"s1/r.py": "from ext import app\n" + one, "s2/r.py": "from ext import app\n" + two},
 		"two packages, relative":            {"s1/r.py": "from .ext import app\n" + one, "s2/r.py": "from .ext import app\n" + two},
+		"lists of two files":                {"a.py": "from views import show\nROWS = [('GET', '/a', show)]\n", "b.py": "from views import show\nROWS = [('POST', '/a', show)]\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			files["views.py"] = views

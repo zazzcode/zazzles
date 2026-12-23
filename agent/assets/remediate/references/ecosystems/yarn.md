@@ -54,6 +54,10 @@ cleared.
 Write `resolutions` in the root `package.json`, refresh the lock, then
 [prove the override](../dependencies.md#prove-an-override).
 
+## Measure a native fix
+
+There is no native fix step for Yarn. Skip that trial and record it.
+
 ## Apply and verify Yarn work
 
 Do this only for a Yarn project that inspect admitted (see

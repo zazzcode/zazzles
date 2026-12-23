@@ -1,9 +1,9 @@
 # Package managers
 
-Find the project's files in this table and open only its card. Order of work,
-trials, proof, review and reporting are the same for every manager and stay in
-the [dependency loop](../dependencies.md) and the
-[upgrade strategy](../strategy.md).
+Find the project's files in this table and open only its card. The common order
+of work is in the [dependency loop](../dependencies.md) and the
+[upgrade strategy](../strategy.md). The card states what differs for its
+manager.
 
 | Files in the project | Card | Runtime | Status |
 |---|---|---|---|

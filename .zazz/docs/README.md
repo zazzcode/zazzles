@@ -31,6 +31,7 @@ load only the section you need.
 - [worktree-setup.md](worktree-setup.md) — worktree operating model setup (adapted: stage integration branch)
 - [terminal-cheat-sheet.md](terminal-cheat-sheet.md) — commands by purpose: Worktrunk, plain Git, build and test, disk space, pull requests (repo-specific)
 - [using-gh-stack.md](using-gh-stack.md) — stacked PR lanes with `gh-stack`
+- [scan-remediation-iterative-improvement-guide.md](scan-remediation-iterative-improvement-guide.md) — for zazzles developers: improve Code Scan and the Remediation Framework with a pilot on one application (repo-specific)
 - [human-in-loop-pr-review-strategy.md](human-in-loop-pr-review-strategy.md) — human-in-the-loop PR review strategy
 - [zazz-methodology.md](zazz-methodology.md) — methodology entry point (adapted: project-folder doc model)
 

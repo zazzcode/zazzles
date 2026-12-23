@@ -48,7 +48,7 @@ func changedFiles(dir, base, head string) (changeSet, error) {
 		proseChange := (oldMode == "100644" && newMode == "100644" && header[4] == "M") ||
 			(oldMode == "000000" && newMode == "100644" && header[4] == "A") ||
 			(oldMode == "100644" && newMode == "000000" && header[4] == "D")
-		diff.docsOnly = diff.docsOnly && proseChange && proseMarkdown(file)
+		diff.docsOnly = diff.docsOnly && proseChange && (proseMarkdown(file) || unreadData(file))
 	}
 	return diff, nil
 }
@@ -79,6 +79,41 @@ func proseMarkdown(file string) bool {
 	// Tooling stays on the Go lane, including its own documentation.
 	return len(dirs) == 1 && strings.EqualFold(strings.TrimSuffix(path.Base(file), path.Ext(file)), "README") &&
 		!strings.HasPrefix(dir, ".") && !runsAll(file)
+}
+
+// savedScannerResults names the folders of docs/samples/<application> that hold the
+// saved results of other scanners.
+var savedScannerResults = []string{"bearer", "codeql", "opengrep", "semgrep"}
+
+// unreadData reports whether file is a sample page or saved data that no Go test
+// reads, so it can take the documentation-only lane. Code Scan's own saved reports
+// (docs/samples/<application>/findings.json and its neighbors), the Dependency Audit
+// gallery, the schemas under docs and the folders below .zazz/evaluation are test
+// inputs and stay on the Go lane.
+// TestUnreadDataIsNotRead holds this to the paths that tests name.
+func unreadData(file string) bool {
+	ext := strings.ToLower(path.Ext(file))
+	data := ext == ".json" || ext == ".jsonl"
+	if evaluationFile(file) {
+		return data || ext == ".py"
+	}
+	dirs := strings.Split(path.Dir(file), "/")
+	if dirs[0] == ".zazz" {
+		return data && !strings.HasPrefix(file, ".zazz/evaluation/")
+	}
+	if len(dirs) < 2 || dirs[0] != "docs" || dirs[1] != "samples" {
+		return false
+	}
+	if len(dirs) > 2 && dirs[2] == "dependency-audit" {
+		return false
+	}
+	return ext == ".md" || ext != ".go" && len(dirs) > 3 && slices.Contains(savedScannerResults, dirs[3])
+}
+
+// evaluationFile reports whether file is a key, a score or a script directly in
+// .zazz/evaluation. The scripts have Python tests there, which the check job runs.
+func evaluationFile(file string) bool {
+	return path.Dir(file) == ".zazz/evaluation"
 }
 
 func isAncestor(dir, base, head string) bool {
@@ -545,16 +580,19 @@ type checks struct {
 	// DocTests and DocTestsRun name the documentation tests that the
 	// documentation-only lane runs because a page they read changed.
 	DocTests, DocTestsRun string
+	// EvalTests runs the Python tests of the evaluation scripts, in either lane.
+	EvalTests bool
 }
 
 func (s selection) checks(dir string) checks {
+	evalTests := slices.ContainsFunc(s.changed, evaluationFile)
 	if s.docsOnly {
-		return checks{DocGuard: true, DocTests: s.docTests, DocTestsRun: s.docTestsRun}
+		return checks{DocGuard: true, DocTests: s.docTests, DocTestsRun: s.docTestsRun, EvalTests: evalTests}
 	}
 	if s.all || s.fallback != "" {
-		return checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}
+		return checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true, EvalTests: true}
 	}
-	var c checks
+	c := checks{EvalTests: evalTests}
 	var goFiles, vet []string
 	awkward := false
 	for _, f := range s.changed {

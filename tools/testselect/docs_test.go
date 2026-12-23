@@ -45,6 +45,87 @@ func TestRunDocumentationOnly(t *testing.T) {
 	}
 }
 
+// TestRunDataOnly: sample pages, the saved results of other scanners and the
+// evaluation files take the documentation-only lane, on a pull request and a push.
+// Only a change to the evaluation files runs the tests of their scripts.
+func TestRunDataOnly(t *testing.T) {
+	dir := t.TempDir() // No Go module: this lane must not load the package graph.
+	gitIn(t, dir, "init", "-q")
+	writeFile(t, dir, "README.md", "# Base\n")
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-q", "-m", "base")
+	for _, tc := range []struct{ file, eval string }{
+		{"docs/samples/README.md", "false"},
+		{"docs/samples/app/README.md", "false"},
+		{"docs/samples/app/semgrep/run-01/results.json", "false"},
+		{"docs/samples/app/opengrep/run-01/metadata.json", "false"},
+		{"docs/samples/app/bearer/run-01/results.json", "false"},
+		{"docs/samples/app/codeql/run-01/results.sarif", "false"},
+		{".zazz/project/data.json", "false"},
+		{".zazz/evaluation/app-key.json", "true"},
+		{".zazz/evaluation/score.py", "true"},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			writeFile(t, dir, tc.file, "{}\n")
+			gitIn(t, dir, "add", ".")
+			gitIn(t, dir, "commit", "-q", "-m", "data")
+			for _, args := range [][]string{{"-base", "HEAD^"}, {"-push", "-base", "HEAD^"}} {
+				got := selectionOutput(t, dir, args...)
+				for _, line := range []string{"docs_only=true", "doc_guard=true", "areas=", "eval_tests=" + tc.eval} {
+					if !strings.Contains("\n"+got, "\n"+line+"\n") {
+						t.Errorf("%q must include %q, got:\n%s", args, line, got)
+					}
+				}
+			}
+		})
+	}
+}
+
+// TestUnreadDataIsNotRead: no Go test names a path that unreadData sends to the
+// documentation-only lane. A test that starts to read one must take it out of there.
+func TestUnreadDataIsNotRead(t *testing.T) {
+	m, err := loadModule("../..") // TestRepositoryReads reviews this literal
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := false
+	for _, p := range m.Pkgs {
+		if p.Dir == "tools/testselect" || p.Dir == "tools/docguard" {
+			continue // fixtures that are never opened; the guard, which this lane runs
+		}
+		for read := range p.ReadTests {
+			seen = seen || strings.HasPrefix(read, "docs/samples")
+			if proseMarkdown(read) {
+				continue // docLaneTests covers the pages that tests read
+			}
+			if unreadData(read) || path.Ext(read) == "" && unreadData(read+"/x.json") {
+				t.Errorf("a test of %s reads %s, which takes the documentation-only lane", p.Path, read)
+			}
+		}
+	}
+	if !seen {
+		t.Fatal("no read under docs/samples was found; the check sees nothing")
+	}
+}
+
+// TestCheckJobRunsEvaluationTests: the check job runs in both lanes, so the
+// evaluation scripts are tested whichever lane a change takes.
+func TestCheckJobRunsEvaluationTests(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/ci.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check, _, _ := strings.Cut(string(data), "\n  build:")
+	_, step, ok := strings.Cut(check, "- name: Test the evaluation scripts\n")
+	step, _, _ = strings.Cut(step, "- name:")
+	for _, line := range []string{"if: steps.select.outputs.eval_tests == 'true'", "working-directory: .zazz/evaluation",
+		"run: python3 -B -m unittest discover -p 'test_*.py'"} {
+		if !ok || !strings.Contains(step, line) {
+			t.Fatalf("the check job does not run the evaluation tests (%q):\n%s", line, step)
+		}
+	}
+}
+
 func TestRunPushCoverage(t *testing.T) {
 	isolateGo(t)
 	dir := writeFixture(t)
@@ -89,7 +170,13 @@ func TestRunDocumentationExcludesRuntimeAndConfiguration(t *testing.T) {
 		"scan/internal/guidelines/file.md",
 		"audit/testdata/control.md",
 		"docs/testdata/control.md",
-		"docs/samples/example.md",
+		"docs/samples/app/findings.json",
+		"docs/samples/app/metadata.json",
+		"docs/samples/dependency-audit/app/README.md",
+		"docs/samples/dependency-audit/app/semgrep/results.json",
+		"docs/samples/refresh.py",
+		".zazz/settings.yaml",
+		".zazz/evaluation/corpus/cases.json",
 		"docs/audit/schema/example.json",
 		".github/workflows/ci.yml",
 		"tools/README.md",

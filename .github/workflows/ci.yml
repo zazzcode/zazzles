@@ -80,6 +80,13 @@ jobs:
           RUN: ${{ steps.select.outputs.doc_tests_run }}
         run: go test -count=1 -run "$RUN" $PACKAGES
 
+      # The scripts that score scanner evaluations are Python with their own
+      # tests. They need only the standard library and take under a second.
+      - name: Test the evaluation scripts
+        if: steps.select.outputs.eval_tests == 'true'
+        working-directory: .zazz/evaluation
+        run: python3 -B -m unittest discover -p 'test_*.py'
+
       - name: Lint shipped remediation skill Markdown
         if: steps.select.outputs.lint_assets == 'true'
         run: go run ./tools/mdlint -all agent/assets

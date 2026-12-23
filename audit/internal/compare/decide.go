@@ -201,7 +201,7 @@ func (b *builder) whyFor(o outcome) []string {
 // project lineage is unproven: a unit that is merely absent after earns no clear, and a clear on a
 // matched unit carries the binding reason.
 func (b *builder) decide(g group, e *entry, inBefore, inAfter bool) outcome {
-	o := b.decideBound(g, e, inBefore, inAfter)
+	o := b.provenOnPython(g, b.decideBound(g, e, inBefore, inAfter))
 	if o.result != OutcomeCleared || b.d.Pair.Binding.Status == BindingBound {
 		return o
 	}
@@ -290,9 +290,6 @@ func (b *builder) decideAfterOnly(g group, prec string) outcome {
 	switch {
 	case !b.comparable:
 		return g.inconclusive()
-	case b.pp.Before.leftOut(g.after[0]):
-		// The baseline installed the package and did not audit it, so the advisory can be older.
-		return g.inconclusive(ReasonBeforeUnitUnknown)
 	case pred == nil && (g.basis == BasisNewInstall || g.basis == BasisSameVersionNewReport):
 		if !b.pp.Before.complete {
 			return g.inconclusive(ReasonBaselineIncomplete)
@@ -319,8 +316,6 @@ func (b *builder) decideRemoved(g group, prec string) outcome {
 		return g.inconclusive(ReasonAfterGraphIncomplete)
 	case !b.comparable:
 		return g.inconclusive()
-	case b.droppedByMarker(g):
-		return g.inconclusive(ReasonEnvironmentChanged)
 	default:
 		return outcome{result: OutcomeCleared, basis: g.basis, precision: prec, reasons: []string{ReasonRouteRemoved}}
 	}
@@ -334,7 +329,7 @@ func (b *builder) decideCopy(g group, e *entry, inAfter bool, prec string) outco
 		return outcome{result: OutcomeRemaining, basis: g.basis, precision: prec}
 	case !b.comparable:
 		return g.inconclusive()
-	case a.unknown, slices.Contains(b.pp.After.p.Unaudited, a.name+" "+a.version):
+	case a.unknown:
 		return g.inconclusive(ReasonAfterUnitUnknown)
 	case a.version == before.version:
 		return g.inconclusive(ReasonFeedOmissionSameVersion)

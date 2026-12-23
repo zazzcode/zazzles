@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -24,11 +25,15 @@ var clearSuffixes = []string{BasisSuffixFrozenSource, BasisSuffixCommonPredicate
 // only the runtime and kept the advisory on the same version, and the second cleared it by version on one
 // runtime. The baseline's own range must clear the successor too.
 func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
-	if b.sameMarkerResult(g) {
+	if b.onlyMeasuredChanged(g) {
 		return b.decidePredicate(g, e, g.before[0].version, g.after[0].version, prec)
 	}
 	if b.first == nil {
-		return g.inconclusive(ReasonEnvironmentChanged)
+		reasons := []string{ReasonEnvironmentChanged}
+		if !auditedAsInstalled(b.pp.Before.p, g.subject()) || !auditedAsInstalled(b.pp.After.p, g.subject()) {
+			reasons = append(reasons, ReasonAuditPythonDiffers)
+		}
+		return g.inconclusive(reasons...)
 	}
 	for _, s := range []*Side{b.first.Pair.Before, b.first.Pair.After, b.second.Pair.After} {
 		if s.DiscoveryUnlocated {
@@ -62,85 +67,109 @@ func (b *builder) decideRuntimeChanged(g group, e *entry, prec string) outcome {
 	return o
 }
 
-// sameMarkerResult reports whether only the measured Python changed: the audit tool ran on the same
-// interpreter, and each state's markers for the package give the same result on both Pythons. Then the
-// package's own version decides, as on one runtime. A state that pins one version per Python fails
-// this: there the other Python alone picks the other version.
-func (b *builder) sameMarkerResult(g group) bool {
+// provenOnPython keeps a cleared or new advisory of a Python project only when the saved pins prove
+// it for the audit tool's Python and for the measured one. One rule holds for every way to write a
+// pin: Audit can place each pin of the package, and its marker gives the same result on every
+// Python involved.
+func (b *builder) provenOnPython(g group, o outcome) outcome {
+	if b.pp.Ecosystem != "python" || strings.Contains(o.basis, BasisPartRuntimeSteps) {
+		// The steps of a chain were each decided by this rule.
+		return o
+	}
+	before, after, name := b.pp.Before.p, b.pp.After.p, g.subject()
+	proven := true
+	switch {
+	case o.result == OutcomeNew:
+		// The baseline must have audited what it installed, or the advisory can be older.
+		proven = auditedAsInstalled(before, name)
+	case o.result == OutcomeCleared && len(g.after) == 0:
+		// The removed pin needs no marker result. What the changed state still lists does.
+		if droppedByMarker(before, after, name) {
+			return g.inconclusive(ReasonPinDroppedByMarker)
+		}
+		proven = auditedAsInstalled(after, name)
+	case o.result == OutcomeCleared:
+		if slices.ContainsFunc(after.Pins, func(pin python.FlatEntry) bool {
+			active, known := python.MarkerActive(pin.Marker, &interpreters(after)[0])
+			return pin.Name == name && (!known || active && pin.Location == "")
+		}) {
+			// Audit cannot place this pin, so the compared version may not be the only one installed.
+			return g.inconclusive(ReasonAfterGraphIncomplete)
+		}
+		all := append(interpreters(before), interpreters(after)...)
+		proven = sameEverywhere(before, name, all) && sameEverywhere(after, name, all)
+	}
+	if !proven {
+		return g.inconclusive(ReasonAuditPythonDiffers)
+	}
+	return o
+}
+
+// onlyMeasuredChanged reports whether the audit tool ran on the same interpreter in both states and
+// every pin of the package holds alike on all Pythons. Then its own version decides, as on one runtime.
+func (b *builder) onlyMeasuredChanged(g group) bool {
 	if b.pp.Ecosystem != "python" {
 		return false
 	}
-	var before, after model.PythonMarkers
-	if json.Unmarshal([]byte(b.pp.Before.p.Runtime), &before) != nil || json.Unmarshal([]byte(b.pp.After.p.Runtime), &after) != nil {
-		return false
-	}
-	tool, same := before, after
-	tool.Measured, same.Measured = "", ""
-	return tool == same && model.IsPythonVersion(tool.Version) &&
-		sameOnBoth(b.pp.Before.p, g.before[0], &before, &after) && sameOnBoth(b.pp.After.p, g.after[0], &before, &after)
+	before, after := interpreters(b.pp.Before.p), interpreters(b.pp.After.p)
+	all := append(before, after...)
+	return before[0] == after[0] && model.IsPythonVersion(before[0].Version) &&
+		sameEverywhere(b.pp.Before.p, g.subject(), all) && sameEverywhere(b.pp.After.p, g.subject(), all)
 }
 
-// sameOnBoth reports whether the project pins the unit's release and every pin of the package
-// has the same known marker result on both Pythons.
-func sameOnBoth(p *Project, u *unit, before, after *model.PythonMarkers) bool {
-	found := false
-	for _, pin := range p.Pins {
-		if pin.Name != u.name {
-			continue
-		}
-		was, wasKnown := python.MarkerActive(pin.Marker, before)
-		is, isKnown := python.MarkerActive(pin.Marker, after)
-		if !wasKnown || !isKnown || was != is {
-			return false
-		}
-		found = found || pin.Version == u.version
+// pythonOf reads the project's saved Python markers. Markers that cannot be read name no Python.
+func pythonOf(p *Project) model.PythonMarkers {
+	var markers model.PythonMarkers
+	if json.Unmarshal([]byte(p.Runtime), &markers) != nil {
+		return model.PythonMarkers{}
 	}
-	return found
+	return markers
 }
 
-// droppedByMarker reports whether a package without a unit in the changed state is still listed
-// there with a marker that the runtime before could satisfy, so that only the other runtime left it
-// out. For a release that only the audit tool installed before, that is the tool's own Python too.
-func (b *builder) droppedByMarker(g group) bool {
-	if b.pp.Ecosystem != "python" || len(g.before) == 0 || b.pp.Before.p.Runtime == b.pp.After.p.Runtime {
-		return false
+// interpreters are the Python that the audit tool ran on and the one that the application runs on.
+// They are the same without a measured Python.
+func interpreters(p *Project) []model.PythonMarkers {
+	tool := pythonOf(p)
+	application := tool
+	application.Version = cmp.Or(tool.Measured, tool.Version)
+	tool.Measured, application.Measured = "", ""
+	return []model.PythonMarkers{tool, application}
+}
+
+// auditedAsInstalled reports whether the audit tool saw the package as the application installs it.
+func auditedAsInstalled(p *Project, name string) bool {
+	return sameEverywhere(p, name, interpreters(p))
+}
+
+// sameEverywhere reports whether every pin of the package can be placed and has the same known
+// marker result on all the Pythons. A pin that none of them installs needs no place. When all are
+// the same Python, there is nothing to prove.
+func sameEverywhere(p *Project, name string, pythons []model.PythonMarkers) bool {
+	if !slices.ContainsFunc(pythons, func(m model.PythonMarkers) bool { return m != pythons[0] }) {
+		return true
 	}
-	u := g.before[0]
-	var before model.PythonMarkers
-	readable := json.Unmarshal([]byte(b.pp.Before.p.Runtime), &before) == nil
-	toolOnly := slices.Contains(toolOnlyVersions(b.pp.Before.p)[u.name], u.version)
-	return slices.ContainsFunc(b.pp.After.p.Pins, func(pin python.FlatEntry) bool {
-		if pin.Name != u.name {
+	return !slices.ContainsFunc(p.Pins, func(pin python.FlatEntry) bool {
+		if pin.Name != name {
 			return false
 		}
-		active, known := python.MarkerActive(pin.Marker, &before)
-		return !readable || !known || active || toolOnly && python.ToolCanInstall(pin.Marker, &before)
+		first, known := python.MarkerActive(pin.Marker, &pythons[0])
+		return !known || first && pin.Location == "" || slices.ContainsFunc(pythons[1:], func(m model.PythonMarkers) bool {
+			active, known := python.MarkerActive(pin.Marker, &m)
+			return !known || active != first
+		})
 	})
 }
 
-// toolOnlyVersions lists, by package, the pins that the measured Python does not install and the
-// audit tool's own Python does, or can. The tool audited them, so their records need them in the
-// inventory.
-func toolOnlyVersions(p *Project) map[string][]string {
-	var measured model.PythonMarkers
-	if p.Ecosystem != "python" || json.Unmarshal([]byte(p.Runtime), &measured) != nil || measured.Measured == "" {
-		return nil
-	}
-	out := map[string][]string{}
-	for _, pin := range p.Pins {
-		active, known := python.MarkerActive(pin.Marker, &measured)
-		if !active && known && pin.Version != "" && python.ToolCanInstall(pin.Marker, &measured) {
-			out[pin.Name] = append(out[pin.Name], pin.Version)
+// droppedByMarker reports whether the changed state still lists the package with a marker that no
+// Python there satisfies and that one of the Pythons before did, or could.
+func droppedByMarker(before, after *Project, name string) bool {
+	return slices.ContainsFunc(after.Pins, func(pin python.FlatEntry) bool {
+		off := func(m model.PythonMarkers) bool {
+			active, known := python.MarkerActive(pin.Marker, &m)
+			return known && !active
 		}
-	}
-	return out
-}
-
-// leftOut reports whether the side installs the unit's release, or in its place another one of the
-// package, that its audit tool left out.
-func (s *state) leftOut(u *unit) bool {
-	return slices.ContainsFunc(s.p.Unaudited, func(release string) bool {
-		return release == u.name+" "+u.version || strings.HasPrefix(release, u.name+" ") && !slices.Contains(s.versions[u.name], u.version)
+		was, is := interpreters(before), interpreters(after)
+		return pin.Name == name && off(is[0]) && off(is[1]) && !(off(was[0]) && off(was[1]))
 	})
 }
 

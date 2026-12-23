@@ -19,6 +19,11 @@ const (
 	ReasonFeedOmissionSameVersion = "feed_omission_same_version"
 	ReasonEnvironmentChanged      = "environment_changed"
 	ReasonEnvironmentUnobserved   = "environment_unobserved"
+	// ReasonAuditPythonDiffers marks a Python package whose pins do not prove the same result for the
+	// audit tool's Python and the measured one. ReasonPinDroppedByMarker marks one that is still
+	// listed and that only its marker leaves out on the changed Python.
+	ReasonAuditPythonDiffers = "audit_python_differs"
+	ReasonPinDroppedByMarker = "pin_dropped_by_marker"
 	// ReasonPublisherIncomplete marks an advisory that only a package's publisher reported, on a
 	// side whose check with that publisher does not show the version clear.
 	ReasonPublisherIncomplete          = "publisher_check_incomplete"

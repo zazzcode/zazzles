@@ -281,12 +281,6 @@ func newState(side *Side, label string, p *Project, names map[string]bool) *stat
 				s.versions[node.Name] = append(s.versions[node.Name], node.Version)
 			}
 		}
-		for name, versions := range toolOnlyVersions(p) {
-			// A release that the tool left out keeps its place: it decides the row as not audited.
-			if !slices.ContainsFunc(s.versions[name], func(v string) bool { return slices.Contains(p.Unaudited, name+" "+v) }) {
-				s.versions[name] = append(s.versions[name], versions...)
-			}
-		}
 		for name, versions := range s.versions {
 			s.versions[name] = sortedUnique(versions)
 		}

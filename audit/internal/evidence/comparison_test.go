@@ -96,6 +96,8 @@ var inconclusiveNeedTable = [][3]string{
 	{"after_graph_incomplete", "complete_lock_graph", "Resolve the listed graph gaps on that side"},
 	{"before_unit_unknown", "unit_status", "Resolve the copy's unknown reason"},
 	{"after_unit_unknown", "unit_status", "Resolve the copy's unknown reason"},
+	{"audit_python_differs", "audit_on_application_python", "Run pip-audit on the application's Python in both states, and audit them again"},
+	{"pin_dropped_by_marker", "pin_removed", "Remove the pin that only its marker leaves out, and audit again"},
 	{"environment_changed", "runtime_only_step", "Audit right after the runtime change, with the same packages, settings and --comparison-context lineage, and pass that folder as --parent"},
 	{"environment_unobserved", "environment_capture", "Capture runtime and platform on both sides"},
 	{"first_step_incomplete", "runtime_only_step", "Audit right after the runtime change, with the same packages, settings and --comparison-context lineage, and pass that folder as --parent"},

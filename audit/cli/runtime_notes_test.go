@@ -211,8 +211,8 @@ func TestLeftOutText(t *testing.T) {
 	}
 }
 
-// TestCompareMeasuredPythonBundles: saved bundles carry the pins and the left-out packages into
-// the comparison. Neither an unchanged file nor a version that pip-audit left out clears a row.
+// TestCompareMeasuredPythonBundles: saved bundles carry the pins and both Pythons into the
+// comparison. No case where pip-audit and the application install different things clears a row.
 func TestCompareMeasuredPythonBundles(t *testing.T) {
 	parallel(t)
 	fakeTools(t)
@@ -234,21 +234,23 @@ func TestCompareMeasuredPythonBundles(t *testing.T) {
 	for _, tc := range []struct{ name, before, after, want, reason string }{
 		{"the fix clears", bundle("3.9.2", "3.9.2", "requests==2.32.3\n", vulnerable), bundle("3.9.2", "3.13.1", "requests==2.32.4\n", fixed), "cleared", ""},
 		{"one version per Python", bundle("3.9.2", "3.9.2", perPython, vulnerable), bundle("3.9.2", "3.13.1", perPython, vulnerable), "remaining", ""},
-		{"dropped by its marker", bundle("3.9.2", "3.9.2", legacy, vulnerable), bundle("3.13.1", "3.13.1", legacy, nothing), "inconclusive", compare.ReasonEnvironmentChanged},
-		{"dropped by its marker, written with spaces", bundle("3.9.2", "3.9.2", spaced, vulnerable), bundle("3.13.1", "3.13.1", spaced, nothing), "inconclusive", compare.ReasonEnvironmentChanged},
-		{"left out by pip-audit", bundle("3.11.4", "3.13.1", "requests==2.32.3\n", vulnerable), bundle("3.11.4", "3.13.1", newOnly, nothing), "inconclusive", compare.ReasonAfterUnitUnknown},
+		{"dropped by its marker", bundle("3.9.2", "3.9.2", legacy, vulnerable), bundle("3.13.1", "3.13.1", legacy, nothing), "inconclusive", compare.ReasonPinDroppedByMarker},
+		{"dropped by its marker, written with spaces", bundle("3.9.2", "3.9.2", spaced, vulnerable), bundle("3.13.1", "3.13.1", spaced, nothing), "inconclusive", compare.ReasonPinDroppedByMarker},
+		{"left out by pip-audit", bundle("3.11.4", "3.13.1", "requests==2.32.3\n", vulnerable), bundle("3.11.4", "3.13.1", newOnly, nothing), "inconclusive", compare.ReasonAuditPythonDiffers},
 		{"left out by pip-audit, written with spaces", bundle("3.11.4", "3.13.1", "requests==2.32.3\n", vulnerable), bundle("3.11.4", "3.13.1", strings.Replace(newOnly, "==", " == ", 1), nothing), "inconclusive", compare.ReasonAfterGraphIncomplete},
 		// The audit tool's Python installs these pins and the application's does not.
-		{"only the audit tool installs it, still affected", bundle("3.11.4", "3.13.1", "requests==2.32.2"+onlyTool, older), bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), "remaining", ""},
-		{"only the audit tool installs it, fixed", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), bundle("3.11.4", "3.13.1", "requests==2.32.4"+onlyTool, fixed), "cleared", ""},
-		{"only the audit tool installs it, no file changed", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, nothing), "inconclusive", compare.ReasonFeedOmissionSameVersion},
-		{"only a later patch of the audit tool's line installs it", bundle("3.11", "3.13.1", "requests==2.32.2"+latePatch, older), bundle("3.11", "3.13.1", "requests==2.32.3"+latePatch, vulnerable), "remaining", ""},
-		{"left out before, then audited", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyApp, nothing), bundle("3.13.1", "3.13.1", "requests==2.32.3"+onlyApp, vulnerable), "inconclusive", compare.ReasonBeforeUnitUnknown},
+		{"only the audit tool installs it, still affected", bundle("3.11.4", "3.13.1", "requests==2.32.2"+onlyTool, older), bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), "inconclusive", compare.ReasonAuditPythonDiffers},
+		{"only the audit tool installs it, no file changed", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, vulnerable), bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyTool, nothing), "inconclusive", compare.ReasonAuditPythonDiffers},
+		{"only a later patch of the audit tool's line installs it", bundle("3.11", "3.13.1", "requests==2.32.2"+latePatch, older), bundle("3.11", "3.13.1", "requests==2.32.3"+latePatch, vulnerable), "inconclusive", compare.ReasonAuditPythonDiffers},
+		{"extras, one version per Python", bundle("3.11.4", "3.13.1", "requests[socks]==2.32.3\n", vulnerable), bundle("3.11.4", "3.13.1", "requests[socks]==2.32.4"+onlyTool+"requests[socks]==2.32.3"+onlyApp, fixed), "inconclusive", ""},
+		{"left out before, then audited", bundle("3.11.4", "3.13.1", "requests==2.32.3"+onlyApp, nothing), bundle("3.13.1", "3.13.1", "requests==2.32.3"+onlyApp, vulnerable), "inconclusive", compare.ReasonAuditPythonDiffers},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, rows, _ := compareStream(t, tc.before, tc.after)
 			rows = slices.DeleteFunc(rows, func(r compare.Row) bool { return r.Kind != compare.KindAdvisory })
-			if len(rows) != 1 || rows[0].Outcome != tc.want || tc.reason != "" && !slices.Contains(rows[0].Reasons, tc.reason) {
+			if len(rows) == 0 || slices.ContainsFunc(rows, func(r compare.Row) bool {
+				return r.Outcome != tc.want || tc.reason != "" && !slices.Contains(r.Reasons, tc.reason)
+			}) {
 				t.Fatalf("rows %+v, want %s %s", rows, tc.want, tc.reason)
 			}
 		})

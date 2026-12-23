@@ -23,6 +23,8 @@ var (
 	needUnitStatus  = need{"unit_status", "Resolve the copy's unknown reason"}
 	needEnvironment = need{"environment_capture", "Capture runtime and platform on both sides"}
 	needRuntimeStep = need{"runtime_only_step", "Audit right after the runtime change, with the same packages, settings and --comparison-context lineage, and pass that folder as --parent"}
+	needAuditPython = need{"audit_on_application_python", "Run pip-audit on the application's Python in both states, and audit them again"}
+	needPinRemoved  = need{"pin_removed", "Remove the pin that only its marker leaves out, and audit again"}
 	needDiscovery   = need{"complete_discovery", "Make every directory of the target readable, and audit each state again"}
 	needSecondStep  = need{"second_step_clear", "Inspect the advisory in the immediate comparison"}
 	needProvider    = need{"provider_evidence", "Inspect the providing package"}
@@ -56,6 +58,8 @@ var inconclusiveNeeds = map[string]need{
 	compare.ReasonBeforeUnitUnknown:            needUnitStatus,
 	compare.ReasonAfterUnitUnknown:             needUnitStatus,
 	compare.ReasonEnvironmentChanged:           needRuntimeStep,
+	compare.ReasonAuditPythonDiffers:           needAuditPython,
+	compare.ReasonPinDroppedByMarker:           needPinRemoved,
 	compare.ReasonEnvironmentUnobserved:        needEnvironment,
 	compare.ReasonPublisherIncomplete:          needPublisher,
 	compare.ReasonFirstStepIncomplete:          needRuntimeStep,

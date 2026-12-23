@@ -56,10 +56,8 @@ type Project struct {
 	EdgesAvailable bool
 	Records        []Record
 	Findings       Evidence
-	// Pins lists every pin of the flat Python inputs, also one whose marker leaves it out.
+	// Pins lists every package that the flat Python inputs name, also one whose marker leaves it out.
 	Pins []python.FlatEntry
-	// Unaudited names each "package version" that this side installs and its audit tool left out.
-	Unaudited []string
 	// Provided lists package names another locked package replaces or provides (Composer).
 	Provided []string
 	// PublisherClear reports that this side checked the publisher of a package and that its

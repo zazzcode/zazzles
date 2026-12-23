@@ -349,51 +349,59 @@ func TestCompareChainRuntimeStepComposer(t *testing.T) {
 	}
 }
 
-// TestCompareMeasuredPython: when only the application's measured Python changed, a package that
-// each state installs on both Pythons is decided by its own version. A package that only a marker
-// drops or moves to another version, one that the audit tool left out, or another interpreter of
-// the audit tool leaves the row undecided.
+// TestCompareMeasuredPython: a row is cleared only when every pin of the package can be placed and
+// holds alike on the audit tool's Python and the measured one. Otherwise the reason names why.
 func TestCompareMeasuredPython(t *testing.T) {
 	on := func(tool, measured string) *model.PythonMarkers {
 		return &model.PythonMarkers{Version: tool, Platform: "linux", Machine: "x86_64", Measured: measured}
 	}
 	const legacy, modern = "; python_version < '3.10'", "; python_version >= '3.10'"
 	const perPython = "requests==2.32.3" + legacy + "\nrequests==2.32.4" + modern + "\n"
-	old, current := on("3.14", "3.9.2"), on("3.14", "3.13.1")
+	const vulnerable, fixed = "requests==2.32.3\n", "requests==2.32.4\n"
+	old, current := on("3.14.0", "3.9.2"), on("3.14.0", "3.13.1")
+	matched, older := on("3.13.1", "3.13.1"), on("3.9.2", "")
 	for _, tc := range []struct {
 		name, before, after string
 		from, to            *model.PythonMarkers
-		unaudited           []string
-		want, reason        string
+		reasons             []string
 	}{
-		{"its own version clears", "requests==2.32.3\n", "requests==2.32.4\n", old, current, nil, "cleared", ""},
-		{"a marker true on both", "requests==2.32.3; python_version >= '3.8'\n", "requests==2.32.4; python_version >= '3.8'\n", old, current, nil, "cleared", ""},
-		{"measured in the changed state only", "requests==2.32.3\n", "requests==2.32.4\n", on("3.14", ""), current, nil, "cleared", ""},
-		{"the tool ran on another Python", "requests==2.32.3\n", "requests==2.32.4\n", on("3.9", "3.9.2"), current, nil, "inconclusive", ReasonEnvironmentChanged},
-		{"only the marker drops it", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + legacy + "\n", old, current, nil, "inconclusive", ReasonEnvironmentChanged},
-		{"only the marker drops it, written with a space", "requests==2.32.3" + legacy + "\n", "requests == 2.32.3" + legacy + "\n", old, current, nil, "inconclusive", ReasonEnvironmentChanged},
-		{"one version per Python, no file changed", perPython, perPython, old, current, nil, "inconclusive", ReasonEnvironmentChanged},
-		{"the new pin is for the new Python only", "requests==2.32.3\n", "requests==2.32.4" + modern + "\n", old, current, nil, "inconclusive", ReasonEnvironmentChanged},
-		{"the old pin was for the old Python only", "requests==2.32.3" + legacy + "\n", "requests==2.32.4\n", old, current, nil, "inconclusive", ReasonEnvironmentChanged},
-		{"the audit tool left the new version out", "requests==2.32.3\n", "requests==2.32.4" + modern + "\n", current, current, []string{"requests 2.32.4"}, "inconclusive", ReasonAfterUnitUnknown},
-		{"the audit tool left the pin out of the graph too", "requests==2.32.3\n", "requests == 2.32.4" + modern + "\n", current, current, []string{"requests 2.32.4"}, "inconclusive", ReasonAfterGraphIncomplete},
-		{"only the audit tool installs both", "requests==2.32.3" + modern + "\n", "requests==2.32.4" + modern + "\n", on("3.14", "3.9.1"), old, nil, "cleared", ""},
-		{"a new marker that no Python here satisfies", "requests==2.32.3\n", "requests==2.32.3; sys_platform == 'win32'\n", old, current, nil, "cleared", ""},
-		{"really removed", "requests==2.32.3\nflask==3.1.3\n", "flask==3.1.3\n", old, current, nil, "cleared", ""},
-		{"only the audit tool moved, no file changed", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + legacy + "\n", on("3.9.2", "3.13.1"), on("3.13.1", "3.13.1"), nil, "inconclusive", ReasonEnvironmentChanged},
-		{"only the audit tool installed it, and the measured Python moved", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + modern + "\n", on("3.9.2", "3.13.1"), on("3.9.2", "3.9.2"), nil, "inconclusive", ReasonEnvironmentChanged},
-		{"the audit tool moved, and a new marker drops it", "requests==2.32.3\n", "requests==2.32.3" + legacy + "\n", on("3.9.2", "3.13.1"), on("3.13.1", "3.13.1"), nil, "cleared", ""},
-		{"another file pins a fixed version", "requests==2.32.5\nrequests==2.32.3" + legacy + "\n", "requests==2.32.5\nrequests==2.32.2" + legacy + "\n", on("3.9.2", "3.13.1"), on("3.9.2", "3.13.1"), nil, "inconclusive", ReasonAmbiguousLineage},
+		{"its own version clears", vulnerable, fixed, old, current, nil},
+		{"the audit tool on 3.11, the application on 3.13", vulnerable, fixed, on("3.11.4", "3.13.1"), on("3.11.4", "3.13.1"), nil},
+		{"a marker true on both", "requests==2.32.3; python_version >= '3.8'\n", "requests==2.32.4; python_version >= '3.8'\n", old, current, nil},
+		{"measured in the changed state only", vulnerable, fixed, on("3.14.0", ""), current, nil},
+		{"really removed", "requests==2.32.3\nflask==3.1.3\n", "flask==3.1.3\n", old, current, nil},
+		{"a pin for one Python really removed", "requests==2.32.3" + legacy + "\n", "flask==3.1.3\n", old, current, nil},
+		{"a new marker that no Python here satisfies", vulnerable, "requests==2.32.3; sys_platform == 'win32'\n", old, current, nil},
+		{"both Pythons are the same", "requests==2.32.3" + modern + "\n", "requests==2.32.4" + modern + "\n", matched, matched, nil},
+
+		{"the tool ran on another Python", vulnerable, fixed, on("3.9", "3.9.2"), current, []string{ReasonEnvironmentChanged}},
+		{"one version per Python, no file changed", perPython, perPython, old, current, []string{ReasonEnvironmentChanged, ReasonAuditPythonDiffers}},
+		{"the new pin is for the new Python only", vulnerable, "requests==2.32.4" + modern + "\n", old, current, []string{ReasonEnvironmentChanged}},
+		{"the old pin was for the old Python only", "requests==2.32.3" + legacy + "\n", fixed, old, current, []string{ReasonEnvironmentChanged, ReasonAuditPythonDiffers}},
+
+		{"only the marker drops it", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + legacy + "\n", old, current, []string{ReasonPinDroppedByMarker}},
+		{"only the marker drops it, written with a space", "requests==2.32.3" + legacy + "\n", "requests == 2.32.3" + legacy + "\n", old, current, []string{ReasonPinDroppedByMarker}},
+		{"only the marker drops it, without a measured Python", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + legacy + "\n", older, on("3.13.1", ""), []string{ReasonPinDroppedByMarker}},
+		{"only the audit tool moved, no file changed", "requests==2.32.3" + legacy + "\n", "requests==2.32.3" + legacy + "\n", on("3.9.2", "3.13.1"), matched, []string{ReasonPinDroppedByMarker}},
+		{"the audit tool moved, and a new marker drops it", vulnerable, "requests==2.32.3" + legacy + "\n", on("3.9.2", "3.13.1"), matched, []string{ReasonPinDroppedByMarker}},
+
+		{"the audit tool left the new version out", vulnerable, "requests==2.32.4" + modern + "\n", on("3.9.2", "3.13.1"), on("3.9.2", "3.13.1"), []string{ReasonAuditPythonDiffers}},
+		{"only the audit tool installs it", "requests==2.32.3" + legacy + "\n", "requests==2.32.4" + legacy + "\n", on("3.9.2", "3.13.1"), on("3.9.2", "3.13.1"), []string{ReasonAuditPythonDiffers}},
+		{"another file pins a fixed version", "requests==2.32.5\nrequests==2.32.3" + legacy + "\n", "requests==2.32.5\nrequests==2.32.2" + legacy + "\n", on("3.9.2", "3.13.1"), on("3.9.2", "3.13.1"), []string{ReasonAuditPythonDiffers}},
+		{"a marker that Audit cannot read", "requests==2.32.3; platform_system == 'Linux'\nrequests==2.32.5\n", "requests==2.32.4; platform_system == 'Linux'\nrequests==2.32.5\n", matched, matched, []string{ReasonAfterGraphIncomplete}},
+		{"a second pin with extras", vulnerable, "requests==2.32.4\nrequests[socks]==2.32.3\n", matched, matched, []string{ReasonAfterGraphIncomplete}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			changed := pythonProject(tc.after, tc.to)
-			changed.Unaudited = tc.unaudited
-			before, after := sideOf("measured-before", pythonProject(tc.before, tc.from, rec("requests", "2.32.3", reqAdvisory()))), sideOf("measured-after", changed)
+			before := sideOf("measured-before", pythonProject(tc.before, tc.from, rec("requests", "2.32.3", reqAdvisory())))
+			after := sideOf("measured-after", pythonProject(tc.after, tc.to))
 			bound(before, after)
-			res := run(t, before, after, nil)
+			res, want := run(t, before, after, nil), OutcomeCleared
+			if tc.reasons != nil {
+				want = OutcomeInconclusive
+			}
 			rows := rowsWith(res, KindAdvisory, "")
-			if len(rows) != 1 || rows[0].Outcome != tc.want || tc.reason != "" && !slices.Contains(rows[0].Reasons, tc.reason) {
-				t.Fatalf("rows %v, want %s %s", advisoryRows(res, "requests"), tc.want, tc.reason)
+			if len(rows) != 1 || rows[0].Outcome != want || tc.reasons != nil && !slices.Equal(rows[0].Reasons, sortedUnique(tc.reasons)) {
+				t.Fatalf("rows %v, want %s %s", advisoryRows(res, "requests"), want, tc.reasons)
 			}
 		})
 	}

@@ -362,15 +362,22 @@ stack. A step from a clean parent reads `no_baseline_association`. Two candidate
 parent are two invocations, and their counts must not be added either. A lookup lists every
 role.
 
-**A changed Python version.** `environment_changed` leaves an advisory undecided, and its next step says how to
-settle it: audit right after the runtime change and pass that folder as `--parent`. One case needs no parent.
-When only the [measured Python](rules/ecosystems.md#python-version-for-markers) changed, the audit tool ran on
-the same Python, and the package's markers give the same result on both Pythons, its version decides. A pin that
-is still listed and that only its marker drops on the new Python is never counted as removed; a parent does not
-settle it, removing the pin does. A package that the audit tool left out for its own Python was not audited: it
-reads `after_unit_unknown`, or `before_unit_unknown` when the baseline left it out. Run the audit tool on the
-application's Python for both states to settle it. A package that only the audit tool's Python installs was
-audited, so it is compared by its version.
+**Different Python versions.** The audit tool can run on another Python than the application, and either can change
+between the two states. The [measured Python](rules/ecosystems.md#python-version-for-markers) says what the
+application runs on. An advisory of a Python package is then cleared only when the saved pins prove it for every
+Python involved. Audit must be able to place each pin of the package in both states, and its marker must give the
+same result on each Python. For a package that is gone, only the pins that the changed state still lists count. So
+`requests==2.32.3` replaced by `requests==2.32.4` is cleared, also with pip-audit on 3.11 and the application on 3.13.
+Otherwise the advisory stays undecided, and the reason names the way out:
+
+| Reason | Meaning | Next step |
+|---|---|---|
+| `pin_dropped_by_marker` | The package is still listed, and only its marker leaves it out on the changed Python. Also without a measured Python | Remove the pin. A parent does not settle it |
+| `audit_python_differs` | The pins hold for one Python and not for the other, so the audit tool did not check what the application installs. An advisory that is only in the changed state is then not called new | Run pip-audit on the application's Python in both states |
+| `environment_changed` | The Python and the version of the package both changed | Audit right after the runtime change and pass that folder as `--parent` |
+| `after_graph_incomplete` | Beside the compared version stands a pin of the package that Audit cannot place: with extras, with spaces around `==`, or with a marker that it cannot read. Also without a measured Python | Write one plain `name==version` pin |
+
+With a measured Python, packages with extras or with one version per Python are undecided more often.
 
 One rule uses the steps for `full_stack`. In a Python or Composer project, `environment_changed`
 leaves an advisory undecided when the runtime and the package version both changed. With a parent

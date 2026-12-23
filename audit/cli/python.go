@@ -169,7 +169,7 @@ func (b bundle) leftOutForMeasured(p projectRun) []string {
 			continue
 		}
 		for _, pin := range python.ListedPins(entry.Source, b.Raw[entry.Snapshot.Path]) {
-			if active, known := python.MarkerActive(pin.Marker, markers); !active || !known || skipped[pin.Name] ||
+			if active, known := python.MarkerActive(pin.Marker, markers); !active || !known || pin.Version == "" || skipped[pin.Name] ||
 				audited[pipaudit.ReleaseKey(pin.Name, pin.Version)] {
 				continue
 			}

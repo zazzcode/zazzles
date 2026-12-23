@@ -27,11 +27,16 @@
 - **Markers:** `python_markers.measured` holds the measured release when the project has exactly one. `version`
   stays the audit tool's interpreter. A bundle without the field reads as before. A limit names the packages
   that pip-audit left out for its own Python.
-- **Comparison:** a change of the measured version alone does not make a package undecided that both Pythons
-  install. A pin that only its marker drops is `environment_changed`, not removed; the next step of that reason
-  is a capture right after the runtime change, passed as `--parent`. A package that pip-audit left out is
-  `after_unit_unknown`, not cleared, and `before_unit_unknown`, not new. A package that only pip-audit's own
-  Python installs was audited, so its version decides, not its absence from the measured inventory.
+- **Comparison:** one rule. An advisory of a Python package is cleared only when Audit can place every pin of the
+  package on both sides and each marker gives the same result on the audit tool's Python and the measured one,
+  before and after. A false "cleared" is worse than an "undecided". For a package that is gone, the pins that the
+  changed state still lists decide, so that removing a pin settles it. An advisory is new only when the
+  baseline's pins hold alike on both of its Pythons.
+- **Reasons:** `pin_dropped_by_marker` (remove the pin), `audit_python_differs` (run pip-audit on the application's
+  Python), `environment_changed` (`--parent`), `after_graph_incomplete` (a pin that cannot be placed).
+- **Changes without a measured Python:** a pin that only its marker drops on another Python is undecided, not
+  cleared, and its next step is to remove the pin. A replacement beside a pin that cannot be placed is undecided;
+  the random test found that false clear.
 - **Shown record:** `id` and `ids` stay. `url` and `title` come from the record that covers the installed
   version, and the display takes its name from `url`. No schema change. An older Yarn bundle with this case
   cannot be replayed by a newer build; the message says to make the audit again.
@@ -47,7 +52,7 @@
 | AC5 | A planned version without a wheel is named with the first later release that has one; `abi3`, source only and older bundles give no note | `TestPythonWheelNote`, `TestWheelNoteVersions` |
 | AC6 | A locked package above the declared Node or Python is named | `TestAgentIntakeBundlesCurrent`, `TestPythonFloorNote` |
 | AC7 | One measured Python binds the markers, two do not; packages left out are named; a replay gives the same | `TestMeasuredPythonMarkers`, `TestReported`, `TestLeftOutSeveralInputs` |
-| AC8 | A changed measured Python leaves a clear cleared, and a pin dropped by its marker undecided | `TestCompareMeasuredPython`, `TestCompareMeasuredPythonBundles` |
+| AC8 | A plain pin that moves to a fixed version stays cleared; no other pair of Pythons, markers and pins gives a false clear; each reason names its way out | `TestCompareMeasuredPython`, `TestCompareMeasuredPythonBundles`, `TestComparePythonForms`, `TestCompareRandomPython` |
 | AC9 | The covering record is shown and its details are looked up; the ID stays | `TestReadNPMCoveringRecord`, `TestShownAdvisoryRecord`, `TestShownRecordIsLookedUp`, `TestQueryShownID` |
 
 Not in this contract: a target whose new dependencies can only be met by releases that are too young. It

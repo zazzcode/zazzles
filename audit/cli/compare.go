@@ -536,7 +536,6 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 			}
 			declarations = loaded
 		}
-		sp.Unaudited = b.leftOutForMeasured(pr)
 		merged := facts.Graph{Nodes: map[string]facts.Node{}}
 		read := 0
 		for _, entry := range pr.Python {

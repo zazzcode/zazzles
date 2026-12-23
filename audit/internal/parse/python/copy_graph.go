@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/url"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -157,19 +158,6 @@ func detectorEnvironment(markers *model.PythonMarkers) map[string]string {
 // whether that can be told.
 func MarkerActive(marker string, markers *model.PythonMarkers) (active, known bool) {
 	return model.PythonMarker(marker, detectorEnvironment(markers))
-}
-
-// ToolCanInstall reports whether the audit tool's own Python installs a package with this marker,
-// or can. A version known by its line alone, such as 3.11, stands for every patch of it.
-func ToolCanInstall(marker string, markers *model.PythonMarkers) bool {
-	own := *markers
-	own.Measured = ""
-	environment := detectorEnvironment(&own)
-	if strings.Count(own.Version, ".") == 1 && model.StablePythonVersion(own.Version) {
-		environment["python_version"], environment["python_full_version"] = own.Version, model.LinePrefix+own.Version
-	}
-	active, known := model.PythonMarker(marker, environment)
-	return active || !known
 }
 
 // CopyGraphIn builds the graph in a prebuilt marker environment, such as a projected one. The
@@ -365,16 +353,39 @@ func FlatEntries(input string, data []byte) []FlatEntry {
 	return readGraph(input, data, nil, nil, false, nil, nil, "", true).Flat
 }
 
-// ListedPins lists every pin of a flat input: FlatEntries and those the graph leaves out for the
-// way they are written, such as "django == 5.2".
+// ListedPins lists every package that a requirements file names, whatever its marker selects. An
+// entry without a Location is one that the graph cannot place: a pin with extras, one written with
+// spaces, such as "django == 5.2", or a line without one exact version. A lock input has none.
 func ListedPins(input string, data []byte) []FlatEntry {
 	switch input {
-	case "uv.lock", "poetry.lock", "pdm.lock", "pylock.toml":
+	case "uv.lock", "poetry.lock", "pdm.lock", "pylock.toml", "Pipfile.lock":
 		return nil
 	}
-	graph := readGraph(input, data, nil, nil, false, nil, nil, "", true)
-	return append(graph.Flat, graph.Unlisted...)
+	var out []FlatEntry
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		name := model.PythonPackage(listedName.FindString(line))
+		if name == "" {
+			continue
+		}
+		_, marker, _ := strings.Cut(line, ";")
+		pin := FlatEntry{Name: name, Marker: strings.TrimSpace(marker)}
+		if r, ok := model.ParsePythonRequirement(line); ok {
+			version, exact := strings.CutPrefix(r.Specifier, "==")
+			pin.Extras = r.Extras
+			if trimmed := strings.TrimSpace(version); exact && model.IsPythonVersion(trimmed) {
+				pin.Version = trimmed
+				if trimmed == version && !r.Extras {
+					pin.Location = input + "#" + name + "@" + version
+				}
+			}
+		}
+		out = append(out, pin)
+	}
+	return out
 }
+
+var listedName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*`)
 
 func (g *graphReader) recordFlat(name, version, marker, group, variant string, extras, public bool) {
 	if !g.projection {

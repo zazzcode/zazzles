@@ -2,7 +2,7 @@ package model
 
 import "testing"
 
-// Expected values follow Composer's own order: alpha, beta and RC are below the release, a patch is above it.
+// Expected values follow Composer's own order: dev, alpha, beta and RC are below the release, a patch is above it.
 func TestMatchComposerAdvisory(t *testing.T) {
 	for _, tc := range []struct {
 		version, affected string
@@ -13,6 +13,8 @@ func TestMatchComposerAdvisory(t *testing.T) {
 		{"5.11.0", ">=5.0.0-RC1,<5.11.0", false, true},
 		{"5.0.0", "<5.0.0-beta.2", false, true},
 		{"5.0.0", "<=5.0.0RC1", false, true},
+		{"5.4.3", "<=5.4.3-dev", false, true},
+		{"5.4.2", "<=5.4.3-dev", true, true},
 		{"2.4.8", "<2.4.8-p3", true, true},
 		{"2.4.8", ">=2.4.8-p1", false, true},
 		{"2.4.8", "=2.4.8-p1", false, true},

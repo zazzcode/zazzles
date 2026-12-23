@@ -58,7 +58,7 @@ func ComposerChangeSize(a, b string) string {
 
 var composerClause = regexp.MustCompile(`([!<>=~^]{1,2})\s+`)
 var composerWildcard = regexp.MustCompile(`(?i)^v?([0-9]+(?:\.[0-9]+){0,2})\.(?:x|\*)(?:\.(?:x|\*))*$`)
-var composerSuffixed = regexp.MustCompile(`^(?i)(v?[0-9]+(?:\.[0-9]+){0,3})[._-]?(alpha|beta|a|b|rc|patch|pl|p)[.-]?[0-9]*$`)
+var composerSuffixed = regexp.MustCompile(`^(?i)(v?[0-9]+(?:\.[0-9]+){0,3})[._-]?(dev|alpha|beta|a|b|rc|patch|pl|p)[.-]?[0-9]*$`)
 var composerRuntimeBoundary = regexp.MustCompile(`[0-9]+(?:\.[0-9]+){0,3}`)
 
 // MinimumComposerPHP finds the lowest matching PHP release from the constraint's numeric
@@ -184,7 +184,7 @@ func composerTerm(v [4]int64, term string, suffixes bool) (bool, bool) {
 			return false, false
 		}
 	}
-	// A stable release is above an alpha, beta or RC of the same numbers and below a patch of them.
+	// A stable release is above a dev version, alpha, beta or RC of the same numbers and below a patch of them.
 	tie := 0
 	if m := composerSuffixed.FindStringSubmatch(term); suffixes && m != nil {
 		if operator == "^" || operator == "~" {

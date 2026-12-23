@@ -230,9 +230,10 @@ CLI case; the long-function split was confirmed a pure refactor. Owner-app resul
 
 2026-12-23 — Composer ranges by Composer's rules, branch `audit-compare-composer-ranges` into `stage`. The comparator
 asked for the project ecosystem `composer`, but a captured project has `php`, so Python's rules judged every PHP
-range. A Packagist range that joins release lines with `|` was `predicate_unsupported`, and a prerelease of
-a range's lower bound, which Composer counts as affected, could clear on a frozen source. Now `model.ComposerEcosystem` is the one test for a Composer project.
-`composer` stays the ecosystem of lockfile graph nodes and registry lookups; no producer writes it for a project.
+range. A Packagist range that joins release lines with `|` was `predicate_unsupported`, and a prerelease of a range's
+lower bound, which Composer counts as affected, could clear on a frozen source. Now `model.ComposerEcosystem` is the
+one test for a Composer project. `composer` stays the ecosystem of lockfile graph nodes and registry lookups; no
+producer writes it for a project.
 
 - For `>=1.0.0,<1.2.0|>=2.0.0,<2.3.0`, 1.1.0 to 1.2.0 clears and 1.1.0 to 2.1.0 does not.
 - An installed Composer version with a suffix such as `-beta1` or `-p3`, or a branch, never clears by range. It is

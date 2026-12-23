@@ -198,6 +198,7 @@ func TestCompareComposerRanges(t *testing.T) {
 			{"prerelease of the fix, two lines", lines, "1.1.0", "1.2.0-RC1", undecided, undecided, ReasonPredicateUnsupported},
 			{"prerelease of the lower bound", ">=2.0.0,<2.3.0", "2.1.0", "2.0.0-beta1", undecided, undecided, ReasonPredicateUnsupported},
 			{"range from a prerelease", ">=5.0.0-RC1,<5.11.0", "5.10.0", "5.11.0", cleared + "+frozen_source", cleared + "+before_predicate", ""},
+			{"range to a dev version", "<=5.4.3-dev", "5.4.2", "5.4.4", cleared + "+frozen_source", cleared + "+before_predicate", ""},
 			{"below a patch bound", "<2.4.8-p3", "2.4.7", "2.4.8", undecided, undecided, ReasonPredicateContradictsDetector},
 		} {
 			adv := Advisory{IDs: []string{"PKSA-aaaa-bbbb-cccc"}, Severity: "high", Affected: tc.affected, Source: "composer"}

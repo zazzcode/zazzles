@@ -396,8 +396,8 @@ func runs(row *analysis.Registration) string {
 			return ""
 		}
 		return map[string]string{
-			analysis.PlacementRunsBefore: "Runs before the handler (read from the registration order).",
-			analysis.PlacementRunsAfter:  "Runs after the handler (read from the registration order).",
+			analysis.PlacementRunsBefore: "Runs before the handler (read by the scan).",
+			analysis.PlacementRunsAfter:  "Runs after the handler (read by the scan).",
 		}[row.Placement.Runs]
 	}
 	return map[string]string{
@@ -696,7 +696,6 @@ func (x *registered) rosters() (out []roster, rest []rosterLine) {
 		note(o.EntriesLeftOut, "Entries that were not saved: %d.")
 		note(o.EntriesOutsideSelection, "Only selected entries were scanned. Entries outside the selection: %d.")
 		note(o.UnresolvedValues, "Values handed to it that could not be followed to a function: %d.")
-		note(o.PackageValues.Total, "Values from packages handed to it: %d.")
 		out = append(out, ro)
 	}
 	if lines := on[nil]; len(lines) > 0 {
@@ -733,7 +732,8 @@ func (x *registered) scanWords() []factLine {
 	return out
 }
 
-// registeredConsoleWords count the registered functions for the terminal line of a scan.
+// registeredConsoleWords count the definitions of the list for the terminal line of a scan,
+// not as registered: one can be a base class.
 func registeredConsoleWords(r *analysis.AnalysisReport) string {
-	return plural(len(analysis.BuildRegistrationView(r).Definitions), "registered function") + " recorded"
+	return fmt.Sprintf("other functions or classes recorded as facts: %d", len(analysis.BuildRegistrationView(r).Definitions))
 }

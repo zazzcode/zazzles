@@ -120,7 +120,6 @@ func wordingReport() *registeredFixture {
 	x.r.Entries = append(x.r.Entries, analysis.EntryPoint{ID: "q1", Kind: "graphql", Name: "Query.orders", Location: analysis.Evidence{Span: analysis.Span{File: "schema.js", StartLine: 1}}})
 	x.functionEntry("f-listen", "listen", "listen.js", 1)
 	bus := x.object("bus", 100, "r00", "r01", "q1", "f-listen", "f-guard")
-	bus.PackageValues = analysis.PackageValues{Total: 2, Lines: []analysis.Location{regAt("server.js", 7), regAt("server.js", 8)}}
 	bus.UnresolvedValues = 3
 	x.object("app", 200, routeIDs(0, 6)...)
 	x.object("admin", 300, "r06", "r07").HandedTo = []analysis.ObjectHandedTo{{ObjectID: x.g.Objects[1].ID, Line: regAt("server.js", 9)}}
@@ -161,7 +160,7 @@ var wordingStates = []string{
 	"`Base()`, at server.js:40. Recorded for 1 route; whether it runs for it is not established.",
 	"Registered function `text()`, named in a text at server.js:41. Routes: not established.",
 	"Registered function `adrift()`, handed to `alone` at server.js:42. Routes: not established.",
-	"Registered function `read()`, handed to `part` at server.js:50. Recorded for 1 route. Runs before the handler (read from the registration order).",
+	"Registered function `read()`, handed to `part` at server.js:50. Recorded for 1 route. Runs before the handler (read by the scan).",
 	"Registered function `first()`, handed to `app` at server.js:55. Recorded for 1 route, and a further 5 routes are recorded on `app`; whether it runs for them is not established.",
 	"Registered function `branch()`, handed to `app` at server.js:60. 6 routes are recorded on `app`; whether it runs for them is not established. A line that names it is inside a branch or loop. Its object can have other names, whose entries are not counted. 2 more lines that name it were not saved.",
 	// The list: what holds for all of it stands once.
@@ -171,7 +170,6 @@ var wordingStates = []string{
 	"`bus` · 3 entries (2 routes, 1 GraphQL operation) · 3 functions",
 	"Recorded for a route, on no object · 1 function",
 	"Values handed to it that could not be followed to a function: 3.",
-	"Values from packages handed to it: 2.",
 	"Handed to `app` at server.js:9.",
 	"Entries that were not saved: 5.",
 	"Only selected entries were scanned. Entries outside the selection: 4.",
@@ -532,7 +530,7 @@ func TestRouteLinesOfPlacements(t *testing.T) {
 			"Recorded for this route: `answered` (lib.js:1), at server.js:10; " + unknown,
 			"Recorded for this route: `unread` (lib.js:20), at server.js:20; " + unknown,
 			"Recorded for this route: `unsure` (lib.js:200), at server.js:60; " + unknown,
-			"Recorded for this route: `matched` (lib.js:40). Runs before the handler (read from the registration order).",
+			"Recorded for this route: `matched` (lib.js:40). Runs before the handler (read by the scan).",
 			"Handed to `app`, the object of this route: 1 function, " + unknown,
 		} {
 			if !strings.Contains(said, want) {

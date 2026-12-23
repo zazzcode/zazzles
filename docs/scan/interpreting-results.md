@@ -649,12 +649,14 @@ function runs for a route or protects it, and it changes no count, result or ord
 
 | Where | What you see |
 |---|---|
-| Below the rows of shared code and middleware | The folded list **Registered functions, such as middleware**: for each object with a recorded route its entries, the functions handed to it with their lines, and links to the problems inside them. Of the functions without a recorded route it lists those with a problem inside and counts the rest |
+| Below the rows of shared code and middleware | The folded list **Registered functions, such as middleware**: for each object with a recorded route its entries, the functions handed to it with their lines, and links to the problems inside them. Of the functions without a recorded route it lists those with a problem inside and counts the rest. The list also has marks and base classes, which the scan saves in the same way |
 | On a row or a problem inside such a function | The kind **Registered function** on the row, and a sentence that names the lines and the object |
 | On a route or another entry with a handler | **Other functions, facts about lines**: the functions that a line names for this entry, or that the scan read as a step of it, and one count for the rest of its object. A function entry has none, because the scan knows no handler for it |
 
 What holds for the whole list stands once above it: whether a function runs for a route is not established,
-unless its line says so, and the scan can miss lines, functions and routes.
+unless its line says so, and the scan can miss lines, functions and routes. When a function without a problem
+has a recorded route through one line, a further line of it without a route is neither listed nor counted.
+The [JSON report](findings-schema.md#registered-functions) has it.
 
 For the [small shop](how-it-works/introduction.md#one-example-a-small-shop), where `shop.use(audit)` hands
 `audit` to the router of two routes, the report says:
@@ -676,7 +678,7 @@ How to read the other sentences:
   function, so the two can differ.
 - **"Routes: not established"**: the problem is real work, but the scan cannot say which routes it concerns.
   Read the named line in your code to find them.
-- **"Runs before the handler (read from the registration order)"**: an existing reader, such as the one for
+- **"Runs before the handler (read by the scan)"**: an existing reader, such as the one for
   Express, read the order for each entry of this line. A line with a handler on each side of the function has
   no such sentence.
 - **"The result of `limiter()`"**: the line calls `limiter()` and hands over what it returns.

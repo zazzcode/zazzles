@@ -1534,7 +1534,7 @@ app.post('/y', requireLogin, (req, res) => { exec('4 ' + req.query.a); res.send(
 	_, _, out := renderedCapture(t, file)
 	const recorded = "Recorded for this route: `requireLogin` (app.js:3), at app.js:%d%s"
 	unknown := fmt.Sprintf(recorded, 5, "; whether it runs here is not established.")
-	before := fmt.Sprintf(recorded, 6, ". Runs before the handler (read from the registration order).")
+	before := fmt.Sprintf(recorded, 6, ". Runs before the handler (read by the scan).")
 	if strings.Count(out, unknown) != 2 || strings.Count(out, before) != 1 || strings.Count(out, "Runs before") != 1 {
 		t.Errorf("want twice %q and once %q in:\n%s", unknown, before, out)
 	}

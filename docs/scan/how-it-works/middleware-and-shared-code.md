@@ -59,7 +59,7 @@ the request too. A scan of this build gives:
 | The command, line 5 of `audit.js` | Under `function audit (audit.js:4)`, a record of its own in Review |
 | The file path, line 6 of `audit.js` | Under the same entry, a second record in Review |
 | The line `shop.use(audit)` | In `findings.json`, and as a fact on the page ([the sentences](../interpreting-results.md#registered-functions)): tied through `shop` to `GET /shop/orders` and `GET /shop/items`, with no `placement`. `GET /health` is not tied |
-| The summary on the terminal | "1 registered function recorded" |
+| The summary on the terminal | "other functions or classes recorded as facts: 1" |
 
 The lines are counted with the comment `// audit.js` as line 1. The result is the same when the framework is one that the scanner does not know
 ([side by side](static-analysis.md#the-same-shop-without-a-known-name)).
@@ -166,7 +166,8 @@ file and line. The report names its code `function returned by isAuthorized`.
   factory `require_role`.
 - **An inline `lambda`**, `bus.use(lambda req: req)`.
 - **A full dotted name in a text**, `MIDDLEWARE = ["accounts.middleware.Trace"]`: a row of the site kind
-  `text`. Such a row is tied to no entry: the page lists it with the registered functions, on no route.
+  `text`. Such a row is tied to no entry: the page lists it when it has a problem inside,
+  and else counts it, on no route.
 
 A row is tied to the entries that have the line as their own, and else to the entries registered
 on the same object, such as the routes of `app`. A tie is not a call: it says that the function is
@@ -184,7 +185,8 @@ in `Flask(__name__)`, is no such value.
 - **An inline function**, `$app->add(function ($req, $next) { ... })`.
 - **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list
   or a class under `services:` in `config/services.yaml`: a row of the site kind `text`. Such a row is
-  tied to no entry: the page lists it with the registered functions, on no route.
+  tied to no entry: the page lists it when it has a problem inside,
+  and else counts it, on no route.
 
 A row is tied to the entries that have the line as their own, such as the routes of a marked
 controller, and else to the entries registered on the same object. A tie is not a call: it says

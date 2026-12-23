@@ -153,9 +153,9 @@ func TestPublisherStates(t *testing.T) {
 		{"redirect loop", func(*http.Request) *http.Response {
 			return reply(301, "", "Location", "https://api.github.com/repositories/1/security-advisories")
 		}, Failed, Failed, "unexpected redirect", 3, 0},
-		{"missing", func(*http.Request) *http.Response { return reply(404, "") }, "partial", RepositoryNotFound, "", 1, 0},
-		{"no access", func(*http.Request) *http.Response { return reply(403, "") }, "partial", NoAccess, "HTTP 403", 1, 0},
-		{"bad token", func(*http.Request) *http.Response { return reply(401, "") }, "partial", NoAccess, "HTTP 401", 1, 0},
+		{"missing", func(*http.Request) *http.Response { return reply(404, "") }, Failed, RepositoryNotFound, "", 1, 0},
+		{"no access", func(*http.Request) *http.Response { return reply(403, "") }, Failed, NoAccess, "HTTP 403", 1, 0},
+		{"bad token", func(*http.Request) *http.Response { return reply(401, "") }, Failed, NoAccess, "HTTP 401", 1, 0},
 		{"limit used up", func(*http.Request) *http.Response { return reply(403, "", "X-RateLimit-Remaining", "0") },
 			RateLimited, RateLimited, "", 1, 0},
 		{"retry later", func(*http.Request) *http.Response { return reply(403, "", "Retry-After", "60") },
@@ -205,8 +205,9 @@ func TestRunState(t *testing.T) {
 		want      string
 	}{
 		{packages(), false, "done"}, {packages(Checked), false, "done"}, {packages(Checked), true, "partial"},
-		{gap, false, "partial"}, {private, false, "partial"}, {packages(NoRepository), false, "partial"},
+		{gap, false, "partial"}, {private, false, "partial"}, {packages(Checked, NoRepository), false, "partial"},
 		{packages(Checked, Failed), false, "partial"}, {packages(NoRepository, Failed), false, Failed},
+		{packages(NoAccess), false, Failed}, {Saved{NotPublic: []Private{{}}}, false, Failed}, {Saved{Gaps: []Gap{{}}}, false, Failed},
 		{packages(Checked, Failed, RateLimited), false, RateLimited}, {packages(Failed, RateLimited, Offline), false, Offline},
 	} {
 		if got := tc.saved.State(tc.undecided); got != tc.want {
@@ -372,6 +373,33 @@ func TestSavedText(t *testing.T) {
 		changed := strings.Replace(string(data), change[0], change[1], 1)
 		if _, err := Load([]byte(changed)); changed == string(data) || err == nil {
 			t.Errorf("%s: a changed file is accepted", name)
+		}
+	}
+}
+
+// Whatever a publisher writes and however a directory is named, the saved file can be read again.
+func TestSavedFileLoads(t *testing.T) {
+	const directory = "apps/\u2764\ufe0f"
+	for written, want := range map[string]string{
+		"\u200b <2.0.0 \u200b":          "<2.0.0",
+		">=1.0.0\u00a0<2.0.0":           ">=1.0.0 <2.0.0",
+		"\u200b\r\n<1.0.0\u2028>=2.0.0": ";<1.0.0;>=2.0.0",
+	} {
+		s := &stub{reply: func(*http.Request) *http.Response {
+			return reply(200, `[{"ghsa_id":"GHSA-2222-2222-2222","state":"published","vulnerabilities":[{"package":{"ecosystem":"pip","name":"pkg"},"vulnerable_version_range":"`+
+				strings.ReplaceAll(written, "\r\n", `\r\n`)+`"}]}]`)
+		}}
+		installed := append(one("pkg"), Installed{Project: directory, Ecosystem: "python", Name: "own", Version: "1.0.0"})
+		saved := Fetch(context.Background(), options(s), installed, []Gap{{directory, "python", InventoryPartial}})
+		roundTrip(t, saved)
+		if got := saved.Repositories[0].Advisories[0].Entries[0].Range; got != want {
+			t.Errorf("%q is saved as %q, want %q", written, got, want)
+		}
+	}
+	for _, project := range []string{"/Users/someone/app", "../app", ""} {
+		data, _ := Saved{Schema: Schema, Packages: []Package{}, Repositories: []Repository{}, NotPublic: []Private{}, Gaps: []Gap{{project, "npm", ProjectNotAudited}}}.Encode()
+		if _, err := Load(data); err == nil {
+			t.Errorf("project %q is accepted", project)
 		}
 	}
 }

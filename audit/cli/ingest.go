@@ -197,10 +197,10 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	b.captureCopyDeclarations(target, detail.remediationFacts)
 	b.captureLockDrift(target)
 	b.captureRecommendationInputs(target, detail, env)
+	rc.add("native_audit", rc.now().Sub(nativeStart))
 	if err := b.capturePublisherAdvisories(f, detail, env, rc, stderr); err != nil {
 		return operational(stderr, err)
 	}
-	rc.add("native_audit", rc.now().Sub(nativeStart))
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(detail, env, rc)
 	enrichFindings(&f, detail, env, rc, stderr)

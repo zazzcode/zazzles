@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
@@ -19,7 +21,7 @@ const Schema = "zazzles.audit.publisher-advisories/v1"
 // Saved is raw/publisher-advisories.json: who was asked and what they answered.
 type Saved struct {
 	Schema string `json:"schema"`
-	// Keyed records that a token was used, never the token.
+	// Keyed records that a token was set, never the token.
 	Keyed        bool         `json:"keyed"`
 	Packages     []Package    `json:"packages"`
 	Repositories []Repository `json:"repositories"`
@@ -86,10 +88,17 @@ var (
 // tooLong replaces a text the matcher does not read, so that it is never cut into another range.
 const tooLong = "[too long]"
 
-// cleanRange keeps a range or a list of fixes as written, without control characters and paths.
+// cleanRange keeps a range or a list of fixes as written, without control characters and paths. Any
+// space becomes a plain one, so that two versions never join. Cleaning twice changes nothing.
 func cleanRange(text string) string {
 	text = lineBreak.ReplaceAllString(strings.TrimSpace(text), ";")
-	text = model.CleanTextUnbounded(strings.ReplaceAll(text, "\t", " "))
+	text = strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return ' '
+		}
+		return r
+	}, text)
+	text = strings.TrimSpace(model.CleanTextUnbounded(text))
 	if len(text) > textLimit {
 		return tooLong
 	}
@@ -182,13 +191,19 @@ func (s Saved) valid() bool {
 		}
 	}
 	for _, p := range s.NotPublic {
-		if p.Name == "" || !safe(p.Project+p.Ecosystem) || !safe(p.Name) || !safe(p.Version) {
+		if p.Name == "" || !directory(p.Project) || !safe(p.Ecosystem) || !safe(p.Name) || !safe(p.Version) {
 			return false
 		}
 	}
 	return !slices.ContainsFunc(s.Gaps, func(g Gap) bool {
-		return !safe(g.Project+g.Ecosystem) || g.Reason != ProjectNotAudited && g.Reason != InventoryPartial
+		return !directory(g.Project) || !safe(g.Ecosystem) || g.Reason != ProjectNotAudited && g.Reason != InventoryPartial
 	})
+}
+
+// directory accepts what the run manifest accepts as a project's directory.
+func directory(name string) bool {
+	return name != "" && !path.IsAbs(name) && path.Clean(name) == name && name != ".." && !strings.HasPrefix(name, "../") &&
+		!strings.ContainsAny(name, "\\:\x00")
 }
 
 func safe(text string) bool { return model.CleanTextUnbounded(text) == text }
@@ -205,14 +220,15 @@ func (s Saved) State(undecided bool) string {
 			open[p.State] = true
 		}
 	}
+	incomplete := len(open) > 0 || len(s.NotPublic) > 0 || len(s.Gaps) > 0
 	switch {
 	case open[Offline]:
 		return Offline
 	case open[RateLimited]:
 		return RateLimited
-	case checked == 0 && open[Failed]:
+	case checked == 0 && incomplete:
 		return Failed
-	case len(open) > 0 || len(s.NotPublic) > 0 || len(s.Gaps) > 0 || undecided:
+	case incomplete || undecided:
 		return "partial"
 	}
 	return "done"

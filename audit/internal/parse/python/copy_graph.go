@@ -222,7 +222,7 @@ func (g *graphReader) readPins(data []byte, public bool, scope string) {
 	g.gap("flat_directness_unknown")
 	for _, r := range pinnedRequirements(data) {
 		version := strings.TrimPrefix(r.Specifier, "==")
-		g.recordFlat(r.Name, version, r.Marker, "", "", r.Extras)
+		g.recordFlat(r.Name, version, r.Marker, "", "", r.Extras, public)
 		active, known := model.PythonMarker(r.Marker, g.environment)
 		if !known || r.Extras {
 			g.gap("marker_unbound")
@@ -279,8 +279,9 @@ func (g *graphReader) readPipenv(data []byte) {
 		for _, name := range slices.Sorted(maps.Keys(group.packages)) {
 			entry := group.packages[name]
 			version, pinned := strings.CutPrefix(entry.Version, "==")
+			public := entry.public(lock)
 			if pinned {
-				g.recordFlat(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0)
+				g.recordFlat(name, version, entry.Markers, group.name, ":"+group.name, len(entry.Extras) > 0, public)
 			}
 			active, known := model.PythonMarker(entry.Markers, g.environment)
 			if !known || len(entry.Extras) > 0 {
@@ -290,25 +291,51 @@ func (g *graphReader) readPipenv(data []byte) {
 			if !active || !pinned {
 				continue
 			}
-			public := entry.Git == nil && entry.Path == nil && entry.File == nil && entry.URL == nil && entry.Ref == nil
-			sourcePublic, count := false, 0
-			for _, source := range lock.Meta.Sources {
-				if source.Name == entry.Index || entry.Index == "" && len(lock.Meta.Sources) == 1 {
-					count++
-					sourcePublic = source.Verify && publicIndex(source.URL)
-				}
-			}
-			g.addNode(lockEntry{Name: name, Version: version}, public && count == 1 && sourcePublic, true, group.scope, ":"+group.name)
+			g.addNode(lockEntry{Name: name, Version: version}, public, true, group.scope, ":"+group.name)
 		}
 	}
 }
 
+// public reports an entry that comes from the one source it names, and that source is PyPI.
+func (e pipenvEntry) public(lock pipenvLock) bool {
+	sourcePublic, count := false, 0
+	for _, source := range lock.Meta.Sources {
+		if source.Name == e.Index || e.Index == "" && len(lock.Meta.Sources) == 1 {
+			count++
+			sourcePublic = source.Verify && publicIndex(source.URL)
+		}
+	}
+	return e.Git == nil && e.Path == nil && e.File == nil && e.URL == nil && e.Ref == nil && count == 1 && sourcePublic
+}
+
 // FlatEntry is one pinned entry of a flat Python input, a requirements file or Pipfile.lock:
 // the location its copy has when selected, its name and release, the marker that selects it,
-// its Pipfile group, and whether it requests extras.
+// its Pipfile group, whether it requests extras, and whether it is proven to come from PyPI.
 type FlatEntry struct {
 	Location, Name, Version, Marker, Group string
-	Extras                                 bool
+	Extras, Public                         bool
+}
+
+// FlatComplete reports whether FlatEntries lists every entry of a flat input. A git or path entry
+// of a Pipfile.lock has no release, and a pin can have a marker that is not read.
+func FlatComplete(input string, data []byte) bool {
+	entries := 0
+	switch input {
+	case "uv.lock", "poetry.lock", "pdm.lock", "pylock.toml":
+		return true
+	case "Pipfile.lock":
+		_, groups, _ := decodePipenv(data)
+		for _, group := range groups {
+			entries += len(group.packages)
+		}
+	default:
+		for line := range strings.Lines(string(data)) {
+			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+				entries++
+			}
+		}
+	}
+	return entries == len(FlatEntries(input, data))
 }
 
 // FlatEntries lists a flat input's pinned entries in the order the graph reader reads them,
@@ -321,14 +348,14 @@ func FlatEntries(input string, data []byte) []FlatEntry {
 	return readGraph(input, data, nil, nil, false, nil, nil, "", true).Flat
 }
 
-func (g *graphReader) recordFlat(name, version, marker, group, variant string, extras bool) {
+func (g *graphReader) recordFlat(name, version, marker, group, variant string, extras, public bool) {
 	if !g.projection {
 		return
 	}
 	name = model.PythonPackage(name)
 	if name != "" && model.IsPythonVersion(version) {
 		g.Flat = append(g.Flat, FlatEntry{Location: g.input + "#" + name + "@" + version + variant, Name: name, Version: version,
-			Marker: marker, Group: group, Extras: extras})
+			Marker: marker, Group: group, Extras: extras, Public: public})
 	}
 }
 

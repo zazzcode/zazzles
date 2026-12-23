@@ -10,7 +10,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/publisher"
 )
@@ -114,6 +116,10 @@ func TestPublisherMap(t *testing.T) {
 	if string(get(t, filepath.Join(out, file))) != string(get(t, filepath.Join(again, file))) {
 		t.Error("the replay changed the saved answers")
 	}
+	expect(t, got.code, replay, "enrich", "--out", again, "--offline")
+	if string(get(t, filepath.Join(out, file))) != string(get(t, filepath.Join(again, file))) || runManifest(t, again).PublisherAdvisories == nil {
+		t.Error("enrich did not keep the saved answers")
+	}
 	put(t, filepath.Join(out, file), []byte(strings.Replace(string(get(t, filepath.Join(out, file))), "5.4.59", "5.4.58", 1)))
 	if changed := expect(t, 3, replay, "ingest", "--raw", out, "--out", filepath.Join(t.TempDir(), "changed")); !strings.Contains(changed.stderr, "digest mismatch") {
 		t.Errorf("changed answers: %s", changed.stderr)
@@ -214,6 +220,96 @@ func TestPublisherPrivacy(t *testing.T) {
 		})
 		if err != nil || files == 0 {
 			t.Fatalf("%v, %d files", err, files)
+		}
+	}
+}
+
+// checkInputs ingests a project written for the test.
+func checkInputs(t *testing.T, env Env, files map[string]string, args ...string) (publisher.Saved, string) {
+	t.Helper()
+	dir := t.TempDir()
+	target, out := filepath.Join(dir, "app"), filepath.Join(dir, "out")
+	for name, content := range files {
+		put(t, filepath.Join(target, name), []byte(content))
+	}
+	args = slices.Clone(args)
+	for i := 1; i < len(args); i += 2 {
+		selector, file, _ := strings.Cut(args[i], "=")
+		args[i] = selector + "=" + filepath.Join(target, file)
+	}
+	got := invoke(ownEnv(t, env), append([]string{"ingest", "--target", target, "--out", out, "--sources", "osv", "--publisher-advisories"}, args...)...)
+	if status := findings(t, out).Projects[0]; status.Status != "audited" {
+		t.Fatalf("%s: %s\n%s", status.Status, status.Reason, got.stderr)
+	}
+	saved, err := publisher.Load(get(t, filepath.Join(out, "raw", "publisher-advisories.json")))
+	if err != nil {
+		t.Fatalf("%v\n%s", err, got.stderr)
+	}
+	return saved, out
+}
+
+// A flat Python input can hold pins the copy graph leaves out: with extras, or with a marker that
+// needs an unknown interpreter. They are looked up. An entry that is no registry package leaves a
+// gap, also in an npm lockfile.
+func TestPublisherUnlistedEntries(t *testing.T) {
+	parallel(t)
+	const clean = `{"dependencies":[],"fixes":[]}`
+	npm := func(lib string) map[string]string {
+		return map[string]string{"package.json": `{"name":"app"}`,
+			"a.json": `{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"info":0,"low":0,"moderate":0,"high":0,"critical":0,"total":0}}}`,
+			"package-lock.json": `{"lockfileVersion":3,"packages":{"":{"dependencies":{"ms":"^2","lib":"file:` + lib + `"}},
+				"node_modules/lib":{"resolved":"` + lib + `","link":true},"` + lib + `":{"version":"1.0.0"},
+				"node_modules/ms":{"version":"2.1.3","resolved":"https://registry.npmjs.org/ms/-/ms-2.1.3.tgz"}}}`}
+	}
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		args  []string
+		want  string
+		gap   bool
+	}{
+		{"requirements", map[string]string{"requirements.txt": "idna==3.7\nuvicorn[standard]==0.30.0\ncolorama==0.4.6 ; sys_platform == 'win32'\n", "a.json": clean},
+			[]string{"--pip-all", ".=a.json"}, "colorama idna uvicorn", false},
+		{"empty input", map[string]string{"requirements-dev.txt": "# none\n", "requirements.txt": "idna==3.7\n", "a.json": clean},
+			[]string{"--pip-all", ".::requirements-dev.txt=a.json", "--pip-all", ".::requirements.txt=a.json"}, "idna", false},
+		{"unreadable marker", map[string]string{"requirements.txt": "idna==3.7\nsix==1.16.0 ; a:b\n", "a.json": clean},
+			[]string{"--pip-all", ".=a.json"}, "idna", true},
+		{"Pipfile.lock", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
+			"default":{"idna":{"version":"==3.7","index":"pypi","markers":"python_version >= '3.5'"},"requests":{"version":"==2.32.0","extras":["socks"]}},"develop":{}}`},
+			[]string{"--osv-python", ".=a.json"}, "idna requests", false},
+		{"Pipfile.lock with git", map[string]string{"a.json": `{"results":[]}`, "Pipfile.lock": `{"_meta":{"pipfile-spec":6,"sources":[{"name":"pypi","url":"https://pypi.org/simple","verify_ssl":true}]},
+			"default":{"idna":{"version":"==3.7"},"own":{"git":"https://git.example.com/own.git","ref":"abc"}},"develop":{}}`},
+			[]string{"--osv-python", ".=a.json"}, "idna", true},
+		{"npm link", npm("lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true},
+		{"npm link outside", npm("../lib"), []string{"--npm-all", ".=a.json", "--npm-prod", ".=a.json"}, "ms", true},
+	} {
+		saved, _ := checkInputs(t, (&publishers{}).env(), tc.files, tc.args...)
+		var names []string
+		for _, p := range saved.Packages {
+			names = append(names, p.Name)
+		}
+		if got := strings.Join(names, " "); got != tc.want || (len(saved.Gaps) > 0) != tc.gap || len(saved.NotPublic) != 0 {
+			t.Errorf("%s: %s, not public %v, gaps %v", tc.name, got, saved.NotPublic, saved.Gaps)
+		}
+	}
+}
+
+// The time of the lookups counts as advisories, not also as the native audit.
+func TestPublisherTiming(t *testing.T) {
+	parallel(t)
+	var ms atomic.Int64
+	p := &publishers{}
+	env := p.env()
+	start := env.Now()
+	env.Now = func() time.Time { return start.Add(time.Duration(ms.Load()) * time.Millisecond) }
+	env.advisoryTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		ms.Add(10)
+		return p.RoundTrip(req)
+	})
+	_, out, _ := checkPublishers(t, env, "osv-scanner/uv", "--osv-python", "audit.json")
+	for _, phase := range runManifest(t, out).Timings.Phases {
+		if phase.Name == "native_audit" && phase.MS != 0 || phase.Name == "advisories" && phase.MS == 0 {
+			t.Errorf("%s took %d ms", phase.Name, phase.MS)
 		}
 	}
 }

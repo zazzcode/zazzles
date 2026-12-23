@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"sync"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
@@ -43,13 +44,15 @@ func (b *bundle) capturePublisherAdvisories(f model.Findings, detail enrichmentF
 			gaps = append(gaps, publisher.Gap{Project: p.Dir, Ecosystem: p.Ecosystem, Reason: publisher.ProjectNotAudited})
 		}
 	}
+	// The lookups run at the same time and share the run's one registry client.
+	registry := sync.OnceValue(func() *freshness.Registry { return rc.packageRegistry(env, detail.offline) })
 	var saved publisher.Saved
 	rc.measure("advisories", func() {
 		saved = publisher.Fetch(env.Context, publisher.Options{
 			Version: version, Token: env.vars.Get(publisher.TokenVar), GitHub: env.advisoryTransport, Registry: env.packageTransport,
 			Store: rc.store, FetchedAt: rc.fetchTime(env), Now: env.Now, Wait: env.advisoryWait, Offline: detail.offline,
 			PyPI: func(ctx context.Context, name string) ([]string, string, string) {
-				return rc.packageRegistry(env, detail.offline).PyPIAddresses(ctx, name)
+				return registry().PyPIAddresses(ctx, name)
 			},
 		}, installed, gaps)
 	})
@@ -99,10 +102,12 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 	complete = true
 	for _, in := range b.inventoryInputs(i, scope) {
 		packages, missing, err := sbom.Inventory(in, scope)
-		if err != nil || len(in.Data) == 0 {
-			return installed, false
+		if err != nil || in.Data == nil {
+			complete = false
+			continue
 		}
 		// The other reasons leave open which listed version is installed, not whether one is missing.
+		// provenance adds the pins a flat Python input holds beside them.
 		complete = complete && !slices.ContainsFunc(missing, func(reason string) bool {
 			return slices.Contains([]string{"locked_release_unknown", "lockfile_graph_unavailable", "lockfile_version"}, reason)
 		})
@@ -112,7 +117,7 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 		}
 		known := b.provenance(i, in, packages)
 		complete = complete && known.complete
-		for _, row := range packages {
+		for _, row := range append(packages, known.unlisted...) {
 			if scope == "prod" && row.Scope == "dev" || scope == "dev" && row.Scope != "dev" {
 				continue
 			}
@@ -132,7 +137,10 @@ func (b bundle) installedPackages(i int, scope string) (installed []publisher.In
 type provenance struct {
 	public, direct map[string]bool
 	addresses      map[string][]string
-	complete       bool
+	// unlisted are pins of a flat Python input that the inventory leaves out, because they have
+	// extras or a marker that needs an unknown interpreter.
+	unlisted []model.LockedPackage
+	complete bool
 }
 
 func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage) provenance {
@@ -177,7 +185,20 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 			}
 			defaults = defaults && freshness.PinSourcesPublic(sources)
 		}
-		graph = python.CopyGraphForProjection(in.Source, in.Data, declarations.Manifest, declarations.Workspaces, defaults, in.Markers, in.Scope).Graph
+		read := python.CopyGraphForProjection(in.Source, in.Data, declarations.Manifest, declarations.Workspaces, defaults, in.Markers, in.Scope)
+		graph, out.complete = read.Graph, python.FlatComplete(in.Source, in.Data)
+		for _, pin := range read.Flat {
+			active, known := model.PythonMarker(pin.Marker, read.Environment)
+			if known && (!active || !pin.Extras) {
+				continue
+			}
+			scope := in.Scope
+			if pin.Group != "" {
+				scope = map[string]string{"default": "prod", "develop": "dev"}[pin.Group]
+			}
+			out.unlisted = append(out.unlisted, model.LockedPackage{Name: pin.Name, Version: pin.Version, Scope: scope})
+			out.public[pin.Name+"@"+pin.Version] = pin.Public
+		}
 	}
 	for _, node := range graph.Nodes {
 		key := node.Name + "@" + node.Version
@@ -192,7 +213,8 @@ func (b bundle) provenance(i int, in sbom.Input, packages []model.LockedPackage)
 }
 
 // inventoryCoversLock reports whether every entry of a Node lockfile is a listed registry package
-// or a workspace member. A git, file or link dependency is not, nor is an entry that is not read.
+// or a workspace member. A git, file or link dependency is not, nor is an entry that is not read. A
+// peer or optional dependency that the lockfile does not resolve is not installed.
 func (b bundle) inventoryCoversLock(i int, in sbom.Input) bool {
 	p := b.Manifest.Projects[i].Project
 	graph, err := readNodeGraph(p, in.Data, in.Declarations)
@@ -205,12 +227,13 @@ func (b bundle) inventoryCoversLock(i int, in sbom.Input) bool {
 		listed[row.Name+"@"+row.Version] = true
 	}
 	for _, node := range graph.Nodes {
-		if node.Member == "" && node.Scope != "unknown" && !listed[node.Name+"@"+node.Version] {
+		if node.Member == "" && !listed[node.Name+"@"+node.Version] {
 			return false
 		}
 	}
 	return !slices.ContainsFunc(graph.Edges, func(e facts.Edge) bool {
 		return slices.Contains([]string{"unsupported_dependency_name", "manifest_missing", "unsupported_importer", "missing_importer",
-			"unsupported_resolution", "missing_snapshot", "unsupported_workspace_link"}, e.Reason)
+			"unsupported_resolution", "missing_snapshot", "unsupported_workspace_link"}, e.Reason) ||
+			e.Reason == "unresolved_dependency" && (e.Kind == "prod" || e.Kind == "dev")
 	})
 }

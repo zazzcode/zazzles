@@ -105,7 +105,7 @@ and got; no finding is made from it yet.
 
 | Field | Meaning |
 | --- | --- |
-| `keyed` | Whether requests to GitHub carried `ZAZZLES_AUDIT_GITHUB_TOKEN`. The token is never saved |
+| `keyed` | Whether `ZAZZLES_AUDIT_GITHUB_TOKEN` was set. The token is never saved |
 | `packages[]` | Each public package with the `repositories` asked and its `state`: `checked`, or the reason why not, with a short `cause` for a failure |
 | `repositories[]` | Each repository with `state`, `fetched_at` and the published advisories that concern the installed packages, with ranges and fixes as the publisher wrote them |
 | `not_public[]` | Installed versions not proven to come from a public registry. No request was made for them |

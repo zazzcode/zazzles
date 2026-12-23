@@ -45,7 +45,8 @@ name the steps or the source instead.
 ## 5. Acceptance criteria
 
 1. Both installed copies hold the card with the three moments, the five steps in order, the request limit, the rules for
-   private packages, outdated addresses, empty answers, the four reasons to rule an advisory out, and the report text. `TestInstallPublisherLookup`.
+   private packages, outdated addresses, empty answers, the four reasons to rule an advisory out, and the report text.
+   `TestInstallPublisherLookup`.
 2. The loop, the strategy, the review checklist and the skill's table lead to the card. `TestInstallPublisherLookup`.
 3. The user guide names the lookup, and no installed text says "by hand". `TestInstallPublisherLookup`,
    `TestGuideNamesPublisherLookup`.

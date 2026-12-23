@@ -43,8 +43,8 @@ that you do not change:
      `illuminate/*`: ask the main repository.
    - **A project with its own list,** such as Django, or one outside GitHub: read
      that list.
-4. **Compare.** Go through every advisory of the repository and rule it out only for
-   one of these reasons:
+4. **Compare** the installed versions with the advisories. Go through every advisory
+   of the repository and rule it out only for one of these reasons:
    - It names a different package. Another spelling, or an older or newer name of
      the same package, is not a different one: `SQLAlchemy` is `sqlalchemy`,
      `PyPDF2` is now `pypdf`, and `next.js` means `next`.

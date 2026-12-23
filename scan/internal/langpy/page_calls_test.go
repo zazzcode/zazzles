@@ -89,8 +89,8 @@ func TestPageCallForms(t *testing.T) {
 		"a log":                       {"show.info('list', q=ARG); return ''", "", ""},
 		"a log of Python":             {"log = logging.getLogger('list'); request.out = log.info('list', {'q': ARG}); return ''", "", ""},
 		"values by themselves":        {"request.out = show.page('list', ARG, request.args['n']); return ''", "", ""},
-		"two pages of one object":     {"p = show.new(); request.a = p.end('mail', q=ARG); request.out = p.end('list', q='fixed'); return ''", "p.end('mail', q=ARG) | web/mail.pt |", pageSource},
-		"an error page before":        {"p = show.new(); request.a = p.end('mail', {'q': ARG}); request.out = p.end('list', n='fixed'); return ''", "p.end('mail', {'q': ARG}) | web/mail.pt |", pageSource},
+		"two pages of one object":     {"p = show.new(); request.a = p.end('mail', q=ARG); request.out = p.end('list', q='fixed'); return ''", "p.end('mail', q=ARG) | web/mail.pt |\np.end('list', q='fixed') | web/list.pt |", pageSource},
+		"an error page before":        {"p = show.new(); request.a = p.end('mail', {'q': ARG}); request.out = p.end('list', n='fixed'); return ''", "p.end('mail', {'q': ARG}) | web/mail.pt |\np.end('list', n='fixed') | web/list.pt |", pageSource},
 		"one page shown two times":    {"p = show.new(); request.a = p.end('list', q=ARG); request.out = p.end('list'); return ''", "p.end('list', q=ARG) | web/list.pt |", pageSource},
 		"set on a page, then shown":   {"p = show.load('list'); p.put('q', ARG); request.out = p.end(); return ''", "p.end() | web/list.pt | app.py show.load('list')", pageSource},
 		"a page that is a function":   {"request.out = show.load('list')(q=ARG); return ''", "show.load('list')(q=ARG) | web/list.pt | app.py show.load('list')", pageSource},
@@ -297,12 +297,33 @@ func TestValueNamedLikeAPage(t *testing.T) {
 		"v.put('user', {'name': a})\n    return v.show('profile')":                                    "v.show('profile') | web/profile.pt |",
 		"v.put('user', a)\n    return v.show('profile')":                                              "v.show('profile') | web/profile.pt |",
 		"v.put('q', a)\n    return v.show('list')":                                                    "v.show('list') | web/list.pt |",
-		"if not a:\n        return v.show('error', {'message': b})\n    return v.show('list', q='x')": "v.show('error', {'message': b}) | web/error.pt |",
+		"if not a:\n        return v.show('error', {'message': b})\n    return v.show('list', q='x')": "v.show('error', {'message': b}) | web/error.pt |\nv.show('list', q='x') | web/list.pt |", // the question tells the two apart
+		"p = made_up.load('profile')\n    return p.fill('user', {'name': a})":                         "p.fill('user', {'name': a}) | web/profile.pt | app.py made_up.load('profile')",
+		"p = made_up.load('profile')\n    return p.show('user.pt', {'name': a})":                      "p.show('user.pt', {'name': a}) | web/user.pt |",
 	} {
 		got, _ := pageCallTexts(t, map[string]string{"web/user.pt": "<p>${name}</p>", "web/profile.pt": "<p>${user.name}</p>", "web/list.pt": "<p>${q} ${message}</p>", "web/error.pt": "<p>${message}</p>",
 			"app.py": "import made_up\n\ndef run(a, b):\n    v = made_up.pages()\n    " + body + "\n"})
 		if strings.Join(got, "\n") != want {
 			t.Errorf("%s: %q, want %q", body, got, want)
 		}
+	}
+}
+
+// TestCallsBeforeThePage: the record lists the calls that give the names of the page, also one without a
+// request value, and says what each hands over. It does not say which value the page has.
+func TestCallsBeforeThePage(t *testing.T) {
+	_, uses := pageCallTexts(t, map[string]string{"web/list.pt": "<p>${q}</p>",
+		"app.py": "import made_up\n\ndef run(a):\n    v = made_up.pages()\n    v.put('n', 1)\n    v.put('q', a)\n    v.put('n', 2)\n    v.put('q', 'all')\n    return v.show('list')\n"})
+	if len(uses) != 1 {
+		t.Fatalf("%d records", len(uses))
+	}
+	var got []string
+	for _, e := range uses[0].Context {
+		if e.Kind == parse.PageSetKind || e.Kind == parse.PageSetOtherKind || e.Kind == parse.PageNameKind {
+			got = append(got, e.Kind+" "+e.Text)
+		}
+	}
+	if want := []string{"page_value_set v.put('q', a)", "page_value_other v.put('q', 'all')", "page_value_name q"}; !slices.Equal(got, want) {
+		t.Errorf("%q, want %q", got, want)
 	}
 }

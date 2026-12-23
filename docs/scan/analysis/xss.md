@@ -60,7 +60,9 @@ a whole part of the request does (`show('list', req.query)`). In JavaScript and 
 When the result reaches an output that has its own finding, as in `res.send(show('list', { q }))`, that finding gets the page and the questions, and there is no second one. An output that writes the results of
 several page calls gets the page of each.
 The request then asks two questions: whether this code renders that page (`renders_page`, `not_this_operation`, `unknown`), and what the page does with the value.
-Only `renders_page` together with an unsafe output gives a Confirmed vulnerability. `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
+When earlier calls on the same object gave the page its values, as `view.set` above, libraries differ in what the page has at the end. The scanner then lists these calls
+and says which of them hand over a request value, and a third question asks which call gave the value that the page has under the name it writes (`resolve_page_value`: one of the calls, `operation`, `none` or `cannot_tell`).
+Only `renders_page` together with an unsafe output, and with a call that hands over a request value where the third question is asked, gives a Confirmed vulnerability. `not_this_operation` with a probability of 0.95 or more gives Not applicable, everything else is Review.
 An output that has its own finding is judged as one without a page then, or is Review when the code sets no content type.
 A route, a key or a message can have the name of a page: `redirect()->route('users.index', ['q' => $q])` is recorded, and the first question tells it from a render.
 Values from a database, a page that a class setting names, and a value that is set as a property (`$view->q = $q`) are not recorded this way.

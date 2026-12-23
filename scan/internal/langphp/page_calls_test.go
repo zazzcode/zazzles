@@ -50,8 +50,8 @@ func TestPageCallForms(t *testing.T) {
 		"a value named like the page": {"$p = new Pages(); $p->put('q', $_GET['q']); $p->put('list', $_GET['q']); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
 		"a new object":                {"$p = new Pages(); $p->put('q', $_GET['q']); $p = new Pages(); $p->end('list.tpl');", ""},
 		"values by themselves":        {"shown('list', $_GET['q'], $_GET['n']);", ""},
-		"two pages of one object":     {"$p = new Pages(); $p->end('mail.tpl', ['q' => $_GET['q']]); $p->end('list.tpl', ['q' => 'fixed']);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |"},
-		"an error page before":        {"$p = new Pages(); if ($_GET['a']) { $p->end('mail.tpl', ['q' => $_GET['q']]); exit; } $p->end('list.tpl', ['n' => 1]);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |"},
+		"two pages of one object":     {"$p = new Pages(); $p->end('mail.tpl', ['q' => $_GET['q']]); $p->end('list.tpl', ['q' => 'fixed']);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |\n$p->end('list.tpl', ['q' => 'fixed']) | web/list.tpl |"},
+		"an error page before":        {"$p = new Pages(); if ($_GET['a']) { $p->end('mail.tpl', ['q' => $_GET['q']]); exit; } $p->end('list.tpl', ['n' => 1]);", "$p->end('mail.tpl', ['q' => $_GET['q']]) | web/mail.tpl |\n$p->end('list.tpl', ['n' => 1]) | web/list.tpl |"},
 		"one page shown two times":    {"$p = new Pages(); $p->end('list.tpl', ['q' => $_GET['q']]); $p->end('list.tpl');", "$p->end('list.tpl', ['q' => $_GET['q']]) | web/list.tpl |"},
 		"set, then something fixed":   {"$p = shown('list'); $p->put('q', $_GET['q']); $p->cacheFor(60); $p->put('n', 'x'); return $p;", "$p->put('q', $_GET['q']) | web/list.tpl | s.php shown('list')"},
 		"shown with a fixed value":    {"$p = shown('list'); $p->put('q', $_GET['q']); $out = $p->end('html');", "$p->end('html') | web/list.tpl | s.php shown('list')"},
@@ -330,7 +330,9 @@ func TestValueNamedLikeAPage(t *testing.T) {
 		"$v->put('user', ['name' => $a]); $v->show('profile.tpl');":                                    "$v->show('profile.tpl') | web/profile.tpl |",
 		"$v->put('user', $a); $v->show('profile.tpl');":                                                "$v->show('profile.tpl') | web/profile.tpl |",
 		"$v->put('q', $a); $v->show('list.tpl');":                                                      "$v->show('list.tpl') | web/list.tpl |",
-		"if (!$a) { $v->show('error', ['message' => $b]); return; } $v->show('list.tpl', ['q' => 1]);": "$v->show('error', ['message' => $b]) | web/error.tpl |",
+		"if (!$a) { $v->show('error', ['message' => $b]); return; } $v->show('list.tpl', ['q' => 1]);": "$v->show('error', ['message' => $b]) | web/error.tpl |\n$v->show('list.tpl', ['q' => 1]) | web/list.tpl |", // the question tells the two apart
+		"return Made\\view('profile')->with('user', ['name' => $a]);":                                  "Made\\view('profile')->with('user', ['name' => $a]) | web/profile.tpl | s.php Made\\view('profile')",
+		"return Made\\view('profile')->with('user.tpl', ['name' => $a]);":                              "Made\\view('profile')->with('user.tpl', ['name' => $a]) | web/user.tpl |",
 	} {
 		got, _ := pageCallTexts(t, map[string]string{"web/user.tpl": "<p>{$name}</p>", "web/profile.tpl": "<p>{$user.name}</p>", "web/list.tpl": "<p>{$q} {$message}</p>", "web/error.tpl": "<p>{$message}</p>",
 			"s.php": "<?php\nfunction run($a, $b) { $v = new Made\\Up\\Pages(); " + body + " }\n"})
@@ -338,5 +340,24 @@ func TestValueNamedLikeAPage(t *testing.T) {
 		if strings.Join(got, "\n") != want {
 			t.Errorf("%s: %q, want %q", body, got, want)
 		}
+	}
+}
+
+// TestCallsBeforeThePage: the record lists the calls that give the names of the page, also one without a
+// request value, and says what each hands over. It does not say which value the page has.
+func TestCallsBeforeThePage(t *testing.T) {
+	_, uses := pageCallTexts(t, map[string]string{"web/list.tpl": "<p>{$q}</p>",
+		"s.php": "<?php\nfunction run($a) { $v = new Made\\Up\\Pages(); $v->put('n', 1); $v->put('q', $a); $v->put('n', 2); $v->put('q', 'all'); $v->show('list.tpl'); }\n"})
+	if len(uses) != 1 {
+		t.Fatalf("%d records", len(uses))
+	}
+	var got []string
+	for _, e := range uses[0].Context {
+		if e.Kind == parse.PageSetKind || e.Kind == parse.PageSetOtherKind || e.Kind == parse.PageNameKind {
+			got = append(got, e.Kind+" "+e.Text)
+		}
+	}
+	if want := []string{"page_value_set $v->put('q', $a)", "page_value_other $v->put('q', 'all')", "page_value_name q"}; !slices.Equal(got, want) {
+		t.Errorf("%q, want %q", got, want)
 	}
 }

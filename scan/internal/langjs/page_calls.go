@@ -62,23 +62,34 @@ func (f *flow) pageCall(n, fn, args *sitter.Node, values []value, start int) {
 	if len(handed) != 1 || !handed[0].Alone {
 		page, ok = f.calledPage(texts)
 	}
-	set := parse.SetBy(texts[0], handed, given, ok)
+	set := parse.SetBy(texts[0], handed, given, page.Page.Span.File)
 	for _, h := range set {
 		if key != "" && h.Name != "" && len(h.Value.deps) > 0 {
-			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: f.transfer(h.Value, "call_argument_dependency", n)})
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: h.Page, Value: f.transfer(h.Value, "call_argument_dependency", n)})
 		}
+	}
+	if key != "" {
+		kind := parse.PageSetOtherKind
+		if outside {
+			kind = parse.PageSetKind
+		}
+		f.set.pageSets.Note(key, n.StartByte(), f.module.evidence(kind, n))
 	}
 	if !f.reachesResponse(n, fn, args) {
 		return
 	}
-	if !ok && object != nil {
-		if p.named = f.madeBy(object); p.named != nil {
-			page, ok = f.calledPage(f.pageTexts(p.named.ChildByFieldName("arguments")))
-			handed = set
+	if object != nil {
+		if made := f.madeBy(object); made != nil {
+			if of, found := f.calledPage(f.pageTexts(made.ChildByFieldName("arguments"))); found && (!ok || of.Writes(texts[0])) {
+				p.named, page, ok, handed = made, of, true, set
+			}
 		}
 	}
 	if ok {
-		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
+		p.calls = func(names []string) []analysis.Evidence {
+			return f.set.pageSets.Calls(key, since, n.StartByte(), names, f.module.evidence(parse.PageNameKind, n))
+		}
+		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte(), page.Page.Span.File)...), start)
 	}
 }
 
@@ -253,10 +264,11 @@ func (f *flow) pageReturn(expr *sitter.Node, v value, start int) {
 
 // pagePlace is the code that can render a page.
 type pagePlace struct {
-	at     *sitter.Node // the code that hands the values over
-	callee *sitter.Node // what is called
-	named  *sitter.Node // the code that names the page, where that is other code
-	known  bool         // a render that the reader knows
+	at     *sitter.Node                             // the code that hands the values over
+	callee *sitter.Node                             // what is called
+	named  *sitter.Node                             // the code that names the page, where that is other code
+	known  bool                                     // a render that the reader knows
+	calls  func(names []string) []analysis.Evidence // the calls before it that can set these names
 }
 
 // recordPage records the values that reach the page and that no other record has.
@@ -277,6 +289,7 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 		return
 	}
 	var all value
+	var written []string // the names of the request values that count
 	for _, h := range handed {
 		if h.Name != "" && !parse.PageUses(extra, h.Name) || h.Alone && !p.known {
 			continue // the page never names it
@@ -287,6 +300,9 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 			// result of a call that was not read, such as a query, is another value.
 			return recorded.Has(d) || p.known && slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Kind == "call_argument_dependency" })
 		})
+		if h.Name != "" && len(v.deps) > 0 {
+			written = append(written, h.Name)
+		}
 		all = combine(all, v)
 	}
 	if !slices.ContainsFunc(all.deps, func(d analysis.Dependency) bool { return d.Source.Kind == "input_source" }) {
@@ -305,6 +321,9 @@ func (f *flow) recordPage(p pagePlace, page parse.CalledPage, handed []pageHande
 		}
 		if p.named != nil {
 			extra = append(extra, f.module.evidence(parse.PageCallKind, p.named))
+		}
+		if p.calls != nil {
+			extra = append(extra, p.calls(written)...)
 		}
 	}
 	before := len(f.uses)

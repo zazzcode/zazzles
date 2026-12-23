@@ -154,6 +154,7 @@ func (c *Client) assess(ctx context.Context, use analysis.CandidateUse, trace *D
 	a.Resolutions = append(a.Resolutions, c.unreadResolution(use, data, answers, model)...)
 	a.Resolutions = append(a.Resolutions, c.startResolution(use, data, answers, model)...)
 	a.Resolutions = append(a.Resolutions, c.renderResolution(use, data, answers, model)...)
+	a.Resolutions = append(a.Resolutions, c.pageValueResolution(use, data, answers, model)...)
 	a.FollowUp = neededFollowUp(answers)
 	splitResolutionAnswers(&a)
 	applyPolicy(use, &a)
@@ -222,6 +223,9 @@ func (c *Client) payloadWith(use analysis.CandidateUse, compact, resolve bool) (
 		return nil, err
 	}
 	if payload, err = c.withRenderQuestion(payload, use); err != nil {
+		return nil, err
+	}
+	if payload, err = c.withPageValueQuestion(payload, use); err != nil {
 		return nil, err
 	}
 	if payload, err = c.withNamedQuestion(payload, use); err != nil {

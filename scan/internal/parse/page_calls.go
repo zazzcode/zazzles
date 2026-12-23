@@ -29,8 +29,11 @@ import (
 //     request: set('user', name) hands one value to a key, and a page gets its values by names;
 //   - in a language whose calls cannot print, leave out a call whose result nobody uses and that
 //     gets nothing of the handler: it cannot reach the response;
-//   - ask ScopeValues for what made an object, and keep what is set on it in PageSets. A call that
-//     names a page itself sets nothing: its values belong to that page and not to the next one;
+//   - ask ScopeValues for what made an object. Keep in PageSets what each call on it can set, by
+//     SetBy, and Note the call, also one that names a page or hands over no request value. Do not
+//     decide which value a page gets: libraries differ, and the decision step is asked;
+//   - when an object was made for a page, as in view('profile'), and a call on it has the name of
+//     another page, as in with('user', user), ask CalledPage.Writes which of the two is meant;
 //   - leave out with PageRecorded and ValueOrigins what another record has;
 //   - give the result of the call a transfer with the place of the call: that links the call to the
 //     output that writes its result;
@@ -49,6 +52,25 @@ import (
 // the code that hands the values over: a decorator or an attribute of the handler, or the call
 // that made the object which gets the values.
 const PageCallKind = "page_call"
+
+// PageSetKind and PageSetOtherKind are the kinds of the evidence of the calls on the object of a page
+// before the call that shows it, in the order of the code. The first hands over a request value, the
+// other none. They say what the lines hold, and not which value the page gets.
+const (
+	PageSetKind      = "page_value_set"
+	PageSetOtherKind = "page_value_other"
+	// PageNameKind is a name that the page writes and that a call gives a request value. Its text is
+	// the name, and its place is the call that shows the page.
+	PageNameKind = "page_value_name"
+)
+
+// The last calls decide what a page gets, so of each name only the last ones count. A page can have
+// many names, each set once.
+const (
+	maxCallsOfName  = 5  // the calls of one name that a request lists
+	maxPageCalls    = 60 // all calls that a request lists
+	maxValuesOfName = 20 // the request values of one name that a record has
+)
 
 const maxPageName = 120
 
@@ -103,6 +125,12 @@ type CalledPage struct {
 	Search PageSearch
 	Page   analysis.Evidence
 	Folder string // the template folder in which the page has its name
+}
+
+// Writes reports a call whose one fixed text is a name that this page uses: with('user', user) on the
+// object of a page that writes user sets a value, also when another page is called user.
+func (p CalledPage) Writes(texts []string) bool {
+	return len(texts) == 1 && ValueName(texts[0]) && (hasWord(p.Page.Text, texts[0]) || hasWord(p.Page.Text, "$"+texts[0]))
 }
 
 // NamesPage reports texts that name one page. It keeps no source, so a reader can ask it for
@@ -311,11 +339,13 @@ func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templ
 
 // PageValue is a value on its way to a page, under the name that the page gets it, or "" when that
 // is not known. Alone says that the call gets one value by itself, neither by a name nor as a whole
-// part of the request: no page can name it. V is the value of the reader.
+// part of the request: no page can name it. Page is the file that the call handed the value to, when it
+// names one itself. V is the value of the reader.
 type PageValue[V any] struct {
 	Name  string
 	Value V
 	Alone bool
+	Page  string
 }
 
 // PageSets keeps the values that calls set on an object, for a later call on the same object that
@@ -323,8 +353,14 @@ type PageValue[V any] struct {
 type PageSets[V any] struct{ sets map[string]*objectSets[V] }
 
 type objectSets[V any] struct {
+	calls []pageNote
 	list  []pageSet[V]
 	index map[setPlace]int // where the list has the value that a call sets under a name
+}
+
+type pageNote struct {
+	at   uint
+	code analysis.Evidence
 }
 
 type setPlace struct {
@@ -370,37 +406,103 @@ func (s *PageSets[V]) Any(object string, since, at uint) bool {
 	return false
 }
 
-// SetBy returns the values that a call sets on its object, for the pages that later calls name. texts
-// are the fixed texts of the call, handed is what it hands over, given are the same values with their
-// arguments as they are, and named says that the call names a page itself.
+// SetBy returns the values that a call gives to its object, under every name that the call can mean.
+// texts are the fixed texts of the call, handed is what it hands over, and given are the same values
+// with their arguments as they are. page is the file that the call names itself, or "".
 //
-// A call with one text and one value gives the value that name: assign('user', user). The name can be the
-// name of a page too, and assign('user', { name }) then looks like show('error', { message }). A later page
-// can reach the value of both only as user or error, so it gets that name and never the names inside. What
-// any other call hands to the page that it names stays with that page.
-func SetBy[V any](texts []string, handed []PageValue[V], given []V, named bool) []PageValue[V] {
-	if len(texts) == 1 && len(given) == 1 && (named || len(handed) == 0 || len(handed) == 1 && handed[0].Name == "") {
-		if named && strings.ContainsAny(texts[0], "./") {
-			return nil // user.tpl is the name of a file and of no value
-		}
-		return []PageValue[V]{{Name: texts[0], Value: given[0]}}
+// assign('user', { name }) and show('error', { message }) look the same, and every library has its own
+// rule for them: the first gives its object the value user, the second hands message to a page. A rule
+// that chose one of the two lost real pages or mixed two pages, whichever it chose. So both names count,
+// the page keeps the names that it writes, and the decision step is asked which value the page has: it
+// gets the calls in their order (Note) and the source.
+func SetBy[V any](texts []string, handed []PageValue[V], given []V, page string) []PageValue[V] {
+	out := slices.DeleteFunc(slices.Clone(handed), func(h PageValue[V]) bool { return h.Name == "" })
+	for i := range out {
+		out[i].Page = page
 	}
-	if named {
-		return nil
+	if len(texts) == 1 && len(given) == 1 && ValueName(texts[0]) {
+		out = append(out, PageValue[V]{Name: texts[0], Value: given[0]})
 	}
-	return handed
+	return out
 }
 
-// Before returns the values that were set on the object before this place and after since, where its
-// variable got the object. One that a branch sets counts too: it can reach the page.
-func (s *PageSets[V]) Before(object string, since, at uint) (out []PageValue[V]) {
+// ValueName reports a text that can be the name of a value: user, and not the file user.tpl.
+func ValueName(text string) bool { return text != "" && !strings.ContainsAny(text, "./") }
+
+// Note keeps the code of a call on an object, for the decision step: PageSetKind when the call hands
+// over a request value, else PageSetOtherKind. The calls before the first request value are left out,
+// because nothing that they give can replace one.
+func (s *PageSets[V]) Note(object string, at uint, code analysis.Evidence) {
+	o := s.sets[object]
+	if o == nil {
+		return
+	}
+	note := pageNote{at, code}
+	for i, c := range slices.Backward(o.calls) { // a call that is read again is one of the last
+		if c.at == at {
+			o.calls[i] = note
+			return
+		}
+	}
+	o.calls = append(o.calls, note)
+}
+
+// Calls returns the noted calls between since and at whose code has one of the names, in the order of
+// the code, and then the names. Of each name it has the last calls and the last one that hands over a
+// request value. It is empty when no call hands one over. show is the call that shows the page.
+func (s *PageSets[V]) Calls(object string, since, at uint, names []string, show analysis.Evidence) (out []analysis.Evidence) {
 	if s.sets[object] == nil {
 		return nil
 	}
-	for _, h := range s.sets[object].list {
-		if since <= h.at && h.at < at {
+	names = slices.Compact(slices.Sorted(slices.Values(names)))
+	listed, given := map[string]int{}, map[string]bool{}
+	for _, c := range slices.Backward(s.sets[object].calls) {
+		if c.at < since || c.at >= at || len(out) == maxPageCalls {
+			continue
+		}
+		wanted := false
+		for _, n := range names {
+			if !hasWord(c.code.Text, n) && !hasWord(c.code.Text, "$"+n) {
+				continue
+			}
+			first := c.code.Kind == PageSetKind && !given[n]
+			if first || listed[n] < maxCallsOfName {
+				listed[n]++
+				if first {
+					given[n] = true
+				}
+				wanted = true
+			}
+		}
+		if wanted {
+			out = append(out, c.code)
+		}
+	}
+	if len(given) == 0 {
+		return nil
+	}
+	slices.Reverse(out)
+	for _, name := range names {
+		show.Kind, show.Text, show.ModelText = PageNameKind, name, name
+		out = append(out, show)
+	}
+	return out
+}
+
+// Before returns the values that were set on the object before this place and after since, where its
+// variable got the object. One that a branch sets counts too: it can reach the page. What an earlier call
+// handed to the same page is left out: that call shows the page with the value and has the record.
+func (s *PageSets[V]) Before(object string, since, at uint, page string) (out []PageValue[V]) {
+	if s.sets[object] == nil {
+		return nil
+	}
+	count := map[string]int{}
+	for _, h := range slices.Backward(s.sets[object].list) {
+		if since <= h.at && h.at < at && (page == "" || h.Page != page) && count[h.Name] < maxValuesOfName {
+			count[h.Name]++
 			out = append(out, h.PageValue)
 		}
 	}
+	slices.Reverse(out)
 	return out
 }

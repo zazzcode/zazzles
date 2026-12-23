@@ -145,7 +145,7 @@ func judgedOutput(use analysis.CandidateUse, a *analysis.Assessment) (analysis.C
 		return use, false
 	}
 	protection := analysispacks.UnsafeOutput(a.Resolutions)
-	if protection == "" {
+	if protection == "" || !requestValueArrives(use, a) {
 		return use, false
 	}
 	facts, c, limit := *use.XSS, *use.Completeness, renderLimit(use)
@@ -169,6 +169,11 @@ func settleRenderOutput(use analysis.CandidateUse, a *analysis.Assessment) {
 		a.Reason = "The scanner did not establish what the page does with the value, so the record is not Protected."
 	}
 	if a.FindingStatus != "needs_evidence" {
+		return
+	}
+	if analysispacks.UnsafeOutput(a.Resolutions) != "" && !requestValueArrives(use, a) {
+		a.Reason = "The page writes this name without protection, and the model did not answer that it still has the request value there."
+		a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: pageValueUnresolved, Detail: "It is not known whether the page still has the request value", At: use.Sink.Span})
 		return
 	}
 	detail := "It is not known what the page does with the request value"

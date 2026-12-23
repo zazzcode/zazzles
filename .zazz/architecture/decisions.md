@@ -115,6 +115,9 @@ source of the page. A decorator or an attribute of the handler, or an earlier ca
 unsafe output is established, and never Protected ([specification](../specifications/scan/page-calls.md)). When the result of the call reaches an output that has its own record, `settlePageCalls` (`parse/page_objects.go`, from
 `parse.AssembleXSSClaims`) keeps the record of the output and gives it the page. `pageOutput` recognizes it: it is asked both questions with its own contract. `not_this_operation` leaves its result as it is, or gives Review when the code sets no content type; an unsure answer gives Review.
 
+When earlier calls on the same object gave the page its values, the record lists them (`page_value_set`, `page_value_other`) with the names that the page writes (`page_value_name`), and the request gets the question `resolve_page_value` (`page-value-v1`,
+`page_value.go`): which of the calls gave the value that the page has? `requestValueArrives` lets an unsafe output stand only when the answer names an entry that hands over a request value. Everything else gives Review with the gap `page_value_unresolved`.
+
 A redirect record whose destination can be the request's own path or URL, or has an unknown origin, gets the question whether the sender can choose the
 start of the destination (`destination_start.go`, question `resolve_destination_start`, `destination-start-v4`). `applyDestinationStart` runs after the policy of the
 family and reads it only for a Confirmed vulnerability: `sender_chooses_start` keeps it, everything else gives Review with the gap `redirect_start_unresolved`.

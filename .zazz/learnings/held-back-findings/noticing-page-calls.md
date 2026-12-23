@@ -78,19 +78,38 @@ The first two were changed after a look at sample applications that are also cou
 
 ## What the build and its reviews taught
 
-The prototype became `parse/page_calls.go` and one reader for each language ([contract](../../specifications/scan/page-calls.md)). Four reviews found 12 rocks. None was about the idea or the
+The prototype became `parse/page_calls.go` and one reader for each language ([contract](../../specifications/scan/page-calls.md)). Five reviews found 13 rocks. None was about the idea or the
 questions. All were about what stands around the call:
 
 - **A name says "this page", not "this is a render".** Loggers, caches, queues, routes and modules have the names of pages too. `require('./user')` even has the path of one. What helped were signs that need no list of
   packages: a key with a colon is no file, a value without a name has no place in a page, and a file without a place for a value is no answer to a name without an extension.
-- **"Set earlier on the object" mixes pages.** `end('mail', ['q' => $q])` and `assign('user', ['name' => $name])` look the same. The first fix let such a call set nothing, and lost the real page of the second. The second fix
-  let it set everything, and gave the next page the message of an error page. What helped was to ask how a page reaches the value: only as `user`, by the text of the call. Ask that first, before a rule about calls.
+- **"Set earlier on the object" mixes pages, and no rule of the scanner settled it.** `end('mail', ['q' => $q])` and `assign('user', ['name' => $name])` look the same. Five of the 13 rocks came from here, one or more in each pass:
+  each fix chose for one form and broke another. Asking the model ended it, see below.
 - **A weak sign must not use up a limit.** A scan reads at most 2,000 functions without a route. Functions that only name a page took the places of functions with an SQL query, in all three languages. The review saw it in PHP only.
   They are read last now. A new reason to read a function needs a test at the limit.
 - **A fix can take away what the scanner knew.** One fix changed the protection of an output that was right before. Three of the fixes of the second review broke something, so the third round took code back.
 - **One value, one record, needs one place that decides.** Each reader first had its own rule for a page call inside of an output, and each missed other forms. Now `settlePageCalls` reads the finished records.
 - **Guess less around the call.** A rule that told `this.view` from `this.jobs` was written for one review and taken out for the next, because it lost real renders. The question about the operation tells them apart.
 - **A search for each call makes a scan slow.** 4,000 calls on one object took 85 s. What made an object is now looked up once per scope, and the values that were set are listed only for a call that names a page.
+
+## Let the model choose the call, not judge the rule
+
+After the fifth review the scanner stopped to choose which value a page gets. What each try did, on three small applications of traps (54 weak and 54 safe places; `gemini-decision-1`):
+
+| Try | Result |
+| --- | --- |
+| The question of the page alone | It saw a value that was handed to an error page (0 of 8 Confirmed), and not one that a later call replaced |
+| One more step and one more answer inside that question | Better for a value that the showing call replaces, no better for one that an earlier call replaces |
+| The same with a list of the calls in the request | No better: 10 of 36 safe places Confirmed, 8 before the list |
+| A question of its own, whose answers are the calls | 3 of 36 safe places Confirmed, all 36 weak ones kept |
+| The same on a third application | 6 of 18 safe places. The question did not say which name it was about |
+| With the names that the page writes | 6 of 54 safe places, 53 of 54 weak ones |
+
+- **One question that has two parts gets the answer of one part.** The model said how the page writes the name and not whose value it is. This is the rule "a request for one purpose" seen from the other side.
+- **Offer the lines as answers.** "Which of these calls gave the value?" is answered better than "is the request value still there?". The scanner then adds what it knows for certain: whether that call hands over a request value.
+- **Name the subject.** The names were known to the scanner and not in the request.
+- **Wrong answers were steady.** Five designs were judged two to four times each, and no status changed between the runs. A repeated run says nothing about right or wrong.
+- **What is left:** a data object that is replaced by another one (`put('row', …)` two times), and a page that is named in a variable.
 
 ## Open questions
 

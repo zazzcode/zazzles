@@ -188,17 +188,21 @@ func TestPageSets(t *testing.T) {
 	s.Add("a", 10, PageValue[string]{Name: "q", Value: "new"})
 	s.Add("a", 20, PageValue[string]{Name: "r", Value: "late"})
 	s.Add("b", 5, PageValue[string]{Name: "q", Value: "other"})
-	if got := s.Before("a", 0, 15); !slices.Equal(got, []PageValue[string]{{Name: "q", Value: "new"}}) {
+	if got := s.Before("a", 0, 15, ""); !slices.Equal(got, []PageValue[string]{{Name: "q", Value: "new"}}) {
 		t.Error(got)
 	}
-	if got := s.Before("a", 0, 30); len(got) != 2 {
+	if got := s.Before("a", 0, 30, ""); len(got) != 2 {
 		t.Error(got)
 	}
-	if !s.Any("a", 0, 15) || s.Any("a", 0, 10) || s.Any("a", 21, 30) || s.Any("c", 0, 30) || s.Before("c", 0, 30) != nil {
+	if !s.Any("a", 0, 15) || s.Any("a", 0, 10) || s.Any("a", 21, 30) || s.Any("c", 0, 30) || s.Before("c", 0, 30, "") != nil {
 		t.Error("Any and Before differ")
 	}
-	if got := s.Before("a", 15, 30); len(got) != 1 || got[0].Name != "r" {
+	if got := s.Before("a", 15, 30, ""); len(got) != 1 || got[0].Name != "r" {
 		t.Errorf("set on the object that the variable had before: %v", got)
+	}
+	s.Add("d", 5, PageValue[string]{Name: "q", Value: "shown", Page: "web/list.tpl"})
+	if len(s.Before("d", 0, 10, "web/list.tpl")) != 0 || len(s.Before("d", 0, 10, "web/form.tpl")) != 1 {
+		t.Error("the call that hands a value to a page has the record of that page, and another page is asked about")
 	}
 }
 
@@ -208,6 +212,22 @@ func TestJoinedPage(t *testing.T) {
 		if got := JoinedPage(strings.Split(parts, "|")); got != want {
 			t.Errorf("%q: %q, want %q", parts, got, want)
 		}
+	}
+}
+
+// TestShowPage: the output that gets a page also gets the calls that set its values, and each name.
+func TestShowPage(t *testing.T) {
+	at := func(kind, text string) analysis.Evidence { return analysis.Evidence{Kind: kind, Text: text} }
+	call := analysis.CandidateUse{XSS: &analysis.XSSFacts{ContentType: "unknown"}, Context: []analysis.Evidence{at(PageCallKind, "load('list')"), at("handler", "f"), at(PageSetKind, "v.put('q', q)"), at(PageSetOtherKind, "v.put('n', 1)"), at(PageNameKind, "n"), at(PageNameKind, "q")}}
+	var out analysis.CandidateUse
+	showPage(&out, &call)
+	showPage(&out, &call)
+	var got []string
+	for _, e := range out.Context {
+		got = append(got, e.Text)
+	}
+	if want := []string{"load('list')", "v.put('q', q)", "v.put('n', 1)", "n", "q"}; !slices.Equal(got, want) {
+		t.Errorf("%q, want %q", got, want)
 	}
 }
 
@@ -298,32 +318,102 @@ func TestSettlePageCalls(t *testing.T) {
 	}
 }
 
-// TestSetBy: under which names the values of a call reach a later page of the same object.
+// TestSetBy: a call gives its object a value under the name in its text and under the names inside.
+// Both count, also when the call names a page: the rule does not choose.
 func TestSetBy(t *testing.T) {
 	inside := []PageValue[string]{{Name: "name", Value: "n"}}
 	for name, tt := range map[string]struct {
 		texts  []string
 		handed []PageValue[string]
 		given  []string
-		named  bool
 		want   string
 	}{
-		"a value with its name":            {[]string{"q"}, []PageValue[string]{{Value: "v", Alone: true}}, []string{"v"}, false, "q=v"},
-		"a parameter with its name":        {[]string{"q"}, nil, []string{"v"}, false, "q=v"},
-		"a name that a page has too":       {[]string{"user"}, inside, []string{"all"}, true, "user=all"},
-		"a name that no page has":          {[]string{"user"}, inside, []string{"all"}, false, "name=n"},
-		"a file":                           {[]string{"user.tpl"}, inside, []string{"all"}, true, ""},
-		"a path":                           {[]string{"a/user"}, inside, []string{"all"}, true, ""},
-		"a page with two values":           {[]string{"user"}, inside, []string{"all", "more"}, true, ""},
-		"values without a text":            {nil, inside, []string{"all"}, false, "name=n"},
-		"the page is named by two strings": {[]string{"user", "html"}, inside, []string{"all"}, true, ""},
+		"a value with its name":     {[]string{"q"}, []PageValue[string]{{Value: "v", Alone: true}}, []string{"v"}, "q=v"},
+		"a parameter with its name": {[]string{"q"}, nil, []string{"v"}, "q=v"},
+		"a name and data":           {[]string{"user"}, inside, []string{"all"}, "name=n user=all"},
+		"a file and data":           {[]string{"user.tpl"}, inside, []string{"all"}, "name=n"},
+		"a path and data":           {[]string{"a/user"}, inside, []string{"all"}, "name=n"},
+		"a name and two values":     {[]string{"user"}, inside, []string{"all", "more"}, "name=n"},
+		"two texts":                 {[]string{"user", "html"}, inside, []string{"all"}, "name=n"},
+		"data without a text":       {nil, inside, []string{"all"}, "name=n"},
 	} {
-		got := ""
-		for _, h := range SetBy(tt.texts, tt.handed, tt.given, tt.named) {
-			got += h.Name + "=" + h.Value
+		var got []string
+		for _, h := range SetBy(tt.texts, tt.handed, tt.given, "web/x.tpl") {
+			got = append(got, h.Name+"="+h.Value)
+			if (h.Page == "") != (h.Value == "all" || h.Value == "v") {
+				t.Errorf("%s: %s is handed to %q", name, h.Name, h.Page) // the value of the name goes to no page yet
+			}
 		}
-		if got != tt.want {
+		if strings.Join(got, " ") != tt.want {
 			t.Errorf("%s: %q, want %q", name, got, tt.want)
 		}
+	}
+}
+
+// TestPageSetsCalls: the calls that can give a page its values, in the order of the code, and the names.
+func TestPageSetsCalls(t *testing.T) {
+	var s PageSets[string]
+	code := func(kind, text string) analysis.Evidence { return analysis.Evidence{Kind: kind, Text: text} }
+	s.Note("v", 5, code(PageSetOtherKind, "v.put('q', 'before')")) // nothing is set yet
+	s.Add("v", 10, PageValue[string]{Name: "q", Value: "q"})
+	s.Note("v", 10, code(PageSetKind, "v.put('q', old)"))
+	s.Note("v", 10, code(PageSetKind, "v.put('q', q)"))
+	s.Note("v", 20, code(PageSetOtherKind, "v.put('$q', 'all')"))
+	s.Note("v", 30, code(PageSetOtherKind, "v.put('title', 'q-list')"))
+	s.Note("v", 40, code(PageSetOtherKind, "v.put('other', 1)"))
+	texts := func(since, at uint, names ...string) string {
+		var out []string
+		for _, e := range s.Calls("v", since, at, names, analysis.Evidence{Text: "v.show('list')"}) {
+			out = append(out, e.Kind+" "+e.Text)
+		}
+		return strings.Join(out, "\n")
+	}
+	all := "page_value_set v.put('q', q)\npage_value_other v.put('$q', 'all')\npage_value_other v.put('title', 'q-list')\npage_value_name q"
+	for name, tt := range map[string][2]string{
+		"every call with the name": {texts(0, 50, "q", "q"), all},
+		"only those before":        {texts(0, 20, "q"), "page_value_set v.put('q', q)\npage_value_name q"},
+		"no request value":         {texts(15, 50, "q"), ""}, // the variable got a new object
+		"another name":             {texts(0, 50, "other"), ""},
+		"no name":                  {texts(0, 50), ""},
+	} {
+		if tt[0] != tt[1] {
+			t.Errorf("%s: %q, want %q", name, tt[0], tt[1])
+		}
+	}
+	// Many later calls of one name push out neither its last request value nor another name.
+	s.Note("v", 50, code(PageSetKind, "v.put('n', n)"))
+	for i := uint(0); i < maxCallsOfName+5; i++ {
+		s.Note("v", 100+i, code(PageSetOtherKind, "v.put('q', 1)"))
+	}
+	if got := s.Calls("v", 0, 500, []string{"n", "q"}, analysis.Evidence{}); len(got) != maxCallsOfName+4 || got[0].Text != "v.put('q', q)" || got[1].Text != "v.put('n', n)" {
+		t.Errorf("%d calls: %v", len(got), got)
+	}
+	var many []string
+	for i := uint(0); i < maxPageCalls+5; i++ {
+		many = append(many, fmt.Sprintf("n%d", i))
+		s.Note("v", 200+i, code(PageSetKind, fmt.Sprintf("v.put('n%d', q)", i)))
+		s.Add("v", 200+i, PageValue[string]{Name: "same", Value: fmt.Sprint(i)})
+	}
+	if got := s.Calls("v", 0, 500, many, analysis.Evidence{}); len(got) != maxPageCalls+len(many) || got[0].Text != "v.put('n5', q)" {
+		t.Errorf("%d calls", len(got))
+	}
+	if got := s.Before("v", 200, 500, ""); len(got) != maxValuesOfName || got[len(got)-1].Value != fmt.Sprint(maxPageCalls+4) {
+		t.Errorf("%d values", len(got))
+	}
+	if s.Calls("w", 0, 500, []string{"q"}, analysis.Evidence{}) != nil {
+		t.Error("another object")
+	}
+}
+
+// TestPageWrites: which of two pages with('user', user) means on the object of a page.
+func TestPageWrites(t *testing.T) {
+	page := CalledPage{Page: analysis.Evidence{Text: "<p>{$user.name} {{ title }}</p> {include file='top.tpl'}"}}
+	for text, want := range map[string]bool{"user": true, "title": true, "use": false, "top.tpl": false, "": false} {
+		if page.Writes([]string{text}) != want {
+			t.Errorf("%q: want %v", text, want)
+		}
+	}
+	if page.Writes(nil) || page.Writes([]string{"user", "title"}) {
+		t.Error("only one text can be the name of a value")
 	}
 }

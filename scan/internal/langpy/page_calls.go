@@ -79,23 +79,34 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	if len(handed) != 1 || !handed[0].Alone {
 		page, ok = f.calledPage(texts)
 	}
-	set := parse.SetBy(texts[0], handed, given, ok)
+	set := parse.SetBy(texts[0], handed, given, page.Page.Span.File)
 	for _, h := range set {
 		if key != "" && h.Name != "" && len(h.Value.deps) > 0 {
-			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: pyTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
+			f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Page: h.Page, Value: pyTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
 		}
+	}
+	if key != "" {
+		kind := parse.PageSetOtherKind
+		if outside {
+			kind = parse.PageSetKind
+		}
+		f.set.pageSets.Note(key, n.StartByte(), f.module.evidence(kind, n))
 	}
 	if !f.reachesResponse(n, fn, nodes, kwNodes) {
 		return
 	}
-	if !ok && object != nil {
-		if p.named = f.madeBy(object); p.named != nil {
-			page, ok = f.calledPage(f.pageTexts(p.named.ChildByFieldName("arguments")))
-			handed = set
+	if object != nil {
+		if made := f.madeBy(object); made != nil {
+			if of, found := f.calledPage(f.pageTexts(made.ChildByFieldName("arguments"))); found && (!ok || of.Writes(texts[0])) {
+				p.named, page, ok, handed = made, of, true, set
+			}
 		}
 	}
 	if ok {
-		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte())...), start)
+		p.calls = func(names []string) []analysis.Evidence {
+			return f.set.pageSets.Calls(key, since, n.StartByte(), names, f.module.evidence(parse.PageNameKind, n))
+		}
+		f.recordPage(p, page, append(slices.Clone(handed), f.set.pageSets.Before(key, since, n.StartByte(), page.Page.Span.File)...), start)
 	}
 }
 
@@ -298,9 +309,10 @@ func (f *pythonFlow) pageRest(n *sitter.Node, unread []pageHanded, start int) bo
 
 // pagePlace is the code that can render a page.
 type pagePlace struct {
-	at    *sitter.Node // the code that hands the values over
-	named *sitter.Node // the code that names the page, where that is other code
-	known bool         // a render that the reader knows
+	at    *sitter.Node                             // the code that hands the values over
+	named *sitter.Node                             // the code that names the page, where that is other code
+	known bool                                     // a render that the reader knows
+	calls func(names []string) []analysis.Evidence // the calls before it that can set these names
 }
 
 // recordPage records the values that reach the page and that no other record has.
@@ -321,6 +333,7 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 		return
 	}
 	var all pythonValue
+	var written []string // the names of the request values that count
 	for _, h := range handed {
 		if h.Name != "" && !parse.PageUses(extra, h.Name) || h.Alone && !p.known {
 			continue // the page never names it
@@ -331,6 +344,9 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 			// result of a call that was not read, such as a query, is another value.
 			return recorded.Has(d.dep) || p.known && slices.ContainsFunc(d.dep.Transfers, func(t analysis.Evidence) bool { return t.Kind == "call_argument_dependency" })
 		})
+		if h.Name != "" && len(v.deps) > 0 {
+			written = append(written, h.Name)
+		}
 		all = pyCombine(all, v)
 	}
 	if !fromOutside(all) {
@@ -349,6 +365,9 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 	} else {
 		callee = pyText(f.module, p.at.ChildByFieldName("function"))
 		extra = append(extra, f.calleeEvidence(p.at)...)
+	}
+	if p.calls != nil {
+		extra = append(extra, p.calls(written)...)
 	}
 	before := len(f.report.Uses)
 	f.recordXSS(f.module.evidence(analysis.TemplateRender, p.at), pyProtect(all, "unknown"), "unknown", extra)
@@ -543,7 +562,7 @@ func pyFunctionAround(n *sitter.Node) *sitter.Node {
 func (f *pythonFlow) handedValue(name string, a *sitter.Node, v pythonValue) []pageHanded {
 	var out []pageHanded
 	if a.Kind() == "identifier" {
-		out = f.set.pageSets.Before(f.objectKey(a), parse.LastBefore(f.given(a), a.StartByte()), a.StartByte()) // data['q'] = q
+		out = f.set.pageSets.Before(f.objectKey(a), parse.LastBefore(f.given(a), a.StartByte()), a.StartByte(), "") // data['q'] = q
 		if len(out) > 0 && len(v.fields) == 0 && len(v.deps) == 0 {
 			return out
 		}

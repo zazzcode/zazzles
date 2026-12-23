@@ -17,6 +17,7 @@ Statements about a single event are from that log and were not repeated.
 | 2026-12-22 | The samples `vuln-django-play-plus` and `vuln-nextjs` get weak and safe pairs afterwards, in their own repositories | They are tests and no proof, because their author knows the results. Not started |
 | 2026-12-22 | "Yes, page calls first", before stored values | The order of the next steps |
 | 2026-12-23 | One more narrow review after the checkpoint of pass 5 | PR 512 was neither split nor redesigned |
+| 2026-12-23 | Leaning on the decision model is fine when it gets the data for the decision, and results must be neither fragile nor flaky | The scanner lists the calls that set the values of a page and the model says which one counts, in place of a rule. Each design was judged several times |
 
 Older rules of the owner that this work leaned on: finding a weakness matters more than suppressing a false one, Review is fine and
 missed is not, no question may make the model guess, and no framework name in Go rules

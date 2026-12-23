@@ -84,8 +84,8 @@ func TestPageCallForms(t *testing.T) {
 		"a cache":                     {"show.set('list', req.query.q); res.locals.old = show.set('list', req.query.q)", "", ""},
 		"set on a page that answers":  {"const p = new show.Page(res); p.set('q', req.query.q); p.set('list', req.query.n); p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
 		"values by themselves":        {"res.view('list', req.query.q, req.query.n)", "", ""},
-		"two pages of one object":     {"const p = show.open(); res.locals.a = p.end('mail', { q: req.query.q }); res.locals.b = p.end('list', { q: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |", "req.query.q"},
-		"an error page before":        {"const p = show.open(); if (req.query.q) { res.locals.a = p.end('mail', { q: req.query.q }) } res.locals.b = p.end('list', { n: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |", "req.query.q"},
+		"two pages of one object":     {"const p = show.open(); res.locals.a = p.end('mail', { q: req.query.q }); res.locals.b = p.end('list', { q: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |\np.end('list', { q: 'fixed' }) | web/list.mst |", "req.query.q"},
+		"an error page before":        {"const p = show.open(); if (req.query.q) { res.locals.a = p.end('mail', { q: req.query.q }) } res.locals.b = p.end('list', { n: 'fixed' })", "p.end('mail', { q: req.query.q }) | web/mail.mst |\np.end('list', { n: 'fixed' }) | web/list.mst |", "req.query.q"},
 		"one page shown two times":    {"const p = show.open(); res.locals.a = p.end('list', { q: req.query.q }); res.locals.b = p.end('list')", "p.end('list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
 		"set on a page, then shown":   {"const p = show.load('list'); p.set('q', req.query.q); res.locals.out = p.end()", "p.end() | web/list.mst | app.js show.load('list')", "req.query.q"},
 		"a page that is a function":   {"res.locals.out = show.load('list')({ q: req.query.q })", "show.load('list')({ q: req.query.q }) | web/list.mst | app.js show.load('list')", "req.query.q"},
@@ -344,7 +344,9 @@ func TestValueNamedLikeAPage(t *testing.T) {
 		"const v = pages.open(res); v.put('user', { name: a }); return v.show('profile')":                                 "v.show('profile') | web/profile.mst |",
 		"const v = pages.open(res); v.put('user', a); return v.show('profile')":                                           "v.show('profile') | web/profile.mst |",
 		"const v = pages.open(res); v.put('q', a); return v.show('list')":                                                 "v.show('list') | web/list.mst |",
-		"const v = pages.open(res); if (!a) { return v.show('error', { message: b }) } return v.show('list', { q: 'x' })": "v.show('error', { message: b }) | web/error.mst |",
+		"const v = pages.open(res); if (!a) { return v.show('error', { message: b }) } return v.show('list', { q: 'x' })": "v.show('error', { message: b }) | web/error.mst |\nv.show('list', { q: 'x' }) | web/list.mst |", // the question tells the two apart
+		"const v = pages.open('profile'); return v.with('user', { name: a })":                                             "v.with('user', { name: a }) | web/profile.mst | app.js pages.open('profile')",
+		"const v = pages.open('profile'); return v.show('user.mst', { name: a })":                                         "v.show('user.mst', { name: a }) | web/user.mst |",
 	} {
 		pages["app.js"] = "const pages = require('made-up');\nexports.run = function (res, a, b) { " + body + " };"
 		got, _ := pageCallTexts(t, pages)
@@ -352,5 +354,24 @@ func TestValueNamedLikeAPage(t *testing.T) {
 		if strings.Join(got, "\n") != want {
 			t.Errorf("%s: %q, want %q", body, got, want)
 		}
+	}
+}
+
+// TestCallsBeforeThePage: the record lists the calls that give the names of the page, also one without a
+// request value, and says what each hands over. It does not say which value the page has.
+func TestCallsBeforeThePage(t *testing.T) {
+	_, uses := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+		"app.js": "const pages = require('made-up');\nexports.run = function (res, a) { const v = pages.open(res); v.put('n', 1); v.put('q', a); v.put('n', 2); v.put('q', 'all'); v.note('t', 'x'); return v.show('list') };"})
+	if len(uses) != 1 {
+		t.Fatalf("%d records", len(uses))
+	}
+	var got []string
+	for _, e := range uses[0].Context {
+		if e.Kind == parse.PageSetKind || e.Kind == parse.PageSetOtherKind || e.Kind == parse.PageNameKind {
+			got = append(got, e.Kind+" "+e.Text)
+		}
+	}
+	if want := []string{"page_value_set v.put('q', a)", "page_value_other v.put('q', 'all')", "page_value_name q"}; !slices.Equal(got, want) {
+		t.Errorf("%q, want %q", got, want)
 	}
 }

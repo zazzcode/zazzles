@@ -50,7 +50,6 @@ func (f *pythonFlow) stmt(n *sitter.Node) bool {
 				}
 			}
 			f.pageReturn(expr, v, recorded)
-			f.pageSettle(recorded)
 		}
 		return true
 	case "raise_statement":

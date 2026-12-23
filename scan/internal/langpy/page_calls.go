@@ -49,8 +49,7 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 	if f.report == nil || fn == nil || f.inHandler(n) {
 		return
 	}
-	name := pyText(f.module, fn)
-	if standardName(f.qualified(name)) || !strings.Contains(name, ".") && pyBuiltinNames[name] {
+	if f.ofLanguage(fn, maxPageMakers) {
 		return // a function of Python itself renders no page from a name
 	}
 	args := n.ChildByFieldName("arguments")
@@ -67,32 +66,177 @@ func (f *pythonFlow) pageCall(n, fn *sitter.Node, nodes []*sitter.Node, values [
 		}
 	}
 	p := pagePlace{at: n}
-	object, key := f.pageObject(fn)
-	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return fromOutside(h.Value) }) && len(f.set.pageSets.Before(key, n.StartByte())) == 0 {
+	object, key, since := f.pageObject(fn)
+	earlier := f.set.pageSets.Before(key, since, n.StartByte())
+	if !slices.ContainsFunc(handed, func(h pageHanded) bool { return fromOutside(h.Value) }) && len(earlier) == 0 {
 		return // most calls hand over no value from outside, and the files are not listed for them
 	}
-	page, ok := f.calledPage(texts)
-	if !ok && object != nil {
-		if p.named = f.madeBy(object); p.named != nil {
-			page, ok = f.calledPage(f.pageTexts(p.named.ChildByFieldName("arguments")))
-		}
-	}
-	if name := texts[0]; len(name) == 1 && len(handed) == 1 && handed[0].Name == "" && (!ok || p.named != nil) {
-		handed[0].Name = name[0] // put('q', q)
+	// put('q', q) gives a value its name. The name can be the name of a page too, and the call still
+	// only sets the value.
+	set := handed
+	if len(texts[0]) == 1 && len(handed) == 1 && handed[0].Name == "" {
+		set = []pageHanded{{Name: texts[0][0], Value: handed[0].Value}}
 	}
 	if key != "" {
-		// The name of a value can be the name of a page too, so it is kept in both cases.
-		for _, h := range handed {
+		for _, h := range set {
 			if h.Name != "" && len(h.Value.deps) > 0 {
 				f.set.pageSets.Add(key, n.StartByte(), pageHanded{Name: h.Name, Value: pyTransfer(h.Value, f.module.evidence("call_argument_dependency", n))})
 			}
 		}
-		if ok {
-			handed = append(handed, f.set.pageSets.Before(key, n.StartByte())...)
+	}
+	if !f.reachesResponse(n, fn, nodes, kwNodes) {
+		return
+	}
+	var page parse.CalledPage
+	ok := false
+	if len(handed) != 1 || !handed[0].Alone {
+		page, ok = f.calledPage(texts)
+	}
+	if !ok && object != nil {
+		if p.named = f.madeBy(object); p.named != nil {
+			page, ok = f.calledPage(f.pageTexts(p.named.ChildByFieldName("arguments")))
+			handed = set
 		}
 	}
 	if ok {
-		f.recordPage(p, page, handed, start)
+		f.recordPage(p, page, append(slices.Clone(handed), earlier...), start)
+	}
+}
+
+// maxPageMakers bounds the steps from an object to the call that made it.
+const maxPageMakers = 8
+
+// ofLanguage reports a function of Python itself or of its standard library, or a method of an
+// object that one of them made: log.info(...) after log = logging.getLogger('list').
+func (f *pythonFlow) ofLanguage(fn *sitter.Node, depth int) bool {
+	name := pyText(f.module, fn)
+	if standardName(f.qualified(name)) || !strings.Contains(name, ".") && pyBuiltinNames[name] {
+		return true
+	}
+	for step := 0; fn != nil && step < maxPageMakers; step++ {
+		switch fn.Kind() {
+		case "attribute":
+			fn = fn.ChildByFieldName("object")
+		case "call":
+			return depth > 0 && f.ofLanguage(fn.ChildByFieldName("function"), depth-1)
+		case "identifier":
+			if _, imported := f.module.imports[pyText(f.module, fn)]; imported || depth == 0 {
+				return false
+			}
+			made := f.given(fn)
+			return len(made) == 1 && made[0].Kind() == "call" && f.ofLanguage(made[0].ChildByFieldName("function"), depth-1)
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+// reachesResponse reports a call whose result is used, or that gets something of the handler: its
+// request, its response, or self. Any other call, such as log.info('list', q=q) or
+// queue.send('list', q=q), cannot give a page to the browser.
+func (f *pythonFlow) reachesResponse(n, fn *sitter.Node, nodes, kwNodes []*sitter.Node) bool {
+	at := n.Parent()
+	for at != nil && (at.Kind() == "await" || at.Kind() == "parenthesized_expression") {
+		at = at.Parent()
+	}
+	if at == nil || at.Kind() != "expression_statement" {
+		return true
+	}
+	given := map[string]bool{}
+	for around := pyFunctionAround(n); around != nil; around = pyFunctionAround(around) {
+		pyWalk(around.ChildByFieldName("parameters"), func(p *sitter.Node) {
+			if p.Kind() == "identifier" {
+				given[pyText(f.module, p)] = true
+			}
+		})
+	}
+	gives := func(args []*sitter.Node) bool {
+		return slices.ContainsFunc(args, func(a *sitter.Node) bool {
+			return a != nil && (a.Kind() == "lambda" || a.Kind() == "identifier" && given[pyText(f.module, a)])
+		})
+	}
+	if gives(nodes) || gives(kwNodes) {
+		return true
+	}
+	made := false
+	for root, step := fn, 0; root != nil && step < maxPageMakers; step++ {
+		switch root.Kind() {
+		case "attribute":
+			object := root.ChildByFieldName("object")
+			if object != nil && object.Kind() == "attribute" && pyText(f.module, object.ChildByFieldName("object")) == "self" {
+				return false // self.jobs.add(...) is a call of another object
+			}
+			root = object
+		case "call":
+			var args []*sitter.Node
+			for i, list := uint(0), root.ChildByFieldName("arguments"); list != nil && i < list.NamedChildCount(); i++ {
+				a := list.NamedChild(i)
+				if a.Kind() == "keyword_argument" {
+					a = a.ChildByFieldName("value")
+				}
+				args = append(args, a)
+			}
+			if gives(args) {
+				return true
+			}
+			root = root.ChildByFieldName("function")
+		case "await", "parenthesized_expression":
+			root = root.NamedChild(0)
+		case "identifier":
+			if given[pyText(f.module, root)] {
+				return true
+			}
+			from := f.given(root)
+			if made || len(from) != 1 {
+				return len(from) > 1
+			}
+			root, made = from[0], true
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+// given are the values that the code around a variable assigns to it: those of the nearest function
+// that has any, else those of the file. page = page.put('q', q) goes on with the same object.
+func (f *pythonFlow) given(variable *sitter.Node) []*sitter.Node {
+	m := f.module
+	assigned := func(n *sitter.Node) (string, *sitter.Node) {
+		if n.Kind() != "assignment" {
+			return "", nil
+		}
+		left, v := n.ChildByFieldName("left"), n.ChildByFieldName("right")
+		if left == nil || v == nil || left.Kind() != "identifier" {
+			return "", nil
+		}
+		root := v
+		for root != nil && root.Kind() != "identifier" {
+			switch root.Kind() {
+			case "call":
+				root = root.ChildByFieldName("function")
+			case "attribute":
+				root = root.ChildByFieldName("object")
+			case "await", "parenthesized_expression":
+				root = root.NamedChild(0)
+			default:
+				root = nil
+			}
+		}
+		if root != nil && pyText(m, root) == pyText(m, left) {
+			return "", nil
+		}
+		return pyText(m, left), v
+	}
+	for around := pyFunctionAround(variable); ; around = pyFunctionAround(around) {
+		scope := around
+		if scope == nil {
+			scope = m.tree.RootNode()
+		}
+		if given := f.set.given.Given(m.file, scope, pyText(m, variable), assigned); len(given) > 0 || around == nil {
+			return given
+		}
 	}
 }
 
@@ -119,18 +263,19 @@ func (f *pythonFlow) pageReturn(expr *sitter.Node, v pythonValue, start int) {
 }
 
 // pageRest records the values that a render which the reader knows hands to a page, and that no
-// output which it read names: an included part can write them.
-func (f *pythonFlow) pageRest(n *sitter.Node, unread []pageHanded, start int) {
+// output which it read names: an included part can write them. It reports that it found the page.
+func (f *pythonFlow) pageRest(n *sitter.Node, unread []pageHanded, start int) bool {
 	if f.report == nil || len(unread) == 0 {
-		return
+		return false
 	}
 	in := parse.PageSearch{From: f.module.file, Top: f.set.pageFinder().Application(f.module.file)}
 	for _, name := range f.pageTexts(n.ChildByFieldName("arguments"))[0] {
 		if page, folder, ok := f.set.pages.Page(in, name); ok {
 			f.recordPage(pagePlace{at: n, known: true}, parse.CalledPage{Search: in, Page: page, Folder: folder}, unread, start)
-			return
+			return true
 		}
 	}
+	return false
 }
 
 // pagePlace is the code that can render a page.
@@ -159,7 +304,7 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 	}
 	var all pythonValue
 	for _, h := range handed {
-		if h.Name != "" && !parse.PageUses(extra, h.Name) {
+		if h.Name != "" && !parse.PageUses(extra, h.Name) || h.Alone && !p.known {
 			continue // the page never names it
 		}
 		v := h.Value
@@ -194,10 +339,6 @@ func (f *pythonFlow) recordPage(p pagePlace, page parse.CalledPage, handed []pag
 	}
 	u := &f.report.Uses[before]
 	u.ID += ":page" // another record can have the same place: the text that the handler returns
-	if f.pageMade == nil {
-		f.pageMade = map[string]bool{}
-	}
-	f.pageMade[u.ID] = true
 	if !p.known {
 		u.XSS.ContentType = "unknown" // only the answer establishes that the response is a page
 		u.APIModel = analysispacks.XSSContract(analysispacks.PageCallContract, "")
@@ -212,31 +353,32 @@ func (f *pythonFlow) calleeEvidence(call *sitter.Node) []analysis.Evidence {
 			return []analysis.Evidence{m.evidence("helper_definition", m.funcs[key])}
 		}
 	}
-	return f.module.importOf(call)
-}
-
-// pageSettle runs when a return statement was read. A page call whose values the return itself
-// records, as the text that the handler returns, gives no second record.
-func (f *pythonFlow) pageSettle(start int) {
-	if f.report == nil || len(f.pageMade) == 0 || start >= len(f.report.Uses) {
-		return
-	}
-	covered := parse.ValueOrigins{}
-	for _, u := range f.report.Uses[start:] {
-		if u.Kind == "xss_candidate" && u.InvocationContextID == f.invocation.ID && !f.pageMade[u.ID] {
-			for _, d := range u.Dependencies {
-				covered.Add(d)
+	for step := 0; call != nil && step < maxPageMakers; step++ {
+		if line := f.module.importOf(call); len(line) > 0 {
+			return line
+		}
+		for call != nil && call.Kind() != "identifier" { // the import of what made the object
+			switch call.Kind() {
+			case "call":
+				call = call.ChildByFieldName("function")
+			case "attribute":
+				call = call.ChildByFieldName("object")
+			case "await", "parenthesized_expression":
+				call = call.NamedChild(0)
+			default:
+				return nil
 			}
 		}
-	}
-	kept := f.report.Uses[:start:start]
-	for _, u := range f.report.Uses[start:] {
-		if !f.pageMade[u.ID] || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return !covered.Has(d) }) {
-			kept = append(kept, u)
+		if call == nil {
+			return nil
 		}
+		given := f.given(call)
+		if len(given) != 1 {
+			return nil
+		}
+		call = given[0]
 	}
-	f.report.Uses = kept
-	f.pageMade = nil
+	return nil
 }
 
 // pageTexts are the fixed texts of arguments that can name a page: first those of the call, then
@@ -252,7 +394,7 @@ func pageTextsOf(m *pythonModule, args *sitter.Node) (out [2][]string) {
 		if a == nil {
 			continue
 		}
-		if text, ok := pyLiteral(m, a); ok {
+		if text := pyPageText(m, a); text != "" {
 			out[0] = append(out[0], text)
 		}
 		for j := uint(0); a.Kind() == "dictionary" && j < a.NamedChildCount(); j++ {
@@ -264,6 +406,31 @@ func pageTextsOf(m *pythonModule, args *sitter.Node) (out [2][]string) {
 		}
 	}
 	return out
+}
+
+// pyPageText is a fixed text, or the path that code puts together:
+// os.path.join(BASE, 'web', 'list.pt'), BASE / 'web/list.pt'.
+func pyPageText(m *pythonModule, a *sitter.Node) string {
+	if text, ok := pyLiteral(m, a); ok {
+		return text
+	}
+	var parts []string
+	add := func(n *sitter.Node) {
+		if text, ok := pyLiteral(m, n); ok {
+			parts = append(parts, text)
+		}
+	}
+	switch a.Kind() {
+	case "binary_operator":
+		add(a.ChildByFieldName("right"))
+	case "call":
+		if name := pyText(m, a.ChildByFieldName("function")); name == "join" || strings.HasSuffix(name, ".join") {
+			for i, args := uint(0), a.ChildByFieldName("arguments"); args != nil && i < args.NamedChildCount(); i++ {
+				add(args.NamedChild(i))
+			}
+		}
+	}
+	return parse.JoinedPage(parts)
 }
 
 func (f *pythonFlow) calledPage(texts [2][]string) (parse.CalledPage, bool) {
@@ -283,34 +450,27 @@ func (s *pythonSet) namesPage(m *pythonModule, args *sitter.Node) bool {
 	return s.pages.NamesPage(in, texts[0]) || s.pages.NamesPage(in, texts[1])
 }
 
-// pageObject is the object that a method is called on, and the key of what is set on it. An
-// object that a call gives has no key.
-func (f *pythonFlow) pageObject(fn *sitter.Node) (object *sitter.Node, key string) {
+// pageObject is the object that a method is called on, the key of what is set on it, and where its
+// variable got the object. An object that a call gives has no key.
+func (f *pythonFlow) pageObject(fn *sitter.Node) (object *sitter.Node, key string, since uint) {
 	object = pyField(fn, "object")
 	if fn.Kind() != "attribute" || object == nil || object.Kind() != "identifier" && object.Kind() != "attribute" {
-		return object, ""
+		return object, "", 0
+	}
+	if object.Kind() == "identifier" {
+		since = parse.LastBefore(f.given(object), fn.StartByte())
 	}
 	at := uint(0)
 	if around := pyFunctionAround(object); around != nil {
 		at = around.StartByte()
 	}
-	return object, fmt.Sprintf("%s\x00%s:%d\x00%s", f.invocation.ID, f.module.file, at, pyText(f.module, object))
+	return object, fmt.Sprintf("%s\x00%s:%d\x00%s", f.invocation.ID, f.module.file, at, pyText(f.module, object)), since
 }
 
-// madeBy is the call that made an object: the object itself, or what its only assignment in the
-// function gives it. In load('list').put('q', q) that is load('list').
+// madeBy is the call that made an object: the object itself, or what its only assignment gives it. In load('list').put('q', q) that is load('list').
 func (f *pythonFlow) madeBy(object *sitter.Node) *sitter.Node {
 	if object.Kind() == "identifier" {
-		name, around := pyText(f.module, object), pyFunctionAround(object)
-		if around == nil {
-			return nil
-		}
-		var given []*sitter.Node
-		pyWalk(around, func(n *sitter.Node) {
-			if n.Kind() == "assignment" && pyText(f.module, n.ChildByFieldName("left")) == name && n.ChildByFieldName("right") != nil {
-				given = append(given, n.ChildByFieldName("right"))
-			}
-		})
+		given := f.given(object)
 		if len(given) != 1 {
 			return nil
 		}
@@ -342,13 +502,16 @@ func pyFunctionAround(n *sitter.Node) *sitter.Node {
 
 // handedValue gives each field of a dictionary under its key, and what has no known key without a
 // name. A dictionary under a keyword gives its fields too: context={'q': q}. A parameter of the
-// handler that is handed over as it is, such as the request, is no value of the page.
+// handler that is handed over as it is, such as request=request, is no value of the page.
 func (f *pythonFlow) handedValue(name string, a *sitter.Node, v pythonValue) []pageHanded {
 	if v.fields == nil {
-		if text := pyText(f.module, a); name == "" && a.Kind() == "identifier" && !slices.ContainsFunc(v.deps, func(d pythonDep) bool { return d.dep.Source.Text != text }) {
+		if text := pyText(f.module, a); a.Kind() == "identifier" && !slices.ContainsFunc(v.deps, func(d pythonDep) bool { return d.dep.Source.Text != text || pyWholeInput(d) }) {
 			return nil
 		}
-		return []pageHanded{{Name: name, Value: v}}
+		if fields := f.dictFields(a, v); len(fields) > 0 {
+			return fields
+		}
+		return []pageHanded{{Name: name, Value: v, Alone: name == "" && !slices.ContainsFunc(v.deps, pyWholeInput)}}
 	}
 	var out []pageHanded
 	named := parse.ValueOrigins{}
@@ -368,6 +531,34 @@ func (f *pythonFlow) handedValue(name string, a *sitter.Node, v pythonValue) []p
 		out = append(out, pageHanded{Value: rest})
 	}
 	return out
+}
+
+// dictFields gives the values of dict(q=q) under their names: each has a step inside its argument.
+func (f *pythonFlow) dictFields(a *sitter.Node, v pythonValue) (out []pageHanded) {
+	if a.Kind() != "call" || pyText(f.module, a.ChildByFieldName("function")) != "dict" {
+		return nil
+	}
+	for i, args := uint(0), a.ChildByFieldName("arguments"); args != nil && i < args.NamedChildCount(); i++ {
+		arg := args.NamedChild(i)
+		if arg.Kind() != "keyword_argument" {
+			return nil // dict(row, q=q) has names that are not known
+		}
+		in := func(e analysis.Evidence) bool {
+			return e.Span.File == f.module.file && uint(e.Span.StartByte) >= arg.StartByte() && uint(e.Span.EndByte) <= arg.EndByte()
+		}
+		field := v
+		field.deps = slices.DeleteFunc(slices.Clone(v.deps), func(d pythonDep) bool { return !in(d.dep.Source) && !slices.ContainsFunc(d.dep.Transfers, in) })
+		if len(field.deps) > 0 {
+			out = append(out, pageHanded{Name: pyText(f.module, arg.ChildByFieldName("name")), Value: field})
+		}
+	}
+	return out
+}
+
+// pyWholeInput reports a value that is a whole part of the request, such as request.args: its
+// fields can have the names that the page uses.
+func pyWholeInput(d pythonDep) bool {
+	return pyWholePart(d) != "" || d.key == "" && pythonInputOrigin(d.container, "") != "unknown"
 }
 
 // pyBuiltinNames are the functions that Python has without an import.

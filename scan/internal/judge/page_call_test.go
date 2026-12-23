@@ -116,6 +116,7 @@ func TestPageCallOutcomes(t *testing.T) {
 func TestPageCallOfAnUnknownContentType(t *testing.T) {
 	other := pageCallRecord("a.go", "v/p.tmpl")
 	other.APIModel = analysispacks.XSSContract("html-output-v1", "any")
+	other.Context = append(slices.Clone(other.Context), analysis.Evidence{Kind: parse.PageCallKind, Text: "show('p', q)"}) // the code sets a type that is not read
 	if asksRenderOutput(other) || !asksRenderOutput(pageCallRecord("a.go", "v/p.tmpl")) {
 		t.Error("the content type decides for the wrong record")
 	}
@@ -142,6 +143,41 @@ func TestPageCallShowsTheCodeThatNamesThePage(t *testing.T) {
 	}
 }
 
+// TestOutputOfAPageCall: an output that writes the result of a page call is asked both questions, in
+// every language, also when the code sets no content type. When the call is no render, the output
+// stays in Review: it is one, and only its page is not known.
+func TestOutputOfAPageCall(t *testing.T) {
+	high := 0.99
+	for content, asked := range map[string]bool{"text/html": true, "": true, "unknown": false} {
+		for code, page := range map[string]string{"a.js": "v/p.ejs", "a.php": "v/p.tpl", "A.java": "v/p.ftl"} {
+			call := pageCallRecord(code, page)
+			at := analysis.Span{File: code, StartLine: 10, EndLine: 10}
+			u := analysis.CandidateUse{Kind: "xss_candidate", Sink: analysis.Evidence{Kind: "html_response", Text: "send(out)", Span: at}, APIModel: analysispacks.XSSContract("html-output-v1", "any"),
+				XSS: &analysis.XSSFacts{Type: "reflected", OriginResolved: true, OutputContext: "unknown", Protection: "unknown", ContentType: content}, Context: []analysis.Evidence{{Kind: "render_binding", Text: "send(out)", Span: at}}}
+			u.Dependencies = []analysis.Dependency{{Source: call.Dependencies[0].Source, Transfers: []analysis.Evidence{{Kind: "call_argument_dependency", Span: call.Sink.Span}}}}
+			r := analysis.AnalysisReport{Uses: []analysis.CandidateUse{call, u}}
+			parse.AssembleXSSClaims(&r)
+			if !asked {
+				if len(r.Uses) != 2 || asksRenderOutput(r.Uses[1]) || namedOperation(r.Uses[1]) {
+					t.Errorf("%s %q: %+v", code, content, r.Uses)
+				}
+				continue
+			}
+			if len(r.Uses) != 1 || !asksRenderOutput(r.Uses[0]) || namedContract(r.Uses[0]) != analysispacks.PageCallContract {
+				t.Errorf("%s %q: %+v", code, content, r.Uses)
+				continue
+			}
+			for answer, want := range map[string]string{"renders_page": "confirmed_vulnerability", analysispacks.NotThisOperation: "needs_evidence", analysispacks.OperationUnknown: "needs_evidence"} {
+				a := analysis.Assessment{Status: "completed", QuestionVersion: xssQuestionVersion, Answers: maps.Clone(unsafePage), Resolutions: []analysis.Resolution{
+					{Question: renderQuestion, Answer: analysispacks.OutputWrittenRaw}, {Question: namedQuestion, Answer: answer, Probability: &high}}}
+				if applyPolicy(r.Uses[0], &a); a.FindingStatus != want {
+					t.Errorf("%s %q %s: %s (%s)", code, content, answer, a.FindingStatus, a.Reason)
+				}
+			}
+		}
+	}
+}
+
 // TestPageCallReplay: a saved record with its saved answers gives the same result again.
 func TestPageCallReplay(t *testing.T) {
 	answers := maps.Clone(unsafePage)
@@ -151,7 +187,7 @@ func TestPageCallReplay(t *testing.T) {
 	c, _ := New("openai", "fixture-model", "key")
 	c.UseEndpoint(stub.URL, stub.Client())
 	use, _ := familyFixtureUse(t, map[string]string{
-		"app.js":       "const express=require('express');const show=require('made-up-pages');const app=express();\napp.get('/s',(req,res)=>{ show.fill(res,'found',{q:req.query.q}); });app.listen(1);",
+		"app.js":       "const express=require('express');const show=require('made-up-pages');const app=express();\napp.get('/s',(req,res)=>{ show.fill(res,'found.mu',{q:req.query.q}); });app.listen(1);",
 		"web/found.mu": "<p>[[raw q]]</p>"}, "xss_candidate")
 	if !pageCall(use) {
 		t.Fatalf("no page call: %+v", use.APIModel)

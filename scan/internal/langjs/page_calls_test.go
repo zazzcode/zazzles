@@ -46,28 +46,46 @@ func pageApp(body string) string {
 // TestPageCallForms: each form gives one record, whatever the package is called.
 func TestPageCallForms(t *testing.T) {
 	for name, tt := range map[string]struct{ body, want, sources string }{
-		"a call":                    {"res.send(await show('list', { q: req.query.q }))", "show('list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
-		"a method":                  {"show.fill('list.mst', { 'q': req.query.q })", "show.fill('list.mst', { 'q': req.query.q }) | web/list.mst |", "req.query.q"},
-		"values in a variable":      {"const data = { q: req.query.q }; show(res, 'list', data)", "show(res, 'list', data) | web/list.mst |", "req.query.q"},
-		"a value alone":             {"show('list', req.query)", "show('list', req.query) | web/list.mst |", "req.query"},
-		"a spread object":           {"show('list', { ...req.query, n: 1 })", "show('list', { ...req.query, n: 1 }) | web/list.mst |", "req.query"},
-		"a computed key":            {"show('list', { [k]: req.query.q })", "show('list', { [k]: req.query.q }) | web/list.mst |", "req.query.q"},
-		"a page in the options":     {"show({ page: 'list', q: req.query.q })", "show({ page: 'list', q: req.query.q }) | web/list.mst |", "req.query.q"},
-		"values set first":          {"const p = show.open(); p.set('q', req.query.q); p.set('n', 1); res.send(p.end('list'))", "p.end('list') | web/list.mst |", "req.query.q"},
-		"an object set first":       {"const p = show.open(); p.set({ q: req.query.q }); p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
-		"set in a branch":           {"const p = show.open(); if (req.query.a) { p.set('q', req.query.q) } p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
-		"the page named first":      {"const p = await show.load('list'); res.send(p.fill({ q: req.query.q }))", "p.fill({ q: req.query.q }) | web/list.mst | app.js show.load('list')", "req.query.q"},
-		"a chain":                   {"show.load('list').put('n', 1).put('q', req.query.q)", "show.load('list').put('n', 1).put('q', req.query.q) | web/list.mst | app.js show.load('list')", "req.query.q"},
-		"set after the page":        {"const p = show.open(); p.end('list'); p.set('q', req.query.q)", "", ""},
-		"set on another object":     {"const p = show.open(), o = show.open(); o.set('q', req.query.q); p.end('list')", "", ""},
-		"two pages for one object":  {"let p = show.load('list'); p = show.load('mail'); p.fill({ q: req.query.q })", "", ""},
-		"a name the page never has": {"show('list', { other: req.query.q })", "", ""},
-		"only the used name":        {"show('list', { q: req.query.q, other: req.query.o })", "show('list', { q: req.query.q, other: req.query.o }) | web/list.mst |", "req.query.q"},
-		"no request value":          {"show('list', { q: 'fixed' })", "", ""},
-		"the request itself":        {"show('list', req)", "", ""},
-		"an address":                {"show('/list', { q: req.query.q })", "", ""},
-		"no page of the name":       {"show('missing', { q: req.query.q })", "", ""},
-		"a function of Node":        {"require('path').join('list', req.query.q); JSON.stringify('list', req.query.q)", "", ""},
+		"a call":                      {"res.locals.out = await show('list', { q: req.query.q })", "show('list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a method":                    {"res.locals.out = show.fill('list.mst', { 'q': req.query.q })", "show.fill('list.mst', { 'q': req.query.q }) | web/list.mst |", "req.query.q"},
+		"values in a variable":        {"const data = { q: req.query.q }; show(res, 'list', data)", "show(res, 'list', data) | web/list.mst |", "req.query.q"},
+		"a value alone":               {"res.locals.out = show('list', req.query)", "show('list', req.query) | web/list.mst |", "req.query"},
+		"a spread object":             {"res.locals.out = show('list', { ...req.query, n: 1 })", "show('list', { ...req.query, n: 1 }) | web/list.mst |", "req.query"},
+		"a computed key":              {"res.locals.out = show('list', { [k]: req.query.q })", "show('list', { [k]: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a page in the options":       {"res.locals.out = show({ page: 'list', q: req.query.q })", "show({ page: 'list', q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"values set first":            {"const p = show.open(); p.set('q', req.query.q); p.set('n', 1); res.locals.out = p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
+		"an object set first":         {"const p = show.open(); p.set({ q: req.query.q }); res.locals.out = p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
+		"set in a branch":             {"const p = show.open(); if (req.query.a) { p.set('q', req.query.q) } res.locals.out = p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
+		"the page named first":        {"const p = await show.load('list'); res.locals.out = p.fill({ q: req.query.q })", "p.fill({ q: req.query.q }) | web/list.mst | app.js show.load('list')", "req.query.q"},
+		"a chain":                     {"res.locals.out = show.load('list').put('n', 1).put('q', req.query.q)", "show.load('list').put('n', 1).put('q', req.query.q) | web/list.mst | app.js show.load('list')", "req.query.q"},
+		"set after the page":          {"const p = show.open(); res.locals.out = p.end('list'); p.set('q', req.query.q)", "", ""},
+		"set on another object":       {"const p = show.open(), o = show.open(); o.set('q', req.query.q); res.locals.out = p.end('list')", "", ""},
+		"two pages for one object":    {"let p = show.load('list'); p = show.load('mail'); res.locals.out = p.fill({ q: req.query.q })", "", ""},
+		"a name the page never has":   {"res.locals.out = show('list', { other: req.query.q })", "", ""},
+		"only the used name":          {"res.locals.out = show('list', { q: req.query.q, other: req.query.o })", "show('list', { q: req.query.q, other: req.query.o }) | web/list.mst |", "req.query.q"},
+		"no request value":            {"res.locals.out = show('list', { q: 'fixed' })", "", ""},
+		"the request itself":          {"res.locals.out = show('list', req)", "", ""},
+		"an address":                  {"res.locals.out = show('/list', { q: req.query.q })", "", ""},
+		"no page of the name":         {"res.locals.out = show('missing', { q: req.query.q })", "", ""},
+		"a function of Node":          {"require('path').join('list', req.query.q); JSON.stringify('list', req.query.q)", "", ""},
+		"the response handed over":    {"show(res, 'list', { q: req.query.q })", "show(res, 'list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a method of the response":    {"res.view('list', { q: req.query.q })", "res.view('list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"an object with the response": {"const p = new show.Page(res); p.end('list', { q: req.query.q })", "p.end('list', { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a callback":                  {"show('list', { q: req.query.q }, (e, out) => res.end(out))", "show('list', { q: req.query.q }, (e, out) => res.end(out)) | web/list.mst |", "req.query.q"},
+		"the object goes on":          {"let p = show.load('list'); p = p.put('q', req.query.q); res.locals.out = p", "p.put('q', req.query.q) | web/list.mst | app.js show.load('list')", "req.query.q"},
+		"a path beside the code":      {"res.locals.out = show('./web/list.mst', { q: req.query.q })", "show('./web/list.mst', { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a joined path":               {"res.locals.out = show(require('path').join(__dirname, 'web', 'list.mst'), { q: req.query.q })", "show(require('path').join(__dirname, 'web', 'list.mst'), { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a path by plus":              {"res.locals.out = show(__dirname + '/web/list.mst', { q: req.query.q })", "show(__dirname + '/web/list.mst', { q: req.query.q }) | web/list.mst |", "req.query.q"},
+		"a value named like the page": {"const p = show.open(); p.set('q', req.query.q); p.set('list', req.query.n); res.locals.out = p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
+		"a new object":                {"let p = show.open(); p.set('q', req.query.q); p = show.open(); res.locals.out = p.end('list')", "", ""},
+		"a log":                       {"show.info('list', { q: req.query.q })", "", ""},
+		"a queue":                     {"const jobs = new show('mail'); await jobs.add('list', { q: req.query.q })", "", ""},
+		"a cache":                     {"show.set('list', req.query.q); res.locals.old = show.set('list', req.query.q)", "", ""},
+		"set on a page that answers":  {"const p = new show.Page(res); p.set('q', req.query.q); p.set('list', req.query.n); p.end('list')", "p.end('list') | web/list.mst |", "req.query.q"},
+		"values by themselves":        {"res.view('list', req.query.q, req.query.n)", "", ""},
+		"a cookie":                    {"res.cookie('list', req.query.q)", "", ""},
+		"a key with a colon":          {"res.locals.out = show('user:list', { q: req.query.q })", "", ""},
+		"an object of Node":           {"const E = require('events'), bus = new E(); res.locals.out = bus.emit('list', { q: req.query.q })", "", ""},
 	} {
 		for _, pkg := range []string{"eta", "@fastify/view", "made-up-pages"} {
 			t.Run(name+"/"+pkg, func(t *testing.T) {
@@ -88,7 +106,7 @@ func TestPageCallForms(t *testing.T) {
 				if !slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.OperationFromName }) {
 					t.Error("the record does not say that the operation is known by its name")
 				}
-				if !strings.Contains(tt.body, "p.") && !strings.Contains(shown(u, "package_import"), pkg) {
+				if !strings.Contains(tt.body, "res.view") && !strings.Contains(shown(u, "package_import"), pkg) {
 					t.Error("the import is not shown")
 				}
 			})
@@ -98,7 +116,7 @@ func TestPageCallForms(t *testing.T) {
 
 // TestPageCallOfLanguageModule: a module of Node renders no page, under any name.
 func TestPageCallOfLanguageModule(t *testing.T) {
-	for _, line := range []string{"path.join('list', req.query.q)", "join('list', req.query.q)", "util.format('list', req.query.q)"} {
+	for _, line := range []string{"res.locals.out = path.join('list', { q: req.query.q })", "res.locals.out = join('list', { q: req.query.q })", "res.locals.out = util.format('list', { q: req.query.q })"} {
 		got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
 			"app.js": "const path=require('path'), util=require('node:util');const {join}=require('path');" + strings.ReplaceAll(pageApp(line), "PACKAGE", "x")})
 		if len(got) > 0 {
@@ -131,7 +149,7 @@ func TestPageCallOfAQuery(t *testing.T) {
 // call has the record of that call, and the value gets no second one.
 func TestPageCallThatHandsOn(t *testing.T) {
 	got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
-		"app.js": "const express=require('express');const show=require('made-up-pages');function page(name, q){ show('list', { q }) }const app=express();app.get('/s',(req,res)=>{ page('list', req.query.q) });app.listen(1);"})
+		"app.js": "const express=require('express');const show=require('made-up-pages');function page(name, q){ return show('list', { q }) }const app=express();app.get('/s',(req,res)=>{ res.locals.out = page('list', req.query.q) });app.listen(1);"})
 	if len(got) != 1 || !strings.HasPrefix(got[0], "show(") {
 		t.Errorf("%q", got)
 	}
@@ -157,9 +175,28 @@ func TestPageCallWithoutARoute(t *testing.T) {
 	}
 	// What the function gets as a whole is the request or the context, and no value of the page.
 	got, _ = pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
-		"job.js": "const show=require('made-up-pages');module.exports.run = async function run(ctx){ await show('list', ctx) };"})
+		"job.js": "const show=require('made-up-pages');module.exports.run = async function run(ctx){ ctx.body = await show('list', ctx) };"})
 	if len(got) > 0 {
 		t.Errorf("the context itself: %q", got)
+	}
+}
+
+// TestPageCallOfAnObjectOfThis: this can be the response of a framework, and this.jobs is another object.
+func TestPageCallOfAnObjectOfThis(t *testing.T) {
+	for call, want := range map[string]int{"this.show('list', { q })": 1, "this.jobs.add('list', { q })": 0, "this.body = this.pages.fill('list', { q })": 1} {
+		got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>", "job.js": "module.exports.run = async function run(q){ await 0; " + call + " };"})
+		if len(got) != want {
+			t.Errorf("%s: %q", call, got)
+		}
+	}
+}
+
+// TestPageCallWithAPartOfTheRequest: a handler can take a whole part of the request as its parameter.
+func TestPageCallWithAPartOfTheRequest(t *testing.T) {
+	got, _ := pageCallTexts(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}}</p>",
+		"app.js": "const express=require('express');const show=require('made-up-pages');const app=express();app.get('/s',({ query },res)=>{ show(res, 'list', query) });app.listen(1);"})
+	if len(got) != 1 {
+		t.Errorf("%q", got)
 	}
 }
 
@@ -192,11 +229,11 @@ func TestPageCallOfAStoredValue(t *testing.T) {
 // no request value. The callback of an application that the reader does not know is a handler itself.
 func TestPageCallInACallbackOfAHandler(t *testing.T) {
 	files := map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ rows }}}</p>",
-		"app.js": "const express=require('express');const db=require('some-db'), show=require('made-up-pages');const app=express();app.get('/s',(req,res)=>{ db.all(function(err, rows){ show('list', { rows }) }) });app.listen(1);"}
+		"app.js": "const express=require('express');const db=require('some-db'), show=require('made-up-pages');const app=express();app.get('/s',(req,res)=>{ db.all(function(err, rows){ res.locals.out = show('list', { rows }) }) });app.listen(1);"}
 	if got, _ := pageCallTexts(t, files); len(got) > 0 {
 		t.Errorf("%q", got)
 	}
-	files["app.js"] = "const web=require('made-up-web'), show=require('made-up-pages');web.on('/s', function(ctx){ show('list', { rows: ctx.query.rows }) });"
+	files["app.js"] = "const web=require('made-up-web'), show=require('made-up-pages');web.on('/s', function(ctx){ ctx.body = show('list', { rows: ctx.query.rows }) });"
 	if got, _ := pageCallTexts(t, files); len(got) != 1 {
 		t.Errorf("%q", got)
 	}
@@ -228,6 +265,34 @@ func TestPageCallAndOtherRecords(t *testing.T) {
 		}
 		if slices.Sort(got); !slices.Equal(got, tt.want) {
 			t.Errorf("%s: %q, want %q", name, got, tt.want)
+		}
+	}
+}
+
+// TestPageCallInAnOutput: the result of the call is what the response writes. The output has the one
+// record of the value, with the page and the call that names it. An output that escapes the result
+// is no output of the page.
+func TestPageCallInAnOutput(t *testing.T) {
+	for body, want := range map[string]string{
+		"res.send(await show('list', { q: req.query.q }))":                                            "html_response web/list.mst",
+		"const out = await show('list', { q: req.query.q }); res.send(out)":                           "html_response web/list.mst",
+		"const p = show.load('list'); res.send(p.fill({ q: req.query.q }))":                           "html_response web/list.mst",
+		"const p = show.open(); p.set('q', req.query.q); res.send(p.end('list'))":                     "template_render web/list.mst",
+		"res.send(await show('list', { q: req.query.q, n: req.query.n }))":                            "html_response web/list.mst",
+		"const p = show.open(); p.set('n', req.query.n); res.send(p.end('list', { q: req.query.q }))": "html_response web/list.mst; template_render web/list.mst",
+	} {
+		for _, pkg := range []string{"eta", "nunjucks-like", "made-up-pages"} {
+			var got []string
+			for _, u := range pageUses(t, map[string]string{"package.json": "{}", "web/list.mst": "<p>{{{ q }}} {{ n }}</p>", "app.js": strings.ReplaceAll(pageApp(body), "PACKAGE", pkg)}) {
+				got = append(got, u.Sink.Kind+" "+strings.Fields(shown(u, analysis.TemplateSource) + " none")[0])
+				if u.Sink.Kind != analysis.TemplateRender && !strings.Contains(shown(u, parse.PageCallKind), "list") {
+					t.Errorf("%s: the call is not shown", body)
+				}
+			}
+			slices.Sort(got)
+			if strings.Join(got, "; ") != want {
+				t.Errorf("%s: %q, want %q", body, got, want)
+			}
 		}
 	}
 }

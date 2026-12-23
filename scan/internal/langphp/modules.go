@@ -77,6 +77,7 @@ type phpSet struct {
 	// pageSetups what sets them up (page_calls.go, page_templates.go).
 	pages      *parse.PageTemplates
 	pageSets   parse.PageSets[phpValue]
+	given      parse.ScopeValues // what made the objects of page calls
 	pageSetups map[bool]*pageSetup
 	// objects numbers created objects.
 	objects int

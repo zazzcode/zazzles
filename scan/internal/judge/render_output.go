@@ -6,6 +6,7 @@ import (
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
 	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // The scanner found that a request value reaches a page, and not whether the page escapes it.
@@ -41,8 +42,10 @@ func asksRenderOutput(u analysis.CandidateUse) bool {
 	}
 	// The question is about the output. Where it is not known that a request value arrives, or
 	// that the response is a page, or where a limit cut the setup of the page, an answer about the output would settle nothing.
-	// Of a page call, the question about the operation settles whether the response is the page.
-	if (u.XSS.ContentType == "" || u.XSS.ContentType == "unknown") && !pageCall(u) || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Kind == "unresolved_source" }) {
+	// Of a page call, the question about the operation settles whether the response is the page. So it
+	// does for an output that a page call feeds when the code sets no content type: a page is text,
+	// and a text is sent as HTML.
+	if (u.XSS.ContentType == "" || u.XSS.ContentType == "unknown") && !pageCall(u) && !(u.XSS.ContentType == "" && pageOutput(u)) || slices.ContainsFunc(u.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) || slices.ContainsFunc(u.Dependencies, func(d analysis.Dependency) bool { return d.Source.Kind == "unresolved_source" }) {
 		return false
 	}
 	return u.Sink.Kind != analysis.TemplateRender || slices.ContainsFunc(u.Context, isTemplateSource)
@@ -51,6 +54,13 @@ func asksRenderOutput(u analysis.CandidateUse) bool {
 // pageCall reports a record of a call that names a page of the project (parse/page_calls.go).
 func pageCall(u analysis.CandidateUse) bool {
 	return u.APIModel != nil && u.APIModel.ID == analysispacks.PageCallContract
+}
+
+// pageOutput reports the record of an output that gets the result of a page call, with the page
+// (parse.AssembleXSSClaims).
+func pageOutput(u analysis.CandidateUse) bool {
+	return u.XSS != nil && u.APIModel != nil && !analysispacks.NamedOperation(u.APIModel.ID) && slices.ContainsFunc(u.Context, isTemplateSource) &&
+		slices.ContainsFunc(u.Context, func(e analysis.Evidence) bool { return e.Kind == parse.PageCallKind })
 }
 
 func isTemplateSource(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }

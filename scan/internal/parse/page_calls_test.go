@@ -1,6 +1,7 @@
 package parse
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -13,7 +14,7 @@ func TestPageNames(t *testing.T) {
 	for text, want := range map[string]string{
 		"show": "show", "a/b.html": "a/b.html", "pkg:a/b.pt": "a/b.pt", "list.tpl": "list.tpl list/tpl", "songs.show": "songs.show songs/show",
 		"@Shop/a.twig": "@Shop/a.twig", " show ": "show", "_part": "_part", "user-list": "user-list",
-		"/login": "", "https://a.example/x": "", "no page here": "", "<b>x</b>": "", "x": "", "": "", "12.50": "", "a?b=1": "", "../secret": "", "a/../b": "a/../b",
+		"/login": "", "https://a.example/x": "", "no page here": "", "<b>x</b>": "", "x": "", "": "", "12.50": "", "./a/b.html": "a/b.html", "user:profile": "", "pkg:a/b": "", "a?b=1": "", "../secret": "", "a/../b": "a/../b",
 		strings.Repeat("a", maxPageName+1): "",
 	} {
 		if got := strings.Join(PageNames(text), " "); got != want {
@@ -47,6 +48,11 @@ func TestCalledPage(t *testing.T) {
 		"a page of a test from a test": {files: "tests/web/list.html", from: "tests/app.x", texts: "list", want: "tests/web/list.html tests/web"},
 		"a list of words":              {files: "data/list.txt=words", from: "app.x", texts: "list"},
 		"code alone":                   {files: "lib/list.php=code", from: "app.x", texts: "list"},
+		"data under a key":             {files: "conf/settings.xml=data", from: "app.x", texts: "settings"},
+		"a fixed page under a key":     {files: "public/help.html=plain", from: "app.x", texts: "help"},
+		"a fixed page by its file":     {files: "public/help.html=plain", from: "app.x", texts: "help.html", want: "public/help.html public"},
+		"a page of attributes":         {files: "web/slot.pt=attribute", from: "app.x", texts: "slot", want: "web/slot.pt web"},
+		"a page with code":             {files: "web/list.phtml=mixed", from: "app.x", texts: "list", want: "web/list.phtml web"},
 		"a program with markup":        {files: "web/list.jsx", from: "app.x", texts: "list"},
 		"a page and a program":         {files: "web/list.jsx web/list.html", from: "app.x", texts: "list"},
 	} {
@@ -54,7 +60,7 @@ func TestCalledPage(t *testing.T) {
 			files := map[string]string{}
 			for _, f := range strings.Fields(tt.files) {
 				file, kind, _ := strings.Cut(f, "=")
-				files[file] = map[string]string{"": "<p>{{ q }}</p>", "plain": "<p>Hello</p>", "words": "one\ntwo", "code": "<?php $a = '<p>' . f($q) . '</p>';"}[kind]
+				files[file] = map[string]string{"": "<p>{{ q }}</p>", "plain": "<p>Hello</p>", "words": "one\ntwo", "data": "<a><name>x</name></a>", "attribute": `<p tal:content="q">x</p>`, "mixed": "<p><?= $q ?></p>", "code": "<?php $a = '<p>' . f($q) . '</p>';"}[kind]
 			}
 			if tt.top == "" {
 				tt.top = "."
@@ -127,6 +133,9 @@ func TestPageRecorded(t *testing.T) {
 	if len(origins) != 2 || !origins[origin(1)] || !origins[origin(5)] || whole {
 		t.Errorf("%v %v", origins, whole)
 	}
+	if origins, whole = PageRecorded(nil, since, span("helper.x", 9), page, false); whole || len(origins) > 0 {
+		t.Error("the output of an unknown call hides its page")
+	}
 	if _, whole = PageRecorded(before, since, span("helper.x", 9), page, true); !whole {
 		t.Error("a record of the very call is not seen")
 	}
@@ -174,14 +183,90 @@ func TestValueOrigin(t *testing.T) {
 // TestPageSets: what was set before a place, on one object. A call that is read twice counts once.
 func TestPageSets(t *testing.T) {
 	var s PageSets[string]
-	s.Add("a", 10, PageValue[string]{"q", "old"})
-	s.Add("a", 10, PageValue[string]{"q", "new"})
-	s.Add("a", 20, PageValue[string]{"r", "late"})
-	s.Add("b", 5, PageValue[string]{"q", "other"})
-	if got := s.Before("a", 15); !slices.Equal(got, []PageValue[string]{{"q", "new"}}) {
+	s.Add("a", 10, PageValue[string]{Name: "q", Value: "old"})
+	s.Add("a", 10, PageValue[string]{Name: "q", Value: "new"})
+	s.Add("a", 20, PageValue[string]{Name: "r", Value: "late"})
+	s.Add("b", 5, PageValue[string]{Name: "q", Value: "other"})
+	if got := s.Before("a", 0, 15); !slices.Equal(got, []PageValue[string]{{Name: "q", Value: "new"}}) {
 		t.Error(got)
 	}
-	if got := s.Before("a", 30); len(got) != 2 {
+	if got := s.Before("a", 0, 30); len(got) != 2 {
 		t.Error(got)
+	}
+	if got := s.Before("a", 15, 30); len(got) != 1 || got[0].Name != "r" {
+		t.Errorf("set on the object that the variable had before: %v", got)
+	}
+}
+
+// TestJoinedPage: the fixed parts of a path that code puts together. A message or a key is no path.
+func TestJoinedPage(t *testing.T) {
+	for parts, want := range map[string]string{"web|list.ejs": "web/list.ejs", "/web/list.ejs": "web/list.ejs", "..|web/list.ejs": "web/list.ejs", "list": "", "": ""} {
+		if got := JoinedPage(strings.Split(parts, "|")); got != want {
+			t.Errorf("%q: %q, want %q", parts, got, want)
+		}
+	}
+}
+
+// TestSettlePageCalls: a value whose page call ends in another output has one record, that of the
+// output, with the page. The page call keeps what no output has.
+func TestSettlePageCalls(t *testing.T) {
+	at := func(kind string, line int) analysis.Evidence {
+		return analysis.Evidence{Kind: kind, Span: analysis.Span{File: "app.x", StartLine: line, StartByte: line, EndByte: line + 1}}
+	}
+	value := func(source int, through ...int) analysis.Dependency {
+		d := analysis.Dependency{Source: at("input_source", source)}
+		for _, line := range through {
+			d.Transfers = append(d.Transfers, at("call_argument_dependency", line))
+		}
+		return d
+	}
+	page := analysis.Evidence{Kind: analysis.TemplateSource, Span: analysis.Span{File: "list.html"}}
+	call := func(values ...analysis.Dependency) analysis.CandidateUse {
+		return analysis.CandidateUse{ID: "call", Kind: "xss_candidate", EntryID: "e", Sink: at(analysis.TemplateRender, 9), Dependencies: values, XSS: &analysis.XSSFacts{ContentType: "unknown", Protection: "unknown"}, Context: []analysis.Evidence{page, at("handler", 1)}}
+	}
+	output := func(entry, content, protection string, values ...analysis.Dependency) analysis.CandidateUse {
+		return analysis.CandidateUse{ID: "output", Kind: "xss_candidate", EntryID: entry, Sink: at("html_response", 10), Dependencies: values, XSS: &analysis.XSSFacts{ContentType: content, Protection: protection}}
+	}
+	known := call(value(1))
+	known.XSS = &analysis.XSSFacts{ContentType: "text/html", Protection: "unknown"}
+	cut := call(value(1))
+	cut.Gaps = []analysis.Gap{{Kind: analysis.PageSetupCut}}
+	own := output("e", "text/html", "unknown", value(1, 9))
+	own.Context = []analysis.Evidence{{Kind: analysis.TemplateSource, Span: analysis.Span{File: "layout.html"}}}
+	for name, tt := range map[string]struct {
+		uses []analysis.CandidateUse
+		want string // the records, with the number of values and of pages
+	}{
+		"one value":                 {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "unknown", value(1, 9))}, "output 1 1"},
+		"a known render":            {[]analysis.CandidateUse{known, output("e", "text/html", "unknown", value(1, 9))}, "output 1 1"},
+		"a value of its own":        {[]analysis.CandidateUse{call(value(1), value(2)), output("e", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 1"},
+		"past the call":             {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "unknown", value(1, 5))}, "call 1 1, output 1 0"},
+		"another entry":             {[]analysis.CandidateUse{call(value(1)), output("f", "text/html", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
+		"an unknown content type":   {[]analysis.CandidateUse{call(value(1)), output("e", "unknown", "unknown", value(1, 9))}, "call 1 1, output 1 0"},
+		"an output that escapes it": {[]analysis.CandidateUse{call(value(1)), output("e", "text/html", "encoded", value(1, 9))}, "output 1 0"},
+		"a page in a page":          {[]analysis.CandidateUse{call(value(1)), own}, "call 1 1, output 1 1"},
+		"a page that was cut":       {[]analysis.CandidateUse{cut, output("e", "text/html", "unknown", value(1, 9))}, "output 1 0"},
+	} {
+		report := &analysis.AnalysisReport{Uses: tt.uses}
+		settlePageCalls(report)
+		var got []string
+		for _, u := range report.Uses {
+			pages := 0
+			for _, e := range u.Context {
+				if name == "a known render" && e.Kind == PageCallKind {
+					t.Error("a known render is asked whether it is one")
+				}
+				if e.Kind == analysis.TemplateSource {
+					pages++
+				}
+				if u.ID == "output" && e.Kind == "handler" {
+					t.Errorf("%s: the output got evidence that is not about the page", name)
+				}
+			}
+			got = append(got, fmt.Sprintf("%s %d %d", u.ID, len(u.Dependencies), pages))
+		}
+		if strings.Join(got, ", ") != tt.want {
+			t.Errorf("%s: %q, want %q", name, got, tt.want)
+		}
 	}
 }

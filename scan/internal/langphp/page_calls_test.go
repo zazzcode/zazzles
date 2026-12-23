@@ -38,26 +38,34 @@ func pageCallTexts(t *testing.T, files map[string]string) (out []string, uses []
 // TestPageCallForms: each form gives one record, whatever the package is called.
 func TestPageCallForms(t *testing.T) {
 	for name, tt := range map[string]struct{ body, want string }{
-		"a function":                {"shown('list', ['q' => $_GET['q']]);", "shown('list', ['q' => $_GET['q']]) | web/list.tpl |"},
-		"a method":                  {"$p = new Pages(); $p->fill('list.tpl', ['q' => $_GET['q']]);", "$p->fill('list.tpl', ['q' => $_GET['q']]) | web/list.tpl |"},
-		"a static method":           {"Pages::fill('list', ['q' => $_GET['q']]);", "Pages::fill('list', ['q' => $_GET['q']]) | web/list.tpl |"},
-		"values in a variable":      {"$d = ['q' => $_GET['q']]; shown('list', $d);", "shown('list', $d) | web/list.tpl |"},
-		"compact":                   {"$q = $_GET['q']; $o = $_GET['o']; shown('list', compact('q', 'o'));", "shown('list', compact('q', 'o')) | web/list.tpl |"},
-		"a value alone":             {"shown('list', $_GET['q']);", "shown('list', $_GET['q']) | web/list.tpl |"},
-		"a page in the options":     {"shown(['page' => 'list', 'q' => $_GET['q']]);", "shown(['page' => 'list', 'q' => $_GET['q']]) | web/list.tpl |"},
-		"values set first":          {"$p = new Pages(); $p->put('q', $_GET['q']); $p->put('n', 1); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
-		"an array set first":        {"$p = new Pages(); $p->put(['q' => $_GET['q']]); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
-		"set in a branch":           {"$p = new Pages(); if ($_GET['a']) { $p->put('q', $_GET['q']); } $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
-		"the page named first":      {"$p = shown('list'); $p->with(['q' => $_GET['q']]);", "$p->with(['q' => $_GET['q']]) | web/list.tpl | s.php shown('list')"},
-		"a chain":                   {"shown('list')->with('n', 1)->with('q', $_GET['q']);", "shown('list')->with('n', 1)->with('q', $_GET['q']) | web/list.tpl | s.php shown('list')"},
-		"two pages for one object":  {"$p = shown('list'); $p = shown('mail'); $p->with(['q' => $_GET['q']]);", ""},
-		"set after the page":        {"$p = new Pages(); $p->end('list.tpl'); $p->put('q', $_GET['q']);", ""},
-		"set on another object":     {"$p = new Pages(); $o = new Pages(); $o->put('q', $_GET['q']); $p->end('list.tpl');", ""},
-		"a name the page never has": {"shown('list', ['other' => $_GET['q']]);", ""},
-		"no request value":          {"shown('list', ['q' => 'fixed']);", ""},
-		"an address":                {"shown('/list', ['q' => $_GET['q']]);", ""},
-		"no page of the name":       {"shown('missing', ['q' => $_GET['q']]);", ""},
-		"a function of PHP":         {"strpos($_GET['q'], 'list'); str_replace('list', '', $_GET['q']);", ""},
+		"a function":                  {"shown('list', ['q' => $_GET['q']]);", "shown('list', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"a method":                    {"$p = new Pages(); $p->fill('list.tpl', ['q' => $_GET['q']]);", "$p->fill('list.tpl', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"a static method":             {"Pages::fill('list', ['q' => $_GET['q']]);", "Pages::fill('list', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"values in a variable":        {"$d = ['q' => $_GET['q']]; shown('list', $d);", "shown('list', $d) | web/list.tpl |"},
+		"compact":                     {"$q = $_GET['q']; $o = $_GET['o']; shown('list', compact('q', 'o'));", "shown('list', compact('q', 'o')) | web/list.tpl |"},
+		"a value alone":               {"shown('list', $_GET);", "shown('list', $_GET) | web/list.tpl |"},
+		"an array made by writing":    {"$d['q'] = $_GET['q']; $d['o'] = $_GET['o']; shown('list', $d);", "shown('list', $d) | web/list.tpl |"},
+		"the object goes on":          {"$p = shown('list'); $p = $p->with('q', $_GET['q']);", "$p->with('q', $_GET['q']) | web/list.tpl | s.php shown('list')"},
+		"a path by a dot":             {"shown(__DIR__ . '/web/list.tpl', ['q' => $_GET['q']]);", "shown(__DIR__ . '/web/list.tpl', ['q' => $_GET['q']]) | web/list.tpl |"},
+		"a value named like the page": {"$p = new Pages(); $p->put('q', $_GET['q']); $p->put('list', $_GET['q']); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"a new object":                {"$p = new Pages(); $p->put('q', $_GET['q']); $p = new Pages(); $p->end('list.tpl');", ""},
+		"values by themselves":        {"shown('list', $_GET['q'], $_GET['n']);", ""},
+		"a cache":                     {"Pages::put('list', $_GET['q']); $p = new Pages(); $p->put('list', $_GET['q']);", ""},
+		"a key with a colon":          {"shown('user:list', ['q' => $_GET['q']]);", ""},
+		"a page in the options":       {"shown(['page' => 'list', 'q' => $_GET['q']]);", "shown(['page' => 'list', 'q' => $_GET['q']]) | web/list.tpl |"},
+		"values set first":            {"$p = new Pages(); $p->put('q', $_GET['q']); $p->put('n', 1); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"an array set first":          {"$p = new Pages(); $p->put(['q' => $_GET['q']]); $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"set in a branch":             {"$p = new Pages(); if ($_GET['a']) { $p->put('q', $_GET['q']); } $p->end('list.tpl');", "$p->end('list.tpl') | web/list.tpl |"},
+		"the page named first":        {"$p = shown('list'); $p->with(['q' => $_GET['q']]);", "$p->with(['q' => $_GET['q']]) | web/list.tpl | s.php shown('list')"},
+		"a chain":                     {"shown('list')->with('n', 1)->with('q', $_GET['q']);", "shown('list')->with('n', 1)->with('q', $_GET['q']) | web/list.tpl | s.php shown('list')"},
+		"two pages for one object":    {"$p = shown('list'); $p = shown('mail'); $p->with(['q' => $_GET['q']]);", ""},
+		"set after the page":          {"$p = new Pages(); $p->end('list.tpl'); $p->put('q', $_GET['q']);", ""},
+		"set on another object":       {"$p = new Pages(); $o = new Pages(); $o->put('q', $_GET['q']); $p->end('list.tpl');", ""},
+		"a name the page never has":   {"shown('list', ['other' => $_GET['q']]);", ""},
+		"no request value":            {"shown('list', ['q' => 'fixed']);", ""},
+		"an address":                  {"shown('/list', ['q' => $_GET['q']]);", ""},
+		"no page of the name":         {"shown('missing', ['q' => $_GET['q']]);", ""},
+		"a function of PHP":           {"strpos($_GET['q'], 'list'); str_replace('list', '', $_GET['q']);", ""},
 	} {
 		for _, pkg := range []string{"Smarty", "Illuminate\\Support", "Made\\Up"} {
 			t.Run(name+"/"+pkg, func(t *testing.T) {
@@ -73,7 +81,7 @@ func TestPageCallForms(t *testing.T) {
 					t.Errorf("%s %+v", u.Sink.Kind, x)
 				}
 				for _, d := range u.Dependencies {
-					if !strings.Contains(d.Source.Text, "'q'") {
+					if d.Source.Text != "$_GET" && !strings.Contains(d.Source.Text, "'q'") {
 						t.Errorf("a value under a name that the page never has: %s", d.Source.Text)
 					}
 				}
@@ -212,6 +220,42 @@ func TestPageCallOfAKnownRender(t *testing.T) {
 		}
 		if n != want {
 			t.Errorf("%s: %d records, want %d: %+v", values, n, want, r.Gaps)
+		}
+	}
+}
+
+// TestPageCallInAnOutput: the result of the call is what the response writes. The output has the one
+// record of the value, with the page and the call that names it.
+func TestPageCallInAnOutput(t *testing.T) {
+	for body, want := range map[string]string{
+		"echo shown('list', ['q' => $_GET['q']]);":              "web/list.tpl",
+		"$out = shown('list', ['q' => $_GET['q']]); echo $out;": "web/list.tpl",
+	} {
+		uses := phpAnalyze(t, phpFixture(t, map[string]string{"web/list.tpl": "<p>{$q}</p>", "s.php": "<?php\nuse function Made\\Up\\shown;\n" + body + "\n"}), "").Uses
+		uses = slices.DeleteFunc(uses, func(u analysis.CandidateUse) bool { return u.Kind != "xss_candidate" })
+		if len(uses) != 1 || uses[0].Sink.Kind == analysis.TemplateRender {
+			t.Errorf("%s: %+v", body, uses)
+			continue
+		}
+		page, _, _ := strings.Cut(pageShown(uses[0], analysis.TemplateSource), " ")
+		if page != want || !strings.Contains(pageShown(uses[0], parse.PageCallKind), "shown('list'") {
+			t.Errorf("%s: page %q, want %q", body, page, want)
+		}
+	}
+}
+
+// TestPageCallOfAKnownCall: a call that the reader knows and that is no render, such as a redirect to
+// a route with the name of a page, has no page.
+func TestPageCallOfAKnownCall(t *testing.T) {
+	for _, call := range []string{"$this->redirectToRoute('list', ['q' => $q])", "$this->json(['list', 'q' => $q])", "$this->redirect('list?q=' . $q)"} {
+		r := phpAnalyze(t, phpFixture(t, map[string]string{
+			"composer.json":            `{"require":{"symfony/framework-bundle":"^7.0","symfony/twig-bundle":"^7.0"},"autoload":{"psr-4":{"App\\\\":"src/"}}}`,
+			"templates/list.html.twig": "<p>{{ q|raw }}</p>",
+			"src/Controller/S.php":     "<?php\nnamespace App\\Controller;\nuse Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController;\nuse Symfony\\Component\\HttpFoundation\\{Request, Response};\nuse Symfony\\Component\\Routing\\Attribute\\Route;\nclass S extends AbstractController {\n  #[Route('/s')]\n  public function s(Request $request): Response { $q = $request->query->get('q'); return " + call + "; }\n}\n"}), "")
+		for _, u := range r.Uses {
+			if u.Kind == "xss_candidate" {
+				t.Errorf("%s: %s", call, u.Sink.Text)
+			}
 		}
 	}
 }

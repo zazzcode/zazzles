@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 func describeXSS(u analysis.CandidateUse, f *analysis.Finding) {
@@ -21,6 +22,10 @@ func describeXSS(u analysis.CandidateUse, f *analysis.Finding) {
 		return
 	}
 	x := u.XSS
+	if u.APIModel != nil && u.APIModel.ID == analysispacks.PageCallContract {
+		f.Title = "Possible page output needs review"
+		f.Summary = "A value from outside is handed to code that names a page of the project. It is not established that this code renders the page, nor what the page does with the value."
+	}
 	if hasGap(u, "render_options_unresolved") {
 		f.Title = "Escaped fields observed; request-controlled rendering options need review"
 		f.Summary = "The template escapes these field expressions, but the handler also forwards request-derived data as the complete rendering options object. That can affect template selection or engine options. Field escaping alone does not establish protection for this rendering flow."

@@ -22,6 +22,10 @@ import (
 //     report, where a poor practice of a scanner rule follows the same outcome.
 //
 // Nothing is Protected: what the package does was not read.
+//
+// An output that a page call feeds, as res.send(show('list', { q })), is asked the question of the
+// page call too, because its page answers for the value only when the call renders it. There
+// not_this_operation gives Review: the output itself is certain.
 
 const namedQuestion = analysispacks.NamedOperationQuestion
 
@@ -29,9 +33,21 @@ const namedQuestion = analysispacks.NamedOperationQuestion
 // the source around it already.
 const maxNamedCode = 400
 
-// namedOperation reports a record whose contract is known by a name only.
-func namedOperation(use analysis.CandidateUse) bool {
-	return use.APIModel != nil && analysispacks.NamedOperation(use.APIModel.ID)
+// namedOperation reports a record that is asked the question.
+func namedOperation(use analysis.CandidateUse) bool { return namedContract(use) != "" }
+
+// namedContract is the contract whose question a record is asked: its own when that is known by a
+// name only, or the one of a page call that feeds this output.
+func namedContract(use analysis.CandidateUse) string {
+	switch {
+	case use.APIModel == nil:
+		return ""
+	case analysispacks.NamedOperation(use.APIModel.ID):
+		return use.APIModel.ID
+	case pageOutput(use):
+		return analysispacks.PageCallContract
+	}
+	return ""
 }
 
 // withNamedQuestion adds the question and the code that it names to a finished request.
@@ -40,9 +56,9 @@ func (c *Client) withNamedQuestion(payload []byte, use analysis.CandidateUse) ([
 	if !namedOperation(use) {
 		return payload, nil
 	}
-	id := use.APIModel.ID
+	id := namedContract(use)
 	code := map[string]string{"at": fmt.Sprintf("%s:%d", use.Sink.Span.File, use.Sink.Span.StartLine), "code": shortText(use.Sink, maxNamedCode)}
-	if pageCall(use) {
+	if id == analysispacks.PageCallContract {
 		// The name of the page can stand in other code than the one that hands the values over.
 		for _, e := range use.Context {
 			if e.Kind == parse.PageCallKind {
@@ -110,8 +126,11 @@ func applyNamedOperation(use analysis.CandidateUse, a *analysis.Assessment) {
 	if !namedOperation(use) {
 		return
 	}
-	switch analysispacks.NamedOperationOutcome(use.APIModel.ID, *a) {
+	switch analysispacks.NamedOperationOutcome(namedContract(use), *a) {
 	case analysispacks.NamedOperationNotIt:
+		if pageOutput(use) {
+			break // the output stays one, and only its page is not known
+		}
 		a.FindingStatus, a.Protection = "not_applicable", "not_applicable"
 		a.Reason = "The named call is not this operation: the model answered that the code does not do what its name suggests."
 		return

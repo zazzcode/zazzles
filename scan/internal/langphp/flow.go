@@ -22,6 +22,7 @@ type phpBoundCallable struct {
 }
 
 type phpFlow struct {
+	rendered       uintptr // the call that renderTwig read last (page_calls.go)
 	configuredLogs *parse.ConfiguredLogging
 	set            *phpSet
 	module         *phpModule
@@ -431,6 +432,8 @@ func (f *phpFlow) assignValue(n, left *sitter.Node, v phpValue) phpValue {
 				}
 				updated = phpCombine(updated, v)
 				f.env[name] = updated
+			} else {
+				f.setElement(obj, left, key, v)
 			}
 		}
 	}

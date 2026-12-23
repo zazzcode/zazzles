@@ -1,0 +1,131 @@
+package parse
+
+import (
+	"slices"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// ScopeValues lists what the code of a function or a file assigns to each of its variables. A page
+// call asks for the call that made its object, so a scope is walked once and not for every call.
+type ScopeValues struct {
+	scopes map[scopePlace]map[string][]*sitter.Node
+}
+
+type scopePlace struct {
+	file       string
+	start, end uint
+}
+
+// Given returns the values that the scope assigns to a variable, in the order of the code. assigned
+// reads one node of the language: the variable and its value, or "" for any other node.
+func (s *ScopeValues) Given(file string, scope *sitter.Node, name string, assigned func(*sitter.Node) (string, *sitter.Node)) []*sitter.Node {
+	key := scopePlace{file, scope.StartByte(), scope.EndByte()}
+	names, known := s.scopes[key]
+	if !known {
+		names = map[string][]*sitter.Node{}
+		var walk func(*sitter.Node)
+		walk = func(n *sitter.Node) {
+			if variable, v := assigned(n); variable != "" && v != nil {
+				names[variable] = append(names[variable], v)
+			}
+			for i := uint(0); i < n.NamedChildCount(); i++ {
+				walk(n.NamedChild(i))
+			}
+		}
+		walk(scope)
+		if s.scopes == nil {
+			s.scopes = map[scopePlace]map[string][]*sitter.Node{}
+		}
+		s.scopes[key] = names
+	}
+	return names[name]
+}
+
+// LastBefore is the start of the last of these values before a place, or 0. What was set on the
+// object that the variable had before is not set on the new one.
+func LastBefore(given []*sitter.Node, at uint) (last uint) {
+	for _, v := range given {
+		if v.StartByte() < at {
+			last = max(last, v.StartByte())
+		}
+	}
+	return last
+}
+
+// pageOf are the kinds of evidence that say which page a call names and what sets the page up.
+var pageOf = []string{analysis.TemplateSource, analysis.TemplateSetting, "helper_definition", "package_import", PageCallKind}
+
+// settlePageCalls gives one value one record when the result of a page call reaches an output that
+// has its own record, as in res.send(show('list', { q })) or body = show(...); return body. The
+// output stands for the finding, because the response is certain there, and it gets the page: the
+// questions of the page call are then asked for the output. The page call keeps only
+// the values that no such output has. The rule reads the records alone, so it is the same for every
+// language.
+func settlePageCalls(report *analysis.AnalysisReport) {
+	gone := map[int]bool{}
+	for i := range report.Uses {
+		call := &report.Uses[i]
+		if call.Sink.Kind != analysis.TemplateRender || call.XSS == nil {
+			continue
+		}
+		written := ValueOrigins{}
+		for j := range report.Uses {
+			out := &report.Uses[j]
+			if i == j || gone[j] || out.Kind != "xss_candidate" || out.XSS == nil || out.EntryID != call.EntryID || out.InvocationContextID != call.InvocationContextID ||
+				out.XSS.ContentType == "unknown" || slices.ContainsFunc(out.Context, func(e analysis.Evidence) bool { return e.Kind == analysis.TemplateSource }) {
+				continue
+			}
+			through := ValueOrigins{}
+			for _, d := range out.Dependencies {
+				if out.Sink.Span == call.Sink.Span || slices.ContainsFunc(d.Transfers, func(t analysis.Evidence) bool { return t.Span == call.Sink.Span }) {
+					through.Add(d)
+				}
+			}
+			if !slices.ContainsFunc(call.Dependencies, through.Has) {
+				continue
+			}
+			for origin := range through {
+				written[origin] = true
+			}
+			// An output that escapes what the call gives needs no page, and a page whose setup a
+			// limit cut answers nothing.
+			if out.XSS.Protection == "unknown" && !slices.ContainsFunc(call.Gaps, func(g analysis.Gap) bool { return g.Kind == analysis.PageSetupCut }) {
+				showPage(out, call)
+			}
+		}
+		if len(written) == 0 {
+			continue
+		}
+		call.Dependencies = slices.DeleteFunc(slices.Clone(call.Dependencies), written.Has)
+		gone[i] = len(call.Dependencies) == 0
+	}
+	if len(gone) == 0 {
+		return
+	}
+	kept := report.Uses[:0:0]
+	for i, u := range report.Uses {
+		if !gone[i] {
+			kept = append(kept, u)
+		}
+	}
+	report.Uses = kept
+}
+
+// showPage adds the page of a call to the record of an output. The call is the code that names the
+// page, unless the reader knows it as a render: nobody has to ask whether it is one.
+func showPage(out, call *analysis.CandidateUse) {
+	context, shown := slices.Clone(out.Context), slices.Clone(call.Context)
+	if call.XSS.ContentType == "unknown" {
+		named := call.Sink
+		named.Kind = PageCallKind
+		shown = append(shown, named)
+	}
+	for _, e := range shown {
+		if slices.Contains(pageOf, e.Kind) && !slices.ContainsFunc(context, func(o analysis.Evidence) bool { return o.Kind == e.Kind && o.Span == e.Span }) {
+			context = append(context, e)
+		}
+	}
+	out.Context = context
+}

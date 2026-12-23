@@ -27,7 +27,7 @@ type PageTemplates struct {
 	plain  map[string]bool        // the answers of plainHTML
 	called map[pageKey][]string   // the answers of calledFiles
 	stems  map[string][]string    // the files by their last name, with each number of extensions
-	markup map[string]bool        // the answers of isPage
+	markup map[string]pageLook    // the answers of isPage
 	// declares has the folders that declare the packages of an application.
 	declares map[string]bool
 }
@@ -56,10 +56,8 @@ func (p *PageTemplates) list() []string {
 	p.listed, p.declares = true, map[string]bool{}
 	if p.inputs != nil {
 		if recorded := p.inputs.WalkPaths(); len(recorded) > 0 {
-			if len(recorded) <= maxPageFiles {
-				for _, rel := range slices.Sorted(maps.Keys(recorded)) {
-					p.addFile(rel, recorded[rel] == "file")
-				}
+			for _, rel := range slices.Sorted(maps.Keys(recorded)) { // read already, so no limit
+				p.addFile(rel, recorded[rel] == "file")
 			}
 			return p.files
 		}

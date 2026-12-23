@@ -21,11 +21,19 @@ import (
 //   - give the values with the names under which the page gets them: handed over by the call, set
 //     earlier on the same object, handed later to the object that the call made, or returned by
 //     the handler that the annotation is on;
-//   - leave out functions of the language and of its standard library: what they do is fixed;
+//   - leave out functions of the language and of its standard library, and methods of the objects
+//     that they give: what they do is fixed;
+//   - mark a value that the call gets by itself with Alone, unless it is a whole part of the
+//     request: set('user', name) hands one value to a key, and a page gets its values by names;
+//   - in a language whose calls cannot print, leave out a call whose result nobody uses and that
+//     gets nothing of the handler: it cannot reach the response;
+//   - ask ScopeValues for what made an object, and keep what is set on it in PageSets;
 //   - record an xss_candidate with the sink kind analysis.TemplateRender, the content type
 //     "unknown", the contract analysispacks.PageCallContract, the gap
 //     analysis.OperationFromNameGap, the evidence of Source, and the import or the code of what
 //     is called. Where the name stands in other code than the sink, that code is PageCallKind.
+//
+// AssembleXSSClaims then gives one record to a value whose page call ends in another output.
 //
 // The decision step asks whether the code renders the page (analysispacks/named_operation.go) and
 // what the page does with the value (judge/render_output.go). Neither needs a change.
@@ -49,18 +57,33 @@ var pageMarkup = regexp.MustCompile(`<[A-Za-z!/][^<>]*>`)
 var codeBlock = regexp.MustCompile(`(?s)<\?(?:php|=)?.*?(?:\?>|$)`)
 
 // PageNames returns the names that a text can mean as a page, the most literal one first:
-// 'a/b.html', then 'pkg:a/b.pt' without its package, then 'a.b' with folders.
+// 'a/b.html', then 'pkg:a/b.pt' without its package, then 'a.b' with folders. A text with a colon
+// and no extension is a key, such as 'user:profile'.
 func PageNames(text string) []string {
-	text = strings.TrimSpace(text)
+	text = strings.TrimPrefix(strings.TrimSpace(text), "./")
 	if len(text) < 2 || len(text) > maxPageName || !pageNameText.MatchString(text) || !pageNameLetter.MatchString(text) {
 		return nil
 	}
 	name := text[strings.LastIndexByte(text, ':')+1:]
+	if name != text && path.Ext(name) == "" {
+		return nil
+	}
 	out := []string{name}
 	if !strings.Contains(name, "/") && strings.Contains(name, ".") {
 		out = append(out, strings.ReplaceAll(name, ".", "/"))
 	}
 	return out
+}
+
+// JoinedPage is the text of a path that code puts together, such as path.join(root, 'web', 'a.html')
+// or __DIR__ . '/web/a.html', from its fixed parts in order. What stands before them is a folder. It
+// is "" without the extension of a file: other joined texts are messages and keys.
+func JoinedPage(parts []string) string {
+	text := strings.Trim(path.Clean("/"+strings.Join(parts, "/")), "/")
+	if path.Ext(text) == "" {
+		return ""
+	}
+	return text
 }
 
 // CanNamePage reports a text that can be the name of a page. It reads nothing.
@@ -143,7 +166,7 @@ func (p *PageTemplates) calledFiles(in PageSearch, name string) []string {
 	}
 	if len(fits) <= maxPageCandidates { // a name of so many files means no one of them
 		for _, file := range fits {
-			if p.isPage(file) {
+			if p.isPage(file, strings.HasSuffix("/"+file, "/"+name)) {
 				pages = append(pages, file)
 			}
 		}
@@ -170,22 +193,30 @@ func pageStem(file, name string) string {
 	}
 }
 
+// pageSign is a place where an engine writes a value: {x}, ${x}, #{x}, code in a page, or an
+// attribute of an engine such as tal:content.
+var pageSign = regexp.MustCompile(`\{[^\s{}][^{}\n]*\}|<\?|<[^<>]*\s[\w-]+:[\w-]+\s*=`)
+
+type pageLook struct{ markup, sign bool }
+
 // isPage reports a file with markup or a template tag outside of code. A file of code alone, a
-// list of words and a file of data are no pages, whatever their names are. The file is read once
-// and not kept.
-func (p *PageTemplates) isPage(file string) bool {
-	is, known := p.markup[file]
+// list of words and a file of data are no pages, whatever their names are. When the call does not
+// give the extension (whole), the file also needs a place that writes a value: 'settings' is a key
+// before it is the file settings.xml. The file is read once and not kept.
+func (p *PageTemplates) isPage(file string, whole bool) bool {
+	look, known := p.markup[file]
 	if !known {
 		if e, ok := p.texts.peekBounded(file, maxPageTemplate); ok {
 			rest := codeBlock.ReplaceAllString(e.Text, "")
-			is = pageMarkup.MatchString(rest) || templateTag.MatchString(rest)
+			tag := templateTag.MatchString(rest)
+			look = pageLook{markup: tag || pageMarkup.MatchString(rest), sign: tag || pageSign.MatchString(e.Text)}
 		}
 		if p.markup == nil {
-			p.markup = map[string]bool{}
+			p.markup = map[string]pageLook{}
 		}
-		p.markup[file] = is
+		p.markup[file] = look
 	}
-	return is
+	return look.markup && (whole || look.sign)
 }
 
 // PageUses reports that a shown part of a page uses the name under which a value is handed over.
@@ -237,8 +268,9 @@ func valueOrigin(d analysis.Dependency) string {
 
 // PageRecorded returns the origins of the values that another record already has: one of since,
 // the records that the call itself made, or one of before for an output of the same page. A value
-// gets no second record. whole reports a record of this very code, which stands alone: the call has
-// its output already, or it is another operation, as db.collection('songs').find(filter) is a query
+// gets no second record. An output that an unknown call has at its own place gets the page later
+// (settlePageCalls). whole reports a record of this very code, which stands alone: a known render has
+// its output already, or the call is another operation, as db.collection('songs').find(filter) is a query
 // and no use of the page songs. A render that the reader knows is a render whatever else it does, such
 // as reading a layout that the request names. A field without a check is no operation.
 func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templates []analysis.Evidence, known bool) (origins ValueOrigins, whole bool) {
@@ -256,8 +288,9 @@ func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templ
 		}
 	}
 	for _, u := range since {
-		whole = whole || u.Sink.Span == at && (u.Kind == "xss_candidate" || !known && u.Kind != "input_validation_candidate")
-		if u.Kind == "xss_candidate" {
+		output := u.Kind == "xss_candidate"
+		whole = whole || u.Sink.Span == at && output == known && u.Kind != "input_validation_candidate"
+		if output && (known || u.Sink.Span != at) {
 			note(u)
 		}
 	}
@@ -265,10 +298,12 @@ func PageRecorded(before, since []analysis.CandidateUse, at analysis.Span, templ
 }
 
 // PageValue is a value on its way to a page, under the name that the page gets it, or "" when that
-// is not known. V is the value of the reader.
+// is not known. Alone says that the call gets one value by itself, neither by a name nor as a whole
+// part of the request: no page can name it. V is the value of the reader.
 type PageValue[V any] struct {
 	Name  string
 	Value V
+	Alone bool
 }
 
 // PageSets keeps the values that calls set on an object, for a later call on the same object that
@@ -296,11 +331,11 @@ func (s *PageSets[V]) Add(object string, at uint, h PageValue[V]) {
 	s.sets[object] = append(list, pageSet[V]{at, h})
 }
 
-// Before returns the values that were set on the object before this place. One that a branch sets
-// counts too: it can reach the page.
-func (s *PageSets[V]) Before(object string, at uint) (out []PageValue[V]) {
+// Before returns the values that were set on the object before this place and after since, where its
+// variable got the object. One that a branch sets counts too: it can reach the page.
+func (s *PageSets[V]) Before(object string, since, at uint) (out []PageValue[V]) {
 	for _, h := range s.sets[object] {
-		if h.at < at {
+		if since <= h.at && h.at < at {
 			out = append(out, h.PageValue)
 		}
 	}

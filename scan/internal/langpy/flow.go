@@ -75,10 +75,8 @@ type pythonFlow struct {
 	// outputEscapes is set while a template output that escapes is recorded.
 	outputEscapes bool
 	// settledQuiet drops the records of such outputs: a template found by its name.
-	settledQuiet bool
-	templateUsed map[string]bool
-	// pageMade are the records of page calls of the statement that is read (page_calls.go).
-	pageMade      map[string]bool
+	settledQuiet  bool
+	templateUsed  map[string]bool
 	witnessValues map[uintptr]pythonValue
 	set           *pythonSet
 	module        *pythonModule

@@ -27,7 +27,9 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	before := len(f.report.Uses)
 	if ok, rest, unread := f.renderNamed(n); ok {
-		f.pageRest(n, unread, before)
+		if made := len(f.report.Uses); f.pageRest(n, unread, before) && len(f.report.Uses) > made {
+			rest = pyTransfer(rest, m.evidence("call_argument_dependency", n)) // an output of it gets the page
+		}
 		if len(rest.deps) > 0 {
 			// data that no read output writes goes on as through a call that is not read
 			return pyProtect(rest, "unknown")

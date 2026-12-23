@@ -88,7 +88,8 @@ type pythonSet struct {
 	// pages and pageSetups find the pages of render calls (page_templates.go).
 	pages      *parse.PageTemplates
 	pageSets   parse.PageSets[pythonValue]
-	handlers   map[string]bool // the functions of the known entries, for the page calls
+	given      parse.ScopeValues // what made the objects of page calls
+	handlers   map[string]bool   // the functions of the known entries, for the page calls
 	pageSetups map[bool]*pageSetup
 	// values is the collection of value uses, when it is asked for (value_uses.go).
 	values *pythonValues

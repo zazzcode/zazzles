@@ -154,36 +154,16 @@ func (o order) alternatives(text string) ([]alternative, bool) {
 func (o order) join(tokens []token) []alternative {
 	var out []alternative
 	var open alternative
-	started := false
+	var low, high token // the bounds of the open alternative
 	flush := func() {
-		if started {
+		if low.version != "" || high.version != "" {
 			out = append(out, open)
 		}
-		open, started = alternative{}, false
-	}
-	empty := func(a alternative) bool {
-		if a.low == "" || a.high == "" {
-			return false
-		}
-		high, highIn := a.high, a.highIn
-		if a.doubtful.after {
-			high, highIn = a.doubtful.version, true // "<= 2" means 2.0.0
-		}
-		n := o.compare(a.low, high)
-		return n > 0 || n == 0 && (a.lowOut || !highIn)
-	}
-	add := func(set func(*alternative) bool) {
-		next := open
-		if !set(&next) || empty(next) {
-			flush()
-			next = alternative{}
-			set(&next)
-		}
-		open, started = next, true
+		open, low, high = alternative{}, token{}, token{}
 	}
 	for i, t := range tokens {
 		operator := t.operator
-		if operator == "" && t.start != "" && t.start != t.version {
+		if operator == "" && t.isLine() {
 			flush()
 			out = append(out, alternative{low: t.start, high: t.end}) // a line such as 10.x
 			continue
@@ -201,28 +181,55 @@ func (o order) join(tokens []token) []alternative {
 				out = append(out, alternative{low: t.version, high: t.version, highIn: true, exact: true})
 			}
 		case ">", ">=":
-			add(func(a *alternative) bool {
-				free := a.low == ""
-				a.low, a.lowOut = t.version, operator == ">"
-				if t.end != "" && t.start != t.version {
-					a.low, a.lowOut, a.doubtful, a.doubtEnd = t.start, false, place{version: t.start}, t.end
-				}
-				return free
-			})
+			if low.version != "" || o.empty(t, high) {
+				flush()
+			}
+			low = t
+			open.low, open.lowOut = t.version, operator == ">"
+			if t.isLine() {
+				open.low, open.lowOut, open.doubtful, open.doubtEnd = t.start, false, place{version: t.start}, t.end
+			}
 		default:
-			add(func(a *alternative) bool {
-				free := a.high == ""
-				a.high, a.highIn = t.version, operator == "<="
-				if t.end != "" {
-					a.high, a.highIn, a.doubtEnd = t.end, false, t.end
-					a.doubtful = place{version: t.start, after: t.start == t.version}
-				}
-				return free
-			})
+			if high.version != "" || o.empty(low, t) {
+				flush()
+			}
+			high = t
+			open.high, open.highIn = t.version, operator == "<="
+			if t.end != "" {
+				open.high, open.highIn, open.doubtEnd = t.end, false, t.end
+				open.doubtful = place{version: t.start, after: t.start == t.version}
+			}
 		}
 	}
 	flush()
 	return out
+}
+
+// isLine reports a version with a wildcard or placeholder.
+func (t token) isLine() bool { return t.start != "" && t.start != t.version }
+
+// empty reports that no version lies between two bounds. A line such as 2.x stands for one of its
+// releases, the same in both bounds. "<= 2" means 2.0.0.
+func (o order) empty(low, high token) bool {
+	if low.version == "" || high.version == "" {
+		return false
+	}
+	lowOut, highIn := low.operator == ">", high.operator == "<="
+	if low.isLine() && high.isLine() && low.start == high.start && low.end == high.end {
+		return lowOut || !highIn
+	}
+	from, to := low.version, high.version
+	if high.isLine() {
+		to, highIn = high.end, false
+	}
+	if low.isLine() {
+		from = low.start
+		if first := strings.TrimSuffix(from, o.lowest); o.compare(first, to) == 0 {
+			from = first
+		}
+	}
+	n := o.compare(from, to)
+	return n > 0 || n == 0 && (lowOut || !highIn)
 }
 
 func cmpVersion(t token) string {

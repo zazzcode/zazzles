@@ -627,3 +627,32 @@ case made-up-64 python pkg
 entry pip | pkg | 2.8.0.dev0 | 2.8.0
   2.8.0.dev0 affected 2.8.0
   2.8.0 clear -
+
+# Nothing lies between the bounds around one line, so they are two ranges.
+case made-up-65 npm pkg
+entry npm | pkg | <1.5.x, >1.5.x | 
+  1.4.0 affected -
+  1.5.3 undecided -
+  1.6.0 affected -
+case made-up-66 npm pkg
+entry npm | pkg | <2.0.0, >=2.x | 
+  1.0.0 affected -
+  2.1.0 undecided -
+  3.0.0 affected -
+case made-up-67 python pkg
+entry pip | pkg | <=2, >2.x | 
+  1.0.0 affected -
+  2.1.0 undecided -
+  3.0.0 affected -
+
+# A placeholder can lie above a version of its own line.
+case made-up-68 npm pkg
+entry npm | pkg | >=16.3.1 <16.3.? | 
+  16.2.0 clear -
+  16.3.2 undecided -
+  16.4.0 clear -
+case made-up-69 npm pkg
+entry npm | pkg | >=2.0.? <2.x | 
+  1.0.0 clear -
+  2.5.0 undecided -
+  3.0.0 clear -

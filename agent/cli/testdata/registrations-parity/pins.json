@@ -61,14 +61,14 @@
   },
   "operation-function/capture-ts packet v2 entries": {
     "exit": 0,
-    "stdout_bytes": 227240,
-    "stdout_sha256": "24daa18ff94996b8523153600ed9542d814a3aebebad51cea8e51ee32eb7b2fd",
+    "stdout_bytes": 227252,
+    "stdout_sha256": "15fdd24c541942a37b2ddb7b987a2d1437698a4d68f21e601b0bd9169ca9f296",
     "stderr": ""
   },
   "operation-function/capture-ts packet v2 work": {
     "exit": 0,
-    "stdout_bytes": 226220,
-    "stdout_sha256": "ca4a155fe3ea6572ff31388b855af7c8ed8291725405548f4ca688b302576c78",
+    "stdout_bytes": 226232,
+    "stdout_sha256": "a37c0e669918c93ce6d24510f4ce9f59a01b2aaa85dd7c9965a5ba65bf7abefb",
     "stderr": ""
   },
   "reference/after inspect": {

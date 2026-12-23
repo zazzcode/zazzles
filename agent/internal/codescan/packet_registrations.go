@@ -29,7 +29,7 @@ var registrationRowNotes = []string{
 	"To test a repair inside a registered function, find a request that runs the weak line, not only the function: read the conditions before that line in the code " +
 		"(the item's evidence names those that the scan recorded and can lack one), then the registration line and the framework's own code. " +
 		"Where the application can run, send the same request before and after the repair and compare the effect.",
-	"That proves the repair for this request only: the other conditions, registration lines and callers still need their check. " +
+	"One such request proves the repair for that request only: the other conditions, registration lines and callers still need their check. " +
 		"Finding no such request does not show that the code is unreachable.",
 }
 

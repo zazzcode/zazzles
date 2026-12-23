@@ -22,7 +22,7 @@ var registrationRowNotes = []string{
 	"To test a repair inside a registered function, find a request that runs the weak line, not only the function: read the conditions before that line in the code (the item's evidence " +
 		"names those that the scan recorded and can lack one), then the registration line and the framework's own code. Where the application can run, send the same request before and " +
 		"after the repair and compare the effect.",
-	"That proves the repair for this request only: the other conditions, registration lines and callers still need their check. Finding no such request does not show that the code is " +
+	"One such request proves the repair for that request only: the other conditions, registration lines and callers still need their check. Finding no such request does not show that the code is " +
 		"unreachable.",
 }
 
@@ -187,6 +187,9 @@ type registrationCorpusCase struct {
 	Definitions []struct {
 		Row struct {
 			ID       string         `json:"id"`
+			Path     string         `json:"path"`
+			Start    float64        `json:"start_line"`
+			End      float64        `json:"end_line"`
 			Own      float64        `json:"entries_own_lines"`
 			OnObject float64        `json:"entries_on_object"`
 			Outcomes map[string]any `json:"outcomes"`
@@ -232,7 +235,7 @@ func TestPacketV2RegistrationsOfCaptures(t *testing.T) {
 			checkRegistrationCapture(t, c, report, kinds)
 		}
 	}
-	if seen != 10 || kinds["registered"] == 0 || kinds["shared_function"] == 0 {
+	if seen != 10 || kinds["registered"] == 0 || kinds["shared_function"] == 0 || kinds["card inside another definition"] == 0 {
 		t.Errorf("%d captures with the place kinds %v", seen, kinds)
 	}
 }
@@ -257,6 +260,37 @@ func checkRegistrationCapture(t *testing.T, c registrationCorpusCase, report map
 	for _, p := range tableRows(byWork, "packets") {
 		if textOf(p["registered_in"]) != c.In[p["use_id"].(string)] {
 			t.Errorf("%s: the item %v stands in %v, the corpus says %q", c.Capture, p["use_id"], p["registered_in"], c.In[p["use_id"].(string)])
+		}
+	}
+	// A selected entry has the list of its lines, an entry that is only context has none.
+	selected := map[string]bool{}
+	for _, p := range tableRows(byWork, "packets") {
+		selected[p["entry_id"].(string)] = true
+	}
+	for _, e := range tableRows(byWork, "entries") {
+		if (e["registration_ids"] != nil) != selected[e["id"].(string)] {
+			t.Errorf("%s: the entry %v, selected %v, has registration_ids %v", c.Capture, e["id"], selected[e["id"].(string)], e["registration_ids"])
+		}
+	}
+	// A card stands in the smallest definition around its function.
+	functions := rowsBy(byWork, "functions", "id")
+	for _, card := range tableRows(byWork, "cards") {
+		f := functions[textOf(card["function_id"])]
+		if f == nil {
+			continue
+		}
+		at := byWork["locations"].([]any)[int(f["location"].(float64))].(map[string]any)
+		want, lines := "", 0.0
+		for _, d := range c.Definitions {
+			if r := d.Row; r.Path == at["path"] && r.Start <= at["start_line"].(float64) && at["end_line"].(float64) <= r.End && (want == "" || r.End-r.Start < lines) {
+				want, lines = r.ID, r.End-r.Start
+			}
+		}
+		if textOf(card["registered_in"]) != want {
+			t.Errorf("%s: the card of %v stands in %v, not %q", c.Capture, f["name"], card["registered_in"], want)
+		}
+		if want != "" && want != card["function_id"] {
+			kinds["card inside another definition"]++
 		}
 	}
 	// A card is called registered as the page calls it: by the definitions of its problems.
@@ -328,6 +362,69 @@ func checkRegistrationCapture(t *testing.T, c registrationCorpusCase, report map
 				t.Errorf("%s: the object %v has %d entries by name and line, the page %+v", c.Capture, row, len(lines), o)
 			}
 		}
+	}
+}
+
+// TestPacketV2RegistrationItems is 07.8 for an item: its card is called registered only when
+// a line does more than name the function, which could be a base class, and an entry that is
+// only context does not say that no line names it.
+func TestPacketV2RegistrationItems(t *testing.T) {
+	t.Parallel()
+	report := registrationReport(t, "blocks")
+	find := func(report map[string]any) (doc, card map[string]any) {
+		dir := writeScanPair(t, scanJSON(t, report), nil)
+		for _, work := range sortedValues(intakeWorkIDs(t, dir)) {
+			doc := askPacketV2(t, dir, "work_ids", work)
+			for _, c := range tableRows(doc, "cards") {
+				if c["registered_in"] != nil && c["entries_total"].(float64) > 1 && len(tableRows(doc, "entries")) > 1 {
+					return doc, c
+				}
+			}
+		}
+		t.Fatal("no card of a registered function with two entries")
+		return nil, nil
+	}
+	kind := func(doc, card map[string]any) any {
+		return rowsBy(doc, "repair_order", "id")[card["id"].(string)]["place_kind"]
+	}
+	doc, card := find(report)
+	entry := tableRows(doc, "packets")[0]["entry_id"]
+	for _, e := range tableRows(doc, "entries") {
+		if (e["registration_ids"] != nil) != (e["id"] == entry) {
+			t.Errorf("the entry %v has registration_ids %v beside the selected %v", e["id"], e["registration_ids"], entry)
+		}
+	}
+	if kind(doc, card) != "registered" {
+		t.Errorf("the card is %v", kind(doc, card))
+	}
+	shared := report["shared_code"].(map[string]any)
+	for _, g := range tableRows(shared, "registrations") {
+		g["object_id"], g["object_tie"], g["placement"], g["site_kind"] = nil, "none", nil, "value"
+	}
+	shared["objects"] = []any{}
+	if doc, card = find(report); kind(doc, card) != "shared_function" {
+		t.Errorf("a function that lines only name is %v", kind(doc, card))
+	}
+}
+
+// TestPacketV2RegistrationObjects lists the objects that an entry's object is handed to, and
+// those that these are handed to.
+func TestPacketV2RegistrationObjects(t *testing.T) {
+	t.Parallel()
+	report := registrationReport(t, "inline")
+	objects := tableRows(report["shared_code"].(map[string]any), "objects")
+	const line = "node/server.js:12-12@0-9"
+	hand := func(to map[string]any) []any { return []any{map[string]any{"object_id": to["id"], "line": line}} }
+	objects[0]["handed_to"], objects[1]["handed_to"], objects[2]["handed_to"] = hand(objects[1]), hand(objects[2]), hand(objects[0])
+	doc := askPacketV2(t, writeScanPair(t, scanJSON(t, report), nil), "entry_ids", stringList(objects[0]["entry_ids"])[0])
+	rows := rowsBy(doc, "objects", "id")
+	for _, o := range objects[:3] {
+		if rows[o["id"].(string)] == nil {
+			t.Errorf("the object %v is not listed", o["id"])
+		}
+	}
+	if len(rows) != 3 {
+		t.Errorf("%d objects, not 3", len(rows))
 	}
 }
 

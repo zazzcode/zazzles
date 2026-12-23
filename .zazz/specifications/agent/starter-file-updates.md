@@ -9,8 +9,10 @@ The installer kept an outdated starter file without a word, so a project worked 
 - A starter file whose text equals an earlier starter text is replaced by the current one, and the installer prints `update`
   with its path. "Earlier" is every text that the integration branch has had. `agent/install/starters.sha256` lists their
   digests, the current one included; a test fails when a starter changes and its new digest is not added.
-- Every other file that differs is never overwritten. The installer prints `keep` with its path and the reason.
-- A dry run prints the same and writes nothing. A file that changes between check and write stops the installation.
+- Every other file that differs is never overwritten. The installer prints `keep` with its path and the reason, also for a
+  file that cannot be compared, such as one with a second hard link.
+- A dry run prints the same and writes nothing. A file that changes between check and write stops the installation, and the
+  error names the files that were already renewed.
 - The project's list of sensitive fields is only kept and named: its text is generated, so earlier texts are not listed.
 
 ## 2. Container images
@@ -28,7 +30,7 @@ to report it in the pull request. The limit and the behavior stay.
 
 | AC | Case | Proof |
 |---|---|---|
-| 1 | Earlier text: updated and named. Edited text: kept and named. Current text: no message. Dry run: nothing written | `TestStarterUpdates` |
+| 1 | Earlier text: updated and named. Edited text: kept and named. Current text: no message. Dry run: nothing written | `TestStarterUpdates`, `TestStarterThatCannotBeComparedIsKept`, `TestStarterChangedDuringUpdate`, `TestRenewedIndexNeedsNoReview` |
 | 2 | The digest of each current starter is in the list | `TestStarterTextsAreListed` |
 | 3 | The guide has the lines and the check | Read |
 | 4 | The message names the next step and the pull request | `store_test.go` |

@@ -41,6 +41,66 @@ func TestStarterUpdates(t *testing.T) {
 	assertContents(t, target, moved, old)
 }
 
+// A new standard beside an index that was renewed with it needs no review of the routes.
+func TestRenewedIndexNeedsNoReview(t *testing.T) {
+	source, target := fixtureSource(t), fixtureTarget(t)
+	invoke(t, source, target, "install", "--detected")
+	const old, index, added = "# Earlier index\n", ".zazzles/standards/index.yaml", ".zazzles/standards/text-output.md"
+	saved := starterTexts
+	starterTexts += digest([]byte(old)) + "  standards/index.yaml\n"
+	t.Cleanup(func() { starterTexts = saved })
+	writeFixture(t, target, index, old, 0o644)
+	if err := os.Remove(filepath.Join(target, added)); err != nil {
+		t.Fatal(err)
+	}
+	out := invoke(t, source, target, "install", "--detected")
+	requirePhrases(t, "output", out, "add "+added, "update "+index)
+	if strings.Contains(out, "review routes") {
+		t.Errorf("asks to review a current index:\n%s", out)
+	}
+}
+
+// A file that cannot be compared stays and is named. It does not stop the installation.
+func TestStarterThatCannotBeComparedIsKept(t *testing.T) {
+	source, target := fixtureSource(t), fixtureTarget(t)
+	invoke(t, source, target, "install", "--detected")
+	const linked = ".zazzles/standards/text-output.md"
+	writeFixture(t, target, linked, "# Our own rules\n", 0o644)
+	if err := os.Link(filepath.Join(target, linked), filepath.Join(target, "second-name.md")); err != nil {
+		t.Fatal(err)
+	}
+	requirePhrases(t, "output", invoke(t, source, target, "install", "--detected"), "keep "+linked+": it cannot be compared: ")
+	assertContents(t, target, linked, "# Our own rules\n")
+}
+
+// A file that changes between check and write stays, and the error names what was renewed before.
+func TestStarterChangedDuringUpdate(t *testing.T) {
+	source, dir := fixtureSource(t), fixtureTarget(t)
+	invoke(t, source, dir, "install", "--detected")
+	const old, first, second = "# Earlier starter\n", ".zazzles/standards/input-validation.md", ".zazzles/standards/text-output.md"
+	saved := starterTexts
+	starterTexts += digest([]byte(old)) + "  standards/input-validation.md\n" + digest([]byte(old)) + "  standards/text-output.md\n"
+	t.Cleanup(func() { starterTexts = saved })
+	writeFixture(t, dir, first, old, 0o644)
+	writeFixture(t, dir, second, old, 0o644)
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	at := target{root: root}
+	plan, err := at.planStarters()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, dir, second, "# Edited meanwhile\n", 0o644)
+	err = plan.seed(at)
+	if err == nil || !strings.Contains(err.Error(), second) || !strings.Contains(err.Error(), "already updated: "+first) {
+		t.Fatalf("error = %v", err)
+	}
+	assertContents(t, dir, second, "# Edited meanwhile\n")
+}
+
 // Earlier texts are known only when each new text is added to the list with the change.
 func TestStarterTextsAreListed(t *testing.T) {
 	for _, s := range starters {

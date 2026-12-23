@@ -164,6 +164,39 @@ func (b bundle) attachSupport(f *model.Findings, companion []byte) error {
 	return nil
 }
 
+// recordSupport returns the lookup for the records of dependencies.jsonl, nil without a saved
+// snapshot. It reads each project's lockfile once.
+func (b bundle) recordSupport(f model.Findings) func(int, string, string, string) model.Support {
+	if b.support == nil {
+		return nil
+	}
+	at, err := time.Parse(time.RFC3339Nano, b.Manifest.SupportDates.AssessedAt)
+	if err != nil {
+		return nil
+	}
+	lists := map[int]*supportList{}
+	return func(project int, location, name, version string) model.Support {
+		l := lists[project]
+		if l == nil {
+			// Every scope: a record can stand outside the scope of the findings.
+			l = &supportList{bundle: b, index: project, project: f.Projects[project], at: at, byLocation: map[string]int{}}
+			l.collect()
+			lists[project] = l
+		}
+		row, found := l.byLocation[location]
+		if !found {
+			row = slices.IndexFunc(l.rows, func(r supportRow) bool { return r.Name == name && r.Version == "" })
+		}
+		if row < 0 {
+			return model.Support{Status: model.SupportUnknown, Reason: model.SupportNotPinned}
+		}
+		if version == "" {
+			return l.lookup(&l.rows[row], l.rows[row].Version, l.rows[row].release)
+		}
+		return l.lookup(&l.rows[row], version, true)
+	}
+}
+
 // supportRow is a direct dependency before its dates are looked up.
 type supportRow struct {
 	model.PackageSupport

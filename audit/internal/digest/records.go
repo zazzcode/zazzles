@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 // reasonIntroducesAffected is the alternative reason of a projected release that introduces
@@ -79,12 +80,38 @@ func (b *projectBuilder) records() ([]Record, string) {
 	if b.dropped > 0 && len(out) > 0 {
 		out[0].Notes = sortedNotes(appendUnique(out[0].Notes, NoteStepsDropped))
 	}
+	b.addSupport(out)
 	for i := range out {
 		if !fitRecord(&out[i]) {
 			return nil, "record " + out[i].ID + " exceeds the dependency record size limits after every cap"
 		}
 	}
 	return out, ""
+}
+
+// addSupport adds the support dates to the finished dependency records, so they decide nothing.
+func (b *projectBuilder) addSupport(records []Record) {
+	if b.in.Support == nil {
+		return
+	}
+	for i := range records {
+		rec := &records[i]
+		if rec.Kind != KindDependency {
+			continue
+		}
+		s := b.deps[rec.ID].subject
+		lookup := func(version string) *model.Support {
+			found := b.in.Support(b.index, s.location, s.name, version)
+			return &found
+		}
+		rec.Support = &RecordSupport{Installed: lookup("")}
+		if rec.Target != nil {
+			rec.Support.Target = lookup(rec.Target.Version)
+		}
+		for n := range rec.Alternatives {
+			rec.Alternatives[n].Support = lookup(rec.Alternatives[n].Target)
+		}
+	}
 }
 
 var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteNoWithinLineCandidate,

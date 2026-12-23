@@ -11,9 +11,9 @@
 `ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
 per line, each valid against
 [`zazzles.audit.dependency.v1.schema.json`](../schema/zazzles.audit.dependency.v1.schema.json).
-A record has a 4,096-byte budget for fields other than the workspace member lists.
+A record has a 4,096-byte budget for fields other than the workspace member lists and the support dates.
 `other_members`, `clears.members`, `leaves.members` and `group.members` can extend the
-whole line to 64 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
+whole line to 64 KiB, and the support dates can add at most 8 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
 records by ID, then `residual-group` records by ID.
 
 Records describe installed copies, which npm, pnpm and Yarn graphs give. A Yarn copy is one
@@ -27,7 +27,7 @@ A Composer or Python project has no copy rows: the digest marks its copies not c
 
 | Kind | ID | Kind-specific object |
 | --- | --- | --- |
-| `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
+| `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `support`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
 | `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `recommended_reason`, `fallback`, `fallback_eol`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
 | `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
@@ -54,6 +54,7 @@ Action records can also include `other_members` when a workspace selection appli
 | `clears` | `copies`, `by_band`, `via`, `refs`, `more`, `members` |
 | `leaves` | `copies`, `by_band`, `by_reason`, `groups`, `groups_more`, `refs`, `more`, `members` |
 | `basis` | `plan`, `step` or `usage` |
+| `support` | `installed`, and `target` when the record has one; each entry of `alternatives` has its own `support`. The fields are those of the [support dates](../findings-schema.md#support-dates) in `findings.json`. Without `support`, the bundle did not record the dates |
 
 ### Reading shortened records
 

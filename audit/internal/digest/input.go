@@ -24,6 +24,10 @@ type Input struct {
 	// candidate inputs (facts.ExplainControllerTrial), returning the covered locations. It is
 	// nil, or returns false, when the candidate inputs are absent.
 	Trial func(project int, controller, target string) ([]string, bool)
+	// Support looks up the support of a declared dependency's version line: of the installed
+	// version when version is empty, else of that version of the same package. nil when the
+	// bundle did not record support dates.
+	Support func(project int, location, name, version string) model.Support
 	// RuntimeLines lists, per runtime name, the lines of the bundle's runtime schedule released
 	// at the assessment time (freshness.Snapshot.Lines), in line order.
 	RuntimeLines map[string][]string

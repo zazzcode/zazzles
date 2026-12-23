@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	pythonparse "github.com/zazzcode/zazzles/audit/internal/parse/python"
@@ -219,7 +220,10 @@ func TestSupportChangesNoTarget(t *testing.T) {
 	if !bytes.Equal(withoutSupport(t, out), withoutSupport(t, other)) {
 		t.Error("the dates changed another part of findings.json")
 	}
-	for _, name := range []string{companionName, dependenciesName, candidateInputsPath} {
+	if !bytes.Equal(recordsWithoutSupport(t, out), recordsWithoutSupport(t, other)) {
+		t.Error("the dates changed another part of dependencies.jsonl")
+	}
+	for _, name := range []string{companionName, candidateInputsPath} {
 		if !bytes.Equal(get(t, filepath.Join(out, name)), get(t, filepath.Join(other, name))) {
 			t.Errorf("the dates changed %s", name)
 		}
@@ -235,6 +239,25 @@ func TestSupportChangesNoTarget(t *testing.T) {
 		!bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
 		t.Error("the recommendations differ without support dates")
 	}
+}
+
+func recordsWithoutSupport(t *testing.T, out string) []byte {
+	t.Helper()
+	records, err := depdigest.Decode(get(t, filepath.Join(out, dependenciesName)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range records {
+		records[i].Support = nil
+		for n := range records[i].Alternatives {
+			records[i].Alternatives[n].Support = nil
+		}
+	}
+	data, err := depdigest.Encode(records)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
 }
 
 // dropSupportDates turns a bundle into one of an earlier build.
@@ -629,5 +652,45 @@ func TestKnownPinLines(t *testing.T) {
 		if knownPinLines([]byte("requests==2.32.3\n"+line+"\n")) != want {
 			t.Errorf("%q: want %v", line, want)
 		}
+	}
+}
+
+// supportRecord returns a record of a run's dependencies.jsonl.
+func supportRecord(t *testing.T, out, id string) depdigest.Record {
+	t.Helper()
+	records, err := depdigest.Decode(get(t, filepath.Join(out, dependenciesName)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range records {
+		if r.ID == id {
+			return r
+		}
+	}
+	t.Fatalf("no record %s", id)
+	return depdigest.Record{}
+}
+
+func TestSupportRecords(t *testing.T) {
+	var asked []string
+	out := supportRun(t, supportTarget(t), &asked)
+	next := supportRecord(t, out, "dep:package.json:next")
+	if next.Support == nil || next.Support.Installed.Until != "2024-12-21" || next.Support.Installed.Status != "ended" ||
+		next.Support.Target == nil || next.Target.Version != "15.5.31" || next.Support.Target.Until != "2027-01-31" || next.Support.Target.Status != "ending" {
+		t.Errorf("next: %+v", next.Support)
+	}
+	if got := supportRecord(t, out, "dep:package.json:mongodb").Support; got == nil || got.Installed.Reason != "no_policy" {
+		t.Errorf("mongodb: %+v", got)
+	}
+	replay := filepath.Join(t.TempDir(), "replay")
+	expect(t, 0, supportEnv(supportTime.AddDate(5, 0, 0)), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if !bytes.Equal(get(t, filepath.Join(out, dependenciesName)), get(t, filepath.Join(replay, dependenciesName))) {
+		t.Error("the replay wrote other records")
+	}
+	dropSupportDates(t, out)
+	old := filepath.Join(t.TempDir(), "old")
+	expect(t, 0, supportEnv(supportTime), "ingest", "--raw", filepath.Join(out, "raw"), "--out", old)
+	if bytes.Contains(get(t, filepath.Join(old, dependenciesName)), []byte(`"support"`)) {
+		t.Error("records of a bundle without support dates have them")
 	}
 }

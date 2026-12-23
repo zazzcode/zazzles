@@ -145,7 +145,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 		writeCommands(&b, v, c)
 	}
 	writeSets(&b, views, c)
-	writeLeftOpen(&b, views, c)
+	writeLeftOpen(&b, h, views, c)
 	h.Publisher.write(&b, c.publisher)
 	w("## Not shown\n\n")
 	if len(applied) == 0 {

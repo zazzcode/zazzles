@@ -110,6 +110,17 @@ func NewPublisherText(f model.Findings) PublisherText {
 	return t
 }
 
+// Note follows a sentence that would read as clean. It is empty after a complete check.
+func (t PublisherText) Note() string {
+	switch {
+	case !t.Asked:
+		return "The packages' own publishers were not asked."
+	case !t.Complete:
+		return "The check with the packages' own publishers is not complete."
+	}
+	return ""
+}
+
 func publisherTime(value string) string {
 	when, err := time.Parse(time.RFC3339Nano, value)
 	if err != nil {
@@ -262,6 +273,13 @@ func publisherFix(l model.Library) string {
 	return text
 }
 
+// Section is the section of a summary without a digest.
+func (t PublisherText) Section() string {
+	var b strings.Builder
+	t.write(&b, false)
+	return b.String()
+}
+
 // write writes the section of digest.md and summary.md. Collapsed, it keeps the counts.
 func (t PublisherText) write(b *strings.Builder, collapsed bool) {
 	if !t.Asked {
@@ -298,7 +316,7 @@ func (t PublisherText) write(b *strings.Builder, collapsed bool) {
 	}
 	for i, u := range t.Undecided {
 		if i == publisherRowsShown {
-			line(quantity(len(t.Undecided)-i, "more undecided match") + " in `report.html`.")
+			line(fmt.Sprintf("%d more undecided in", len(t.Undecided)-i) + " `report.html`.")
 			break
 		}
 		line("Undecided. " + span(u.Package) + " " + span(u.Version) + " in " + span(u.Project) + ": the text of " + publisherLink(u.Severity, u.ID, u.URL) +

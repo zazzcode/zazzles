@@ -41,7 +41,7 @@
 {{with .Rows.Rest}}<label class="more-label" for="actions-{{$p}}-more">{{quantity (len .) "more row"}}</label>{{end}}
 {{end}}{{else}}<p>No action table: the digest was not written for this bundle.</p>{{end}}</section>
 <section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
-{{if .LeftNone}}<p>Nothing is left open.</p>{{else if .Present}}
+{{if .LeftNone}}<p>{{with publisherNote $.Findings}}No affected copy is left open. {{.}} See <a href="#publisher-check">Publisher advisories</a>.{{else}}Nothing is left open.{{end}}</p>{{else if .Present}}
 {{if .Left.Shown}}{{if .Left.Rest}}<input type="checkbox" class="more-toggle" id="left-more">{{end}}<div class="scroll"><table class="left-table"><thead><tr><th>ID</th><th>Kind</th><th>Left copies</th><th>Controllers</th><th>Copies</th><th>Worst band</th><th>Scope</th><th>Route</th></tr></thead>
 {{range .Left.Shown}}{{template "leftRow" .}}{{end}}{{range .Left.Rest}}{{template "leftRow" .}}{{end}}</table></div>
 {{with .Left.Rest}}<label class="more-label" for="left-more">{{quantity (len .) "more line"}}</label>{{end}}
@@ -71,7 +71,7 @@
 <p class="sub">Advisories by severity · {{template "counts" .Counts}}</p>
 {{$id := printf "dependencies-%d-%s" $i .Scope}}
 {{template "dependencyTable" (table $i $id .Libraries)}}
-{{else}}<p class="sub">{{if eq $p.Status "audited"}}No vulnerable dependencies found in this scope.{{with publisherNote $.Findings}} {{.}} <a href="#publisher-check">Publisher advisories</a>.{{end}}{{else}}No findings from completed inputs in this scope.{{end}}</p>{{end}}
+{{else}}<p class="sub">{{if eq $p.Status "audited"}}No vulnerable dependencies found in this scope.{{with publisherNote $.Findings}} {{.}} See <a href="#publisher-check">Publisher advisories</a>.{{end}}{{else}}No findings from completed inputs in this scope.{{end}}</p>{{end}}
 </section>{{end}}
 {{with abandoned $p.Libraries}}
 <section class="dependency-group" aria-labelledby="abandoned-{{$i}}"><h4 class="dependency-heading" id="abandoned-{{$i}}" data-category="abandoned-package">Abandoned packages</h4>
@@ -328,7 +328,7 @@
 {{define "publisherNames"}}{{range $i, $n := .}}{{if $i}}, {{end}}<code>{{$n}}</code>{{end}}{{end -}}
 {{define "publisherCheck"}}<h3 id="publisher-check">Publisher advisories</h3><p>{{.Verdict}}</p>{{if .Asked}}<p>{{.Condition}}</p>
 {{with .NotChecked}}<h4>Not checked</h4><ul>{{range .}}<li>{{.Reason}} ({{len .Names}}): {{$names := capStrings .Names}}{{template "publisherNames" $names.Shown}}{{with $names.Rest}}<details><summary>{{len .}} more</summary>{{template "publisherNames" .}}</details>{{end}}</li>{{end}}</ul>{{end}}
-{{with .Undecided}}<h4>Undecided</h4><p>The publisher's text does not settle whether the installed version is affected. Read the advisory.</p><ul>{{$rows := .}}{{range $i, $u := .}}{{if eq $i listCap}}</ul><details><summary>{{quantity (sub (len $rows) listCap) "more match"}}</summary><ul>{{end}}<li><code>{{$u.Package}} {{$u.Version}}</code> · {{$u.Project}} · {{$u.Severity}} · <a href="{{$u.URL}}">{{$u.ID}}</a>{{range $u.Entries}} · range as written <code>{{.Range}}</code>{{with .Patched}}, fix <code>{{.}}</code>{{end}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
+{{with .Undecided}}<h4>Undecided</h4><p>The publisher's text does not settle whether the installed version is affected. Read the advisory.</p><ul>{{$rows := .}}{{range $i, $u := .}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $rows) listCap}} more</summary><ul>{{end}}<li><code>{{$u.Package}} {{$u.Version}}</code> · {{$u.Project}} · {{$u.Severity}} · <a href="{{$u.URL}}">{{$u.ID}}</a>{{range $u.Entries}} · range as written <code>{{.Range}}</code>{{with .Patched}}, fix <code>{{.}}</code>{{end}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 <h4>What this check can miss</h4><ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end -}}
 {{define "unfixed"}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}</li>{{end -}}
 

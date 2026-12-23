@@ -51,10 +51,51 @@ func TestPublisherSection(t *testing.T) {
 	if open := NewPublisherText(f).Verdict; !strings.Contains(open, "no further advisory that is sure to affect an installed version. The check is not complete: ") {
 		t.Error(open)
 	}
+	// More than ten undecided advisories are counted.
+	for range 12 {
+		f.PublisherAdvisories.Undecided = append(f.PublisherAdvisories.Undecided, f.PublisherAdvisories.Undecided[0])
+	}
+	if section := NewPublisherText(f).Section(); !strings.Contains(section, "- 3 more undecided in `report.html`.") {
+		t.Errorf("a long list of undecided advisories:\n%s", section)
+	}
 	var none strings.Builder
 	absent := NewPublisherText(model.Findings{})
 	absent.write(&none, false)
 	if none.Len() > 0 || absent.Complete || !strings.Contains(absent.Verdict, "not checked") {
 		t.Errorf("without the check: %+v %s", absent, none.String())
+	}
+}
+
+// No state but a complete check reads as clean: the verdict, the condition and Left open say so.
+func TestPublisherStateTexts(t *testing.T) {
+	const some = "for the packages that were checked, they list no further advisory that affects an installed version. The check is not complete: 1 public package not checked."
+	for _, tc := range []struct {
+		state, reason      string
+		checked            int
+		verdict, condition string
+	}{
+		{"rate_limited", "rate_limited", 0, "not checked: 1 public package not checked.", "stopped by GitHub's rate limit; 0 of 1 repository answered; 0 of 1 public package checked; 1 public package not checked."},
+		{"rate_limited", "rate_limited", 1, some, "stopped by GitHub's rate limit; 1 of 2 repositories answered; 1 of 2 public packages checked; 1 public package not checked."},
+		{"offline", "offline", 0, "not checked: 1 public package not checked.", "offline, saved answers only; 0 of 1 repository answered; 0 of 1 public package checked; 1 public package not checked."},
+		{"offline", "offline", 1, some, "offline, saved answers only; 1 of 2 repositories answered; 1 of 2 public packages checked; 1 public package not checked."},
+		{"nothing_to_ask", "not_public", 0, "not checked. There was nobody to ask, because no installed package is proven public: 1 package not proven public.", "nobody to ask; "},
+		{"done", "", 1, "for the packages that were checked, they list no further advisory that affects an installed version.", "complete; 1 of 1 repository answered; 1 of 1 public package checked."},
+	} {
+		check := &model.PublisherAdvisories{State: tc.state, Packages: tc.checked, PackagesChecked: tc.checked, Repositories: tc.checked, RepositoriesAnswered: tc.checked}
+		if tc.reason != "" {
+			check.NotChecked = []model.PublisherNotChecked{{Ecosystem: "npm", Package: "x", Reason: tc.reason}}
+			if tc.reason != "not_public" {
+				check.Packages, check.Repositories = tc.checked+1, tc.checked+1
+			}
+		}
+		text := NewPublisherText(model.Findings{PublisherAdvisories: check})
+		if text.Verdict != "Publishers' own advisories: "+tc.verdict || !strings.HasPrefix(text.Condition, tc.condition) {
+			t.Errorf("%s, %d checked: %s\n%s", tc.state, tc.checked, text.Verdict, text.Condition)
+		}
+		var left strings.Builder
+		writeLeftTable(&left, nil, 0, text.Note())
+		if clean := strings.Contains(left.String(), "Nothing is left open."); clean != (tc.state == "done") {
+			t.Errorf("%s, %d checked: %s", tc.state, tc.checked, left.String())
+		}
 	}
 }

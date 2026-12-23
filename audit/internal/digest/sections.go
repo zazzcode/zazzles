@@ -150,7 +150,7 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	}
 	out.LeftTotal = len(all)
 	b.Reset()
-	writeLeftTable(&b, shown, len(all))
+	writeLeftTable(&b, shown, len(all), h.Publisher.Note())
 	out.LeftOpen = b.String()
 	b.Reset()
 	out.PublisherCollapsed = h.Publisher.Asked && (c.publisher || cut.Level >= CollapseDevelopment)

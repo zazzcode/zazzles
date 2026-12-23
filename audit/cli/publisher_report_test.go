@@ -77,10 +77,22 @@ func TestPublisherReport(t *testing.T) {
 	target = filepath.Join(t.TempDir(), "target")
 	npmProject(t, target, "marked", "4.0.9", "")
 	out, _ = ingestPublishers(t, recordedPublishers(t).env(), target, [][2]string{{"npm", "."}})
-	want("undecided", texts(out), "The check is not complete: 2 advisories undecided", "GHSA-rrrm-qjm4-v8hf")
+	want("undecided", texts(out), "The check is not complete: 2 advisories undecided", "GHSA-rrrm-qjm4-v8hf",
+		"No affected copy is left open. The check with the packages' own publishers is not complete.")
+	for file, text := range texts(out) {
+		if strings.Contains(text, "Nothing is left open") {
+			t.Errorf("undecided, %s: reads as clean", file)
+		}
+	}
 	if text := texts(out)["report.html"]; !strings.Contains(text, "No vulnerable dependencies found in this scope. The check with the packages&#39; own publishers is not complete.") {
 		t.Error("report.html: an empty scope has no note")
 	}
+
+	// A complete check without a finding needs no note.
+	fixed := filepath.Join(t.TempDir(), "target")
+	npmProject(t, fixed, "undici", "8.14.1", "")
+	out, _ = ingestPublishers(t, recordedPublishers(t).env(), fixed, [][2]string{{"npm", "."}})
+	want("clean", texts(out), "they list no further advisory that affects an installed version.", "Nothing is left open.")
 
 	// Without an answer, and without the check, nothing reads as none.
 	p = recordedPublishers(t)
@@ -90,7 +102,8 @@ func TestPublisherReport(t *testing.T) {
 	out = filepath.Join(t.TempDir(), "out")
 	input := filepath.Join(target, "audit.json")
 	expect(t, 0, ownEnv(t, recordedPublishers(t).env()), "ingest", "--target", target, "--out", out, "--sources", "osv", "--npm-all", input, "--npm-prod", input)
-	want("absent", texts(out), "Publishers' own advisories: not checked.", "not checked (")
+	want("absent", texts(out), "Publishers' own advisories: not checked.", "not checked (",
+		"No affected copy is left open. The packages' own publishers were not asked.")
 	if text := texts(out)["report.html"]; !strings.Contains(text, "The packages' own publishers were not asked.") && !strings.Contains(text, "The packages&#39; own publishers were not asked.") {
 		t.Error("report.html: an empty scope has no note without the check")
 	}

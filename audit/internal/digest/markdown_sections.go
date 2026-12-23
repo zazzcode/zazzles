@@ -153,14 +153,19 @@ func routeText(r Route) string {
 	return r.Class + " " + span(r.Package)
 }
 
-func writeLeftOpen(b *strings.Builder, views []view, c collapse) {
-	writeLeftTable(b, shownLeft(views, c), len(leftLines(views)))
+func writeLeftOpen(b *strings.Builder, h Header, views []view, c collapse) {
+	writeLeftTable(b, shownLeft(views, c), len(leftLines(views)), h.Publisher.Note())
 }
 
 // writeLeftTable writes Left open with the lines given; total is the count of all lines, so an
-// empty table is told apart from nothing left open.
-func writeLeftTable(b *strings.Builder, lines []leftLine, total int) {
+// empty table is told apart from nothing left open. note says what the check with the publishers
+// leaves open.
+func writeLeftTable(b *strings.Builder, lines []leftLine, total int, note string) {
 	b.WriteString("## Left open\n\n")
+	if total == 0 && note != "" {
+		b.WriteString("No affected copy is left open. " + note + "\n\n")
+		return
+	}
 	if total == 0 {
 		b.WriteString("Nothing is left open.\n\n")
 		return

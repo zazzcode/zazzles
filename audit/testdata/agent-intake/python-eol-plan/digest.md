@@ -31,7 +31,7 @@ Publishers' own advisories: not checked. An advisory that only a package's publi
 
 ## Left open
 
-Nothing is left open.
+No affected copy is left open. The packages' own publishers were not asked.
 
 ## Not shown
 

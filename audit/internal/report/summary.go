@@ -161,6 +161,7 @@ func summaryWithoutDigest(f model.Findings, e *evidence.Evidence) string {
 	b.WriteString("- " + digest.PublisherTerm + ": " + publishers.Condition + "\n")
 	b.WriteString("- Limits: " + limitsText(f.Limits) + ".\n\n")
 	summaryThreshold(&b, f, nil)
+	b.WriteString(publishers.Section())
 	summaryCoverage(&b, f)
 	b.WriteString(summaryEvidence(e, false))
 	b.WriteString(summaryRuntime(f, false))

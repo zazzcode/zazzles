@@ -194,6 +194,27 @@ func TestPublisherListOverCap(t *testing.T) {
 	}
 }
 
+// A summary without a digest names what the check with the publishers left open, and report.html
+// counts a long list of undecided advisories.
+func TestPublisherWithoutDigest(t *testing.T) {
+	f := model.Findings{Target: "t", GeneratedAt: "2026-12-08T12:00:00Z", PublisherAdvisories: &model.PublisherAdvisories{State: "rate_limited", Packages: 2, PackagesChecked: 1,
+		NotChecked: []model.PublisherNotChecked{{Ecosystem: "npm", Package: "left-out", Reason: "rate_limited"}}}}
+	for i := range 33 {
+		f.PublisherAdvisories.Undecided = append(f.PublisherAdvisories.Undecided, model.PublisherUndecided{Project: ".", Ecosystem: "npm", Package: "open", Version: fmt.Sprintf("1.0.%d", i),
+			ID: "GHSA-2222-2222-2222", Severity: "high", URL: "https://github.com/o/r/security/advisories/GHSA-2222-2222-2222"})
+	}
+	md := summaryOf(t, f, nil)
+	for _, want := range []string{"The check is not complete: 1 public package not checked, 1 advisory undecided.", "- Publisher advisories: stopped by GitHub's rate limit; ",
+		"Not checked. GitHub's rate limit was reached: `left-out`.", "Undecided. `open` `1.0.0`"} {
+		if !strings.Contains(md, want) {
+			t.Errorf("no %q in:\n%s", want, md)
+		}
+	}
+	if doc := pageOf(t, f, nil); !strings.Contains(doc, "<summary>3 more</summary>") || !strings.Contains(doc, "<code>left-out</code>") {
+		t.Error("report.html: the lists are not complete")
+	}
+}
+
 // S6: the summary-only collapse takes development rows before any production row: with
 // development rows that carry commands (the digest's overflow rules never hide those), the
 // summary collapses them and keeps every production row. The level of overflow rules 1 and 2

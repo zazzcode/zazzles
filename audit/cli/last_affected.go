@@ -2,6 +2,7 @@ package cli
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -9,7 +10,7 @@ import (
 )
 
 // everyAliasRead returns the advisory's OSV entries for the package when the record of every
-// alias was looked up and the entries hold the installed version, and nil otherwise.
+// alias was looked up and their ranges hold the installed version, and nil otherwise.
 func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model.OSVAffected {
 	if a.Enrichment == nil || a.Enrichment.OSV == nil {
 		return nil
@@ -19,7 +20,7 @@ func everyAliasRead(ecosystem string, l model.Library, a model.Advisory) []model
 		return nil
 	}
 	entries := facts.OSVAffectedFor(ecosystem, l.Name, a)
-	if !facts.OSVAffects(versionPolicy(ecosystem), entries, l.Version) {
+	if !facts.OSVRangesHold(versionPolicy(ecosystem), entries, l.Version) {
 		return nil // The ranges do not describe what the audit tool reports.
 	}
 	return entries
@@ -33,6 +34,16 @@ func toolRangeAdmits(policy facts.VersionPolicy, a model.Advisory, version strin
 	}
 	if affected == "" {
 		return true
+	}
+	if policy.NPM && !policy.Stable(version) {
+		// npm audit orders a prerelease within a range, while a plain match leaves it out unless
+		// the range names a prerelease of the same version.
+		base, _, _ := strings.Cut(version, "-")
+		alternatives := strings.Split(affected, "||")
+		for i := range alternatives {
+			alternatives[i] += " >=" + base + "-0"
+		}
+		affected = strings.Join(alternatives, "||")
 	}
 	hit, known := policy.Match(version, affected)
 	return known && !hit
@@ -54,14 +65,23 @@ func settleLastAffected(f *model.Findings) {
 			var above []model.LastAffected
 			for _, id := range l.Fix.Unresolved {
 				last := ""
-				if k := slices.IndexFunc(l.Advisories, func(a model.Advisory) bool { return a.IDs[0] == id }); k >= 0 &&
-					toolRangeAdmits(policy, l.Advisories[k], l.Fix.Target) {
-					last = facts.AboveLastAffected(policy, everyAliasRead(p.Ecosystem, *l, l.Advisories[k]), l.Fix.Target)
+				for _, a := range l.Advisories {
+					if a.IDs[0] != id {
+						continue
+					}
+					// npm gives each range of an advisory its own record with the same ID.
+					last = ""
+					if toolRangeAdmits(policy, a, l.Fix.Target) {
+						last = facts.AboveLastAffected(policy, everyAliasRead(p.Ecosystem, *l, a), l.Fix.Target)
+					}
+					if last == "" {
+						break
+					}
 				}
-				if last == "" {
+				if settled := (model.LastAffected{ID: id, Version: last}); last == "" {
 					open = append(open, id)
-				} else {
-					above = append(above, model.LastAffected{ID: id, Version: last})
+				} else if !slices.Contains(above, settled) {
+					above = append(above, settled)
 				}
 			}
 			if above == nil {

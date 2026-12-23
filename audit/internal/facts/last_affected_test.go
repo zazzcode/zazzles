@@ -9,6 +9,28 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
 
+// Only version ranges say where the affected versions end: a list of versions does not.
+func TestOSVRangesHold(t *testing.T) {
+	policy := facts.VersionPolicy{Valid: model.IsPythonVersion, Stable: model.StablePythonVersion,
+		Compare: func(a, b string) int { result, _ := model.ComparePythonVersions(a, b); return result }}
+	ended := []model.OSVRange{{Type: "ECOSYSTEM", Events: []model.OSVRangeEvent{{Introduced: "0"}, {LastAffected: "1.5.0"}}}}
+	for _, tc := range []struct {
+		name, version string
+		entries       []model.OSVAffected
+		want          bool
+	}{
+		{"in the range", "1.4", []model.OSVAffected{{Ranges: ended}}, true},
+		{"listed above the range", "2.1.0", []model.OSVAffected{{Ranges: ended, Versions: []string{"1.5.0", "2.1.0"}}}, false},
+		{"list only", "2.1.0", []model.OSVAffected{{Versions: []string{"2.1.0"}}}, false},
+		{"list in another entry", "1.4", []model.OSVAffected{{Ranges: ended}, {Versions: []string{"1.4"}}}, false},
+		{"no entry", "1.4", nil, false},
+	} {
+		if got := facts.OSVRangesHold(policy, tc.entries, tc.version); got != tc.want {
+			t.Errorf("%s: got %t, want %t", tc.name, got, tc.want)
+		}
+	}
+}
+
 func TestAboveLastAffected(t *testing.T) {
 	policies := map[string]facts.VersionPolicy{
 		"python": {Match: model.MatchPythonSpecifier, Valid: model.IsPythonVersion, Stable: model.StablePythonVersion,

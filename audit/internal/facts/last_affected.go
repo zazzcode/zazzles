@@ -36,11 +36,21 @@ func AboveLastAffected(policy VersionPolicy, entries []model.OSVAffected, versio
 	return last
 }
 
-// OSVAffects reports whether OSV entries name a version as affected.
-func OSVAffects(policy VersionPolicy, entries []model.OSVAffected, version string) bool {
-	s := &candidateSearch{policy: &policy}
-	affected, _ := s.classifyEntries(entries, version)
-	return affected && policy.Valid(version)
+// OSVRangesHold reports whether every OSV entry has a version range and one of them holds the
+// version. A version that only a list names shows that the ranges miss affected releases.
+func OSVRangesHold(policy VersionPolicy, entries []model.OSVAffected, version string) bool {
+	held := false
+	for _, entry := range entries {
+		ranged := false
+		for _, class := range ClassifyOSVRanges(policy, entry, version) {
+			ranged = ranged || versionRange(class.Range.Type)
+			held = held || class.Affected
+		}
+		if !ranged {
+			return false
+		}
+	}
+	return held
 }
 
 // PythonAdvisoryRange writes an advisory's OSV entries as a version specifier. It returns "" when

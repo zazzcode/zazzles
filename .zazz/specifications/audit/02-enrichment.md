@@ -930,13 +930,14 @@ package; the record of the alias PYSEC-2025-183 does. Branch `audit-last-affecte
 - An advisory without a fixed release leaves `fix.unresolved` when the target is outside every range of every
   record and above a `last_affected`. `fix.above_last_affected` holds the ID and that version, and the report
   says "above the last affected version 2.10.1". The version rules are those of the ecosystem.
-- The advisory stays undecided when the entries leave out the installed version that the audit tool reports, or when
-  the tool's own range holds the target.
+- The advisory stays undecided when no range of the entries holds the installed version that the audit tool reports,
+  or when a range of the tool holds the target. npm prereleases are ordered within the tool's range, as npm audit does.
 - `audit compare` uses the same entries when the audit tool of a Python project gives neither a range nor a fixed
-  release. The tools of the other ecosystems already report a range with its end.
+  release above the installed version. The tools of the other ecosystems already report a range with its end.
 - A missing or undecided range, a range without an end, commits alone and a bare list of versions settle nothing.
 - The recommendation evaluator does not change; it already read `last_affected` and now gets the entries.
 
 **Verification Impact.** `TestAboveLastAffected` (all ecosystems, prereleases, several ranges and records),
 `TestLastAffectedEndsRange` (recorded OSV answers; target, group, report, comparison, and a failed lookup),
-`TestReadAliases` (which records are read) and `TestSettleLastAffectedEvidence` (evidence that contradicts the tool).
+`TestReadAliases` (which records are read), `TestSettleLastAffectedEvidence` (evidence that contradicts the tool),
+`TestOSVRangesHold` (lists of versions) and `TestComparePythonRange` (when the comparison uses the OSV range).

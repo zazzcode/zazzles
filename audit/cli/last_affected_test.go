@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -146,12 +146,53 @@ func TestSettleLastAffectedEvidence(t *testing.T) {
 			}
 		})
 	}
+	// Every advisory with the ID must leave the target out, and npm orders a prerelease within a range.
+	const id = "GHSA-2222-3333-4444"
+	settle := func(target string, ranges ...string) model.Fix {
+		l := model.Library{Name: "example", Version: "2.1.0", Fix: model.Fix{Target: target, Unresolved: []string{id, id}}}
+		for _, affected := range ranges {
+			l.Advisories = append(l.Advisories, model.Advisory{IDs: []string{id}, Affected: affected, Enrichment: &model.Enrichment{
+				OSV: &model.OSVDetail{ID: id, Affected: []model.OSVAffected{{Ecosystem: "npm", Package: "example",
+					Ranges: []model.OSVRange{{Type: "SEMVER", Events: []model.OSVRangeEvent{{Introduced: "0"}, {LastAffected: "2.10.1"}}}}}}}}})
+		}
+		f := model.Findings{Projects: []model.Project{{Ecosystem: "npm", Libraries: []model.Library{l}}}}
+		settleLastAffected(&f)
+		return f.Projects[0].Libraries[0].Fix
+	}
+	for _, tc := range []struct {
+		target  string
+		ranges  []string
+		settled bool
+	}{
+		{"2.15.0", []string{"<=2.10.1", ">=2.0.0 <=2.9.0"}, true},
+		{"2.15.0", []string{"<=2.10.1", ">=2.0.0 <=3.0.0"}, false},
+		{"2.15.0-beta.1", []string{"<=2.10.1"}, true},
+		{"2.15.0-beta.1", []string{"<=1.0.0 || >=2.0.0 <=3.0.0"}, false},
+		{"2.15.0-beta.1", []string{"<2.15.0"}, false},
+	} {
+		if fix := settle(tc.target, tc.ranges...); (len(fix.Unresolved) == 0) != tc.settled || (len(fix.AboveLastAffected) == 1) != tc.settled {
+			t.Errorf("target %s, tool ranges %q: fix %+v", tc.target, tc.ranges, fix)
+		}
+	}
 	// The tool's captured Python intervals count like a written range.
 	advisory := model.Advisory{PythonFix: &model.PythonFixEvidence{Intervals: []model.PythonInterval{{Introduced: "0"}}}}
 	if toolRangeAdmits(versionPolicy("python"), advisory, "2.15.0") {
 		t.Fatal("an open interval of the tool admits the target")
 	}
-	if !facts.OSVAffects(versionPolicy("python"), []model.OSVAffected{{Versions: []string{"2.1.0"}}}, "2.1") {
-		t.Fatal("a listed version is not affected")
+}
+
+// The comparison uses the OSV range when the tool names no fixed release above the installed version.
+func TestComparePythonRange(t *testing.T) {
+	for fix, want := range map[string]string{"": ">=2.1.0,<=2.1.2", "2.0.6": ">=2.1.0,<=2.1.2", "2.5.0": ""} {
+		a := model.Advisory{IDs: []string{"PYSEC-2026-733"}, Enrichment: &model.Enrichment{OSV: &model.OSVDetail{ID: "PYSEC-2026-733",
+			Affected: []model.OSVAffected{{Ecosystem: "PyPI", Package: "plone", Ranges: []model.OSVRange{
+				{Type: "ECOSYSTEM", Events: []model.OSVRangeEvent{{Introduced: "2.1.0"}, {LastAffected: "2.1.2"}}}}}}}}}
+		if fix != "" {
+			a.FixVersions = []string{fix}
+		}
+		p := model.Project{Ecosystem: "python", Libraries: []model.Library{{Name: "plone", Version: "2.1.1", Advisories: []model.Advisory{a}}}}
+		if got := sideProject(p, compare.Evidence{}, nil).Records[0].Advisories[0].Affected; got != want {
+			t.Errorf("fixed release %q: range %q, want %q", fix, got, want)
+		}
 	}
 }

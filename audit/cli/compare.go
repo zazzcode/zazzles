@@ -421,8 +421,11 @@ func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun) 
 		for _, a := range l.Advisories {
 			adv := compare.Advisory{IDs: a.IDs, Severity: a.Severity, Affected: a.Affected,
 				FixVersions: a.FixVersions, Source: a.Source, Title: a.Title, URL: a.URL}
-			if adv.Affected == "" && len(adv.FixVersions) == 0 && p.Ecosystem == "python" {
-				// A Python tool's findings give no range. Without a fixed release, only OSV says where it ends.
+			if adv.Affected == "" && p.Ecosystem == "python" && !slices.ContainsFunc(a.FixVersions, func(fix string) bool {
+				order, known := model.ComparePythonVersions(fix, l.Version)
+				return !known || order > 0
+			}) {
+				// A Python tool's findings give no range. Without a later fixed release, only OSV says where it ends.
 				adv.Affected = facts.PythonAdvisoryRange(versionPolicy(p.Ecosystem), everyAliasRead(p.Ecosystem, l, a))
 			}
 			if a.Ordering != nil {

@@ -153,4 +153,10 @@ func TestAliasRangeMustHoldInstalledVersion(t *testing.T) {
 			t.Errorf("last affected %s: got %s %q, want %s", last, result, reason, want)
 		}
 	}
+	// A list of versions in the record of an alias has no end.
+	advisory := pythonAdvisory("CVE-2025-0001", nil, model.OSVRangeEvent{Introduced: "0"})
+	advisory.Enrichment.OSV.Affected[0] = model.OSVAffected{Ecosystem: "PyPI", Package: "requests", Versions: []string{"2.32.3"}, Record: "PYSEC-2025-1"}
+	if result, reason := pythonSearch(t, advisory).classifyVersion(copy, "2.33.0"); result != unknown {
+		t.Errorf("list of versions: got %s %q, want unknown", result, reason)
+	}
 }

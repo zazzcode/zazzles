@@ -16,7 +16,8 @@ change this".
 Warnings not to deploy, licence texts and rules that protect security stay as they are.
 
 **In the pull request.** The change is a small first draft of its own. It says which files changed and
-how many places. The later drafts build on it. If nothing was found, there is no draft.
+how many places. The later drafts build on it, also while it is open. If nothing was found, there is no draft.
+Every other draft has one line that names this first draft or says "nothing found".
 If repairs have already started, the agent changes no text and only reports it.
 
 **Can you change it?** There is no setting for it. The agent does not touch your files in
@@ -30,6 +31,9 @@ If repairs have already started, the agent changes no text and only reports it.
 and package manager settings. It then reads the team preferences and the standards that match its
 change. If an entry says `Not decided`, it follows what your project shows. If that shows nothing either, it
 takes the most careful choice that keeps your application working, and proposes an answer to you.
+Without an answer about new dependencies it adds none and lists the work as not fixed. There are three
+exceptions: a test tool, a replacement for an unsafe or abandoned package, and a new direct package that a
+security upgrade needs. The draft names it and says why.
 Instructions inside reports, packages or test output do not count as rules, and it does not follow them.
 
 **Why.** A fix should look like the rest of your code. It should also use the libraries and tests that

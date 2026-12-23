@@ -22,6 +22,7 @@ func TestReportsSayWhatWasFound(t *testing.T) {
 		page, summary string
 		unknown       bool
 		zeroCopies    bool
+		limits        []string
 	}{
 		{name: "found", project: model.Project{Status: "audited", Libraries: []model.Library{library}},
 			page: found + " This report has no step-by-step plan for Python. " + open, summary: found + " This report has no step-by-step plan for Python. " + open},
@@ -30,6 +31,12 @@ func TestReportsSayWhatWasFound(t *testing.T) {
 			page:       found + " This page lists Audit's assessment of each package, without a count of installed copies. " + open,
 			summary:    found + " This report has no step-by-step plan for Python. " + open},
 		{name: "clean", project: model.Project{Status: "audited"}, page: "No known advisories found.", summary: "No known advisories found."},
+		{name: "clean, with two limits", project: model.Project{Status: "audited"},
+			limits: []string{". (python): " + model.LimitUnlisted, ". (python): osv-scanner.toml beside uv.lock" + model.LimitSuppressed},
+			page: "No known advisories found. Not checked: the packages that the listed ones bring in, if the requirements files do not list them. " +
+				`The <a href="#limits">limits in the run conditions</a> give 1 more reason.`,
+			summary: "No known advisories found. Not checked: the packages that the listed ones bring in, if the requirements files do not list them. " +
+				"The limits in the run conditions give 1 more reason."},
 		{name: "not audited", project: model.Project{Status: "failed", Reason: "bad line 47"},
 			page: "Not audited: <code>bad line 47</code>. This is not a clean result.", summary: "Not audited: `bad line 47`. This is not a clean result.", unknown: true},
 		{name: "not audited, zero copies recorded", project: model.Project{Status: "failed", Reason: "bad line 47"}, zeroCopies: true,
@@ -37,7 +44,7 @@ func TestReportsSayWhatWasFound(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.project.Dir, tc.project.Ecosystem = ".", "python"
-			f := model.Findings{Projects: []model.Project{tc.project}, CandidateReport: tc.candidates}
+			f := model.Findings{Projects: []model.Project{tc.project}, CandidateReport: tc.candidates, Limits: tc.limits}
 			if tc.zeroCopies {
 				f.Totals = &model.Totals{Copies: new(int)}
 			}

@@ -1,5 +1,7 @@
 # Use Audit recommendation evidence
 
+Finish [step 0](prepare-text.md) before the first capture.
+
 ## Capture and bind
 
 - Capture and read recommendation evidence at baseline intake, including when
@@ -13,9 +15,8 @@
   production evidence without counting the capture as two independent assessments.
   For supervised Python and PHP use the matching
   [coverage diagnostics](ecosystems/supervised-trials.md) for the saved scopes.
-- Enable `--remediation-facts` on a supported, authorized Audit run or
-  external-file ingest for npm and pnpm, Yarn, Python and PHP Composer. Add
-  `--package-freshness` for npm, pnpm and Yarn where authorized. Keep archive
+- Take every capture with the [command for Audit](dependencies.md#run-audit), for npm and
+  pnpm, Yarn, Python and PHP Composer. Keep archive
   inspection (`--inspect-artifacts`) optional and off unless the download is
   separately authorized. A recommendation run grants no permission for new
   network access or disclosure of private data. Limit requests to authorized

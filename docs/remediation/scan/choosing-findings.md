@@ -60,7 +60,8 @@ start. Creating the new key stays with you.
 **In the pull request.** The follow-up has a draft of its own, with a test that failed before. It is not a
 Code Scan finding and is counted separately.
 
-**Can you change it?** You decide whether the agent may change code. Without that permission, the
-follow-up stays open for your team.
+**Can you change it?** You decide whether the agent may change your code. A request that names your code or its
+Code Scan findings allows it. A request to fix only packages does not: the agent then changes your code only as far as
+an upgrade, a removal or a replacement needs it, and the follow-up stays open for your team.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/sources.md#select-work-from-scan-evidence)

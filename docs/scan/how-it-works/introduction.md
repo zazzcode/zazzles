@@ -85,7 +85,7 @@ There are three weaknesses: the SQL text in `/shop/orders`, and a command and a 
 | Records | It records the SQL query under `GET /shop/orders`, and the command and the file path under `function audit (audit.js:4)` |
 | Result without a model | The query is a **Poor practice**: SQL text built from a request value is a weak construction by itself. The two records in `audit` stay in **Review** |
 | Questions to a model | For the query: what can the request change in this statement? For `audit`: is the operation unsafe, and [who can set the values](following-values.md#who-can-set-the-values-of-a-function) that it receives? |
-| Result with a model | An answer that the request changes the statement makes the query a **Confirmed vulnerability**. The two records in `audit` are never Protected, because how `audit` is called was not read. In JavaScript they also stay in Review after an unsafe answer ([known limit](other-entries.md#review-in-javascript-functions)) |
+| Result with a model | An answer that the request changes the statement makes the query a **Confirmed vulnerability**. So do the two answers that an operation in `audit` is unsafe and that its values come from outside. The two records in `audit` are never Protected, because how `audit` is called was not read |
 | Hand-over | `findings.json` holds the line `shop.use(audit)`, tied to the two routes of `shop` and not to `/health`. The page shows the line [as a fact](../interpreting-results.md#registered-functions), and it changes no result |
 
 The same shop, written with a framework and a driver that the scanner does not know, is on the

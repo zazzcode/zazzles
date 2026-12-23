@@ -29,8 +29,9 @@ approves a new one. There is no setting to skip the trials.
 
 ## Ask the publishers for their advisories
 
-**What the agent does.** It looks up every installed package in the package's own source repository, also
-the packages that it does not change. It does this at the start, for each version that it wants to
+**What the agent does.** Every installed package is looked up in the package's own source repository, also
+the packages that the agent does not change. Audit does this when your version of it can, and the agent looks up
+what Audit left open. It does this at the start, for each version that it wants to
 take and on the final version. It never sends the name of a private package to a public service.
 
 **Why.** A project often publishes an advisory in its own repository days before the public databases
@@ -195,7 +196,7 @@ Its own draft tells you when the 24 hours end.
 conditions for a merge. If the release looks suspicious, there is no draft, only the warning. The other drafts list
 the finding as not fixed, with a link.
 
-**Can you change it?** Yes. Set a longer limit in your package manager. You can merge the draft earlier if you
+**Can you change it?** Yes. Set a longer limit in your preferences or your package manager. You can merge the draft earlier if you
 accept the risk.
 
 [How Audit applies the limit](../../audit/reference/rules/candidates.md#release-age) ·
@@ -227,6 +228,7 @@ changes the places that use the package and removes it.
 package are both good, you get two drafts, "Option A" and "Option B": merge only one. If the work was not started, the
 finding stands under "Not fixed, and why" with what a replacement would need.
 
-**Can you change it?** Your preferences can name libraries to use or avoid, and who approves a new one.
+**Can you change it?** Yes. Your preferences can forbid such a replacement or set stricter limits, and name
+libraries to use or avoid.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/substitution.md#choose-the-replacement)

@@ -196,6 +196,7 @@ func viewCases(t *testing.T) []viewCase {
 		{Name: "callbacks, and a class handed over beside one of its methods", Capture: "blocks"},
 		{Name: "functions handed over, and the results of calls", Capture: "handed"},
 		{Name: "a method that is handed over, in an included file", Capture: "pages"},
+		{Name: "forms of a route line, and a function around a registered one", Capture: "routes"},
 		{Name: "placements of the model", Capture: "js", Edits: []registrationEdit{
 			set(model("before_the_handler", "these_entries", nil), "registrations", 1, "placement"),
 			set(model("after_the_handler", "group", folder), "registrations", 4, "placement"),

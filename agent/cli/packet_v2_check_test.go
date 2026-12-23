@@ -268,11 +268,12 @@ func (c packetV2Check) checkCounts() {
 	}
 }
 
-// checkComplete holds context_complete to the omitted counts of every list.
+// checkComplete holds context_complete to the omitted counts of every list. The entries of a
+// line and of an object have only their own number.
 func (c packetV2Check) checkComplete() {
 	c.t.Helper()
 	cut, _ := c.doc["registrations_omitted"].(float64)
-	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "registrations", "objects", "registration_context"} {
+	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "registration_context"} {
 		for _, row := range tableRows(c.doc, table) {
 			for key, v := range row {
 				if n, ok := v.(float64); ok && strings.HasSuffix(key, "omitted") {

@@ -67,7 +67,7 @@ func TestInstallRequiredFollowUp(t *testing.T) {
 // TestGuidesNameRequiredFollowUp holds the same handover in the user guides.
 func TestGuidesNameRequiredFollowUp(t *testing.T) {
 	for file, want := range map[string]string{
-		"../../docs/agent/running-a-remediation.md": "in your own report, name the open [required follow-ups]",
+		"../../docs/agent/running-a-remediation.md": "name the open [required follow-ups]",
 		"../../docs/agent/how-it-works.md":          "in combined work, the code scan agent also receives the audit report and the dependency report",
 		"../../docs/dependency-remediation-flow.md": "give the code scan agent the audit report and the dependency report with its [required follow-ups]",
 	} {

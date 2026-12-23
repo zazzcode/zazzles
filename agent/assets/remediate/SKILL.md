@@ -47,6 +47,9 @@ its branching, commit, release, style, test and review conventions. Preserve
 stricter safeguards. If a rule conflicts with security or sound engineering
 practice, record the exact conflict and risk, use a safe compatible alternative
 and disclose the deviation. Hold only affected work if a decision is required.
+The PR is the only way to reach the team: put each open decision, and all that is
+not fixed, in its [overview](references/behavior.md#start-with-the-overview). Never
+wait for an answer.
 Never expose credentials, bypass a control or weaken a test to satisfy a rule.
 
 From the target root, read `.zazzles/standards/project-preferences.md` first.
@@ -144,6 +147,7 @@ card for package parents and branch management for draft parents. Before an impl
 | Applying Audit's plan rows: commands, sets, `none` rows, rows with no command, unused removal | [Apply a plan row](references/dependencies.md#apply-a-plan-row) |
 | Runtime inventory, support status or end-of-life upgrade | [Runtime lifecycle](references/runtimes.md) |
 | Advisories that Audit's sources do not have yet, at the baseline, for each target and on the final head | [Publishers' advisories](references/publisher-advisories.md) |
+| A package or line that Audit does not audit, or a package from a Git branch | [Look it up](references/dependencies.md#look-up-a-package-that-audit-does-not-check), [pin it](references/dependencies.md#pin-a-package-from-git-to-a-commit) |
 | Required Audit recommendations, coverage gaps or recovery | [Recommendation evidence](references/recommendations.md) |
 | Dependency upgrade, lock refresh or package parent change | [Dependency upgrade strategy](references/strategy.md) |
 | Library substitution, removal that needs code changes, or move to a platform API | [Replacement strategy](references/substitution.md) |
@@ -163,6 +167,7 @@ card for package parents and branch management for draft parents. Before an impl
 | Situation | Open only the relevant card |
 |---|---|
 | Before the first audit or scan of a project | [Prepare the text](references/prepare-text.md) |
+| Writing a PR: what is fixed, what is not and why, questions to the team | [PR body](references/behavior.md#pr-body) |
 | Regression tests or PR evidence for any repair | [Behavior and delivery](references/behavior.md) |
 | Ordering runtime and package changes, sizing or stacking drafts, or changing draft parents | [Branch management](references/stack.md) |
 | Monitoring CI, failed jobs or release checks | [CI diagnosis](references/ci.md) |

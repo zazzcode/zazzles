@@ -19,7 +19,14 @@ outputs and scopes.
    Track skipped companions. OSV-Scanner reads uv.lock, poetry.lock,
    Pipfile.lock, pdm.lock and pylock.toml. TOML development scope is unresolved
    and reported as production. Pipfile develop-only entries are distinguishable.
-   Without a supported lock, pip-audit covers listed active exact pins.
+   Without a supported lock, pip-audit covers listed active exact pins. If Audit
+   does not audit a line, or stops at it,
+   [look up that package](../dependencies.md#look-up-a-package-that-audit-does-not-check).
+   If the file's entry in `projects[].python_inputs[]` of `findings.json` has no
+   `output`, or that output lists no package, Audit checked no package of that file,
+   also when its summary shows 0 findings: look up every package in the file.
+   Do not remove the line to get a clean result.
+   [Pin a package from Git](../dependencies.md#pin-a-package-from-git-to-a-commit).
 2. For a trusted, already isolated installed environment, preview
    [`pip-audit --fix --dry-run`](https://github.com/pypa/pip-audit).
    Preserve its proposal. Change the owning input and regenerate compiled
@@ -36,4 +43,5 @@ outputs and scopes.
    `python -m pip check` where pip is installed or use the manager's equivalent.
    Run the repository suite, for example `python -m pytest`, and exercise
    imports, startup and changed callers. Re-audit the committed inputs for
-   each supported environment. Keep untested marker branches open.
+   each supported environment, and [prove each fix](supervised-trials.md#prove-a-fix).
+   Keep untested marker branches open.

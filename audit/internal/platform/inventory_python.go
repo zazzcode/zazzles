@@ -47,6 +47,13 @@ func lockedPythonDrivers(root *os.Root, target string, p model.Project, plan []s
 			switch prepared.Status {
 			case "":
 				drivers, incomplete = requirementDrivers(prepared.Snapshot, p, source, true)
+				for _, line := range prepared.NotAudited {
+					if line.Kind != model.LineConstraint {
+						skipped, _ := requirementDrivers([]byte(line.Package), p, source, false)
+						drivers = append(drivers, skipped...)
+					}
+					incomplete = true
+				}
 			case "unpinned":
 				drivers, _ = requirementDrivers(data, p, source, false)
 				incomplete = true

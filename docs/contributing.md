@@ -67,7 +67,7 @@ or scheduled jobs. Go's `internal` package rule enforces the Code Scan boundary 
 | `internal/reportversion/` | Version marks of a saved report and the rescan messages, read by both tools |
 | `internal/scanmeaning/` | The meanings the Remediation Framework reads from Code Scan's saved values; imports neither tool |
 | `.github/workflows/` | Zazzles development CI and sample publication |
-| `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/scan/`) and curated sample reports (`docs/samples/`) |
+| `docs/` | Shared user guides, module guides (`docs/audit/`, `docs/agent/`, `docs/remediation/`, `docs/scan/`) and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
 
 Read the [technical approach](technical-approach.md) for architecture. Load the relevant

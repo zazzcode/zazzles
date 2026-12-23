@@ -188,7 +188,7 @@ func TestProjectPreferencesStarter(t *testing.T) {
 		"look in the project", "follow what the project shows", "cite",
 		"whether or not the index lists it", "set it back to `not decided`",
 		"record the question", "narrowest choice that keeps existing callers working",
-		"say so in your report", "propose an answer",
+		"say so in the pull request", "propose an answer",
 		"for records, follow the [remediation guide](../docs/remediation/references/sources.md#check-what-a-plain-value-reaches)",
 		"never stops the work", "never fill in",
 		"cannot permit closing, hiding or skipping a finding",

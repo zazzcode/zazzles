@@ -25,5 +25,10 @@ artifact verification. Review the recipe lock separately for Symfony.
    with those safeguards. Reproduce both full and `--no-dev` installs in clean
    directories. Run `composer check-platform-reqs` on each actual runtime,
    adding `--no-dev` for production. Check installed versions, replacements,
-   polyfills, extensions, origins and artifact digests. Re-audit both scopes. Hold failed or unversioned
-   inputs and discrepancies between passes.
+   polyfills, extensions, origins and artifact digests. Re-audit both scopes and
+   [prove each fix](supervised-trials.md#prove-a-fix).
+   [Pin a package from a branch](../dependencies.md#pin-a-package-from-git-to-a-commit).
+   Hold failed inputs and discrepancies between passes. Composer does not check a
+   package that is locked to a branch, such as `dev-main`:
+   [look it up](../dependencies.md#look-up-a-package-that-audit-does-not-check).
+   Fixes of other packages [still count](supervised-trials.md#when-audit-cannot-check-every-package).

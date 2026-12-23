@@ -133,6 +133,7 @@ making changes, including both dependency scopes and their original advisory IDs
   or unobserved environments as open. Keep the runtime work open when only the
   package findings have cleared.
 - Report unresolved end-of-life releases, evidence gaps and compatibility
-  blockers with their affected environments and next action. Include dated
+  blockers with their affected environments and next action, in the PR's
+  [overview](behavior.md#start-with-the-overview). Include dated
   lifecycle sources, exact tested versions, lockfile and application checks,
   results for both dependency scopes and the draft or publication status.

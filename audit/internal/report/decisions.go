@@ -81,6 +81,7 @@ type condition struct {
 
 type memberTable struct {
 	Dir, Ecosystem string
+	Note           string
 	Rows           []memberRow
 	YarnScope      bool
 }
@@ -139,7 +140,7 @@ type leftRow struct {
 }
 
 // memberTables adds each project's selected copies and workspace member totals.
-func memberTables(s *screen, projects []digest.ProjectHeader, scoped map[projectKey]bool) {
+func memberTables(s *screen, scope string, projects []digest.ProjectHeader, scoped map[projectKey]bool) {
 	for _, project := range projects {
 		yarnScope := scoped[projectKey{project.Dir, project.Ecosystem}]
 		if len(project.SelectedCopies) > 0 {
@@ -148,7 +149,7 @@ func memberTables(s *screen, projects []digest.ProjectHeader, scoped map[project
 		if len(project.Members) == 0 {
 			continue
 		}
-		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem, YarnScope: yarnScope}
+		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem, Note: digest.MemberScopeNote(scope), YarnScope: yarnScope}
 		for _, member := range project.Members {
 			table.Rows = append(table.Rows, memberRow{member.Dir, digest.MemberBandCell(member.Prod),
 				digest.MemberBandCell(member.Dev), member.Exclusive})
@@ -169,7 +170,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 	verdictLines(&s, sections.Verdict)
 	s.Conditions = conditions(f, d.Header, sections)
 	scoped := yarnScoped(f)
-	memberTables(&s, d.Header.Projects, scoped)
+	memberTables(&s, d.Header.Scope, d.Header.Projects, scoped)
 	byID := map[string]digest.Record{}
 	for _, r := range d.Records {
 		byID[r.Project.Dir+"\x00"+r.ID] = r

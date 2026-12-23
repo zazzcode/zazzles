@@ -206,4 +206,18 @@ func TestThresholdCountsWhatWasCounted(t *testing.T) {
 			t.Errorf("scope %s: summary.md lacks %q:\n%s", scope, line, summary.String())
 		}
 	}
+
+	// Computed copies of which none is affected are a count of zero; a failed project has none.
+	for status, want := range map[string]string{"audited": "0 production, 0 development, unknown band included.\n", "failed": "copies not counted.\n"} {
+		f := model.Findings{FailOn: "high", Projects: []model.Project{{Dir: "web", Ecosystem: "npm", Status: status}}}
+		d := &Digest{Header: digest.Build(digest.Input{Findings: f}).Header}
+		d.Header.Projects[0].State, d.Header.Projects[0].CopiesComputed = 1, true
+		var summary strings.Builder
+		if err := WriteSummaryEvidence(&summary, f, d, nil); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(summary.String(), "Affected copies at or above it: "+want) {
+			t.Errorf("%s project without affected copies: want %q:\n%s", status, want, summary.String())
+		}
+	}
 }

@@ -56,7 +56,8 @@ Where a sentence would not be true, another one takes its place:
   units say "none counted".
 - No zero for a scope that was not requested, in the sentences, the tables, the failure threshold
   of `summary.md` and `report.html`. One function words the counts per scope. The threshold also names
-  the projects without counted copies.
+  the projects without counted copies. The workspace member table keeps both columns, because one
+  member can need a production package for development; a sentence under it says so.
 - `report.html` names the projects that its counts of affected, covered and remaining instances leave
   out. Its refactor and package figures can include them. When no copy was counted beside such a
   project, it shows no plan figures.

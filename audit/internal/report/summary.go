@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
@@ -184,12 +185,13 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 	}
 	fmt.Fprintf(b, "Threshold %s: %s.\n", digest.CodeSpan(f.FailOn), result)
 	scopes := map[string]int{}
-	available := d != nil && len(d.Copies) > 0
+	// Rule: a zero is a count when a project without affected copies had its copies computed.
+	available := d != nil && (len(d.Copies) > 0 ||
+		slices.ContainsFunc(d.Header.Projects, func(p digest.ProjectHeader) bool { return p.CopiesComputed && !p.LeftOut() }))
 	label := "Affected copies at or above it"
 	if d != nil && d.Header.Selection != nil {
 		label = "Whole-project affected copies at or above it"
 		for _, project := range d.Header.Projects {
-			available = available || project.CopiesComputed
 			for scope, bands := range project.Table {
 				for band, count := range bands {
 					if model.SeverityRank(band) >= model.SeverityRank(f.FailOn) {
@@ -206,7 +208,7 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 		}
 	}
 	if !available {
-		b.WriteString(label + ": copies not computed.\n\n")
+		b.WriteString(label + ": copies not counted.\n\n")
 		return
 	}
 	// Rule: copies of unknown band meet every threshold, as the gate counts them.

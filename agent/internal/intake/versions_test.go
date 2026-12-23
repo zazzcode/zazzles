@@ -11,9 +11,23 @@ func TestLockVersionsRetainNestedCopies(t *testing.T) {
 		{"npm", `{"packages":{"":{"name":"project","version":"9"},"node_modules/@scope/p":{"version":"2"},"node_modules/y/node_modules/@scope/p":{"version":"1"},"node_modules/z":{"name":"@scope/p","version":"1"}}}`},
 		{"pnpm", "packages:\n  '@scope/p@2': {}\n  '@scope/p@1': {}\n"},
 	} {
-		v, err := lockVersions(tc.manager, []byte(tc.lock))
+		v, _, err := lockVersions(tc.manager, []byte(tc.lock))
 		if err != nil || len(v) != 1 || !slices.Equal(v["@scope/p"], []string{"1", "2"}) {
 			t.Fatal(v, err)
+		}
+	}
+}
+
+func TestLockVersionsNameUnreadEntries(t *testing.T) {
+	for _, tc := range []struct{ manager, lock string }{
+		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/y/node_modules/p":{"resolved":"vendor/p","link":true},"node_modules/q":{"version":"1"}}}`},
+		{"npm", `{"packages":{"node_modules/p":{"version":"1"},"node_modules/y/node_modules/p":{},"node_modules/q":{"version":"1"}}}`},
+		{"npm", `{"packages":{"node_modules/p":{"version":"1","resolved":"https://registry.npmjs.org/p/-/p-1.tgz"},"node_modules/y/node_modules/p":{"version":"1","resolved":"git+ssh://git@host/p.git#abc"},"node_modules/q":{"version":"1"}}}`},
+		{"pnpm", "packages:\n  p@1: {}\n  'p@git+ssh://git@host/p': {}\n  q@1: {}\n"},
+	} {
+		v, unread, err := lockVersions(tc.manager, []byte(tc.lock))
+		if err != nil || !slices.Equal(v["p"], []string{"1"}) || !unread["p"] || unread["q"] {
+			t.Fatal(v, unread, err)
 		}
 	}
 }
@@ -24,7 +38,7 @@ func TestLockVersionsRetainNestedCopies(t *testing.T) {
 func TestLockVersionsYarn(t *testing.T) {
 	for _, fixture := range []string{"v1-basic", "berry-basic", "berry-protocols"} {
 		t.Run(fixture, func(t *testing.T) {
-			v, err := lockVersions("yarn", fixtureFile(t, filepath.Join(yarnFixtures, fixture, "yarn.lock")))
+			v, unread, err := lockVersions("yarn", fixtureFile(t, filepath.Join(yarnFixtures, fixture, "yarn.lock")))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -40,9 +54,13 @@ func TestLockVersionsYarn(t *testing.T) {
 				v["portal-pkg"] != nil || v["left-pad"] != nil || !slices.Equal(v["minimist"], []string{"1.2.5"})) {
 				t.Fatalf("versions %v", v)
 			}
+			// Such an entry is named, so nobody takes the versions for every copy.
+			if fixture == "berry-protocols" && (!unread["is-number"] || !unread["file-pkg"] || !unread["link-pkg"] || unread["minimist"]) {
+				t.Fatalf("unread %v", unread)
+			}
 		})
 	}
-	if _, err := lockVersions("yarn", []byte("not a lockfile\n")); err == nil {
+	if _, _, err := lockVersions("yarn", []byte("not a lockfile\n")); err == nil {
 		t.Fatal("an unreadable yarn.lock gave versions")
 	}
 }

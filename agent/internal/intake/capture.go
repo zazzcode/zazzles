@@ -215,7 +215,7 @@ func (s *capture) readEmptyLocks(root *os.Root) {
 		if err != nil {
 			continue
 		}
-		if versions, err := lockVersions(p.Project.Ecosystem, data); err == nil && len(versions) == 0 {
+		if versions, _, err := lockVersions(p.Project.Ecosystem, data); err == nil && len(versions) == 0 {
 			s.noRegistryCopy[id] = true
 		}
 	}

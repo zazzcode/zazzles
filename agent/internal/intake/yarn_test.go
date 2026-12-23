@@ -245,10 +245,11 @@ func TestIntakeYarn(t *testing.T) {
 	if err := Bind(repo, request, request.Revision); err != nil {
 		t.Fatalf("Bind: %v", err)
 	}
-	versions, err := BoundVersions(repo, request, request.Revision)
+	locked, err := BoundVersions(repo, request, request.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
+	versions := locked.Versions
 	for _, id := range []string{"yarn:v1", "yarn:berry"} {
 		// The alias my-ms locks ms@2.0.0 under its real name.
 		if v := versions[id]; !slices.Equal(v["ms"], []string{"2.0.0", "2.1.2"}) || !slices.Equal(v["minimist"], []string{"0.0.8", "1.2.5"}) || v["my-ms"] != nil {

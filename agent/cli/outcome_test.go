@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -158,6 +159,23 @@ func captureOutcomeCopy(t *testing.T, dir, repo, baseline, location, version str
 	}
 	manifest := `{"name":"app","dependencies":{` + deps + `}}`
 	lock := fmt.Sprintf(`{"name":"app","lockfileVersion":3,"packages":{"":%s,"node_modules/host":{"version":"1.0.0","dependencies":{"leaf":"*"}},%q:{"version":%q}}}`, manifest, location, version)
+	var advisories []string
+	for _, id := range ids {
+		constraint := "<2.0.0"
+		if id == "GHSA-bbbb-bbbb-bbbb" {
+			constraint = "<1.1.0"
+		}
+		advisories = append(advisories, fmt.Sprintf(`{"source":%d,"name":"leaf","dependency":"leaf","title":%q,"url":%q,"severity":"high","range":%q}`,
+			1000+int(id[5]), id, "https://github.com/advisories/"+id, constraint))
+	}
+	report := fmt.Sprintf(`{"auditReportVersion":2,"vulnerabilities":{"leaf":{"name":"leaf","severity":"high","range":"<2.0.0","isDirect":%t,"effects":[],"nodes":[%q],"via":[%s],"fixAvailable":true}},"metadata":{"vulnerabilities":{"high":1,"total":1}}}`,
+		baseline == "", location, strings.Join(advisories, ","))
+	return captureOutcomeLock(t, dir, repo, baseline, version, manifest, lock, report)
+}
+
+// captureOutcomeLock commits one manifest and lock and captures them with the given npm report.
+func captureOutcomeLock(t *testing.T, dir, repo, baseline, version, manifest, lock, report string) intake.Request {
+	t.Helper()
 	put(t, filepath.Join(repo, "package.json"), []byte(manifest))
 	put(t, filepath.Join(repo, "package-lock.json"), []byte(lock))
 	git := func(args ...string) string {
@@ -176,18 +194,10 @@ func captureOutcomeCopy(t *testing.T, dir, repo, baseline, location, version str
 	if baseline == "" {
 		baseline = revision
 	}
-	var advisories []string
-	for _, id := range ids {
-		constraint := "<2.0.0"
-		if id == "GHSA-bbbb-bbbb-bbbb" {
-			constraint = "<1.1.0"
-		}
-		advisories = append(advisories, fmt.Sprintf(`{"source":%d,"name":"leaf","dependency":"leaf","title":%q,"url":%q,"severity":"high","range":%q}`,
-			1000+int(id[5]), id, "https://github.com/advisories/"+id, constraint))
-	}
-	report := fmt.Sprintf(`{"auditReportVersion":2,"vulnerabilities":{"leaf":{"name":"leaf","severity":"high","range":"<2.0.0","isDirect":%t,"effects":[],"nodes":[%q],"via":[%s],"fixAvailable":true}},"metadata":{"vulnerabilities":{"high":1,"total":1}}}`,
-		baseline == revision, location, strings.Join(advisories, ","))
 	t.Setenv("FAKE_AUDIT_CODE", "1")
+	if strings.Contains(report, `"total":0`) {
+		t.Setenv("FAKE_AUDIT_CODE", "0")
+	}
 	feed := pin(t, filepath.Join(dir, "feed"))
 	var receipts []map[string]string
 	for _, scope := range []string{"all", "prod"} {
@@ -212,6 +222,117 @@ func captureOutcomeCopy(t *testing.T, dir, repo, baseline, location, version str
 		t.Fatal(err)
 	}
 	return r
+}
+
+// leafLock installs leaf at the given places. The application needs the hosts a, b and c, which
+// need leaf: directly at first, with a second a below v, and through w afterwards. That changes
+// every route to leaf, so Audit cannot pair the old copies with the new ones.
+func leafLock(direct bool, copies map[string]string, extra string) (manifest, lock string) {
+	host := func(location string) string {
+		return fmt.Sprintf(`%q:{"version":"1.0.0","dependencies":{"leaf":"*"%s}}`, location, extra)
+	}
+	hosts := `{"a":"1.0.0","b":"1.0.0","c":"1.0.0"}`
+	manifest = `{"name":"app","dependencies":{"w":"1.0.0"}}`
+	packages := []string{host("node_modules/a"), host("node_modules/b"), host("node_modules/c")}
+	if direct {
+		manifest = `{"name":"app","dependencies":{"a":"1.0.0","b":"1.0.0","c":"1.0.0","v":"1.0.0"}}`
+		packages = append(packages, `"node_modules/v":{"version":"1.0.0","dependencies":{"a":"1.0.0"}}`, host("node_modules/v/node_modules/a"))
+	} else {
+		packages = append(packages, `"node_modules/w":{"version":"1.0.0","dependencies":`+hosts+`}`)
+	}
+	packages = append(packages, `"":`+manifest)
+	for location, entry := range copies {
+		packages = append(packages, fmt.Sprintf(`%q:%s`, location, entry))
+	}
+	return manifest, `{"name":"app","lockfileVersion":3,"packages":{` + strings.Join(packages, ",") + `}}`
+}
+
+func TestOutcomeClearsSeveralCopiesWhenNoneIsAffected(t *testing.T) {
+	const shared, belowV, hostB = "node_modules/leaf", "node_modules/v/node_modules/a/node_modules/leaf", "node_modules/b/node_modules/leaf"
+	version := func(v string) string { return fmt.Sprintf(`{"version":%q}`, v) }
+	twoBefore := map[string]string{shared: version("1.0.0"), belowV: version("1.0.1")}
+	fixed := map[string]string{shared: version("2.0.0"), hostB: version("2.1.0"), "node_modules/c/node_modules/leaf": version("2.2.0")}
+	with := func(location, entry string) map[string]string {
+		copies := maps.Clone(fixed)
+		copies[location] = entry
+		return copies
+	}
+	tests := []struct {
+		name            string
+		affected        string
+		after           map[string]string
+		extra           string
+		reported        string
+		state           string
+		cleared, copies int
+	}{
+		{name: "none affected", affected: "<2.0.0", after: fixed, state: "observed_zero", cleared: 2, copies: 2},
+		{name: "one still reported", affected: "<2.0.0", after: with(hostB, version("1.5.0")), reported: hostB, state: "findings_present"},
+		{name: "one in the range but not reported", affected: "<2.0.0", after: with(hostB, version("1.5.0")), state: "inconclusive"},
+		{name: "unreadable range", affected: "<2.0.0 || newest", after: fixed, state: "inconclusive"},
+		{name: "prerelease copy", affected: "<2.0.0", after: with(hostB, version("2.0.0-rc.1")), state: "inconclusive"},
+		{name: "copy without a version", affected: "<2.0.0", after: with(hostB, `{"resolved":"git+https://example.invalid/leaf.git"}`), state: "inconclusive"},
+		{name: "incomplete dependency graph", affected: "<2.0.0", after: fixed, extra: `,"lost":"*"`, state: "refused"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			repo := filepath.Join(dir, "project")
+			if err := os.Mkdir(repo, 0700); err != nil {
+				t.Fatal(err)
+			}
+			frozenFixture(t, dir, repo)
+			report := func(nodes ...string) string {
+				if len(nodes) == 0 {
+					return `{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}`
+				}
+				places, _ := json.Marshal(nodes)
+				return fmt.Sprintf(`{"auditReportVersion":2,"vulnerabilities":{"leaf":{"name":"leaf","severity":"high","range":%q,"isDirect":false,"effects":[],"nodes":%s,"via":[{"source":1001,"name":"leaf","dependency":"leaf","title":"Synthetic advisory","url":"https://github.com/advisories/GHSA-aaaa-aaaa-aaaa","severity":"high","range":%q}],"fixAvailable":true}},"metadata":{"vulnerabilities":{"high":1,"total":1}}}`, tt.affected, places, tt.affected)
+			}
+			manifest, lock := leafLock(true, twoBefore, "")
+			before := captureOutcomeLock(t, dir, repo, "", "before", manifest, lock, report(shared, belowV))
+			manifest, lock = leafLock(false, tt.after, tt.extra)
+			var nodes []string
+			if tt.reported != "" {
+				nodes = append(nodes, tt.reported)
+			}
+			after := captureOutcomeLock(t, dir, repo, before.Revision, "after", manifest, lock, report(nodes...))
+			got, err := outcome(repo, put(t, filepath.Join(dir, "before.json"), before), put(t, filepath.Join(dir, "after.json"), after))
+			if tt.state == "refused" {
+				if err == nil || !strings.Contains(err.Error(), "coverage held") {
+					t.Fatalf("an incomplete capture gave %+v, %v", got, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.State != tt.state || got.Original != 2 || got.Cleared != tt.cleared || len(got.SeveralCopiesCleared) != tt.copies || got.Complete {
+				t.Fatalf("state %s, cleared %d of %d, several %+v, transitions %+v", got.State, got.Cleared, got.Original, got.SeveralCopiesCleared, got.Comparison.WholeTransitions)
+			}
+			// The comparison, and with it every signed check, keeps Audit's answer.
+			if len(got.Comparison.Cleared) != 0 || got.Comparison.WholeTransitions.Inconclusive != 1 || got.Comparison.Qualified {
+				t.Fatalf("comparison changed: %+v", got.Comparison)
+			}
+			for _, item := range got.SeveralCopiesCleared {
+				if item.Reason != "several copies, none affected" || !slices.Equal(item.After, []string{"2.0.0", "2.1.0", "2.2.0"}) ||
+					!slices.Equal(item.Affected, []string{tt.affected}) || len(item.RowIDs) != 1 {
+					t.Fatalf("clear = %+v", item)
+				}
+			}
+			if tt.cleared != 0 && got.Packages[0].Cleared != tt.cleared {
+				t.Fatalf("package row = %+v", got.Packages[0])
+			}
+			// Without the production pass the changed capture is refused before any comparison.
+			after.Bundles = after.Bundles[:1]
+			if _, err := outcome(repo, filepath.Join(dir, "before.json"), put(t, filepath.Join(dir, "one-scope.json"), after)); err == nil {
+				t.Fatal("accepted a capture without the production scope")
+			}
+		})
+	}
 }
 
 func TestOutcomeRejectsLostAdvisoryAsRepair(t *testing.T) {

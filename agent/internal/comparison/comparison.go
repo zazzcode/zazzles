@@ -63,6 +63,7 @@ type Result struct {
 	Holds                 []string    `json:"holds"`
 	Context               *Context    `json:"context,omitempty"`
 	afterTransitions      map[afterCopy][]afterTransition
+	undecided             undecided
 }
 
 // CurrentTransition describes an intake association's link to the whole Audit detail.
@@ -250,6 +251,8 @@ func (c *comparator) collect(o objective) error {
 		c.first = p
 	} else if p.wholeDigest != c.first.wholeDigest {
 		return errors.New("Audit children disagree on whole-project detail, binding or outcomes")
+	} else {
+		c.first.undecided.join(p.undecided)
 	}
 	s := p.summary
 	c.parts = append(c.parts, Part{s.ObjectiveID, s.ComparisonID, s.DetailSHA256, s.DetailCount, s.Verdict.Targets, s.Verdict.Result, s.Verdict.Reasons})
@@ -281,13 +284,14 @@ func (c *comparator) split(o objective) error {
 
 func (c *comparator) receipt(o objective, pin ObjectivePin, context *Context) (Result, error) {
 	s := c.first.summary
+	c.first.undecided.bind(c.pair, s.Binding)
 	r := Result{
 		Schema: receiptSchema, BeforeID: c.beforeID, AfterID: c.afterID, ObjectiveID: pin.ObjectiveID,
 		BeforeFindingsSHA256: c.pair[0].digests[c.pair[0].findings], AfterFindingsSHA256: c.pair[1].digests[c.pair[1].findings],
 		BeforeManifestSHA256: c.pair[0].digests["raw/run.json"], AfterManifestSHA256: c.pair[1].digests["raw/run.json"],
 		WholeDetailSHA256: c.first.wholeDigest, WholeTransitions: *s.Counts.Transitions.Whole, Coverage: s.Coverage,
 		Parts: c.parts, Context: context, Cleared: []string{}, Holds: []string{},
-		afterTransitions: c.first.afterTransitions,
+		afterTransitions: c.first.afterTransitions, undecided: c.first.undecided,
 	}
 	var union []string
 	targetedRows := map[string]bool{}

@@ -619,6 +619,24 @@ and location of each current entry. Its transition links to a validated Audit
 detail row. A renamed copy can still be affected. Treat `ambiguous`,
 `unmapped` or `inconclusive` entries as open and investigate the row IDs
 and reasons. The original target decisions are in `comparison.parts`.
+When a package is installed several times, Audit cannot always pair its old
+copies with the new ones and leaves their associations inconclusive. `outcome`
+counts such an association as cleared when no installed copy of the package in
+that project is in the advisory's affected range any more. `cleared` and the
+package rows include these, and `several_copies_cleared` lists each one with
+the reason `several copies, none affected`, the affected ranges and the
+installed versions. The association stays undecided when:
+
+- the changed capture is incomplete for the project, or the two captures are
+  not bound to one baseline or used a different detector
+- the range or an installed version cannot be read, or a copy is a prerelease,
+  a link or comes from a Git or file source
+- a copy is in the range, even if the advisory is no longer reported
+
+`comparison` keeps Audit's own answer and its holds, so an `observed_zero` can
+stand beside `target_inconclusive` holds. `trials`, `compare` and the signed
+steps do not use this rule.
+
 Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
 when the report has no external fixture pin.
 

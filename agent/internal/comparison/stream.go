@@ -52,26 +52,29 @@ type objectiveVerdict struct {
 	Collateral  int            `json:"collateral"`
 }
 
+// binding says whether Audit proved that both captures describe one project lineage.
+type binding struct {
+	Status           string   `json:"status"`
+	Reasons          []string `json:"reasons"`
+	BeforeProvenance string   `json:"before_provenance"`
+	AfterProvenance  string   `json:"after_provenance"`
+	BeforeDowngrades []string `json:"before_downgrades"`
+	AfterDowngrades  []string `json:"after_downgrades"`
+}
+
 type summary struct {
-	Schema        string   `json:"schema"`
-	Kind          string   `json:"kind"`
-	Algorithm     string   `json:"algorithm"`
-	BeforeID      string   `json:"before_id"`
-	AfterID       string   `json:"after_id"`
-	ObjectiveID   string   `json:"objective_id"`
-	ComparisonID  string   `json:"comparison_id"`
-	Status        string   `json:"status"`
-	StatusReasons []string `json:"status_reasons"`
-	Binding       struct {
-		Status           string   `json:"status"`
-		Reasons          []string `json:"reasons"`
-		BeforeProvenance string   `json:"before_provenance"`
-		AfterProvenance  string   `json:"after_provenance"`
-		BeforeDowngrades []string `json:"before_downgrades"`
-		AfterDowngrades  []string `json:"after_downgrades"`
-	} `json:"binding"`
-	Coverage []Coverage `json:"coverage"`
-	Counts   struct {
+	Schema        string     `json:"schema"`
+	Kind          string     `json:"kind"`
+	Algorithm     string     `json:"algorithm"`
+	BeforeID      string     `json:"before_id"`
+	AfterID       string     `json:"after_id"`
+	ObjectiveID   string     `json:"objective_id"`
+	ComparisonID  string     `json:"comparison_id"`
+	Status        string     `json:"status"`
+	StatusReasons []string   `json:"status_reasons"`
+	Binding       binding    `json:"binding"`
+	Coverage      []Coverage `json:"coverage"`
+	Counts        struct {
 		Transitions struct {
 			Whole    *Transitions `json:"whole"`
 			Selected *Transitions `json:"selected"`
@@ -103,7 +106,8 @@ type detailRow struct {
 		Present bool   `json:"present"`
 		Value   string `json:"value"`
 		Units   []struct {
-			ID string `json:"id"`
+			ID      string `json:"id"`
+			Version string `json:"version"`
 		} `json:"units"`
 	} `json:"before"`
 	After struct {
@@ -143,6 +147,7 @@ type parsedStream struct {
 	holds            []string
 	clearRows        []string
 	afterTransitions map[afterCopy][]afterTransition
+	undecided        undecided
 }
 
 func runPublic(before, after, objective string) ([]byte, error) {
@@ -231,6 +236,7 @@ func parseStream(data, canonical []byte, o *objective, beforeID, afterID string,
 	p.clearRows = check.clearRows
 	if o != nil {
 		p.afterTransitions = check.currentTransitions()
+		p.undecided = check.undecidedRows()
 	}
 	// Each child projects different keys. Every other detail field remains comparable.
 	whole, err := canonicalJSON(struct {

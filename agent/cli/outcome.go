@@ -33,6 +33,9 @@ type observation struct {
 	CurrentAssociations []currentAssociation `json:"current_associations"`
 	Packages            []packageOutcome     `json:"packages"`
 	Comparison          comparison.Result    `json:"comparison"`
+	// SeveralCopiesCleared explains the part of Cleared that the comparison itself leaves
+	// inconclusive.
+	SeveralCopiesCleared []comparison.CopiesClear `json:"several_copies_cleared,omitempty"`
 }
 
 type currentAssociation struct {
@@ -48,14 +51,14 @@ type currentAssociation struct {
 }
 
 type outcomeSide struct {
-	request  intake.Request
-	result   intake.Result
-	versions intake.Versions
+	request intake.Request
+	result  intake.Result
+	locked  intake.Locked
 }
 
 func inspectOutcomeSide(repo string, request intake.Request, baseline string) (outcomeSide, error) {
 	side := outcomeSide{request: request}
-	result, err := inspectBound(repo, request, baseline, &side.versions)
+	result, err := inspectBound(repo, request, baseline, &side.locked)
 	side.result = result
 	return side, err
 }
@@ -78,7 +81,29 @@ func outcome(repo, left, right string) (observation, error) {
 	if err != nil {
 		return observation{}, err
 	}
-	return outcomeFromInspected(before, after)
+	out, err := outcomeFromInspected(before, after)
+	if err != nil {
+		return out, err
+	}
+	out.clearSeveralCopies(before, after)
+	return out, nil
+}
+
+// clearSeveralCopies counts an association as cleared when Audit could not pair several copies
+// of its package and none that is installed now is affected. The comparison stays as it is.
+func (out *observation) clearSeveralCopies(before, after outcomeSide) {
+	clears, rows := out.Comparison.SeveralCopiesCleared(after.locked)
+	if len(clears) == 0 {
+		return
+	}
+	cleared := slices.Clone(out.Comparison.Cleared)
+	for _, item := range clears {
+		cleared = append(cleared, item.Key)
+	}
+	slices.Sort(cleared)
+	out.SeveralCopiesCleared, out.Cleared = clears, len(cleared)
+	out.Packages = packageOutcomes(before.result, after.result, before.locked.Versions, after.locked.Versions, cleared)
+	out.State = outcomeState(*out, before, after, out.Comparison.WholeTransitions.Inconclusive-rows)
 }
 
 func outcomeFromInspected(before, after outcomeSide) (observation, error) {
@@ -100,20 +125,26 @@ func outcomeFromInspected(before, after outcomeSide) (observation, error) {
 		return out, errors.New("captures changed after inspection")
 	}
 	out = observation{Before: b.Revision, After: a.Revision, Original: len(b.Keys), Current: len(a.Keys), Cleared: len(r.Cleared), Comparison: r}
-	out.Packages = packageOutcomes(b, a, before.versions, after.versions, r.Cleared)
+	out.Packages = packageOutcomes(b, a, before.locked.Versions, after.locked.Versions, r.Cleared)
 	out.BeforeCopies, out.AfterCopies = countCopies(b.Associations), countCopies(a.Associations)
 	out.CurrentAssociations = currentAssociations(a.Associations, r)
-	switch {
-	case b.Tree == a.Tree || maps.Equal(lockDigests(base), lockDigests(candidate)):
-		out.State = "unchanged_control"
-	case out.Current > 0:
-		out.State = "findings_present"
-	case !changedVersions(b.Associations, before.versions, after.versions) || out.Cleared != out.Original || r.WholeTransitions.Inconclusive > 0 || r.WholeTransitions.New > 0:
-		out.State = "inconclusive"
-	default:
-		out.State = "observed_zero"
-	}
+	out.State = outcomeState(out, before, after, r.WholeTransitions.Inconclusive)
 	return out, nil
+}
+
+func outcomeState(out observation, before, after outcomeSide, undecidedRows int) string {
+	b, a := before.result, after.result
+	switch {
+	case b.Tree == a.Tree || maps.Equal(lockDigests(before.request), lockDigests(after.request)):
+		return "unchanged_control"
+	case out.Current > 0:
+		return "findings_present"
+	case !changedVersions(b.Associations, before.locked.Versions, after.locked.Versions) || out.Cleared != out.Original ||
+		undecidedRows > 0 || out.Comparison.WholeTransitions.New > 0:
+		return "inconclusive"
+	default:
+		return "observed_zero"
+	}
 }
 
 func currentAssociations(items []intake.Association, result comparison.Result) []currentAssociation {

@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"math/rand/v2"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -652,5 +655,106 @@ func TestHTMLRegistrationsGolden(t *testing.T) {
 	}
 	if got != string(want) {
 		t.Errorf("the shared code part differs from %s; run go test ./scan/internal/report -run TestHTMLRegistrationsGolden -update-shared-code-html", registrationsGolden)
+	}
+}
+
+// TestRegistrationNumbersOfPage is 07.5 for the page: on every saved capture of the view
+// corpus, also shuffled, the page counts for each definition and object what the corpus holds.
+// The Agent reads the same corpus and writes its numbers into the packet
+// (agent/internal/codescan/registration_context_test.go).
+func TestRegistrationNumbersOfPage(t *testing.T) {
+	root := filepath.Join("..", "..", "cli", "testdata", "registrations")
+	raw, err := os.ReadFile(filepath.Join(root, "view.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var corpus struct {
+		Cases []struct {
+			Name, Capture string
+			Edits         []json.RawMessage
+			Definitions   []struct {
+				Row struct {
+					ID       string
+					Own      int `json:"entries_own_lines"`
+					OnObject int `json:"entries_on_object"`
+				}
+				Registers bool
+			}
+			Objects []struct {
+				ID                 string
+				Entries, Functions int
+			}
+		}
+	}
+	if err := json.Unmarshal(raw, &corpus); err != nil {
+		t.Fatal(err)
+	}
+	own := regexp.MustCompile(`Recorded for (\d+) `)
+	onObject := regexp.MustCompile(`(\d+) [^\d;.(]*(?:\([^)]*\) )?(?:is|are) recorded on `)
+	head := regexp.MustCompile(`^(?:(\d+) .*· )?(\d+) functions?$`)
+	sum := func(pattern *regexp.Regexp, sentence string) (n int) {
+		for _, m := range pattern.FindAllStringSubmatch(sentence, -1) {
+			v, err := strconv.Atoi(m[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+			n += v
+		}
+		return n
+	}
+	compared := 0
+	for _, c := range corpus.Cases {
+		if len(c.Edits) > 0 {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(root, "capture", c.Capture, "findings.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for seed := range uint64(3) {
+			r, err := analysis.ReadSaved(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if seed > 0 {
+				rng := rand.New(rand.NewPCG(seed, seed))
+				rng.Shuffle(len(r.Entries), func(i, j int) { r.Entries[i], r.Entries[j] = r.Entries[j], r.Entries[i] })
+				s := r.SharedCode
+				rng.Shuffle(len(s.Registrations), func(i, j int) { s.Registrations[i], s.Registrations[j] = s.Registrations[j], s.Registrations[i] })
+				rng.Shuffle(len(s.Objects), func(i, j int) { s.Objects[i], s.Objects[j] = s.Objects[j], s.Objects[i] })
+			}
+			x := newRegistered(newHomeWords(r, mustHomes(t, r)))
+			of := map[string]int{}
+			for d := range x.v.Definitions {
+				of[x.v.Definitions[d].ID] = d
+			}
+			for _, d := range c.Definitions {
+				n := of[d.Row.ID]
+				said := x.facts(n, true).String()
+				if sum(own, said) != d.Row.Own || sum(onObject, said) != d.Row.OnObject || x.registers(n) != d.Registers {
+					t.Errorf("%s (seed %d), %s: the page says %q, the corpus %+v, registers %v", c.Name, seed, d.Row.ID, said, d.Row, d.Registers)
+				}
+				compared += d.Row.Own + d.Row.OnObject
+			}
+			heads := map[string]string{}
+			rosters, _ := x.rosters()
+			for _, ro := range rosters {
+				heads[ro.Anchor] = ro.Head
+			}
+			for _, o := range c.Objects {
+				entries, functions := 0, 0
+				if m := head.FindStringSubmatch(heads[reviewAnchor("object", o.ID)]); m != nil {
+					entries, _ = strconv.Atoi(m[1])
+					functions, _ = strconv.Atoi(m[2])
+				}
+				if entries != o.Entries || functions != o.Functions {
+					t.Errorf("%s (seed %d), %s: the page says %q, the corpus %+v", c.Name, seed, o.ID, heads[reviewAnchor("object", o.ID)], o)
+				}
+				compared += entries + functions
+			}
+		}
+	}
+	if compared == 0 {
+		t.Error("no number was compared")
 	}
 }

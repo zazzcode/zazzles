@@ -3,9 +3,11 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"math/rand/v2"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -21,45 +23,44 @@ import (
 const registrationViewFile = "testdata/registrations/view.json"
 
 // viewCase is one capture with edits under shared_code, and the definitions that the view
-// gives for it: each one's registration_context row (07 section 4, "The packet shape") and
-// the use IDs of the records inside it, and for each use the smallest definition that holds
-// its sink.
+// gives for it: the members of each one's registration_context row that both readers count
+// (07 section 4, "The packet shape"), the use IDs of the records inside it and whether the page
+// calls it registered; for each use the smallest definition that holds its sink; and for each
+// object its entries and functions as the page counts them. TestRegistrationNumbersOfPage
+// (scan/internal/report) holds the page to the same numbers.
 type viewCase struct {
 	Name        string             `json:"name"`
 	Capture     string             `json:"capture"`
 	Edits       []registrationEdit `json:"edits,omitempty"`
 	Definitions []viewDefinition   `json:"definitions"`
 	In          map[string]string  `json:"registered_in"`
+	Objects     []viewObject       `json:"objects"`
 }
 
 type viewDefinition struct {
-	Row     viewRow  `json:"row"`
-	Records []string `json:"records"`
+	Row       viewRow  `json:"row"`
+	Records   []string `json:"records"`
+	Registers bool     `json:"registers"`
+}
+
+type viewObject struct {
+	ID        string `json:"id"`
+	Entries   int    `json:"entries"`
+	Functions int    `json:"functions"`
 }
 
 // viewRow is a row of registration_context.
 type viewRow struct {
-	ID              string          `json:"id"`
-	Name            *string         `json:"name"`
-	Path            string          `json:"path"`
-	StartLine       int             `json:"start_line"`
-	EndLine         int             `json:"end_line"`
-	RegistrationIDs []string        `json:"registration_ids"`
-	EntriesOwnLines int             `json:"entries_own_lines"`
-	EntriesOnObject int             `json:"entries_on_object"`
-	EntriesHandedOn int             `json:"entries_handed_on"`
-	Placements      []viewPlacement `json:"placements"`
-	Limits          []string        `json:"limits"`
-	Outcomes        map[string]int  `json:"outcomes"`
-	Kinds           map[string]int  `json:"kinds"`
-}
-
-type viewPlacement struct {
-	RegistrationID string                   `json:"registration_id"`
-	Source         string                   `json:"source"`
-	Runs           string                   `json:"runs"`
-	Reach          string                   `json:"reach"`
-	Group          *analysis.PlacementGroup `json:"group"`
+	ID              string         `json:"id"`
+	Name            *string        `json:"name"`
+	Path            string         `json:"path"`
+	StartLine       int            `json:"start_line"`
+	EndLine         int            `json:"end_line"`
+	RegistrationIDs []string       `json:"registration_ids"`
+	EntriesOwnLines int            `json:"entries_own_lines"`
+	EntriesOnObject int            `json:"entries_on_object"`
+	Outcomes        map[string]int `json:"outcomes"`
+	Kinds           map[string]int `json:"kinds"`
 }
 
 type viewCorpus struct {
@@ -68,23 +69,24 @@ type viewCorpus struct {
 }
 
 // viewOf gives the definitions and the smallest definition of each use of a report.
-func viewOf(r *analysis.AnalysisReport) ([]viewDefinition, map[string]string) {
+func viewOf(r *analysis.AnalysisReport) ([]viewDefinition, map[string]string, []viewObject) {
 	v := analysis.BuildRegistrationView(r)
 	out := []viewDefinition{}
 	for _, d := range v.Definitions {
 		row := viewRow{ID: d.ID, Name: d.Name, Path: d.Span.File, StartLine: d.Span.StartLine, EndLine: d.Span.EndLine,
-			RegistrationIDs: d.RowIDs, EntriesOwnLines: len(d.OwnLines), EntriesOnObject: len(d.OnObject), EntriesHandedOn: len(d.HandedOn),
-			Placements: []viewPlacement{}, Limits: d.Limits, Outcomes: d.Outcomes.OutcomeKeys(), Kinds: d.Kinds}
-		for _, p := range d.Placements {
-			row.Placements = append(row.Placements, viewPlacement{RegistrationID: p.RegistrationID, Source: p.Placement.Source,
-				Runs: p.Placement.Runs, Reach: p.Placement.Reach, Group: p.Placement.Group})
-		}
+			RegistrationIDs: d.RowIDs, EntriesOwnLines: len(d.OwnLines), EntriesOnObject: len(d.OnObject),
+			Outcomes: d.Outcomes.OutcomeKeys(), Kinds: d.Kinds}
+		registers := slices.ContainsFunc(d.Rows, func(n int) bool {
+			g := v.Saved.Registrations[n]
+			return g.ObjectID != nil || g.SiteKind == analysis.RegistrationSiteText || g.SiteKind == analysis.RegistrationSiteReader ||
+				g.Placement != nil && g.Placement.Source == analysis.PlacementSourceReader
+		})
 		records := []string{}
 		for _, f := range d.Records {
 			records = append(records, r.Findings[f].UseID)
 		}
 		slices.Sort(records)
-		out = append(out, viewDefinition{Row: row, Records: records})
+		out = append(out, viewDefinition{Row: row, Records: records, Registers: registers})
 	}
 	in := map[string]string{}
 	for f, n := range v.In {
@@ -92,7 +94,43 @@ func viewOf(r *analysis.AnalysisReport) ([]viewDefinition, map[string]string) {
 			in[r.Findings[f].UseID] = v.Definitions[n].ID
 		}
 	}
-	return out, in
+	return out, in, viewObjects(r, v)
+}
+
+// viewObjects counts, for each object, its entries with a handler by name and line, and the
+// definitions that a line hands to it and that the line or the object ties to such an entry.
+func viewObjects(r *analysis.AnalysisReport, v *analysis.RegistrationView) []viewObject {
+	names, function := map[string]string{}, func(string) bool { return false }
+	for _, e := range r.Entries {
+		if e.Kind != analysis.FunctionEntryKind {
+			names[e.ID] = fmt.Sprint(e.Kind, e.Name, e.Location.Span.File, e.Location.Span.StartLine)
+		}
+	}
+	lines := func(ids []string) int {
+		seen := map[string]bool{}
+		for _, id := range ids {
+			if names[id] != "" {
+				seen[names[id]] = true
+			}
+		}
+		return len(seen)
+	}
+	out := []viewObject{}
+	for i := range v.Saved.Objects {
+		o := &v.Saved.Objects[i]
+		row := viewObject{ID: o.ID, Entries: lines(o.EntryIDs)}
+		for _, d := range v.Definitions {
+			if slices.ContainsFunc(d.Rows, func(n int) bool {
+				g := v.Saved.Registrations[n]
+				return g.ObjectID != nil && *g.ObjectID == o.ID && lines(g.EntryIDs)+lines(analysis.ObjectTieEntries(g.ObjectTie, o, function)) > 0
+			}) {
+				row.Functions++
+			}
+		}
+		out = append(out, row)
+	}
+	slices.SortFunc(out, func(a, b viewObject) int { return strings.Compare(a.ID, b.ID) })
+	return out
 }
 
 // decodeView reads a capture with edits as the view reads it: the saved fields, without the
@@ -126,7 +164,7 @@ func shuffleView(r *analysis.AnalysisReport, seed uint64) {
 	}
 }
 
-// viewCases are the captures, rows with a placement of each source and the limits. A
+// viewCases are the captures and rows with a placement of each source. A
 // placement is a fact of its row and moves no entry between the counts.
 func viewCases(t *testing.T) []viewCase {
 	t.Helper()
@@ -157,13 +195,12 @@ func viewCases(t *testing.T) []viewCase {
 		{Name: "registered functions without a name", Capture: "inline"},
 		{Name: "callbacks, and a class handed over beside one of its methods", Capture: "blocks"},
 		{Name: "functions handed over, and the results of calls", Capture: "handed"},
+		{Name: "a method that is handed over, in an included file", Capture: "pages"},
 		{Name: "placements of the model", Capture: "js", Edits: []registrationEdit{
 			set(model("before_the_handler", "these_entries", nil), "registrations", 1, "placement"),
 			set(model("after_the_handler", "group", folder), "registrations", 4, "placement"),
 			set(model("called_inside_handlers", "these_entries", nil), "registrations", 5, "placement"),
 			set(model("cannot_tell", "cannot_tell", nil), "registrations", 6, "placement")}},
-		{Name: "limits of a row and the scan's cut", Capture: "js", Edits: []registrationEdit{
-			set([]string{"conditional", "object_unresolved"}, "registrations", 1, "limits"), set(3, "untied_left_out")}},
 	}
 }
 
@@ -171,16 +208,16 @@ func viewCases(t *testing.T) []viewCase {
 // view with -update-registrations-capture, and checks that shuffled input gives the same
 // view. The Agent compares its own registration context with the same rows.
 func TestRegistrationViewCorpus(t *testing.T) {
-	corpus := viewCorpus{Note: "The registered functions of the rule 4 captures under testdata/registrations/capture, with hand-written placements, grouped by definition by the scanner's view (analysis.BuildRegistrationView): for each definition its registration_context row and the use IDs inside it, and for each use the smallest definition that holds its sink. The Agent's registration context gives the same rows. Written by TestRegistrationViewCorpus with -update-registrations-capture."}
+	corpus := viewCorpus{Note: "The registered functions of the rule 4 captures under testdata/registrations/capture, with hand-written placements, grouped by definition by the scanner's view (analysis.BuildRegistrationView): for each definition the members of its registration_context row that both readers count, the use IDs inside it and whether the page calls it registered, for each use the smallest definition that holds its sink, and for each object its entries and functions as the page counts them. The Agent's registration context gives the same rows. Written by TestRegistrationViewCorpus with -update-registrations-capture."}
 	for _, c := range viewCases(t) {
 		raw := applyRegistrationEdits(t, registrationCaptureBytes(t, c.Capture), c.Edits)
-		c.Definitions, c.In = viewOf(decodeView(t, raw))
+		c.Definitions, c.In, c.Objects = viewOf(decodeView(t, raw))
 		for seed := range uint64(4) {
 			r := decodeView(t, raw)
 			shuffleView(r, seed)
-			definitions, in := viewOf(r)
-			a, _ := json.Marshal([]any{c.Definitions, c.In})
-			b, _ := json.Marshal([]any{definitions, in})
+			definitions, in, objects := viewOf(r)
+			a, _ := json.Marshal([]any{c.Definitions, c.In, c.Objects})
+			b, _ := json.Marshal([]any{definitions, in, objects})
 			if !bytes.Equal(a, b) {
 				t.Fatalf("%s: shuffled input (seed %d) gives another view:\n%s\n%s", c.Name, seed, a, b)
 			}

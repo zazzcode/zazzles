@@ -115,6 +115,29 @@ func TestOutcomesWithoutCopies(t *testing.T) {
 		{"clean project, advisories in pnpm's own packages", Input{Findings: model.Findings{Limits: []string{". (pnpm): " + model.ManagerAdvisoriesLimit(2)},
 			Projects: []model.Project{project(".", "pnpm", "audited", "")}}},
 			"No known advisories found in the projects' packages. Audit also found 2 advisories in the package manager's own packages."},
+		{"listed packages only", Input{Findings: model.Findings{Limits: []string{". (python): " + model.LimitUnlisted, ". (python): directness is unknown from flattened requirements pins"},
+			Projects: []model.Project{project(".", "python", "audited", "")}}},
+			"No known advisories found. Not checked: the packages that the listed ones bring in, if the requirements files do not list them."},
+		{"several reasons, the most important one named", Input{Findings: model.Findings{Limits: []string{
+			". (yarn): 1" + model.LimitNotLocked, ". (yarn): 2" + model.LimitUnread, ". (yarn): osv-scanner.toml beside yarn.lock" + model.LimitSuppressed},
+			Projects: []model.Project{project(".", "yarn", "audited", "")}}},
+			"No known advisories found. Not checked: what `osv-scanner.toml` tells OSV-Scanner to ignore. The limits in the run conditions give 2 more reasons."},
+		{"a limit of one clean project, others not about coverage", Input{Findings: model.Findings{Limits: []string{
+			"repository discovery skipped 1 build, cache, metadata or output directories", "api (python): " + model.LimitUnlisted, "web (yarn): 0" + model.LimitUnread},
+			Projects: []model.Project{project("api", "python", "audited", ""), project("web", "yarn", "audited", "")}}},
+			"No known advisories found. Not checked: the packages that the listed ones bring in, if the requirements files do not list them, in `api` (python)."},
+		{"a limit of a project that is not clean", Input{Findings: model.Findings{Limits: []string{"api (python): " + model.LimitUnlisted},
+			Projects: []model.Project{project("api", "python", "failed", "bad"), project("web", "npm", "audited", "")}}},
+			"Not audited: `api` (python): `bad`. This is not a clean result.\n\nNo known advisories found in 1 other project."},
+		{"scope not known, development only", Input{Findings: model.Findings{Scope: "dev", Limits: []string{
+			"api (python): " + model.LimitNoScopeSplit, "web (yarn): 2" + model.LimitUnreached, "web (yarn): 1" + model.LimitNotRegistry, "web (yarn): 1" + model.LimitNotLocked},
+			Projects: []model.Project{project("api", "python", "audited", ""), project("job", "npm", "audited", ""), project("web", "yarn", "audited", "")}}},
+			"No known advisories found in development packages. Production packages were not requested. Not checked: packages that Audit cannot tell apart from production packages, " +
+				"in each of `api` (python) and `web` (yarn). The limits in the run conditions give 1 more reason."},
+		{"scope not known, every scope requested", Input{Findings: model.Findings{Scope: "all", Limits: []string{
+			". (yarn): 2" + model.LimitUnreached, ". (yarn): 3" + model.LimitNotLocked},
+			Projects: []model.Project{project(".", "yarn", "audited", "")}}},
+			"No known advisories found. Not checked: 3 entries of `package.json` that Audit does not find in `yarn.lock`."},
 		{"no project", Input{}, "Not audited: Audit found no project to audit. This is not a clean result."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

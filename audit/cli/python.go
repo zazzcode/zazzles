@@ -170,7 +170,7 @@ func (b bundle) pythonLibraries(p projectRun) ([]model.Library, []model.PythonIn
 		}
 		for _, source := range entry.Sources {
 			if source.Source == "osv-scanner.toml" && p.Project.Tool.Name == run.OSVScanner {
-				limits = append(limits, "osv-scanner.toml beside "+model.CleanText(entry.Source)+" can suppress advisories")
+				limits = append(limits, "osv-scanner.toml beside "+model.CleanText(entry.Source)+model.LimitSuppressed)
 			}
 		}
 		if entry.Pass != nil {

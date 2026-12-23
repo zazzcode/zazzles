@@ -1,0 +1,72 @@
+# Look up the publishers' own advisories
+
+A project often publishes an advisory in its own repository days before the
+databases have it. Until then Audit can report zero for an affected package, or
+recommend an affected version.
+
+Do this check for **every** installed package, direct and transitive, also those
+that you do not change:
+
+- at the baseline, after its Audit capture;
+- before you choose a version: for that version and for each new version it
+  brings into the lockfile;
+- on the final head.
+
+## Steps
+
+1. **List** the name and version of each installed package: from the lockfile, or
+   from the installed environment when the project has none. Set private packages
+   apart: those from the project itself, a folder, or a registry or Git address
+   that is not public. The lockfile and the registry settings show this. If you
+   cannot tell, treat the package as private. Never send the name of a private
+   package to a public service.
+2. **Find the source repository** of each other package in what is already on disk:
+   `repository` in an npm package's `package.json`, where `OWNER/NAME` alone means
+   GitHub; `Project-URL` or `Home-page` in a Python package's `METADATA`;
+   `source.url` in `composer.lock`. If it is missing there, or GitHub answers 404 in
+   step 3, take the address of the newest version from the public registry. Make at
+   most eight requests at a time, here and in step 3.
+3. **Get the advisories** of each repository once. Put only `OWNER/NAME` from a
+   GitHub address into the command, without `.git` at the end, and only if both
+   parts consist of letters, digits, `.`, `_` and `-`:
+
+   ```sh
+   gh api --hostname github.com --paginate "repos/OWNER/NAME/security-advisories?state=published&per_page=100"
+   ```
+
+   Run it outside the trial environment, with the read access that you were
+   given. Save the answers with the run records.
+
+   An empty list counts as zero, except for these two. If you are not sure whether a
+   package is one of them, read its repository's README or security policy:
+   - **A read-only copy of a part of a larger repository,** such as `symfony/*` and
+     `illuminate/*`: ask the main repository.
+   - **A project with its own list,** such as Django, or one outside GitHub: read
+     that list.
+4. **Compare** the installed versions with the advisories. Go through every advisory
+   of the repository and rule it out only for one of these reasons:
+   - It names a different package. Another spelling, or an older or newer name of
+     the same package, is not a different one: `SQLAlchemy` is `sqlalchemy`,
+     `PyPDF2` is now `pypdf`, and `next.js` means `next`.
+   - The installed version is clearly outside the affected range. A comma can also
+     separate release lines: `< 1.1.22, >= 2.0.0 < 2.1.8` includes 1.1.11.
+   - The installed version is at or above the fixed version of its own release line.
+   - Audit already lists it for that version under the same GHSA or CVE number.
+
+   Read the text of every other advisory. It is a match, or undecided if the text
+   does not settle it.
+5. **Plan** a match like a finding from Audit: choose a version outside the range,
+   or report that there is none. Name the publisher as the source in the PR. Keep
+   these findings apart from Audit's counts and from the signed records.
+
+## Report
+
+List each match with its advisory, package and version, and whether it is fixed or
+open. If neither Audit nor a publisher has an open one, write what was checked, and
+when. Name the tool that Audit used: "No known advisories in npm audit (Audit) and in
+212 publisher repositories, checked 2026-12-23. 9 packages could not be checked with
+their publisher." Never write only "all advisories cleared".
+
+List each package that you could not check, with the reason: private, no source
+repository, no published advisories to read, no access or rate limit. List
+undecided advisories too. A failed request is not a zero.

@@ -228,6 +228,13 @@ func TestToolRangesOfEveryRecord(t *testing.T) {
 	composerAudit := func(rows ...string) ([]model.Library, error) {
 		return composer.Read([]byte(`{"advisories":{"acme/example":[`+strings.Join(rows, ",")+`]},"abandoned":[]}`), map[string]string{"acme/example": "2.1.0"}, nil, nil).Libraries, nil
 	}
+	ignoring := func(ignored string) ([]model.Library, error) {
+		return composer.Read([]byte(`{"advisories":{"acme/example":[{"advisoryId":"PKSA-1","packageName":"acme/example","affectedVersions":"<=2.10.1","cve":"CVE-2025-0001"}]},"ignored-advisories":`+ignored+`,"abandoned":[]}`),
+			map[string]string{"acme/example": "2.1.0"}, nil, nil).Libraries, nil
+	}
+	ignoredRow := func(id, affected string) string {
+		return `{"acme/example":[{"advisoryId":"` + id + `","packageName":"acme/example","affectedVersions":"` + affected + `","cve":"CVE-2025-0001","ignoreReason":null}]}`
+	}
 	composerRow := func(id, affected string) string {
 		return `{"advisoryId":"` + id + `","packageName":"acme/example","affectedVersions":"` + affected + `","title":"t","severity":"high"}`
 	}
@@ -269,6 +276,11 @@ func TestToolRangesOfEveryRecord(t *testing.T) {
 			return composerAudit(composerRow("PKSA-1", "<=2.10.1"), composerRow("", ">=2.12.0"))
 		}, false},
 		{"Composer, a range that findings shorten", "php", func() ([]model.Library, error) { return composerAudit(composerRow("PKSA-1", long+">=2.0.0")) }, false},
+		{"Composer, nothing ignored", "php", func() ([]model.Library, error) { return ignoring(`[]`) }, true},
+		{"Composer, an ignored alias that ends", "php", func() ([]model.Library, error) { return ignoring(ignoredRow("PKSA-2", "<2.11.0")) }, true},
+		{"Composer, an ignored alias", "php", func() ([]model.Library, error) { return ignoring(ignoredRow("PKSA-2", ">=2.12.0")) }, false},
+		{"Composer, an ignored record without an ID", "php", func() ([]model.Library, error) { return ignoring(ignoredRow("", ">=2.12.0")) }, false},
+		{"Composer, ignored records that cannot be read", "php", func() ([]model.Library, error) { return ignoring(`"PKSA-2"`) }, false},
 		{"Yarn, a record that ends", "yarn", func() ([]model.Library, error) { return yarnAudit(ends) }, true},
 		{"Yarn, an alias at another version", "yarn", func() ([]model.Library, error) { return yarnAudit(open) }, false},
 		{"Python, a record that ends", "python", func() ([]model.Library, error) { return pythonAudit(ends) }, true},
@@ -281,6 +293,24 @@ func TestToolRangesOfEveryRecord(t *testing.T) {
 		}
 		if got := toolRangeAdmits(versionPolicy(tc.ecosystem), libraries[i].Advisories[0], "2.15.0"); got != tc.admits {
 			t.Errorf("%s: admits %t, want %t: %+v", tc.name, got, tc.admits, libraries[i].Advisories[0])
+		}
+	}
+}
+
+// The order of the records does not matter, at one installed version or at several.
+func TestToolRangesInAnyOrder(t *testing.T) {
+	library := func(version, id, end string) model.Library {
+		interval := model.PythonInterval{Introduced: "0", End: end, Close: "last_affected"}
+		return model.Library{Name: "example", Version: version, Advisories: []model.Advisory{{IDs: []string{"CVE-2025-0001", id},
+			ToolRanges: []model.ToolRange{{Python: &model.PythonFixEvidence{Intervals: []model.PythonInterval{interval}}}}}}}
+	}
+	for _, second := range []string{"2.1.0", "2.2.0"} {
+		for _, ends := range [][2]string{{"2.10.1", "3.0.0"}, {"3.0.0", "2.10.1"}} {
+			for _, l := range model.MergePythonLibraries([]model.Library{library("2.1.0", "GHSA-1", ends[0]), library(second, "GHSA-2", ends[1])}, "all") {
+				if toolRangeAdmits(versionPolicy("python"), l.Advisories[0], "2.15.0") {
+					t.Errorf("versions 2.1.0 and %s, ends %v: %s admits 2.15.0", second, ends, l.Version)
+				}
+			}
 		}
 	}
 }

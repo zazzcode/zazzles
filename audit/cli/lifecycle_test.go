@@ -283,11 +283,12 @@ func TestLifecycleScopesAndCounts(t *testing.T) {
 		}
 	})
 	// Every golden findings file without runtimes has the bytes it had before lifecycle capture,
-	// pinned by digest; the golden tests prove each producer still writes the golden.
+	// pinned by digest; the golden tests prove each producer still writes the golden. The monorepo
+	// digest changed once more, when Audit began to list requirement lines without an exact pin.
 	t.Run("counts", func(t *testing.T) {
 		before := map[string]string{
 			"golden/mixed.findings.json":                "efd0e8a7fb8584403eadd2016e1081dd79ac43be7420e204a512692c32ddb68f",
-			"golden/monorepo.findings.json":             "8d65424e0bb91663a92d2ddfddd75190acf840cdb400c5b9ae09eeb9245fdd3b",
+			"golden/monorepo.findings.json":             "e33d9a9604c2fcd48498b3caadb470448313092fd12b64de1606992ee6766813",
 			"golden/threatbyte.findings.json":           "5e48cb5876b822fd52b35f8ac482e47151b491f10722fcdd4f0013beee2a0177",
 			"golden/vuln-nextjs.findings.json":          "918fe81d2d9a6ab775d6a03a86785b306a44fbfcdacf11b829853e86ed74b0ac",
 			"golden/vuln-symfony.findings.json":         "358fdc94c34b168108144d8476373e5a0d15792e8a53a01c6312b1612ecde701",

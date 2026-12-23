@@ -49,6 +49,10 @@ func NodeLockEcosystem(name string) string {
 	return ""
 }
 
+// ComposerEcosystem reports whether a project is audited by Composer. A project's ecosystem is
+// "php"; "composer" is the ecosystem of lockfile graph nodes and registry lookups, never a project's.
+func ComposerEcosystem(ecosystem string) bool { return ecosystem == "php" }
+
 // OSVEcosystem returns the OSV ecosystem name of a project's packages, or "" when unknown.
 func OSVEcosystem(ecosystem string) string {
 	switch {

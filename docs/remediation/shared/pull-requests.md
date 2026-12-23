@@ -83,10 +83,10 @@ tests with invented data. Raw logs and recorded requests stay in its private rec
 the log.
 
 **In the pull request.** You see the cause and the result, but no secrets and no raw logs. The tests in the
-draft use harmless inputs.
+draft use invented data.
 
-**Can you change it?** You can add fields that must not appear in logs: see
-[what you can change](../README.md#what-you-can-change). You cannot switch the rule off.
+**Can you change it?** No. The [list of sensitive fields](../README.md#what-you-can-change) is about the logs
+of your application, not about the drafts.
 
 [Instructions for the agent](../../../agent/assets/remediate/references/behavior.md#pr-body)
 

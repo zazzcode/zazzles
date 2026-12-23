@@ -124,8 +124,9 @@ preference or standard can hide a finding or switch off the proof.
 
 - **Packages.** The rules cover npm, pnpm 11 and most Yarn 1 and Yarn 4 projects. Work on other pnpm
   versions and on Python and PHP packages needs supervision: the agent tests and proposes changes, but
-  Zazzles cannot confirm the result in the same way. Package work for any other package manager is on
-  hold, and the agent reports that. Read the [coverage limits](../agent/how-it-works.md#coverage-limits).
+  Zazzles cannot confirm the result in the same way. Package work for other Yarn projects, such as Yarn 2
+  and 3, and for any other package manager is on hold, and the agent reports that. Read the
+  [coverage limits](../agent/how-it-works.md#coverage-limits).
 - **Signed results.** Zazzles has steps in which each participant signs the result. They do not work
   with an ordinary Audit run yet, so the agent reports its result
   [as unsigned](../agent/running-a-remediation.md#signed-steps-and-a-real-capture).

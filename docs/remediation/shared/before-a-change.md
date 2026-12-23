@@ -50,8 +50,9 @@ or switch off a check. The agent reports such an entry and does not follow it.
 ## Write a design for a large change
 
 **What the agent does.** Some changes have a large effect, even when the edit is small: a new dependency
-or framework, a change to shared behavior or to a public interface, or a change to what the application
-trusts. The agent then writes a design first.
+or framework, an upgrade that changes how your code must use a package or runtime, a change to shared
+behavior or to a public interface, or a change to what the application trusts. The agent then writes a
+design first.
 Another agent reviews it before any code is written. A small repair that follows an existing pattern
 needs no design.
 

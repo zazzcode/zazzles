@@ -59,7 +59,9 @@ report is not proof.
 **Example.** Five routes share one weak function. The new scan covers only two of them. The other three
 stay open, although the report no longer shows them.
 
-**In the pull request.** You see which findings are accepted and which are open, with the reason.
+**In the pull request.** The text names what is still open, with the reason. "Repaired" in a draft is the agent's own
+result. The last check runs later, on the final code with all repairs together. The agent's report then gives
+the number of accepted findings.
 
 **Can you change it?** No.
 

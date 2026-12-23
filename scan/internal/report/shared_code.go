@@ -56,8 +56,28 @@ func repairCounts(c analysis.OutcomeCounts) string {
 // sharedCodeSARIFLimit bounds the shared places named on one SARIF result.
 const sharedCodeSARIFLimit = 5
 
-func sharedPlaceMessage(p *analysis.SharedPlace) string {
-	return fmt.Sprintf("Shared code: %s, reached by %d entries, %s", strings.ToLower(sharedRoleWords(p.Role)), p.Counts.Entries,
+// functionEntries gives, for each place on a card, the number of entries that
+// reach the card's function.
+func functionEntries(h *analysis.Homes) map[string]int {
+	out := map[string]int{}
+	for _, c := range h.Cards {
+		for _, op := range c.Operations {
+			out[op.PlaceID] = len(c.Entries)
+		}
+	}
+	return out
+}
+
+// sharedPlaceMessage names a place with its own number of entries. behind is
+// the number of entries that reach the function of its card, 0 for a place on
+// none: it is named when it is more, since the function is then what several
+// entries share, and one entry can reach the place.
+func sharedPlaceMessage(p *analysis.SharedPlace, behind int) string {
+	reached := fmt.Sprintf("%d entries", p.Counts.Entries)
+	if behind > p.Counts.Entries {
+		reached = fmt.Sprintf("%d of the %d entries that reach its function", p.Counts.Entries, behind)
+	}
+	return fmt.Sprintf("Shared code: %s, reached by %s, %s", strings.ToLower(sharedRoleWords(p.Role)), reached,
 		repairCounts(analysis.OutcomeCounts{Vulnerable: p.Counts.Vulnerable, Exposed: p.Counts.Exposed, PoorPractice: p.Counts.PoorPractice}))
 }
 
@@ -79,7 +99,7 @@ func sharedCodeRunProperty(s *analysis.SharedCodeReport, h *analysis.Homes) map[
 }
 
 // SharedCodeConsoleLinePrepared is the one stderr line a scan prints after
-// its judgment line: the places on the cards of the shared code part, the
+// its judgment line: the cards of the shared code part, the places on them, the
 // problems to check there and in the whole report, each counted once, and
 // the value steps and wrappers listed as facts. No middleware is listed.
 func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
@@ -109,7 +129,7 @@ func SharedCodeConsoleLinePrepared(w io.Writer, p *Prepared) {
 		scope += "; analyzer families selected, unjudged records counted with their unjudged status"
 	}
 	t := h.Totals
-	fmt.Fprintf(w, "scan: shared code and middleware: %s on %s, reached by 2+ entries, hold %s to check (%s review=%d); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
+	fmt.Fprintf(w, "scan: shared code and middleware: %s on %s, one card for each function that 2+ entries reach, hold %s to check (%s review=%d); problems to check in all %d (settings %d, single entries %d); %s and %s listed as facts%s; middleware not listed; see Shared code and middleware in findings.html\n",
 		plural(t.Places, "place"), plural(t.Cards, "card"), plural(t.Shared.Active(), "problem"), repairCounts(t.Shared), t.Shared.Review,
 		t.Settings.Active()+t.Shared.Active()+t.Entries.Active(), t.Settings.Active(), t.Entries.Active(), functions, plural(wrappers, "wrapper"), scope)
 }

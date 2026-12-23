@@ -503,7 +503,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "role", "evidence_kind", "location", "title", "counts", "entries", "siblings_without"],
-      "description": "A saved place of findings.json shared_code that several entries reach. Sharing is a fact; it does not show that one repair is enough or that a caller without a finding is safe.",
+      "description": "A saved place of findings.json shared_code: several entries reach it or, for an operation, the function that holds it. Sharing is a fact; it does not show that one repair is enough or that a caller without a finding is safe.",
       "properties": {
         "id": {"$ref": "#/$defs/placeID"},
         "role": {"$ref": "#/$defs/sharedRole"},
@@ -572,6 +572,7 @@
         "shared_code_notes": {
           "type": "array",
           "items": {"enum": [
+            "Several entries reach each of these places in the code, or the function that holds it. One entry alone can reach an operation in such a function: each place has its own count of entries. A repair here can affect every entry that reaches the place or its function. Sharing is a fact; it does not show that one repair is enough. An item can meet several places, and a repair at one place covers only the values that pass through it. Check every entry listed, also those without a finding.",
             "Several entries reach these places in the code. A repair here can affect all of them. Sharing is a fact; it does not show that one repair is enough. An item can meet several places, and a repair at one place covers only the values that pass through it. Check every entry listed, also those without a finding.",
             "Middleware is not listed in this report. That no middleware is listed proves nothing about an entry.",
             "Only entries with a recorded use are listed, and a wrapper lists the entries that record it, so this is not a complete list of callers. Search the code for other callers before changing a shared place.",

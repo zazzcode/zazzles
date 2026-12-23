@@ -169,7 +169,8 @@ func TestCardRoundTrip(t *testing.T) {
 
 // TestCardUnitPage is 07.15 for the function of an included page in the Agent's reader: the
 // two entries of the page put it on no card, also when one operation inside is reached by
-// one of them, and a third entry behind the function puts all of it on its card.
+// one of them, and a third entry behind the function puts all of it on its card. So does an
+// operation that the function's own function entry reaches with one of the two, or with both.
 func TestCardUnitPage(t *testing.T) {
 	t.Parallel()
 	sha := strings.Repeat("ab", 32)
@@ -193,6 +194,8 @@ func TestCardUnitPage(t *testing.T) {
 	}{
 		{"both entries, and one alone", []*sharedOperation{op(100, "direct", "page"), op(200, "page")}, true},
 		{"a third entry behind the function", []*sharedOperation{op(100, "direct", "page"), op(200, "page"), op(300, "other")}, false},
+		{"its own entry with both", []*sharedOperation{op(100, "direct", "page", "own")}, false},
+		{"its own entry with the page", []*sharedOperation{op(100, "direct", "page"), op(200, "own", "page")}, false},
 	} {
 		ops := map[sharedOperationKey]*sharedOperation{}
 		var order []sharedOperationKey
@@ -201,7 +204,7 @@ func TestCardUnitPage(t *testing.T) {
 			ops[k], order = o, append(order, k)
 		}
 		units := cardUnits(ops, order, map[string]bool{"fn-inc": true},
-			savedBlocks{rows: map[string]savedEnclosingFunction{"fn-inc": {ID: "fn-inc", Name: "render"}}})
+			savedBlocks{rows: map[string]savedEnclosingFunction{"fn-inc": {ID: "fn-inc", Name: "render"}}, ofEntry: map[string]string{"own": "fn-inc"}})
 		if len(units) != 1 || len(units[0].ops) != len(tc.ops) || !units[0].eligible() {
 			t.Fatalf("%s: units %+v", tc.name, units)
 		}
@@ -209,6 +212,26 @@ func TestCardUnitPage(t *testing.T) {
 		if ok != tc.page || ok && (owner != "page" || direct != "direct") {
 			t.Errorf("%s: owner %q direct %q, %v", tc.name, owner, direct, ok)
 		}
+	}
+}
+
+// TestCardUnitTwoVersions: an operation read in two file versions is in no unit, so on no
+// card. The reader refuses such a report before it reads the cards.
+func TestCardUnitTwoVersions(t *testing.T) {
+	t.Parallel()
+	k := sharedOperationKey{"auth.js", 10, 20}
+	o := &sharedOperation{file: k.file, startByte: k.startByte, endByte: k.endByte, function: "fn", uses: []string{"a", "b"},
+		entries: map[string]bool{"r1": true, "r2": true}, digests: map[string]bool{strings.Repeat("ab", 32): true}}
+	units := func() []*cardUnit {
+		return cardUnits(map[sharedOperationKey]*sharedOperation{k: o}, []sharedOperationKey{k}, map[string]bool{"fn": true},
+			savedBlocks{rows: map[string]savedEnclosingFunction{"fn": {ID: "fn", Name: "requireRole"}}})
+	}
+	if u := units(); len(u) != 1 || !u[0].eligible() {
+		t.Fatalf("one version: units %+v", u)
+	}
+	o.digests[strings.Repeat("cd", 32)] = true
+	if u := units(); len(u) != 0 {
+		t.Fatalf("two versions: units %+v", u)
 	}
 }
 

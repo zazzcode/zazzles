@@ -15,7 +15,9 @@ import (
 
 // The fixed sentences of the packet's shared_code_notes (spec 06, 4.4, 4.5).
 const (
-	sharedIntroNote = "Several entries reach these places in the code. A repair here can affect all of them. " +
+	sharedIntroNote = "Several entries reach each of these places in the code, or the function that holds it. " +
+		"One entry alone can reach an operation in such a function: each place has its own count of entries. " +
+		"A repair here can affect every entry that reaches the place or its function. " +
 		"Sharing is a fact; it does not show that one repair is enough. An item can meet several places, and a repair at " +
 		"one place covers only the values that pass through it. Check every entry listed, also those without a finding."
 	sharedMiddlewareNote = "Middleware is not listed in this report. That no middleware is listed proves nothing about an entry."
@@ -376,6 +378,28 @@ func TestScanPacketSharedPlaces(t *testing.T) {
 		result, _ = sharedPacket(t, scanJSON(t, report), nil)
 		if !slices.Equal(notesOf(result), []string{sharedIntroNote, sharedMiddlewareNote, sharedListedNote}) {
 			t.Errorf("unscoped notes = %q", notesOf(result))
+		}
+	})
+
+	t.Run("a place that one entry reaches", func(t *testing.T) {
+		// Two routes reach lookup(), each of its two operations by one of them: the note says
+		// it of the function, and each place gives its own count.
+		raw, err := os.ReadFile(filepath.Join("..", "..", "scan", "cli", "testdata", "registrations", "capture", "functions", "findings.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, _ := sharedPacket(t, raw, nil)
+		if notes := notesOf(result); len(notes) == 0 || notes[0] != sharedIntroNote {
+			t.Errorf("notes = %q", notes)
+		}
+		places := result["shared_places"].([]any)
+		for _, p := range places {
+			if place := p.(map[string]any); place["counts"].(map[string]any)["entries"] != 1.0 || len(place["entries"].([]any)) != 1 {
+				t.Errorf("place %v: counts %v", place["id"], place["counts"])
+			}
+		}
+		if len(places) != 2 {
+			t.Errorf("%d places, want the two of lookup()", len(places))
 		}
 	})
 

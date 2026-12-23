@@ -43,6 +43,9 @@ var registrationCaptures = []struct{ root, language, file string }{
 	// Who gets the entries of a registration (07.15): one function for each row of the table
 	// in contract 07 section 4.
 	{"readers", "handed", "testdata/registrations/capture/handed/findings.json"},
+	// A method in a file that one page includes and that a request can open directly, which is
+	// handed over too: its own function entry reaches the operation beside the page's two.
+	{"readers", "pages", "testdata/registrations/capture/pages/findings.json"},
 }
 
 // scanRegistrationFixture scans one blind fixture, under the absolute folder blind, with
@@ -342,7 +345,7 @@ func buildRegistrationCorpus(t *testing.T) registrationCorpus {
 	}
 	c := registrationCorpus{Note: "Changes of the rule 4 captures under testdata/registrations/capture that both saved-report readers accept (valid) or refuse (invalid). Each edit sets, deletes or appends a member at a path under shared_code; rescan marks an invalid case that both readers answer with the rescan message, and every other invalid case is malformed. ids are the registration IDs that a reader derives for the rows of each capture, in row order. Written by TestSharedCodeRegistrations with -update-registrations-capture."}
 	c.IDs = map[string][]string{}
-	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline", "blocks", "handed"} {
+	for _, capture := range []string{"js", "py", "php", "express", "next", "functions", "inline", "blocks", "handed", "pages"} {
 		saved, err := analysis.ReadSaved(registrationCaptureBytes(t, capture))
 		if err != nil {
 			t.Fatal(err)
@@ -673,11 +676,18 @@ func rule5Cases(t *testing.T, set func(any, ...any) registrationEdit) (valid, in
 		{Name: "rule 5: functions written in the call", Capture: "inline"},
 		{Name: "rule 5: a callback on the card of the function around it", Capture: "blocks"},
 		{Name: "rule 5: no entry from a registration", Capture: "handed"},
+		{Name: "rule 5: a function of an included page that its own function entry reaches too", Capture: "pages"},
 	}
 	placedCard := forgedCard(t, set, "a card for a function that a model answer places before its object's routes", "py", "audit_request")
 	placedCard.Edits = append([]registrationEdit{audit}, placedCard.Edits...)
+	// alone is a place of a function that one entry reaches, listed without a card.
+	alone := forgedCard(t, set, "a place that one entry reaches on no card", "functions", "archive")
+	alone.Edits = alone.Edits[:1]
 	invalid = []registrationMutation{
 		placedCard,
+		alone,
+		{Name: "rule 5: a function of an included page that its own function entry reaches too, on no card", Capture: "pages",
+			Edits: []registrationEdit{set([]any{}, "cards")}},
 		forgedCard(t, set, "a card for a function that only its object ties", "py", "audit_request"),
 		forgedCard(t, set, "a card for a function that the lines of its routes name", "functions", "check_token"),
 		forgedCard(t, set, "a card for a helper of a registered function", "functions", "read_session"),
@@ -998,9 +1008,17 @@ func blockCardCases(t *testing.T, set func(any, ...any) registrationEdit) []regi
 	split := slices.Clone(saved)
 	split[at].PlaceIDs = []string{place(7, "guard.py")}
 	alone := analysis.SharedCard{ID: analysis.CardID(callback.ID, ""), FunctionID: callback.ID, PlaceIDs: []string{place(8, "guard.py")}}
+	// swapped has a place of audit on the card of Session.open and one of Session.open on that
+	// of audit: each card keeps its number of places.
+	swapped := slices.Clone(saved)
+	swapped[at].PlaceIDs = []string{place(7, "guard.py"), place(42, session.Span.File)}
+	swapped[card(session.ID)].PlaceIDs = []string{place(8, "guard.py"), place(43, session.Span.File), place(44, session.Span.File)}
+	slices.Sort(swapped[at].PlaceIDs)
+	slices.Sort(swapped[card(session.ID)].PlaceIDs)
 	return []registrationMutation{
 		one("a callback on a card of its own beside the function around it", sorted(append(split, alone)...)),
 		one("a callback left off the card of the function around it", set([]string{place(7, "guard.py")}, "cards", at, "place_ids")),
+		one("a place on the card of another function, and one of that function in its stead", sorted(swapped...)),
 		one("the places of a method that two entries reach on no card", sorted(slices.Delete(slices.Clone(saved), card(session.ID), card(session.ID)+1)...)),
 	}
 }

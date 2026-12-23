@@ -3129,6 +3129,10 @@
   {
    "name": "rule 5: no entry from a registration",
    "capture": "handed"
+  },
+  {
+   "name": "rule 5: a function of an included page that its own function entry reaches too",
+   "capture": "pages"
   }
  ],
  "invalid": [
@@ -8482,6 +8486,181 @@
    ]
   },
   {
+   "name": "rule 5: a place that one entry reaches on no card",
+   "capture": "functions",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "places"
+     ],
+     "value": [
+      {
+       "id": "place:v1:2f75664fee5871bdbedc56415528f5f9aff606a5fe08b5b42fd76dfccbca763a",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "store.py",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 317,
+        "end_byte": 354
+       },
+       "sha256": "361fa738e07df1cef4993579b7b63ea10937f54a06b281dfc9fd2bcf7cbe26b6",
+       "title": "subprocess.getoutput(\"ls -l \" + name)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:8cf024ccb57894e72fd632054372ee9705fb2cd0cab53473e80883d9fc64a264",
+         "use_ids": [
+          "candidate:v1:a585d515e8ded2aa032757e79d1789dab304112433f5020971c679c229707369"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:30c45f531e7d42b0d0175e0e000b10e2c12bc9b79e5fe2ddd3277b1a2062ce74",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "store.py",
+        "start_line": 6,
+        "end_line": 6,
+        "start_byte": 103,
+        "end_byte": 143
+       },
+       "sha256": "361fa738e07df1cef4993579b7b63ea10937f54a06b281dfc9fd2bcf7cbe26b6",
+       "title": "def lookup(table, name):",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:c603f8fbdfeb0fa820460190f3a549ec9658f1d56df2e452565fa485960cbc38",
+         "use_ids": [
+          "candidate:v1:2e69be4bc6d5c04d158383e1cc9969f9cb4c79723725f111250a914ee10dbcf3"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:44b1503446a89ed846a0a5274094313151ffbed8b6ce2498a3788b5db50deeca",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "store.py",
+        "start_line": 12,
+        "end_line": 12,
+        "start_byte": 252,
+        "end_byte": 305
+       },
+       "sha256": "361fa738e07df1cef4993579b7b63ea10937f54a06b281dfc9fd2bcf7cbe26b6",
+       "title": "subprocess.run(\"tar czf out.tgz \" + name, shell=True)",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:8cf024ccb57894e72fd632054372ee9705fb2cd0cab53473e80883d9fc64a264",
+         "use_ids": [
+          "candidate:v1:af716adfa30147c88c1f96b5c179fe25fa3a1ef84e0c83bec30d073211c02219"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      },
+      {
+       "id": "place:v1:f6d7e3d209391600731e80b5425d5c7fd2f48897d962d31737d3d4ab63b7289a",
+       "role": "operation",
+       "evidence_kind": "command_execution_candidate",
+       "location": {
+        "file": "store.py",
+        "start_line": 7,
+        "end_line": 7,
+        "start_byte": 162,
+        "end_byte": 202
+       },
+       "sha256": "361fa738e07df1cef4993579b7b63ea10937f54a06b281dfc9fd2bcf7cbe26b6",
+       "title": "def lookup(table, name):",
+       "counts": {
+        "entries": 1,
+        "entries_to_repair": 0,
+        "vulnerable": 0,
+        "exposed": 0,
+        "poor_practice": 0,
+        "review": 1,
+        "protected": 0,
+        "not_applicable": 0
+       },
+       "entries": [
+        {
+         "entry_id": "entry:v1:16636801aa3130581f4e408971af050613bf5bf355672b16099e749c608d06c6",
+         "use_ids": [
+          "candidate:v1:e5cd15cac363e618cbc1a45c8f5cd0ccf33f9a4bee9fe56e6353f192fe26b4e9"
+         ],
+         "statuses": [
+          "needs_evidence"
+         ],
+         "input_source_here": null
+        }
+       ],
+       "siblings_without": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rule 5: a function of an included page that its own function entry reaches too, on no card",
+   "capture": "pages",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": []
+    }
+   ]
+  },
+  {
    "name": "rule 5: a card for a function that only its object ties",
    "capture": "py",
    "edits": [
@@ -11592,6 +11771,77 @@
    ]
   },
   {
+   "name": "rule 5: a place on the card of another function, and one of that function in its stead",
+   "capture": "blocks",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      "cards"
+     ],
+     "value": [
+      {
+       "id": "card:v1:3302c88c1b0854f60f88fa154b1567f5c99bdfe4fab0462951d2de5b8207f97e",
+       "function_id": "fn:v1:07a1d947ec5a1ae31bed5055ff4e28f572aedf7548bdb945fe839c3396b84a7b",
+       "place_ids": [
+        "place:v1:27d4c4ee809eff2711fa759bb897462fed51daf448de3da7c748a123c1142eb3",
+        "place:v1:6f6cdb7294f590caf09742644c90fa16d4d3e4c54b3a506d8a5965c62fe4667c",
+        "place:v1:8836a9d3f646da9120659afa1470a69e83554476f93f1703766e06300da0faec"
+       ]
+      },
+      {
+       "id": "card:v1:911496af88003e7d64268f57601b610dc70b443e05d51bcc58b910a54d1af6ee",
+       "function_id": "fn:v1:a7dda057d598ce5e1b1e4f4582362137b991b63ddabe6af8fa56bb450a4ab1ca",
+       "place_ids": [
+        "place:v1:38f856c2b62f5be6942cb03a345106db64255446a6c1fee5ffb35ebbc51d70a5",
+        "place:v1:7e38f6f5b053bb4792733aa1d445b559eab72c952ac2afc194dfb040e13473f9"
+       ]
+      },
+      {
+       "id": "card:v1:9a103b7f04832730b08120e8769766944cce6ca778a15a67ccc4bd1f7ea4f8e1",
+       "function_id": "fn:v1:0355d2d39badc23f7a4f0528b71549895586624bd91207fade64ef2bff53b1a3",
+       "place_ids": [
+        "place:v1:0457796647af770dd836ce18cdba9c2937729d5ca0ea4966b21c6c7e24c9c68d",
+        "place:v1:da0ba337cf3cf12fb67c85045938cdab7308d8cd1205521706a2490c713cd2e3"
+       ]
+      },
+      {
+       "id": "card:v1:aa5bb24088f81a593673396d08def89bf0e853ce839776bf33b4c9ac6ef095ab",
+       "function_id": "fn:v1:793c066566f368d92a717c3b3dd7b2d31b929b1d5dca21d67a63f0e9a38b15e0",
+       "place_ids": [
+        "place:v1:85751ade4ee89314f11731a572815aed8e1a43a3e628194ec2e911e508cb41af"
+       ]
+      },
+      {
+       "id": "card:v1:d0094c1cfa072eac67ba2fd5a11f0b9db96e7433a3ae4eca703c67c1a0e95b9b",
+       "function_id": "fn:v1:644c305c16841f7dc76df21a94c23602087da52b67964f9af38fff4ba64ef96c",
+       "place_ids": [
+        "place:v1:78f823a4676192d3ac9b7a0547b97ed77d87bf39d9043bb91f930630b44bed4c",
+        "place:v1:a1d98aca0e6c159232afccf62b74540fc7569a747cd9289aa7cc2a37c88206aa"
+       ]
+      },
+      {
+       "id": "card:v1:e5e0bc1059cac9ef51ab7b3c0d6c859e54f58f071b379fcf6e729ba007d528ec",
+       "function_id": "fn:v1:a6ed3b20d7c4701e9a4b9c98174fa70ed1c40f2bde379db8d15f959336f0b6e8",
+       "place_ids": [
+        "place:v1:2fe8ea7982789f436f2ee6902116aa2bf80648c232cf86c22d9e69b97310e493",
+        "place:v1:ffa51b3ea3d0deb0b01f47e47ff3f25e4dc2234149f41954e9cf145263c8004b"
+       ]
+      },
+      {
+       "id": "card:v1:ec8ee1828c9e95588ee046b08f083c7950ef4dd1d9f0cf709cf60ecfc85bfc86",
+       "function_id": "fn:v1:9c84db534af1fe437d8005f23f8188a7b98109c6fbc18646ede05bc15cb1ccde",
+       "place_ids": [
+        "place:v1:3d7855a0a6ad6f277dbb98865dbddffb8277b4b176e693b4c06d4991e97ff366",
+        "place:v1:4755f47d4354ba2879cd232b81cc921a943ee2398ac69eb7ff56d672aa5076bb",
+        "place:v1:6a0594c43de7b937801aeb8138efea7d8a65d79708567e49bdc6169f722a477a"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "rule 5: the places of a method that two entries reach on no card",
    "capture": "blocks",
    "edits": [
@@ -11761,6 +12011,9 @@
   ],
   "next": [
    "reg:v1:d0acb8e6d3d4214e287e10e29474d503dcce6c9dc40a82dc50224250cd3729ee"
+  ],
+  "pages": [
+   "reg:v1:90261bf1733869b1993c365b7f52de75214603f53ba052f6abae5453559d47fa"
   ],
   "php": [
    "reg:v1:e7fe54b4dedcf7b71b581065f48a0ab242fbf6299db8f7032fb2c7034747a099",

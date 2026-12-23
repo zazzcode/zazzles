@@ -636,7 +636,8 @@ lines**. These are facts about which entries a place serves, and no record is co
 
 A function assigned to a name shows its own first line, such as `(value) => {`, because the saved
 evidence does not hold the name. In SARIF each problem of a row is one result with the row's
-`scan.cardId`, and names the places as related locations. JSON has the places and the rows in
+`scan.cardId`, and names the places as related locations, each with its own count: "reached by 1 of
+the 2 entries that reach its function". JSON has the places and the rows in
 [`shared_code`](findings-schema.md#shared-code).
 
 <a id="xss-and-remediation-view"></a>

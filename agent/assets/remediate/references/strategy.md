@@ -51,6 +51,13 @@ option and explain the tradeoff. Leave both in draft through fixes and
 independent re-review. Only the owner marks a choice ready once satisfied
 and review passes. Preserve signed approval rules for the selected trial.
 
+Read what each critical or high advisory is about, and any security warning
+that the new version prints. If the weakness is in how the application uses the
+package, such as a short key or a disabled check, upgrading does not remove it.
+Check the application's own setting. If it is still unsafe, do not call the
+advisory fixed. Report it as a
+[required follow-up](behavior.md#required-follow-up).
+
 ## Choose the major version before you build the stack
 
 Do this when a row crosses a major version, or when its target's line loses

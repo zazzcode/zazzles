@@ -651,6 +651,11 @@ Incomplete frozen receipts produce an `invalid_frozen_evidence` hold even
 when the report has no external fixture pin.
 
 The report always returns `complete: false`. Keep source holds visible.
+In your own report, name the open
+[required follow-ups](../../agent/assets/remediate/references/behavior.md#required-follow-up)
+in the result line: weaknesses in how the application uses a package, which no
+upgrade removes. Audit cannot see them.
+
 Only the signed final check can complete a run. An empty lock entry alone
 cannot establish runtime removal.
 

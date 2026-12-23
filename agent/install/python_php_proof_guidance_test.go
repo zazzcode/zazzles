@@ -36,7 +36,7 @@ func TestInstallPythonPHPProof(t *testing.T) {
 				"only missing from the list proves nothing", "`inventory` refuses these projects",
 				"`unverified` is undecided, not fixed", "`environment_unobserved`", "`--runtime-evidence` does not change this", "at both commits", "`predicate_unsupported`",
 				"none of them is the package that you fixed", "names only packages or lines that audit did not audit", "lists the fixed package with its new version",
-				"then the output for the full project is enough", "\"incomplete composer audit coverage\"", "\"composer omits unversioned branches from advisory checks\"",
+				"for a package that only development uses, the full project is enough: 1. in `findings.json`", "\"incomplete composer audit coverage\"", "\"composer omits unversioned branches from advisory checks\"",
 				"with a version number, not a branch",
 				"if the advisory lookup itself failed, or the package or its scope was not checked, nothing counts",
 				"never call the project clean", "did not audit stays open", "is `audited` with exit 0 or 1", "`binding_not_bound`",

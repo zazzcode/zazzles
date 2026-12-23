@@ -74,7 +74,8 @@ Report both steps in the PR.
 
 Audit can end with exit 3 only because it cannot check certain packages, such as one
 from a Git address. Point 1 then refers to the checks for the package that you fixed.
-Its fix counts when all of this is true, in the full project and in production:
+Its fix counts when all of this is true, in the full project and in production. For a
+package that only development uses, the full project is enough:
 
 1. In `findings.json`, only unchecked packages keep the run incomplete, and none of
    them is the package that you fixed:
@@ -86,8 +87,7 @@ Its fix counts when all of this is true, in the full project and in production:
      branch as version, such as `dev-main`.
 2. Audit checked the fixed package in its new version:
    - Python: the tool's saved output, at `projects[].inputs[].path`, lists the fixed
-     package with its new version. A package that only development uses is not in the
-     production output. Then the output for the full project is enough.
+     package with its new version.
    - Composer: the saved output lists only packages with an advisory. Read the trial's
      `composer.lock` instead: it has the fixed package with a version number, not a
      branch.

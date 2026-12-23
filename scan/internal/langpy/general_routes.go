@@ -173,14 +173,15 @@ func (g *generalReader) handlers(d pythonDefinition, table map[string]string) []
 // handlersIn reads the handler among the operands beside a path: an argument whose name
 // says that it is the handler, else the last one without a name (what stands before it
 // runs before it), else the last one with any other name. So guard=audit beside a function
-// is not the handler, and run=show is when it stands alone.
+// is not the handler, and run=show is when it stands alone. An operand that can be the
+// handler and is not read ends the search: no function after it in this order is one.
 func (g *generalReader) handlersIn(m *pythonModule, items []*sitter.Node) []generalHandler {
 	var named, plain, other []*sitter.Node
 	for _, n := range items {
 		switch p := n.Parent(); {
 		case p == nil || p.Kind() != "keyword_argument":
 			plain = append(plain, n)
-		case handlerNames[pyText(m, p.ChildByFieldName("name"))]:
+		case parse.NamesHandler(pyText(m, p.ChildByFieldName("name"))):
 			named = append(named, n)
 		default:
 			other = append(other, n)
@@ -189,19 +190,46 @@ func (g *generalReader) handlersIn(m *pythonModule, items []*sitter.Node) []gene
 	for _, group := range [][]*sitter.Node{named, plain, other} {
 		for _, n := range slices.Backward(group) {
 			if d, ok := g.handed(m, n, 0); ok {
-				if out := g.handlers(d, verbTable(m, n)); len(out) > 0 {
-					return out
-				}
-				break // a class that answers nothing
+				return g.handlers(d, verbTable(m, n))
 			}
+		}
+		if slices.ContainsFunc(group, func(n *sitter.Node) bool { return g.set.canBeCallable(m, n) }) {
+			return nil
 		}
 	}
 	return nil
 }
 
-// handlerNames are the words for what answers a request. They decide only which of
-// several functions in one call is the handler; a function that stands alone needs none.
-var handlerNames = map[string]bool{"handler": true, "view": true, "view_func": true, "endpoint": true, "callback": true, "controller": true}
+// canBeCallable reports an operand that no definition is found for and that can still be a
+// function: a name, a field, an item of a table, the result of a call or unpacked
+// arguments. A fixed text and a name that the module binds to a written value can not.
+func (s *pythonSet) canBeCallable(m *pythonModule, n *sitter.Node) bool {
+	switch n.Kind() {
+	case "call", "list_splat":
+		return true
+	case "identifier", "attribute", "subscript":
+	default:
+		return false
+	}
+	if _, ok := s.textOf(m, n); ok {
+		return false
+	}
+	name := pyText(m, n)
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if p.Kind() == "function_definition" && m.localNamesOf(p).others[strings.Split(name, ".")[0]] {
+			return true
+		}
+	}
+	target, key := s.resolve(m, name, 0)
+	if target == nil || target.vars[key] == nil {
+		return true
+	}
+	switch target.vars[key].Kind() {
+	case "string", "integer", "float", "true", "false", "none", "list", "tuple", "set", "dictionary":
+		return false
+	}
+	return true
+}
 
 // verbTable reads {'get': 'list', 'post': 'create'}: which method answers which request.
 func verbTable(m *pythonModule, n *sitter.Node) map[string]string {

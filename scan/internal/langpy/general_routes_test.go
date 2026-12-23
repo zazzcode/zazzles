@@ -49,27 +49,40 @@ func TestTheHandlerOfACallWithNamedFunctions(t *testing.T) {
 		"class Plain:\n    name = 'b'\n" +
 		"class Page(kit.View):\n    def get(self, request):\n        os.system(request.GET['a'])\n" +
 		"class Edit(views.Update):\n    name = 'b'\n" +
-		"app = kit.App()\n"
+		"VERBS = ['GET']\nNAME = 'b'\nopts = kit.options()\napp = kit.App()\n"
 	const show, audit, page = "function show 5", "function audit 7", "function Page.get 14"
 	for name, tt := range map[string]struct {
 		call string
 		want []string
 	}{
-		"a function and a guard":                         {"app.get('/a', show, guard=audit)", []string{"GET /a 5", audit, page}},
-		"a function, a list of verbs and a guard":        {"app.add('/a', show, methods=['GET', 'POST'], guard=audit)", []string{"GET /a 5", "POST /a 5", audit, page}},
-		"two functions and a guard":                      {"app.get('/a', audit, show, after=audit)", []string{"GET /a 5", audit, page}},
-		"a wrapped function and a guard":                 {"app.get('/a', kit.wrap(show), guard=audit)", []string{"GET /a 5", audit, page}},
-		"a function and a class for the answer":          {"app.get('/a', show, model=Item)", []string{"GET /a 5", audit, page}},
-		"a function and a handler of errors":             {"app.get('/a', show, error_handler=audit)", []string{"GET /a 5", audit, page}},
-		"a class and a guard":                            {"app.add('/a', Page.as_view(), guard=audit)", []string{"GET /a 14", audit, show}},
-		"a class whose handler is inherited, a guard":    {"app.add('/a', Edit.as_view(), guard=audit)", []string{"ALL /a", audit, page, show}},
-		"only a keyword":                                 {"app.get('/a', run=show)", []string{"GET /a 5", audit, page}},
-		"only a keyword that names the handler":          {"app.get('/a', handler=show)", []string{"GET /a 5", audit, page}},
-		"a guard and a named handler":                    {"app.get('/a', audit, handler=show)", []string{"GET /a 5", audit, page}},
-		"a named handler before a named guard":           {"app.get('/a', view_func=show, guard=audit)", []string{"GET /a 5", audit, page}},
-		"a named handler after a named guard":            {"app.get(path='/a', guard=audit, endpoint=show)", []string{"GET /a 5", audit, page}},
-		"a class that answers nothing and a keyword":     {"app.get('/a', Plain, run=show)", []string{"GET /a 5", audit, page}},
-		"LIMIT: a guard and a keyword that says nothing": {"app.get('/a', audit, run=show)", []string{"GET /a 7", page, show}},
+		"a function and a guard":                                {"app.get('/a', show, guard=audit)", []string{"GET /a 5", audit, page}},
+		"a function, a list of verbs and a guard":               {"app.add('/a', show, methods=['GET', 'POST'], guard=audit)", []string{"GET /a 5", "POST /a 5", audit, page}},
+		"two functions and a guard":                             {"app.get('/a', audit, show, after=audit)", []string{"GET /a 5", audit, page}},
+		"a wrapped function and a guard":                        {"app.get('/a', kit.wrap(show), guard=audit)", []string{"GET /a 5", audit, page}},
+		"a function and a class for the answer":                 {"app.get('/a', show, model=Item)", []string{"GET /a 5", audit, page}},
+		"a function and a handler of errors":                    {"app.get('/a', show, error_handler=audit)", []string{"GET /a 5", audit, page}},
+		"a class and a guard":                                   {"app.add('/a', Page.as_view(), guard=audit)", []string{"GET /a 14", audit, show}},
+		"a class whose handler is inherited, a guard":           {"app.add('/a', Edit.as_view(), guard=audit)", []string{"ALL /a", audit, page, show}},
+		"only a keyword":                                        {"app.get('/a', run=show)", []string{"GET /a 5", audit, page}},
+		"only a keyword that names the handler":                 {"app.get('/a', handler=show)", []string{"GET /a 5", audit, page}},
+		"a guard and a named handler":                           {"app.get('/a', audit, handler=show)", []string{"GET /a 5", audit, page}},
+		"a named handler before a named guard":                  {"app.get('/a', view=show, guard=audit)", []string{"GET /a 5", audit, page}},
+		"a named handler after a named guard":                   {"app.get(path='/a', guard=audit, endpoint=show)", []string{"GET /a 5", audit, page}},
+		"a keyword of one framework":                            {"app.add_url_rule('/a', view_func=show)", []string{"ALL /a 5", audit, page}},
+		"text, numbers, verbs and options that are no function": {"app.add('/a', 'name', 5, None, ['GET'], {'x': 1}, VERBS, NAME, run=show)", []string{"GET /a 5", audit, page}},
+
+		// The handler is not read: the call gives what it gives without the guard.
+		"a view of a package and a guard":                  {"app.add('/a', views.login, guard=audit)", []string{audit, page, show}},
+		"a call of a package and a guard":                  {"app.add('/a', views.login(), guard=audit)", []string{audit, page, show}},
+		"a view of a package, a guard and another route":   {"app.add('/b', show)\napp.add('/a', views.login, guard=audit)", []string{"ALL /a", "ALL /b 5", audit, page}},
+		"a named view of a package and a guard":            {"app.add('/a', handler=views.login, guard=audit)", []string{audit, page, show}},
+		"a guard before a named view of a package":         {"app.add('/a', audit, handler=views.login)", []string{audit, page, show}},
+		"a class that answers nothing and a guard":         {"app.add('/a', Plain, guard=audit)", []string{audit, page, show}},
+		"an item of a table that is not read, and a guard": {"app.add('/a', views.all['a'], guard=audit)", []string{audit, page, show}},
+
+		"LIMIT: a guard and a keyword that says nothing":     {"app.get('/a', audit, run=show)", []string{"GET /a 7", page, show}},
+		"LIMIT: a value that is not read, and a keyword":     {"app.get('/a', opts, run=show)", []string{audit, page, show}},
+		"LIMIT: two keywords that say nothing, the last one": {"app.get('/a', run=show, guard=audit)", []string{"GET /a 7", page, show}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := pythonReport(t, map[string]string{"main.py": functions + tt.call + "\n"})

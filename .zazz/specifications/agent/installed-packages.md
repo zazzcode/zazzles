@@ -1,8 +1,5 @@
 # `remediate installed`: what an install really contains
 
-**Status:** the command (sections 2, 3 and 5) is built. Its use in `outcome` (section 4, acceptance 4 to 7) is designed, not
-built: [issue 561](https://github.com/zazzcode/zazzles/issues/561).
-
 ## 1. Capability
 
 A lockfile need not show every copy of a package that an install puts on disk. `remediate installed` lists the packages that
@@ -111,9 +108,10 @@ these hold:
 1. The list is complete.
 2. The changed capture does not report the advisory, and Audit does not doubt its identity (`locked_copies_affected: none`).
 3. Every range that either capture saved for the advisory, under any of its linked IDs, can be read.
-4. Every entry of the package in the list, at either position, has a version that the changed lockfile also has, so that Audit
-   asked about it, and that lies outside all these ranges. A missing or unreadable version, or a prerelease, leaves the
-   association undecided.
+4. Every entry of the package in the list, at either position, has a version that the changed lockfile also has for a copy from
+   a registry, so that Audit asked about it, and that lies outside all these ranges. Build metadata (`+...`) is not compared.
+   A missing or unreadable version, or a prerelease, leaves the association undecided. So does an entry without a valid name,
+   which can be any package.
 5. No entry in `not_installed` is this package with a version in one of these ranges or one that cannot be compared, and none
    declares this package as bundled.
 
@@ -123,8 +121,8 @@ these hold:
 
 ### 4.2 Copies that the lockfile does not show
 
-For each package with an advisory that either capture saved, the entries whose version the changed lockfile does not have are
-compared with all saved ranges of that package. For the versions it has, Audit has already answered.
+For each package with an advisory that either capture saved, the entries whose version the changed lockfile does not have from
+a registry are compared with all saved ranges of that package. For the versions it has, Audit has already answered.
 
 - In a range: listed in `installed_affected` with its path, the range, the capture it is from and the advisory IDs. `state` is
   `findings_present`.
@@ -134,9 +132,13 @@ compared with all saved ranges of that package. For the versions it has, Audit h
 This holds for an incomplete list too, and also when Audit paired and cleared every association. `cleared` still counts what
 Audit paired. `unchanged_control` stays as it is.
 
-**Open for the owner:** whether `installed_unknown` lowers `state`. It does here, because a clean result must be true. The cost:
-a framework that ships compiled copies without a version, such as Next.js with `cookie`, does not reach `observed_zero` with a
-list when one of those packages has an advisory.
+An entry without a valid name is always listed in `installed_unknown`. Each entry there names its reason. A clean result must
+be true, so one such copy is enough for `inconclusive`; what was cleared for other packages, and for the same one by Audit's
+own pairing, stays cleared. The cost: a framework that ships compiled copies without a version, such as Next.js with `cookie`,
+does not reach `observed_zero` with a list when one of those packages has an advisory.
+
+A list that is not complete is named in `installed_incomplete` with its reasons, and `state` is then at best `inconclusive`: it
+was given to show the whole install, and does not.
 
 ### 4.3 What does not change
 
@@ -173,8 +175,7 @@ The guide says this, and the list carries it as `not_covered`:
 | 8 | The user guide says how to make the list, what it proves and what it cannot see | Read |
 | 9 | A named pipe called `package.json`, a name with control characters, a byte order mark, a folder without a manifest and a link out of the checkout are handled as in 3.2 | Test |
 
-Two pull requests on top of step 1: the command (1 to 3, 9 and its part of 8), then its use in `outcome` (4 to 7 and the rest
-of 8).
+Two pull requests on top of step 1: the command, then its use in `outcome`.
 
 ## 7. Out of scope
 

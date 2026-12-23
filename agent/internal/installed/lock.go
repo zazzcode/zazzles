@@ -20,7 +20,10 @@ type lockEntry struct {
 	name, version, location string
 	bundler, folder, target string
 	optional                bool
-	bundles                 []string
+	// registry is false for a folder, a Git source or an archive from elsewhere. npm asks about some
+	// of these too, but their version need not be the registry's.
+	registry bool
+	bundles  []string
 }
 
 func readLock(manager string, raw []byte) ([]lockEntry, error) {
@@ -35,9 +38,10 @@ func readLock(manager string, raw []byte) ([]lockEntry, error) {
 
 func readNPM(raw []byte) ([]lockEntry, error) {
 	type entry struct {
-		Name, Version, Resolved string
-		Link, Optional          bool
-		BundleDependencies      json.RawMessage
+		Name, Version, Resolved                                               string
+		Link, Optional                                                        bool
+		BundleDependencies                                                    json.RawMessage
+		Dependencies, DevDependencies, OptionalDependencies, PeerDependencies map[string]string
 	}
 	var lock struct {
 		LockfileVersion int
@@ -49,6 +53,17 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 	if lock.LockfileVersion != 2 && lock.LockfileVersion != 3 {
 		return nil, errors.New("only package-lock.json versions 2 and 3 can be compared with an install")
 	}
+	// An archive from any other address looks like one of a registry, but npm writes down the same
+	// address as the package that asks for it.
+	asked := map[string]bool{}
+	for _, p := range lock.Packages {
+		for _, wanted := range []map[string]string{p.Dependencies, p.DevDependencies, p.OptionalDependencies, p.PeerDependencies} {
+			for _, source := range wanted {
+				asked[source] = true
+			}
+		}
+	}
+	delete(asked, "") // an empty range, and an entry without an address, name no archive
 	var out []lockEntry
 	for _, location := range slices.Sorted(maps.Keys(lock.Packages)) {
 		p := lock.Packages[location]
@@ -56,7 +71,8 @@ func readNPM(raw []byte) ([]lockEntry, error) {
 		if !ok {
 			continue
 		}
-		e := lockEntry{name: name, version: p.Version, location: location, optional: p.Optional}
+		e := lockEntry{name: name, version: p.Version, location: location, optional: p.Optional,
+			registry: !p.Link && !strings.HasPrefix(p.Resolved, "file:") && !strings.HasPrefix(p.Resolved, "git") && !asked[p.Resolved]}
 		if p.Name != "" {
 			e.name = p.Name
 		}
@@ -123,10 +139,10 @@ func readPNPM(raw []byte) ([]lockEntry, error) {
 		if index <= 0 {
 			return nil, fmt.Errorf("pnpm-lock.yaml has an unsupported package key %q", clean(key))
 		}
-		e := lockEntry{name: key[:index], version: key[index+1:], folder: p.Resolution.Directory, optional: optional[key]}
+		e := lockEntry{name: key[:index], version: key[index+1:], folder: p.Resolution.Directory, optional: optional[key], registry: true}
 		if strings.ContainsAny(e.version, ":/") {
 			// A folder, archive or Git source: pnpm may write the version beside it.
-			e.version = p.Version
+			e.version, e.registry = p.Version, false
 		}
 		if !p.Bundled.IsZero() {
 			var value any

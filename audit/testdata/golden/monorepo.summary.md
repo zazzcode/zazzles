@@ -4,6 +4,8 @@
 
 ## Verdict
 
+Not audited: `services/ml` (python): `requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)`; `tools/gen` (go): `unsupported ecosystem: go`. This is not a clean result.
+
 4 affected copies in computed projects (3 production, 1 development); `services/ml` not computed (unsupported: ecosystem); `tools/gen` not computed (unsupported: ecosystem).
 Planned: 0 cleared by 0 rows. Left: 4 in 4 lines. Code change likely: 0 rows.
 Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; every other row is complete here.
@@ -24,7 +26,7 @@ Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; 
 - Usage scan: `clients/web` complete, 4 files, 7 categories; `services/api` complete, 3 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
 - Limits: `repository discovery skipped 2 build, cache, metadata or output directories`; `services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage`; `services/ml (python): directness is unknown from flattened requirements pins`.
-- Other units, not used below: 4 affected package versions; 4 advisories; 4 advisory ID sets; 5 occurrences.
+- Other units, not used below: 4 affected package versions; 4 advisories; 4 advisory ID sets; 5 occurrences. Not every project was audited.
 
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 
@@ -43,6 +45,8 @@ Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, m
 | 3 | `dep:services/api/package.json:yargs` | `yargs` | `4.8.1` | `4.8.1` | prod | config | 0/0/1/0/0 | none | `-` | 0 | 0 | 1 | 3 | `-` |  |
 
 ## Left open
+
+Not audited: `services/ml` (python): `requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)`; `tools/gen` (go): `unsupported ecosystem: go`. This is not a clean result.
 
 | ID | Left copies | Controllers | Copies | Worst band | Scope | Route |
 | --- | --- | --- | ---: | --- | --- | --- |

@@ -2,6 +2,7 @@ package report
 
 import (
 	"fmt"
+	"html/template"
 	"slices"
 	"strings"
 
@@ -20,14 +21,17 @@ type resultsPage struct {
 	Phases                                 []phase
 	Rows, Covered, Refactors, PackageCount int
 	Planned, Partial                       bool
-	Counts                                 map[string]map[string]int
-	Checks                                 []runtimeCheck
-	Guidance                               []string
-	Badges                                 []runtimeBadge
-	Attention                              []runtimeAttention
-	Supported                              int
-	Targets                                []string
-	Deprecations                           []deprecation
+	// LeftOut names the projects that the counts of instances say nothing about. The refactor and
+	// package figures can include them.
+	LeftOut      template.HTML
+	Counts       map[string]map[string]int
+	Checks       []runtimeCheck
+	Guidance     []string
+	Badges       []runtimeBadge
+	Attention    []runtimeAttention
+	Supported    int
+	Targets      []string
+	Deprecations []deprecation
 }
 
 type projectResult struct {
@@ -151,6 +155,9 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 		}
 		p.finishChanges(x)
 	}
+	if d != nil {
+		p.leaveOut(d.Header.Projects)
+	}
 	if f.CandidateReport != nil && !f.CopyDetailsUnavailable && (d == nil || !d.Mismatch) {
 		p.packageRecommendations(f, x)
 	}
@@ -158,11 +165,33 @@ func newResults(f model.Findings, d *Digest, blocks []advisoryBlock) resultsPage
 	return p
 }
 
+// leaveOut names the projects without counted copies. Rule: with no counted copy beside them the
+// page has no plan figures, because their zeros would seem to speak for those projects.
+func (p *resultsPage) leaveOut(headers []digest.ProjectHeader) {
+	var out []digest.ProjectHeader
+	for _, h := range headers {
+		if h.LeftOut() {
+			out = append(out, h)
+		}
+	}
+	if len(out) == 0 {
+		return
+	}
+	if len(p.Instances) > 0 {
+		p.LeftOut = inline(digest.ProjectNames(out))
+		return
+	}
+	p.Planned = false
+	for _, pr := range p.Projects {
+		pr.Planned = false
+	}
+}
+
 func (p *resultsPage) indexSteps(d *Digest, x resultIndex) {
 	for _, h := range d.Header.Projects {
 		if pr := x.projects[projectKey{h.Dir, h.Ecosystem}]; pr != nil {
 			pr.Manifest = h.Manifest
-			pr.Planned = h.Candidates == "on" && h.CopiesComputed
+			pr.Planned = h.Candidates == "on" && h.CopiesComputed && !h.LeftOut()
 			p.Planned = p.Planned || pr.Planned
 		}
 	}

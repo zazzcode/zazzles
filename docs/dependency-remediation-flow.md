@@ -52,6 +52,11 @@ tests. The final journal status records the overall workflow outcome.
 
 ### Follow dependency work with Code Scan
 
+Give the Code Scan agent the Audit report and the dependency report with its
+[required follow-ups](../agent/assets/remediate/references/behavior.md#required-follow-up).
+It makes the changes in the code as drafts, which the dev team reviews. What
+needs access to servers or secrets stays with the owner.
+
 Start the full source baseline at the integrated dependency commit and tree.
 Preserve pre-migration source observations and reconcile their obligations
 individually in the new objective. Retain and review a fresh Code Scan capture

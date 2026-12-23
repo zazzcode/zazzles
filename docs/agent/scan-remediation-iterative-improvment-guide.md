@@ -24,11 +24,12 @@ evaluation material and application-specific assumptions behind.
 
 | Stage | What to retain before moving on |
 |---|---|
-| Establish the baseline | Original unremediated commit and tree, verified setup, full authorized capture, paid decisions where required and the bound work list for every reported caller |
+| Prepare the text ([step 0](running-a-remediation.md#step-0-prepare-the-projects-text)) | One text-only commit in your own copy, with the README note, made and checked by agents that do no remediation. Keep its diff away from repair agents |
+| Establish the baseline | The commit and tree of step 0, before any repair, verified setup, full authorized capture, paid decisions where required and the bound work list for every reported caller |
 | Iterate on a repair | One route or resolver, original work IDs, a failing behavior check, the smallest supported edit, a passing retest and a comparable focused rescan |
 | Correct a tool gap | Generic failing regression, reviewed Zazzles commit and draft PR, rebuilt tools, verified framework refresh and a comparison on unchanged inputs |
 | Verify the application | Independent proof per caller, all original work accounted for, protected controls retained and a full final job on the integrated revision |
-| Repeat from scratch | A fresh agent on the original source with the latest verified tools, new evidence and an independent comparison of both completed runs |
+| Repeat from scratch | A fresh agent on the commit of step 0 with the latest verified tools, new evidence and an independent comparison of both completed runs |
 
 For each product gap, first reproduce it without application names,
 route shortcuts or expected answers. Update the implementation contract,
@@ -161,7 +162,9 @@ An empty work list alone cannot prove coverage or a repair.
 
 ## Move from evidence to a repair
 
-1. Start with a full baseline for the approved objective before choosing
+1. Finish [step 0](running-a-remediation.md#step-0-prepare-the-projects-text) first.
+   Its commit is the original for this run, because removed comments move line
+   numbers. Start with a full baseline for the approved objective before choosing
    a route or GraphQL resolver. Record all intended callers, checks,
    policy, exclusions and model settings before the job. Retain an opaque
    repository ID, unique job ID, clean commit and tree, executable digest,
@@ -198,8 +201,8 @@ An empty work list alone cannot prove coverage or a repair.
    work ID within its origin, new work and regressions. Require independent
    caller proof and a separate full final job on the integrated revision.
 
-For a repeatability check, freeze the latest verified scanner and framework
-together, including the installed skills, standards, policy and model
-settings. Start from the original unremediated source with a fresh agent,
-fresh jobs and no prior solutions. A change to either tool requires a new
-comparable first run before repeating.
+For a repeatability check, freeze the latest verified scanner and
+framework together, including the installed skills, standards, policy
+and model settings. Start from the commit of step 0 with a fresh agent,
+fresh jobs and no prior solutions. A change to either tool requires a
+new comparable first run before repeating.

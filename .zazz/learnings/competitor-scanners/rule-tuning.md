@@ -51,7 +51,8 @@ A team that does not do this gets either the noise of all rules or the gaps of a
 
 ## Setups that were compared
 
-Counted by filtering the saved results of the runs with all rules, not by new scans. Semgrep CE unless named.
+Counted by filtering the saved results of the runs with all rules, not by new scans. Semgrep CE unless named. Which rules belong to a pack, a confidence
+or a precision comes from the rule files and the CodeQL results, which are not in this repository, so those rows cannot be recomputed from it.
 
 | Setup | Detected (false positives) | Without test files |
 |---|---:|---:|

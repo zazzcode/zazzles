@@ -29,6 +29,12 @@ APPS = ['juice-shop', 'oss-oopssec-store', 'dvwa', 'vuln-symfony', 'capital', 'v
 TOOLS = ['semgrep_ce_wide', 'opengrep_wide', 'bearer_extended', 'codeql', 'codeql_tuned']
 LAB = 'vuln-django-play-plus'
 TESTS = re.compile(r'(^|/)(tests?|__tests__|cypress|e2e|testing)/|\.(spec|test)\.[a-z]+$|(^|/)test_[^/]*\.py$|_test\.py$|(^|/)conftest\.py$')
+# What a scanner has to understand to find a weakness. Everything not listed is 'other': settings, secrets, login, exposure, logs, business rules.
+GROUPS = {
+    'input': {'sql', 'nosql', 'xss', 'command', 'path', 'ssrf', 'code', 'redirect', 'deserialization', 'upload', 'pollution', 'xxe',
+              22, 78, 79, 88, 89, 95, 117, 134, 434, 502, 601, 611, 918, 943, 1236, 1333, 1336},
+    'access': {'authorization', 'mass-assignment', 639, 862, 863, 915},
+}
 _spec = importlib.util.spec_from_file_location('by_cwe', os.path.join(HERE, 'score-by-cwe.py'))
 by_cwe = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(by_cwe)
@@ -70,6 +76,44 @@ def load_rows():
                 if isinstance(r, dict) and 'id' in r:
                     rows[app, r['id']] = (r.get('class'), places_of(r))
     return rows
+
+
+def group(kind):
+    return next((name for name, kinds in GROUPS.items() if kind in kinds), 'other')
+
+
+def known_groups():
+    """({(app, id): group} without the lab, known rows of each group with the lab)"""
+    rows = {(c['app'], c['id']): group(matcher.KIND_CLASS.get(c.get('kind'), c.get('kind')))
+            for c in read('recall-gap-inventory/cases.json')['cases'] if c['app'] in APPS and c['expect'] == 'positive'}
+    rows.update({('juice-shop', r['id']): group(r['class']) for r in read('juice-shop-comparison-rows.json')['rows']})
+    rows['juice-shop', 'JS-SECRET-01'] = 'other'
+    for app in ('capital', 'vulnapp-python'):
+        for part in read(f'{app}-key.json').values():
+            for r in part if isinstance(part, list) else []:
+                if isinstance(r, dict) and 'id' in r and '-S' not in r['id']:  # -S rows are safe code
+                    kind = r.get('class')
+                    rows[app, r['id']] = group(int(r['cwe'][4:]) if kind == 'other' and r.get('cwe') else kind)
+    n = collections.Counter(rows.values())
+    for cwe, count in read('django-lab-found-20261222.json')['known_by_cwe'].items():
+        n[group(int(cwe))] += count
+    return rows, n
+
+
+def by_group(data, off):
+    """Known and detected rows of each group. CodeQL out of the box keeps all rules, as published."""
+    rows, known = known_groups()
+    out = {g: {'known': known[g], **{t: 0 for t in TOOLS}, 'any': 0} for g in (*GROUPS, 'other')}
+    found = collections.defaultdict(set)
+    for (app, tool, i), rules in data.detections.items():
+        if tool == 'codeql' or rules - off[tool]:
+            found[app, i].add(tool)
+    for (app, i), tools in found.items():
+        g = out[group(int(i.split('/')[2][4:])) if app == LAB else rows[app, i]]
+        g['any'] += 1
+        for tool in tools:
+            g[tool] += 1
+    return out
 
 
 def load_found(rows):
@@ -167,8 +211,9 @@ def main():
                     f'than {a.ratio:g} times as many places as real. Results in test files are left out, except under all_rules. Cells are [detected, false positives, real places, true but harmless places]; '
                     'real places include those of the detections. codeql is listed for information only: its published column is GitHub\'s own setup, unchanged.',
            'tools': {}}
+    dropped = {}
     for tool in TOOLS:
-        off = data.drop(tool, APPS, a.ratio, a.min)
+        off = dropped[tool] = data.drop(tool, APPS, a.ratio, a.min)
         stats = data.rules(tool, APPS)
         wide = {app: everything.count(tool, app, set()) for app in APPS}
         no_tests = {app: data.count(tool, app, set()) for app in APPS}
@@ -183,6 +228,10 @@ def main():
             t = total(cells)
             print(f'  {name:10}', ' '.join(f'{cells[x][0]} ({cells[x][1]})'.rjust(9) for x in APPS), f'| {t[0]} ({t[1]}), real {t[2]}, harmless {t[3]}')
         print('  lost:', ', '.join(lost) or 'none')
+    out['by_group'] = by_group(data, dropped)
+    print('\nknown and detected by what has to be understood, balanced:')
+    for g, cells in out['by_group'].items():
+        print(f'  {g:7}', cells)
     text = json.dumps(out, indent=1) + '\n'
     if a.json:
         with open(a.json, 'w') as f:

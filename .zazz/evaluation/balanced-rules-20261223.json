@@ -1422,5 +1422,34 @@
     ]
    }
   }
+ },
+ "by_group": {
+  "input": {
+   "known": 190,
+   "semgrep_ce_wide": 90,
+   "opengrep_wide": 100,
+   "bearer_extended": 75,
+   "codeql": 68,
+   "codeql_tuned": 73,
+   "any": 134
+  },
+  "access": {
+   "known": 60,
+   "semgrep_ce_wide": 0,
+   "opengrep_wide": 0,
+   "bearer_extended": 0,
+   "codeql": 0,
+   "codeql_tuned": 2,
+   "any": 2
+  },
+  "other": {
+   "known": 156,
+   "semgrep_ce_wide": 31,
+   "opengrep_wide": 31,
+   "bearer_extended": 18,
+   "codeql": 6,
+   "codeql_tuned": 17,
+   "any": 40
+  }
  }
 }

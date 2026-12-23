@@ -24,9 +24,9 @@ No paid edition, login or vendor cloud analysis was used, except that CodeQL ran
 repositories. Semgrep Pro and Bearer Pro would probably find more.
 
 **Since 2026-12-23 the published numbers use fewer rules and no test files.** The rules below were all on, and test files included, in the runs of 2026-12-22.
-Then test files were left out and the rules that were mostly false were switched off: 32 names for Semgrep CE and OpenGrep, 11 for Bearer and 14 for tuned CodeQL.
+Then test files were left out and the rules that were mostly false were switched off: 32 names each for Semgrep CE and OpenGrep, 31 of them shared, 11 for Bearer and 14 for tuned CodeQL.
 [How they were chosen](scanner-runs-20261222.md#balanced-rules) · [The list](balanced-rules-20261223.json). To repeat it, remove those names from the Semgrep and
-OpenGrep rule file, and pass them to Bearer with `--skip-rule`. A name can stand for several rules of different sources: 37 rules go, and 1,555 stay.
+OpenGrep rule file, and pass them to Bearer with `--skip-rule`. A name can stand for several rules of different sources: 37 rules go, and 1,555 stay, in both rule files.
 
 ## The same for every scanner
 

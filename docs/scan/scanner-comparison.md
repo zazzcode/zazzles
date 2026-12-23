@@ -34,7 +34,8 @@ results. For BenchmarkPython both count test cases.
 
 With every free rule switched on, the scanners detected a little more and reported far more that was false. Two things were changed, the same for every scanner:
 
-1. **Test files are left out.** They hold made-up passwords and other values that no attacker can use. No detection is lost.
+1. **Test files are left out.** No known vulnerability is lost by that. Results outside the answer keys that the review judged real go too: 45 places for
+   Semgrep CE and for OpenGrep, and 162 for Bearer, mostly passwords of seeded accounts that tests repeat.
 2. **A rule is switched off when it is mostly wrong:** false at three places or more, and at more than twice as many places as it is real.
 
 CodeQL out of the box is left as GitHub sets it up.
@@ -94,7 +95,7 @@ Number of false positives in the seven applications with the balanced rules, by 
   list every place where outside data reaches a library, such as a value given to a template that then escapes it. The statement is true, so it is not
   counted as false, but a reader still has to look at it.
 - **CodeQL's totals cover five applications and not seven,** because it has no result for the two PHP applications.
-- **Out-of-the-box CodeQL has almost as many as tuned CodeQL** because it was not balanced. Out of the box, 52 of its 73 are places where a check or
+- **Out-of-the-box CodeQL has more than tuned CodeQL, 73 against 62, only because it was not balanced.** The same steps would give it 73 (23). Out of the box, 52 of its 73 are places where a check or
   escape already stops the attack.
 
 ### Limits of these runs

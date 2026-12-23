@@ -70,9 +70,9 @@ func (x *viewFixture) definition(t *testing.T, def Location) RegisteredDefinitio
 	return RegisteredDefinition{}
 }
 
-// TestRegistrationViewEntries is 07.5 on the view: the entries of a definition's own lines, those
-// on its object and those on the objects handed to it are three counts, each entry in the
-// first that holds it, without the definition's own function entry. No placement moves one.
+// TestRegistrationViewEntries is 07.5 on the view: the entries of a definition's own lines and
+// the further ones on its object are two counts, without function entries, an object handed to
+// it, and a second entry with the same name and line. No placement moves one.
 func TestRegistrationViewEntries(t *testing.T) {
 	root := "."
 	for name, p := range map[string]*RegistrationPlacement{
@@ -90,9 +90,13 @@ func TestRegistrationViewEntries(t *testing.T) {
 		x.handed(x.object("admin", 600, append(admin, routes[0], routes[9])...), app)
 		x.row(10, def, "", ObjectTieNone, append(slices.Clone(routes[:3]), "f-own"), nil)
 		x.row(20, def, app, ObjectTieAll, nil, p)
+		again := x.r.Entries[0]
+		again.ID = "r-again"
+		x.r.Entries = append(x.r.Entries, again)
+		x.r.SharedCode.Objects[0].EntryIDs = sortedSet(append(x.r.SharedCode.Objects[0].EntryIDs, again.ID))
 		d := x.definition(t, def)
-		if !slices.Equal(d.OwnLines, routes[:3]) || len(d.OnObject) != 18 || !slices.Equal(d.HandedOn, sortedSet(admin)) || !d.Tied {
-			t.Errorf("%s: own lines %v, %d on the object, handed on %v", name, d.OwnLines, len(d.OnObject), d.HandedOn)
+		if !slices.Equal(d.OwnLines, routes[:3]) || len(d.OnObject) != 17 || !d.Tied {
+			t.Errorf("%s: own lines %v, on the object %v", name, d.OwnLines, d.OnObject)
 		}
 		if !maps.Equal(d.Kinds, map[string]int{"http": 3}) {
 			t.Errorf("%s: kinds %v", name, d.Kinds)

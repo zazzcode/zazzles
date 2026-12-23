@@ -1,6 +1,6 @@
 # Following values
 
-[How Code Scan works](../how-it-works.md) · [Middleware and shared code](middleware-and-shared-code.md) · Next: [Decision
+[How Code Scan works](../how-it-works.md) · [Middleware by language](middleware-by-language.md) · Next: [Decision
 model](decision-model.md)
 
 The scan [starts at the dangerous call](../how-it-works.md#start-at-the-dangerous-call) and goes back only to collect the code that the model

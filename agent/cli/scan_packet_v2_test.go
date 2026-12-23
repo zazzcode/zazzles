@@ -31,10 +31,14 @@ func TestPacketV2Expand(t *testing.T) {
 			}
 		}
 		for _, key := range []string{"answer_meanings", "binding", "entries_without_items", "holds", "judgment_ledger", "kind", "path_base", "pins",
-			"shared_code_notes", "shared_code_recorded", "unassessed"} {
+			"shared_code_recorded", "unassessed"} {
 			if !reflect.DeepEqual(v1[key], v2[key]) {
 				t.Errorf("%s differs from packet v1", key)
 			}
+		}
+		// Packet v2 adds what is known of registered functions (checkRegistrations).
+		if notes := notesOf(v1); !slices.Equal(notes, notesOf(v2)[:len(notes)]) || v2["registrations"] == nil && len(notes) != len(notesOf(v2)) {
+			t.Errorf("the notes %q do not begin with those of packet v1 %q", notesOf(v2), notes)
 		}
 	}
 	for name, dir := range noLossCaptures(t) {
@@ -410,13 +414,16 @@ func TestPacketVersions(t *testing.T) {
 			t.Errorf("the schema takes a stray key at %v", path)
 		}
 	}
-	for _, key := range []string{"registrations", "objects", "registration_context"} {
+	for _, key := range []string{"registrations", "registrations_omitted", "objects", "registration_context"} {
 		odd := maps.Clone(v2)
 		if v, ok := odd[key]; !ok || v != nil {
 			t.Errorf("%s is %v, not null", key, v)
 		}
-		if odd[key] = []any{}; schemas.valid(two, schemas.file(two), odd) {
-			t.Errorf("the schema takes a value for %s", key)
+		if odd[key] = []any{}; key == "registrations_omitted" {
+			odd[key] = 0
+		}
+		if schemas.valid(two, schemas.file(two), decodeSaved(t, scanJSON(t, odd))) {
+			t.Errorf("the schema takes a value for %s alone", key)
 		}
 	}
 	odd := decodeSaved(t, scanJSON(t, v2))
@@ -491,8 +498,8 @@ func TestPacketV2SelectCards(t *testing.T) {
 	delete(plain, "shared_code")
 	without := writeScanPair(t, scanJSON(t, plain), nil)
 	refusedSelections(t, []refusedSelection{
-		{"two selectors", withField(packetV2Request(missing, "card_ids", many...), "work_ids", work), "invalid_schema: select with exactly one of work_ids, entry_ids or card_ids"},
-		{"no selector", map[string]any{"schema": packetV2SchemaID, "capture": intakeRequest(dir)}, "invalid_schema: select with exactly one of work_ids, entry_ids or card_ids"},
+		{"two selectors", withField(packetV2Request(missing, "card_ids", many...), "work_ids", work), "invalid_schema: select with exactly one of work_ids, entry_ids, card_ids, registration_ids or protection_ids"},
+		{"no selector", map[string]any{"schema": packetV2SchemaID, "capture": intakeRequest(dir)}, "invalid_schema: select with exactly one of work_ids, entry_ids, card_ids, registration_ids or protection_ids"},
 		{"0 IDs", packetV2Request(missing, "card_ids", []string{}...), "size_limit: card_ids: give 1 to 256 IDs"},
 		{"257 IDs", packetV2Request(missing, "card_ids", many...), "size_limit: card_ids: give 1 to 256 IDs"},
 		{"unsorted", packetV2Request(missing, "card_ids", many[1], many[0]), "invalid_schema: card_ids: IDs must be sorted and distinct"},
@@ -553,7 +560,7 @@ func TestPacketV2SelectPages(t *testing.T) {
 		{"cursor of another report", withField(packetV2Request(intakeRequest(dir), "card_ids", notify.cardID()), "cursor", foreign), "invalid_schema: cursor belongs to another report or selection"},
 		{"no cursor of ours", withField(packetV2Request(intakeRequest(big), "card_ids", notify.cardID()), "cursor", "e30"), "invalid_schema: cursor belongs to another report or selection"},
 		{"entry of 257 items", packetV2Request(intakeRequest(widePair), "entry_ids", builtEntryID(0)), "size_limit: entry_ids: the selection holds 257 items; at most 256 can be selected"},
-		{"cursor with work IDs", withField(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "cursor", foreign), "invalid_schema: cursor: only card_ids, registration_ids, protection_ids and gap_ids are paged"},
+		{"cursor with work IDs", withField(packetV2Request(intakeRequest(dir), "work_ids", work[0]), "cursor", foreign), "invalid_schema: cursor: only card_ids, registration_ids and protection_ids are paged"},
 	})
 }
 
@@ -595,7 +602,7 @@ func refusedSelections(t *testing.T, cases []refusedSelection) {
 			if code != 1 || stdout != "" || !strings.Contains(stderr, tc.message) {
 				t.Errorf("exit %d, stdout %d bytes, stderr %q; want %q", code, len(stdout), stderr, tc.message)
 			}
-			for _, key := range []string{"card_ids", "work_ids", "entry_ids", "cursor"} {
+			for _, key := range []string{"card_ids", "work_ids", "entry_ids", "registration_ids", "protection_ids", "cursor"} {
 				raw, _ := json.Marshal(tc.request[key])
 				var values []string
 				if json.Unmarshal(raw, &values) != nil {

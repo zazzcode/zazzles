@@ -91,6 +91,7 @@ func checkPacketV2(t *testing.T, doc map[string]any) {
 	c.checkComplete()
 	c.checkProtections()
 	c.checkHoldTriggers()
+	c.checkRegistrations()
 }
 
 // packetV2Check is one response with its tables by ID.
@@ -137,7 +138,7 @@ func (c packetV2Check) roster(what string, row map[string]any, list, total, omit
 // checkOrder checks the order of the tables and the references of members.
 func (c packetV2Check) checkOrder() {
 	c.t.Helper()
-	for _, table := range []string{"applications", "cards", "entries", "functions", "places", "protections", "setting_groups"} {
+	for _, table := range []string{"applications", "cards", "entries", "functions", "objects", "places", "protections", "setting_groups"} {
 		if rows := tableRows(c.doc, table); !slices.IsSortedFunc(rows, func(a, b map[string]any) int { return strings.Compare(a["id"].(string), b["id"].(string)) }) {
 			c.t.Errorf("%s is not sorted by ID", table)
 		}
@@ -267,11 +268,14 @@ func (c packetV2Check) checkCounts() {
 	}
 }
 
-// checkComplete holds context_complete to the omitted counts of every list.
+// checkComplete holds context_complete to the omitted counts of every list. The entries of a
+// line, also an access line, and of an object have only their own number.
 func (c packetV2Check) checkComplete() {
 	c.t.Helper()
-	cut := 0.0
-	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups"} {
+	cut, _ := c.doc["registrations_omitted"].(float64)
+	idle, _ := c.doc["entries_without_items_omitted"].(float64)
+	cut += idle
+	for _, table := range []string{"packets", "places", "sites", "groups", "functions", "cards", "applications", "setting_groups", "registration_context"} {
 		for _, row := range tableRows(c.doc, table) {
 			for key, v := range row {
 				if n, ok := v.(float64); ok && strings.HasSuffix(key, "omitted") {
@@ -297,6 +301,9 @@ func (c packetV2Check) checkProtections() {
 	for _, row := range tableRows(c.doc, "protections") {
 		if want := prefixedHash("prot:v1:", "protection", row["path"], row["sha256"], row["start_byte"], row["end_byte"]); row["id"] != want {
 			c.t.Errorf("protection ID %v is not that of its row", row["id"])
+		}
+		if total, ok := row["entries_total"].(float64); ok && int(total) != len(row["entries"].([]any))+int(row["entries_omitted"].(float64)) {
+			c.t.Errorf("protection %v: its entries do not add up", row["id"])
 		}
 		for _, v := range row["entries"].([]any) {
 			id := v.(map[string]any)["entry_id"].(string)
@@ -382,7 +389,7 @@ func expandV2(doc map[string]any, p map[string]any) map[string]any {
 	}
 	out := maps.Clone(p)
 	for _, key := range []string{"entry_id", "function_id", "home", "problem_key", "setting_scope", "protection_answer", "answer_source", "answer_with_status",
-		"saved_protection", "place_ids", "site", "linked_omitted"} {
+		"saved_protection", "place_ids", "site", "linked_omitted", "registered_in"} {
 		delete(out, key)
 	}
 	caller, operation, entry := maps.Clone(p["caller"].(map[string]any)), maps.Clone(p["operation"].(map[string]any)), maps.Clone(entries[p["entry_id"].(string)])

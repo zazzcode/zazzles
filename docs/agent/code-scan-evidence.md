@@ -450,6 +450,9 @@ A problem on a card is queried like any other finding:
 | The full evidence of one record | `scan-packet` with that work ID, or the intake by work, finding or use ID |
 | Everything one caller has | `scan-packet` with `entry_ids` |
 | Every record of the card | `scan-packet` v2 with `card_ids`, in pages |
+| Which lines name a function, such as middleware, for this route? | `scan-packet` v2 with `entry_ids`: [registered functions](#registered-functions) |
+| Which problems are inside the function that this line names? | `scan-packet` v2 with `registration_ids`, in pages: [select by a line](#select-by-a-line) |
+| I change a login check. What did the scan find on the routes behind it? | `scan-packet` v2 with `protection_ids`, in pages: [select by a line](#select-by-a-line) |
 | Every record of a setting group | `scan-packet` with the `work_ids` of its line, at most 256 in one request |
 
 Save the response and read it with `jq`. Do not put the packet of a whole
@@ -545,10 +548,10 @@ a packet for that work ID to read it.
 ```
 
 `shared_code_notes` holds fixed sentences on what the list leaves out: only
-entries with a recorded use, or that record a listed wrapper, are listed;
-middleware is not listed. The packet does not carry the [registered
-functions](../scan/interpreting-results.md#registered-functions), such as middleware: the HTML page and
-`findings.json` (`shared_code.registrations`) do. For a run of selected
+entries with a recorded use, or that record a listed wrapper, are listed.
+Middleware is not in this list. A report without [registered
+functions](../scan/interpreting-results.md#registered-functions) says so in a note. For a report with some,
+packet v2 [lists their lines](#registered-functions), and packet v1 says nothing of them. For a run of selected
 entries the notes say that places are counted only within them, and for a
 run of selected analyzer families that unjudged records are counted with
 their unjudged status, as the HTML report and the console say. An empty
@@ -667,8 +670,10 @@ response. See the [v2 schema](schema/zazzles.agent.scan-packet.v2.schema.json).
 }
 ```
 
-Select with one of `work_ids`, `entry_ids` or `card_ids`. Only `card_ids`
-comes in pages: the response holds 256 items and `next_cursor`.
+Select with one of `work_ids`, `entry_ids`, `card_ids`, `registration_ids`
+or `protection_ids`. The last three come in pages: a response holds at most
+256 items and `next_cursor`. Repeat the request with that value as `cursor`
+until it is null.
 
 **Save it, then read the item first.** A v2 response for one record is
 mostly context and usually larger than packet v1. Give an implementer the
@@ -693,6 +698,8 @@ change the place, and never record a result for it from this response.
 **What is left out.** A large place has more callers than a packet lists.
 Each cut list has its total and how many it left out, such as
 `members_total` and `members_omitted`, and `context_complete` is false.
+One cut does not make it false: the entries of a line, also of an access
+line, or of an object have only their own `entries_omitted`.
 The counts of `cards`, `applications`, `setting_groups` and `repair_order`
 always cover the whole report. Where the rest of a cut list is:
 
@@ -705,6 +712,11 @@ always cover the whole report. Where the rest of a cut list is:
 | `functions[].other_members` | `uses` of `findings.json` with the same `function_id` |
 | Entries of `applications`, `setting_groups` | `applications[].entry_ids` and `uses[].setting_scope.entry_ids` of `findings.json` |
 | `evidence_omitted` | The record's `use_id` in `uses` of `findings.json` |
+| Entries of a line named in `protection_ids`: `entries_omitted` | Every page of `protection_ids` |
+| `entries_without_items_omitted`, only for `protection_ids` | `entries[].access.sources` of `findings.json` with the file and byte range of the line |
+| `registrations_omitted` | `shared_code.registrations` of `findings.json` |
+| Entries of `registrations` and `objects` | `entry_ids` of the same line or object in `shared_code` of `findings.json` |
+| `registration_context[].work_ids` | The intake: the items whose operation lies between the lines of the function |
 
 A place names every entry without a record there, in `entries` or in
 `siblings_without`, by its ID alone, so no limit cuts them. Such an ID can
@@ -721,13 +733,108 @@ have no row in the response's `entries`: find its route by `id` in the
 | `entries[].access`, `protections` | The access facts recorded for an entry, and each line they come from, once |
 | `entries[].prefix_unread` | Present when the route's router is handed, together with a second router or application of the project, to code that was not read: the sentence that the path can lack a prefix, and the call in `locations`. Test the route at its full path |
 | `cards`, `setting_groups`, `repair_order` | What to repair, with counts, problems and rank |
-| `registrations`, `objects`, `registration_context`, `registration_ids` | Null. The packet does not carry the registered functions; `findings.json` does |
+| `registrations`, `objects`, `registration_context`, `registration_ids`, `registered_in` | The lines that name a function, such as middleware: [registered functions](#registered-functions). Null, and `registered_in` left out, when the report has none |
 
 ```sh
 # The callers of the selected items, with their status
 jq -c '.entries as $e | .members[] | . as $m | {work_id, status, selected,
   route: ($e[] | select(.id == $m.entry_id) | .path)}' private/packet.json
 ```
+
+#### Registered functions
+
+A registered function is one that a line hands to an object or names, such
+as middleware
+([what the report says about them](../scan/interpreting-results.md#registered-functions)).
+Packet v2 has the lines that name a function for a selected or requested
+entry, and every line of the registered functions around the selected items
+and the listed cards.
+
+| Key | What it holds |
+| --- | --- |
+| `registrations` | One row for each saved line, with its own `placement`, `limits` and `lines_left_out` as saved |
+| `entries[].registration_ids` | The lines that name this entry. When `registrations_omitted` is not 0, some can be missing. Null for an entry that is only context: request it by `entry_ids` |
+| `objects` | What the functions are handed to, such as an application or a router, with its entries. `functions_total` counts the functions on it |
+| `registration_context` | One row for each function, with the counts of the report's page and the work IDs of the records inside it |
+| `packets[].registered_in`, `cards[].registered_in` | The function around this code, or null. For a card, the first one around its problems |
+| `repair_order[].place_kind` | `registered` for a card with a problem inside a registered function |
+
+Function entries are in none of these lists and counts, since no handler is
+known for them. `shared_code_notes` says what the rows mean:
+
+- **They are facts about lines.** An entry on a line means that the line names
+  the function for it, not that the function runs for it. A line can also
+  remove a function. Which routes a function runs for is not established,
+  and the packet names no route as affected. No line says that a function protects something, and an entry
+  without a line proves nothing.
+- **A `placement` settles one case.** It holds for exactly the entries of its
+  line when its `source` is `reader`, its `reach` is `these_entries`, its
+  `runs` is not `cannot_tell`, and the line's `limits` do not hold
+  `object_unresolved`. With another `reach` it is not known for which entry of
+  the line it holds: in `app.get('/two', first, check, last)` the check runs
+  before `last` and not before `first`. An answer of a model gives no route.
+- **Test a repair at the weak line.** Find a request that runs the weak line,
+  not only the function: middleware often runs for nearly every request, and
+  its weak line only behind a condition on the path, the method or a header.
+  Read the conditions before that line in the code. The item's `evidence`
+  names those that the scan recorded, such as `branch_false_precondition` and
+  `terminating_guard`, and can lack one, for example an early return in PHP.
+  Then read the registration line and the framework's own code. Where the
+  application can run, send the same request before and after the repair and
+  compare the effect.
+- **One request proves the repair for that request only.** The other
+  conditions, registration lines and callers still need their check. Finding
+  no such request does not show that the code is unreachable.
+
+A packet without a line says that this proves nothing about an entry.
+
+```sh
+# The lines that name a function for each requested entry
+jq -c '.registrations as $lines | .entries[] | select(.registration_ids)
+  | {path, lines: [.registration_ids[] as $id | $lines[] | select(.id == $id)
+    | {name, site, limits, placement}]}' private/packet.json
+```
+
+#### Select by a line
+
+Two selectors start at a line instead of an item. Take the IDs from a packet
+that you already have, for example of one route by `entry_ids`:
+
+```sh
+# The access lines of the requested entries, and the lines that name a function for them
+jq -c '(.protections[] | {id, path, start_line, label}),
+  (.registrations // [] | .[] | {id, site, name})' private/packet.json
+```
+
+| Selector | What it selects |
+| --- | --- |
+| `registration_ids`, from `registrations[].id` | Every item inside the functions that these lines name. A function without a problem gives no item: the response then holds its lines, its objects and its row in `registration_context` only |
+| `protection_ids`, from `protections[].id` | Every item of the entries for which one of these access lines is recorded, also the protected ones |
+
+Use `protection_ids` when you change a login or role check, to check again
+what is behind it:
+
+- **Read each item's own answer.** `protection_answer` is the saved answer of
+  that item's check, for its own claim. The line does not say that it protects
+  anything.
+- **Entries without an item** are in `entries_without_items` of the first page,
+  at most 256, with one of each requested line that has any. They still need a
+  request after the change, and so do those that no page names:
+  `entries_without_items_omitted` counts them on every page, and
+  `context_complete` is then false.
+- **Every requested line has a row in `protections`** on each page that lists
+  one of its entries, so on at least one. Read all pages before you say that a
+  line is missing.
+- **The requested line has counts for the whole report.** `entries_total` are the
+  entries that record it and `entries_omitted` those not listed in this
+  response. `entries_not_established` counts entries with an access source that
+  has no usable range: it can be this line or another one. They are not
+  selected; read them in the code.
+- **This is not every route behind the check.** The scan can miss an entry, and
+  a check that is handed over on several lines has one ID for each line.
+  Request the check's own line by `registration_ids`: the response lists every
+  line of that function with its entries. Request those entries by `entry_ids`
+  to get the IDs of their access lines.
 
 **The check answer.** Each item and each member has the answer of its own
 check, for its own claim: `protects`, `does_not_protect` or `not_judged`

@@ -139,6 +139,9 @@ func (p *packetContext) fillRepairOrder() {
 		switch it.kind {
 		case repairCard:
 			row.PlaceKind = nonempty("shared_function")
+			if slices.ContainsFunc(p.cardDefinitions(it.id), func(d int) bool { return p.c.index.cards.registered.definitions[d].registers }) {
+				row.PlaceKind = nonempty("registered")
+			}
 		case repairRoute:
 			row.EntryID = &it.id
 		}
@@ -194,4 +197,11 @@ func (p *packetContext) fillEntries() {
 		work[p.c.items[n].EntryID] = append(work[p.c.items[n].EntryID], p.c.items[n].WorkID)
 	}
 	p.tables.Protections = lines.rows(work)
+	for n := range p.tables.Protections {
+		row := &p.tables.Protections[n]
+		if line := p.accessLines[row.ID]; line != nil {
+			total, omitted := len(line.entries), len(line.entries)-len(row.Entries)
+			row.EntriesTotal, row.EntriesOmitted, row.EntriesNotEstablished = &total, &omitted, &line.notEstablished
+		}
+	}
 }

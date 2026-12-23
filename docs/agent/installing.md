@@ -86,13 +86,16 @@ own Git ignore rules before committing.
 
 ## Customize remediation policy
 
-Installation seeds seven editable Markdown files and their `index.yaml`
+Installation seeds eleven editable Markdown files and their `index.yaml`
 under `.zazzles/standards/`: a [README](../../agent/install/standards/README.md)
 that explains the folder to the team, the
 [team preferences](../../agent/install/standards/project-preferences.md)
-for how code is written in the application, and five topic standards for
+for how code is written in the application, five topic standards for
 sensitive logging, input validation, SQL query binding, document database
-queries and text output. Agents read the preferences before every repair.
+queries and text output, and four for writing tests: a
+[general one](../../agent/install/standards/writing-tests.md) and one each for
+JavaScript and TypeScript, Python and PHP. Agents read the preferences before
+every repair.
 An entry left `Not decided` sends the agent to the project's own code and
 never stops the work. No preference can close or skip a finding, lower a
 repair rule or switch off verification. Set conventions for your

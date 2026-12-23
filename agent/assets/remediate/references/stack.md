@@ -20,11 +20,20 @@ tracks plans. Repeat each unit's row in its draft PR body. Estimate from Audit's
 `independent` actions, `relations` and the caller inventory. Aim for under
 70 counted files per unit where the prerequisites allow.
 
-- For an [end-of-life release](runtimes.md), upgrade the runtime first. Use the
-  Audit target by default and the fallback only for a recorded reason.
+- The draft with the [prepared text](prepare-text.md), if there is one, is the
+  base for everything else. Treat its commit as the original base. Reviewers
+  of repairs do not open its diff.
+- Put [working tests](tests.md) first after it. They need a draft of their own when they
+  are more than a few files or when sibling drafts follow. That draft is then
+  the base for the runtime layer and the `independent` actions.
+- For an [end-of-life release](runtimes.md), upgrade the runtime before the
+  packages. Use the Audit target by default and the fallback only for a
+  recorded reason.
   Include only the dependency and caller changes required to make that
   layer testable. Stack only Audit's `dependent` actions on it and branch
-  `independent` actions from the base. If the target requires an atomic
+  `independent` actions from the base or the tests draft. If the test tool had to
+  move together with the runtime, that layer is the tests draft and carries
+  both kinds. If the target requires an atomic
   change, test the runtime transition inside that proposal. Preserve
   existing published history.
 - On a maintained runtime, start with independently passing compatible
@@ -82,7 +91,8 @@ in force and cannot qualify an unmatched remote draft.
 - Keep each manifest and its lock update together when separating them would
   leave a head that cannot install. If no intermediate revision can install
   and pass checks, use one atomic unit and record why.
-- Stack a runtime prerequisite first and put only dependent changes on it.
+- Stack a runtime prerequisite first and put only dependent changes on it,
+  unless it also carries the [working tests](tests.md).
   Land dual-runtime caller changes that stand on the original base as a
   preceding slice when that makes the runtime layer smaller.
 - Check every head with a clean install using the pinned resolver, focused
@@ -181,6 +191,12 @@ Never mark ready, enable auto-merge, merge or close a PR.
 - Record the unit's planned estimate and actual counted files with the reason
   for any difference, and its lockfiles, generated outputs, depth and any
   size or depth advisory with its exception, reason and verification.
+- Check that the PR says which sources show zero advisories and on which date,
+  [publishers](publisher-advisories.md) included.
+- Check each proof against step 2 of [behavior and delivery](behavior.md). Do not
+  ask for an attack test that is impossible or not allowed. Check that the PR
+  names each open [required follow-up](behavior.md#required-follow-up) and the
+  [differences between the versions](behavior.md#compare-the-old-and-the-new-version).
 - Record unresolved coverage gaps, attempted recovery and affected work.
   Hold closure for unresolved gaps. The draft PR is the owner review gate.
 

@@ -13,6 +13,8 @@ type packagePlan struct {
 	Projects                 []packageProject
 	Actions, Reviews         []*proposal
 	Coordinated, Independent bool
+	// listed holds the projects the plan has a row for.
+	listed map[projectKey]bool
 }
 
 type packageProject struct {
@@ -31,7 +33,7 @@ type proposal struct {
 func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 	c := f.CandidateReport
 	labels := recommendationLabels(c)
-	out := &packagePlan{}
+	out := &packagePlan{listed: map[projectKey]bool{}}
 	var ecosystem string
 	for i, project := range f.Projects {
 		key := projectKey{project.Dir, project.Ecosystem}
@@ -139,6 +141,7 @@ func (p *resultsPage) packageRecommendations(f model.Findings, x resultIndex) {
 		out.Coordinated = out.Coordinated || plan != nil
 		out.Independent = out.Independent || plan == nil
 		out.Projects = append(out.Projects, summary)
+		out.listed[key] = true
 		if ecosystem == "" {
 			ecosystem = key.eco
 		} else if ecosystem != key.eco {

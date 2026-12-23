@@ -4,7 +4,7 @@
 
 **For most middleware the report does not say.** It says "Routes: not established", or "2 routes are recorded on `app`; whether it runs for
 them is not established". It names the line that hands the function over, and you decide with the code. We looked for a reliable way to name
-the routes and found none, so Code Scan has no route finder ([the whole record](../../../.zazz/learnings/report-shared-code-middleware/README.md)).
+the routes and found none, so Code Scan has no route finder.
 
 Two cases say more. When the scan [followed a route into the function](middleware.md#where-the-weakness-stands), the weakness stands at that
 route. And where the scanner has its own rules for Express or Next.js and read the order, the line says "Runs before the handler (read by the scan)".
@@ -34,14 +34,10 @@ for nearly every request, and its weak line for only 2 to 4 of the 287 entries. 
 
 ## What we tried
 
-- **Rules over the code.** A line can name a function that a wrapper drops, or that runs only once at the start. Each new rule met another form
-  that broke it, also with a saved fact about which function the line really runs ([why a line gives no
-  route](../../../.zazz/learnings/report-shared-code-middleware/registration-gives-no-route.md)).
-- **Asking the decision model.** Two paid tests failed. In the second one, with 100 new cases, two wrong routes passed, although an answer counted only
-  when the model gave it again with the options in reverse order ([both
-  tests](../../../.zazz/learnings/report-shared-code-middleware/asking-the-model-for-routes.md)).
-
-The code that decides is inside the framework, and Code Scan does not read packages.
+Rules over the code, a saved fact about which function a line really runs, and two paid tests with the decision model. Each named wrong routes. The code
+that decides is inside the framework, and Code Scan does not read packages. The learnings tell [how we
+chose](../../../.zazz/learnings/report-shared-code-middleware/how-we-chose.md) and [what we accepted and
+refused](../../../.zazz/learnings/report-shared-code-middleware/tradeoffs.md).
 
 ## What you do instead
 

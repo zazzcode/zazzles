@@ -26,6 +26,9 @@ The text below states each decision once, in its place. This list only says who 
 - 2026-12-22 · The `runs` value `answers_unmatched_requests` joins `called_inside_handlers`.
 - 2026-12-22 · Function entries are members of the entry sets, and a count names the entry kind.
 - 2026-12-22 · The importer fact of 06c is shown nowhere here; 08 sends it to the model.
+- 2026-12-23 · **No route finder.** “Routes: not established” stays, and no later step gives a card a route from a
+  registration. This replaces “No routes until 08”. A perfect list for the function would mislead too, because its weak line
+  runs for few of its requests ([how we chose](../../learnings/report-shared-code-middleware/how-we-chose.md)).
 
 ### Why we need this
 

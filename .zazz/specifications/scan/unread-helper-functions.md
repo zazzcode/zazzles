@@ -172,7 +172,7 @@ What holds the other attacks back is older than this step, and each is work of i
 - **Applications outside the experiment** hardly have such records: `vulnapp-python` 3, PyGoat and four others none. Two of the three are **new false alarms**
   (`avatars/{user.id}.png`): the Python reader records what a login dependency provides as a query value. A correction was built and taken out again, because it also lost true
   findings where the dependency passes a query value on. It gets its own pull request. These records are too few to confirm the marks, so the unseen set four is the proof
-  instead of an outside application. This replaces a condition of section 3, and the owner decides whether to accept it.
+  instead of an outside application. This replaces a condition of section 3, and the owner accepted it on 2026-12-22.
 - **A Python validator that gets the operation in a `lambda`**, stands on the same line as the operation or in the condition of a `while` is not recorded as an unread helper, as before this step.
 - **Python projects in a subfolder.** A module that is imported from a folder other than the repository root or `src/` is not resolved, so its calls are named without code.
 - **Re-scan of the samples.** Django sample: 6 records are newly Confirmed, all weak. vulnerable-node: 3, all weak. Damn-Vulnerable-GraphQL-Application and PyGoat: none.

@@ -94,6 +94,10 @@ func (g *graphReader) addRoots(m declarations, file, workspace string) {
 		}
 	}
 	if m.Project != nil {
+		if g.Projects == nil {
+			g.Projects = make(map[string]string)
+		}
+		g.Projects[file] = model.PythonPackage(m.Project.Name)
 		add(m.Project.Dependencies, "prod", primary)
 		for _, group := range slices.Sorted(maps.Keys(m.Project.Optional)) {
 			for _, raw := range m.Project.Optional[group] {

@@ -262,6 +262,10 @@ func (l *supportList) collectPython(pr projectRun) string {
 					Scope: pythonScope(pin.Group, entry.Scope), Public: pin.Public}
 			}
 		}
+		// An extra that bundles others names its own project: all = ["app[redis]"].
+		graph.Edges = slices.DeleteFunc(graph.Edges, func(e facts.Edge) bool {
+			return e.From == "" && e.Name != "" && e.Name == graph.Projects[e.Manifest]
+		})
 		l.addGraph(graph.Graph, has(pythonUnrooted...))
 		for _, pin := range graph.Unlisted {
 			if active, known := model.PythonMarker(pin.Marker, graph.Environment); active || !known {

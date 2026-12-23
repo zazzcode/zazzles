@@ -516,6 +516,11 @@ func TestSupportRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sanitized, _ = pythonparse.SanitizeDeclarations([]byte("[project]\nname = \"App\"\n[project.optional-dependencies]\nweb = [\"django\"]\nall = [\"app[web]\"]\n"))
+	ownExtra, err := json.Marshal(pythonDeclarations{Manifest: sanitized})
+	if err != nil {
+		t.Fatal(err)
+	}
 	for name, tc := range map[string]struct {
 		project model.Project
 		run     projectRun
@@ -541,6 +546,8 @@ func TestSupportRows(t *testing.T) {
 			map[string][]byte{"lock": []byte("Django == 5.2\n")}, "", []string{"django@5.2? prod supported"}},
 		"uv, a member without a version": {python, projectRun{Python: []pythonRun{{Source: "uv.lock", Scope: "all", Snapshot: lock}}, PythonDeclarations: &model.Input{Path: "declarations"}},
 			map[string][]byte{"lock": uvLock, "declarations": declarations}, "", []string{"django@5.2 prod supported", "member@ prod unknown not_a_release"}},
+		"uv, an extra that names its own project": {python, projectRun{Python: []pythonRun{{Source: "uv.lock", Scope: "all", Snapshot: lock}}, PythonDeclarations: &model.Input{Path: "declarations"}},
+			map[string][]byte{"lock": uvLock, "declarations": ownExtra}, "", []string{"django@5.2 prod supported"}},
 		"uv without its pyproject.toml": {python, projectRun{Python: []pythonRun{{Source: "uv.lock", Scope: "all", Snapshot: lock}}},
 			map[string][]byte{"lock": uvLock}, "", []string{"django@5.2? prod supported", "member@? prod unknown not_a_release"}},
 		"npm, a folder outside the project": {model.Project{Dir: ".", Ecosystem: "npm"}, projectRun{Lock: lock}, map[string][]byte{"lock": []byte(`{"lockfileVersion":3,"packages":{

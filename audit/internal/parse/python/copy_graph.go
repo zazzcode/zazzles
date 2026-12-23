@@ -97,6 +97,8 @@ type ProjectionGraph struct {
 	// without an exact version, such as git sources, which have no Version here, and the pins of
 	// a requirements file with a space before the version ("django == 5.2").
 	Unlisted []FlatEntry
+	// Projects names the project of each pyproject.toml whose declarations the graph has.
+	Projects map[string]string
 }
 
 type MarkerDependency struct {

@@ -1521,13 +1521,20 @@ func TestReportPartOrder(t *testing.T) {
 // entry names the functions of the rows whose entry_ids hold it, each with its line, and no
 // other. The rows are read here from the saved report, not through the view of the page.
 func TestCaptureRoutesProvenOnly(t *testing.T) {
-	line := regexp.MustCompile("(?m)^  Registered for this (?:route|entry): (?:the result of )?`([^`]+)`(?: \\(([^)]*)\\))?")
+	line := regexp.MustCompile("(?m)^  (?:Named|Recorded) for this (?:route|entry): (?:the result of )?`([^`]+)`(?: \\(([^)]*)\\))?")
 	named := 0
 	for _, file := range renderedCaptures(t) {
 		r, page, text := renderedCapture(t, file)
 		want := map[string]map[string]bool{}
+		function := map[string]bool{}
+		for _, e := range r.Entries {
+			function[e.ID] = e.Kind == analysis.FunctionEntryKind
+		}
 		for _, g := range r.SharedCode.Registrations {
 			for _, id := range g.EntryIDs {
+				if function[id] {
+					continue // the record of a function entry names none
+				}
 				if want[id] == nil {
 					want[id] = map[string]bool{}
 				}
@@ -1554,8 +1561,8 @@ func TestCaptureRoutesProvenOnly(t *testing.T) {
 			}
 			_, row, ok := strings.Cut(page, `data-entry-id="`+e.ID+`"`)
 			row, _, _ = strings.Cut(row, `<details class="entry" id=`)
-			if n := strings.Count(row, "Registered for this "); !ok || n != strings.Count(part, "Registered for this ") {
-				t.Errorf("%s: the page names %d functions on %s, the text %d", file, n, e.Name, strings.Count(part, "Registered for this "))
+			if n, inText := strings.Count(row, `data-registered="entry"`), len(line.FindAllString(part, -1)); !ok || n != inText {
+				t.Errorf("%s: the page names %d functions on %s, the text %d", file, n, e.Name, inText)
 			}
 		}
 	}

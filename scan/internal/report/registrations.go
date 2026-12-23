@@ -3,16 +3,16 @@ package report
 // This file words the registered functions of a report (step 07,
 // .zazz/specifications/report-shared-code-middleware/07-middleware-report.md, section 4):
 // analysis.RegistrationView holds the facts, and the HTML and the text take every sentence
-// from here. A registration is a fact about a line. No sentence says that the function runs
-// for an entry unless a reader recorded it, none names an entry for a card, and none says
-// that a function protects something.
+// from here. A registration is a fact about a line, and a sentence says what the saved row
+// holds: a row without an object can be a mark or a base class, so nothing is "handed over"
+// there. No sentence says that the function runs for an entry unless a reader recorded it,
+// none gives an entry to a card, and none says that a function protects something. The
+// limits that hold for the whole scan stand once, at the list.
 
 import (
 	"cmp"
 	"fmt"
-	"path"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -87,38 +87,42 @@ type registered struct {
 	v       *analysis.RegistrationView
 	entries map[string]*analysis.EntryPoint
 	objects map[string]*analysis.RegistrationObject
+	// shared are the names that two or more objects have.
+	shared map[string]bool
 	// called marks the definitions that the functions table names: they are functions, and
 	// their name gets "()". A definition can be a class.
 	called map[string]bool
+	// groups are in saved order; of are those of each definition.
 	groups []*handOver
-	// of are the groups of each definition, on each object those of the object ("" for none).
-	of map[int][]*handOver
-	on map[string][]*handOver
-	// proven are the rows of each entry's own lines: the only ones that its record names.
+	of     map[int][]*handOver
+	// proven are the rows whose entry_ids hold each entry: the only ones that its record names.
 	proven map[string][]provenRow
 	// problems are the problems inside each definition, by their line.
 	problems [][]int
-	// said keeps the sentences of atEntry, which every record in one definition repeats.
-	said map[int]factLine
+	// noted keeps the sentences of atEntry, which every record in one definition repeats.
+	noted map[int]factLine
 }
 
-// handOver is the rows that hand one definition to one object, or without an object, apart
-// for the function itself and the result of calling it.
+// handOver is the rows of one definition with one object, or without an object, apart for
+// the function itself and the result of calling it. own are the entries that its rows hold,
+// tied the further ones that the object ties. Function entries stand in neither: no handler
+// is known for them, so nothing can be said to run before it.
 type handOver struct {
-	def    int
-	object *analysis.RegistrationObject
-	result bool
-	rows   []int
-	// own are the entries of the rows' own lines, tied the further entries that the object
-	// ties, handed those on objects handed to the object; none is the definition's own.
+	def       int
+	object    *analysis.RegistrationObject
+	result    bool
+	rows      []int
 	own, tied []string
 }
 
-type provenRow struct{ row, group int }
+type provenRow struct {
+	row int
+	h   *handOver
+}
 
 func newRegistered(w *homeWords) *registered {
 	x := &registered{w: w, v: analysis.BuildRegistrationView(w.r), entries: map[string]*analysis.EntryPoint{}, objects: map[string]*analysis.RegistrationObject{},
-		called: map[string]bool{}, of: map[int][]*handOver{}, on: map[string][]*handOver{}, proven: map[string][]provenRow{}, said: map[int]factLine{}}
+		shared: map[string]bool{}, called: map[string]bool{}, of: map[int][]*handOver{}, proven: map[string][]provenRow{}, noted: map[int]factLine{}}
 	x.problems = make([][]int, len(x.v.Definitions))
 	if len(x.v.Definitions) == 0 {
 		return x
@@ -128,8 +132,14 @@ func newRegistered(w *homeWords) *registered {
 			x.entries[e.ID] = e
 		}
 	}
+	names := map[string]bool{}
 	for i := range x.v.Saved.Objects {
-		x.objects[x.v.Saved.Objects[i].ID] = &x.v.Saved.Objects[i]
+		o := &x.v.Saved.Objects[i]
+		x.objects[o.ID] = o
+		if o.Label != nil {
+			x.shared[*o.Label] = names[*o.Label]
+			names[*o.Label] = true
+		}
 	}
 	for _, f := range w.r.Functions {
 		x.called[f.ID] = true
@@ -145,36 +155,32 @@ func newRegistered(w *homeWords) *registered {
 		object string
 		result bool
 	}
-	seen := map[key]int{}
+	seen := map[key]*handOver{}
 	for n := range x.v.Saved.Registrations {
 		row := &x.v.Saved.Registrations[n]
 		k := key{def: defOf[n], result: row.ResultHanded}
 		if row.ObjectID != nil {
 			k.object = *row.ObjectID
 		}
-		g, ok := seen[k]
-		if !ok {
-			g = len(x.groups)
-			seen[k] = g
-			x.groups = append(x.groups, &handOver{def: k.def, object: x.objects[k.object], result: k.result})
-			x.of[k.def] = append(x.of[k.def], x.groups[g])
-			x.on[k.object] = append(x.on[k.object], x.groups[g])
+		h := seen[k]
+		if h == nil {
+			h = &handOver{def: k.def, object: x.objects[k.object], result: k.result}
+			seen[k] = h
+			x.groups = append(x.groups, h)
+			x.of[k.def] = append(x.of[k.def], h)
 		}
-		h := x.groups[g]
 		h.rows = append(h.rows, n)
-		for _, id := range x.outside(k.def, row.EntryIDs) {
-			if !slices.Contains(h.own, id) {
-				h.own = append(h.own, id)
-			}
-			x.proven[id] = append(x.proven[id], provenRow{n, g})
+		own := x.routes(row.EntryIDs)
+		h.own = append(h.own, own...)
+		for _, id := range own {
+			x.proven[id] = append(x.proven[id], provenRow{n, h})
 		}
-		h.tied = append(h.tied, x.outside(k.def, analysis.ObjectTieEntries(row.ObjectTie, h.object, x.function))...)
+		h.tied = append(h.tied, x.routes(analysis.ObjectTieEntries(row.ObjectTie, h.object, x.function))...)
 	}
 	for _, h := range x.groups {
-		slices.Sort(h.own)
+		h.own, h.tied = x.distinct(h.own), x.distinct(h.tied)
 		own := setOf(h.own)
-		slices.Sort(h.tied)
-		h.tied = slices.DeleteFunc(slices.Compact(h.tied), func(id string) bool { return own[id] })
+		h.tied = slices.DeleteFunc(h.tied, func(id string) bool { return own[id] })
 	}
 	inside := make([]map[int]bool, len(x.v.Definitions))
 	for d := range x.v.Definitions {
@@ -208,16 +214,25 @@ func (x *registered) function(id string) bool {
 	return e != nil && e.Kind == analysis.FunctionEntryKind
 }
 
-// outside are the entries of ids that the report has, without the function entries whose
-// function the definition is or holds.
-func (x *registered) outside(def int, ids []string) []string {
+// routes are the entries of ids that the report has and that are no function entries.
+func (x *registered) routes(ids []string) []string {
 	var out []string
 	for _, id := range ids {
-		if e := x.entries[id]; e != nil && !x.v.Definitions[def].HoldsEntry(e) {
+		if x.entries[id] != nil && !x.function(id) {
 			out = append(out, id)
 		}
 	}
 	return out
+}
+
+// distinct sorts entries by label and keeps one of each: a route with two functions in its
+// call can be two entries, which a reader sees as one.
+func (x *registered) distinct(ids []string) []string {
+	out := slices.Clone(ids)
+	slices.SortFunc(out, func(a, b string) int {
+		return cmp.Or(strings.Compare(x.w.label(a), x.w.label(b)), strings.Compare(a, b))
+	})
+	return slices.CompactFunc(out, func(a, b string) bool { return x.w.label(a) == x.w.label(b) })
 }
 
 // at is the registered definition that holds the operation of a finding, or -1.
@@ -237,56 +252,51 @@ func (x *registered) ofCard(c *analysis.Card) []int {
 	return out
 }
 
-// name is the name of a definition: its name, with "()" for a function of the functions
-// table, or the line label of a function without a name.
-func (x *registered) name(def int) factPart {
-	d := &x.v.Definitions[def]
-	switch {
-	case d.Name == nil:
-		return code(analysis.UnnamedFunctionLabel(d.Span))
-	case x.called[d.ID]:
-		return code(*d.Name + "()")
-	}
-	return code(*d.Name)
+// registers reports that a row says more than that a line names the definition: it stands
+// in a call on an object, in a text, or a reader recorded it. The others can be a base class.
+func (x *registered) registers(def int) bool {
+	return slices.ContainsFunc(x.of[def], func(h *handOver) bool {
+		return h.object != nil || slices.ContainsFunc(h.rows, func(n int) bool {
+			row := &x.v.Saved.Registrations[n]
+			return row.SiteKind == analysis.RegistrationSiteText || byReader(row)
+		})
+	})
 }
 
-// place is " (auth.js:6)" after the name of a definition; a label without a name holds it.
-func (x *registered) place(def int) string {
-	if x.v.Definitions[def].Name == nil {
-		return ""
-	}
-	return " (" + spanWords(x.v.Definitions[def].Span) + ")"
+func byReader(row *analysis.Registration) bool {
+	return row.SiteKind == analysis.RegistrationSiteReader || row.Placement != nil && row.Placement.Source == analysis.PlacementSourceReader
 }
 
-// handed is the name of what a group hands over: the function, or the result of calling it.
-func (h *handOver) handed(x *registered) factLine {
-	name := x.name(h.def)
-	name.Anchor = x.groupAnchor(h)
+// name is the name of a definition with the link to its line of the list: with "()" for a
+// function of the functions table, or the line label of a function without a name.
+func (x *registered) name(h *handOver) factPart {
+	d := &x.v.Definitions[h.def]
+	out := code(analysis.UnnamedFunctionLabel(d.Span))
+	if d.Name != nil {
+		out = code(*d.Name)
+		if x.called[d.ID] {
+			out = code(*d.Name + "()")
+		}
+	}
+	out.Anchor = x.anchor(h)
+	return out
+}
+
+// subject is what a line hands over or names, with its place: "the result of `limiter()`
+// (guard.js:12)". A label without a name holds its place.
+func (x *registered) subject(h *handOver) factLine {
+	place := ""
+	if d := &x.v.Definitions[h.def]; d.Name != nil {
+		place = " (" + spanWords(d.Span) + ")"
+	}
 	if h.result {
-		return fact("the result of {}", name)
+		return fact("the result of {}"+place, x.name(h))
 	}
-	return factLine{name}
+	return fact("{}"+place, x.name(h))
 }
 
-// objectName is the label of an object, which can lack one.
-func objectName(o *analysis.RegistrationObject) factPart {
-	if o.Label != nil && *o.Label != "" {
-		return code(*o.Label)
-	}
-	return code(spanWords(o.Binding.Span))
-}
-
-// objectLink is the name of an object with the link to its roster.
-func objectLink(o *analysis.RegistrationObject) factPart {
-	name := objectName(o)
-	name.Anchor = objectAnchor(o)
-	return name
-}
-
-func objectAnchor(o *analysis.RegistrationObject) string { return reviewAnchor("object", o.ID) }
-
-// groupAnchor is the anchor of a group's line on its object's roster.
-func (x *registered) groupAnchor(h *handOver) string {
+// anchor is the anchor of a group's line on the list.
+func (x *registered) anchor(h *handOver) string {
 	object := ""
 	if h.object != nil {
 		object = h.object.ID
@@ -294,27 +304,43 @@ func (x *registered) groupAnchor(h *handOver) string {
 	return reviewAnchor("registered", fmt.Sprintf("%s\x00%s\x00%t", x.v.Definitions[h.def].ID, object, h.result))
 }
 
-// sites are the lines that hand the function over: "handed over at server.js:9", "named in
-// a text at config.yaml:3", or "" for a row of a reader, which has no such line.
-func (x *registered) sites(h *handOver) string {
-	var lines []string
-	verb := "handed over at"
+// objectName is the label of an object, with its place when another object has the same.
+func (x *registered) objectName(o *analysis.RegistrationObject) factPart {
+	at := spanWords(o.Binding.Span)
+	switch {
+	case o.Label == nil || *o.Label == "":
+		return code(at)
+	case x.shared[*o.Label]:
+		return code(*o.Label + " (" + at + ")")
+	}
+	return code(*o.Label)
+}
+
+func objectAnchor(o *analysis.RegistrationObject) string { return reviewAnchor("object", o.ID) }
+
+// lines says where a group stands: "handed to `app` at server.js:9", "named in a text at
+// config.yaml:3", "at auth.py:5" for a row without an object or below the object, or nothing
+// for a row of a reader that has no such line.
+func (x *registered) lines(h *handOver, below bool) factLine {
+	var at []string
+	texts := true
 	for _, n := range h.rows {
 		row := &x.v.Saved.Registrations[n]
-		if row.SiteKind == analysis.RegistrationSiteReader {
-			continue
-		}
-		if row.SiteKind == analysis.RegistrationSiteText {
-			verb = "named in a text at"
-		}
-		if at := spanWords(row.Site.Span); !slices.Contains(lines, at) {
-			lines = append(lines, at)
+		texts = texts && row.SiteKind == analysis.RegistrationSiteText
+		if site := spanWords(row.Site.Span); row.SiteKind != analysis.RegistrationSiteReader && !slices.Contains(at, site) {
+			at = append(at, site)
 		}
 	}
-	if len(lines) == 0 {
-		return ""
+	switch sites := " at " + listWords(at, registeredSiteLimit); {
+	case len(at) == 0:
+		return nil
+	case h.object != nil && !below:
+		return fact("handed to {}"+sites, x.objectName(h.object))
+	case texts:
+		return fact("named in a text" + sites)
+	default:
+		return fact(strings.TrimSpace(sites))
 	}
-	return verb + " " + listWords(lines, registeredSiteLimit)
 }
 
 // listWords joins values: "a, b and c", or "a, b, c and 4 more".
@@ -331,305 +357,142 @@ func listWords(values []string, limit int) string {
 	return strings.Join(values, ", ") + " and " + last
 }
 
-// recorded counts entries by their kind for a sentence: "9 recorded routes", or "5 recorded
-// entries (3 routes, 2 GraphQL operations)" when the kinds are mixed. more marks entries
-// beside others that the sentence before counts.
-func (x *registered) recorded(ids []string, more bool) string {
+// counted counts entries by their kind: "9 routes", or "5 entries (3 routes, 2 GraphQL
+// operations)" when the kinds are mixed.
+func (x *registered) counted(ids []string) string {
 	head, kinds, mixed := strings.Cut(x.w.entriesWords(ids), " · ")
-	n, noun, _ := strings.Cut(head, " ")
-	if more {
-		n += " more"
-	}
-	out := n + " recorded " + noun
 	if mixed {
-		out += " (" + strings.ReplaceAll(kinds, " · ", ", ") + ")"
+		head += " (" + strings.ReplaceAll(kinds, " · ", ", ") + ")"
 	}
-	return out
+	return head
 }
 
-// onObject are the sentences about the entries that only the object ties to a function:
-// they are registered on the object, and nothing says that the function runs for them. ids
-// are these entries, handed those on objects handed to it, more says that others stand on
-// the function's own lines, and functions that the object also holds function entries, to
-// which the function is not tied.
-func (x *registered) onObject(def int, o *analysis.RegistrationObject, ids, handed []string, functions, more bool) factLine {
-	name := objectLink(o)
-	if len(ids) == 0 && len(handed) == 0 {
-		return nil
-	}
-	if len(ids) == 0 {
-		return fact(fmt.Sprintf("Handed to {}. %s %s registered on objects handed to {}; whether it runs for them is not established.", x.recorded(handed, more), isAre(len(handed), "is", "are")), name, objectName(o))
-	}
-	count := x.recorded(ids, more)
-	if functions {
-		// The function of a function entry is tied to the other entries of the object, never
-		// to its function entries.
-		if all := x.outside(def, o.EntryIDs); len(all) > len(ids) && !more {
-			count = fmt.Sprintf("%d recorded entries are registered on {}, %d of them not function entries", len(all), len(ids))
-			if len(handed) > 0 {
-				count += fmt.Sprintf(", and %d on objects handed to {}", len(handed))
-				return fact("Handed to {}. "+count+"; whether it runs for them is not established.", name, objectName(o), objectName(o))
-			}
-			return fact("Handed to {}. "+count+"; whether it runs for them is not established.", name, objectName(o))
-		}
-	}
-	words := fmt.Sprintf("Handed to {}. %s %s registered on {}", count, isAre(len(ids), "is", "are"))
-	if len(handed) > 0 {
-		return fact(words+fmt.Sprintf(", and %d on objects handed to {}; whether it runs for them is not established.", len(handed)), name, objectName(o), objectName(o))
-	}
-	return fact(words+"; whether it runs for "+isAre(len(ids), "it", "them")+" is not established.", name, objectName(o))
+// beside reports that only the object ties a row to the routes on it: no model answered that
+// it runs for other requests, or for none.
+func beside(row *analysis.Registration) bool {
+	return row.ObjectTie != analysis.ObjectTieNone && (row.Placement == nil ||
+		!slices.Contains([]string{"not_for_requests", analysis.PlacementRunsUnmatched, "is_the_handler"}, row.Placement.Runs))
 }
 
-// placementWords words a placement; nil for none, and for a reader's that settles nothing.
-func (x *registered) placementWords(row *analysis.Registration, def int) factLine {
-	p := row.Placement
-	if p == nil {
-		return nil
+// runs words a placement; "" for none, and for a reader's that settles nothing. Which
+// entries the answer of a model means comes with step 08.
+func runs(row *analysis.Registration) string {
+	if row.Placement == nil {
+		return ""
 	}
-	when := ""
-	switch p.Runs {
-	case analysis.PlacementRunsBefore:
-		when = "Runs before the handler"
-	case analysis.PlacementRunsAfter:
-		when = "Runs after the handler"
-	}
-	if p.Source == analysis.PlacementSourceReader {
-		if when == "" {
-			return nil
+	if byReader(row) {
+		if slices.Contains(row.Limits, analysis.RegistrationLimitObjectUnresolved) {
+			return ""
 		}
-		return fact(when + " (read from the registration order).")
+		return map[string]string{
+			analysis.PlacementRunsBefore: "Runs before the handler (read from the registration order).",
+			analysis.PlacementRunsAfter:  "Runs after the handler (read from the registration order).",
+		}[row.Placement.Runs]
 	}
-	switch p.Runs {
-	case analysis.PlacementRunsInsideHandlers:
-		return fact("Called inside the handlers (model answer): it runs as the handlers' own code, not around them.")
-	case analysis.PlacementRunsUnmatched:
-		return fact("Answers only requests that no recorded entry handles (model answer).")
-	case placementRunsHandler:
-		return fact("The handler of its own entry (model answer).")
-	case placementRunsNoRequest:
-		return fact("Not run for requests (model answer).")
-	}
-	if when == "" {
-		return fact("The model could not tell.")
-	}
-	when += " (model answer)"
-	var object *analysis.RegistrationObject
-	if row.ObjectID != nil {
-		object = x.objects[*row.ObjectID]
-	}
-	switch p.Reach {
-	case placementReachThese:
-		ids := append(slices.Clone(row.EntryIDs), analysis.ObjectTieEntries(row.ObjectTie, object, x.function)...)
-		slices.Sort(ids)
-		count := x.recorded(x.outside(def, slices.Compact(ids)), false)
-		if object == nil {
-			return fact(when + " · " + count + ".")
-		}
-		return fact(when+" · "+count+" on {}.", objectName(object))
-	case analysis.PlacementReachGroup:
-		label, ids := x.groupMembers(p.Group, object)
-		return fact(when+" · "+x.recorded(x.outside(def, ids), false)+" in {} (count from the model).", label)
-	}
-	return fact(when + ". Which entries: not established.")
+	return map[string]string{
+		analysis.PlacementRunsBefore:         "Runs before the handler (model answer).",
+		analysis.PlacementRunsAfter:          "Runs after the handler (model answer).",
+		analysis.PlacementRunsInsideHandlers: "Called inside the handlers (model answer): it runs as the handlers' own code, not around them.",
+		analysis.PlacementRunsUnmatched:      "Answers only requests that no recorded entry handles (model answer).",
+		"is_the_handler":                     "The handler of its own entry (model answer).",
+		"not_for_requests":                   "Not run for requests (model answer).",
+		"cannot_tell":                        "The model could not tell.",
+	}[row.Placement.Runs]
 }
 
-// The values of a placement that only the words of this file name.
-const (
-	placementRunsHandler   = "is_the_handler"
-	placementRunsNoRequest = "not_for_requests"
-	placementReachThese    = "these_entries"
-)
-
-// groupMembers counts the entries of a group that a model named again from the report: those
-// of its kind in its folder, or on its object and the objects handed to it.
-func (x *registered) groupMembers(g *analysis.PlacementGroup, object *analysis.RegistrationObject) (factPart, []string) {
-	var ids []string
-	add := func(id string) {
-		if e := x.entries[id]; e != nil && e.Kind == g.Kind && !slices.Contains(ids, id) {
-			ids = append(ids, id)
-		}
-	}
-	if g.Path != nil {
-		for _, e := range x.w.r.Entries {
-			if *g.Path == "." || strings.HasPrefix(path.Dir(e.Location.Span.File)+"/", *g.Path+"/") {
-				add(e.ID)
-			}
-		}
-		return code(*g.Path), ids
-	}
-	if g.ObjectID != nil {
-		object = x.objects[*g.ObjectID]
-	}
-	if object == nil {
-		return code("unknown object"), nil
-	}
-	for _, o := range append([]*analysis.RegistrationObject{object}, x.handedInto(object)...) {
-		for _, id := range o.EntryIDs {
-			add(id)
-		}
-	}
-	return objectName(object), ids
-}
-
-// handedInto are the objects handed to o, followed to the end, in saved order.
-func (x *registered) handedInto(o *analysis.RegistrationObject) []*analysis.RegistrationObject {
-	seen := map[string]bool{o.ID: true}
-	var out []*analysis.RegistrationObject
-	for queue := []string{o.ID}; len(queue) > 0; queue = queue[1:] {
-		for i := range x.v.Saved.Objects {
-			from := &x.v.Saved.Objects[i]
-			if !seen[from.ID] && slices.ContainsFunc(from.HandedTo, func(h analysis.ObjectHandedTo) bool { return h.ObjectID == queue[0] }) {
-				seen[from.ID] = true
-				out = append(out, from)
-				queue = append(queue, from.ID)
-			}
-		}
-	}
-	return out
-}
-
-// limitWords words the limits of rows, each once, in one order. A count that a row with
-// such a limit adds to never stands without them.
-func (x *registered) limitWords(rows []int) []factLine {
-	has := map[string]bool{}
+// said are the sentences that hold for a group itself: its placement, when each of its rows
+// has the same, and the limits of its own lines. A reader read the order for the entries of
+// its rows only, so its words stand, and settle the entries, when the object ties no others.
+func (x *registered) said(alone bool, groups ...*handOver) (words []factLine, settled bool) {
+	settled = alone
 	left := 0
-	var cut []*analysis.RegistrationObject
-	for _, n := range rows {
-		row := &x.v.Saved.Registrations[n]
-		for _, l := range row.Limits {
-			has[l] = true
-		}
-		left += row.LinesLeftOut
-		if row.ObjectID != nil {
-			if o := x.objects[*row.ObjectID]; o != nil && o.EntriesLeftOut > 0 && !slices.Contains(cut, o) {
-				cut = append(cut, o)
+	var placed []string
+	has := map[string]bool{}
+	for _, h := range groups {
+		for _, n := range h.rows {
+			row := &x.v.Saved.Registrations[n]
+			placed = append(placed, runs(row))
+			settled = settled && byReader(row) && runs(row) != ""
+			left += row.LinesLeftOut
+			for _, l := range row.Limits {
+				has[l] = true
 			}
 		}
 	}
-	var out []factLine
+	if placed = slices.Compact(placed); len(placed) == 1 && placed[0] != "" && (settled || !byReader(&x.v.Saved.Registrations[groups[0].rows[0]])) {
+		words = append(words, fact(placed[0]))
+	} else {
+		settled = false
+	}
 	if has[analysis.RegistrationLimitConditional] {
-		out = append(out, fact("Handed over inside a branch or loop: it may not be registered on every run."))
+		words = append(words, fact("A line that names it is inside a branch or loop."))
 	}
 	if has[analysis.RegistrationLimitObjectUnresolved] {
-		out = append(out, fact("The object could not be followed to one binding: entries on other names of it are not counted."))
+		words = append(words, fact("Its object can have other names, whose entries are not counted."))
 	}
 	if left > 0 {
-		out = append(out, fact(fmt.Sprintf("%d more %s it over were not saved.", left, isAre(left, "line that hands", "lines that hand"))))
+		words = append(words, fact(fmt.Sprintf("%d more %s it %s not saved.", left, isAre(left, "line that names", "lines that name"), isAre(left, "was", "were"))))
 	}
-	for _, o := range cut {
-		out = append(out, rosterCut(o))
-	}
-	if has[analysis.RegistrationLimitFilesUnread] {
-		out = append(out, fact("A file of tests was not read: a part of this registration may be missing."))
-	}
-	return out
+	return words, settled
 }
 
-func rosterCut(o *analysis.RegistrationObject) factLine {
-	return fact(fmt.Sprintf("The roster of {} was cut: %d more %s not saved.", o.EntriesLeftOut, isAre(o.EntriesLeftOut, "entry was", "entries were")), objectName(o))
-}
-
-func selectionWords(o *analysis.RegistrationObject) factLine {
-	n := o.EntriesOutsideSelection
-	return fact(fmt.Sprintf("Only selected entries were scanned: %d %s on {} outside the selection %s not shown.", n, isAre(n, "entry", "entries"), isAre(n, "is", "are")), objectName(o))
-}
-
-// unplaced reports that a row of a definition has no word of a placement: whether and when
-// it runs is then not established.
-func (x *registered) unplaced(rows []int) bool {
-	return slices.ContainsFunc(rows, func(n int) bool {
-		row := &x.v.Saved.Registrations[n]
-		return row.Placement == nil || row.Placement.Runs == placementRunsUnknown
-	})
-}
-
-const placementRunsUnknown = "cannot_tell"
-
-// facts are the sentences about a registered function with a problem inside, for its card
-// or, when fewer than two entries reach it, for its problem at an entry (atEntry): which
-// line hands it to which object, the entries that this names, its placement and its limits.
-func (x *registered) facts(def int, atEntry bool) []factLine {
-	d := &x.v.Definitions[def]
-	var out []factLine
+// facts are the sentences about a registered function with a problem inside, for its card,
+// or at an entry for a problem that fewer than two entries reach.
+func (x *registered) facts(def int, atEntry bool) factLine {
 	groups := x.of[def]
-	routesUnknown := atEntry
-	// One object that alone ties the function: the problem names it in one sentence.
-	if h := groups[0]; atEntry && len(groups) == 1 && h.object != nil && len(h.own) == 0 && len(h.tied) > 0 && len(d.HandedOn) == 0 && !x.functionsToo(def, h.object, h.tied) && x.unplaced(h.rows) {
-		out = append(out, append(x.head(h, true, false), fact(fmt.Sprintf(", which holds %s; whether it runs for %s is not established.", x.recorded(h.tied, false), isAre(len(h.tied), "it", "them")))...))
-		out = append(out, x.modelWords(h.rows, def)...)
-		return append(out, x.scopeWords(h.rows)...)
+	line := factLine{x.name(groups[0])}
+	if x.registers(def) {
+		line = append(fact("Registered function "), line...)
 	}
-	placed := !x.unplaced(d.Rows)
-	counted := map[string]bool{}
-	fresh := func(ids []string, among map[string]bool) []string {
-		var out []string
-		for _, id := range ids {
-			if among[id] && !counted[id] {
-				counted[id] = true
-				out = append(out, id)
+	var own []string
+	for i, h := range groups {
+		own = append(own, h.own...)
+		if at := x.lines(h, false); at != nil {
+			sep := ", "
+			if i > 0 {
+				sep = ", and "
 			}
-		}
-		return out
-	}
-	object, handedOn := setOf(d.OnObject), setOf(d.HandedOn)
-	onObjects := map[*analysis.RegistrationObject]factLine{}
-	var objects []*analysis.RegistrationObject
-	for _, h := range groups {
-		if h.object == nil || slices.Contains(objects, h.object) {
-			continue
-		}
-		objects = append(objects, h.object)
-		var tied, handed []string
-		for _, g := range groups {
-			if g.object == h.object {
-				tied = append(tied, fresh(g.tied, object)...)
+			if h.result {
+				sep += "its result "
 			}
+			line = append(append(line, factPart{Text: sep}), at...)
 		}
-		for _, o := range x.handedInto(h.object) {
-			handed = append(handed, fresh(o.EntryIDs, handedOn)...)
-		}
-		onObjects[h.object] = x.onObject(def, h.object, tied, handed, x.functionsToo(def, h.object, tied), len(d.OwnLines) > 0)
 	}
-	// The sentence about an object names it: the first one then names the line alone.
+	out := []factLine{append(line, factPart{Text: "."})}
+	var routes factLine
+	add := func(l factLine) {
+		if routes != nil {
+			routes = append(routes, factPart{Text: ", and "})
+		}
+		routes = append(routes, l...)
+	}
+	if own = x.distinct(own); len(own) > 0 {
+		add(fact("Recorded for " + x.counted(own)))
+	}
+	counted := setOf(own)
 	for _, h := range groups {
-		out = append(out, x.head(h, h.object != nil && onObjects[h.object] == nil, true))
-	}
-	if len(d.OwnLines) > 0 {
-		own := "In the registration of " + x.recorded(d.OwnLines, false)
-		if atEntry && !placed {
-			own += "; whether it runs for " + isAre(len(d.OwnLines), "it", "them") + " is not established"
+		tied := slices.DeleteFunc(slices.Clone(h.tied), func(id string) bool { return counted[id] })
+		if len(tied) > 0 {
+			more := ""
+			if len(counted) > 0 {
+				more = "a further "
+			}
+			add(fact(more+x.counted(tied)+isAre(len(tied), " is", " are")+" recorded on {}", x.objectName(h.object)))
 		}
-		out = append(out, fact(own+"."))
-	}
-	var placements []string
-	for _, n := range d.Rows {
-		row := &x.v.Saved.Registrations[n]
-		if line := x.placementWords(row, def); line != nil && !slices.Contains(placements, line.String()) {
-			placements = append(placements, line.String())
-			out = append(out, line)
-			routesUnknown = routesUnknown && !(placed && row.Placement.Source == analysis.PlacementSourceReader)
+		for _, id := range tied {
+			counted[id] = true
 		}
 	}
-	for _, o := range objects {
-		if onObjects[o] != nil {
-			out, routesUnknown = append(out, onObjects[o]), false
-		}
-	}
-	out = append(out, x.scopeWords(d.Rows)...)
+	words, settled := x.said(len(counted) == len(own), groups...)
 	switch {
-	case !d.Tied && len(d.HandedOn) == 0:
-		if !slices.ContainsFunc(groups, func(h *handOver) bool { return h.object != nil && len(x.outside(def, h.object.EntryIDs)) > 0 }) && !atEntry {
-			out = append(out, fact("No recorded entry shares its line or object. Routes: not established."))
-			break
-		}
+	case routes == nil && atEntry:
 		out = append(out, fact("Routes: not established."))
-	case routesUnknown:
-		out = append(out, fact("Routes: not established."))
+	case routes != nil && settled:
+		out = append(out, append(routes, factPart{Text: "."}))
+	case routes != nil:
+		out = append(out, append(routes, factPart{Text: "; whether it runs for " + isAre(len(counted), "it", "them") + " is not established."}))
 	}
-	if !atEntry && !placed {
-		out = append(out, fact("Whether and when it runs is not established."))
-	}
-	return out
+	return joinFacts(append(out, words...))
 }
 
 // atEntry is what the record of a problem at an entry says of its registered function, nil
@@ -639,88 +502,17 @@ func (x *registered) atEntry(finding int) factLine {
 	if d < 0 {
 		return nil
 	}
-	if x.said[d] == nil {
-		x.said[d] = joinFacts(x.facts(d, true))
+	if x.noted[d] == nil {
+		x.noted[d] = x.facts(d, true)
 	}
-	return x.said[d]
+	return x.noted[d]
 }
 
-// functionsToo reports that a function entry's object holds further function entries, to
-// which the function is not tied.
-func (x *registered) functionsToo(def int, o *analysis.RegistrationObject, tied []string) bool {
-	return slices.ContainsFunc(x.of[def], func(h *handOver) bool {
-		return h.object == o && slices.ContainsFunc(h.rows, func(n int) bool {
-			return x.v.Saved.Registrations[n].ObjectTie == analysis.ObjectTieNotFunctions
-		})
-	}) && len(x.outside(def, o.EntryIDs)) > len(tied) && len(tied) > 0
-}
-
-// head is the first sentence about a hand-over: "Registered function `publicScope()`,
-// handed to `fastify` at edge.ts:109." object names the object, else the lines stand alone;
-// end closes the sentence.
-func (x *registered) head(h *handOver, object, end bool) factLine {
-	name := x.name(h.def)
-	name.Anchor = x.groupAnchor(h)
-	sites := x.sites(h)
-	result := ""
-	if h.result {
-		result = "its result "
-	}
-	words, parts := "Registered function {}", []factPart{name}
-	switch {
-	case object && !end && strings.HasPrefix(sites, "handed over"):
-		// What follows is about the object, so the object comes last.
-		words += ", " + result + sites + " to {}"
-		parts = append(parts, objectLink(h.object))
-	case object:
-		words += ", " + result + "handed to {}"
-		parts = append(parts, objectLink(h.object))
-		if at := strings.TrimPrefix(sites, "handed over"); at != sites {
-			words += at
-		} else if sites != "" {
-			words += ", " + sites
-		}
-	case sites != "":
-		words += ", " + result + sites
-	}
-	if end {
-		words += "."
-	}
-	return fact(words, parts...)
-}
-
-// modelWords are the placements of rows that a sentence about the object does not replace.
-func (x *registered) modelWords(rows []int, def int) []factLine {
-	var out []factLine
-	for _, n := range rows {
-		if line := x.placementWords(&x.v.Saved.Registrations[n], def); line != nil {
-			out = append(out, line)
-		}
-	}
-	return out
-}
-
-// scopeWords are the limits of rows and what a selection of entries leaves out.
-func (x *registered) scopeWords(rows []int) []factLine {
-	out := x.limitWords(rows)
-	var seen []string
-	for _, n := range rows {
-		if id := x.v.Saved.Registrations[n].ObjectID; id != nil && !slices.Contains(seen, *id) {
-			seen = append(seen, *id)
-			if o := x.objects[*id]; o != nil && o.EntriesOutsideSelection > 0 {
-				out = append(out, selectionWords(o))
-			}
-		}
-	}
-	return out
-}
-
-// problemLinks names the problems inside a definition, each with its link, or says that what
-// the function checks is not established.
-func (x *registered) problemLinks(def int) factLine {
+// problemLinks names the problems inside a definition, each with its link; nil for none.
+func (x *registered) problemLinks(def int) []factLine {
 	problems := x.problems[def]
 	if len(problems) == 0 {
-		return fact("What it checks is not established.")
+		return nil
 	}
 	words := isAre(len(problems), "Problem inside: ", "Problems inside: ")
 	var parts []factPart
@@ -736,7 +528,7 @@ func (x *registered) problemLinks(def int) factLine {
 		pr := &x.w.h.Problems[p]
 		parts = append(parts, factPart{Text: x.w.problemWords(pr), Anchor: x.problemTarget(pr, p)})
 	}
-	return fact(words+".", parts...)
+	return []factLine{fact(words+".", parts...)}
 }
 
 // problemTarget is the anchor of a problem: its place on a card, or its first record.
@@ -747,42 +539,41 @@ func (x *registered) problemTarget(p *analysis.Problem, n int) string {
 	return reviewAnchor("finding", x.w.r.Findings[p.Records[0]].ID)
 }
 
-// routeFacts are the lines on the record of an entry: the functions of its own lines
-// by name, and one count for each object that it stands on (07 section 4, "What a route
+// routeFacts are the lines on the record of an entry: the functions of the rows that hold
+// it, by name, and one count for each object that it stands on (07 section 4, "What a route
 // record lists"). A row that only the object ties, or none, is never named here.
 func (x *registered) routeFacts(entry string) (named, counts []factLine) {
+	if x.function(entry) {
+		return nil, nil
+	}
 	unit := "entry"
 	if x.w.kinds[entry] == "http" {
 		unit = "route"
 	}
-	type said struct {
-		group int
-		words string
-	}
-	seen := map[said]bool{}
+	seen := map[string]bool{}
 	for _, p := range x.proven[entry] {
-		row, h := &x.v.Saved.Registrations[p.row], x.groups[p.group]
-		line := fact("Registered for this " + unit + ": ")
-		line = append(line, h.handed(x)...)
-		line = append(line, factPart{Text: x.place(h.def)})
+		row := &x.v.Saved.Registrations[p.row]
+		// The line of a reader's row can stand above the route and not name it.
+		verb := "Named"
+		if byReader(row) {
+			verb = "Recorded"
+		}
+		line := append(fact(verb+" for this "+unit+": "), x.subject(p.h)...)
 		if row.SiteKind != analysis.RegistrationSiteReader {
-			line = append(line, factPart{Text: ", handed over at " + spanWords(row.Site.Span)})
+			line = append(line, factPart{Text: ", at " + spanWords(row.Site.Span)})
 		}
-		// Only a reader's record of the order says here that the function runs: no answer of a
-		// model gives a route.
-		runs := factLine(nil)
-		if q := row.Placement; q != nil && q.Source == analysis.PlacementSourceReader && !slices.Contains(row.Limits, analysis.RegistrationLimitObjectUnresolved) {
-			runs = x.placementWords(row, h.def)
-		}
-		if runs == nil {
-			line = append(line, factPart{Text: "; whether it runs here is not established."})
+		// No answer of a model gives a route.
+		if words := runs(row); byReader(row) && words != "" {
+			line = append(line, factPart{Text: ". " + words})
 		} else {
-			line = append(line, factPart{Text: ". "})
-			line = append(line, runs...)
+			line = append(line, factPart{Text: "; whether it runs here is not established."})
 		}
-		line = joinFacts(append(append([]factLine{line}, x.limitWords([]int{p.row})...), x.problemLinks(h.def)))
-		if k := (said{p.group, line.String()}); !seen[k] {
-			seen[k] = true
+		if slices.Contains(row.Limits, analysis.RegistrationLimitConditional) {
+			line = append(line, factPart{Text: " The line is inside a branch or loop."})
+		}
+		line = joinFacts(append([]factLine{line}, x.problemLinks(p.h.def)...))
+		if key := x.anchor(p.h) + line.String(); !seen[key] {
+			seen[key] = true
 			named = append(named, line)
 		}
 	}
@@ -791,244 +582,136 @@ func (x *registered) routeFacts(entry string) (named, counts []factLine) {
 		if _, on := slices.BinarySearch(o.EntryIDs, entry); !on {
 			continue
 		}
-		defs := map[int]bool{}
-		var rows []int
-		for _, h := range x.on[o.ID] {
-			if _, tied := slices.BinarySearch(h.tied, entry); !tied {
-				continue
-			}
-			for _, n := range h.rows {
-				if row := &x.v.Saved.Registrations[n]; row.ObjectTie != analysis.ObjectTieNone && !settledElsewhere(row) {
-					defs[h.def] = true
-					rows = append(rows, n)
-				}
+		own, defs := map[int]bool{}, map[int]bool{}
+		for _, p := range x.proven[entry] {
+			own[p.h.def] = true
+		}
+		for _, h := range x.groups {
+			if h.object == o && !own[h.def] && slices.ContainsFunc(h.rows, func(n int) bool { return beside(&x.v.Saved.Registrations[n]) }) {
+				defs[h.def] = true
 			}
 		}
-		if len(defs) == 0 {
-			continue
+		if n := len(defs); n > 0 {
+			name := x.objectName(o)
+			name.Anchor = objectAnchor(o)
+			counts = append(counts, fact(fmt.Sprintf("Handed to {}, the object of this %s: %s, whether %s not established.", unit, plural(n, "function"), isAre(n, "it runs here is", "they run here is")), name))
 		}
-		n := len(defs)
-		line := fact(fmt.Sprintf("Handed to {}, the object of this %s: %d %s, whether %s not established.", unit, n, isAre(n, "function", "functions"), isAre(n, "it runs here is", "they run here is")), objectLink(o))
-		counts = append(counts, joinFacts(append([]factLine{line}, x.limitWords(rows)...)))
 	}
 	return named, counts
 }
 
-// settledElsewhere reports a row that an answer of the model puts beside the entries of its
-// object: it is a count on the object, not on a route.
-func settledElsewhere(row *analysis.Registration) bool {
-	return row.Placement != nil && slices.Contains([]string{placementRunsNoRequest, analysis.PlacementRunsUnmatched, placementRunsHandler}, row.Placement.Runs)
-}
+// registeredIntro stands once above the list, for all that the lines leave open.
+const registeredIntro = "These are facts about lines. Whether a function runs for a route is not established, unless its line says so, and no line says that a function protects something. " +
+	"The scan can miss lines, functions and routes. Where no problem is named, none is recorded inside."
 
-// neighbors is the list "Similar routes without it" of a card: the other entries of an
-// object whose own lines do not name the function, of the kinds that its own lines have.
-type neighbors struct {
-	object  *analysis.RegistrationObject
-	entries []string
-}
+const noObjectHead = "Named for a route, on no object"
 
-// similar gives the entries beside those of the function's own lines, for a function that
-// its own lines alone tie. There is no list when the comparison would need a guess: a tie by
-// the object, an object or line that was not followed, a cut list, or entries outside the
-// selection. reached are the entries of the card.
-func (x *registered) similar(def int, reached []string) []neighbors {
-	d := &x.v.Definitions[def]
-	if len(d.OwnLines) == 0 {
-		return nil
+func noRouteHead(lines []rosterLine) string { return "Without a recorded route · " + functions(lines) }
+
+// functions counts the functions of lines: one can stand on two objects.
+func functions(lines []rosterLine) string {
+	defs := map[int]bool{}
+	for _, l := range lines {
+		defs[l.def] = true
 	}
-	for _, n := range d.Rows {
-		row := &x.v.Saved.Registrations[n]
-		if row.ObjectTie != analysis.ObjectTieNone || len(row.Limits) > 0 || row.LinesLeftOut > 0 {
-			return nil
-		}
-	}
-	named := setOf(append(slices.Clone(reached), d.OwnLines...))
-	var out []neighbors
-	for _, h := range x.of[def] {
-		o := h.object
-		if o == nil || len(h.own) == 0 || slices.ContainsFunc(out, func(n neighbors) bool { return n.object == o }) {
-			continue
-		}
-		if o.EntriesLeftOut > 0 || o.EntriesOutsideSelection > 0 {
-			return nil
-		}
-		var others []string
-		for _, id := range x.outside(def, o.EntryIDs) {
-			if !named[id] && d.Kinds[x.entries[id].Kind] > 0 {
-				others = append(others, id)
-			}
-		}
-		if len(others) > 0 {
-			slices.SortFunc(others, x.byLabel)
-			out = append(out, neighbors{o, others})
-		}
-	}
-	return out
+	return plural(len(defs), "function")
 }
 
-func (x *registered) byLabel(a, b string) int {
-	return cmp.Or(strings.Compare(x.w.label(a), x.w.label(b)), strings.Compare(a, b))
-}
-
-// words heads the list: "3 other routes on `router`, a fact".
-func (n neighbors) words(x *registered) factLine {
-	head, _, _ := strings.Cut(x.w.entriesWords(n.entries), " · ")
-	count, noun, _ := strings.Cut(head, " ")
-	return fact("Similar routes without it: "+count+" other "+noun+" on {}, a fact", objectName(n.object))
-}
-
-// roster is one object of the scan with what its lines hand to it, or, without an object,
-// the functions that lines hand over with no object that the scan could name.
+// roster is one object that recorded routes stand on, with the functions that its lines
+// hand to it, or, without an object, the functions that a line names for a route.
 type roster struct {
 	Object factPart
 	Anchor string
 	// Head counts what is on it, Notes are sentences about the object.
-	Head  string
-	Notes []factLine
-	// Entries are the recorded entries registered on it.
-	Entries []string
-	// Tied are the functions tied to an entry, Untied those without a tie, NotRequests
-	// those that a model says run for no request. Each but the first is folded behind its
-	// number.
-	Tied, Untied, NotRequests []rosterLine
-	UntiedWords               string
-	PackageWords              factLine
-	PackageAt                 string
+	Head      string
+	Notes     []factLine
+	Entries   []string
+	Functions []rosterLine
 }
 
-// rosterLine is one function on a roster, with the entries of its own lines.
+// rosterLine is one function on the list, with the entries that its rows hold.
 type rosterLine struct {
+	def     int
 	Anchor  string
 	Line    factLine
 	Entries []string
 }
 
-// rosters gives the objects of the scan in saved order, then the functions without one.
-func (x *registered) rosters() []roster {
-	var out []roster
+// rosters gives the objects with a recorded route in saved order, then the functions that
+// stand on none, and apart from them every function without a recorded route.
+func (x *registered) rosters() (out []roster, rest []rosterLine) {
+	on := map[*analysis.RegistrationObject][]rosterLine{}
+	for _, h := range x.groups {
+		alone := len(h.own)+len(h.tied) == 0
+		line := x.subject(h)
+		for i := range line {
+			line[i].Anchor = ""
+		}
+		if at := x.lines(h, !alone); at != nil {
+			line = append(append(line, factPart{Text: ", "}), at...)
+		}
+		words, _ := x.said(len(h.tied) == 0, h)
+		line = joinFacts(slices.Concat([]factLine{append(line, factPart{Text: "."})}, words, x.problemLinks(h.def)))
+		l := rosterLine{def: h.def, Anchor: x.anchor(h), Line: line, Entries: h.own}
+		if alone {
+			rest = append(rest, l)
+			continue
+		}
+		on[h.object] = append(on[h.object], l)
+	}
 	for i := range x.v.Saved.Objects {
 		o := &x.v.Saved.Objects[i]
-		ro := roster{Object: objectName(o), Anchor: objectAnchor(o), Entries: slices.Clone(o.EntryIDs)}
-		slices.SortFunc(ro.Entries, x.byLabel)
+		entries := x.distinct(x.routes(o.EntryIDs))
+		if len(entries) == 0 && len(on[o]) == 0 {
+			continue
+		}
+		ro := roster{Object: x.objectName(o), Anchor: objectAnchor(o), Entries: entries, Functions: on[o]}
+		ro.Head = functions(ro.Functions)
+		if len(entries) > 0 {
+			ro.Head = x.counted(entries) + " · " + ro.Head
+		}
+		note := func(n int, words string) {
+			if n > 0 {
+				ro.Notes = append(ro.Notes, fact(fmt.Sprintf(words, n)))
+			}
+		}
 		for _, h := range o.HandedTo {
 			if to := x.objects[h.ObjectID]; to != nil {
-				ro.Notes = append(ro.Notes, fact("Handed to {} at "+spanWords(h.Line.Span)+".", objectLink(to)))
+				ro.Notes = append(ro.Notes, fact("Handed to {} at "+spanWords(h.Line.Span)+".", x.objectName(to)))
 			}
 		}
-		if o.EntriesLeftOut > 0 {
-			ro.Notes = append(ro.Notes, rosterCut(o))
-		}
-		if o.EntriesOutsideSelection > 0 {
-			ro.Notes = append(ro.Notes, selectionWords(o))
-		}
-		if n := o.UnresolvedValues; n > 0 {
-			ro.Notes = append(ro.Notes, fact(fmt.Sprintf("%d %s handed to {} %s no definition of the project.", n, isAre(n, "value", "values"), isAre(n, "names", "name")), objectName(o)))
-		}
-		if n := o.PackageValues.Total; n > 0 {
-			ro.PackageWords = fact(fmt.Sprintf("%d %s from packages %s handed to {}", n, isAre(n, "value", "values"), isAre(n, "is", "are")), objectName(o))
-			var lines []string
-			for _, l := range o.PackageValues.Lines {
-				lines = append(lines, spanWords(l.Span))
-			}
-			ro.PackageAt = "At " + listWords(lines, analysis.RegistrationPackageLines)
-			if n > len(lines) {
-				ro.PackageAt = "The first lines: " + strings.Join(lines, ", ")
-			}
-			ro.PackageAt += "."
-		}
-		x.fill(&ro, x.on[o.ID])
-		head := "no recorded entry"
-		if len(o.EntryIDs) > 0 {
-			head = x.recorded(o.EntryIDs, false)
-		}
-		ro.Head = head + " · " + x.count(x.on[o.ID])
-		if n := len(ro.Untied); n > 0 {
-			ro.UntiedWords = fmt.Sprintf("%d %s tied to no recorded entry. %s: not established", n, isAre(n, "function handed to it is", "functions handed to it are"), isAre(n, "Its routes", "Their routes"))
-		}
+		note(o.EntriesLeftOut, "Entries that were not saved: %d.")
+		note(o.EntriesOutsideSelection, "Only selected entries were scanned. Entries outside the selection: %d.")
+		note(o.UnresolvedValues, "Values handed to it that could not be followed to a function: %d.")
+		note(o.PackageValues.Total, "Values from packages handed to it: %d.")
 		out = append(out, ro)
 	}
-	if rest := x.on[""]; len(rest) > 0 {
-		ro := roster{Anchor: reviewAnchor("object", ""), Head: x.count(rest)}
-		x.fill(&ro, rest)
-		if n := len(ro.Untied); n > 0 {
-			ro.UntiedWords = fmt.Sprintf("%d registered %s no line or object with a recorded entry. %s: not established", n, isAre(n, "function shares", "functions share"), isAre(n, "Its routes", "Their routes"))
-		}
-		out = append(out, ro)
+	if lines := on[nil]; len(lines) > 0 {
+		out = append(out, roster{Anchor: reviewAnchor("object", ""), Head: functions(lines), Functions: lines})
 	}
-	return out
-}
-
-func (x *registered) count(groups []*handOver) string {
-	defs := map[int]bool{}
-	for _, h := range groups {
-		defs[h.def] = true
-	}
-	return plural(len(defs), "function")
-}
-
-// fill sorts the hand-overs of a roster into its lists.
-func (x *registered) fill(ro *roster, groups []*handOver) {
-	for _, h := range groups {
-		line := append(factLine{}, h.handed(x)...)
-		line[len(line)-1].Anchor = ""
-		at := x.place(h.def)
-		if sites := x.sites(h); sites != "" {
-			at += ", " + sites
-		}
-		line = append(line, factPart{Text: at + "."})
-		lines := []factLine{line}
-		if len(h.own) > 0 {
-			lines = append(lines, fact("In the registration of "+x.recorded(h.own, false)+"."))
-		}
-		noRequests := true
-		var said []string
-		for _, n := range h.rows {
-			row := &x.v.Saved.Registrations[n]
-			noRequests = noRequests && row.Placement != nil && row.Placement.Runs == placementRunsNoRequest
-			if words := x.placementWords(row, h.def); words != nil && !slices.Contains(said, words.String()) {
-				said = append(said, words.String())
-				lines = append(lines, words)
-			}
-		}
-		if len(h.tied) > 0 {
-			lines = append(lines, fact("Registered on {}, "+x.recorded(h.tied, len(h.own) > 0)+"; whether it runs for "+isAre(len(h.tied), "it", "them")+" is not established.", objectName(h.object)))
-		}
-		lines = append(lines, x.limitWords(h.rows)...)
-		if x.unplaced(h.rows) && len(h.tied) == 0 {
-			lines = append(lines, fact("Whether and when it runs is not established."))
-		}
-		lines = append(lines, x.problemLinks(h.def))
-		rl := rosterLine{Anchor: x.groupAnchor(h), Line: joinFacts(lines), Entries: slices.Clone(h.own)}
-		slices.SortFunc(rl.Entries, x.byLabel)
-		switch {
-		case noRequests:
-			ro.NotRequests = append(ro.NotRequests, rl)
-		case len(h.own)+len(h.tied) == 0:
-			ro.Untied = append(ro.Untied, rl)
-		default:
-			ro.Tied = append(ro.Tied, rl)
-		}
-	}
+	return out, rest
 }
 
 // scanWords are the sentences about the whole scan: what it counted and did not save, or
 // that it recorded no registered function.
 func (x *registered) scanWords() []factLine {
 	var out []factLine
-	if len(x.v.Saved.Registrations) == 0 {
+	rows := x.v.Saved.Registrations
+	if len(rows) == 0 {
 		out = append(out, fact("Registered functions were not recorded by this scan."))
 	}
-	if n := x.v.Saved.UntiedWithoutObject; n > 0 {
-		out = append(out, fact(fmt.Sprintf("%d more %s a function of the project to code that no recorded entry shares; %s counted, not saved.", n, isAre(n, "line hands", "lines hand"), isAre(n, "it was", "they were"))))
+	if n := x.v.Saved.UntiedWithoutObject + x.v.Saved.UntiedLeftOut; n > 0 {
+		out = append(out, fact(fmt.Sprintf("Further lines that hand over a function, without a recorded route, counted and not saved: %d.", n)))
 	}
-	if n := x.v.Saved.UntiedLeftOut; n > 0 {
-		out = append(out, fact(fmt.Sprintf("%d more untied %s not saved in this scan.", n, isAre(n, "row was", "rows were"))))
+	if slices.ContainsFunc(rows, func(g analysis.Registration) bool {
+		return slices.Contains(g.Limits, analysis.RegistrationLimitFilesUnread)
+	}) {
+		out = append(out, fact("A file of tests was not read: lines in it can be missing."))
 	}
 	return out
 }
 
 // registeredConsoleWords count the registered functions for the terminal line of a scan.
 func registeredConsoleWords(r *analysis.AnalysisReport) string {
-	n := len(analysis.BuildRegistrationView(r).Definitions)
-	return strconv.Itoa(n) + " registered " + isAre(n, "function", "functions") + " listed as facts"
+	return plural(len(analysis.BuildRegistrationView(r).Definitions), "registered function") + " listed as facts"
 }

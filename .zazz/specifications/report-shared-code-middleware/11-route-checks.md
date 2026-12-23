@@ -12,8 +12,8 @@ is specified for building.
 
 ### Why we need this
 
-Two weaknesses about who may use a route are invisible to the comparison of
-[07](07-middleware-report.md#4-decisions), which looks at one object only.
+Two weaknesses about who may use a route are invisible to
+[07](07-middleware-report.md#4-decisions), which compares no routes.
 
 - **A route lacks the check its neighbours have.**
 
@@ -401,3 +401,8 @@ No push, PR creation, merge or following step without owner instruction.
 closed question on selected routes. The owner added the question whether a check is strong
 enough for routes that touch user or role data, and accepts more requests and more
 `cannot_tell`. Set F is an open fork with the default Review at most.
+
+2026-12-23 · From 07 · “Similar routes without it” (07.4) left the page of 07 and belongs here. It compared
+only the lines of routes on one object, and listed routes that name the function in another way: a default
+parameter (`Depends(check)`), an alias, an inline function that calls it. A list of such routes needs what this step
+reads anyway: the code that covers each route.

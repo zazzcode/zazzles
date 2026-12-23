@@ -41,6 +41,8 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"join":               strings.Join,
 	"savedTextHead":      func() string { return savedTextHead },
 	"savedTextNote":      func() string { return savedTextNote },
+	"noObjectHead":       func() string { return noObjectHead },
+	"registeredIntro":    func() string { return registeredIntro },
 	"first":              func(l []reviewLink) []reviewLink { return l[:min(len(l), registeredEntryLimit)] },
 	"rest":               func(l []reviewLink) []reviewLink { return l[min(len(l), registeredEntryLimit):] },
 	"firstFacts":         func(l []factLine) []factLine { return l[:min(len(l), registeredEntryLimit)] },
@@ -216,6 +218,9 @@ type htmlShared struct {
 	// about the whole scan.
 	Objects    []htmlRoster
 	Registered []factLine
+	// NoRoute are the registered functions without a recorded route.
+	NoRoute     []htmlRosterLine
+	NoRouteHead string
 	// RegisteredFunctions counts the registered functions of the scan.
 	RegisteredFunctions int
 }
@@ -223,8 +228,8 @@ type htmlShared struct {
 // htmlRoster is a roster with the links of its entries.
 type htmlRoster struct {
 	roster
-	Links                     []reviewLink
-	Tied, Untied, NotRequests []htmlRosterLine
+	Links []reviewLink
+	Lines []htmlRosterLine
 }
 
 type htmlRosterLine struct {
@@ -361,7 +366,8 @@ func HTMLPreparedWith(w io.Writer, p *Prepared, run *analysis.RunManifest, opts 
 	if r.SharedCode != nil {
 		v.Shared.Facts = buildSharedFacts(r, h)
 	}
-	v.Shared.Objects, v.Shared.Registered = review.rosters(), review.reg.scanWords()
+	v.Shared.Objects, v.Shared.NoRoute, v.Shared.NoRouteHead = review.rosters()
+	v.Shared.Registered = review.reg.scanWords()
 	v.Shared.RegisteredFunctions = len(review.reg.v.Definitions)
 	v.SensitiveFields = sensitiveFieldLines(r.SensitiveFields)
 	// Each entry row names the ranks of the cards whose repair affects it:

@@ -289,13 +289,10 @@ func (t *textWriter) shared() {
 		if o := cardOpen(c); o != "" {
 			open = fmt.Sprintf(" open=%q", o)
 		}
-		t.printf("place %s %q card=%s %s:%s %s review=%d protected=%d behind=%q%s%s\n", cardKind(c, len(defs) > 0), w.cardPlace(c), c.ID, file, lines,
+		t.printf("place %s %q card=%s %s:%s %s review=%d protected=%d behind=%q%s%s\n", cardKind(c, slices.ContainsFunc(defs, t.reg.registers)), w.cardPlace(c), c.ID, file, lines,
 			repairCounts(c.Counts), c.Counts.Review, c.Counts.Protected, w.entriesWords(c.Entries), open, rankWords(h.RankOf(scanmeaning.HomeCard, c.ID)))
 		for _, d := range defs {
-			t.printf("registered: %s\n", joinFacts(t.reg.facts(d, false)))
-			for _, n := range t.reg.similar(d, c.Entries) {
-				t.printf("similar: %s: %s\n", n.words(t.reg), t.labels(n.entries))
-			}
+			t.printf("registered: %s\n", t.reg.facts(d, false))
 		}
 		for _, p := range c.Problems {
 			pr := &h.Problems[p]
@@ -334,39 +331,31 @@ func (t *textWriter) labels(ids []string) string {
 	return listWords(names, registeredEntryLimit)
 }
 
-// registered writes the registered functions: each object with what its
-// lines hand to it, and the sentences about the whole scan.
+// registered writes the registered functions: each object with what its lines hand to it,
+// a count of those without a recorded route, and the sentences about the whole scan.
 func (t *textWriter) registered() {
-	rosters := t.reg.rosters()
-	if len(rosters) > 0 {
-		t.printf("registered functions: %d\n", len(t.reg.v.Definitions))
+	rosters, rest := t.reg.rosters()
+	if n := len(t.reg.v.Definitions); n > 0 {
+		t.printf("registered functions: %d. %s\n", n, registeredIntro)
 	}
 	for _, r := range rosters {
-		name := factLine{r.Object}.String()
-		if r.Object.Text == "" {
-			name = "handed over without an object"
+		name := noObjectHead
+		if r.Object.Text != "" {
+			name = "object " + factLine{r.Object}.String()
 		}
-		t.printf("object %s · %s\n", name, r.Head)
+		t.printf("%s · %s\n", name, r.Head)
 		for _, n := range r.Notes {
 			t.printf("  %s\n", n)
 		}
 		if len(r.Entries) > 0 {
 			t.printf("  entries: %s\n", t.labels(r.Entries))
 		}
-		lines := func(head string, all []rosterLine) {
-			if len(all) > 0 && head != "" {
-				t.printf("  %s\n", head)
-			}
-			for _, l := range all {
-				t.printf("  - %s\n", l.Line)
-			}
+		for _, l := range r.Functions {
+			t.printf("  - %s\n", l.Line)
 		}
-		lines("", r.Tied)
-		lines(r.UntiedWords, r.Untied)
-		lines(fmt.Sprintf("Not run for requests (model answer): %d", len(r.NotRequests)), r.NotRequests)
-		if r.PackageWords != nil {
-			t.printf("  %s. %s\n", r.PackageWords, r.PackageAt)
-		}
+	}
+	if len(rest) > 0 {
+		t.printf("%s, listed in findings.html\n", noRouteHead(rest))
 	}
 	for _, l := range t.reg.scanWords() {
 		t.printf("%s\n", l)

@@ -1378,7 +1378,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 		c := &h.Cards[ci]
 		file, lines := cardLines(c)
 		defs := b.reg.ofCard(c)
-		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c, len(defs) > 0), Place: w.cardPlace(c), File: file, Lines: lines,
+		card := &htmlCard{Anchor: cardAnchor(c.ID), ID: c.ID, Kind: cardKind(c, slices.ContainsFunc(defs, b.reg.registers)), Place: w.cardPlace(c), File: file, Lines: lines,
 			OutcomeCounts: c.Counts, Mixed: mixedMarks(h, c.Problems),
 			Behind: w.entriesWords(c.Entries), BehindCount: len(c.Entries), Open: cardOpen(c), ProblemCount: len(c.Problems),
 			Active: c.EntriesActive, Repair: b.homes.RankOf(scanmeaning.HomeCard, c.ID)}
@@ -1389,10 +1389,7 @@ func (b *reviewBuilder) cards() []*htmlCard {
 			card.CallerHeading = "All " + head + " that reach this function"
 		}
 		for _, d := range defs {
-			card.Registered = append(card.Registered, joinFacts(b.reg.facts(d, false)))
-			for _, n := range b.reg.similar(d, c.Entries) {
-				card.Similar = append(card.Similar, b.similarRoutes(n))
-			}
+			card.Registered = append(card.Registered, b.reg.facts(d, false))
 		}
 		if rest != "" {
 			card.CallerHeading += " · " + rest
@@ -1467,18 +1464,6 @@ func (b *reviewBuilder) cards() []*htmlCard {
 			card.CallersMore += max(len(l.Callers)-cardCallerLimit, 0)
 		}
 		out = append(out, card)
-	}
-	return out
-}
-
-// similarRoutes is one list "Similar routes without it" of a card: ten links, and the
-// roster of the object for the rest.
-func (b *reviewBuilder) similarRoutes(n neighbors) htmlSimilar {
-	out := htmlSimilar{Head: n.words(b.reg), Roster: objectLink(n.object), More: max(len(n.entries)-registeredEntryLimit, 0)}
-	for _, id := range n.entries[:len(n.entries)-out.More] {
-		link := b.entryLink(id)
-		link.Label = b.words.label(id)
-		out.Entries = append(out.Entries, link)
 	}
 	return out
 }
@@ -1705,22 +1690,12 @@ type htmlCard struct {
 	Views          []htmlRouteView
 	FilterDetail   string
 	// Registered are the sentences about each registered definition that holds a problem of
-	// the card, and Similar its lists of similar routes without it.
+	// the card.
 	Registered []factLine
-	Similar    []htmlSimilar
 	// Repair is the card's repair rank and impact, and RankLabel its rank
 	// label (homeWords.rankLabel).
 	Repair    *analysis.RankedHome
 	RankLabel string
-}
-
-// htmlSimilar is a list of entries beside those whose own lines name a function, a fact of
-// the registrations.
-type htmlSimilar struct {
-	Head    factLine
-	Entries []reviewLink
-	More    int
-	Roster  factPart
 }
 
 type htmlCardOperation struct {

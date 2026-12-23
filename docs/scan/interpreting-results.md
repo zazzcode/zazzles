@@ -649,15 +649,18 @@ function runs for a route or protects it, and it changes no count, result or ord
 
 | Where | What you see |
 |---|---|
-| Below the rows of shared code and middleware | The folded list **Registered functions and the objects they are handed to**: for each object its entries, the functions handed to it with their lines, and links to the problems inside them |
+| Below the rows of shared code and middleware | The folded list **Registered functions, such as middleware**: for each object with a recorded route its entries, the functions handed to it with their lines, and links to the problems inside them. Functions without a recorded route stand behind one count |
 | On a row or a problem inside such a function | The kind **Registered function** on the row, and a sentence that names the lines and the object |
-| On an entry | **Registered functions, facts about lines**: the functions that the entry's own registration names, or that the scan read as a step of this route, and one count for the rest of its object |
+| On a route or another entry with a handler | **Other functions, facts about lines**: the functions that a line names for this entry, or that the scan read as a step of it, and one count for the rest of its object. A function entry has none, because the scan knows no handler for it |
+
+What holds for the whole list stands once above it: whether a function runs for a route is not established,
+unless its line says so, and the scan can miss lines, functions and routes.
 
 For the [small shop](how-it-works/introduction.md#one-example-a-small-shop), where `shop.use(audit)` hands
 `audit` to the router of two routes, the report says:
 
-- At each of the two problems in `audit`: "Registered function `audit()`, handed over at app.js:8 to `shop`,
-  which holds 2 recorded routes; whether it runs for them is not established."
+- At each of the two problems in `audit`: "Registered function `audit()`, handed to `shop` at app.js:8.
+  2 routes are recorded on `shop`; whether it runs for them is not established."
 - On `GET /shop/orders`: "Handed to `shop`, the object of this route: 1 function, whether it runs here is not
   established." The route does not name `audit`, because its own line does not. A function on the same
   object can be added after the route, run at the start only, or answer other requests. The link opens the
@@ -665,23 +668,22 @@ For the [small shop](how-it-works/introduction.md#one-example-a-small-shop), whe
 
 How to read the other sentences:
 
-- **"In the registration of 3 recorded routes"**: the lines of these routes name the function. It is no count
-  of routes that reach it. That count stands under **Entries behind it** and has only entries that the scan
-  followed into the function, so the two can differ.
+- **"Named for this route: `check` (auth.js:3), at app.js:9"**: a line that belongs to the route names the
+  function. It can stand in the call of the route, or be a mark or a base class of its controller. The saved
+  row does not tell these apart: read the line.
+- **"Recorded for 3 routes"**: the saved rows of the function hold these routes. It is no count of routes that
+  reach it. That count stands under **Entries behind it** and has only entries that the scan followed into the
+  function, so the two can differ.
 - **"Routes: not established"**: the problem is real work, but the scan cannot say which routes it concerns.
   Read the named line in your code to find them.
 - **"Runs before the handler (read from the registration order)"**: an existing reader, such as the one for
   Express, read the order of this route.
 - **"The result of `limiter()`"**: the line calls `limiter()` and hands over what it returns.
-- **"Similar routes without it"**: other routes on the same object whose own lines do not name the function.
-  Compare them if the function is a check. It is a fact about lines, not a missing protection. The list is
-  left out when the lines alone cannot answer the question, for example when the function is also handed to the
-  whole object.
-- **"Handed over inside a branch or loop"**, **"Only selected entries were scanned"** and similar sentences
-  name what the scan did not read.
+- **"A line that names it is inside a branch or loop"**, **"Only selected entries were scanned"** and similar
+  sentences name what the scan did not read.
 
-The text output has the same sentences. SARIF has none of them. The JSON report has the
-[rows](findings-schema.md#registered-functions).
+The text output has the same sentences, and only the count of the functions without a recorded route.
+SARIF has none of them. The JSON report has the [rows](findings-schema.md#registered-functions).
 
 <a id="xss-and-remediation-view"></a>
 

@@ -247,7 +247,7 @@ func buildReview(r *analysis.AnalysisReport, run *analysis.RunManifest, homes *a
 }
 
 // rosters gives the rosters of the registered functions with the links of their entries.
-func (v *Review) rosters() []htmlRoster {
+func (v *Review) rosters() ([]htmlRoster, []htmlRosterLine, string) {
 	anchors := make(map[string]string, len(v.Rows))
 	for _, row := range v.Rows {
 		anchors[row.ID] = row.Anchor
@@ -267,10 +267,11 @@ func (v *Review) rosters() []htmlRoster {
 		return out
 	}
 	var out []htmlRoster
-	for _, r := range v.reg.rosters() {
-		out = append(out, htmlRoster{roster: r, Links: links(r.Entries), Tied: lines(r.Tied), Untied: lines(r.Untied), NotRequests: lines(r.NotRequests)})
+	rosters, rest := v.reg.rosters()
+	for _, r := range rosters {
+		out = append(out, htmlRoster{roster: r, Links: links(r.Entries), Lines: lines(r.Functions)})
 	}
-	return out
+	return out, lines(rest), noRouteHead(rest)
 }
 
 func reviewAnchor(kind, id string) string {

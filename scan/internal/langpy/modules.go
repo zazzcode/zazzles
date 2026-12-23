@@ -350,9 +350,10 @@ func (m *pythonModule) declarations(n *sitter.Node, top bool) {
 		return
 	case "assignment":
 		if top {
-			left := n.ChildByFieldName("left")
-			if left != nil && left.Kind() == "identifier" {
-				m.vars[pyText(m, left)] = n.ChildByFieldName("right")
+			// name: str declares a type and binds nothing, so it is no variable of the module.
+			left, right := n.ChildByFieldName("left"), n.ChildByFieldName("right")
+			if left != nil && left.Kind() == "identifier" && right != nil {
+				m.vars[pyText(m, left)] = right
 			}
 		}
 		return

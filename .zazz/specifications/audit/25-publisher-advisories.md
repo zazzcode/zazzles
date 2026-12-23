@@ -131,11 +131,14 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
 1. **Clear needs a reason.** A version is `clear` only when it is outside every alternative of the
    range and in no gap, or when a named fix clears it. Any other version inside an alternative is
    `affected`. What the text does not settle is `undecided`.
-2. **A fix clears** the rest of its minor version, up to a higher fix there. It clears the rest of
+2. **A fix clears** the rest of its minor version; between two fixes of one minor version nothing is
+   settled. It clears the rest of
    its major version when it is the highest fix there and an alternative with an upper bound ends
    at it or below it in that major version; without one, that rest is `undecided`. In an
    alternative without an upper bound, the highest fix of its own entry clears everything after it.
-   A fix below an alternative's lower bound never clears that alternative.
+   A fix at or below an alternative's lower bound never clears that alternative. When the lower
+   bound lies in the fix's own major version, the range speaks for that line, and only the fixes of
+   its own entry count. A version that is both the end of a range and its fix is `undecided`.
 3. **A gap** is `undecided`: the versions past an alternative's upper bound, or past an exactly
    listed version, and below the entry's lowest fix at or above that bound. When a later alternative
    of the entry starts before that fix, there is no gap.
@@ -144,13 +147,16 @@ copies, targets, the fix of a record and `compare` read this result and nothing 
    alternative starts.
 5. **A placeholder** such as `16.3.?` makes the versions of that line `undecided` and clears what
    follows. It is never named as a fix. An exactly listed version stays `affected`.
+   A short version such as `15` or `<= 1.5` means that version; the rest of its line is `undecided`.
 6. **Unreadable text** makes the whole line `undecided`, except from the advisory's highest fix on
-   when every fix is readable.
+   when every fix is readable. A fix text with other words in it names no fix, and from its version
+   on nothing is settled; words such as "none" mean that there is no fix. Text or lists far beyond
+   what publishers write are not read, so that they cannot slow a run.
 7. **Names.** The entry's name must equal the package's, normalized as Audit does, or do so after
    removing a trailing `/`, an `owner/` prefix and a `.js` suffix. The ecosystem must be equal, `other`
-   or empty. Unless both are exact, `affected` becomes `undecided`, and such an entry counts only
+   or empty. Case is ignored only for a near miss. Unless both are exact, `affected` becomes `undecided`, and such an entry counts only
    when the advisory has no exact one for the package. All fixes used are fixes of this package.
-8. **Order.** Versions are ordered as Audit orders the ecosystem. An installed version that cannot be
+8. **Order.** Versions are ordered as Audit orders the ecosystem, without build or local labels. An installed version that cannot be
    ordered (`dev-main`) is `undecided` for each advisory of the package.
 
 **Table.** `audit/internal/publisher/testdata/cases.txt` lists advisory, installed version, result
@@ -175,7 +181,7 @@ would block every version; the report says so.
 
 | File | Change |
 |---|---|
-| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all through `CleanText`. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
+| `raw/publisher-advisories.json` | New. The packages with their address and state, and for each repository the time, the state and the reduced entries for installed names: ID, CVE, severity, CVSS, CWE, title, link, publication date, ranges and fixes as written, all without control characters and local paths. A line break is saved as `;`, and a range or fix that is too long is saved as unreadable, never cut. Bound in `raw/run.json` by path and SHA-256 (`publisher_advisories`) |
 | `findings.json` | Optional top-level `publisher_advisories`: state, time span, counts of repositories and packages, `not_checked[]`, `undecided[]`. Advisory: `source: "publisher"`, `publisher_only`, `publisher` (repository, original range, publication date). `totals.publisher_only` by severity and `totals.publisher_not_compared` |
 | `dependencies.jsonl`, `remediation.json`, copies | No new field. They carry the advisory ID as for any other finding |
 | `evidence.json` | Only when the object is present: one source row `publisher` for each project and scope, and the existing disagreement `advisory_absent_from_source` with `publisher` as the claiming source |

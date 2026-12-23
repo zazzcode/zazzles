@@ -13,7 +13,7 @@ The rules are in the handoff. This card shows the commands. Run them from the ta
 - `DIR` is private (mode `0700`). It keeps the operation's lines while their file is unchanged, the protective lines
   you record, and copies of the files named at `start`, under content digests that no scanner reads. `.env`, key and
   certificate files are never copied.
-- Never edit or delete a file in `DIR`. A damaged log stops every command; ask the owner.
+- Never edit or delete a file in `DIR`. A damaged log stops every command: ask in the PR's [overview](behavior.md#start-with-the-overview).
 
 ## Requests
 

@@ -43,7 +43,8 @@ them, validation and errors, tests, style, places not to edit and
 compatibility. Read it before planning or changing code, whether or not
 the index routes it. Each entry starts as `Not decided`, which means
 unknown. Look in the project for the answer, follow what it shows and cite
-it. When it shows nothing, record a question, take the narrowest choice
+it. When it shows nothing, record a question in the PR's
+[overview](behavior.md#start-with-the-overview), take the narrowest choice
 that keeps existing callers working and propose an answer; for records,
 follow the [reach rule](sources.md#check-what-a-plain-value-reaches). An
 entry left `Not decided` never stops the work. The agent never fills in an

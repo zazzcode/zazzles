@@ -70,10 +70,11 @@
    which sources show zero on which date. Verify the runtime pins and lifecycle
    evidence at the final candidate revision. Capture and read its
    recommendation evidence and record any remaining recommendation gaps.
-6. Repeat on each exact published head and the exact integrated commit. Report the
-   original total, open [required follow-ups](behavior.md#required-follow-up),
-   verified IDs, regressions, residuals, unknowns, unresolved runtime
-   work, recommendation gaps and pending decisions.
+6. Repeat on each exact published head and the exact integrated commit. Report in
+   the PR's [overview](behavior.md#start-with-the-overview) the original total, open
+   [required follow-ups](behavior.md#required-follow-up), verified IDs, regressions,
+   residuals, unknowns, unresolved runtime work, recommendation gaps and pending
+   decisions.
    Package-only clearance or a partial result cannot establish closure. Follow
    [recovery](recovery.md) for interrupted or blocked work.
 

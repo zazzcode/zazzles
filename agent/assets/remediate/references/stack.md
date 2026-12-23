@@ -183,6 +183,10 @@ Never mark ready, enable auto-merge, merge or close a PR.
 
 ### Draft PR review checklist
 
+- Check the [overview](behavior.md#start-with-the-overview): every finding of the
+  draft is in one of the two tables, each open one says why and what it needs, and
+  nothing that the team must know stands only in a report. In the last draft, check
+  this for the whole run.
 - Link the sanitized [recommendation evidence](recommendations.md) for the exact
   planning baseline and candidate, with a record for all and production scopes,
   or, where evidence is kept private, state its results in the PR body.

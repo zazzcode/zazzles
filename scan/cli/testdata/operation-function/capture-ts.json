@@ -896,14 +896,15 @@
       "title": "Process execution needs review",
       "summary": "Scan identified a request-derived value reaching child_process.exec under the declared posix assumption (effective shell enabled). Shell syntax, executable selection and argument interpretation are assessed as separate facets.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+      "use_protection": "Command assessment: shell syntax Inconclusive, executable Inconclusive, arguments Inconclusive, guard bypass Not applicable to this claim, coverage Inconclusive. Scanner policy: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The project does not call this function itself, and who can set its values is not established.",
       "recommendations": {
         "title": "Resolve the specific claim blockers",
         "actions": [
           "Investigate the operation at lib/tasks.ts:10: exec('logger ' + label + ' ' + req.query.who). Its current Review status does not establish a code defect.",
+          "Resolve command_evidence_missing at lib/tasks.ts:10: control_flow",
           "Resolve function_origin_unread at lib/tasks.ts:9: the project does not call this function itself: how it is called, and what runs before it, was not read",
-          "Reconcile the semantic assessment with this exact source claim: The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection."
+          "Reconcile the semantic assessment with this exact source claim: Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained."
         ],
         "example_status": "no patch proposed while the claim is inconclusive"
       },
@@ -917,6 +918,18 @@
       },
       "assessment_state": "completed",
       "blocking_evidence": [
+        {
+          "kind": "command_evidence_missing",
+          "detail": "control_flow",
+          "source": "policy",
+          "at": {
+            "file": "lib/tasks.ts",
+            "start_line": 10,
+            "end_line": 10,
+            "start_byte": 270,
+            "end_byte": 315
+          }
+        },
         {
           "kind": "function_origin_unread",
           "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
@@ -7724,35 +7737,6 @@
         "semantics": "exec and execSync run their first argument as shell command text (POSIX /bin/sh unless options.shell names another interpreter). Request text in that operand can add commands, substitutions, redirection and separators. A custom shell option selects the interpreter; a non-string or invalid shell value does not turn this into a safe argument-array API. options.cwd, env, timeout and the callback output parameters are not command text. This contract is not evidence of the deployed platform.",
         "reference": "https://nodejs.org/api/child_process.html#child_processexeccommand-options-callback"
       },
-      "control_edges": [
-        {
-          "from": {
-            "kind": "statement",
-            "text": "exec('logger ' + label + ' ' + req.query.who);",
-            "span": {
-              "file": "lib/tasks.ts",
-              "start_line": 10,
-              "end_line": 10,
-              "start_byte": 270,
-              "end_byte": 316
-            },
-            "sha256": "a4d8fb6de2d06e912ccd4cd9e8fc08e3723d2fce58e4b7491ba4f8ab868d200a"
-          },
-          "to": {
-            "kind": "statement",
-            "text": "res.send('ok');",
-            "span": {
-              "file": "lib/tasks.ts",
-              "start_line": 11,
-              "end_line": 11,
-              "start_byte": 321,
-              "end_byte": 336
-            },
-            "sha256": "a4d8fb6de2d06e912ccd4cd9e8fc08e3723d2fce58e4b7491ba4f8ab868d200a"
-          },
-          "kind": "NEXT"
-        }
-      ],
       "completeness": {
         "model_facts": [
           "Operand path facts: dependency 0 (req) -\u003e shell_command: raw."
@@ -7780,20 +7764,6 @@
                 "end_line": 10,
                 "start_byte": 275,
                 "end_byte": 314
-              },
-              "sha256": "a4d8fb6de2d06e912ccd4cd9e8fc08e3723d2fce58e4b7491ba4f8ab868d200a"
-            }
-          ],
-          "control_flow": [
-            {
-              "kind": "invoked_callable",
-              "text": "{\n    exec('logger ' + label + ' ' + req.query.who);\n    res.send('ok');\n  }",
-              "span": {
-                "file": "lib/tasks.ts",
-                "start_line": 9,
-                "end_line": 12,
-                "start_byte": 264,
-                "end_byte": 340
               },
               "sha256": "a4d8fb6de2d06e912ccd4cd9e8fc08e3723d2fce58e4b7491ba4f8ab868d200a"
             }
@@ -8187,7 +8157,7 @@
         }
       ],
       "assessment": {
-        "request_digest": "dc3a969f1afec1835494b7e2253dc879e37565e204b756c2b4add25f5135eb7b",
+        "request_digest": "2fecd77fcf5adc08652a1de60b44e01ac8979c9b63d1493b47bb212fc9aecac8",
         "answer_details": {
           "argument_control": {
             "choice": "unknown",
@@ -8243,6 +8213,17 @@
         "finding_status": "needs_evidence",
         "blocking_gaps": [
           {
+            "kind": "command_evidence_missing",
+            "detail": "control_flow",
+            "at": {
+              "file": "lib/tasks.ts",
+              "start_line": 10,
+              "end_line": 10,
+              "start_byte": 270,
+              "end_byte": 315
+            }
+          },
+          {
             "kind": "function_origin_unread",
             "detail": "the project does not call this function itself: how it is called, and what runs before it, was not read",
             "at": {
@@ -8271,7 +8252,7 @@
         "question_version": "command-components-v5",
         "protection": "uncertain",
         "protection_answer": "not_judged",
-        "reason": "The command assessment is inconclusive; unknown, unsafe-without-a-complete-witness or incomplete coverage cannot support protection.",
+        "reason": "Claim-relevant command evidence is incomplete; raw answers and unrelated coverage gaps are retained.",
         "resolutions": [
           {
             "question": "resolve_function_origin",

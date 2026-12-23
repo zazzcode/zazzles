@@ -101,11 +101,25 @@ func TestJSFunctionEntryTakesTheUnsafeAnswer(t *testing.T) {
 func TestJSFunctionEntryWithUnreadCode(t *testing.T) {
 	for _, f := range functionEntryFamilies {
 		call := fmt.Sprintf(f.call, "m.a")
+		t.Run(f.kind+"/a call in a default parameter", func(t *testing.T) {
+			u := functionEntryStatus(t, "function job (m, x = clean(m.a)) { "+call+" }\non(job)\n", f.kind, "unsafe", "cannot_tell")
+			if got := u.Assessment.FindingStatus; got != "needs_evidence" {
+				t.Fatalf("got %s: %+v", got, u.Assessment)
+			}
+		})
 		for name, body := range map[string]string{
+			"a call beside a copy":        "const { a } = m; clean(m.a); " + fmt.Sprintf(f.call, "a"),
+			"a call that gets the parent": "clean(m.d); " + fmt.Sprintf(f.call, "m.d.a"),
+			"a call that gets a part":     "clean(m.a.b); " + call,
 			"a call that gets the object": "clean(m); " + call,
 			"a call that gets the value":  "clean(m.a); " + call,
 			"a call that gets it by name": "const a = m.a; clean(a); " + fmt.Sprintf(f.call, "a"),
 			"a call that gives the value": "const c = clean(m.a); " + fmt.Sprintf(f.call, "c"),
+			"a write under a condition":   "if (m.b) { m.a = 'x' } " + call,
+			"a call that gets a copy":     "const { a } = m; clean(a); " + call,
+			"a member read by a key":      "clean(m.a); " + fmt.Sprintf(f.call, "(m.b + m['a'])"),
+			"a call before a write":       "if (!clean(m.a)) m.a = 'x'; " + call,
+			"a call in a written branch":  "if (m.b) { m.a = clean(m.a) } " + call,
 			"a switch":                    "switch (m.kind) { case 'a': " + call + " }",
 		} {
 			t.Run(f.kind+"/"+name, func(t *testing.T) {
@@ -115,6 +129,25 @@ func TestJSFunctionEntryWithUnreadCode(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// A call that gets another member than the operation reads is not a call that gets its value.
+func TestJSFunctionEntryWithTwoOperations(t *testing.T) {
+	source := "function job (req) { exec('ls ' + req.query.a); fs.readFile('files/' + req.query.b, () => {}) }\non(job)\n"
+	for _, kind := range []string{"command_execution_candidate", "path_traversal_candidate"} {
+		u := functionEntryStatus(t, source, kind, "unsafe", "cannot_tell")
+		if got := u.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+			t.Fatalf("%s: got %s: %+v", kind, got, u.Assessment)
+		}
+	}
+	for name, other := range map[string]string{"another operation": "eval(m.b)", "a call": "clean(m.b)", "a copy": "const b = m.b; clean(b)", "a name that starts equal": "clean(m.ab)"} {
+		t.Run(name, func(t *testing.T) {
+			u := functionEntryStatus(t, "function job (m) { exec('ls ' + m.a); "+other+" }\non(job)\n", "command_execution_candidate", "unsafe", "cannot_tell")
+			if got := u.Assessment.FindingStatus; got != "confirmed_vulnerability" {
+				t.Fatalf("got %s: %+v", got, u.Assessment)
+			}
+		})
 	}
 }
 
@@ -132,6 +165,15 @@ func TestJSFunctionEntryWithAnAwaitedBody(t *testing.T) {
 	u := functionEntryStatus(t, "on('job', async (m) => await axios.get(m.a))\n", "ssrf_candidate", "unsafe", "cannot_tell")
 	if a := u.Assessment; a.Status != "completed" || a.FindingStatus != "needs_evidence" {
 		t.Fatalf("%+v", a)
+	}
+}
+
+// The loop of a prototype write is part of the operation, so it does not hide the control flow.
+func TestJSFunctionEntryWithTheLoopOfTheOperation(t *testing.T) {
+	source := "const store = {}\nfunction set (path, value) { const parts = path.split('.'); let cursor = store; while (parts.length > 1) cursor = cursor[parts.shift()]; cursor[parts[0]] = value }\non(set)\n"
+	u := functionEntryStatus(t, source, "prototype_write_candidate", "unsafe", "cannot_tell")
+	if len(u.Completeness.Evidence["control_flow"]) == 0 {
+		t.Fatalf("no control flow: %+v", u.Completeness.Blockers)
 	}
 }
 
@@ -164,5 +206,81 @@ func TestJSFunctionEntryShowsTheCheckOfTheProject(t *testing.T) {
 				t.Fatalf("shown %d times: %+v", shown, u.Assessment)
 			}
 		})
+	}
+}
+
+// An operation that does not stand directly in the function, or a value that is set in another
+// function, keeps Review: what is checked on the way there is not read, as in a route.
+func TestJSFunctionEntryWithCodeInAnotherFunction(t *testing.T) {
+	for _, f := range functionEntryFamilies {
+		call, item := fmt.Sprintf(f.call, "m.a"), fmt.Sprintf(f.call, "x")
+		for name, source := range map[string]string{
+			"a call around the callback":     "function job (m) { clean(m.a, (err) => { if (err) return; " + call + " }) }\non(job)\n",
+			"a guard before the callback":    "function job (m) { if (!clean(m.a)) return; on((err) => { " + call + " }) }\non(job)\n",
+			"an item of a list":              "function job (m) { m.list.forEach((x) => { if (!clean(x)) return; " + item + " }) }\non(job)\n",
+			"a switch in a nested function":  "function job (m) { const go = () => { switch (m.a) { case 'a': break; default: return } " + call + " }; go() }\non(job)\n",
+			"a helper call in a nested one":  "function run (x) { " + item + " }\nfunction job (m) { const go = () => { switch (m.a) { case 'a': break; default: return } run(m.a) }; go() }\non(job)\n",
+			"a callback in a helper":         "function run (x) { on(x, () => { " + item + " }) }\nfunction job (m) { run(m.a) }\non(job)\n",
+			"a check of each item":           "function job (m) { m.a.forEach((x) => { if (!clean(x)) throw 1 }); " + call + " }\non(job)\n",
+			"a named check of each item":     "function check (x) { if (!/^[a-z]+$/.test(x)) throw 1 }\nfunction job (m) { const l = m.a; l.forEach(check); " + call + " }\non(job)\n",
+			"a returned function":            "module.exports = (o) => { if (!clean(o)) throw 1; return (m) => { " + call + " } }\n",
+			"a field set in the constructor": "class Job extends Base { constructor (a) { super(); this.a = clean(a) } run () { " + fmt.Sprintf(f.call, "this.a") + " } }\nmodule.exports = Job\n",
+		} {
+			t.Run(f.kind+"/"+name, func(t *testing.T) {
+				u := functionEntryStatus(t, source, f.kind, "unsafe", "cannot_tell")
+				if got := u.Assessment.FindingStatus; got != "needs_evidence" {
+					t.Fatalf("got %s: %+v", got, u.Assessment)
+				}
+			})
+		}
+	}
+}
+
+// A guard before the call of a helper is a guard of the operation in the helper.
+func TestJSFunctionEntryWithAGuardBeforeAHelper(t *testing.T) {
+	for _, f := range functionEntryFamilies {
+		t.Run(f.kind, func(t *testing.T) {
+			source := "function ok (v) { return /^[a-z]+$/.test(v) }\nfunction run (v) { " + fmt.Sprintf(f.call, "v") + " }\nfunction job (m) { if (!ok(m.a)) return; run(m.a) }\non(job)\n"
+			u := functionEntryStatus(t, source, f.kind, "unsafe", "cannot_tell")
+			guarded := false
+			for _, e := range u.Context {
+				guarded = guarded || strings.HasPrefix(e.Text, "if (!ok(m.a)) return")
+			}
+			route := functionEntryStatus(t, strings.Replace(source, "on(job)", "require('express')().get('/a', (req, res) => { if (!ok(req.query.a)) return; run(req.query.a) })", 1), f.kind, "unsafe", "cannot_tell")
+			if got, want := u.Assessment.FindingStatus, route.Assessment.FindingStatus; !guarded || got != want {
+				t.Fatalf("guard recorded %v, got %s, in a route %s: %+v", guarded, got, want, u.Assessment)
+			}
+		})
+	}
+}
+
+// The guard before the helper call of a function is no guard of a route with the same helper.
+func TestJSFunctionEntryKeepsItsGuards(t *testing.T) {
+	root := t.TempDir()
+	source := functionEntryHead + "function run (v) { exec('ls ' + v); fs.readFile('files/' + v, () => {}) }\nfunction job (req) { if (!/^[a-z]+$/.test(req.query.a)) return; run(req.query.a) }\non(job)\n" +
+		"require('express')().get('/a', (req, res) => { run(req.query.a) })\n"
+	if err := os.WriteFile(filepath.Join(root, "app.js"), []byte(source), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := pipeline.Analyze(root, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	guarded := map[string]int{}
+	for _, u := range r.Uses {
+		for _, e := range r.Entries {
+			if e.ID != u.EntryID {
+				continue
+			}
+			for _, c := range u.Context {
+				if strings.HasPrefix(c.Text, "if (!/^[a-z]+$/") {
+					guarded[e.Kind+" "+u.Kind]++
+				}
+			}
+		}
+	}
+	want := map[string]int{"function command_execution_candidate": 1, "function path_traversal_candidate": 1}
+	if !maps.Equal(guarded, want) {
+		t.Fatalf("guards %v, want %v", guarded, want)
 	}
 }

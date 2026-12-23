@@ -79,6 +79,7 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 		if function != nil {
 			code, unread := function.helpers(s, u)
 			chain, chainGaps = append(chain, code...), append(chainGaps, unread...)
+			function.m.claimBody = function.shown.Span
 		}
 		chainGaps = s.withoutTransportOnlyGaps(chainGaps)
 		blockers := []analysis.Gap{}
@@ -160,6 +161,9 @@ func (s *moduleSet) assembleClaims(report *analysis.AnalysisReport, h claimHooks
 			c.ModelFacts = append(c.ModelFacts, "supported_transfer: "+t.Text+" at "+t.Span.File)
 		}
 		h.finish(u, c, guards, guardIndex)
+		if function != nil {
+			function.m.claimBody = analysis.Span{}
+		}
 		u.Completeness = c
 		u.APIModel = h.contract(u)
 		u.Gaps = append(append([]analysis.Gap{}, u.Gaps...), c.Blockers...)

@@ -12,8 +12,8 @@ is specified for building.
 
 ### Why we need this
 
-Two weaknesses about who may use a route are invisible to the comparison of
-[07](07-middleware-report.md#4-decisions), which looks at one object only.
+Two weaknesses about who may use a route are invisible to
+[07](07-middleware-report.md#4-decisions), which compares no routes.
 
 - **A route lacks the check its neighbours have.**
 
@@ -60,7 +60,8 @@ Read this file through section 13. Use [delivery order](README.md#delivery-order
 [rules for steps 10 to 13](README.md#rules-for-steps-10-to-13) and
 [performance](00-performance.md#7-test-strategy).
 Prior contracts · [06-middleware](06-middleware.md#2-invariants-and-cross-branch-contract) and
-[07-middleware-report](07-middleware-report.md#4-decisions), with its route gaps and its bound.
+[07-middleware-report](07-middleware-report.md#4-decisions). The route gap, its bound, its ID and its selector `gap_ids` left 07 on
+2026-12-22 (owner); where this file still says “of 07” for them, this step owns and builds them.
 Read [requests to the decision model](../../standards/decision-model-requests.md),
 [how far to trace](../../standards/tracing.md#how-far-to-trace),
 [the general rule first](../../standards/general-detection.md#frameworks-and-libraries-the-general-rule-first),
@@ -400,3 +401,8 @@ No push, PR creation, merge or following step without owner instruction.
 closed question on selected routes. The owner added the question whether a check is strong
 enough for routes that touch user or role data, and accepts more requests and more
 `cannot_tell`. Set F is an open fork with the default Review at most.
+
+2026-12-23 · From 07 · “Similar routes without it” (07.4) left the page of 07 and belongs here. It compared
+only the lines of routes on one object, and listed routes that name the function in another way: a default
+parameter (`Depends(check)`), an alias, an inline function that calls it. A list of such routes needs what this step
+reads anyway: the code that covers each route.

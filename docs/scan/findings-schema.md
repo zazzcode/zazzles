@@ -51,7 +51,7 @@ raw-input rules below as well as the schema assertions.
 | Evidence omission | `kind`, `span`, `bytes` |
 | Path-group result | `group`, `key`, `dependencies`, `status` |
 | Resolution | `question`, `question_version`, `answer`, `verified` |
-| Function around an operation | `id`, `name`, `span`, `sha256` |
+| Function around an operation | `id`, `name`, `span`, `sha256` (optional: `parent_id`, `returned`) |
 
 `uses` may be an empty array. `findings` must be an array when present and may
 be omitted only when `uses` is empty. The optional finding fields
@@ -220,7 +220,7 @@ two operations and point to one place in the code without reading the source.
 | --- | --- |
 | `uses[].function_id` | The `id` of a row of `functions`. Absent in the cases listed below. Never empty or null. |
 | `functions[].id` | `fn:v1:` and the SHA-256 of the ID input below, in lowercase hexadecimal. An edit anywhere in the file gives a new ID. |
-| `functions[].name` | The name as the source writes it, on one line of at most 120 characters: a declared name, `Class.method` (PHP `Class::method`, without the namespace), a function's own name, or the name it is assigned to, such as `handler`, `exports.index`, `this.load`, `$this->cb` or `self::$cb`. An unnamed default export is `default`. The name is a label, not an identity: two methods `execute` of one file are two rows. |
+| `functions[].name` | The name as the source writes it, on one line of at most 120 characters: a declared name, `Class.method` (PHP `Class::method`, without the namespace), a function's own name, or the name it is assigned to, such as `handler`, `exports.index`, `this.load`, `$this->cb` or `self::$cb`. An unnamed default export is `default`. A function without a name is `function returned by` its factory, or `function (no name) (file:line)`, as described below. The name is a label, not an identity: two methods `execute` of one file are two rows, and so are two functions without a name on one line. |
 | `functions[].span`, `sha256` | The whole function with its signature, and the digest of its file. It is the code around the operation, which can differ from the route handler; `callables[]` records the handler. |
 
 The function is the smallest one whose own code holds the operation: the operation lies in its
@@ -234,10 +234,10 @@ A function assigned by a plain assignment or declaration (`=`, not `+=` or `||=`
 left side when that side consists only of names: identifiers, property or member names, `this`,
 `self` or `$this`, and the operators between them, such as `.`, `->` and `::`. The name joins them
 as written, without spaces, line breaks or comments, so `$this` on one line and `->cb` on the next is
-`$this->cb`. A computed part, an index, a call or a string on the left side gives none. The key of
+`$this->cb`. A computed part, an index, a call or a string on the left side gives no name. The key of
 an object-literal property, a method or a class field is read by the same rule:
 `{ ping: (req, res) => ... }` is `ping`, and a string, number or computed key, such as
-`{ 'run-cmd': function () {} }`, gives none. A function with a name of its own, such as `function namedHandler() {}`, has that name
+`{ 'run-cmd': function () {} }`, gives no name. A function with a name of its own, such as `function namedHandler() {}`, has that name
 wherever it is written.
 
 A function without a name of its own that another function returns is named after that function, its
@@ -250,21 +250,39 @@ operator, the value of Python's `:=`, and the result of an arm of PHP's `match`.
 `and` does not count: a function is truthy, so the value is the right side. Its range is its own, so its
 work is never the factory's. A returned function inside another returned one counts as the nearest, named
 after the nearest function with a name around it. A returned inner function with a name of its own keeps
-that name. A closure that a PHP file itself returns (`<?php return function ($app) { ... };`) has no
-function with a name around it, so neither it nor a closure it returns gets a name.
+that name.
+
+Any other function without a name is a function of its own too, with its own range, and is labelled by its
+file and first line, as [its entry](#a-function-that-the-project-does-not-call) is:
+`function (no name) (server.js:12)`. A function written in the arguments of a call is this case, such as
+`app.use((req, res, next) => { ... })`, a route handler or `items.forEach(...)`, and so are a function called where
+it is written, one under a string or computed key, a PHP property hook (`get`, `set`), a function
+returned by one without a name, and a closure that a PHP file itself returns
+(`<?php return function ($app) { ... };`). When the label would pass 120 characters or one line, it is
+`function (no name)`, and `span` has the place. `function_id` never names a function further out,
+because the outer function does not run that code itself.
+
+A row says which function is around it, so that a reader can put a callback on the
+[card](#shared-code) of the function that it is written in:
+
+- `parent_id` is the row of the function directly around a function without a name, when this one is
+  that one's own code. In `function audit(req) { find(req).then((rows) => { ... }); }` the row of the
+  callback names `audit`.
+- `returned` is `true` when the function of `parent_id` returns this one. A function with a name has a
+  `parent_id` only then: in `def limiter(name):` with `def hit(req): ...` and `return hit`, the row of
+  `hit` names `limiter`. For a function returned by its name, `returned` is absent as soon as the name
+  is written once more in the outer function, as in `hit.marked = True` before `return hit`, or when the
+  definition or the `return` is not a statement of the outer function's body itself.
+- Neither is present for any other function with a name, a method, a property hook, a function at file
+  level, one in a decorator or a computed key, or one inside a function with a syntax error.
 
 A use has no `function_id` in exactly these cases:
 
 - the operation is outside any function's own code: file-level or module code, a class body, and
   the decorators and attributes of the definitions there;
-- the smallest function around it has no name. A callable without a name written in a call's
-  arguments, such as a route handler or `items.forEach(...)`, is this case, and so is a PHP property
-  hook (`get`, `set`), and a returned one whose factory has no name and is not returned itself, such
-  as a callback or a function called where it is written. The scanner does not look further out,
-  because the outer function does not run that code itself;
-- that function, or for a returned one the function that returns it, contains a syntax error
+- the smallest function around it contains a syntax error
   anywhere inside it. An unknown function is better than a wrong range;
-- its name cannot be saved: more than 120 characters, or more than one line;
+- that function has a name that cannot be saved: more than 120 characters, or more than one line;
 - the operation has no byte range, or its file was not parsed by the scan's adapters, or its digest
   is not that of the parsed file;
 - the climb from the operation passes 4,096 syntax nodes without reaching a function.
@@ -287,45 +305,47 @@ A function entry (see
 different record; nothing ties the two.
 
 The `functions` table is absent in a report from a build before it; a new report always has it,
-empty when no operation lies in a named function. Rows are sorted by ID, and each is named by at
-least one use. A run of selected entries keeps only the rows that its uses name. Neither field is
-sent to the decision model, and neither changes an ID, status, assessment or request. Both readers
+empty when no operation lies in a function. Rows are sorted by ID. Each is named by a use, or by the `parent_id` of another row, or is the
+callback that a function entry of a use is. A run of selected entries keeps only the rows that its
+uses need. No field of the table is sent to the decision model, and none changes an ID, status, assessment or request. Both readers
 check that a row carries the digest of its file in `files` where the file is listed, that each
 reference names a row of the operation's file and digest whose bytes and lines hold the operation,
-that no smaller row holds it, that uses at one operation agree, and that two rows of one file are
-nested or apart. The page names the function on its row of shared code, and a saved card names it
+that no smaller row holds it, that uses at one operation agree, that two rows of one file are
+nested or apart, and that `parent_id` names the smallest other row that holds the function. The page names the function on its row of shared code, and a saved card names it
 in [`function_id`](#shared-code).
 
 ### Shared code
 
 The top-level `shared_code` object is optional. A report from a build before
 shared code has none. When present it is never null. It lists the places in the
-code that two or more entries reach, computed after the final statuses from saved
+code that two or more entries reach, and every operation on the card of a function,
+also one that a single entry reaches. It is computed after the final statuses from saved
 fields only. Sharing is a fact. It does not show that one repair is enough, that a
 control is missing, or that an entry without a finding is safe.
 
 | Member | Values and interpretation |
 | --- | --- |
-| `version` | Rule version, now 4. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `file_digests`, `untied_left_out` and `untied_without_object`. A report of another version asks for a rescan. |
+| `version` | Rule version, now 5. Rule 4 is rule 3 with the [registered functions](#registered-functions): it lists operations, value steps and wrappers, saves `cards` and `included_pages`, counts each repair outcome on its own, and adds `registrations`, `objects`, `file_digests`, `untied_left_out` and `untied_without_object`. Rule 5 gives one card to each function that two or more entries reach, with every operation inside it, and lists an operation that one entry reaches when it stands on a card. A report of another version asks for a rescan. |
 | `places` | Every shared place, without a cap, ordered by `counts.vulnerable` and `counts.exposed` together, then `counts.poor_practice`, `counts.review` and `counts.entries`, each descending, then by `id`. |
 | `places[].id` | `place:v1:` and a SHA-256 of the role, file, start and end byte and the file digest. An edit to the file gives a new ID. |
 | `places[].role` | `operation`: the operation of a use. `value_step`: a function, recorded as `helper_definition`, that the use's value passes through. `wrapper`: a `wrapper_definition` that the framework analysis recorded for an entry. |
 | `places[].evidence_kind`, `location`, `sha256` | The evidence kind, source span and file digest of the place. |
 | `places[].title` | First line of the evidence text, at most 120 characters. For an operation, the first line of the smallest function that holds it, when one is recorded. |
 | `places[].counts` | `entries`, `entries_to_repair` (the entries with at least one vulnerable, exposed or poor practice use), and the listed uses by [outcome](interpreting-results.md#saved-values-and-labels): `vulnerable`, `exposed`, `poor_practice`, `review`, `protected`, `not_applicable`. Every key is there, zeros included, and no other key: a report of rule 3 that also holds `findings` or `entries_with_finding`, the combined numbers of rule 2, is malformed. |
-| `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. |
+| `places[].entries[]` | `entry_id`, the `use_ids` of that entry at the place and their distinct final `statuses`, each sorted. Sorted by entry ID. Two or more, or one for an operation that stands on a card. |
 | `places[].entries[].input_source_here` | For a value step: `inside` when every recorded source of the values that pass through lies inside the place, `outside` when none does, `mixed` otherwise. It says where the analyzer recorded the input, not where the code reads it. Null for other roles. |
 | `places[].siblings_without` | For a wrapper: entries in the folder of an entry that records it, that record neither it nor another wrapper place. Empty for other roles. |
-| `cards` | The rows of the shared code part: one card for each [function](#function-around-an-operation) that holds a shared operation, or one for a shared operation without a recorded function. Sorted by `id`. An empty array when there is none. |
+| `cards` | The rows of the shared code part: one card for each [function](#function-around-an-operation) that two or more distinct entries reach, or one for such an operation without a recorded function. The entries of a card are those of its places; no registration gives it one. A card is a code item, as a route is: its places can hold problems of several types, each reached by its own entries. Sorted by `id`. An empty array when there is none. |
 | `cards[].id` | `card:v1:` and the SHA-256 of the compact JSON array `["card", function ID]`, or `["operation", place ID]` for a card without a function. |
 | `cards[].function_id` | The function's ID; absent for a card without a function. |
-| `cards[].place_ids` | The operation places of the card, sorted. A card without a function holds one. |
+| `cards[].place_ids` | Every operation place of the function and of its callbacks, sorted, also one that a single entry reaches. A card without a function holds one. |
 | `included_pages` | Shared operations in a file that one page includes and one other entry opens directly; the page's entry owns their records, and they are on no card. Sorted by `place_id`. An empty array when there is none. |
 | `included_pages[]` | `place_id` of the operation, `owner_entry_id` of the page, `direct_entry_id` of the entry that opens the file. |
 
 A place is listed when two or more entries reach it and, for a value step, at least one
 use there is a finding or Review. An operation whose records are all Protected or Not
-Applicable is listed too, because a card shows every caller; the page and SARIF list as
+Applicable is listed too, because a card shows every caller; so is an operation that one entry
+reaches, when it stands on the card of its function; the page and SARIF list as
 facts only the operations with a finding or Review. A value step needs a transfer of
 one of the use's dependencies inside it whose kind is not `sink_binding`,
 `receiver_binding`, `logger_binding`, `module_import` or `call_binding`; those kinds
@@ -334,20 +354,39 @@ registration and the smallest function holding its operation are not value steps
 wrapper place lists every use of every entry that records it, also an entry without
 uses.
 
-An operation goes on a card or an included page when it has records, its file was read in
-one version, and two or more entries reach it with a record that is no setting. It is an
-included page when exactly two entries reach it: one opens its file directly, by a callable
-registered in that file that holds the operation, and the other is a page registered in another
-file that includes it. Every other such operation goes on the card of its function, or on a
-card of its own. A reader derives the rest from the saved records: the problems, their keys
-and counts, the order of the rows and the entries behind each.
+A function gets one card when two or more distinct entries reach it, joined over all of
+its operations: the entries that reach an operation with a record that is no setting. Its operations are
+those of its block: its own, and those of the callbacks written in it, step by step inward. A
+function without a name is such a callback unless it is a function of its own, which it is when
+
+- it is the callable of an entry that is not of the kind `function`, such as the handler of a route;
+- it is the definition of a [registration](#registered-functions) that ties it to entries: `entry_ids` is
+  not empty, `object_tie` is not `none`, or a `model` placement says before or after the handler;
+- a function returns it (`returned`); or
+- its row has no `parent_id`.
+
+The function entries of the block, such as one for the function and one for a callback, are not
+counted toward the two. One operation that two or
+more entries reach has a card in any case, whichever entries they are.
+
+**No [registration](#registered-functions) gives an entry to a card**: not a line of a route that names
+the function, not a tie by the same object, and no saved `placement`. A row says that a line hands a
+function over. It does not say that the function runs for a request. A function that only registrations
+connect to routes is shown at its own `function` entry, and its routes are not established.
+
+An operation counts when it has records and its file was read in one version; one
+without a recorded function counts for itself. When exactly two entries reach the function, one that opens its file
+directly, by a callable registered in that file that holds the operation, and a page registered in
+another file that includes it, there is no card: an operation that both reach is an included page,
+and one that a single entry reaches stays at that entry. A reader derives the rest from the saved records: the problems, their keys
+and counts, the order of the rows and the entries of each.
 
 Both readers check the shape: well-formed unique IDs, known entries and uses, each use
 under its own entry, counts that match the listed statuses, known `input_source_here`
 values and sorted lists. For cards and pages they check that each ID is well formed and
 derived as above, that each place is an operation of the list on one card or page at most,
-and that a function is known. The scanner's reader recomputes a list of rule 3 and rejects
-any difference; the Agent checks each card and page of rule 3 against the records. Neither
+and that a function is known. The scanner's reader recomputes the list and rejects
+any difference; the Agent checks each card and page against the records and the saved rows. Neither
 reader reads the cards or pages of another rule. Both readers refuse such a report before
 any of these checks and before the keys of `shared_code` are checked, with one message that
 names the rule and asks for a rescan: `--validate-run` and the HTML and SARIF exports stop
@@ -362,19 +401,19 @@ line of code hands to other code: `app.use(check)`, `@bus.before` on a function,
 `#[UseGuard(AuthGuard::class)]`, or its full name in a text, such as
 `MIDDLEWARE = ["accounts.middleware.Trace"]`. Each such line is one row of
 `shared_code.registrations`. A row is a fact about the code. It is no finding, gives no status,
-never makes a result Protected and changes no other part of the report. No page, text export
-or SARIF result shows the rows yet.
+never makes a result Protected and changes no other part of the report. The page and the
+text export [show the rows as facts](interpreting-results.md#registered-functions); SARIF has none.
 
 | Member | Values and interpretation |
 | --- | --- |
 | `registrations[]` | One row for each line that hands a function over and can matter for an entry, in source order: by the site's file, start byte and end byte, then `site_kind`, the definition, `result_handed` (false first) and `object_id` (null first). An empty array when there is none. A row saves no ID: a reader that needs one derives `reg:v1:` and the SHA-256 of the compact JSON array `["registration", site kind, site file, site digest, site start byte, site end byte, definition file, definition start byte, definition end byte, result_handed, object_id]`. One line that hands over a function and the result of calling it, `app.use(limit, limit())`, gives two rows. |
 | Locations | `site`, `definition`, an object's `binding`, the `line` of `handed_to` and the `lines` of `package_values` are strings `<file>:<start line>-<end line>@<start byte>-<end byte>`: lines from 1, the end byte exclusive. A `definition` in the site's file leaves out `<file>:`, as `4-4@308-373`. The digest of a location's file is its `sha256` in `files`, or in `shared_code.file_digests` for a file that `files` does not list. A location's file is a safe relative path: valid UTF-8, with no `:`, `\`, control character or empty, `.` or `..` part. A line in a file with any other name, such as `Dockerfile.web:prod`, gives no row and no count. |
 | `registrations[].site_kind`, `site` | The line that hands the function over. `site_kind` is `value` (the name stands as a value, or as a mark or base clause on the definition), `inline` (a function written in the call), `text` (a full name in a string or in a file that is no program) or `reader` (an existing reader supplies the row, and no line hands the function over). |
-| `registrations[].name`, `definition`, `result_handed` | The function: its display name, or null for an inline function, and its location. `result_handed` is true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). Then the definition is the function that the factory returns, when it returns exactly one function of its own; else the factory. Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
+| `registrations[].name`, `definition`, `result_handed` | The function: its display name, or null for an inline function, and its location. `result_handed` is true when the line calls the function and hands over what the call returns (`app.use(limit(10))`). The definition is then still the function that the line calls, not the one that it returns. Every row has one: a value that names no definition is counted on its object (`unresolved_values`). |
 | `registrations[].object_id` | The [object](#registered-functions) that the call is made on, or null: a receiver that is a package, or no receiver. |
 | `registrations[].object_tie` | Which entries of its object the row is tied to: `none`; `all_entries`, every entry of `objects[].entry_ids`; or `not_function_entries`, those of them that are not of the kind `function`. The row of a `function` entry has `not_function_entries`, because two `function` entries are never tied to each other. Any value but `none` needs an `object_id` and reaches at least one entry. |
 | `registrations[].entry_ids` | The entries that have this line as their own, their registration or a mark on their handler, and the entries that an existing reader records the line for (`placement` with the source `reader`). The other entries of its object are not listed here: `object_tie` names them. Empty when the row is tied through its object only. Sorted. |
-| `registrations[].placement` | Null, or what is known about when the function runs: `source` (`reader` from the Express or Next.js reader, `model` from a later step), `runs` (`before_the_handler`, `after_the_handler`, `is_the_handler`, `not_for_requests` or `cannot_tell`), `reach` (`these_entries`: the row's entries; `group`; `cannot_tell`), `group` (null unless `reach` is `group`, which only the source `model` writes) and `order` (its place in the chain that the reader records, from 0, or null). |
+| `registrations[].placement` | Null, or what is known about when the function runs: `source` (`reader` from the Express or Next.js reader, `model` from a later step), `runs` (`before_the_handler`, `after_the_handler`, `is_the_handler`, `called_inside_handlers`, `answers_unmatched_requests`, `not_for_requests` or `cannot_tell`; only the source `model` writes `called_inside_handlers`, called by handlers in their own code, and `answers_unmatched_requests`, a fallback for requests that no recorded entry handles), `reach` (`these_entries`: the row's entries; `group`; `cannot_tell`), `group` (null unless `reach` is `group`, which only the source `model` writes) and `order` (its place in the chain that the reader records, from 0, or null). |
 | `registrations[].limits` | What was not read, sorted, from a closed list: `conditional` (the line stands in a branch or a loop), `object_unresolved` (the object has no binding that the scan resolves), `lines_left_out` (see the next member), `entries_left_out` and `files_unread` (a file of tests that was not read may hide a part of the row, because the definition or a tied entry lies in a file of tests). This build does not set `entries_left_out`. |
 | `registrations[].lines_left_out` | The further lines of the same definition after its first 64; more than 0 exactly with the limit `lines_left_out`. |
 | `objects[]` | One row for each object that a row names, sorted by `id`. An object with entries and no row is not saved. |

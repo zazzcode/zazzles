@@ -18,6 +18,7 @@ import (
 	"github.com/zazzcode/zazzles/agent/internal/comparison"
 	"github.com/zazzcode/zazzles/agent/internal/control"
 	"github.com/zazzcode/zazzles/agent/internal/input"
+	"github.com/zazzcode/zazzles/agent/internal/installed"
 	"github.com/zazzcode/zazzles/agent/internal/intake"
 	"github.com/zazzcode/zazzles/agent/internal/review"
 )
@@ -40,6 +41,8 @@ const usage = `remediate commands
   trials REPOSITORY PLAN.json
   ci PLAN.json OBSERVED.json
   outcome REPOSITORY BEFORE.json AFTER.json
+  installed REPOSITORY REVISION CHECKOUT INSTALL.json
+    lists the packages that a finished install of the revision put on disk
   discover BEFORE_BUNDLE AFTER_BUNDLE
   objective REQUEST.json BEFORE_ID
   pin OBJECTIVE.json
@@ -187,6 +190,14 @@ func execute(args []string, in io.Reader) (any, error) {
 		}
 		if cmd == "act" || cmd == "check" || cmd == "preflight" {
 			return advance(cmd, f, args[2], args[3], in)
+		}
+	case 5:
+		if cmd == "installed" {
+			var statement installed.Statement
+			if err := read(args[4], &statement); err != nil {
+				return nil, err
+			}
+			return installed.Read(f, args[2], args[3], statement)
 		}
 	}
 	return nil, errors.New(usage)

@@ -86,8 +86,9 @@
    "finding": "finding:candidate:v1:9a63e2f729ef655f618042e70be6b249dff5ee09b60e4cc4baa34dff73b7e054",
    "kind": "xss_candidate",
    "record_type": "analysis",
-   "status": "needs_review",
-   "assessment": "not_run",
+   "status": "needs_evidence",
+   "assessment": "completed",
+   "request_digest": "57f306d07b78f2540973e89a48ed65ab03dd0b2219e4ad1cd4c242db4c04212e",
    "strategy": "{\"primary\":\"encode-for-the-output\",\"also\":[],\"established\":false,\"basis\":\"kind\",\"matched\":{},\"reason\":null}"
   },
   {
@@ -129,10 +130,11 @@
  "requests": [
   "204055275e1d8d555aa02cc1d22eaddd59079504c38d967bfd89aea446d46b98",
   "4f4a4be949c6b21d1015cfd5c98de104db19b8ecd93ad21ccb719464cc1e1689",
+  "57f306d07b78f2540973e89a48ed65ab03dd0b2219e4ad1cd4c242db4c04212e",
   "c4c6f1b046567adb2abbaf2511d8775f06cd06122132fa43013830972fcba855",
   "d3e159bb63455494c23895c064fc3680aa102ed0d94d71c3c577b7e0fb19d9f8"
  ],
- "html_sha256": "41f1832c3271d058a5163115cadd4b9b8eb3ca08dbcd05c47633996225d84078",
- "text_sha256": "a5e418ef38041fa14015d3190ddea4b36bb8a5b60ef9f0b01c5783f6d554352b",
- "sarif_sha256": "039ba1fd450bb65fc60f08f3dd00c4447629417bf09edc30637c0b50acef8b80"
+ "html_sha256": "0ca5bc44b2076da25a663227c2888a4b95f977ef78347cdcf2c9db653f729636",
+ "text_sha256": "1c926ac75c8c1a531cf84b224b019c18616869a955e1ffc754f35e0f140c5583",
+ "sarif_sha256": "86fde86c4c5d2a17c8281d29735715f3f592597aef2c469f72b1621991099129"
 }

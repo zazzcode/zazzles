@@ -18,8 +18,10 @@ import (
 var updateRegistrationsParity = flag.Bool("update-registrations-parity", false, "rewrite the pinned outputs of the rule 3 captures (06.9)")
 
 // registrationsParityFile pins, for each saved capture of the scanner, the digests of
-// the page, the text and the SARIF log that it gives: written by the build of rule 3 (the
-// parent of the rule 4 commit of step 06) and read by every later build.
+// the page, the text and the SARIF log that it gives. The SARIF digests are those of the
+// build of rule 3 (the parent of the rule 4 commit of step 06). Rule 5 (step 07) moves the
+// homes of none of the captures; the digests of the pages and texts are those of the build
+// that shows registered functions, whose words for a report without them they hold.
 const registrationsParityFile = "testdata/registrations/parity/outputs.json"
 
 // parityOutputs are the digests of the three outputs of one saved report.
@@ -61,8 +63,9 @@ const parityPinnedRule = 3
 // build and is left out of the pin. Any other byte of the page stays.
 var parityRendererBinary = regexp.MustCompile(`(data-review-renderer-binary><code>)[0-9a-f]{64}(</code>)`)
 
-// TestRegistrationsOutputsUnchanged is 06.9 for the scanner: a report of rule 4 gives the
-// same HTML page, text and SARIF log as the rule 3 report of the same scan, apart from
+// TestRegistrationsOutputsUnchanged is 06.9 for the scanner: each capture
+// gives the pinned HTML page and text, and the SARIF log of the rule 3 report of the same
+// scan, where rule 5 moves no home (registrationsParityFile), apart from
 // the rule number in the SARIF log, which the test sets back to 3, and the digest of the
 // renderer binary on the page, which no report holds. No output holds a digest of
 // findings.json, so the digests are compared as they are.
@@ -124,7 +127,7 @@ func TestRegistrationsOutputsUnchanged(t *testing.T) {
 	}
 	for file, pin := range want {
 		if got[file] != pin {
-			t.Errorf("%s: outputs %+v, pinned on the rule 3 capture %+v", file, got[file], pin)
+			t.Errorf("%s: outputs %+v, pinned %+v", file, got[file], pin)
 		}
 	}
 	if len(got) != len(want) {

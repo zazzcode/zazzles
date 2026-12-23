@@ -120,6 +120,7 @@ Specifications live in [`scan/`](scan/).
 | 78.14 | [Common forms of Python web code](scan/python-common-forms.md) | Templates, SQL and logs are found in the forms of real Python applications | 2026-12-17 | In work |
 | 78.15 | [A form-route record shows every use of its handler](scan/328-form-route-uses.md) | Every use of a function as a value (A), then the record of a route known only by its form with all uses of its handler (B) | 2026-12-21 | In work. A first; B a draft until its paid check |
 | 78.16 | [A finding with an unread helper function is sent to the decision model](scan/unread-helper-functions.md) | Findings held back by an unread helper are judged, and a redirect to the request's own path is told from one that the sender steers | 2026-12-22 | In work |
+| 78.17 | [A finding whose page output was not read is sent to the decision model](scan/unread-page-output.md) | Findings held back because the scanner did not read what a page does with a value are judged with the source of the page | 2026-12-22 | In work |
 
 ### Planned
 
@@ -152,6 +153,7 @@ Specifications live in [`scan/`](scan/).
 | 81.17 | [Packet site needs an operation](report-shared-code-middleware/465-packet-site-operation.md) | A sink without a byte range or file digest is no operation, so it has no packet site and no same-operation peers | 2026-12-22 | In work |
 | 81.18 | [A route-group closure is no handler](report-shared-code-middleware/php-route-group-closure.md) | A PHP closure whose body registers routes is a group body, not the handler of a route `ANY /` | 2026-12-22 | In work |
 | 81.19 | [Candidates for the judge](report-shared-code-middleware/06c-judge-candidates.md) | The registration collector keeps the lines that the positive sign only counted, with their entry sets, in memory for the decision model; no saved byte changes | 2026-12-22 | In work |
+| 81.20 | [What a middleware function does](report-shared-code-middleware/14-middleware-behavior.md) | Two closed questions for each placed middleware function: what the code does, then whether that is weak; Review at most | 2026-12-22 | Planned. After step 08 |
 
 ## 2. Dependency Audit (`audit/`)
 
@@ -160,7 +162,10 @@ Specifications live in [`audit/`](audit/README.md).
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
 | 60 | [Dependency Audit series](audit/README.md) | Package-manager audit with advisory detail, versioned findings JSON and reporting. The [improvement plan](audit/08-remediation-facts.md) covers remediation facts in 08 and service, driver, image and OS evidence in 07. The [service, image and base OS draft](audit/05-services-images-os.md) adds lifecycle upgrade recommendations. | 2026-11-28 | Plan order 2. 01 to 04 and 07 to 19 merged. 05 not written; [06 Yarn](audit/06-yarn.md) specified 2026-12-20, slices 1 to 5 implemented, not merged; the services, images and base OS draft not implemented |
+| 87 | [Audit gaps from the first end-to-end remediation](audit/25-first-run-gaps.md) | A check of pnpm commands with the real pnpm (result: none is printed), one route for a leftover copy, a note on parent upgrades, usage per workspace member | 2026-12-22 | Slice 1 in review |
 | 84 | [Audit HTML reports](audit/20-html-report/README.md) | Shared Zazzles styling and three project detail views for Audit, with a [Juice Shop mockup](audit/20-html-report/juice-shop-audit.html) | Not committed | Draft for review after the shared project views |
+| 101 | [Audit support dates](audit/28-support-dates.md) | Audit shows until when each installed and proposed version line gets security fixes, or that it is unknown | 2026-12-23 | In work (issue #499) |
+| 89 | [Audit reports say what is open](audit/26-report-open-findings.md) | Reports count the advisories without a plan, and tell a planned, an unaudited and a clean project apart | 2026-12-23 | In review |
 
 <a id="3-remediation-skills-agent"></a>
 
@@ -175,6 +180,20 @@ Specifications live in [`audit/`](audit/README.md).
 | 73 | [Source remediation workflow and automation](agent/source-remediation-workflow/README.md), specifications 01 to 05 | One repeatable loop for Code Scan findings, team settings, and a guide to running Audit and Code Scan in CI or on a schedule | 2026-12-15 | Slice 1, the automation guide, merged (PR #232); slices 3 and 4 not implemented |
 | 82 | [Remediation outcome workflow](agent/result-outcomes/01-installed-workflow.md) | Installed skills, review history and verification of Sensitive Data Exposure | 2026-12-19 | Prerequisites in 350, workflow after checkpoint |
 | 86 | [Skill organization and rules from the first end-to-end run](agent/skill-organization.md) | One card per package manager, a grouped skill entry, the rules accepted after that run, and two clearer card names | 2026-12-22 | In progress |
+| 95 | [Working tests before the first upgrade](agent/tests-before-remediation.md) | A card that puts working tests before any upgrade, and seeded standards for writing them, one general and one per language | 2026-12-23 | In progress |
+| 96 | [Prepare the project's text before a run](agent/prepare-project-text.md) | Step 0: a separate subagent removes or rewords text that would mislead a remediating agent, in any application | 2026-12-23 | In progress |
+| 97 | [`remediate outcome`: explain unpaired copies](agent/outcome-several-copies.md) | `outcome` says why associations of a package with several copies stay undecided, and how the versions in the lockfile compare with the affected range | 2026-12-23 | In progress |
+| 98 | [Zazzles improvement loop](agent/zazzles-improvement-loop.md) | A repository skill that finds gaps in zazzles on sample applications, discusses recommendations with the owner, builds them and repeats | 2026-12-23 | In review |
+| 99 | [Proof that an attack is stopped, and required follow-ups](agent/proof-and-follow-up.md) | What proves that a fix stopped an attack, what to do when it cannot be tested, and a report section for a weakness that an upgrade does not remove | 2026-12-23 | In progress |
+| 100 | [Find what an upgrade changed in the application](agent/check-upgrade-changes.md) | Steps that find removed features, new defaults and new limits after an upgrade, a start of the application as a developer does it, and saved logs of the first test runs | 2026-12-23 | In progress |
+| 101 | [Look up the publishers' own advisories](agent/publisher-advisories-lookup.md) | The remediating agent compares every installed package with its publisher's advisories until Audit does it | 2026-12-23 | In progress |
+| 102 | [The pull request tells the team everything](agent/pull-request-overview.md) | An overview of what is fixed, what is not and why, at the top of each pull request, because most runs are unattended | 2026-12-23 | In progress |
+| 103 | [Prove a fix in Python and PHP, and cover what Audit does not check](agent/python-php-proof.md) | The commands and conditions that prove a fix there, a lookup for packages that Audit does not audit, and full commits for packages from Git | 2026-12-23 | In progress |
+| 104 | [Plan upgrades in Python and PHP, and remove unused packages](agent/python-php-planning.md) | Removals before upgrades, packages that block each other, the order of a Python upgrade and the full installed list | 2026-12-23 | In progress |
+| 105 | [User documentation of the remediation rules](agent/remediation-rules-docs.md) | `docs/remediation/`: what the remediation agent does, why, what a pull request shows and what a team can change, for packages, own code and both | 2026-12-23 | In progress |
+| 106 | [`remediate installed`: what an install really contains](agent/installed-packages.md) | A list of the packages on disk after an install, and its use in `outcome` to settle unpaired copies and to find affected ones that the lockfile does not show | 2026-12-23 | Command built; its use in `outcome` is issue 561 |
+| 107 | [Working rules for reviews, models and runs](agent/working-rules.md) | At least two and at most four review passes, one table of models for several vendors, an improvement loop that tests the installed skill alone, and a terminal cheat sheet by purpose | 2026-12-23 | In review |
+| 108 | [Review-fix loop for pull requests](agent/pr-review-fix-loop.md) | One skill that takes a draft through review passes and fixes until it is ready for the owner, and pull request skills that work without questions | 2026-12-23 | In review |
 
 <a id="5-repository-and-release"></a>
 

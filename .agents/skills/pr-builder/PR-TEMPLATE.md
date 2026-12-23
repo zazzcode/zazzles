@@ -12,9 +12,9 @@ Use repo templates or `AGENTS.md` when a team needs stricter or more specific re
 - PR status: Draft by default / Ready for review only after Deliverable Owner confirmation
 
 Put the most authoritative link first.
-Use the repo's actual system of record for this change, such as Zazz, Jira, Avaza, or another project tracker.
+Use the repo's actual system of record for this change, such as a specification, a GitHub issue or another project tracker.
 Do not dump every related link into the PR.
-If the project uses a tracker but the final URL or ID is not yet available, leave a clear placeholder such as `TODO: add Avaza task URL`.
+If the project uses a tracker but the final URL or ID is not yet available, leave a clear placeholder such as `TODO: add issue URL`.
 If the PR is draft, make that obvious here and briefly state what remains before the
 Deliverable Owner can mark it ready for formal review.
 

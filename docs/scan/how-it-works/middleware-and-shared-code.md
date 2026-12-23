@@ -8,7 +8,8 @@ weakness inside it reaches every route without any of them showing it.
 
 ## How it works
 
-**Shared helpers.** When two or more entries reach the same place, the report shows that place once, with each caller and its own result
+**Shared helpers.** When two or more entries reach a function, the report shows that function once, with every weakness inside it and
+each caller with its own result
 ([shared code](../interpreting-results.md#shared-code)).
 
 **Middleware, in this build:**
@@ -22,7 +23,7 @@ weakness inside it reaches every route without any of them showing it.
 
 | How `audit` is handed over | Where its weakness stands | Row for the line in `findings.json` |
 |---|---|---|
-| With no path, `app.use(audit)`, in the options of a route, `{ preHandler: audit }`, or in a mark, `@UseGuards(AuthGuard)` | `function audit`, the function's own entry ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)) | Yes. In PHP not for a mark ([known limit](#php)) |
+| With no path, `app.use(audit)`, in the options of a route, `{ preHandler: audit }`, or in a mark, `@UseGuards(AuthGuard)` | `function audit`, the function's own entry ([the function that nobody calls](other-entries.md#the-function-that-nobody-calls)) | Yes |
 | In the route's own call, `app.get('/a', audit, show)`, in JavaScript and TypeScript | `GET /a`: a second entry with the name of the route, beside the one of `show` | No |
 | With a path in Express, `app.use('/shop', audit)` | `USE /shop`, an entry of its own | No |
 | The same line in an unknown framework, in JavaScript and TypeScript | `function audit` | Yes |
@@ -33,9 +34,11 @@ that hands it over. A login check without a dangerous call in the same place, `a
 
 **Python and PHP read a call with a path in another way:**
 
-- **The route's own call.** Python reads the last function in the call as the handler, so `app.get('/a', audit, show)` gives `function audit` and
-  a row. With `app.get('/a', show, guard=audit)` the last one is `audit`: it stands under `GET /a`, with no row. PHP reads the first function as
-  the handler: with `audit` before `show`, `audit` stands under `GET /a` with no row, and a dangerous call in `show` under `function show`.
+- **The route's own call.** Python reads the last function without a keyword as the handler, so `app.get('/a', audit, show)` and
+  `app.get('/a', show, guard=audit)` give `function audit` and a row
+  ([which function is the handler](../python-support.md#which-function-is-the-handler)). PHP reads the first function without a name as
+  the handler: with `audit` before `show`, `audit` stands under `GET /a` with no row, and a command, SQL or a file path in `show` under
+  `function show`. HTML that `show` returns is then not found.
 - **A path and one function.** `app.use('/shop', audit)` is read as a route: `audit` stands under `ALL /shop` in Python and under `ANY /shop` in
   PHP, with no row.
 
@@ -44,7 +47,7 @@ What is recorded about a line that has a row:
 - **It saves the hand-overs that the code proves, and nothing else.** A function named in a route's own registration is tied to that
   route. A function handed to the same object that routes are registered on is tied to that object and its routes. Each row is saved
   in `findings.json` under `shared_code.registrations` ([JSON reference](../findings-schema.md#registered-functions)).
-- **It shows them nowhere yet and changes no result.** No page, text export, SARIF result or Agent packet shows a row, and no row
+- **The page and the text output show them as facts, and they change no result.** SARIF and the Agent packet have no row, and no row
   changes the status of a finding. A judged scan asks the decision model nothing about them.
 
 ### One middleware function with two weaknesses
@@ -57,8 +60,8 @@ the request too. A scan of this build gives:
 |---|---|
 | The command, line 5 of `audit.js` | Under `function audit (audit.js:4)`, a record of its own in Review |
 | The file path, line 6 of `audit.js` | Under the same entry, a second record in Review |
-| The line `shop.use(audit)` | In `findings.json` only: tied through `shop` to `GET /shop/orders` and `GET /shop/items`, with no `placement`. `GET /health` is not tied |
-| The summary on the terminal | "middleware not listed" |
+| The line `shop.use(audit)` | In `findings.json`, and as a fact on the page ([the sentences](../interpreting-results.md#registered-functions)): tied through `shop` to `GET /shop/orders` and `GET /shop/items`, with no `placement`. `GET /health` is not tied |
+| The summary on the terminal | "other functions or classes recorded as facts: 1" |
 
 The lines are counted with the comment `// audit.js` as line 1. The result is the same when the framework is one that the scanner does not know
 ([side by side](static-analysis.md#the-same-shop-without-a-known-name)).
@@ -114,13 +117,14 @@ So the weakness is found for each kind. Which entries stand behind it is known f
   middleware. Look at the entries of the kind `function`, and in Express at `USE`, too.
 - **In JavaScript and TypeScript most records under `function audit` stay in Review** ([known
   limit](other-entries.md#review-in-javascript-functions)).
-- **One function with several weaknesses is several records** under its entry today.
+- **One function with several weaknesses is several records** under its entry today. When two or more entries reach the function, they
+  stand together on its card.
 - **A list in the settings ties nothing,** such as the `MIDDLEWARE` texts of Django ([supported
   scenarios, row 7](../detection-capabilities.md#supported-scenarios)).
 - **Middleware is no protection of an unknown framework.** What it checks was not read, so its routes are never Protected.
 - **Middleware of a package** is only counted on its object. Code inside packages is not read.
 
-What is saved differs by language. In each one a row is a fact: it is found by the grammar, changes no status, and no page shows it yet.
+What is saved differs by language. In each one a row is a fact: it is found by the grammar and changes no status.
 
 <a id="registered-functions"></a>
 
@@ -164,7 +168,8 @@ file and line. The report names its code `function returned by isAuthorized`.
   factory `require_role`.
 - **An inline `lambda`**, `bus.use(lambda req: req)`.
 - **A full dotted name in a text**, `MIDDLEWARE = ["accounts.middleware.Trace"]`: a row of the site kind
-  `text`. Such a row is tied to no entry: it is saved, but no route list shows it.
+  `text`. Such a row is tied to no entry: the page lists it when it has a problem inside,
+  and else counts it, on no route.
 
 A row is tied to the entries that have the line as their own, and else to the entries registered
 on the same object, such as the routes of `app`. A tie is not a call: it says that the function is
@@ -176,16 +181,19 @@ in `Flask(__name__)`, is no such value.
 ### PHP
 
 - **A name as a value**, `$app->add([Auth::class, 'check'])`, and a class named in an attribute,
-  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes. **Known limit of this build:** when a method of that class is a
-  `function` entry, because it holds a dangerous call, the line gives no row. The weakness still stands under that entry.
+  `#[UseGuard(AuthGuard::class)]` on a controller or on one of its routes. When a method of that class holds a dangerous call, its
+  weakness stands under its own `function` entry: the row says which routes name the class, and gives them no weakness.
 - **A called factory**, `$app->add(Auth::limit(10))`: the row has `result_handed`, and its definition is the factory `limit`.
 - **An inline function**, `$app->add(function ($req, $next) { ... })`.
 - **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list
   or a class under `services:` in `config/services.yaml`: a row of the site kind `text`. Such a row is
-  tied to no entry: it is saved, but no route list shows it.
+  tied to no entry: the page lists it when it has a problem inside,
+  and else counts it, on no route.
 
 A row is tied to the entries that have the line as their own, such as the routes of a marked
-controller, and else to the entries registered on the same object. A tie is not a call: it says
+controller, and else to the entries registered on the same object. A route that an attribute
+registers is on no object: beside `$app->registerControllers([Shop::class])`, a line
+`$app->add([Auth::class, 'check'])` is tied to no route of `Shop`. A tie is not a call: it says
 that the function is registered beside the routes, not that it runs for them. A variable bound to a
 closure, `$check = function (...) { ... }; $app->add($check)`, gives the row of that closure. A value
 that names no definition, such as a parameter or an array element, is counted on the object
@@ -195,15 +203,8 @@ the rows beside it are tied to `function` entries or to none
 
 ## Planned work
 
-This is not in this build:
-
-- A later step shows a registered function beside a route, only when the code proves the tie or the decision model's answer settles it.
-  A scan without a decision model will show the hand-overs that are not settled only as a count.
-- A further step asks the decision model what the code cannot prove, such as a router mounted on another, a hook on a server, a list of
-  providers or a list in the settings, at a high bar of confidence, so that its answer filters out code that does not run for requests.
-- **One card for each middleware function.** The report shows the function once, with the entries that use it listed once ("Runs for 2 routes")
-  and every weakness inside it below. For `audit` that is one card with two weaknesses: one place to repair, while each weakness keeps its own
-  status, line and evidence, and repairing one does not close the other.
+This is not in this build: a further step can ask the decision model when a function that is handed over runs, for example before the handler
+or not for requests at all. Its routes stay not established unless the code settles them.
 
 ## Known cases in the samples
 

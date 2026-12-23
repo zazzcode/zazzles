@@ -37,7 +37,7 @@ func SARIFPrepared(p *Prepared) map[string]any {
 	}
 	report := p.Report
 	w := &sarifWriter{r: report, h: p.Homes, ix: newSARIFIndex(report), useOf: p.Homes.Use, ruleIndex: map[string]int{}, rules: []any{}, results: []any{}, successful: true,
-		shared: sharedPlacesByUse(report.SharedCode)}
+		shared: sharedPlacesByUse(report.SharedCode), behind: functionEntries(p.Homes)}
 	problems := make([]sarifProblem, 0, len(p.Homes.Problems))
 	for n := range p.Homes.Problems {
 		pr := &p.Homes.Problems[n]
@@ -121,6 +121,7 @@ type sarifWriter struct {
 	ix            sarifIndex
 	useOf         []int
 	shared        map[string][]*analysis.SharedPlace
+	behind        map[string]int // place -> entries that reach the function of its card
 	rules         []any
 	ruleIndex     map[string]int
 	results       []any
@@ -355,7 +356,7 @@ func (w *sarifWriter) result(pr *sarifProblem) {
 		if n == sharedCodeSARIFLimit {
 			break
 		}
-		loc := location(p.Location, sharedPlaceMessage(p))
+		loc := location(p.Location, sharedPlaceMessage(p, w.behind[p.ID]))
 		loc["id"] = len(related)
 		loc["properties"] = map[string]any{"scan.sharedPlaceId": p.ID}
 		related = append(related, loc)

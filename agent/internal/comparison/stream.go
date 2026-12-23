@@ -113,9 +113,9 @@ type detailRow struct {
 		Affected []string    `json:"affected"`
 	} `json:"after"`
 	Advisory *struct {
-		Key    string       `json:"key"`
-		Before *advisoryIDs `json:"before"`
-		After  *advisoryIDs `json:"after"`
+		Key    string         `json:"key"`
+		Before *advisoryFacts `json:"before"`
+		After  *advisoryFacts `json:"after"`
 	} `json:"advisory"`
 	Refs []struct {
 		Side   string `json:"side"`
@@ -123,10 +123,12 @@ type detailRow struct {
 		SHA256 string `json:"sha256"`
 		Key    string `json:"key"`
 	} `json:"refs"`
+	unmatched bool // set by unpairedRows
 }
 
-type advisoryIDs struct {
-	IDs []string `json:"ids"`
+type advisoryFacts struct {
+	IDs      []string `json:"ids"`
+	Affected string   `json:"affected"`
 }
 
 type afterUnit struct {
@@ -143,6 +145,7 @@ type parsedStream struct {
 	holds            []string
 	clearRows        []string
 	afterTransitions map[afterCopy][]afterTransition
+	unpaired         []detailRow
 }
 
 func runPublic(before, after, objective string) ([]byte, error) {
@@ -231,6 +234,7 @@ func parseStream(data, canonical []byte, o *objective, beforeID, afterID string,
 	p.clearRows = check.clearRows
 	if o != nil {
 		p.afterTransitions = check.currentTransitions()
+		p.unpaired = check.unpairedRows()
 	}
 	// Each child projects different keys. Every other detail field remains comparable.
 	whole, err := canonicalJSON(struct {

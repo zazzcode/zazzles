@@ -180,6 +180,7 @@ func (s *phpSet) finalizeSymfonyResponses(out *analysis.AnalysisReport) {
 			u.Gaps = append(u.Gaps, gap)
 			u.XSS.Protection = "unknown"
 			u.XSS.ProtectionReason = gap.Detail
+			u.XSS.ContentType = "unknown"
 			for i := range u.XSS.Paths {
 				u.XSS.Paths[i].Protection = "unknown"
 			}

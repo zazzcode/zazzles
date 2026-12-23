@@ -36,6 +36,14 @@ var (
 	documentQueries []byte
 	//go:embed standards/text-output.md
 	textOutput []byte
+	//go:embed standards/writing-tests.md
+	writingTests []byte
+	//go:embed standards/writing-tests-javascript.md
+	writingTestsJavaScript []byte
+	//go:embed standards/writing-tests-python.md
+	writingTestsPython []byte
+	//go:embed standards/writing-tests-php.md
+	writingTestsPHP []byte
 )
 
 type starter struct {
@@ -56,6 +64,10 @@ var starters = []starter{
 	{".zazzles/standards/query-binding.md", queryBinding},
 	{".zazzles/standards/document-queries.md", documentQueries},
 	{".zazzles/standards/text-output.md", textOutput},
+	{".zazzles/standards/writing-tests.md", writingTests},
+	{".zazzles/standards/writing-tests-javascript.md", writingTestsJavaScript},
+	{".zazzles/standards/writing-tests-python.md", writingTestsPython},
+	{".zazzles/standards/writing-tests-php.md", writingTestsPHP},
 }
 
 type starterPlan struct {

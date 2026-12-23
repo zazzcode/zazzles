@@ -242,8 +242,8 @@
       "type_ids": [
         "reflected-xss"
       ],
-      "id": "finding:candidate:v1:088f7ba9c7237f9354ea7e5521504239a324235703edec229b3e6ab120c66d83",
-      "use_id": "candidate:v1:088f7ba9c7237f9354ea7e5521504239a324235703edec229b3e6ab120c66d83",
+      "id": "finding:candidate:v1:cca4021cc52ff5a5930f0bdba14b6dbf23b171b25f6712b084b8c8b5e7eab3aa",
+      "use_id": "candidate:v1:cca4021cc52ff5a5930f0bdba14b6dbf23b171b25f6712b084b8c8b5e7eab3aa",
       "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
       "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
       "record_type": "analysis",
@@ -2422,6 +2422,18 @@
             "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
           },
           {
+            "kind": "package_import",
+            "text": "import sqlite3",
+            "span": {
+              "file": "app.py",
+              "start_line": 2,
+              "end_line": 2,
+              "start_byte": 10,
+              "end_byte": 24
+            },
+            "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+          },
+          {
             "kind": "render_binding",
             "text": "app.route('/item')",
             "span": {
@@ -2721,7 +2733,7 @@
         ],
         "scope": "Bounded source-to-rendering flow; output context and protections are scoped to this sink."
       },
-      "id": "candidate:v1:088f7ba9c7237f9354ea7e5521504239a324235703edec229b3e6ab120c66d83",
+      "id": "candidate:v1:cca4021cc52ff5a5930f0bdba14b6dbf23b171b25f6712b084b8c8b5e7eab3aa",
       "entry_id": "entry:v1:b8b5688c99f7d4c4313b6c4363c8f8f5790641b60eed9400f05f1a0986b81df5",
       "invocation_context_id": "invocation:v1:088b5fe95c929419c8908673a01c00ab58bcf5d38bd39a812bf82f808b6a1728",
       "function_id": "fn:v1:61c2173afc2b509dffdb017eff65b3b1fdb00037bbe09c2d53df739c2612926e",
@@ -2866,6 +2878,18 @@
           "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
         },
         {
+          "kind": "package_import",
+          "text": "import sqlite3",
+          "span": {
+            "file": "app.py",
+            "start_line": 2,
+            "end_line": 2,
+            "start_byte": 10,
+            "end_byte": 24
+          },
+          "sha256": "c2d73cbad4f4937ac857e55258e6a9ec256e4a33793f25ab69f3366da74655c1"
+        },
+        {
           "kind": "render_binding",
           "text": "app.route('/item')",
           "span": {
@@ -2945,7 +2969,6 @@
     "Jinja output requires a verified Flask template binding; unresolved configuration, includes/macros and stored origins remain Review; no runtime execution or SCA",
     "Analyzer family selection: skipped [], only [command,sql]. Excluded records remain unassessed; existing deterministic findings are retained. This scope choice is not an assessment.",
     "1 validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (validation_evidence_missing).",
-    "1 records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (blocker_unresolvable).",
     "Judged 2 distinct candidate signatures across 2 total entry contexts (0 derived across equivalent entry contexts)."
   ],
   "analysis_guidelines": [
@@ -2962,7 +2985,7 @@
     "sql"
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [],
     "cards": [],
     "included_pages": [],

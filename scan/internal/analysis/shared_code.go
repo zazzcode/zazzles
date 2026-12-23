@@ -20,8 +20,10 @@ import (
 // by the same rule. Rule 3 lists every shared operation place, active or
 // quiet, saves the cards and included pages, and counts each repair outcome
 // on its own. Rule 4 keeps them and adds the registered functions of step 06
-// (registrations and objects), facts that change no card and no status. internal/reportversion owns the number, so both readers read
-// the rule this build writes.
+// (registrations and objects), facts that change no card and no status. Rule 5
+// gives one card to each function that two or more entries reach, with every
+// operation inside it. internal/reportversion owns the
+// number, so both readers read the rule this build writes.
 const SharedCodeRuleVersion = reportversion.SharedCodeRule
 
 // Roles of a shared place.
@@ -64,9 +66,10 @@ type SharedCodeReport struct {
 	UntiedWithoutObject int                  `json:"untied_without_object"`
 }
 
-// SharedCard is one card of the shared code part: the operation places of
-// one function, or the one place of an operation without a recorded
-// function. Its ID is CardID; FunctionID is the only optional member.
+// SharedCard is one card of the shared code part: every operation place of
+// one function that two or more entries reach, or the one place of an operation
+// without a recorded function. The entries of a card are those of its places: no
+// registration row gives it one. Its ID is CardID; FunctionID is the only optional member.
 type SharedCard struct {
 	ID         string   `json:"id"`
 	FunctionID string   `json:"function_id,omitempty"`
@@ -105,7 +108,8 @@ func sharedListed(p SharedPlace) bool {
 	return p.Role != SharedRoleOperation && p.Role != SharedRoleValueStep || p.Counts.Active() > 0
 }
 
-// SharedPlace is one place reached by at least two entries.
+// SharedPlace is one listed place: at least two entries reach it, or one
+// reaches an operation that stands on the card of its function.
 type SharedPlace struct {
 	ID              string             `json:"id"`
 	Role            string             `json:"role"`
@@ -170,8 +174,9 @@ type sharedCandidate struct {
 // evidence kinds, spans and digests, entry and use joins, and final
 // statuses. It is a pure function of the report.
 func SharedCode(r *AnalysisReport) *SharedCodeReport {
-	out := sharedPlaces(r)
-	out.Cards, out.IncludedPages = sharedRelations(r).saved()
+	relations := sharedRelations(r)
+	out := sharedPlaces(r, relations)
+	out.Cards, out.IncludedPages = relations.saved()
 	if r != nil {
 		registeredReport(out, r.Registered, r.Files)
 	} else {
@@ -182,8 +187,10 @@ func SharedCode(r *AnalysisReport) *SharedCodeReport {
 
 // sharedPlaces lists the place rows of rule 3: every operation, value step
 // and wrapper that two or more entries reach. An operation is listed with
-// quiet records only too; a value step needs an active record.
-func sharedPlaces(r *AnalysisReport) *SharedCodeReport {
+// quiet records only too; a value step needs an active record. From rule 5 an
+// operation that one entry reaches is listed too when it stands on the card of
+// its function (relations).
+func sharedPlaces(r *AnalysisReport, relations sharedRelationSet) *SharedCodeReport {
 	out := &SharedCodeReport{Version: SharedCodeRuleVersion, Places: []SharedPlace{}}
 	if r == nil {
 		return out
@@ -279,7 +286,8 @@ func sharedPlaces(r *AnalysisReport) *SharedCodeReport {
 				}
 			}
 		}
-		if len(c.entries) >= 2 {
+		_, carded := relations[SharedPlaceID(SharedRoleOperation, c.evidence.Span, c.evidence.SHA256)]
+		if len(c.entries) >= 2 || k.role == SharedRoleOperation && len(c.entries) == 1 && carded {
 			if k.role == SharedRoleWrapper {
 				wrappers = append(wrappers, k)
 			}

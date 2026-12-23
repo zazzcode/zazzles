@@ -179,7 +179,8 @@ type registrationEntry struct {
 	index    int
 	handlers []analysis.Span
 	// own says that the entry has a registration of its own: a registration whose origin
-	// lies outside its handler (a route, a resolver, a mark that registers). A function
+	// lies outside its handler (a route, a resolver) or in a mark on its handler (a mark that
+	// registers; the text of a definition holds its marks in some languages). A function
 	// entry has none (its kind says so; its origin is the function itself), and neither
 	// has a file that a server opens by its path (its origin is the file, its handler).
 	own     bool
@@ -200,13 +201,14 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		return out
 	}
 	uses, bases := withBases(uses)
-	entries := registrationEntries(r)
+	entries := registrationEntries(r, uses)
 	classes := classSpans(uses)
 	for i := range entries {
 		readEntry(&entries[i], uses, facts.MarksWrapUpward)
 	}
 	holding := classesHolding(entries, classes)
 	copies := classMarkCopies(uses)
+	marks := markLines(uses)
 
 	// The objects and their entries with a registration of their own.
 	objects := map[analysis.Span]*RegistrationObject{}
@@ -293,7 +295,7 @@ func CollectRegistrations(r *analysis.AnalysisReport, uses *ValueUses, facts Reg
 		if u.Site == SiteMark && !u.MarkObject || u.Site == SiteBase {
 			continue // a mark of a package or a decorator of the project, or a base: its values give the rows
 		}
-		if copies.of(u) || dropped(u, entries, holding) {
+		if copies.of(u) || dropped(u, entries, holding, marks) {
 			continue
 		}
 		row := RegistrationRow{Definition: &u.Definition, DefinitionKind: u.DefinitionKind, Site: u.Site, Line: u.Line, Value: u.Value, ResultHanded: u.ResultHanded,
@@ -409,8 +411,8 @@ func withFilesUnread(row RegistrationRow, r *analysis.AnalysisReport, uses *Valu
 }
 
 // registrationEntries reads the handlers and the registration origins of each entry from
-// the neutral rows of the report.
-func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
+// the neutral rows of the report, and the marks on the handlers from the collection.
+func registrationEntries(r *analysis.AnalysisReport, uses *ValueUses) []registrationEntry {
 	byID := map[string]int{}
 	for i, e := range r.Entries {
 		byID[e.ID] = i
@@ -435,10 +437,19 @@ func registrationEntries(r *analysis.AnalysisReport) []registrationEntry {
 			out[i].origins = append(out[i].origins, g.Origin.Span)
 		}
 	}
+	marks := map[analysis.Span][]analysis.Span{} // by the definition that they stand on
+	for _, u := range uses.Uses {
+		if u.Site == SiteMark {
+			marks[u.Definition] = append(marks[u.Definition], u.Line)
+		}
+	}
 	for i := range out {
 		e := &out[i]
+		inMark := func(o analysis.Span) bool {
+			return slices.ContainsFunc(e.handlers, func(h analysis.Span) bool { return insideAny(o, marks[h]) })
+		}
 		for _, o := range e.origins {
-			if r.Entries[i].Kind != analysis.FunctionEntryKind && !insideAny(o, e.handlers) {
+			if r.Entries[i].Kind != analysis.FunctionEntryKind && (!insideAny(o, e.handlers) || inMark(o)) {
 				e.own = true
 			}
 		}
@@ -555,9 +566,11 @@ func handsOver(u ValueUse) bool {
 
 // dropped applies the span rule of section 4: no row from inside an entry with a
 // registration of its own, except the marks on its handler and on its class, and no row
-// for the entry itself.
-func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span][]analysis.Span) bool {
-	mark := isMark(u)
+// for the entry itself. A line that stands inside a mark (new Wrap(Guard) as its argument)
+// is the mark's, also in a language whose definitions hold their marks. marks are the
+// lines of all marks (markLines).
+func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span][]analysis.Span, marks []analysis.Span) bool {
+	mark := isMark(u) || insideAny(u.Line, marks)
 	for _, e := range entries {
 		if !e.own {
 			continue
@@ -566,7 +579,7 @@ func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span]
 			if within(h, u.Definition) {
 				return true // the handler, or the class or object that holds it
 			}
-			if within(u.Line, h) && !(mark && slices.Contains(e.marks, u.Line)) {
+			if within(u.Line, h) && !insideAny(u.Line, e.marks) {
 				return true // inside the handler
 			}
 			for _, c := range holding[h] {
@@ -577,6 +590,19 @@ func dropped(u ValueUse, entries []registrationEntry, holding map[analysis.Span]
 		}
 	}
 	return false
+}
+
+// markLines gives the lines of the marks on the definitions of the project.
+func markLines(uses *ValueUses) []analysis.Span {
+	var out []analysis.Span
+	seen := map[analysis.Span]bool{}
+	for _, u := range uses.Uses {
+		if u.Site == SiteMark && !seen[u.Line] {
+			seen[u.Line] = true
+			out = append(out, u.Line)
+		}
+	}
+	return out
 }
 
 // classesHolding gives, for each handler of an entry of its own, the classes that hold it:
@@ -1310,7 +1336,7 @@ func DefinitionLabel(src FunctionSource, text []byte, at analysis.Span) *string 
 	if src.Label != nil {
 		if _, callable := src.Label(n); callable {
 			fn, label, ok, _ := EnclosingCallable(src.Root, uint(at.StartByte), uint(at.EndByte), src.Label, src.Decorator)
-			if ok && fn.StartByte() == n.StartByte() && fn.EndByte() == n.EndByte() {
+			if ok && label != "" && fn.StartByte() == n.StartByte() && fn.EndByte() == n.EndByte() {
 				return &label
 			}
 			return nil

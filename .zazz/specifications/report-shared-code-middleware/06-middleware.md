@@ -311,6 +311,9 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     on its handler and on the handler's class, never a line inside the body of a function
     written there. The marks on a controller class are its routes' own lines, so a guard
     class named in such a mark gives a row tied to those routes, while the class itself gives none.
+    In PHP the text of a method holds its attributes. An attribute on the handler that registers
+    the entry is a registration of its own all the same, not a line inside the handler. A call
+    written in a mark, `#[Get('/one', new Wrap(AuthGuard::class))]`, belongs to the mark too.
   - **A function entry** has no registration line of that kind. The lines that hand it over
     give rows for it, and its own function entry is left out of its ties. **Two function
     entries are never tied to each other.** Syntax cannot tell a hook from a handler when
@@ -478,8 +481,8 @@ inspection of what a function checks. No unrelated cleanup or refresh of publish
     can be it; one walk (`parse.Returned`) reads them from a grammar table of each adapter, and a
     place where a callable cannot be the value (the left side of `&&` or `and`) is none. A closure
     that a PHP file itself returns has no labelled factory: a stated limit. A callable stored in a
-    variable and returned by name keeps its name. A row of `app.use(make())` has the returned callable as its definition, with `result_handed`, when the
-    factory returns exactly one own callable; otherwise the factory, with `result_handed`.
+    variable and returned by name keeps its name. A row of `app.use(make())` has the called factory as its
+    definition, with `result_handed`, whatever the factory returns (corrected 2026-12-22: this sentence named the returned callable).
 - **Selection.** `SelectEntries` keeps only present entry IDs on objects and rows, and counts
   on each object the entries it removed, `entries_outside_selection`. A row that loses every
   tie stays, as untied in this selection, when it would have been saved untied. Otherwise it

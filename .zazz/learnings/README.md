@@ -8,7 +8,9 @@ states the verdicts first.
 |---|---|
 | [Detection generalization](detection-generalization/README.md) | Detecting with general patterns and the decision model instead of an analyzer per driver, ORM, validator and version: an index by question, what was tried, which strategies were accepted, and the evidence behind the [scan design](../standards/scan-design.md) and [request](../standards/decision-model-requests.md) standards |
 | [Competitor scanners](competitor-scanners/README.md) | Semgrep CE, OpenGrep, Bearer and CodeQL: a summary of each, why scanners built on rules need tuning to keep false positives down, what that work takes, and why Code Scan does not ask it of its users |
+| [Middleware and shared code](report-shared-code-middleware/README.md) | Why the report groups weaknesses by function, why a registration line gives no route, and what two paid tests with the decision model showed. A good first read for the history of Code Scan, with an example before and after |
 | [Remediation framework](remediation-framework/README.md) | Turning scan findings into verified repairs: outcomes of the pilots, why repairs stay incomplete, reviews, stacks, isolation and unattended runs |
+| [Held-back findings](held-back-findings/README.md) | Asking the decision model about findings that our own code kept in Review: designs for helper functions and pages, which ones failed and why, and the prototype for page calls |
 | [PR slices and file counts](pr-slices/README.md) | What the first file-class counts of merged pull requests show about the limits chosen for counted files |
 
 ## How to add to this

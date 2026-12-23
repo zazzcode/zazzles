@@ -125,7 +125,7 @@ dropped that part on 2026-11-27
 [remediation strategies, rule 6](../specifications/scan/remediation-strategies/README.md#rules-for-every-specification-here)).
 Take one full baseline first. Then, while iterating, scan one route or resolver (`--route`, or `--entry-kind` with
 `--entry-id`), not the whole application (owner direction, 2026-12-15;
-[iterative guide](../../docs/agent/scan-remediation-iterative-improvment-guide.md#repeat-the-pilot-on-each-application);
+[iterative guide](../docs/scan-remediation-iterative-improvement-guide.md#repeat-the-pilot-on-each-application);
 [entry selection](../../docs/scan/running-scans.md#common-entry-selection-and-tagged-checks)).
 
 ## Judge every finding

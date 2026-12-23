@@ -1386,6 +1386,42 @@
   ],
   "functions": [
     {
+      "id": "fn:v1:2dd0a31ede224b3dbdbec2645a873dbc511904d453e6cbf1ce9b3a3a04620aae",
+      "name": "function (no name) (server.js:10)",
+      "span": {
+        "file": "server.js",
+        "start_line": 10,
+        "end_line": 10,
+        "start_byte": 344,
+        "end_byte": 434
+      },
+      "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
+    },
+    {
+      "id": "fn:v1:3cd7594b8a67e1cdf7fbb7e14c64296bf95f30055fc0efb4b4ff11cbace1c137",
+      "name": "function (no name) (server.js:11)",
+      "span": {
+        "file": "server.js",
+        "start_line": 11,
+        "end_line": 11,
+        "start_byte": 455,
+        "end_byte": 506
+      },
+      "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
+    },
+    {
+      "id": "fn:v1:5541b76f17d2ef89e6cd36c1d717fc8eba17e049333a267582e1cd015459d5ae",
+      "name": "function (no name) (server.js:12)",
+      "span": {
+        "file": "server.js",
+        "start_line": 12,
+        "end_line": 12,
+        "start_byte": 527,
+        "end_byte": 577
+      },
+      "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
+    },
+    {
       "id": "fn:v1:7bcf46bcbfba21e6a02fc777e44ff32ddd68d5cbcf9de7c268285745bbcbd2dc",
       "name": "trace",
       "span": {
@@ -1396,6 +1432,18 @@
         "end_byte": 75
       },
       "sha256": "85ccc585f3f224c2db08f801a55e917805c3d051efec1dadf4b84d5a18bda63d"
+    },
+    {
+      "id": "fn:v1:bffff5ee843b9a742e4b90dd03a8241cc34ad418b5cd8e3963822b66f8b39dd6",
+      "name": "function (no name) (server.js:13)",
+      "span": {
+        "file": "server.js",
+        "start_line": 13,
+        "end_line": 13,
+        "start_byte": 597,
+        "end_byte": 687
+      },
+      "sha256": "106986dee06cf7817ab90467f1dbe3dfb9f321806c845ba5fd9544005fb9eea0"
     },
     {
       "id": "fn:v1:d5603e448a13c33602985a32db530c0189249b8a73125836f112581203c68084",
@@ -2975,6 +3023,7 @@
       "id": "candidate:v1:cd904da5ef2387882e772de23ee016b4b7912e35ceb923bf1314df5e48fe09c0",
       "entry_id": "entry:v1:6c498e079657dc9c40082ae707cb0c5d21347c3d7922ea215a227515a0ef8872",
       "invocation_context_id": "invocation:v1:653a6dc4005a4aeb222f9f1dafbd521171a3e8868a7e17fd3472c9509ab2e75e",
+      "function_id": "fn:v1:2dd0a31ede224b3dbdbec2645a873dbc511904d453e6cbf1ce9b3a3a04620aae",
       "kind": "log_sink_candidate",
       "sink": {
         "kind": "log_sink_candidate",
@@ -3198,6 +3247,7 @@
       "id": "candidate:v1:a6a6dbca3d3d98af68b9106afd031082e46c5d0283d7e8978042e7ed599ecd73",
       "entry_id": "entry:v1:6c498e079657dc9c40082ae707cb0c5d21347c3d7922ea215a227515a0ef8872",
       "invocation_context_id": "invocation:v1:653a6dc4005a4aeb222f9f1dafbd521171a3e8868a7e17fd3472c9509ab2e75e",
+      "function_id": "fn:v1:2dd0a31ede224b3dbdbec2645a873dbc511904d453e6cbf1ce9b3a3a04620aae",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -3368,6 +3418,7 @@
       "id": "candidate:v1:ee9cef1e23940e1de3828f07809a6acf807614bb0110a76452b9a3424d68c4ac",
       "entry_id": "entry:v1:aafb33cdc5a8550315c2a3dfa0104e0e7e4a730935eb22d7f2ef2f6cece3dd0e",
       "invocation_context_id": "invocation:v1:197ed1b72e8909447aafae0904a773d57bb93680d91d52f676ddc784e9dd78f2",
+      "function_id": "fn:v1:3cd7594b8a67e1cdf7fbb7e14c64296bf95f30055fc0efb4b4ff11cbace1c137",
       "kind": "log_sink_candidate",
       "sink": {
         "kind": "log_sink_candidate",
@@ -3567,6 +3618,7 @@
       "id": "candidate:v1:2a99d727f52c542c6568dace70e249a5627670dc4a35fdd5956067cc4803a8f4",
       "entry_id": "entry:v1:aafb33cdc5a8550315c2a3dfa0104e0e7e4a730935eb22d7f2ef2f6cece3dd0e",
       "invocation_context_id": "invocation:v1:197ed1b72e8909447aafae0904a773d57bb93680d91d52f676ddc784e9dd78f2",
+      "function_id": "fn:v1:3cd7594b8a67e1cdf7fbb7e14c64296bf95f30055fc0efb4b4ff11cbace1c137",
       "kind": "input_validation_candidate",
       "sink": {
         "kind": "input_source",
@@ -4071,6 +4123,7 @@
       "id": "candidate:v1:fa277bd94855979aa9106643b07d7256f2bb9fe4818e20bd8c2327933614953a",
       "entry_id": "entry:v1:690be664c574686d4e5405a12db52c20600535d5fbf45e251593ef5f663bef57",
       "invocation_context_id": "invocation:v1:0e649d9dd2941b17827f2a3788bdafa1f90700e5fc9102bf073b03f4d61b22f4",
+      "function_id": "fn:v1:bffff5ee843b9a742e4b90dd03a8241cc34ad418b5cd8e3963822b66f8b39dd6",
       "kind": "sql_query_candidate",
       "sink": {
         "kind": "sql_query_candidate",
@@ -4604,6 +4657,7 @@
       "id": "candidate:v1:5918bdd8d9656645f19fb089356224d2d2166f582dae796cb3bc1def4ce89de4",
       "entry_id": "entry:v1:c1c245c19991e8ca1c5664915ce8c6ea9de6ba6e778e8ee46cbf6eecc8671a8d",
       "invocation_context_id": "invocation:v1:7788186ba7c1b885a6f8dc286bd7220b61c6b10ed2e4faeeae09b0368a229ab8",
+      "function_id": "fn:v1:5541b76f17d2ef89e6cd36c1d717fc8eba17e049333a267582e1cd015459d5ae",
       "kind": "info_exposure_candidate",
       "sink": {
         "kind": "info_exposure_candidate",
@@ -4682,7 +4736,7 @@
     }
   ],
   "shared_code": {
-    "version": 4,
+    "version": 5,
     "places": [
       {
         "id": "place:v1:a3131e0b3c9e4b448c6a10ac07865f7115d903fe7df46526733823bbb5063dd3",

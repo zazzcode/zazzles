@@ -143,17 +143,18 @@ func (h Header) Totals() Totals {
 }
 
 // ParseTotals reads the totals back from a digest.md that Render wrote: the verdict table and
-// the project lines of the run conditions.
+// the project lines of the run conditions. A digest without affected copies has no table.
 func ParseTotals(markdown []byte) (Totals, error) {
 	t := Totals{ByScope: map[string]int{}, ByBand: map[string]int{}, Limits: []string{}}
 	text := string(markdown)
 	if !strings.HasPrefix(text, "# Dependency audit digest\n") {
 		return t, errors.New("digest.md does not start with its title line")
 	}
-	section, columns, table := "", []string(nil), false
+	section, columns, table, verdict := "", []string(nil), false, false
 	for _, line := range strings.Split(text, "\n") {
 		if strings.HasPrefix(line, "## ") {
 			section, table = line, false
+			verdict = verdict || line == "## Verdict"
 			continue
 		}
 		switch {
@@ -197,8 +198,8 @@ func ParseTotals(markdown []byte) (Totals, error) {
 			}
 		}
 	}
-	if columns == nil {
-		return t, errors.New("digest.md has no verdict table")
+	if !verdict {
+		return t, errors.New("digest.md has no verdict")
 	}
 	for scope, n := range t.ByScope {
 		if n == 0 {

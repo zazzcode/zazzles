@@ -54,12 +54,15 @@ the same definitions.
   exposure or a Poor practice. A record in Review is not a finding yet.
 - **Home:** the one place in the report where a problem is shown with all its records: the Settings
   part for a setting that holds beyond one entry, a page for a file it includes that one other entry
-  opens directly, a row of shared code and middleware for an operation that two or more entries
+  opens directly, a row of shared code and middleware for a function that two or more entries
   reach, otherwise its entry. Other places link to it.
   [Where each problem is shown](interpreting-results.md#where-each-problem-is-shown)
 - **Caller:** an entry that reaches a shared place: a route, a browser entry or a function entry. A
   shared place lists each caller once, with its own result. [Shared code and
   middleware](interpreting-results.md#shared-code)
+- **Registered function:** a function of the project that a line hands to other code, such as `check` in
+  `app.use(check)`. The line is its **registration**. It is a fact about the code and no problem, and it does not
+  say that the function runs for a route. [Registered functions](interpreting-results.md#registered-functions)
 - **Model-resolved:** the status rests on a point that the scanner could not settle and the model
   answered with evidence that was checked. [Model-resolved
   records](interpreting-results.md#model-resolved-records)
@@ -74,6 +77,10 @@ the same definitions.
 - **Shared findings:** the column of an entry row that counts, each once, the problems the entry
   reaches whose home is elsewhere, a shared place, an including page or a settings group, where its
   own result there asks for a repair. The entry's own problems are its entry-specific findings.
+- **Shared function:** a function, such as middleware or a helper, that two or more entries reach.
+  It has one row, with the callbacks written in it: one place to repair, with its
+  entries listed once. Each weakness in it keeps its own status, line and evidence, and fixing one does
+  not close another. [One place to repair](interpreting-results.md#one-function-one-place-to-repair)
 - **Source, transfer, sink:** where a value comes from, how it is carried, and the operation that uses
   it. They are relations in the source, not a trace of a running program.
 - **True positive:** the named finding is right about its own claim. A poor practice that is right does

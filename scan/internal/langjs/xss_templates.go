@@ -1,8 +1,10 @@
 package langjs
 
 import (
+	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
@@ -30,12 +32,24 @@ func (s *moduleSet) texts() *parse.TextSources {
 	return s.text
 }
 
-func (f *flow) renderSettings() (string, string, []analysis.Evidence) {
-	engine, views := "", "views"
+// viewFolder is the template folder that the settings of an application give.
+type viewFolder struct {
+	path  string // "" when the settings compute it
+	fixed bool   // from the folder of the file, not from the one in which the application starts
+	set   bool   // a setting names it; else it is the default one
+}
+
+// folderOfFile is a path from the folder of the file without a call.
+var folderOfFile = regexp.MustCompile("^(?:__dirname\\s*\\+\\s*['\"]/?([\\w./-]+)['\"]|`\\$\\{__dirname\\}/([\\w./-]+)`)$")
+
+// renderSettings returns the engine, the template folder in which the scanner reads pages itself,
+// the folder for the search of a page that it does not read, and the calls.
+func (f *flow) renderSettings() (string, string, viewFolder, []analysis.Evidence) {
+	engine, views, folder := "", "views", viewFolder{path: "views"}
 	var evidence []analysis.Evidence
 	m := f.registration
 	if m == nil {
-		return "", "", nil
+		return "", "", viewFolder{}, nil
 	}
 	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
 		fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
@@ -52,17 +66,60 @@ func (f *flow) renderSettings() (string, string, []analysis.Evidence) {
 			engine, _ = stringLiteral(args.NamedChild(1), m.src)
 			evidence = append(evidence, m.evidence("template_configuration", call))
 		case "views":
-			if path, ok := stringLiteral(args.NamedChild(1), m.src); ok {
-				views = path
-			} else if path, ok := staticPath(m, args.NamedChild(1)); ok {
-				views = path
-			} else {
-				views = ""
-			}
+			views, folder = readFolder(m, args.NamedChild(1))
 			evidence = append(evidence, m.evidence("template_configuration", call))
 		}
 	})
-	return engine, views, evidence
+	return engine, views, folder, evidence
+}
+
+// readFolder reads a template folder from a setting: for the pages that the scanner reads itself,
+// "" when it does not read them there, and for the search of a page.
+func readFolder(m *sourceModule, n *sitter.Node) (string, viewFolder) {
+	if path, ok := stringLiteral(n, m.src); ok {
+		return path, viewFolder{path, false, true}
+	}
+	if path, ok := staticPath(m, n); ok {
+		return path, viewFolder{path, usesFolderOfFile(m, n), true}
+	}
+	folder := viewFolder{fixed: true, set: true}
+	if at := folderOfFile.FindStringSubmatch(n.Utf8Text(m.src)); at != nil && !topLevelBinding(m, "__dirname") {
+		folder.path = filepath.ToSlash(filepath.Join(filepath.Dir(m.file), at[1]+at[2]))
+	}
+	return "", folder
+}
+
+// folderOfSetting is the folder of the application itself: app.get('views').
+var folderOfSetting = regexp.MustCompile(`^[\w$.]+\.get\(\s*['"]views['"]\s*\)$`)
+
+// usesFolderOfFile reports a path.join that has the folder of the file in it. Without it the path
+// starts in the folder in which the application is started.
+func usesFolderOfFile(m *sourceModule, join *sitter.Node) bool {
+	args := join.ChildByFieldName("arguments")
+	for i := uint(0); args != nil && i < args.NamedChildCount(); i++ {
+		if args.NamedChild(i).Utf8Text(m.src) == "__dirname" {
+			return true // staticPath reads no __dirname of the project
+		}
+	}
+	return false
+}
+
+// applications counts the application objects that a file makes. A router has no settings.
+func (m *sourceModule) applications() int {
+	if m.applicationsRead {
+		return m.applicationCount
+	}
+	m.applicationsRead = true
+	walkCalls(m.tree.RootNode(), func(call *sitter.Node) {
+		fn := call.ChildByFieldName("function")
+		if fn == nil || !expressConstructor(m, fn) {
+			return
+		}
+		if name := fn.Utf8Text(m.src); !strings.HasSuffix(name, "Router") && m.imports[name].name != "Router" {
+			m.applicationCount++
+		}
+	})
+	return m.applicationCount
 }
 
 func staticPath(m *sourceModule, n *sitter.Node) (string, bool) {
@@ -95,14 +152,87 @@ func staticPath(m *sourceModule, n *sitter.Node) (string, bool) {
 	return filepath.ToSlash(filepath.Join(parts...)), len(parts) > 0
 }
 
+// pageRoot is the template folder that the settings of the application of this route give for a
+// page, or "" when they give none. A relative folder starts where the application is started:
+// its package, or a folder on the way from there to the file with the settings. With a second
+// application object in the file, or a second folder in the package of that file or of the route,
+// the folder can belong to other routes, so none is established. An engine that gets the
+// application uses its own folder, which counts instead when the same file names it.
+func (f *flow) pageRoot(page string, folder viewFolder, hasSettings bool) string {
+	if f.registration == nil {
+		return ""
+	}
+	settings, of, engines := 0, map[string]bool{}, []engineCall{}
+	for _, file := range []string{f.registration.file, f.module.file} {
+		if dir := f.set.packageDir(file); !of[dir] {
+			of[dir] = true
+			// What a test sets up counts for a route of a test only.
+			setup := f.set.pageSettings(pageScope{dir, parse.TestFile(f.module.file)})
+			settings += setup.folders
+			engines = append(engines, setup.engines...)
+		}
+	}
+	if f.registration.applications() > 1 || len(engines) > 1 {
+		return ""
+	}
+	own := len(engines) == 0 // the engine uses the folder of the application
+	if !own {
+		at := engines[0]
+		if at.module != f.registration || at.folder == nil {
+			return ""
+		}
+		own = folderOfSetting.MatchString(at.folder.Utf8Text(at.module.src))
+		if !own {
+			_, folder = readFolder(at.module, at.folder)
+		}
+	}
+	if own && (!hasSettings || settings > 1 || settings == 1 && !folder.set) {
+		return ""
+	}
+	if folder.fixed {
+		return folder.path
+	}
+	top, found := f.set.packageDir(f.registration.file), ""
+	for dir := path.Dir(f.registration.file); ; dir = path.Dir(dir) {
+		if at := path.Join(dir, folder.path); f.set.pageFinder().InFolder(at, page) {
+			if found != "" {
+				return ""
+			}
+			found = at
+		}
+		if dir == top || dir == "." || dir == "/" {
+			break
+		}
+	}
+	if found == "" && folder.set {
+		return path.Join(top, folder.path) // it has no such page, and no other folder counts
+	}
+	return found
+}
+
 func (f *flow) renderTemplate(call, args *sitter.Node) {
 	if args == nil || args.NamedChildCount() < 2 {
 		return
 	}
-	name, ok := stringLiteral(args.NamedChild(0), f.module.src)
-	engine, views, config := f.renderSettings()
+	page, ok := stringLiteral(args.NamedChild(0), f.module.src)
+	name := page
+	engine, views, folder, config := f.renderSettings()
+	// Not established: the source of the page goes with the record.
+	root := f.pageRoot(page, folder, len(config) > 0)
+	needsPage := false
+	unknown := func() {
+		shown, cut := f.pageSource(page, root, call, args.NamedChild(1))
+		if needsPage && len(shown) == 0 {
+			return
+		}
+		v := f.eval(args.NamedChild(1))
+		if cut {
+			v.gaps = append(slices.Clone(v.gaps), f.gap(analysis.PageSetupCut, "the page has more settings or helpers than a request shows", call))
+		}
+		f.recordXSS(f.module.evidence(analysis.TemplateRender, call), v, "unknown", "text/html", false, append(slices.Clone(config), shown...))
+	}
 	if !ok || views == "" {
-		f.recordXSS(f.module.evidence("template_render", call), f.eval(args.NamedChild(1)), "unknown", "text/html", false, config)
+		unknown()
 		return
 	}
 	ext := strings.TrimPrefix(filepath.Ext(name), ".")
@@ -112,11 +242,11 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 	}
 	file, found := f.set.readText(filepath.ToSlash(filepath.Join(views, name)))
 	if !found {
-		f.recordXSS(f.module.evidence("template_render", call), f.eval(args.NamedChild(1)), "unknown", "text/html", false, config)
+		unknown()
 		return
 	}
 	if !f.verifiedTemplateEngine(ext) {
-		f.recordXSS(f.module.evidence("template_render", call), f.eval(args.NamedChild(1)), "unknown", "text/html", false, config)
+		unknown()
 		return
 	}
 	pattern := ejsOutput
@@ -127,12 +257,14 @@ func (f *flow) renderTemplate(call, args *sitter.Node) {
 	case "pug", "jade":
 		pattern = pugOutput
 	default:
+		needsPage = true // an engine without a reader: the page is all that the record has
+		unknown()
 		return
 	}
 	m := f.templateModule(file, ext)
 	if m == nil {
 		f.gaps = append(f.gaps, f.gap("template_parse_unresolved", "template expressions could not be parsed", call))
-		f.recordXSS(f.module.evidence("template_render", call), f.eval(args.NamedChild(1)), "unknown", "text/html", false, config)
+		unknown()
 		return
 	}
 	env, bindings := f.templateLocals(m, args.NamedChild(1))

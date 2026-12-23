@@ -47,7 +47,7 @@ What is recorded about a line that has a row:
 - **It saves the hand-overs that the code proves, and nothing else.** A function named in a route's own registration is tied to that
   route. A function handed to the same object that routes are registered on is tied to that object and its routes. Each row is saved
   in `findings.json` under `shared_code.registrations` ([JSON reference](../findings-schema.md#registered-functions)).
-- **It shows them nowhere yet and changes no result.** No page, text export, SARIF result or Agent packet shows a row, and no row
+- **The page and the text output show them as facts, and they change no result.** SARIF and the Agent packet have no row, and no row
   changes the status of a finding. A judged scan asks the decision model nothing about them.
 
 ### One middleware function with two weaknesses
@@ -60,8 +60,8 @@ the request too. A scan of this build gives:
 |---|---|
 | The command, line 5 of `audit.js` | Under `function audit (audit.js:4)`, a record of its own in Review |
 | The file path, line 6 of `audit.js` | Under the same entry, a second record in Review |
-| The line `shop.use(audit)` | In `findings.json` only: tied through `shop` to `GET /shop/orders` and `GET /shop/items`, with no `placement`. `GET /health` is not tied |
-| The summary on the terminal | "middleware not listed" |
+| The line `shop.use(audit)` | In `findings.json`, and as a fact on the page ([the sentences](../interpreting-results.md#registered-functions)): tied through `shop` to `GET /shop/orders` and `GET /shop/items`, with no `placement`. `GET /health` is not tied |
+| The summary on the terminal | "other functions or classes recorded as facts: 1" |
 
 The lines are counted with the comment `// audit.js` as line 1. The result is the same when the framework is one that the scanner does not know
 ([side by side](static-analysis.md#the-same-shop-without-a-known-name)).
@@ -124,7 +124,7 @@ So the weakness is found for each kind. Which entries stand behind it is known f
 - **Middleware is no protection of an unknown framework.** What it checks was not read, so its routes are never Protected.
 - **Middleware of a package** is only counted on its object. Code inside packages is not read.
 
-What is saved differs by language. In each one a row is a fact: it is found by the grammar, changes no status, and no page shows it yet.
+What is saved differs by language. In each one a row is a fact: it is found by the grammar and changes no status.
 
 <a id="registered-functions"></a>
 
@@ -168,7 +168,8 @@ file and line. The report names its code `function returned by isAuthorized`.
   factory `require_role`.
 - **An inline `lambda`**, `bus.use(lambda req: req)`.
 - **A full dotted name in a text**, `MIDDLEWARE = ["accounts.middleware.Trace"]`: a row of the site kind
-  `text`. Such a row is tied to no entry: it is saved, but no route list shows it.
+  `text`. Such a row is tied to no entry: the page lists it when it has a problem inside,
+  and else counts it, on no route.
 
 A row is tied to the entries that have the line as their own, and else to the entries registered
 on the same object, such as the routes of `app`. A tie is not a call: it says that the function is
@@ -186,7 +187,8 @@ in `Flask(__name__)`, is no such value.
 - **An inline function**, `$app->add(function ($req, $next) { ... })`.
 - **A namespaced name in a string or in a file that is no program**, `'App\Guard\AuthGuard'` in a list
   or a class under `services:` in `config/services.yaml`: a row of the site kind `text`. Such a row is
-  tied to no entry: it is saved, but no route list shows it.
+  tied to no entry: the page lists it when it has a problem inside,
+  and else counts it, on no route.
 
 A row is tied to the entries that have the line as their own, such as the routes of a marked
 controller, and else to the entries registered on the same object. A route that an attribute
@@ -201,16 +203,8 @@ the rows beside it are tied to `function` entries or to none
 
 ## Planned work
 
-This is not in this build:
-
-- A later step shows a registered function beside a route, only when it is settled that the function runs for that route. Until then its
-  routes are not established. A scan without a decision model will show the hand-overs that are not settled only as a count.
-- A further step asks the decision model what the code cannot prove, such as a router mounted on another, a hook on a server, a list of
-  providers or a list in the settings, at a high bar of confidence, so that its answer filters out code that does not run for requests.
-- **The routes of a middleware function on its card.** A function that two or more entries reach already has one card with every weakness
-  inside it. A function that is only handed over, such as `audit`, stands at its own entry until a later step establishes its routes. Then
-  it gets one card with these routes listed once ("Runs for 2 routes") and both weaknesses below. Each weakness keeps its own status, line
-  and evidence, and repairing one does not close the other.
+This is not in this build: a further step can ask the decision model when a function that is handed over runs, for example before the handler
+or not for requests at all. Its routes stay not established unless the code settles them.
 
 ## Known cases in the samples
 

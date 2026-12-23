@@ -378,7 +378,7 @@ func TestHomeKindWords(t *testing.T) {
 	page := renderSharedHTML(t, r)
 	for _, want := range []string{`title="12 entries · 11 routes · 1 function entry">12<small>entries · 11 routes · 1 function entry</small>`,
 		`title="2 entries · 1 route · 1 browser">2<small>entries · 1 route · 1 browser</small>`, `title="2 browser entries">2<small>browser entries</small>`,
-		"<h4>All 12 entries behind this place · 11 routes · 1 function entry</h4>"} {
+		"<h4>All 12 entries that reach this function · 11 routes · 1 function entry</h4>"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %q", want)
 		}
@@ -1080,7 +1080,8 @@ func TestHomeGroupLines(t *testing.T) {
 	var savedText bytes.Buffer
 	sr := originReport()
 	sh, _ := analysis.BuildHomes(sr)
-	(&textWriter{w: &savedText, r: sr, h: sh, words: newHomeWords(sr, sh)}).shared()
+	sw := newHomeWords(sr, sh)
+	(&textWriter{w: &savedText, r: sr, h: sh, words: sw, reg: newRegistered(sw)}).shared()
 	if strings.Count(page, "Eleven routes") != 1 || strings.Count(card, saved) != 1 || strings.Count(savedText.String(), "Eleven routes") != 1 ||
 		!strings.Contains(savedText.String(), "\n"+savedTextHead+": "+savedTextNote+"\nEleven routes build this query from request input.\nentry=r00 ") {
 		t.Error("a saved summary whose counts do not hold is not on its record, labelled as not current")
@@ -1177,7 +1178,8 @@ func TestHomeOwnReasons(t *testing.T) {
 	}
 	// Text: each record's own summary, each text once in the problem.
 	var text bytes.Buffer
-	tw := &textWriter{w: &text, r: r, h: h, words: newHomeWords(r, h)}
+	hw := newHomeWords(r, h)
+	tw := &textWriter{w: &text, r: r, h: h, words: hw, reg: newRegistered(hw)}
 	tw.groups(&h.Problems[n40])
 	for n := range 3 {
 		if c := strings.Count(text.String(), fmt.Sprintf("properties of Model%d are written.", n)); c != 1 {

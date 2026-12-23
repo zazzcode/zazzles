@@ -632,7 +632,8 @@ changed lockfile (`versions_after`), the affected range as first reported, and
   advisory can have more ranges than the one shown, and another advisory can
   affect a listed version. Check the installed tree.
 - `some`: a listed version is in the range, or the changed capture still reports
-  this advisory for a copy of the package.
+  this advisory for a copy of the package. When it is no longer reported, check
+  whether the advisory has corrected its range since the first capture.
 - `unknown`: the range or a version is missing or cannot be read, a version is
   a prerelease, or Audit could not match the advisory between the captures.
 

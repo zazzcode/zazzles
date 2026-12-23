@@ -22,6 +22,7 @@ type UnpairedCopies struct {
 	CopiesAfter   int      `json:"copies_after"`
 	VersionsAfter []string `json:"versions_after"`
 	// LockedAffected is none, some or unknown. None speaks of VersionsAfter and AffectedRange only.
+	// Some can rest on AffectedRange alone, which the advisory may have corrected since.
 	LockedAffected string `json:"locked_copies_affected"`
 	Reason         string `json:"reason"`
 }
@@ -45,7 +46,7 @@ func (r Result) UnpairedCopies(after intake.Versions) []UnpairedCopies {
 		item.LockedAffected = row.lockedAffected(item.VersionsAfter)
 		item.Reason = fmt.Sprintf("Several copies. %s", map[string]string{
 			"none":    "None of the versions listed here is in the affected range listed here.",
-			"some":    "At least one copy in the lock file is affected by this advisory.",
+			"some":    "A version listed here is in the affected range listed here, or the changed capture still reports this advisory.",
 			"unknown": "The lock file does not show whether a copy is affected by this advisory.",
 		}[item.LockedAffected])
 		out = append(out, item)

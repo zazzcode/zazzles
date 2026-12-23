@@ -28,7 +28,8 @@ association. A list of what is really installed is a separate change.
    with other IDs has the same title or link); otherwise `none`. The range check is the one Audit uses for a matched copy.
 4. `none` and its sentence speak of the listed versions and the listed range only. The reader leaves out some copies that a
    lockfile shows, such as an npm folder linked under another name. An advisory can have several ranges, of which Audit
-   compares one, and another advisory can affect a listed version.
+   compares one, and another advisory can affect a listed version. The sentence for `some` only repeats its rule: the
+   advisory may have corrected its range since the first capture, and then a listed version need not be affected.
 
 ## 4. Invariants
 

@@ -256,8 +256,8 @@ func TestOutcomeExplainsUnpairedCopies(t *testing.T) {
 		advisories                      []string // in the changed capture, as "source ID range"; the same one by default
 	}{
 		{"none in the range", "<2.0.0", "2.1.0", "", "inconclusive", "none", "Several copies. None of the versions listed here is in the affected range listed here.", nil},
-		{"one still reported", "<2.0.0", "1.5.0", hostB, "findings_present", "some", "Several copies. At least one copy in the lock file is affected by this advisory.", nil},
-		{"one in the range but not reported", "<2.0.0", "1.5.0", "", "inconclusive", "some", "Several copies. At least one copy in the lock file is affected by this advisory.", nil},
+		{"one still reported", "<2.0.0", "1.5.0", hostB, "findings_present", "some", "Several copies. A version listed here is in the affected range listed here, or the changed capture still reports this advisory.", nil},
+		{"one in the range but not reported", "<2.0.0", "1.5.0", "", "inconclusive", "some", "Several copies. A version listed here is in the affected range listed here, or the changed capture still reports this advisory.", nil},
 		{"unreadable range", "<2.0.0 || newest", "2.1.0", "", "inconclusive", "unknown", "Several copies. The lock file does not show whether a copy is affected by this advisory.", nil},
 		{"same title under another ID", "<2.0.0", "2.1.0", hostB, "findings_present", "unknown", "Several copies. The lock file does not show whether a copy is affected by this advisory.",
 			[]string{"1002 GHSA-bbbb-bbbb-bbbb >=2.1.0 <2.1.5"}},

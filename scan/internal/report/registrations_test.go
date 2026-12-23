@@ -451,6 +451,32 @@ func TestRegistrationSaysNoMore(t *testing.T) {
 	}
 }
 
+// TestRegistrationTwinEntries has a route with two entries, of which a line names one. The other
+// one is no further route, on the line's own object or on a second one with the route, and the
+// placement of the line is not said of the route.
+func TestRegistrationTwinEntries(t *testing.T) {
+	x := newRegisteredFixture(1)
+	twin := x.r.Entries[0]
+	twin.ID = "a-twin" // before r00, so that it stands for the route
+	x.r.Entries = append(x.r.Entries, twin)
+	x.object("app", 100, "a-twin", "r00")
+	x.object("sub", 200, "a-twin")
+	fn := x.function("guard", "lib.js", 10)
+	impactRecord(x.r, "r00", "lib.js", 12, fn, "needs_review")
+	x.row(20, "guard", regAt("lib.js", 10), "app", analysis.ObjectTieAll, "r00").Placement = placed("reader", "before_the_handler", "these_entries")
+	x.row(30, "guard", regAt("lib.js", 10), "sub", analysis.ObjectTieAll)
+	r := x.save()
+	for medium, said := range map[string]string{"page": spoken(renderSharedHTML(t, r)), "text": renderText(r)} {
+		if !strings.Contains(said, "Recorded for 1 route") || strings.Contains(said, "a further") {
+			t.Errorf("%s: a route with two entries is counted as a further one", medium)
+		}
+		// A reader sees one route, and the function can run after the handler of its other entry.
+		if _, app, on := strings.Cut(said, "`app` · 1 route · 1 function"); !on || strings.Contains(app[:min(len(app), 200)], "Runs before the handler") {
+			t.Errorf("%s: a placement for one of the two entries of a route is said of the route: %q", medium, app[:min(len(app), 200)])
+		}
+	}
+}
+
 // TestRegistrationCardUntied is the "No tie" row of the wording table (07.2) on a card: the
 // entries of the card are those that reach the function, and the line gives none.
 func TestRegistrationCardUntied(t *testing.T) {

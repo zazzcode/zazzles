@@ -379,7 +379,7 @@ reports written by hand.
   | Tie by the same object, no settling answer | “handed to `bus` at file:line” (below its object only “at file:line”). “N routes are recorded on `bus`; whether it runs for them is not established” |
   | No tie | “Routes: not established” at its problem; on the list “Without a recorded route, with a problem inside · N functions”, or, without a problem, only in the count “Further functions without a recorded route and without a recorded problem, only counted: N” |
   | A route that a row's `entry_ids` hold | “Recorded for this route: `x` (file:line), at file:line; whether it runs here is not established” |
-  | The same from a reader, with `reach` `these_entries` | “Recorded for this route: `x` (file:line), at file:line. Runs before the handler (read by the scan)”. With another `reach` the line above: a line can have a handler on each side of the function. At the function only when its object ties no other route |
+  | The same from a reader, with `reach` `these_entries` | “Recorded for this route: `x` (file:line), at file:line. Runs before the handler (read by the scan)”. With another `reach` the line above: a line can have a handler on each side of the function. At the function only when its object ties no other route and the row names every entry of its routes: in `app.route('/z').get(load).get(check, show)` it names one of two |
   | The count line of a route's object | “Handed to `app`, the object of this route: N functions, whether they run here is not established” |
   | `untied_without_object` and `untied_left_out`, one sum | “Further lines that hand over a function, without a recorded route, counted and not saved: N” |
   | Entries left out by selection | “Only selected entries were scanned. Entries outside the selection: N” |
@@ -418,8 +418,10 @@ reports written by hand.
   fact from these tables.
   The v2 notes for a rule 5 report with registrations stand once for each packet, in
   `registrationRowNotes` and `registrationNoneNote` of `C/packet_registrations.go`. With a row they
-  say that rows are facts about lines and that routes are not established, how to test a repair, and
-  what one test does not prove. The test needs a request that runs the weak line, not only the
+  say that rows are facts about lines and that routes are not established, but for one case, as on the page: a
+  placement holds for exactly the entries of its line when its source is `reader`, its `reach` is `these_entries`,
+  its `runs` is not `cannot_tell`, and the line's `limits` do not hold `object_unresolved`. They say how to test
+  a repair, and what one test does not prove. The test needs a request that runs the weak line, not only the
   function: in the four middleware weaknesses of the measured applications the function runs for
   nearly every request and the line only behind a condition on path, method or header. The item's
   `evidence` names conditions that the scan recorded, and the note says that one can be missing: in
@@ -436,9 +438,10 @@ reports written by hand.
   by impact. Each work ID stays in exactly one item.
   - **Records inside a registered definition follow their home.** A registered definition
     is never an item. A record whose function two or more entries reach is in the
-    `card` item of its function, with `place_kind` `registered` when a row of the definition has an
-    object, stands in a text or is a reader's, as the page decides it: any other can be a base class
-    and keeps `shared_function`. `count_sources` stays `["roster"]`. Otherwise it is in its entry's `route`
+    `card` item of its function, with `place_kind` `registered` when a row of a definition that holds
+    one of the card's problems has an object, stands in a text or is a reader's, as the page decides it: any other can
+    be a base class and keeps `shared_function`. The card's function itself can stand in no definition, when it is the
+    function around a registered one. `count_sources` stays `["roster"]`. Otherwise it is in its entry's `route`
     item: `publicScope`, which only its own function entry reaches, is a `route` item. A registered
     class with two methods that two or more entries reach each gives one card for each, with
     `registered_in` the class.
@@ -481,12 +484,12 @@ packet keeps its conventions: paths relative to the scan root, lines from one, I
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, its keys unchanged (`object_tie` and `lines_left_out` included), with one change: `definition` always names its file, so that a row reads alone. Plus `id`, the `reg:v1:` ID that the reader derives from the saved row, and `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)). Every row has a definition. `entry_ids` is the second change: the selected entries and up to 128 others, without function entries, with `entries_total` and `entries_omitted`. |
+| `registrations` | array or null | Each saved row of [design 2.4](design.md#24-registered-functions) that the response refers to, its keys unchanged (`object_tie` and `lines_left_out` included), with one change: `definition` always names its file, so that a row reads alone. Plus `id`, the `reg:v1:` ID that the reader derives from the saved row, and `definition_id`: the `fn:v1:` ID of the definition span ([design 2.5](design.md#25-identity-validation-and-compatibility)). Every row has a definition. `entry_ids` is the second change: the selected entries and up to 128 others, without function entries, with `entries_total` and `entries_omitted`. This cut, here and at an object, leaves `context_complete` as it is: the entries of a line are no callers. |
 | `registrations_omitted` | integer or null | The rows left out past 1,024. `context_complete` is then false. |
 | `objects` | array or null | One row for each referenced object: `id`, `label`, `path`, `start_line`, `entry_ids` (the selected entries and up to 128 others), `entries_total` (the whole saved roster), `entries_omitted`, `entries_left_out` (cut by the scanner's budget), `entries_outside_selection` (removed by a selection at scan time), `handed_to` (`object_id` and `line`), `functions_total` (the functions on it as the page counts them) and `unresolved_values`. Function entries are left out. `entries_total` counts IDs; the page counts entries with one name and line once. |
 | `registration_context` | array or null | One row for each registered definition, below. |
-| `registration_ids`, on an entry | array or null | The rows whose `entry_ids` hold the entry. Null for an entry that is only context, so that an empty list always means that no row names it. Empty when there are none, and for a function entry. A row tied to the entry only by the same object is not listed here; the entry's object in `objects` leads to it. |
-| `registered_in`, on a selected item or card | optional string or null | The ID of the smallest registered definition whose span holds the sink. |
+| `registration_ids`, on an entry | array or null | The rows whose `entry_ids` hold the entry. Null for an entry that is only context. Empty when no row names the entry, for a function entry, and when its rows were cut past 1,024: only `registrations_omitted` tells. A row tied to the entry only by the same object is not listed here; the entry's object in `objects` leads to it. |
+| `registered_in`, on a selected item or card | optional string or null | The ID of the smallest registered definition whose span holds the sink. For a card, the first by file and line of those of its problems, and the packet lists every one of them. |
 
 | Key of a context row | Type | Meaning |
 | --- | --- | --- |
@@ -925,3 +928,20 @@ and three parts of the packet shape. `registrations_omitted` is new: a reader mu
 that is only context has null `registration_ids`, not an empty list. The notes ask for a request that runs the weak
 line, since a middleware often runs for every request and its weak line for few. A packet for an entry without items
 wrote `locations` as null against its schema; it is an empty list now.
+
+2026-12-23 · Review pass 1 of the packet · (1) The packet said that a `placement` settles for which routes a function
+runs. It does for the entries of a line only with the `reach` `these_entries`, as on the page. (2) The Agent took
+entries as one by the packet's descriptor, which leaves out a path with `?`: two routes with an optional part on one
+line counted once. Each module has one owner of the rule now, by kind, saved name and line, and the corpus has the form.
+(3) The cut entries of a line or an object no longer make `context_complete` false: one object with more than 129
+entries made every packet of its entries incomplete. (4) A card is registered by the definitions of its problems, as on
+the page. (5) An empty `registration_ids` can also mean that its rows were cut; the text said that it never does.
+
+2026-12-23 · Review pass 2 of the packet · (1) The page took a function's own routes out of its object's by their IDs, so
+the second entry of a route on one line was counted as a further route. It takes them out by the line now, as both views
+do. (2) The settled case of a placement also needs a `runs` that is not `cannot_tell`: note, guide and schema say so.
+(3) The corpus has a line that names one of a route's two entries, and one route on the same line number of two files.
+
+2026-12-23 · Review pass 3 of the packet · The page said “Runs before the handler” at a function when its row names one of the
+two entries of a route. A reader sees one route there, and the function can run after its other handler. The order of the
+IDs had decided it. Now such a row settles nothing at the function; the record of the entry that it names keeps the words.

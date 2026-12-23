@@ -247,6 +247,20 @@ func TestPacketCursor(t *testing.T) {
 	}
 }
 
+// TestPacketRegisteredRecords holds the work IDs of a registered definition: at most 256, with
+// the number of the others, which makes the context incomplete.
+func TestPacketRegisteredRecords(t *testing.T) {
+	raw := readTestFile(t, filepath.Join(registrationCaptureRoot, "capture", "blocks", "findings.json"))
+	for records, omitted := range map[int]int{256: 0, 259: 3} {
+		p := packetContextOf(t, raw)
+		p.fillRegistered(&registeredDefinition{records: slices.Repeat([]string{p.c.items[0].UseID}, records)}, nil)
+		row := p.tables.RegistrationContext[0]
+		if len(row.WorkIDs) != 256 || row.RecordsTotal != records || row.RecordsOmitted != omitted || p.complete != (omitted == 0) {
+			t.Errorf("%d records: %d listed, %d omitted of %d, complete %t", records, len(row.WorkIDs), row.RecordsOmitted, row.RecordsTotal, p.complete)
+		}
+	}
+}
+
 // TestPacketBlockFunctions is 07.16 in the packet: a record inside a callback names the
 // callback, and the callback's row names the card of the function around it, which the
 // response lists once with every problem of the block.

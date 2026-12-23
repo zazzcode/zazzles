@@ -113,55 +113,63 @@ when no package was checked.
 | `inventory_incomplete` | On a project: its lockfile has entries that are no registry package or could not be read |
 
 An advisory that cannot be decided for an installed version is `undecided`: listed with package,
-version, ID, severity, link and the original text. It is no finding and not clean, and it is kept
-out of target selection, because it would block every version. The report says so.
+version, ID, severity, link and the original text. It is no finding and not clean. Section 5 says
+what it means for copies and targets.
 
 ## 5. Matching
 
-Implemented in one place, `audit/internal/publisher`, as a pure function of the saved answers. It
-decides only what the text says clearly. For one installed version the result is affected, not
-affected or `undecided`.
+Implemented in one place, `audit/internal/publisher`, as a pure function of the saved answers.
+Publishers write ranges by hand, so no list of written rules is complete. The contract therefore
+fixes one result, the principles, and a reviewed table of cases.
 
-1. **Name.** The entry's ecosystem and name must equal the package's, normalized as Audit does
-   (PEP 503 for Python, lower case for Composer). When an advisory has no exact entry for the
-   package, a near miss counts, but can only give `undecided` where a match would give affected or
-   `undecided`: the ecosystem is `other` or empty, or the entry's name equals the package's after
-   removing a trailing `/`, an `owner/` prefix and a `.js` suffix (recorded: `axios/`, `next.js`,
-   `nodejs/undici`).
-2. **Read the range** into alternatives, each with at most one lower and one upper bound. `;` and
-   `||` separate them. A comma, a space or `and` joins two bounds, unless both have the same
-   direction or the joined interval would be empty; then a new alternative starts. `=<`, `≤`, `=>`
-   and `≥` are read as usual, a `v` is dropped, `a - b` includes both, `10.x` and `2.16.*` are that
-   line. A bare version before `<` or `<=` is a lower bound; otherwise it is an exact version. npm
-   bounds with fewer than three parts are completed with zeros. Everything else is unreadable.
-3. **Read the fixes** of each entry in the same way: versions, each with an optional `>=`, and an
-   optional upper bound that is ignored. `16.3.?` counts as the fix 16.4.0, with everything from
-   16.3.0 up to it `undecided`. Any other text is an unreadable fix.
-4. **Decide for a version `v`.** The first rule that applies to an alternative gives its result:
-   1. `v` lies above the alternative's upper bound (or its exact version) and below the entry's
-      next fix above that bound: `undecided`, unless rule 3 or 4 clears it. The publisher left a gap.
-   2. `v` lies outside the alternative: not affected.
-   3. A fix `F` of this advisory and package has the same major and minor version as `v`, `F <= v`,
-      and no higher fix of that minor version is above `v`: not affected.
-   4. The alternative has an upper bound, and `v` is above the highest fix `F` of its major version:
-      not affected when some alternative ends at `F` or in `F`'s major version below `F`, else
-      `undecided`.
-   5. The alternative has no upper bound: not affected from the highest fix of its own entry on;
-      `undecided` when that entry has an unreadable fix, or when `v` is above the highest fix of its
-      major version; else affected.
-   6. Affected.
+**One result.** For one advisory and one package the matcher returns the whole version line as
+ordered parts, each `affected`, `undecided` or `clear`, and the fixes the publisher names. Findings,
+copies, targets, the fix of a record and `compare` read this result and nothing else.
 
-   An unreadable range gives `undecided`, except that `v` is not affected from the advisory's highest
-   fix for the package on, when all of those are readable. Over all alternatives, affected wins,
-   then `undecided`.
-5. **Order and text.** Versions are ordered as Audit orders the ecosystem. An installed version the
-   ecosystem cannot order (`dev-main`) gives `undecided` for each advisory of the package. The
-   affected range, for all versions, comes from the same rules applied between the versions the
-   advisory names. It is written in the ecosystem's syntax as the advisory's `affected`; the
-   publisher's text is kept beside it. The existing matcher must give the same answer for the
-   installed version, else the result is `undecided`.
-6. **The fixed version** is the lowest readable fix above `v` in its major version, else the lowest
-   above it, and never one that this advisory still covers. Without one the finding has no fix.
+**Principles**
+
+1. **Clear needs a reason.** A version is `clear` only when it is outside every alternative of the
+   range and in no gap, or when a named fix clears it. Any other version inside an alternative is
+   `affected`. What the text does not settle is `undecided`.
+2. **A fix clears** the rest of its minor version, up to a higher fix there. It clears the rest of
+   its major version when it is the highest fix there and an alternative with an upper bound ends
+   at it or below it in that major version; without one, that rest is `undecided`. In an
+   alternative without an upper bound, the highest fix of its own entry clears everything after it.
+   A fix below an alternative's lower bound never clears that alternative.
+3. **A gap** is `undecided`: the versions past an alternative's upper bound, or past an exactly
+   listed version, and below the entry's lowest fix at or above that bound. A later alternative of
+   the entry that starts before that fix ends the gap.
+4. **Alternatives.** `;` and `||` separate them. A comma, a space or `and` joins one lower and one
+   upper bound; when two bounds have the same direction or the joined interval would be empty, a new
+   alternative starts.
+5. **A placeholder** such as `16.3.?` makes the versions of that line `undecided` and clears what
+   follows. It is never named as a fix. An exactly listed version stays `affected`.
+6. **Unreadable text** makes the whole line `undecided`, except from the advisory's highest fix on
+   when every fix is readable.
+7. **Names.** The entry's name must equal the package's, normalized as Audit does, or do so after
+   removing a trailing `/`, an `owner/` prefix and a `.js` suffix. The ecosystem must be equal, `other`
+   or empty. Unless both are exact, `affected` becomes `undecided`, and such an entry counts only
+   when the advisory has no exact one for the package. All fixes used are fixes of this package.
+8. **Order.** Versions are ordered as Audit orders the ecosystem. An installed version that cannot be
+   ordered (`dev-main`) is `undecided` for each advisory of the package.
+
+**Table.** `audit/internal/publisher/testdata/cases.txt` lists advisory, installed version, result
+and named fix. It holds the recorded forms of section 2, every case of the design reviews, and
+constructed ones, such as the entries `<2.0.3` and `>=2.0.5, <=2.0.7` with 2.0.6 affected. A changed
+rule shows as a changed row. The form of a range that the table does not have is no reason for a
+rule in this contract.
+
+**The named fix** for an installed version is the lowest fix above it in its major version, else the
+lowest above it, that is `clear` for this advisory. Without one the finding has no fix.
+
+**Text.** The affected parts are written in the ecosystem's syntax as the advisory's `affected`, and
+the publisher's text is kept beside it. The existing matcher must agree for the installed version,
+else the result is `undecided`. This happens for npm prereleases, which `npm.MatchRange` mostly
+leaves out of ranges.
+
+**Undecided parts** make a copy `unknown` with `advisory_range_unknown`, and a release in one is not
+a target. Only an advisory whose whole line is `undecided` stays out of target selection, because it
+would block every version; the report says so.
 
 ## 6. Data
 
@@ -187,11 +195,12 @@ affected or `undecided`.
   answer the saved OSV details decide between the first two. NVD does not count, because it lists a CVE without
   saying which package version is affected. The advisory is in all ordinary totals once and counts
   for `--fail-on`. `medium` is stored as `moderate`.
-- **Fix of the record.** The advisories of a package's publisher are folded into `Library.Fix` as
-  `fillFixes` does it: with the library itself as `package`, the highest needed fix wins, the source
-  is `publisher`, and the ID leaves `unresolved`. This repeats until no saved publisher advisory of
-  that package covers the target, including those that do not cover the installed version. When
-  one covers it and names no later fix, the record has no target and lists the ID as unresolved.
+- **Fix of the record.** The named fixes of a package's publisher are folded into
+  `Library.Fix` as `fillFixes` does it: with the library itself as `package`, the highest needed fix
+  wins, and the source is `publisher`. This repeats until the target is `clear` for every saved
+  publisher advisory of that package, also those that do not cover the installed version. When no
+  named fix achieves that, the record has no target. An ID is in `unresolved` exactly when the final
+  target, or the installed version without one, is `affected` or `undecided` for its advisory.
   When the tool's fix is an upgrade of a parent package, the target stays and the ID is added to
   `unresolved`; the parent's target is checked against the parent's own advisories. The rule runs in
   `normalize()` and again after `fillFixes`, whose original stays in `tool_fix`. `audit enrich` on a
@@ -201,10 +210,10 @@ affected or `undecided`.
 - **Evidence.** The detector's rows and claims leave out advisories from the publisher.
 - **Queries.** `audit query advisories --source publisher` filters. `audit query evidence` lists
   the source row.
-- **Compare.** An advisory from the publisher counts as cleared only when the after side checked
-  that package and did not leave the advisory undecided. An advisory that only the after side has is
-  new only when the before side checked that package. Otherwise both are inconclusive with
-  `publisher_check_incomplete`.
+- **Compare.** On a side where the package is installed, an advisory from the publisher counts as
+  absent only when that side checked the package and the version is `clear`. Otherwise the row is
+  inconclusive with `publisher_check_incomplete`. Where the package is not installed, the existing
+  rules decide: a removed package is cleared, and a newly installed one is new.
 - **Commands.** `audit run` and external `audit ingest` accept the flag. `ingest --raw` and `audit
   enrich` keep the saved check and refuse the flag. The saved file itself records that it was asked;
   the run options in `findings.json` do not change.
@@ -214,8 +223,8 @@ affected or `undecided`.
 ## 7. Targets
 
 `candidateEvidence.Releases` (`audit/cli/candidate_evidence.go`) gives the evaluator the published
-advisories of a package. The saved publisher advisories join that list as affected intervals. A
-release is rejected when any source covers it, so a publisher's wider range also counts for an
+advisories of a package. The parts that are not `clear` join that list as intervals. A release is
+rejected when any source covers it, so a publisher's wider range also counts for an
 advisory the databases list. The same function serves the Node targets and the Python and PHP
 plans. If no release is free, the existing reason `affected_release` says so. A package that an
 upgrade would newly bring in has not been checked with its publisher; the report states this limit.
@@ -258,7 +267,8 @@ All with recorded answers and no live network.
   next 16.5.2 and undici 8.14.1 have nothing undecided; `lodash.merge` gets nothing from `lodash`
   (`TestMatchRecorded`).
 - [ ] A3: A release that a publisher's advisory covers is neither recommended nor shown as the fix,
-  with and without `--remediation-facts`; a Python plan names `urllib3` 2.8.1
+  with and without `--remediation-facts`; a Python plan names `urllib3` 2.8.1;
+  marked 4.0.8 gets 4.0.10 and next 15.3.0 gets 15.5.31, not a placeholder
   (`TestPublisherTargets`, `TestPublisherFix`).
 - [ ] A4: The advisory is in the report, `findings.json`, the plan and `audit query advisories`,
   marked, and is counted once, also with two versions and two projects, and the copies of
@@ -273,7 +283,8 @@ All with recorded answers and no live network.
 - [ ] A9: `ingest --raw` replays the findings offline; a changed raw file is refused.
 - [ ] A10: Every range form of section 2 is read as described or is `undecided`; none is silently
   empty (`TestReadRange`).
-- [ ] A11: `audit compare` does not call a publisher's advisory cleared without a check after.
+- [ ] A11: `audit compare` does not call a publisher's advisory cleared without a check after; a
+  removed package is cleared and a newly installed one is new (`TestComparePublisher`).
 
 **Out of scope:** repositories outside GitHub, private packages, other advisory pages of a
 publisher, packages that an upgrade newly brings in, and the remediation skill.
@@ -288,6 +299,7 @@ What is built does not depend on the answers.
 | Q2: Which token variable? | A separate `ZAZZLES_AUDIT_GITHUB_TOKEN` | Keep it separate |
 | Q3: Where do npm addresses come from? | The npm registry, one request per name | Keep it. deps.dev answers many packages in one request, but it is a new receiver of package names and versions and that call is an alpha version |
 | Q4: Should an unfinished check fail the run? | No. The exit code stays as it is; the state says what is missing | Keep it. A rate limit is no fault of the project |
+| Q5: What if every release is covered? One medium axios advisory (`>=1.16.0`, no fix) leaves none of its releases free | No target, as the issue asks. The report names the advisory that blocks | Name the release that leaves the least open, marked as still covered, in a later change |
 
 ## 11. For the remediation skill
 

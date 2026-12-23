@@ -53,7 +53,7 @@ func (r evidenceRequest) retrieve() string {
 // within its cap as JSON or HTML; with an advisory or library query it encodes the tracking
 // lookup instead, computed from the uncut document. It reads bundles the comparison already
 // validated and writes nothing.
-func comparisonEvidence(req evidenceRequest, full computed) ([]byte, error) {
+func comparisonEvidence(req evidenceRequest, full computed, steps ...computed) ([]byte, error) {
 	before, err := comparisonSide(req.before)
 	if err != nil {
 		return nil, sideFailure("before", err)
@@ -70,7 +70,7 @@ func comparisonEvidence(req evidenceRequest, full computed) ([]byte, error) {
 		}
 		doc = evidence.NewComparisonEvidence("pair", []evidence.ComparisonView{view}, before.Evidence, after.Evidence)
 	} else {
-		if doc, err = chainDocument(req, full, before, after); err != nil {
+		if doc, err = chainDocument(req, full, steps, before, after); err != nil {
 			return nil, err
 		}
 	}
@@ -87,47 +87,52 @@ func comparisonEvidence(req evidenceRequest, full computed) ([]byte, error) {
 	return data, err
 }
 
-// chainDocument runs the comparator twice more, before → parent and parent → after, each on
-// freshly loaded sides and without the objective, beside the full stack already computed.
-// Each role is its own comparison; no count is added across them.
-func chainDocument(req evidenceRequest, full computed, before, after evidence.ComparisonSide) (evidence.ComparisonEvidence, error) {
+// chainSteps runs the comparator before → parent and parent → after, each on freshly loaded
+// sides and without the objective.
+func chainSteps(before, parent, after string) ([]computed, error) {
+	var steps []computed
+	for _, step := range [][2][2]string{{{"before", before}, {"parent", parent}}, {{"parent", parent}, {"after", after}}} {
+		var sides [2]*compare.Side
+		for i, s := range step {
+			side, err := loadSide(s[1])
+			if err != nil {
+				return nil, sideFailure(s[0], err)
+			}
+			sides[i] = side
+		}
+		pair, delta, result, err := runCompareDelta(sides[0], sides[1], nil, nil)
+		if err != nil {
+			return nil, err
+		}
+		steps = append(steps, computed{pair, delta, result})
+	}
+	return steps, nil
+}
+
+// chainDocument puts the two computed steps beside the full stack. Each role is its own
+// comparison; no count is added across them.
+func chainDocument(req evidenceRequest, full computed, steps []computed, before, after evidence.ComparisonSide) (evidence.ComparisonEvidence, error) {
 	parent, err := comparisonSide(req.parent)
 	if err != nil {
 		return evidence.ComparisonEvidence{}, sideFailure("parent", err)
 	}
 	var views []evidence.ComparisonView
 	for _, step := range []struct {
-		role               string
-		from, to           string
-		fromLabel, toLabel string
-		fromSide, toSide   evidence.ComparisonSide
+		role     string
+		c        computed
+		from, to evidence.ComparisonSide
 	}{
-		{evidence.RoleParentStep, req.before, req.parent, "before", "parent", before, parent},
-		{evidence.RoleImmediate, req.parent, req.after, "parent", "after", parent, after},
+		{evidence.RoleParentStep, steps[0], before, parent},
+		{evidence.RoleImmediate, steps[1], parent, after},
+		{evidence.RoleFullStack, full, before, after},
 	} {
-		bs, err := loadSide(step.from)
-		if err != nil {
-			return evidence.ComparisonEvidence{}, sideFailure(step.fromLabel, err)
-		}
-		as, err := loadSide(step.to)
-		if err != nil {
-			return evidence.ComparisonEvidence{}, sideFailure(step.toLabel, err)
-		}
-		pair, delta, result, err := runCompareDelta(bs, as, nil, nil)
-		if err != nil {
-			return evidence.ComparisonEvidence{}, err
-		}
-		view, err := buildView(step.role, computed{pair, delta, result}, step.fromSide, step.toSide)
+		view, err := buildView(step.role, step.c, step.from, step.to)
 		if err != nil {
 			return evidence.ComparisonEvidence{}, err
 		}
 		views = append(views, view)
 	}
-	view, err := buildView(evidence.RoleFullStack, full, before, after)
-	if err != nil {
-		return evidence.ComparisonEvidence{}, err
-	}
-	return evidence.NewComparisonEvidence("chain", append(views, view), before.Evidence, after.Evidence, parent.Evidence), nil
+	return evidence.NewComparisonEvidence("chain", views, before.Evidence, after.Evidence, parent.Evidence), nil
 }
 
 func buildView(role string, c computed, before, after evidence.ComparisonSide) (evidence.ComparisonView, error) {
